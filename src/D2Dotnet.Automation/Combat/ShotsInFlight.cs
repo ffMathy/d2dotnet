@@ -1,0 +1,265 @@
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Her shots that have left her hand and not arrived yet, each with whom it went at, and the blasts of hers still coming down:
+/// what they will take off a monster by <see cref="SkillOnTarget"/>, against the life it has left. While that is enough to
+/// kill it, not another is sent at it; once a shot has hit or missed, what is left of its life decides anew.
+/// </summary>
+/// <remarks>
+/// A shot is known to be off by its missile in the game's memory, or by the mana it cost, whichever is seen first; it is over
+/// when its missile is gone, or when it should have arrived. A Frozen Orb is one shot too: its centre is followed, and what
+/// its bolts still to come will do to each monster about is told from the tables (<see cref="SprayForecast"/>). A Charged
+/// Bolt's many wander, what they do to one target cannot be told, and with those she fires on as before.
+/// </remarks>
+public sealed class ShotsInFlight
+{
+    // The mana and the missile of one cast are seen this close together (the fastest casts are 7 frames, 280 ms, apart).
+    private static readonly TimeSpan SameCast = TimeSpan.FromMilliseconds(240);
+
+    // How long after it should have arrived a missile still flying has missed; and how long one that has hit still counts, for the
+    // monster's life to be read after it.
+    private static readonly TimeSpan Late = TimeSpan.FromMilliseconds(250), ToBeRead = TimeSpan.FromMilliseconds(60);
+
+    // A missile of hers this near her was sent just now, in subtiles.
+    private const int FromHerHand = 12;
+
+    private sealed class Shot(UnitId target, SkillId skill, Point at, int radius, DateTimeOffset off, DateTimeOffset arrives)
+    {
+        public UnitId Target { get; } = target;
+
+        public SkillId Skill { get; } = skill;
+
+        public Point At { get; } = at;
+
+        public int Radius { get; } = radius;
+
+        public DateTimeOffset Off { get; } = off;
+
+        public DateTimeOffset Arrives { get; } = arrives;
+
+        public UnitId? Missile { get; set; }
+
+        public bool Paid { get; set; }
+
+        /// <summary>For one that sends out others: how, from where it left, and when it burst (null: it flies).</summary>
+        public MissileSpray? Spray { get; init; }
+
+        public Point From { get; init; }
+
+        public DateTimeOffset? Burst { get; set; }
+
+        /// <summary>When it counts no more.</summary>
+        public DateTimeOffset Over { get; set; } = arrives + ToBeRead;
+    }
+
+    private readonly SkillOnTarget _on;
+    private readonly SkillCooldowns _blasts;
+    private readonly GameReader _reader;
+    private readonly TimeProvider _time;
+    private readonly Func<SkillTraits> _traits;
+    private readonly SkillMana _mana;
+    private readonly ILogger _logger;
+    private readonly List<Shot> _shots = [];
+    private HashSet<UnitId> _missiles = [];
+    private (Monster Target, SkillId Skill, Point At, int Mana, Point From)? _aimed;
+
+    // Those that should die of what is on its way: their life then, the share of it expected, and whether she has left them for another.
+    private readonly Dictionary<UnitId, (Monster Then, double Share, DateTimeOffset Since, bool Left)> _doomed = [];
+    private int _counted, _died;
+
+    /// <summary>The shots, read from the game.</summary>
+    /// <param name="onTarget">What a skill takes off a monster, and the life that has left.</param>
+    /// <param name="blasts">What of hers is still to come down.</param>
+    /// <param name="reader">The missiles and the monsters.</param>
+    /// <param name="mana">What a cast costs.</param>
+    /// <param name="time">The time.</param>
+    /// <param name="traits">Each skill's missiles and their speed.</param>
+    /// <param name="logger">The log lines.</param>
+    public ShotsInFlight(SkillOnTarget onTarget, SkillCooldowns blasts, GameReader reader, SkillMana mana, TimeProvider time, Func<SkillTraits> traits, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(onTarget);
+        ArgumentNullException.ThrowIfNull(blasts);
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(traits);
+        (_on, _blasts, _reader, _mana, _time, _traits, _logger) = (onTarget, blasts, reader, mana, time, traits, logger ?? NullLogger.Instance);
+    }
+
+    /// <summary>She casts <paramref name="skill"/> at <paramref name="target"/> from now on: the next shot seen is for it.</summary>
+    /// <param name="player">Her, with the mana she has before it.</param>
+    /// <param name="skill">The skill.</param>
+    /// <param name="target">The monster.</param>
+    /// <param name="at">Where the cast is aimed: the monster, or ahead of it.</param>
+    /// <param name="starts">True at the first click of a burst: what her mana fell by before it (a teleport, a Meteor) is no shot.</param>
+    public void Aimed(MainPlayer player, SkillId skill, Monster target, Point at, bool starts = false)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        if (_on.FamilyOf(skill) is not (SkillFamily.Flying or SkillFamily.Spraying))
+        {
+            _aimed = null;
+            return;
+        }
+
+        // (The missiles there before the first shot of a burst are not of it.)
+        if (_aimed is not { } before || before.Skill != skill)
+            _missiles = [.. Hers(skill, player.Position).Select(m => m.Id)];
+        _aimed = (target, skill, at, !starts && _aimed is { } same && same.Skill == skill ? same.Mana : player.GetStat(StatId.Mana) ?? 0, player.Position);
+    }
+
+    /// <summary>Reads which shots have left since the last look, and which have hit or missed.</summary>
+    /// <param name="player">Her, read now.</param>
+    public void Look(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var now = _time.GetUtcNow();
+        var mana = player.GetStat(StatId.Mana) ?? 0;
+        if (_aimed is { } aimed)
+        {
+            var hers = Hers(aimed.Skill, player.Position);
+            // (Two tables of units may both have the missile of one cast: those seen at once are one shot.)
+            var fresh = hers.Where(m => !_missiles.Contains(m.Id) && m.Position.DistanceTo(player.Position) <= FromHerHand).ToList();
+            if (fresh.Count > 0)
+            {
+                var shot = _shots.FindLast(s => s.Skill == aimed.Skill && s.Missile is null && now - s.Off <= SameCast) ?? Off(player, aimed, now);
+                shot.Missile = fresh[^1].Id;
+            }
+
+            var cost = _mana.ManaCostOf(player, aimed.Skill);
+            // (She stands to cast: somewhere else now, the mana went on getting there.)
+            if (cost > 0 && player.Position.DistanceTo(aimed.From) <= 2 && aimed.Mana - mana >= Math.Max(1, cost / 2))
+            {
+                var shot = _shots.FindLast(s => s.Skill == aimed.Skill && !s.Paid && now - s.Off <= SameCast) ?? Off(player, aimed, now);
+                shot.Paid = true;
+            }
+
+            _aimed = aimed with { Mana = mana };
+            _missiles = [.. hers.Select(m => m.Id)];
+        }
+
+        if (_shots.Count > 0)
+        {
+            var flying = _reader.ReadMissiles().Select(m => m.Id).ToHashSet();
+            foreach (var shot in _shots.Where(s => s.Missile is not null))
+            {
+                if (shot.Spray is { } spray)
+                {
+                    // (Gone, it has burst: early on a wall, else at the end of its way. What it sent out flies on.)
+                    if (shot.Burst is null && !flying.Contains(shot.Missile!.Value))
+                        (shot.Burst, shot.Over) = (now, now + SprayForecast.After(spray));
+                    continue;
+                }
+
+                // (Gone is hit, that or something in its way; still there long after is past it.)
+                shot.Over = flying.Contains(shot.Missile!.Value) ? shot.Arrives + Late : shot.Over < now + ToBeRead ? shot.Over : now + ToBeRead;
+            }
+
+            _shots.RemoveAll(s => s.Over <= now);
+        }
+
+        TellWhatBecameOfThem(player, now);
+    }
+
+    private Shot Off(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed, DateTimeOffset now)
+    {
+        var trait = _traits().Find(aimed.Skill);
+        if (trait?.Spray is { } spray)
+        {
+            var burst = now + TimeSpan.FromSeconds(spray.Frames / 25.0);
+            var sprayed = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, 0, now, burst) { Spray = spray, From = player.Position, Over = burst + SprayForecast.After(spray) };
+            _shots.Add(sprayed);
+            return sprayed;
+        }
+
+        var velocity = trait?.MissileVelocity ?? 0;
+        var flight = velocity > 0 ? player.Position.DistanceTo(aimed.At) / (velocity * ShotLead.SubtilesPerVelocity) : 0;
+        var shot = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, _on.RadiusOf(aimed.Skill), now, now + TimeSpan.FromSeconds(flight));
+        _shots.Add(shot);
+        return shot;
+    }
+
+    private List<Missile> Hers(SkillId skill, Point from)
+    {
+        var names = _traits().Find(skill)?.Missiles ?? [];
+        return names.Count == 0 ? [] : [.. _reader.ReadMissiles().Where(m => m.Name is { } name && names.Contains(name, StringComparer.OrdinalIgnoreCase)).OrderByDescending(m => m.Position.DistanceTo(from))];
+    }
+
+    /// <summary>What is on its way to take off <paramref name="monster"/>, in points: the shots at it or beside it, and the blasts coming down where it stands.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="monster">The monster.</param>
+    public double Expected(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var now = _time.GetUtcNow();
+        var sum = _shots.Where(s => s.Over > now && s.Spray is null && (s.Target == monster.Id || s.Radius > 0 && s.At.DistanceTo(monster.Position) <= s.Radius))
+            .Sum(s => _on.DamageTo(player, s.Skill, monster));
+        sum += _shots.Where(s => s.Over > now && s.Spray is not null)
+            .Sum(s => _on.DamageOfAHit(player, s.Skill, monster) * SprayForecast.Hits(s.Spray!, s.From, s.At, monster.Position, now - s.Off, s.Burst - s.Off));
+        // (One at her is not left for a blast two seconds off.)
+        if (monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy)
+            sum += _blasts.Falling(monster.Position).Sum(b => _on.DamageTo(player, b.Skill, monster) * b.Left);
+        return sum;
+    }
+
+    /// <summary>True when what is on its way kills <paramref name="monster"/>: another shot at it would be wasted.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="monster">The monster, as read now.</param>
+    public bool Enough(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var expected = Expected(player, monster);
+        return expected > 0 && _on.LifeLeft(player, monster) is { } life && expected >= life;
+    }
+
+    /// <summary><paramref name="monster"/> is left to what is on its way: what becomes of it is told in the log.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="monster">The monster.</param>
+    /// <param name="forAnother">True when she turns to another meanwhile: its death is then told here, the fight with it being over.</param>
+    public void LeaveToThem(MainPlayer player, Monster monster, bool forAnother)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (_doomed.TryGetValue(monster.Id, out var known))
+            _doomed[monster.Id] = known with { Left = known.Left || forAnother };
+        else if (_on.LifeLeft(player, monster) is > 0 and var life)
+            _doomed[monster.Id] = (monster, Expected(player, monster) / life, _time.GetUtcNow(), forAnother);
+    }
+
+    // How good the count is: those that were to die, and did or did not.
+    private void TellWhatBecameOfThem(MainPlayer player, DateTimeOffset now)
+    {
+        if (_doomed.Count == 0)
+            return;
+        var about = _reader.ReadMonsters().ToDictionary(m => m.Id);
+        foreach (var (id, (then, share, since, left)) in _doomed.ToList())
+        {
+            var alive = about.TryGetValue(id, out var monster) && monster.LifePercent > 0;
+            if (alive && Enough(player, monster!))
+                continue;
+            _doomed.Remove(id);
+            _counted++;
+            if (alive)
+                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way, {monster!.LifePercent}% now.");
+            else
+            {
+                _died++;
+                if (left)
+                    Log($"{then.Class} {id.Value}: killed after {(now - since).TotalSeconds:F1} s by the shots on their way, while she shot at others.");
+            }
+
+            if (_counted % 20 == 0)
+                Log($"Shots counted: {_died} of {_counted} died of what was on its way.");
+        }
+    }
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+}

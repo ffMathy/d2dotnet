@@ -33,6 +33,9 @@ public sealed class LevelExplorer : ILevelExplorer
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
+    /// <summary>Those no room is picked for: given up on, or run off (null: none).</summary>
+    public Func<UnitId, bool>? LeftAlone { get; init; }
+
     // Where she stood on her way while exploring a level (each step of a walk), for the rooms passed through; null otherwise.
     private List<Point>? _passed;
 
@@ -149,7 +152,7 @@ public sealed class LevelExplorer : ILevelExplorer
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
             var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > ThreatTracker.FightRange).MinBy(m => here.DistanceTo(m.Position));
+            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > ThreatTracker.FightRange && LeftAlone?.Invoke(m.Id) != true).MinBy(m => here.DistanceTo(m.Position));
             var next = seen is not null
                 ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
                 : unvisited.MinBy(i => here.DistanceTo(rooms[i]));

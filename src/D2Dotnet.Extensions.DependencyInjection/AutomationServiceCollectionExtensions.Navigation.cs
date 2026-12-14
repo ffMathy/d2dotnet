@@ -131,7 +131,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalker>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()));
         // The exploring of a level, room by room.
         services.TryAddSingleton(sp => new LevelExplorer(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Late<IMercenaryKindCheck>(),
-            sp.Late<TownTripCheck>(), sp.Late<INearbyFight>(), sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>()));
+            sp.Late<TownTripCheck>(), sp.Late<INearbyFight>(), sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>()) { LeftAlone = sp.Get<TargetBlacklist>().GivenUp });
         services.TryAddRole<ILevelExplorer, LevelExplorer>();
 
         // The objects she uses: walked up to and clicked through the game's memory.

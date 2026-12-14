@@ -1,0 +1,178 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>How a skill reaches what it hits: skills of one family can stand in for each other (<see cref="SkillEconomy"/>).</summary>
+public enum SkillFamily
+{
+    /// <summary>It flies at the target: a Fire Bolt, a Fire Ball, an arrow.</summary>
+    Flying,
+
+    /// <summary>It comes down on a spot and hits all round it: a Meteor, a Blizzard.</summary>
+    AtItsSpot,
+
+    /// <summary>A blow with the weapon.</summary>
+    Blow,
+
+    /// <summary>It flies by and sends out others all round it, which do the harm: a Frozen Orb.</summary>
+    Spraying,
+}
+
+/// <summary>
+/// What a skill of hers takes off a monster: the one calculation of it, for the choice of a skill (<see cref="SkillEconomy"/>),
+/// the shots still needed (<see cref="ShotsInFlight"/>) and how long a fight takes (<see cref="ThreatAssessment"/>). The
+/// skill's damage at her level with its synergies and masteries, the monster's resistance, defence and block, and the life it
+/// has left, all from the game's own tables and her own stats, so it holds for every class and build.
+/// </summary>
+public sealed class SkillOnTarget
+{
+    // A cast's missiles that hit one that stands in it: a Blizzard's some 25 shards over a radius of 7, each hitting round
+    // itself (the tables' numbers; an estimate by the area they cover, no guide gives a measured one).
+    private static readonly FrozenDictionary<SkillId, double> HitsPerCast = new Dictionary<SkillId, double> { [SkillId.Blizzard] = 3 }.ToFrozenDictionary();
+
+    private readonly GameDatabase _data;
+    private readonly MonsterQueries _monsters;
+    private readonly Func<Difficulty> _difficulty;
+    private readonly Lazy<SkillDamage> _damage;
+    private readonly Lazy<MonsterPowers> _powers;
+    private readonly Lazy<Dictionary<SkillId, Cells>> _cells;
+
+    private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Cooldown, int Radius);
+
+    /// <summary>The damage by <paramref name="data"/>'s tables.</summary>
+    /// <param name="data">The skills and the monsters.</param>
+    /// <param name="monsters">What the monsters resist.</param>
+    /// <param name="difficulty">The difficulty played.</param>
+    public SkillOnTarget(GameDatabase data, MonsterQueries monsters, Func<Difficulty> difficulty)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(difficulty);
+        (_data, _monsters, _difficulty) = (data, monsters, difficulty);
+        _damage = new(() => new SkillDamage(data));
+        _powers = new(() => new MonsterPowers(data));
+        _cells = new(ReadCells);
+    }
+
+    /// <summary>The family of <paramref name="skill"/>; null for one that is not weighed (many missiles a cast, round her, no damage known).</summary>
+    public SkillFamily? FamilyOf(SkillId skill)
+    {
+        if (_data.SkillTraits.Find(skill) is not { } trait || !_cells.Value.TryGetValue(skill, out var cells))
+            return null;
+        if (cells.ByWeapon && trait.Missiles.Count == 0)
+            return SkillFamily.Blow;
+        if (!_damage.Value.Deals(skill) && !cells.ByWeapon)
+            return null;
+        if (trait.AtItsSpot > TimeSpan.Zero)
+            return SkillFamily.AtItsSpot;
+        if (trait.Spray is not null)
+            return SkillFamily.Spraying;
+        // (One missile at the target, whose hit is the damage of the table: not a Charged Bolt's many, which wander.)
+        return trait.MissileVelocity > 0 && Single.Contains(skill) ? SkillFamily.Flying : null;
+    }
+
+    // Those that send one missile with the table's damage at the target (skills.txt's srvmissile, no sub-missiles that do the harm).
+    private static readonly FrozenSet<SkillId> Single = new[]
+    {
+        SkillId.FireBolt, SkillId.FireBall, SkillId.IceBolt, SkillId.IceBlast, SkillId.GlacialSpike, SkillId.Lightning, SkillId.ChainLightning,
+        SkillId.BoneSpear, SkillId.BoneSpirit, SkillId.FireArrow, SkillId.ExplodingArrow, SkillId.ColdArrow, SkillId.IceArrow, SkillId.MagicArrow, SkillId.MiasmaBolt,
+    }.ToFrozenSet();
+
+    /// <summary>What one full cast of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points; 0 when it cannot hurt it.</summary>
+    public double DamageTo(MainPlayer player, SkillId skill, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var hits = _data.SkillTraits.Find(skill)?.Spray is { } spray
+            ? SprayForecast.Hits(spray, player.Position, monster.Position, monster.Position, TimeSpan.Zero)
+            : HitsPerCast.GetValueOrDefault(skill, 1);
+        return hits * DamageOfAHit(player, skill, monster);
+    }
+
+    /// <summary>What one hit of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points: one bolt of a Frozen Orb, one shard of a Blizzard.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="skill">The skill.</param>
+    /// <param name="monster">The monster.</param>
+    public double DamageOfAHit(MainPlayer player, SkillId skill, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var level = SkillLevels.Total(_data, player, skill);
+        if (level <= 0 || !_cells.Value.TryGetValue(skill, out var cells))
+            return 0;
+        int Points(SkillId s) => player.Skills.TryGetValue(s, out var points) ? points.Level : 0;
+        var own = _damage.Value.At(skill, level, Points);
+        var resistance = SkillTableAttack.ResistanceOf(skill) is { } stat ? _monsters.Resistance(player, monster, stat) : 0;
+        var element = _data.SkillTraits.Find(skill)?.Element;
+        foreach (var mastery in player.Skills.Keys)
+        {
+            if (element is null || _damage.Value.MasteryOf(mastery) is not { } of || of.Element != element)
+                continue;
+            // (What pierces is counted in what is left of the resistance.)
+            if (!of.Pierces)
+                own *= 1 + _damage.Value.Mastery(mastery, SkillLevels.Total(_data, player, mastery)) / 100.0;
+        }
+
+        var damage = own * (100 - Math.Clamp(resistance, -100, 100)) / 100.0;
+        if (!cells.ByWeapon)
+            return damage;
+        // By the weapon: its own damage against the physical resistance, and it has to hit (defence, levels) and not be blocked.
+        double weapon = Math.Max((player.GetStat(StatId.MinDamage) ?? 0) + (player.GetStat(StatId.MaxDamage) ?? 0), (player.GetStat(StatId.TwoHandedMinDamage) ?? 0) + (player.GetStat(StatId.TwoHandedMaxDamage) ?? 0)) / 2.0;
+        damage += weapon * cells.WeaponShare / 128 * (100 - Math.Clamp(_monsters.Resistance(player, monster, StatId.DamageReduced), -100, 100)) / 100.0;
+        return damage * ChanceToHit(player, monster, cells.ToHit + cells.ToHitPerLevel * (level - 1));
+    }
+
+    /// <summary>How often an attack of hers hits the monster (0 to 1): her attack rating against its defence, the levels of both, and its block.</summary>
+    // (The Arreat Summit's: 100 * AR / (AR + DR) * 2 * attacker's level / (attacker's + defender's level), from 5 to 95 percent.)
+    public double ChanceToHit(MainPlayer player, Monster monster, int skillPercent = 0)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (PowerOf(player, monster) is not { } power)
+            return 1;
+        var rating = ((player.GetStat(StatId.Dexterity) ?? 0) * 5 - 35 + (player.GetStat(StatId.AttackRating) ?? 0)) * (1 + (skillPercent + (player.GetStat(StatId.AttackRatingPercent) ?? 0)) / 100.0);
+        var hits = 2.0 * Math.Max(1, rating) / (Math.Max(1, rating) + Math.Max(0, power.Defense)) * player.Level / Math.Max(1, player.Level + power.Level);
+        return Math.Clamp(hits, 0.05, 0.95) * (1 - Math.Clamp(power.Block, 0, 75) / 100.0);
+    }
+
+    /// <summary>The monster's power where it stands (its difficulty and area); null when the tables do not know it.</summary>
+    public MonsterPower? PowerOf(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        var difficulty = _difficulty();
+        return _powers.Value.Of(monster.Class, monster.Type, difficulty, _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0);
+    }
+
+    /// <summary>The life the monster has left, in points; null when the tables do not know it.</summary>
+    public double? LifeLeft(MainPlayer player, Monster monster) =>
+        PowerOf(player, monster) is { Life: > 0 } power && monster.LifePercent is { } percent ? power.Life * Math.Max(1, percent) / 100 : null;
+
+    /// <summary>How far from where it lands the skill hits others too, in subtiles; 0 for one that hits its target alone.</summary>
+    public int RadiusOf(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) ? cells.Radius : 0;
+
+    /// <summary>The game's wait after a cast before the skill can be cast again (skills.txt's <c>localdelay</c>).</summary>
+    public TimeSpan CooldownOf(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) ? TimeSpan.FromSeconds(cells.Cooldown / 25.0) : TimeSpan.Zero;
+
+    private Dictionary<SkillId, Cells> ReadCells()
+    {
+        var table = _data.GetRequiredTable("skills");
+        var id = table.FindColumn("*Id", "Id");
+        var cells = new Dictionary<SkillId, Cells>();
+        for (var row = 0; row < table.RowCount; row++)
+        {
+            if (id < 0 || !table.TryGetInt64(row, id, out var skill))
+                continue;
+            int Cell(string name) => table.GetColumnIndex(name) is var c and >= 0 ? table.GetInt32(row, c) : 0;
+            var traits = _data.SkillTraits.Find((SkillId)skill);
+            cells.TryAdd((SkillId)skill, new Cells(Cell("SrcDam") > 0, Cell("SrcDam"), Cell("ToHit"), Cell("LevToHit"), Cell("localdelay"),
+                // (The blast's radius is a Fire Ball's, a Meteor's and a Blizzard's first parameter: 4, 6 and 7.)
+                traits is { Area: true } ? Math.Clamp(Cell("Param1"), 0, 12) : 0));
+        }
+
+        return cells;
+    }
+}
