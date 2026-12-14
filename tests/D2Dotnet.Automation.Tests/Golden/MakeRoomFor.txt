@@ -49,19 +49,19 @@
 #24 fight in TowerCellarLevel5 (level 56): 25 items carried, 5 cells free
   1x1: fits
   2x2: fits
-  2x3: Normal GreaterManaPotion Inventory 1,1
+  2x3: nothing it may drop
   2x4: nothing it may drop
   2x4 (kept items too): Normal GreaterManaPotion Inventory 1,1
 #27 town in RogueEncampment (level 56): 27 items carried, 0 cells free
   1x1: Rare SmallShield Inventory 0,2
   2x2: Rare SmallShield Inventory 0,2
-  2x3: Normal GreaterManaPotion Inventory 4,2
+  2x3: nothing it may drop
   2x4: nothing it may drop
-  2x4 (kept items too): Rare SmallShield Inventory 0,2
+  2x4 (kept items too): nothing it may drop
 #28 town in RogueEncampment (level 56): 24 items carried, 3 cells free
   1x1: fits
   2x2: Rare SmallShield Inventory 0,2
-  2x3: Rare SmallShield Inventory 0,2
+  2x3: nothing it may drop
   2x4: nothing it may drop
   2x4 (kept items too): Rare SmallShield Inventory 0,2
 #29 town in RogueEncampment (level 56): 22 items carried, 8 cells free
