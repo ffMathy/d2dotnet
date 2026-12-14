@@ -397,3 +397,14 @@ D2Dotnet.Automation.Items.BaseHuntPatience
 D2Dotnet.Automation.Items.BaseHuntPatience.Worth(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IEnumerable<string!>! asks, System.DateTime now) -> bool
 D2Dotnet.Automation.Items.BaseHuntPatience.BaseHuntPatience(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
 D2Dotnet.Automation.Items.BaseHuntPatience.Made(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IReadOnlyList<string!>! asks, bool bought, System.DateTime now) -> void
+static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostWaitedFor(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Automation.World.ClockWait!>! waits) -> string!
+D2Dotnet.Automation.Diagnostics.IdleTotals.Add(string! cause, System.TimeSpan length, System.DateTime now) -> void
+static readonly D2Dotnet.Automation.Diagnostics.IdleTotals.Every -> System.TimeSpan
+D2Dotnet.Automation.Diagnostics.IdleTotals.Line(System.DateTime now) -> string?
+D2Dotnet.Automation.Diagnostics.IdleTotals.IdleTotals() -> void
+D2Dotnet.Automation.Diagnostics.IdleTotals
+D2Dotnet.Automation.Diagnostics.SpentTime.Within() -> string!
+D2Dotnet.Automation.Diagnostics.SpentTime.OwnMilliseconds.get -> double
+D2Dotnet.Automation.Diagnostics.SpentTime.SpentTime(System.TimeProvider! time, string! what) -> void
+D2Dotnet.Automation.Diagnostics.SpentTime.Dispose() -> void
+D2Dotnet.Automation.Diagnostics.SpentTime

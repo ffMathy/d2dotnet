@@ -200,6 +200,38 @@ public sealed class WalkerTests
         Assert.False(walker.Walker.HitWhileWalking);
     }
 
+    [Fact]
+    public async Task What_took_long_on_the_way_is_told_without_the_fights_and_trips_inside_it()
+    {
+        // (Run 2665: "picking up on the way took 39000 ms" was a trip to town to sell.)
+        var (walker, _, legacy, clock, _) = Make();
+        var log = new ListLogger<LootInterjection>();
+        legacy.OnPickUp = async () =>
+        {
+            clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
+            using (new SpentTime(clock.Time, "a trip to town to sell"))
+            {
+                await Task.Yield();
+                using (new SpentTime(clock.Time, "fighting"))
+                    clock.Fake.Advance(TimeSpan.FromSeconds(30));
+            }
+        };
+        var loot = new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), new Reporter(), clock, log);
+        await loot.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(["Slow: picking up on the way took 300 ms (and 30000 ms of a trip to town to sell)."], log.Lines);
+
+        // Nothing of its own: no line.
+        log.Lines.Clear();
+        legacy.OnPickUp = () =>
+        {
+            using (new SpentTime(clock.Time, "fighting"))
+                clock.Fake.Advance(TimeSpan.FromSeconds(5));
+            return Task.CompletedTask;
+        };
+        await loot.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Empty(log.Lines);
+    }
+
     // ---- Walker ----
 
     [Fact]

@@ -148,6 +148,7 @@ public sealed partial class TownTripCheck
     {
         var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
+        using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town to sell");
         if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
