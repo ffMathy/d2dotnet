@@ -93,20 +93,28 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <inheritdoc/>
     /// <remarks>
     /// Meteor at one that has stood still for more than two seconds (it stands there a second later too, when the Meteor
-    /// falls), and at one that raises the others, standing, with one of them in the line to it: a Meteor falls on it over
+    /// falls) with at least two others it can burn within its blast (for fewer it is not worth its mana: the cheaper Fire
+    /// Ball or Fire Bolt), and at one that raises the others, standing, with one of them in the line to it: a Meteor falls on it over
     /// their heads, a bolt or a ball bursts on the first of them.
     /// </remarks>
     public SkillId? Prefers(MainPlayer player, Monster target)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        if (_motion.StillFor(target) > LongStill)
+        if (_motion.StillFor(target) > LongStill && OthersInBlast(target) >= 2)
             return SkillId.Meteor;
         return _monsters.IsSummoner(target) && _motion.StillFor(target) > TimeSpan.FromMilliseconds(400)
                && MonsterQueries.InTheWay(player.Position, target, _monsters.Enemies(player.Position, RangedPositioning.CastRange + 5)) is not null
             ? SkillId.Meteor
             : null;
     }
+
+    // How many others a Meteor on this one burns too.
+    private int OthersInBlast(Monster target) =>
+        _monsters.Enemies(target.Position, Blast).Count(m => m.Id != target.Id && _monsters.Resistance(m, StatId.FireResist) < 95);
+
+    // How far from where it falls a Meteor counts as hitting, in subtiles.
+    private const int Blast = 5;
 
     /// <summary>
     /// Meteor only at a pack standing still: three or more monsters within 5 of the target (it included), none of them
@@ -117,7 +125,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     {
         if (target is null || MeteorBurning())
             return false;
-        var pack = _monsters.Enemies(target.Position, 5).ToList();
+        var pack = _monsters.Enemies(target.Position, Blast).ToList();
         if (pack.All(m => m.Id != target.Id))
             pack.Add(target);
         Observe(pack);
