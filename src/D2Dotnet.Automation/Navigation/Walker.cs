@@ -273,6 +273,47 @@ public sealed class Walker : IWalker
             : null;
     }
 
+    /// <summary>
+    /// The next landing when she can hop on at once from the one she stands on: on the teleport path she follows, no pack
+    /// about it, not where the trip ends, her life looked at and the mana for it there; null when the walk's whole round is
+    /// to be made first.
+    /// </summary>
+    // (The round, 0.2 s between two casts: the panels, the doors, the path on foot searched or joined, the route drawn, and
+    // her and the monsters read a dozen times over. None of it changes from one landing to the next; this is done while
+    // the cast before still ends.)
+    private async Task<Point?> NextHopOnAsync(MapGrid grid, WalkSession session, CastBlinkMobility blink, bool fight, CancellationToken cancellationToken)
+    {
+        var me = Player();
+        if (_explorer.Value.Exploring)
+            _explorer.Value.NotePassing(me.Position);
+        if (grid.LevelAt(me.Position) is null || me.Position.DistanceTo(session.Target) <= 2 * TeleportHop || _reader.ReadMenus().IsAnyPanelOpen
+            || !TeleportTravel(me) || Hopper() != blink)
+            return null;
+        blink.NotePart("whether to hop on");
+        if (NextTeleport(grid, session) is not { } next || TripEnds(next, session.Target, TeleportHop))
+            return null;
+        blink.NotePart("the next landing");
+        // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
+        if (fight && Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12))
+                .Count(m => next.DistanceTo(m.Position) <= PackWithin(Clearing) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)) >= (Clearing ? 2 : 4))
+            return null;
+        blink.NotePart("the landing looked at");
+        if (_rest?.Value is { } rest)
+        {
+            await rest.CheckAsync(cancellationToken).ConfigureAwait(false);
+            blink.NotePart("her life looked at");
+            if (fight && await rest.RestBeforeHopAsync(blink.Skill, cancellationToken).ConfigureAwait(false))
+            {
+                blink.NotePart("a rest", stop: true);
+                return null;
+            }
+
+            blink.NotePart("whether to rest");
+        }
+
+        return next;
+    }
+
     private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         CancellationToken cancellationToken)
     {
@@ -478,7 +519,20 @@ public sealed class Walker : IWalker
                         session.Failures = 0;
                         hops++;
                         hopsSince ??= Now();
-                        continue;
+                        // On along the same teleport path without the round above, as long as nothing asks for it.
+                        Point? refused = null;
+                        while (refused is null && until?.Invoke() != true
+                            && await NextHopOnAsync(grid, session, blink, fight, cancellationToken).ConfigureAwait(false) is { } further)
+                        {
+                            if (await blink.TimedHopAsync(further, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
+                                hops++;
+                            else
+                                refused = further;
+                        }
+
+                        if (refused is null)
+                            continue;
+                        landing = refused.Value;
                     }
 
                     _planner.RejectLanding(Player().Area, landing);

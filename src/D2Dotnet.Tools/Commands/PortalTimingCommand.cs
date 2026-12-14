@@ -35,13 +35,18 @@ public sealed class PortalTimingCommand : GameCommand
             {
                 if (agent.State.Player.Area != area)
                     await agent.Travel.ToAsync(area, cancellationToken).ConfigureAwait(false);
+                // (Just come by one, the game takes her through no other: seconds that are not the click's.)
+                var since = session.Clock.Time.GetTimestamp();
+                while (agent.State.Player.HasState(StateId.JustPortaled) && session.Clock.Time.GetElapsedTime(since) < TimeSpan.FromSeconds(20))
+                    await session.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "PortalTiming", cancellationToken).ConfigureAwait(false);
+                output.WriteLine($"The game's refusal after a portal: {session.Clock.Time.GetElapsedTime(since).TotalSeconds:F1} s more.");
                 portals.Clicking = ways[i % ways.Length];
                 if (await portals.TownPortalHomeAsync("timing the town portals", cancellationToken).ConfigureAwait(false) && portals.Last is { Cast: not null, Leaving: not null } last)
                     taken[portals.Clicking].Add(last);
                 else
                     failed[portals.Clicking]++;
                 if (session.Reader.ReadInventory().Items.Where(b => b.Class == ItemId.TomeOfTownPortal).Sum(b => b.GetStat(StatId.Quantity) ?? 0) < 2)
-                    break;
+                    await agent.Town.VisitAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
                 if (!await portals.TakePortalBackAsync(area, cancellationToken).ConfigureAwait(false))
                     output.WriteLine("Not back by the portal: by the waypoint.");
             }

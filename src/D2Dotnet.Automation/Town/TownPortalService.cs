@@ -293,7 +293,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var fights = 0;
         var lastDistance = double.MaxValue;
         var modes = new List<uint>();
-        DateTime? open = null, leaving = null;
+        DateTime? open = null, leaving = null, refused = null;
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
         // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
         async Task<bool> LeftAsync()
@@ -313,7 +313,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         bool Leaving()
         {
             if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+            {
+                // (The game takes nobody through a portal for some seconds after the last one.)
+                if (p.HasState(StateId.JustPortaled))
+                    refused = Now();
                 return false;
+            }
+
             leaving ??= Now();
             return true;
         }
@@ -375,7 +381,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         var left = await LeftAsync().ConfigureAwait(false);
         Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}]"
-            + $"{(open is { } o && leaving is { } l ? $"; open {(o - started).TotalMilliseconds:F0} ms after it was seen, leaving {(l - started).TotalMilliseconds:F0} ms after" : "")}.");
+            + $"{(open is { } o && leaving is { } l ? $"; open {(o - started).TotalMilliseconds:F0} ms after it was seen, leaving {(l - started).TotalMilliseconds:F0} ms after" : "")}"
+            + $"{(refused is { } r ? $"; just come by another, let through by the game {(r - started).TotalMilliseconds:F0} ms after" : "")}.");
         Last = Last with { Seen = started, Open = open, Leaving = left ? leaving ?? Now() : null, Clicks = clicks };
         if (!left)
             return false;
