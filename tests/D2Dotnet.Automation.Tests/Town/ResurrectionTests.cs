@@ -77,6 +77,29 @@ public sealed class ResurrectionTests : IDisposable
         Assert.Empty(again.Travels);
     }
 
+    /// <summary>30,720 gold for the two minutes from 12:22:57 to 12:24:46, with 57,817 to her name: not again at once.</summary>
+    [Theory]
+    [InlineData(2, 60_000, true)]
+    [InlineData(50, 30_000, false)]
+    public async Task After_a_life_of_a_few_minutes_he_is_brought_back_only_with_as_much_gold_again(int minutes, int stash, bool waits)
+    {
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true, Stash = 60_000 };
+        await f.HireAsync();
+        f.Clock.Fake.Advance(TimeSpan.FromMinutes(minutes));
+        f.Dies();
+        f.Stash = waits ? 40_000 : stash;
+        f.Talks.Clear();
+        await f.HireAsync();
+        Assert.Equal(waits, f.Talks.Count == 0);
+        Assert.Equal(waits, f.Service.State.MercenaryDead);
+        if (!waits)
+            return;
+        Assert.False(f.Service.WaitsForGold());
+        f.Stash = stash;
+        await f.HireAsync();
+        Assert.False(f.Service.State.MercenaryDead);
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {
@@ -107,6 +130,14 @@ public sealed class ResurrectionTests : IDisposable
         public bool? Dead { init => Service.State.MercenaryDead = value; }
 
         public bool Poor { init => _game.Inventory = new Inventory { Gold = 100 }; }
+
+        public int Stash { set => _game.Inventory = _game.Inventory with { StashGold = [value] }; }
+
+        public void Dies()
+        {
+            _game.Monsters.Clear();
+            (Service.State.MercenaryDead, Service.State.MercenaryDiedAt) = (true, Clock.Time.GetUtcNow().UtcDateTime);
+        }
 
         public bool HisGear
         {

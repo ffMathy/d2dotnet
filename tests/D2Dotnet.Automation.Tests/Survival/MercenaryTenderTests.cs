@@ -107,6 +107,47 @@ public sealed class MercenaryTenderTests
         Assert.Empty(f.Input.Keys);
     }
 
+    /// <summary>Run 2691: 26% of his life among fifteen Doom Knights, a healing potion of 2% a second, dead 1.7 s later.</summary>
+    [Fact]
+    public void In_a_pack_he_gets_what_heals_at_once_from_half_his_life_down()
+    {
+        var f = new Fixture { Rejuvenations = 2 };
+        f.Mercenary(life: 60);
+        f.Tend();
+        f.Pack(5);
+        f.Mercenary(life: 45);
+        f.Tend();
+        Assert.Contains(f.Lines, l => l.Contains("45%: gave him a RejuvenationPotion", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Her_last_rejuvenation_stays_hers_while_she_is_hurt()
+    {
+        var f = new Fixture { Rejuvenations = 1, HerLife = 60 };
+        f.Mercenary(life: 60);
+        f.Tend();
+        f.Pack(5);
+        f.Mercenary(life: 20);
+        f.Tend();
+        Assert.Contains(f.Lines, l => l.Contains("20%: gave him a SuperHealingPotion", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Hurt_he_gets_a_healing_potion_while_it_can_still_tell_and_the_next_when_it_has_worked()
+    {
+        var f = new Fixture { Healings = 4 };
+        f.Mercenary(life: 70);
+        f.Tend();
+        Assert.Single(f.Input.Keys);
+        f.Mercenary(life: 68);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(4));
+        f.Tend();
+        Assert.Single(f.Input.Keys);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(4));
+        f.Tend();
+        Assert.Equal(2, f.Input.Keys.Count);
+    }
+
     [Fact]
     public void His_death_is_told_with_his_last_readings_and_the_last_potion()
     {
@@ -133,7 +174,7 @@ public sealed class MercenaryTenderTests
             var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
             var keys = new KeyBindings { UseBelt = [.. Enumerable.Range(0, KeyBindings.BeltSlots).Select(c => new KeyBinding(new Key((byte)(BeltKey + c), 0), default))] };
             var monsters = FakeGame.NoCombatQueries(reader);
-            _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, Unused<IRestockPlan>(), new LineLogger(Lines));
+            _tender = new MercenaryTender(reader, Input, () => keys, Clock, State, monsters, Proofs.Add, DispatchProxy.Create<IRestockPlan, NoSurplus>(), new LineLogger(Lines));
         }
 
         public FakeClock Clock { get; } = new();
@@ -146,36 +187,46 @@ public sealed class MercenaryTenderTests
 
         public List<string> Lines { get; } = [];
 
-        private MainPlayer Her { get; } = new()
+        public int HerLife { get; init; } = 100;
+
+        public int Healings { get; init; } = 2;
+
+        public int Rejuvenations { get; init; }
+
+        private MainPlayer Her => new()
         {
             Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
-            Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100)]),
+            Stats = new StatList([new Stat(StatId.Life, HerLife), new Stat(StatId.MaxLife, 100)]),
         };
 
-        // Two healing potions in her belt (not more: the surplus rule is not asked).
-        private Inventory Inventory { get; } = new()
+        // Two healing potions in her belt (not more: the surplus rule is not asked), or as a test has it.
+        private Inventory Inventory => new()
         {
             Belt = new Belt
             {
-                Items =
-                [
-                    new Item
-                    {
-                        Id = new UnitId(2000), Class = ItemId.SuperHealingPotion, Location = ItemLocation.Belt, Position = new Point(0, 0),
-                        Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "Super Healing Potion", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
-                    },
-                    new Item
-                    {
-                        Id = new UnitId(2001), Class = ItemId.SuperHealingPotion, Location = ItemLocation.Belt, Position = new Point(1, 0),
-                        Info = new ItemInfo(ItemId.SuperHealingPotion, ItemKind.Misc, "Super Healing Potion", "", "", "", "", "", ItemTypeCode.HealingPotion, 1, 1, 0, 0),
-                    },
-                ],
+                Items = [.. Enumerable.Range(0, Healings + Rejuvenations).Select(n => n < Healings
+                    ? Potion(n, ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion) : Potion(n, ItemId.RejuvenationPotion, "rpot"))],
             },
         };
+
+        private static Item Potion(int column, ItemId kind, string type) => new()
+        {
+            Id = new UnitId(2000 + (uint)column), Class = kind, Location = ItemLocation.Belt, Position = new Point(column, 0),
+            Info = new ItemInfo(kind, ItemKind.Misc, kind.ToString(), "", "", "", "", "", type, 1, 1, 0, 0),
+        };
+
+        /// <summary>Doom Knights round him (kept while his life changes).</summary>
+        public void Pack(int count) => _pack = [.. Enumerable.Range(0, count).Select(n => new Monster
+        {
+            Id = new UnitId(100 + (uint)n), Class = MonsterId.DoomKnight, Position = new Point(103, 98 + n), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+        })];
+
+        private List<Monster> _pack = [];
 
         public void Mercenary(int life)
         {
             _monsters.Clear();
+            _monsters.AddRange(_pack);
             _monsters.Add(new Monster
             {
                 Id = new UnitId(7), Class = MonsterId.Guard, Position = new Point(102, 100),
@@ -195,15 +246,12 @@ public sealed class MercenaryTenderTests
         })!;
     }
 
-    // A role the tender is given but does not ask in these cases: any call to it fails the test.
-    private static T Unused<T>() where T : class => DispatchProxy.Create<T, UnusedProxy>();
-
-    /// <summary>Fails any call (a role not asked in a test).</summary>
-    public class UnusedProxy : DispatchProxy
+    /// <summary>A restock plan with no surplus of anything in the belt.</summary>
+    public class NoSurplus : DispatchProxy
     {
         /// <inheritdoc/>
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
+            targetMethod?.Name == "Surplus" ? null : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
     }
 
     private sealed class LineLogger(List<string> lines) : ILogger<MercenaryTender>

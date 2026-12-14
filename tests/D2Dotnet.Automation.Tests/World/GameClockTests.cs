@@ -14,6 +14,7 @@ namespace D2Dotnet.Automation.Tests.World;
 /// 200 ms or more, a Slow line when it overran by more than 200 ms), observes cancellation, and on the system's clock
 /// is the same wait as Thread.Sleep (also its exception for a negative duration). The SampleBot waits only through it.
 /// </summary>
+[Collection(nameof(RealTimeTests))]
 public sealed class GameClockTests
 {
     private sealed class ListLogger : ILogger<GameClock>

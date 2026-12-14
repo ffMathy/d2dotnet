@@ -60,6 +60,9 @@ public class MercenaryState
     /// opens on the Resurrect row's place (none dead).
     /// </summary>
     public bool? MercenaryDead { get; set; }
+
+    /// <summary>When he died in the field (null: not seen).</summary>
+    public DateTime? MercenaryDiedAt { get; set; }
 }
 
 /// <summary>
@@ -277,7 +280,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // ---- The hire ----
 
     /// <summary>Whether her mercenary, known to be dead, waits for more gold than she has.</summary>
-    public bool WaitsForGold() => State.MercenaryDead == true && WaitsForGold(Hired(), true, _shops.Purse(), ResurrectionCostAtMost());
+    public bool WaitsForGold() => State.MercenaryDead == true && WorthBringingBack(_shops.Purse()) && WaitsForGold(Hired(), true, _shops.Purse(), GoldForHim());
 
     /// <summary>
     /// Whether a mercenary known to be dead waits for the gold: less of it (<paramref name="gold"/>, carried and stashed)
@@ -296,7 +299,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <returns>Whether the hire went without for want of gold again (the visit's flag).</returns>
     public async Task<bool> HireWithSaleGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
-        if (_shops.Purse() < ResurrectionCostAtMost() || Hired())
+        if (_shops.Purse() < GoldForHim() || Hired())
             return false;
         NoHireUntil = DateTime.MinValue;
         return await HireMercenaryAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -319,6 +322,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // anew still reads alive there, and he was looked for as one to hire, the gold his resurrection costs not asked after.)
         if (State.MercenaryDead is null && Deaths?.WasDead(her, difficulty) == true)
             State.MercenaryDead = true;
+        if (State.MercenaryDead == true)
+            Deaths?.Died(her, difficulty, State.MercenaryDiedAt ?? UtcNow);
         try
         {
             return await SeeToMercenaryAsync(ui, cancellationToken).ConfigureAwait(false);
@@ -349,6 +354,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         var hirer = Hireling(hireIn) ?? MonsterId.Greiz;
         var hirerAct = hireIn.GetAct();
         var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
+        {
+            State.MercenaryDead = true;
+            Log(_logger, $"The mercenary stays dead for now: he lived less than {WorthALife.TotalMinutes:0} minutes the last time, and bringing him back costs up to {ResurrectionCostAtMost():N0} of her {total:N0} gold.");
+            return false;
+        }
+
         if (!hired && total < 3_000)
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
@@ -359,10 +371,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
         // cost: not asked again before the gold is there (a walk to the hireling and his menu, 30 s of each farming
         // round, for "you do not have enough gold").
-        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, ResurrectionCostAtMost()))
+        if (WaitsForGold(hired, State.MercenaryDead ?? geared, total, GoldForHim()))
         {
             State.MercenaryDead = true;
-            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForResurrection);
+            if (GoldForHim() is var both && total >= ResurrectionCostAtMost())
+                Log(_logger, $"The mercenary waits: of her {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for her own weapon or armour first.");
+            _funds.Request(Math.Max(12_000, GoldForHim() + 1_000), ForResurrection);
             return true;
         }
 
@@ -412,7 +426,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
                     _roles.Proof.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
                     // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
-                    _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForResurrection);
+                    _funds.Request(Math.Max(12_000, GoldForHim() + 1_000), ForResurrection);
                     NoHireUntil = UtcNow.AddMinutes(10);
                     return mercenaryWantsGold;
                 }
@@ -508,7 +522,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) != before, 1, cancellationToken).ConfigureAwait(false);
                     var paid = before - GoldService.WithinReach(_reader.ReadInventory());
                     (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
-                    State.MercenaryDead = false;
+                    (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
+                    Deaths?.BroughtBack(_roles.Player.Player().Name, _roles.Act.Act.Difficulty, UtcNow);
                     Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {paid} gold (the menu's row {row + 1}).");
                     _roles.Proof.Proof("resurrected the mercenary");
                     MercenaryBought();
@@ -567,6 +582,25 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     /// <summary>The most resurrecting the mercenary can cost with her at <paramref name="level"/>.</summary>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
+
+    /// <summary>The gold kept for something better than him (the base of her own weapon); null: none.</summary>
+    public Func<int>? GoldKept { get; init; }
+
+    // What he costs at most, with what is kept for her own weapon: a few thousand for a runeword's base come before his 30,000.
+    private int GoldForHim() => ResurrectionCostAtMost() + (GoldKept?.Invoke() ?? 0);
+
+    // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where she earned some 3,000
+    // a minute: ten minutes pay for him. At 12:23 the two minutes left her 27,000, too little for her own weapon.)
+    private static readonly TimeSpan WorthALife = TimeSpan.FromMinutes(10), ForgottenAfter = TimeSpan.FromHours(1);
+
+    /// <summary>
+    /// Whether a dead mercenary is worth his price with this much gold: yes, but after a life of under ten minutes only when
+    /// as much again (and what is kept for her weapon) stays with her; an hour after that death he is tried again.
+    /// </summary>
+    /// <param name="gold">Her gold, carried and stashed.</param>
+    public bool WorthBringingBack(int gold) =>
+        Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
+        || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
 
     private bool Hired() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
