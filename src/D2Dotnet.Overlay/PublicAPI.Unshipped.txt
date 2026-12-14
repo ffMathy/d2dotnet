@@ -121,3 +121,8 @@ static D2Dotnet.Overlay.WishPart.operator !=(D2Dotnet.Overlay.WishPart? left, D2
 static D2Dotnet.Overlay.WishPart.operator ==(D2Dotnet.Overlay.WishPart? left, D2Dotnet.Overlay.WishPart? right) -> bool
 D2Dotnet.Overlay.OverlayScene.Wishes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.WishGoal!>!
 D2Dotnet.Overlay.OverlayScene.Wishes.set -> void
+D2Dotnet.Overlay.Contributors.Wishes
+D2Dotnet.Overlay.Contributors.Wishes.Wishes(D2Dotnet.Automation.Items.IWishList? wishes, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Data.ItemArt? art = null) -> void
+D2Dotnet.Overlay.Contributors.Wishes.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.Wishes.NoteOf(D2Dotnet.Game.Item! item) -> string?
+D2Dotnet.Overlay.Contributors.Wishes.Of(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Items.OpenWish!>! open, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.UnitId, D2Dotnet.Automation.Items.Wish!>! reasons, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.WishGoal!>!

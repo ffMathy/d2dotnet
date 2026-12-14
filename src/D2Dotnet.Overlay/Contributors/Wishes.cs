@@ -1,0 +1,114 @@
+using System.Collections.Concurrent;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Overlay.Contributors;
+
+/// <summary>
+/// The wish card: the automation's wish list (<see cref="IWishList"/>), which tells item by item what is wanted and for
+/// what, put together by what it is for: a row to a goal, with what she has for it and what is missing. And on her items'
+/// cards, why each is kept. Read every two seconds; nothing without a wish list.
+/// </summary>
+/// <param name="wishes">The wish list, or null.</param>
+/// <param name="data">The items' names and the runewords.</param>
+/// <param name="art">The items' pictures, or null.</param>
+public sealed class Wishes(IWishList? wishes, GameDatabase data, ItemArt? art = null) : IOverlayContributor, IItemNotes
+{
+    private const string Mercenarys = "the mercenary's ", Crafting = "crafting ";
+
+    private readonly ItemNames _names = new(data);
+    private readonly Throttled<IReadOnlyList<WishGoal>> _goals = new(TimeSpan.FromSeconds(2), []);
+    private readonly ConcurrentDictionary<string, ItemPicture?> _pictures = new(StringComparer.Ordinal);
+
+    /// <inheritdoc/>
+    public void Contribute(OverlayContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        context.Scene.Wishes = _goals.Get(context.Now, last =>
+        {
+            try
+            {
+                return wishes is null ? [] : Of(wishes.Open, wishes.Reasons, context.State.Inventory.Items);
+            }
+            catch (Exception error) when (error is not AutomationInterruptedException)
+            {
+                // (A read while the game loads; the last goals stay.)
+                return last;
+            }
+        });
+    }
+
+    /// <inheritdoc/>
+    public string? NoteOf(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        // (What is worn, drunk or always carried needs no word.)
+        return item.Location is ItemLocation.Equipped or ItemLocation.Mercenary || wishes?.Reasons.GetValueOrDefault(item.Id) is not { } wish || wish.Kind is WishKind.Tool or WishKind.Supply or WishKind.Key
+            ? null
+            : $"Kept: {wish.Reason}";
+    }
+
+    /// <summary>
+    /// The goals: of what is still looked for (<paramref name="open"/>, the one worth most first), then of the bases she
+    /// keeps for a runeword (<paramref name="reasons"/>), each with what she has for it among <paramref name="items"/>.
+    /// </summary>
+    public IReadOnlyList<WishGoal> Of(IReadOnlyList<OpenWish> open, IReadOnlyDictionary<UnitId, Wish> reasons, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        ArgumentNullException.ThrowIfNull(reasons);
+        ArgumentNullException.ThrowIfNull(items);
+        var hers = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.StackedStash or ItemLocation.Cube && i.SocketedIn is null).ToList();
+        var wanted = open.ToLookup(o => GoalOf(o.Reason));
+        var kept = hers.Where(i => reasons.ContainsKey(i.Id)).ToLookup(i => GoalOf(reasons[i.Id].Reason));
+        var goals = open.Select(o => GoalOf(o.Reason)).Concat(kept.Where(k => k.Any(i => reasons[i.Id].Kind == WishKind.Base || GoalOf(reasons[i.Id].Reason).What.StartsWith(Crafting, StringComparison.Ordinal))).Select(k => k.Key)).Distinct();
+        return [.. goals.OrderBy(g => g.ForMercenary).Select(goal => data.Runewords.FirstOrDefault(r => r.Name == goal.What) is { } runeword
+            ? Runeword(goal.ForMercenary, runeword, kept[goal].Where(i => !runeword.Runes.Contains(i.Class)), wanted[goal].Where(o => o.Kind != WishKind.Rune), hers)
+            : new WishGoal(Capital(goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? goal.What : $"for {goal.What}"), goal.ForMercenary, goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? ItemTone.Crafted : ItemTone.Plain)
+            {
+                Has = [.. Parts(kept[goal])], Missing = [.. wanted[goal].Select(Part)],
+            })];
+    }
+
+    // A runeword: its base, then its runes in their order, each had or missing.
+    private WishGoal Runeword(bool forMercenary, RunewordInfo runeword, IEnumerable<Item> bases, IEnumerable<OpenWish> open, List<Item> hers)
+    {
+        var runes = runeword.Runes.GroupBy(r => r).Select(r => (Rune: r.Key, Wanted: r.Count(), Had: Math.Min(r.Count(), hers.Where(i => i.Class == r.Key).Sum(Count)))).ToList();
+        return new WishGoal(_names.RunewordName(runeword), forMercenary, ItemTone.Unique)
+        {
+            Has = [.. Parts(bases), .. runes.Where(r => r.Had > 0).Select(r => new WishPart(_names.Of(r.Rune), r.Had, art?.Of(r.Rune)))],
+            Missing = [.. open.Select(Part), .. runes.Where(r => r.Had < r.Wanted).Select(r => new WishPart(_names.Of(r.Rune), r.Wanted - r.Had, art?.Of(r.Rune)))],
+        };
+    }
+
+    private IEnumerable<WishPart> Parts(IEnumerable<Item> items) =>
+        items.GroupBy(i => _names.Name(i)).Select(same => new WishPart(same.Key, same.Sum(Count), art?.Of(same.First())));
+
+    private WishPart Part(OpenWish wish) => new(wish.What, wish.Count, PictureOf(wish.What));
+
+    // (A stacking tab's runes and gems, and keys, are one item with their number.)
+    private static int Count(Item item) => Math.Max(1, item.GetStat(StatId.Quantity) ?? 1);
+
+    private static string Capital(string words) => char.ToUpperInvariant(words[0]) + words[1..];
+
+    // What a reason is for, and whose that is: "a base for the mercenary's Insight", "for crafting a Caster Amulet for her".
+    private static (string What, bool ForMercenary) GoalOf(string reason)
+    {
+        var at = reason.StartsWith("for ", StringComparison.Ordinal) ? 4 : reason.IndexOf(" for ", StringComparison.Ordinal) is >= 0 and var found ? found + 5 : 0;
+        var what = reason[at..];
+        if (what.StartsWith(Crafting, StringComparison.Ordinal))
+        {
+            var his = what.EndsWith(" for the mercenary", StringComparison.Ordinal);
+            return (his ? what[..^" for the mercenary".Length] : what.EndsWith(" for her", StringComparison.Ordinal) ? what[..^" for her".Length] : what, his);
+        }
+
+        return what.StartsWith(Mercenarys, StringComparison.Ordinal) ? (what[Mercenarys.Length..], true)
+            : (what.StartsWith("her ", StringComparison.Ordinal) ? what[4..] : what, false);
+    }
+
+    // The picture of the item a wish names ("a Crystal Sword with 4 sockets"): the one with the longest name in it.
+    private ItemPicture? PictureOf(string what) => art is null ? null : _pictures.GetOrAdd(what, text =>
+        data.Items.Select(i => (i.Id, Name: _names.Of(i.Id))).Where(i => i.Name.Length > 2 && text.Contains(i.Name, StringComparison.OrdinalIgnoreCase)).OrderByDescending(i => i.Name.Length)
+            .Select(i => art.Of(i.Id)).FirstOrDefault());
+}
