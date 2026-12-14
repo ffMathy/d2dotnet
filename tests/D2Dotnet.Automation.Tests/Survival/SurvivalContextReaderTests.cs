@@ -22,8 +22,25 @@ public sealed class SurvivalContextReaderTests
         Assert.Equal([40, 44], context.EnemiesWithin(45).Select(m => (int)context.Position.DistanceTo(m.Position)));
 
         // Her life falling with only those about: something shoots, and she gets out.
-        var falling = context with { Life = 12, LifeSeen = [new LifeReading(context.Now.AddSeconds(-1), 40), new LifeReading(context.Now, 12)] };
+        var falling = context with { Vitals = null, Life = 12, LifeSeen = [new LifeReading(context.Now.AddSeconds(-1), 40), new LifeReading(context.Now, 12)] };
         Assert.Equal(SurvivalAction.LeaveGame, provider.GetRequiredService<ISurvivalPolicy>().Evaluate(falling).Action);
+    }
+
+    [Fact]
+    public void Her_life_and_mana_are_read_in_points_with_the_game_s_forecast_of_the_potions_at_work()
+    {
+        var alive = FakeGame.Alive(AreaId.BloodMoor) with
+        {
+            Class = CharacterClass.Sorceress,
+            Stats = new StatList([new Stat(StatId.Life, 300), new Stat(StatId.MaxLife, 700), new Stat(StatId.Mana, 50), new Stat(StatId.MaxMana, 240), new Stat(StatId.ReplenishLife, 7)]),
+            BaseStats = new StatList([new Stat(StatId.ManaRecovery, 90)]),
+        };
+        var game = new FakeGame { Player = alive };
+        using var provider = TestHost.Over(game, s => s.AddSingleton<IActMap>(new Act1()).AddSingleton(FakeGame.NoCombatQueries(game.Reader)));
+
+        var vitals = provider.GetRequiredService<SurvivalContextReader>().Read(alive).Vitals!.Value;
+        Assert.Equal((300, 700, null), (vitals.LifePoints!.Value.Points, vitals.LifePoints.Value.Max, vitals.LifePoints.Value.Forecast)); // (7: her gear's)
+        Assert.Equal((50, 240, 90), (vitals.ManaPoints!.Value.Points, vitals.ManaPoints.Value.Max, vitals.ManaPoints.Value.Forecast));
     }
 
     private sealed class Act1 : IActMap

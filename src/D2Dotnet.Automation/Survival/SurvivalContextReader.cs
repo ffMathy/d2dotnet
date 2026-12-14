@@ -66,13 +66,13 @@ public sealed class SurvivalContextReader
             Now = now,
             Life = player.LifePercent ?? 100,
             Mana = player.ManaPercent ?? 100,
+            Vitals = VitalsOf(player, now),
             Area = player.Area,
             Position = player.Position,
             Class = player.Class,
             UsesMana = _profileOf(player).UsesMana,
             Fights = _profileOf(player).Style.Kind,
             States = player.States,
-            LifeReplenishing = player.BaseStats.Contains(StatId.ReplenishLife),
             Difficulty = _actMap.KnownAct?.Difficulty,
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
@@ -84,6 +84,19 @@ public sealed class SurvivalContextReader
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HealingSurplus = () => _plan.Surplus(inventory.Belt, PotionType.Healing),
+        };
+    }
+
+    // Her life and mana in points, with the game's forecast of where the potions at work take them.
+    // (The forecast is in the base stats: gear that replenishes life adds its own to stat 74 of the full ones.)
+    private static LifeReading VitalsOf(MainPlayer player, DateTime at)
+    {
+        VitalReading? Of(StatId points, StatId most, StatId forecast) =>
+            player.GetStat(most) is { } max and > 0 ? new VitalReading(at, player.GetStat(points) ?? 0, max, player.BaseStats.GetValue(forecast)) : null;
+        return new LifeReading(at, player.LifePercent ?? 100)
+        {
+            LifePoints = Of(StatId.Life, StatId.MaxLife, StatId.ReplenishLife),
+            ManaPoints = Of(StatId.Mana, StatId.MaxMana, StatId.ManaRecovery),
         };
     }
 }

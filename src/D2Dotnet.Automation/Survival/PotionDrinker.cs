@@ -14,7 +14,10 @@ namespace D2Dotnet.Automation.Survival;
 // Stage 62: the drinks from the inventory are asynchronous (DrinkFromInventoryAsync, DrinkAsync), the panel's opening and
 // closing and the click's wait awaited; the belt's key press waits on nothing and stays synchronous.
 
-/// <summary>Drinks potions (from the belt with its key, else from the inventory) and keeps when each kind was last drunk.</summary>
+/// <summary>
+/// Drinks potions and keeps when each kind was last drunk: from the belt with its key; antidotes and thawing potions, which are
+/// carried in the inventory, from there too (healing, mana and rejuvenation potions from the belt alone).
+/// </summary>
 public sealed class PotionDrinker
 {
     private readonly GameReader _reader;
@@ -23,6 +26,10 @@ public sealed class PotionDrinker
     private readonly IGameClock _clock;
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
+
+    // The potions drunk within the last half minute (the longest work 10 s, and one after another they follow on).
+    private static readonly TimeSpan DrunkKept = TimeSpan.FromSeconds(30);
+    private readonly Queue<PotionDrunk> _drunk = new();
 
     /// <summary>A drinker pressing the belt's keys through <paramref name="input"/> and clicking the inventory through <paramref name="ui"/>.</summary>
     /// <param name="reader">Reads the belt and the inventory.</param>
@@ -66,6 +73,9 @@ public sealed class PotionDrinker
     /// <summary>The last flight to town from a fast fall (not twice within a minute: then out of the game).</summary>
     public DateTime LastFleeToTown { get; private set; } = DateTime.MinValue;
 
+    /// <summary>The potions drunk from the belt of late, oldest first: what they still give is reckoned from it.</summary>
+    public IReadOnlyCollection<PotionDrunk> Drunk => _drunk;
+
     /// <summary>The times above, as the survival policy reads them.</summary>
     public SurvivalTimers Timers => new()
     {
@@ -104,9 +114,16 @@ public sealed class PotionDrinker
     {
         ArgumentNullException.ThrowIfNull(potion);
         _input.Press(_keys().UseBelt[potion.Position.X]);
+        var now = _clock.Time.GetUtcNow().UtcDateTime;
+        _drunk.Enqueue(new PotionDrunk(potion.Class, now));
+        while (now - _drunk.Peek().At > DrunkKept)
+            _drunk.Dequeue();
     }
 
-    /// <summary>Drinks a potion of the kind from the inventory (a right click on it); false when there is none.</summary>
+    /// <summary>
+    /// Drinks a potion of the kind from the inventory (a right click on it), for the kinds carried there (antidotes, thawing
+    /// potions); false when there is none.
+    /// </summary>
     public async Task<bool> DrinkFromInventoryAsync(PotionType type, CancellationToken cancellationToken = default)
     {
         var potion = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
@@ -120,8 +137,8 @@ public sealed class PotionDrinker
     }
 
     /// <summary>
-    /// A potion of the kind: from its belt column (a key) when it has one, else from the inventory; false with none.
-    /// (The SampleBot's DrinkRejuvenation and DrinkSpecial, one path.)
+    /// A potion of the kind: from its belt column (a key) when it has one, else an antidote or a thawing potion from the
+    /// inventory; false with none.
     /// </summary>
     public async Task<bool> DrinkAsync(PotionType type, CancellationToken cancellationToken = default)
     {
@@ -131,6 +148,6 @@ public sealed class PotionDrinker
             return true;
         }
 
-        return await DrinkFromInventoryAsync(type, cancellationToken).ConfigureAwait(false);
+        return type is PotionType.Antidote or PotionType.Thawing && await DrinkFromInventoryAsync(type, cancellationToken).ConfigureAwait(false);
     }
 }

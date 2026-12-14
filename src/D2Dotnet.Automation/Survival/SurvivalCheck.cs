@@ -14,6 +14,8 @@ namespace D2Dotnet.Automation.Survival;
 // the old tree answered by going on down its branches) is decided again on a new read.
 // Stage 62: CheckAsync, the drinks from the inventory and the wait for mana awaited, a token passed down; the throws are
 // the same, out of the awaited task.
+// 2026-12-14: the life seen is kept in points through a rejuvenation too, with the potions drunk (the policy's controllers
+// follow both), and only antidotes and thawing potions are taken from the inventory.
 // Stage 69 (step 7): ILegacySurvival retired. What the check read through the bot is given to it: the read of a check (the
 // SurvivalContextReader, was ReadSurvival), her (the heartbeat's read, Bot.Player), the enemies (MonsterQueries, as
 // Bot.Enemies forwarded), a big blow's surroundings (the SceneDescriber) and its picture (the ProofTrail, Bot.Proof).
@@ -78,7 +80,7 @@ public sealed partial class SurvivalCheck
 
     /// <summary>
     /// The context the policy would decide on at a check now, without acting or keeping anything: the read, her life
-    /// seen in the last 3 seconds with this reading added (what a check adds before it decides), the potions' times.
+    /// seen in the last seconds with this reading added (what a check adds before it decides), the potions' times.
     /// </summary>
     public SurvivalContext ContextOf(MainPlayer player)
     {
@@ -86,8 +88,9 @@ public sealed partial class SurvivalCheck
         var now = context.Now;
         return context with
         {
-            LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept), new LifeReading(now, context.Life)],
+            LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept), ReadingOf(context)],
             Timers = _drinker.Timers,
+            Drunk = [.. _drinker.Drunk],
         };
     }
 
@@ -101,26 +104,22 @@ public sealed partial class SurvivalCheck
         Checks++;
         LastDecision = null;
         var context = _reader.Read(player);
-        // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead
-        // (the policy's FleeWithoutPotions: nothing of hers is seen or logged then).
-        var farming = context.NoPotions && context.Belt.FindPotion(PotionType.Healing) is null && context.Belt.FindPotion(PotionType.Rejuvenation) is null;
-        if (!farming)
-        {
-            _vitals.Add(context.Now, context.Life);
-            LogBigBlow(player, context);
-        }
+        _vitals.Add(ReadingOf(context), context.Area);
+        LogBigBlow(player, context);
 
         // (Three tries at most: a potion read and gone before the drink, then the next one.)
         for (var attempt = 0; attempt < 3; attempt++)
         {
-            // (Her life seen with this reading in it: added above, or, gold farming, only for the policy to see.)
+            // (Her life seen with this reading in it: added above.)
             var now = context.Now;
-            List<LifeReading> seen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)];
-            if (farming)
-                seen.Add(new LifeReading(now, context.Life));
-            var full = context with { LifeSeen = seen, Timers = _drinker.Timers };
+            var full = context with
+            {
+                LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
+                Timers = _drinker.Timers,
+                Drunk = [.. _drinker.Drunk],
+            };
             var decision = _policy.Evaluate(full);
-            if (attempt == 0 && !farming && PastThePotionGate(decision, full))
+            if (attempt == 0 && PastThePotionGate(decision, full))
                 LogStates(player, full);
             if (await ActAsync(decision, full, cancellationToken).ConfigureAwait(false))
                 return;
@@ -128,6 +127,8 @@ public sealed partial class SurvivalCheck
             context = _reader.Read(player);
         }
     }
+
+    private static LifeReading ReadingOf(SurvivalContext context) => context.Vitals ?? new LifeReading(context.Now, context.Life);
 
     // Acts on the decision; false when the potion it chose could not be drunk.
     private async Task<bool> ActAsync(SurvivalDecision decision, SurvivalContext c, CancellationToken cancellationToken)
@@ -170,40 +171,22 @@ public sealed partial class SurvivalCheck
                 return true;
         }
 
-        // A rejuvenation as a way out: from the belt (a key) when one is there, else from the inventory.
-        if (decision.Emergency)
-        {
-            if (!(await _drinker.DrinkAsync(PotionType.Rejuvenation, cancellationToken: cancellationToken).ConfigureAwait(false)))
-                return false;
-            AskedFor(decision, c);
-            const string fallingFast = "falling fast with ";
-            if (decision.Reason is { } why && why.StartsWith(fallingFast, StringComparison.Ordinal))
-                LogFallingFastRejuvenation(_logger, life, why[fallingFast.Length..]);
-            else
-                LogRejuvenation(_logger, life, mana, decision.Reason);
-            _drinker.Rejuvenated(now);
-            _vitals.Clear();
-            LastDecision = decision;
-            return true;
-        }
-
-        // A plain potion from the belt: its column's key.
-        if (decision.BeltPotion is { } potion)
-        {
-            AskedFor(decision, c);
-            LogBeltDrink(_logger, life, mana, potion.Position.X + 1);
-            _drinker.DrinkFromBelt(potion);
-            _drinker.Drank(_clock.Time.GetUtcNow().UtcDateTime);
-            LastDecision = decision;
-            return true;
-        }
-
-        // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (!(await _drinker.DrinkFromInventoryAsync(KindOf(decision.Action), cancellationToken: cancellationToken).ConfigureAwait(false)))
+        // A healing, mana or rejuvenation potion: the key of its belt column. (Nothing was waited for since the read: it is there.)
+        if (decision.BeltPotion is not { } potion)
             return false;
         AskedFor(decision, c);
-        LogInventoryDrink(_logger, life, mana, decision.Need ?? KindOf(decision.Action));
-        _drinker.Drank(_clock.Time.GetUtcNow().UtcDateTime);
+        _drinker.DrinkFromBelt(potion);
+        if (decision.Emergency)
+        {
+            LogRejuvenation(_logger, life, mana, decision.Reason);
+            _drinker.Rejuvenated(now);
+        }
+        else
+        {
+            LogBeltDrink(_logger, life, mana, potion.Position.X + 1, decision.Reason);
+            _drinker.Drank(_clock.Time.GetUtcNow().UtcDateTime);
+        }
+
         LastDecision = decision;
         return true;
     }
@@ -262,16 +245,6 @@ public sealed partial class SurvivalCheck
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    // The kind of potion an action drinks.
-    private static PotionType KindOf(SurvivalAction action) => action switch
-    {
-        SurvivalAction.DrinkRejuvenation => PotionType.Rejuvenation,
-        SurvivalAction.DrinkMana => PotionType.Mana,
-        SurvivalAction.DrinkAntidote => PotionType.Antidote,
-        SurvivalAction.DrinkThawing => PotionType.Thawing,
-        _ => PotionType.Healing,
-    };
-
     [LoggerMessage(Level = LogLevel.Information, Message = "Big blow: life {High}% -> {Life}% within 2 s; states [{States}]; {Surroundings}")]
     private static partial void LogBigBlow(ILogger logger, int high, int life, string states, string surroundings);
 
@@ -280,9 +253,6 @@ public sealed partial class SurvivalCheck
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, mana {Mana}%: a rejuvenation potion ({Why}).")]
     private static partial void LogRejuvenation(ILogger logger, int life, int mana, string? why);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Life is falling fast: {Life}% with {About}; a rejuvenation potion instead of fleeing.")]
-    private static partial void LogFallingFastRejuvenation(ILogger logger, int life, string about);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, {Why}: drinking an antidote.")]
     private static partial void LogAntidote(ILogger logger, int life, string? why);
@@ -293,9 +263,6 @@ public sealed partial class SurvivalCheck
     [LoggerMessage(Level = LogLevel.Information, Message = "{Reason}")]
     private static partial void LogWaitForMana(ILogger logger, string reason);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, mana {Mana}%: drinking a {Need} potion from the inventory.")]
-    private static partial void LogInventoryDrink(ILogger logger, int life, int mana, PotionType need);
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, mana {Mana}%: drinking from belt column {Column}.")]
-    private static partial void LogBeltDrink(ILogger logger, int life, int mana, int column);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Life {Life}%, mana {Mana}%: drinking from belt column {Column} ({Why}).")]
+    private static partial void LogBeltDrink(ILogger logger, int life, int mana, int column, string? why);
 }

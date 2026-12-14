@@ -7,20 +7,45 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 /// <summary>
-/// Today's survival decision (docs/architecture.md, section 5.4): the SampleBot's DrinkIfNeeded tree (Bot.Survival.cs,
-/// Bot.cs:3870-3990 before stage 5) moved verbatim at stage 24, its comments with it. Each read of the game became a
-/// field of the <see cref="SurvivalContext"/>, each drink and each exception a <see cref="SurvivalDecision"/>; a drink
-/// that the old code tried and that could fail (a rejuvenation, an antidote, a thawing potion, one from the inventory)
-/// is decided by whether the context shows one to drink. The repair, the mercenary, the big-blow and states log lines
-/// and the acting stay with the caller (stage 25: <c>SurvivalCheck</c> and <c>PotionDrinker</c>).
+/// Her survival (docs/architecture.md, section 5.4), decided by two potion controllers (<see cref="VitalController"/>), one of
+/// her life and one of her mana. The life's says how many points a second she has to be given; the weakest potion in the belt
+/// that gives them is drunk, a rejuvenation when no potion over time can act before she is in danger, and when all she has
+/// cannot keep her alive for as long as the way out takes, she leaves: to town by portal while there is the time for it, else
+/// out of the game. Pure: it reads only the <see cref="SurvivalContext"/>. The acting is the <see cref="SurvivalCheck"/>'s.
 /// </summary>
-/// <param name="options">The thresholds.</param>
-/// <param name="poisons">Whether a monster class's hits poison (monstats' elements: Andariel).</param>
-public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterId, bool> poisons) : ISurvivalPolicy
+/// <remarks>
+/// Until 2026-12-14 this was the SampleBot's DrinkIfNeeded tree of fixed life levels (leave below 25/40/50 by difficulty, 20
+/// more when cursed, below 65 when hemmed in, below 70 and 60 beside bosses, below 50 when 20 were lost in 2 s). Healing, mana
+/// and rejuvenation potions are drunk from the belt alone: the belt is all she has (the inventory's panel holds her still for
+/// over a second under their blows: in 2665 runs' logs she was dead or out of the game within 8 s of 39% of the rejuvenations
+/// taken from it). Antidotes and thawing potions are carried in the inventory.
+/// </remarks>
+public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 {
-    /// <summary>The policy with the game's monster table telling which monsters poison.</summary>
+    private readonly SurvivalOptions _options;
+    private readonly Func<MonsterId, bool> _poisons;
+    private readonly PotionEffects _effects;
+    private readonly VitalController _life;
+    private readonly VitalController _mana;
+
+    /// <summary>The policy over the numbers given.</summary>
+    /// <param name="options">The controllers' settings and what monsters are reckoned with for.</param>
+    /// <param name="poisons">Whether a monster class's hits poison (monstats' elements: Andariel).</param>
+    /// <param name="effects">What the potions give; null: the built-in numbers of the game's tables.</param>
+    public DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterId, bool> poisons, PotionEffects? effects = null)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        ArgumentNullException.ThrowIfNull(poisons);
+        (_options, _poisons, _effects) = (options, poisons, effects ?? PotionEffects.BuiltIn);
+        _life = new VitalController(PotionType.Healing, options.Life, _effects);
+        _mana = new VitalController(PotionType.Mana, options.Mana, _effects);
+    }
+
+    /// <summary>The policy with the game's tables telling which monsters poison and what the potions give.</summary>
+    /// <param name="options">The controllers' settings and what monsters are reckoned with for.</param>
+    /// <param name="data">The game's tables.</param>
     public DefaultSurvivalPolicy(SurvivalOptions options, GameDatabase data)
-        : this(options, id => data.Monsters.Find(id)?.Poisons == true)
+        : this(options, id => data.Monsters.Find(id)?.Poisons == true, new PotionEffects(data))
     {
     }
 
@@ -36,318 +61,380 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     public static FrozenSet<StateId> DangerousCurses { get; } =
         new[] { StateId.LowerResist, StateId.AmplifyDamage, StateId.Decrepify }.ToFrozenSet();
 
-    /// <summary>The thresholds.</summary>
-    public SurvivalOptions Options => options;
+    /// <summary>The numbers reckoned with.</summary>
+    public SurvivalOptions Options => _options;
+
+    /// <summary>What the controller of her life makes of <paramref name="context"/>.</summary>
+    /// <param name="context">What is read at the check.</param>
+    public VitalDemand LifeDemand(SurvivalContext context) => Demand(context, _life, r => r.LifePoints, r => r.Life);
+
+    /// <summary>What the controller of her mana makes of <paramref name="context"/>.</summary>
+    /// <param name="context">What is read at the check.</param>
+    public VitalDemand ManaDemand(SurvivalContext context) => Demand(context, _mana, r => r.ManaPoints, _ => context.Mana);
 
     /// <inheritdoc/>
     public SurvivalDecision Evaluate(SurvivalContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         var c = context;
-        var now = c.Now;
-        var belt = c.Belt;
-        var isTown = c.Area.IsTown();
+        if (c.Area.IsTown()) // (the healer heals)
+            return SurvivalDecision.Continue;
+        var life = LifeDemand(c);
+        if (WayOut(c, life) is { } leaving)
+            return leaving;
+        // One potion a second at most (the leaving above is checked every time).
+        if (c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1))
+            return SurvivalDecision.Continue;
+        // Gold farming drinks the cheap potions it bought too; with none left in the belt it goes to heal instead.
+        if (c.NoPotions && c.Belt.FindPotion(PotionType.Healing) is null && c.Belt.FindPotion(PotionType.Rejuvenation) is null)
+            return FarmWithoutHealing(c);
+        return AgainstPoisonOrCold(c) ?? DrinkOverTime(c, life);
+    }
 
-        // Gold farming drinks the cheap potions it bought too; with none left in the belt it leaves to heal instead.
-        if (c.NoPotions && belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null)
-            return FleeWithoutPotions(c);
+    // ----------------------------------------------------------------------------------------------- the ways out
 
-        var life = c.Life;
-        var mana = c.Mana;
-        var leaveBelowHere = options.LeaveBelow.For(c.Difficulty);
-
-        // Close to dying with monsters about: out of the game (see GameSessionManager.ExitAndRetryAsync), which is at once, so only at a
-        // quarter of the life.
-        // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
-        // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
-        // game gives the boss all his life back.)
-        var leaveBelow = c.InHitAndRunLevel && c.OwnPortalDistance <= 40 ? options.LeaveBelowBesideOwnPortal : leaveBelowHere;
-        // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took her from 51% to dead in 2 seconds while
-        // she opened a portal beside him, a healing potion drunk at 35%).
-        var fall = c.LifeSeen.Where(l => now - l.At < options.FallingFastWithin).Select(l => l.Life).DefaultIfEmpty(life).Max() - life;
-        var fallingFast = fall >= options.FallingFastBy;
-        // Beset, nothing is drunk from the inventory: its panel holds her still for over a second, under their blows. (2665
-        // runs' logs: within 8 s she was dead or out of the game after 39% of the rejuvenations taken from it, 15% of the
-        // healing and 8% of the mana potions.)
-        var beset = fall >= ShotAtFallBy && c.EnemiesWithin(ShotFrom).Any()
-            || c.EnemiesWithin(BesetWithin).ToList() is var close && (close.Count >= BesetBy || close.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion || ActBosses.Contains(m.Class)));
-        // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
-        bool CanRejuvenate() => now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && (belt.FindPotion(PotionType.Rejuvenation) is not null || Carries(c, PotionType.Rejuvenation) && !beset);
-        SurvivalDecision Rejuvenate(string why) =>
-            new(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = belt.FindPotion(PotionType.Rejuvenation), Emergency = true };
-
-        if ((c.Retreating && (life < leaveBelow || fallingFast && life < 60)) && !isTown && c.EnemiesWithin(15).Any() && CanRejuvenate())
-            return Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town");
-        if (c.Retreating && life < leaveBelow && !isTown && c.EnemiesWithin(15).Any())
-            return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is at {life}% on the way to town.");
-        // Her portal standing in a hit-and-run level with a boss close: out at 60% already (the High Council took
-        // her from 50% to dead in 3 seconds), at 70% with an act boss (Mephisto's lightning: 65% to dead in 4 seconds,
-        // short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
-        var nearBosses = !c.Retreating && life < options.ActBossRetreatBelow && CanHitAndRun(c)
-            ? c.EnemiesWithin(30).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList()
-            : [];
-        var bossNear = nearBosses.Any(m => ActBosses.Contains(m.Class)) || (life < options.SuperUniqueRetreatBelow && nearBosses.Count > 0);
-        if (bossNear && (life < 50 || fallingFast) && CanRejuvenate())
-            return Rejuvenate("a boss near, instead of the way to town");
-        if (bossNear)
-            return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with a boss near; to town through her standing portal.");
+    // A rejuvenation, the way to town or out of the game, when the potions over time do not keep her alive; null with none needed.
+    private SurvivalDecision? WayOut(SurvivalContext c, VitalDemand v)
+    {
+        var losing = Math.Max(v.Loss, v.Burst);
+        var around = c.EnemiesWithin(AboutHer).ToList();
         // (Hit from further off, life falling: the Burning Souls' lightning reaches from off the screen. In the Plains of
         // Despair she was at 2% with none within 15, hopped on, and died 10 s later.)
-        var around = c.EnemiesWithin(15).ToList();
-        if (around.Count == 0 && fall >= ShotAtFallBy)
+        if (around.Count == 0 && losing >= v.Max * ShotAtLoss)
             around = c.EnemiesWithin(ShotFrom).ToList();
-        if (!c.Retreating && !isTown && around is { Count: > 0 } about)
+        // (A boss fought hit and run strikes from as far as he sees her.)
+        var bossLoss = c.InHitAndRunLevel ? BossNear(c) : null;
+        if (around.Count == 0 && bossLoss is not null)
+            around = c.EnemiesWithin(BossReach).ToList();
+        // (With nothing about that can strike, a low life is healed, not fled with.)
+        if (around.Count == 0)
+            return null;
+
+        // A rejuvenation heals at once: first, before any way out. While the last one does not show yet, nothing is decided for
+        // want of it (its key is pressed; the next read still has the life from before it).
+        if (c.Now - c.Timers.LastRejuvenation < _options.RejuvenationShows)
+            return null;
+        SurvivalDecision? Rejuvenate(string why) => RejuvenationFor(c, v, losing) is { } potion
+            ? new SurvivalDecision(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = potion, Emergency = true }
+            : null;
+
+        var threat = ThreatOf(c, around, v.Max);
+        var best = BestHealing(c, v);
+        var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
+        var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}";
+
+        if (c.Retreating)
         {
-            var bossClose = about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion && c.Position.DistanceTo(m.Position) <= 5);
-            // Dry: no healing potion in the belt, and fewer than two in the inventory to drink from.
-            var beltDry = belt.FindPotion(PotionType.Healing) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-                && c.Carried.Count(i => i.Location == ItemLocation.Inventory && (i.IsHealingPotion || i.IsRejuvenationPotion)) < 2;
-            // Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster
-            // close: 20 more (a cursed unique Afflicted took her from 55% to 1% in a second in Nightmare's Catacombs), less
-            // with few plain ones about.
-            var cursedClose = c.States.Any(DangerousCurses.Contains) && about.Any(m => c.Position.DistanceTo(m.Position) <= 10);
-            var leaveAt = leaveBelowHere + (cursedClose ? CurseMarginFor(about) : 0);
-            if (life < leaveAt && CanRejuvenate())
-                return Rejuvenate($"{about.Count} monsters about, instead of leaving");
-            if (life < leaveAt)
-            {
-                // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
-                // Only with her own portal a few steps off: a new one takes two seconds to open, too long this low (at
-                // 24% among nine in Andariel's level, she was at 3% before it stood).
-                // (One teleport from it counts as beside it while a quarter of her life is left: 0.4 s. In the Chaos
-                // Sanctuary five flights of runs 2670 to 2673 left the game with her portal standing at the entrance, and each brought
-                // everything killed there back.)
-                if (PortalAtHand(c))
-                    return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
-                return new SurvivalDecision(SurvivalAction.LeaveGame,
-                    $"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
-            }
-
-            // Hemmed in, six or more on her and her life going: the next two seconds take the rest, and their blows break
-            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.)
-            // A rejuvenation first: it heals at once. With her portal a few steps off in a boss's level, into it, as above.
-            // For a build that fights from afar only: the others stand in the pack they fight.
-            if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
-                return CanRejuvenate() ? Rejuvenate($"hemmed in by {about.Count} monsters")
-                    : PortalAtHand(c) ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
-                    : new SurvivalDecision(SurvivalAction.LeaveGame, $"Hemmed in: life is at {life}% with {about.Count} monsters about.");
-
-            // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
-            if (life < 50 && fallingFast)
-            {
-                // A rejuvenation heals at once (a healing potion only over seconds, too slow for this): one first, and the
-                // fight goes on; only without one, or still falling after it, away.
-                if (CanRejuvenate())
-                    return Rejuvenate($"falling fast with {about.Count} monsters about");
-
-                // With a third of the life left: a town portal, healed in town and back through it, so what was killed
-                // stays dead (leaving the game brings the whole level back, and the next try meets the same pack). Not
-                // twice within a minute: then out of the game.
-                // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to
-                // wear the boss down.)
-                var standing = c.InHitAndRunLevel && c.OwnPortalDistance <= 40;
-                if (standing || life >= 30 && c.TownPortals > 0 && now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1))
-                    return new SurvivalDecision(SurvivalAction.Retreat, $"Life is falling fast: {life}% with {about.Count} monsters about; to town to heal.") { FleeToTown = true };
-
-                return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is falling fast: {life}% with {about.Count} monsters about.");
-            }
+            // On the way to town: out of the game if it gets that close all the same.
+            // (On the way to her own portal standing in a boss's level, a few steps or one teleport: on down to a few percent,
+            // since leaving the game gives the boss all his life back.)
+            var kept = PortalClose(c) ? v.Max * _options.BlowBesideOwnPortal / 100 : threat.Blow;
+            if (leftAtQuit >= kept)
+                return null;
+            return Rejuvenate($"{what}, on the way to town")
+                ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late.");
         }
 
-        // One potion a second at most (the leaving above is checked every time). None in town: the healer heals.
-        if (now - c.Timers.LastPotion < TimeSpan.FromSeconds(1) || isTown)
-            return SurvivalDecision.Continue;
+        // Beside a boss in a hit-and-run level, her portal standing or a scroll for a new one: the way to town, judged by what
+        // such a boss does to her while she takes it. It costs a walk, and the boss keeps what he lost.
+        if (bossLoss is { } hard && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
+            && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) < v.Max * _options.BossBlow / 100)
+        {
+            if ((leftAtQuit < threat.Blow || v.Percent < RejuvenateBelow) && Rejuvenate($"a boss near, {what}") is { } instead)
+                return instead;
+            return LifeAfter(v, WayToTown(c), 0, best) > 0
+                ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through her portal (the boss stays hurt).")
+                : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to her portal is too long.");
+        }
 
+        // The next second may be her last: what hits her takes more than she has before any potion over time acts.
+        // (A rejuvenation is drunk while there is still the time to leave once it shows, should it not be enough.)
+        if (LifeAfter(v, Seconds(_options.QuitTakes + _options.RejuvenationShows), threat.Loss, best) < threat.Blow && Rejuvenate(what) is { } drink)
+            return drink;
+        if (leftAtQuit < threat.Blow)
+        {
+            // Her own portal standing a few steps or one teleport off in a boss's level, when she lives till she is through it: into
+            // it (the boss stays hurt, what was killed stays dead), not out of the game. (In the Chaos Sanctuary five flights of
+            // runs 2670 to 2673 left the game with her portal standing at the entrance, and each brought everything back.)
+            // Not a new one: it takes two seconds to open, too long this low (at 24% among nine in Andariel's level, she was at 3%
+            // before it stood).
+            if (PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, 0, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through her portal (the boss stays hurt).");
+            return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}.");
+        }
+
+        // The potions do not keep up, and have not for a second: to town by portal while there is the time for it, healed there
+        // and back through it, so what was killed stays dead (leaving the game brings the whole level back, and the next try
+        // meets the same pack). Not twice within a minute: then on till the game has to be left.
+        // (With her own portal standing in an act boss's level, any time: a walk into it, and back through it to wear him down.)
+        if (v.NeededAllAlong > Math.Max(v.Working.Rate, best)
+            && LifeAfter(v, WayToTown(c) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow
+            && !InBelt(c, PotionType.Rejuvenation).Any()) // (one heals at once: it is kept till the rule above drinks it)
+        {
+            if ((PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)) && LifeAfter(v, WayToTown(c), 0, best) > 0)
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}: to town to heal.") { FleeToTown = true };
+        }
+
+        return null;
+    }
+
+    // Her life after that long: what the potions at work and the best one in the belt give by then, less what she loses: what
+    // was measured, what monsters are taken to do before they did it, or one more second like the worst of late.
+    private double LifeAfter(VitalDemand v, double seconds, double expectedLoss, double best) =>
+        v.Points + v.Working.In(seconds) + Math.Max(0, best - v.Working.Rate) * Math.Max(0, seconds - Seconds(_options.Life.Onset))
+        - Math.Max(Math.Max(Math.Max(v.Loss, v.Burst), expectedLoss) * seconds, v.Burst);
+
+    // The most she is given a second with one more of the belt's potions at work; 0 with none.
+    private double BestHealing(SurvivalContext c, VitalDemand v) =>
+        InBelt(c, PotionType.Healing).Select(p => v.Working.With(p.Effect).Rate).DefaultIfEmpty(0).Max();
+
+    private static string Healing(VitalDemand v, double best) =>
+        best <= 0 && v.Working.Rate <= 0 ? "no healing potion left"
+        : best <= 0 ? $"no healing potion left but the {v.Working.Rate:F0} a second at work"
+        : $"the best she can drink heals {Math.Max(best, v.Working.Rate):F0} a second";
+
+    // What the monsters about are taken to do: a second's loss, and the hardest blow (points).
+    private (double Loss, double Blow, string Why) ThreatOf(SurvivalContext c, IReadOnlyCollection<Monster> around, double max)
+    {
+        double loss = _options.ExpectedLoss.For(c.Difficulty), blow = _options.HardestBlow.For(c.Difficulty);
+        var why = "";
+        // Cursed with one that multiplies what she takes, and a monster close.
+        if (c.States.Any(DangerousCurses.Contains) && around.Any(m => c.Position.DistanceTo(m.Position) <= 10) && CurseMarginFor(around) is > 0 and var margin)
+        {
+            blow += margin;
+            why += ", cursed";
+        }
+
+        // Hemmed in: their blows break off a cast that would get her out. For a build that fights from afar only: the others
+        // stand in the pack they fight.
+        if (c.Difficulty is Difficulty.Nightmare or Difficulty.Hell && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
+        {
+            loss *= 2;
+            blow += _options.HemmedInMargin;
+            why += ", hemmed in";
+        }
+
+        return (loss / 100 * max, blow / 100 * max, why);
+    }
+
+    // What the hardest boss near takes a second, percent; null with none near.
+    private double? BossNear(SurvivalContext c)
+    {
+        var bosses = c.EnemiesWithin(BossReach).Where(m => m.Type is MonsterType.SuperUnique || ActBosses.Contains(m.Class)).ToList();
+        return bosses.Count == 0 ? null : bosses.Any(m => ActBosses.Contains(m.Class)) ? _options.ActBossLoss : _options.SuperUniqueLoss;
+    }
+
+    // How long she is under their blows on the way to town: through her own portal where she fights from it, else a new one.
+    private double WayToTown(SurvivalContext c)
+    {
+        var opened = Seconds(_options.PortalTakes);
+        return WayToStandingPortal(c) is not { } standing ? opened : c.TownPortals > 0 ? Math.Min(standing, opened) : standing;
+    }
+
+    // The same through her own portal standing in a hit-and-run level, on foot or by one teleport; null with none.
+    private double? WayToStandingPortal(SurvivalContext c) =>
+        !c.InHitAndRunLevel || c.OwnPortalDistance is not { } steps ? null
+        : Math.Min(steps / _options.RunSpeed, c.OwnPortalOneHopOff ? Seconds(_options.HopTakes) : double.PositiveInfinity) + Seconds(_options.StandingPortalTakes);
+
+    private static bool PortalClose(SurvivalContext c) => c.InHitAndRunLevel && (c.OwnPortalDistance <= StepsToOwnPortal || c.OwnPortalOneHopOff);
+
+    // The weakest rejuvenation in the belt that brings her out of danger, else the strongest; null with none.
+    private Item? RejuvenationFor(SurvivalContext c, VitalDemand v, double losing)
+    {
+        var potions = InBelt(c, PotionType.Rejuvenation).OrderBy(p => p.Effect.AtOnce).ToList();
+        // (Out of danger: above half her life, after two seconds more of what she loses.)
+        var wanted = v.Max / 2 + 2 * losing - v.Points;
+        var enough = potions.FindIndex(p => v.Max * p.Effect.AtOnce / 100 >= wanted);
+        return potions.Count == 0 ? null : potions[enough < 0 ? ^1 : enough].Potion;
+    }
+
+    // How much more is kept while cursed: by how many there are to hit her through it, and whether one hits hard alone.
+    private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>
+        about.Count >= _options.CurseCrowd || about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion) ? _options.CurseMargin
+        : about.Count * 2 >= _options.CurseCrowd ? _options.CurseMargin / 2
+        : 0;
+
+    // ----------------------------------------------------------------------------------------------- the potions over time
+
+    private SurvivalDecision DrinkOverTime(SurvivalContext c, VitalDemand life)
+    {
+        // Mana potions only with monsters within 25 (for the spells of a fight): mana spent teleporting comes back on
+        // its own, and a potion is not drunk just to teleport on.
+        var fighting = c.EnemiesWithin(25).Any();
+        var caster = UsesMana(c);
+        var mana = ManaDemand(c);
+        // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
+        // life near 70% she drank healing, walked up to the High Council without a spell, and died).
+        var dry = fighting && c.Mana < ManaFirstBelow;
+        if (dry && caster && c.Life >= 50 && Choose(c, _mana, PotionType.Mana, mana) is { } first)
+            return first;
+        if (Choose(c, _life, PotionType.Healing, life) is { } healing)
+            return healing;
+        // Low, with nothing over time left to drink or at work: a rejuvenation, monsters about or not.
+        if (life.Percent < RejuvenateBelow / 2 && life.Working.Rate <= 0 && !InBelt(c, PotionType.Healing).Any()
+            && c.Now - c.Timers.LastRejuvenation >= _options.RejuvenationShows && RejuvenationFor(c, life, life.Loss) is { } rejuvenation)
+            return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no healing potion left") { BeltPotion = rejuvenation, Emergency = true, Need = PotionType.Healing };
+        if (!fighting)
+            return SurvivalDecision.Continue;
+        if (Choose(c, _mana, PotionType.Mana, mana) is { } filling)
+            return filling;
+        if (!dry || !caster || mana.Working.Rate > 0 || InBelt(c, PotionType.Mana).Any())
+            return SurvivalDecision.Continue;
+        // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too).
+        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && RejuvenationFor(c, life, 0) is { } both)
+            return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
+        // Nothing to drink for it and no monster near: mana comes back on its own (wait for it). With monsters near, on: want
+        // of mana alone is nothing to leave for; her life is, by its own controller.
+        // (Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
+        // in this wait 24 s among them, 55% to dead, no potion drunk.)
+        return c.Mana < 5 && !c.Retreating && !c.EnemiesWithin(20).Any()
+            ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana }
+            : SurvivalDecision.Continue;
+    }
+
+    // The weakest potion of the belt that, with those at work, gives what is needed; the strongest when none does; null when
+    // what works already will do, or nothing she has gives more.
+    private SurvivalDecision? Choose(SurvivalContext c, VitalController controller, PotionType kind, VitalDemand v)
+    {
+        var settings = controller.Settings;
+        var running = v.Working.Rate;
+        if (v.Needed <= running || v.Percent >= settings.Wanted)
+            return null;
+        // (One that is nearly over is followed by the next; else another has to heal faster, not longer.)
+        var nearlyOver = v.Working.Seconds <= Seconds(settings.Onset);
+        var missing = v.Max - v.Points - v.Working.Amount;
+        var choices = InBelt(c, kind)
+            .Select(p => (p.Potion, p.Effect, v.Working.With(p.Effect).Rate))
+            .Where(p => nearlyOver || p.Rate >= running * (1 + settings.WorthMore))
+            // (None wasted: what it gives has room, the loss while it works with it, unless she is low already.)
+            .Where(p => v.Percent < settings.DrinkBelow || p.Effect.Amount <= missing + v.Loss * p.Effect.Seconds / 2)
+            .OrderBy(p => p.Rate).ToList();
+        if (choices.Count == 0)
+            return null;
+        var enough = choices.FindIndex(p => p.Rate >= v.Needed);
+        var (potion, _, rate) = choices[enough < 0 ? ^1 : enough];
+        // One from a column the layout plans for another kind first (the mana columns filled with picked-up healing potions),
+        // when it does as well: that column empties, and its own kind goes back in at the next refill.
+        if (kind == PotionType.Healing && c.HealingSurplus() is { } surplus && choices.Any(p => p.Potion.Class == surplus.Class && p.Rate >= rate))
+            potion = surplus;
+        var of = kind == PotionType.Mana ? "mana" : "life";
+        var strength = enough < 0 ? $"the strongest in the belt, gives {rate:F0}" : choices.Count - enough > 1 ? $"the weakest that keeps up, gives {rate:F0}" : $"it gives {rate:F0}";
+        return new SurvivalDecision(kind == PotionType.Mana ? SurvivalAction.DrinkMana : SurvivalAction.DrinkHealing,
+            $"{NameOf(potion)}, losing {v.Loss:F0} {of} a second, needs {v.Needed:F0}: {strength}") { Need = kind, BeltPotion = potion };
+    }
+
+    // The potions of a kind she can drink with a key now, and what each gives her.
+    private IEnumerable<(Item Potion, PotionEffect Effect)> InBelt(SurvivalContext c, PotionType kind)
+    {
+        foreach (var item in c.Belt.Items)
+        {
+            if (item.IsPotionOf(kind) && item.Position is { Y: 0, X: >= 0 and <= 3 } && _effects.Of(item.Class, c.Class) is { } effect)
+                yield return (item, effect);
+        }
+    }
+
+    // ----------------------------------------------------------------------------------------------- poison and cold
+
+    private SurvivalDecision? AgainstPoisonOrCold(SurvivalContext c)
+    {
         // Poisoned and hurt (Andariel's breath, a spider's bite): an antidote from the inventory, which cures it and
         // resists poison for 30 seconds; one at a time.
         // Also, whatever the states read, when a boss whose hits poison (Andariel) is near and she is hurt: the
         // antidote's resistance takes most of the poison before it lands.
         var poisoned = c.States.Contains(StateId.Poison);
-        var poisonBoss = life < 90 && c.EnemiesWithin(12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && poisons(m.Class));
+        var poisonBoss = c.Life < 90 && c.EnemiesWithin(12).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && _poisons(m.Class));
         // (For poison alone, one in the inventory only with nothing near: the panel opened for it, she stands still for over a
         // second. Run 2636: 71% beside ten monsters in the Sewers, the panel opened, dead before it closed; in 742 runs' logs
         // 32 of 148 antidotes were followed by a death or a flight from the game within 8 s. The belt's healing goes on.)
-        var antidoteAtHand = belt.FindPotion(PotionType.Antidote) is not null || !c.EnemiesWithin(AntidoteClearOf).Any();
-        if ((poisoned && life < 85 && antidoteAtHand || poisonBoss) && now - c.Timers.LastAntidote > TimeSpan.FromSeconds(30) && HasPotion(c, PotionType.Antidote))
-            return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = belt.FindPotion(PotionType.Antidote) };
+        var antidoteAtHand = c.Belt.FindPotion(PotionType.Antidote) is not null || !c.EnemiesWithin(AntidoteClearOf).Any();
+        if ((poisoned && c.Life < 85 && antidoteAtHand || poisonBoss) && c.Now - c.Timers.LastAntidote > TimeSpan.FromSeconds(30) && HasPotion(c, PotionType.Antidote))
+            return new SurvivalDecision(SurvivalAction.DrinkAntidote, poisoned ? "poisoned" : "a poisoning boss near") { BeltPotion = c.Belt.FindPotion(PotionType.Antidote) };
 
         // Duriel (or another boss with a cold aura or cold blows) close: a thawing potion, which resists cold for a while
         // (half his Holy Freeze's and his blows' cold), drunk again once its state is gone.
-        if (!c.States.Contains(StateId.Thawing) && now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
+        if (!c.States.Contains(StateId.Thawing) && c.Now - c.Timers.LastThawing > TimeSpan.FromSeconds(10)
             && c.EnemiesWithin(20).Any(m => m.Class is MonsterId.Duriel) && HasPotion(c, PotionType.Thawing))
-            return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = belt.FindPotion(PotionType.Thawing) };
-
-        // A healing potion heals at a fixed rate for a few seconds (misc.txt: hpregen over len frames); while one works
-        // the game holds its rate as stat 74 (ReplenishLife) in the base stats, and another one only makes the healing
-        // last longer, not faster (wasted when the first would have done). So: a healing potion below 70% while none
-        // works (and not in the moment before its stat shows, 1.5 s). Rejuvenations heal at once and are kept for the act
-        // bosses: below 50% with one near when the healing does not keep up (one works already, or none is left), and
-        // elsewhere only below 30%, the last way out before leaving the game. Mana below 30%.
-        var healingWorks = c.LifeReplenishing || now - c.Timers.LastHealing < TimeSpan.FromSeconds(1.5);
-        var actBoss = c.EnemiesWithin(25).Any(m => ActBosses.Contains(m.Class));
-        var noHealing = belt.FindPotion(PotionType.Healing) is null
-            && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
-        // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
-        // life near 70% she drank healing, walked up to the High Council without a spell, and died).
-        // (Stage 42 of docs/architecture.md: a build that lives on mana, her profile's UsesMana, the class's built-in
-        // profile when the context does not say; was a Sorceress, a Necromancer or a Warlock.)
-        var caster = c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana;
-        // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
-        // on long after, and with it no mana potion was drunk at 1% before the High Council.)
-        var manaWorks = now - c.Timers.LastMana < TimeSpan.FromSeconds(3);
-        // Mana potions only with monsters within 25 (for the spells of a fight): mana spent teleporting comes back on
-        // its own, and a potion is not drunk just to teleport on.
-        var fighting = c.EnemiesWithin(25).Any();
-        PotionType? need = life < (actBoss ? 50 : 30) && (healingWorks || noHealing || life < 30) ? PotionType.Rejuvenation
-            : caster && mana < 15 && life >= 50 && !manaWorks && fighting ? PotionType.Mana
-            : life < options.HealBelow && !healingWorks ? PotionType.Healing
-            : mana < options.ManaBelow && !manaWorks && fighting ? PotionType.Mana
-            : null;
-        if (need is null)
-            return SurvivalDecision.Continue;
-        // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
-        // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
-        if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            // (Stage 41 of docs/architecture.md: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
-            && mana < 5 && !c.Retreating && !isTown && caster
-            // (One in the inventory is drunk below instead, unless she is beset.)
-            && !(!beset && c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion))))
-        {
-            // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
-            var carried = Carries(c, PotionType.Mana) || Carries(c, PotionType.Rejuvenation);
-            if (c.EnemiesWithin(20).Any())
-                return life >= 60 && c.TownPortals > 0
-                    ? new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {mana}% with monsters near, and {(carried ? "they leave no time for a potion from the inventory: to town" : "no mana potion is left: to town for more")}.") { Need = need }
-                    : new SurvivalDecision(SurvivalAction.LeaveGame, $"Mana is at {mana}% with monsters near, and the belt has no mana potion left.") { Need = need };
-            // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
-            // in this wait 24 s among them, 55% to dead, no potion drunk.
-            return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {mana}% and no mana potion is left: waiting for it to come back.") { Need = need };
-        }
-        // No rejuvenation: a healing potion instead, unless one works already (it would only make that one last longer).
-        var healingInstead = need == PotionType.Rejuvenation && !healingWorks;
-        // The smallest potion of the kind (minor ones cost next to nothing); the largest only when it is urgent: life
-        // below 45%, mana below 15%, or a rejuvenation's place taken by healing.
-        var urgent = need == PotionType.Rejuvenation || (need == PotionType.Healing && life < 45) || (need == PotionType.Mana && mana < 15);
-        var potion = belt.FindPotion(need.Value, urgent) ?? (healingInstead ? belt.FindPotion(PotionType.Healing, largest: true) : null);
-        // A healing potion from a column the layout plans for another kind first (the mana columns filled with picked-up
-        // healing potions): that column empties, and its own kind goes back in at the next refill.
-        if ((need == PotionType.Healing || healingInstead && potion?.IsHealingPotion != false) && c.HealingSurplus() is { } surplus)
-            potion = surplus;
-        // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (potion is null && !beset && Carries(c, need.Value))
-            return new SurvivalDecision(ActionOf(need.Value)) { Need = need };
-        if (potion is null && !beset && healingInstead && Carries(c, PotionType.Healing))
-            return new SurvivalDecision(SurvivalAction.DrinkHealing) { Need = need };
-
-        // No mana potion left at all: a caster at under 15% cannot fight, so a rejuvenation (it fills mana too).
-        if (potion is null && need == PotionType.Mana && mana < 15 && CanRejuvenate())
-            return Rejuvenate("no mana potion left") with { Need = need };
-        if (potion is null)
-        {
-            // In town there is nothing to flee: the healer is the way out.
-            if (life < leaveBelowHere && !c.Retreating && !isTown)
-                return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is at {life}% and the belt has no healing potion left.") { Need = need };
-            return SurvivalDecision.Continue with { Need = need };
-        }
-
-        return new SurvivalDecision(ActionOf(potion)) { Need = need, BeltPotion = potion };
+            return new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near") { BeltPotion = c.Belt.FindPotion(PotionType.Thawing) };
+        return null;
     }
 
-    // Gold farming with no healing potion left in the belt (Bot.FleeWithoutPotions): out to heal.
+    // ----------------------------------------------------------------------------------------------- gold farming
+
+    // Gold farming with no healing potion left in the belt: to town to be healed for nothing once half her life is gone (close
+    // to dying the ways out above have it already).
     // (Out of mana alone is no reason to leave: a mana potion carried is drunk, and with no monster near the mana comes
     // back on its own in less time than a new game takes. Before, she left at 87% life with nothing in sight to flee, 600
     // games in two days of it.)
-    private SurvivalDecision FleeWithoutPotions(SurvivalContext c)
+    private SurvivalDecision FarmWithoutHealing(SurvivalContext c)
     {
-        if (c.Retreating || c.Area.IsTown())
+        if (c.Retreating)
             return SurvivalDecision.Continue;
-        var life = c.Life;
-        var mana = c.Mana;
-        var belt = c.Belt;
-        if (life < options.LeaveBelow.For(c.Difficulty) && c.EnemiesWithin(15).Any())
-            return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life is at {life}% (no potions while gold farming).");
-        if (life >= 50)
-        {
-            // A mana potion carried (cheap ones are bought for the farming): drunk in a fight, as in the usual tree.
-            if (mana < options.ManaBelow && c.EnemiesWithin(25).Any() && HasPotion(c, PotionType.Mana))
-                return c.Now - c.Timers.LastMana < TimeSpan.FromSeconds(3) || c.Now - c.Timers.LastPotion < TimeSpan.FromSeconds(1)
-                    ? SurvivalDecision.Continue
-                    : new SurvivalDecision(SurvivalAction.DrinkMana) { Need = PotionType.Mana, BeltPotion = belt.FindPotion(PotionType.Mana, largest: mana < 15) };
-            if (mana >= 10 || !(c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana))
-                return SurvivalDecision.Continue;
-            if (!c.EnemiesWithin(20).Any())
-                return new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {mana}% and nothing is near: waiting for it to come back.") { Need = PotionType.Mana };
-            // (With a little left the cheapest spell fights on: a few points of mana a bolt, and some come back each second.)
-            if (mana >= 5)
-                return SurvivalDecision.Continue;
-        }
-
-        if (life < 50 || mana < 5)
-        {
-            if (c.TownPortals == 0)
-                return new SurvivalDecision(SurvivalAction.LeaveGame, $"Life {life}%, mana {mana}%, no potions while gold farming and no town portal.");
-            return new SurvivalDecision(SurvivalAction.Retreat, $"Life {life}%, mana {mana}%: no potions while gold farming, to town to heal.");
-        }
-
-        return SurvivalDecision.Continue;
+        if (c.Life < FarmHomeBelow)
+            return c.TownPortals == 0
+                ? new SurvivalDecision(SurvivalAction.LeaveGame, $"Life {c.Life}%, mana {c.Mana}%, no potions while gold farming and no town portal.")
+                : new SurvivalDecision(SurvivalAction.Retreat, $"Life {c.Life}%, mana {c.Mana}%: no potions while gold farming, to town to heal.");
+        if (c.EnemiesWithin(25).Any() && Choose(c, _mana, PotionType.Mana, ManaDemand(c)) is { } mana)
+            return mana;
+        return c.Mana < 10 && UsesMana(c) && !c.EnemiesWithin(20).Any()
+            ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and nothing is near: waiting for it to come back.") { Need = PotionType.Mana }
+            : SurvivalDecision.Continue;
     }
 
-    // How much higher she leaves while cursed: by how many there are to hit her through it, and whether one hits hard alone.
-    private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>
-        about.Count >= options.CurseCrowd || about.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion) ? options.CurseMargin
-        : about.Count * 2 >= options.CurseCrowd ? options.CurseMargin / 2
-        : 0;
+    // ----------------------------------------------------------------------------------------------- what is read
 
-    // In a hit-and-run level with her portal standing (anywhere in it) or a scroll for a new one: out by portal, not
-    // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
-    private static bool CanHitAndRun(SurvivalContext c) =>
-        c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
+    private static VitalDemand Demand(SurvivalContext c, VitalController controller, Func<LifeReading, VitalReading?> points, Func<LifeReading, double> percent)
+    {
+        // (Where only the percent is known, of an unremarkable life. A reading of another whole, gear changed or a level gained,
+        // is no loss: dropped.)
+        VitalReading Read(LifeReading reading) => points(reading) ?? new VitalReading(reading.At, percent(reading) / 100 * UnknownMax, UnknownMax, null);
+        var now = Read(c.Vitals ?? new LifeReading(c.Now, c.Life));
+        List<VitalReading> readings = [.. c.LifeSeen.Where(r => r.At < now.At).Select(Read).Where(r => r.Max == now.Max), now];
+        return controller.Follow(readings, c.Drunk, c.Class);
+    }
 
-    // Her own portal beside her in a hit-and-run level, or one teleport off with the life for that teleport left.
-    private static bool PortalAtHand(SurvivalContext c) =>
-        c.InHitAndRunLevel && (c.OwnPortalDistance <= 15 || c.OwnPortalOneHopOff && c.Life >= LifeForOneHop);
+    private static double Seconds(TimeSpan time) => time.TotalSeconds;
 
-    // A teleport and the click on the portal take about a second (leaving the game takes none).
-    private const int LifeForOneHop = 25;
+    private static string NameOf(Item potion) => potion.Info is { Name.Length: > 0 } info ? info.Name : potion.Class.ToString();
+
+    private static bool UsesMana(SurvivalContext c) => c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana;
 
     // A build that keeps away from the monsters it fights (the kinds the fight's keeping away is for).
     private static bool FightsFromAfar(SurvivalContext c) =>
         ForCombatKinds.RangedKinds.Contains(c.Fights ?? CharacterProfileProvider.Default.For(c.Class).Style.Kind);
 
-    // How far off what shoots at her may be, and how much life (percent) lost in two seconds says that something does.
+    // A potion of the kind: in the belt's bottom row (a key), else in the inventory (the antidotes and the thawing potions).
+    private static bool HasPotion(SurvivalContext c, PotionType type) =>
+        c.Belt.FindPotion(type) is not null || c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
+
+    // How far off what shoots at her may be, and what share of her life lost a second says that something does.
     // (The context's enemies are read that far out: the SurvivalContextReader.)
     internal const int ShotFrom = 45;
-    private const int ShotAtFallBy = 10;
+    private const double ShotAtLoss = 0.05;
 
-    // How many that near, and below which life, are too many to fight or hop out of.
-    private const int HemmedInBy = 6, HemmedInWithin = 5, HemmedInBelow = 65;
+    // The monsters that near can strike her within the second.
+    private const int AboutHer = 15;
+
+    // How near a boss counts for the hit and run.
+    private const int BossReach = 30;
+
+    // How many that near are too many to fight or hop out of.
+    private const int HemmedInBy = 6, HemmedInWithin = 5;
+
+    // Her own portal a few steps off.
+    private const int StepsToOwnPortal = 40;
+
+    // Below half her life a rejuvenation (35% at the least) fits whole.
+    private const double RejuvenateBelow = 50;
+
+    // A caster with less mana than this cannot fight.
+    private const int ManaFirstBelow = 15;
+
+    // Gold farming with nothing to drink: to the healer below this.
+    private const int FarmHomeBelow = 50;
 
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;
 
-    // How many that near (or one that hits hard) leave no second for the inventory.
-    private const int BesetBy = 3, BesetWithin = 12;
-
-    // A potion of the kind: in the belt's bottom row (a key), else in the inventory.
-    private static bool HasPotion(SurvivalContext c, PotionType type) => c.Belt.FindPotion(type) is not null || Carries(c, type);
-
-    // A potion of the kind in the inventory.
-    private static bool Carries(SurvivalContext c, PotionType type) =>
-        c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type));
-
-    private static SurvivalAction ActionOf(PotionType type) => type switch
-    {
-        PotionType.Rejuvenation => SurvivalAction.DrinkRejuvenation,
-        PotionType.Mana => SurvivalAction.DrinkMana,
-        PotionType.Antidote => SurvivalAction.DrinkAntidote,
-        PotionType.Thawing => SurvivalAction.DrinkThawing,
-        _ => SurvivalAction.DrinkHealing,
-    };
-
-    // What a belt potion is: a surplus taken for a healing need may be a rejuvenation in a healing column.
-    private static SurvivalAction ActionOf(Item potion) =>
-        potion.IsRejuvenationPotion ? SurvivalAction.DrinkRejuvenation
-        : potion.IsManaPotion ? SurvivalAction.DrinkMana
-        : potion.IsAntidotePotion ? SurvivalAction.DrinkAntidote
-        : potion.IsThawingPotion ? SurvivalAction.DrinkThawing
-        : SurvivalAction.DrinkHealing;
+    // Her life (and mana) in points where only the percent is known.
+    private const double UnknownMax = 700;
 }

@@ -75,7 +75,7 @@ public sealed class DiabloBeamDodge : IFightTactic
         {
             session.BeamDodges++;
             session.LastBeamDodge = Now();
-            var lost = _vitals.Seen.Max(l => l.Life) - (player.LifePercent ?? 100);
+            var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
             Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
             _reporter.Step = $"fighting {name} {id.Value} (out of his lightning)";
             if (session.BeamDodges == 1)

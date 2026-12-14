@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.RegularExpressions;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -9,9 +10,10 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// <summary>
 /// Stage 25 of docs/architecture.md: the survival switch. Over every recorded moment, with her life and mana set to
 /// levels round each threshold and her life steady, falling fast (seen at 90% a moment before) or under a poison and a
-/// dangerous curse, the policy's decisions are the ones pinned at stage 24 in <c>Golden/Survival.txt</c> (where the old
-/// tree and the policy agreed at every check), and the bot's DrinkIfNeeded acts on exactly that decision: the potion's
-/// belt key or a right click in the inventory, <see cref="LowLifeException"/> or <see cref="NeedTownException"/> with the
+/// dangerous curse, the policy's decisions are the ones pinned in <c>Golden/Survival.txt</c> (pinned anew on 2026-12-14 for the
+/// potion controllers; the points lost and needed a second are left out of it, as they go with the milliseconds from one check
+/// to the next), and the bot's DrinkIfNeeded acts on exactly that decision: the potion's belt key or, for an antidote or a
+/// thawing potion, a right click in the inventory, <see cref="LowLifeException"/> or <see cref="NeedTownException"/> with the
 /// decision's reason, nothing for a plain go-on (stage 69, step 5: run through the library's FieldUpkeep). (A wait for mana, 25 s of standing, is not run: its decision is pinned
 /// and the unit tests check it; a drink from the inventory, which opens it, is run with the inventory shown open.)
 /// </summary>
@@ -53,7 +55,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                 var context = bot.Get<SurvivalCheck>().ContextOf(player);
                 var predicted = bot.Get<ISurvivalPolicy>().Evaluate(context);
                 var name = $"{moment} life {player.LifePercent}% mana {player.ManaPercent}% {mode}";
-                lines.Add($"{name}: {predicted}");
+                lines.Add($"{name}: {WithoutRates(predicted.ToString())}");
                 if (predicted.Action is SurvivalAction.WaitForMana)
                 {
                     waits++;
@@ -85,7 +87,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                     SurvivalAction.Retreat => typeof(NeedTownException),
                     _ => null,
                 };
-                if (thrown?.GetType() != expected || (expected is not null && thrown!.Message != predicted.Reason))
+                if (thrown?.GetType() != expected || (expected is not null && WithoutRates(thrown!.Message) != WithoutRates(predicted.Reason!)))
                     wrong.Add($"{name}: {predicted}, thrown {thrown?.GetType().Name ?? "nothing"} \"{thrown?.Message}\"");
                 if (IsDrink(predicted.Action) && !Drunk(test, context, predicted, sent))
                     wrong.Add($"{name}: {predicted}, sent [{string.Join(", ", test.Input.Sent.Skip(sent))}]");
@@ -94,24 +96,25 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
         output.WriteLine($"{lines.Count} checks, {run} run through the check ({cutShort} cut short before it: a repair), {waits} waits for mana not run; {clock.Elapsed.TotalSeconds:F0} s.");
         Assert.True(wrong.Count == 0, $"{wrong.Count} wrong:\n{string.Join('\n', wrong.Take(20))}");
-        // The decisions are the ones pinned at stage 24, where the old tree agreed with every one.
         GoldenFile.Verify("Survival", lines);
     }
 
     // What is compared of a decision: what it does, why, the potion asked for, whether it is a way out or a flight, and
     // the belt column of the potion it drinks (the inventory: none).
     private static string Key(SurvivalDecision decision) =>
-        $"{decision.Action}|{decision.Reason}|{decision.Need}|{decision.Emergency}|{decision.FleeToTown}|{decision.BeltPotion?.Position.X}";
+        $"{decision.Action}|{WithoutRates(decision.Reason ?? "")}|{decision.Need}|{decision.Emergency}|{decision.FleeToTown}|{decision.BeltPotion?.Position.X}";
+
+    private static string WithoutRates(string text) => Regex.Replace(text, @"(losing|needs) \d+", "$1 N");
 
     private static bool IsDrink(SurvivalAction action) =>
         action is SurvivalAction.DrinkHealing or SurvivalAction.DrinkMana or SurvivalAction.DrinkRejuvenation or SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
 
-    // Whether the drink went as decided: the belt potion's key, a rejuvenation, antidote or thawing potion from its belt
-    // column else the inventory, a plain potion with no belt potion from the inventory (a right click).
+    // Whether the drink went as decided: the belt potion's key, an antidote or thawing potion from its belt column else
+    // the inventory (a right click).
     private static bool Drunk(GoldenServices test, SurvivalContext context, SurvivalDecision decision, int sentBefore)
     {
         var sent = test.Input.Sent.Skip(sentBefore).ToList();
-        var special = decision.Emergency || decision.Action is SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
+        var special = decision.Action is SurvivalAction.DrinkAntidote or SurvivalAction.DrinkThawing;
         var kind = decision.Action switch
         {
             SurvivalAction.DrinkRejuvenation => PotionType.Rejuvenation,

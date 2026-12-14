@@ -6,10 +6,9 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>
-/// Stage 24 of docs/architecture.md: <see cref="DefaultSurvivalPolicy"/>, the SampleBot's DrinkIfNeeded tree moved
-/// verbatim, branch by branch: each way out (a rejuvenation, a retreat, leaving), the poison and cold potions, the
-/// healing and mana needs, the inventory and the belt, the gold farming without potions, and the options.
-/// (<c>SurvivalShadowGoldenTests</c> checks it against the old tree itself over the recorded moments.)
+/// <see cref="DefaultSurvivalPolicy"/>, rule by rule: the potion over time and its strength, the rejuvenation, the ways out (out
+/// of the game, to town, her own portal in a boss's level), the poison and cold potions, mana, and gold farming without
+/// potions. (What becomes of her over whole fights: <see cref="SurvivalSimulationTests"/>.)
 /// </summary>
 public sealed class DefaultSurvivalPolicyTests
 {
@@ -37,7 +36,7 @@ public sealed class DefaultSurvivalPolicyTests
         };
     }
 
-    private static Item Carried(PotionType type) => Potion(type, 0, id: null, location: ItemLocation.Inventory);
+    private static Item CarriedOf(PotionType type) => Potion(type, 0, id: null, location: ItemLocation.Inventory);
 
     private static Monster Foe(int distance, MonsterType type = MonsterType.Normal, MonsterId id = MonsterId.Zombie) =>
         new() { Class = id, Type = type, Position = new Point(Here.X + distance, Here.Y) };
@@ -60,6 +59,19 @@ public sealed class DefaultSurvivalPolicyTests
 
     private static Belt BeltOf(params Item[] items) => new() { Items = items, Equipped = ItemId.Sash };
 
+    // Her life (percent) falling that much a second till now, read ten times a second for 3 s.
+    private static SurvivalContext Falling(SurvivalContext context, double perSecond) => context with
+    {
+        LifeSeen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds(-3 + i / 10.0), (int)Math.Min(100, context.Life + perSecond * (3 - i / 10.0))))],
+    };
+
+    private static SurvivalContext InNightmare(SurvivalContext context) => context with { Difficulty = Difficulty.Nightmare };
+
+    private static readonly Item Minor = Potion(PotionType.Healing, 0, id: ItemId.MinorHealingPotion), Greater = Potion(PotionType.Healing, 1, id: ItemId.GreaterHealingPotion),
+        Super = Potion(PotionType.Healing, 2, id: ItemId.SuperHealingPotion), Rejuvenation = Potion(PotionType.Rejuvenation, 3);
+
+    private static Belt Strengths => BeltOf(Minor, Greater, Super);
+
     [Fact]
     public void Full_life_with_nothing_about_goes_on()
     {
@@ -67,206 +79,241 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
-    public void A_healing_potion_below_70_the_smallest_unless_urgent()
+    public void The_weakest_potion_that_gives_what_is_needed_else_the_strongest()
     {
-        var minor = Potion(PotionType.Healing, 0, id: ItemId.MinorHealingPotion);
-        var greater = Potion(PotionType.Healing, 1, id: ItemId.GreaterHealingPotion);
-        var belt = BeltOf(minor, greater);
+        // (Of 700 life: 3.9, 23.4 and 31.3 a second.)
+        Assert.Same(Greater, Policy.Evaluate(Context(life: 69, belt: Strengths)).BeltPotion); // needs 8 a second
+        Assert.Same(Super, Policy.Evaluate(Context(life: 56, belt: Strengths)).BeltPotion); // needs 27
+        var most = Policy.Evaluate(Context(life: 40, belt: Strengths)); // needs 49: none gives it
+        Assert.Same(Super, most.BeltPotion);
+        Assert.Equal((SurvivalAction.DrinkHealing, PotionType.Healing), (most.Action, most.Need));
+        Assert.Equal("Healing, losing 0 life a second, needs 49: the strongest in the belt, gives 31", most.Reason);
+        // Losing 6% a second at 69%: more is needed than at rest there.
+        Assert.Same(Super, Policy.Evaluate(Falling(Context(life: 69, belt: Strengths), 6)).BeltPotion);
+        // At the level wanted, none; nor one a second after the last, nor in town.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 80, belt: Strengths)));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 60, belt: Strengths) with { Timers = new() { LastPotion = Now.AddMilliseconds(-500) } }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 10, belt: Strengths, area: AreaId.RogueEncampment)));
+    }
 
-        var at60 = Policy.Evaluate(Context(life: 60, belt: belt));
-        Assert.Equal(SurvivalAction.DrinkHealing, at60.Action);
-        Assert.Equal(PotionType.Healing, at60.Need);
-        Assert.Same(minor, at60.BeltPotion);
+    [Fact]
+    public void Another_potion_only_when_it_heals_faster_than_the_one_at_work()
+    {
+        // A greater one at work: another heals longer, not faster; a super one faster.
+        var working = Context(life: 50, belt: BeltOf(Greater)) with { Drunk = [new PotionDrunk(ItemId.GreaterHealingPotion, Now.AddSeconds(-1.2))] };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(working));
+        var weak = working with { Drunk = [new PotionDrunk(ItemId.MinorHealingPotion, Now.AddSeconds(-1.2))] };
+        Assert.Same(Greater, Policy.Evaluate(weak).BeltPotion);
+        Assert.Same(Super, Policy.Evaluate(weak with { Belt = Strengths }).BeltPotion);
+    }
 
-        // Below 45 it is urgent: the largest.
-        Assert.Same(greater, Policy.Evaluate(Context(life: 40, belt: belt)).BeltPotion);
+    [Fact]
+    public void None_that_would_run_over_until_she_is_low()
+    {
+        // 72% of 700: 196 missing; a greater one (180) fits, a super one (320) does not.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 72, belt: BeltOf(Super))));
+        Assert.Same(Greater, Policy.Evaluate(Context(life: 72, belt: BeltOf(Greater, Super))).BeltPotion);
+        Assert.Same(Super, Policy.Evaluate(Context(life: 69, belt: BeltOf(Super))).BeltPotion);
+    }
 
-        // One works already (its rate in the base stats, or asked for within 1.5 s): none.
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 60, belt: belt) with { LifeReplenishing = true }));
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 60, belt: belt) with { Timers = new() { LastHealing = Now.AddSeconds(-1) } }));
+    // (The belt is all she has: the inventory's panel holds her still under their blows.)
+    [Fact]
+    public void Healing_mana_and_rejuvenation_potions_are_never_drunk_from_the_inventory()
+    {
+        var carried = Context(life: 60, mana: 10) with { Carried = [CarriedOf(PotionType.Healing), CarriedOf(PotionType.Rejuvenation), CarriedOf(PotionType.Mana)] };
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(carried));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(carried with { Enemies = [Foe(10)] }));
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(carried with { Life = 10, LifeSeen = [], Enemies = [Foe(10)] }).Action);
+        // A row above the bottom one has no key.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 60, belt: BeltOf(Potion(PotionType.Healing, 0, row: 1)))));
+    }
 
-        // One potion a second at most, and none in town.
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 60, belt: belt) with { Timers = new() { LastPotion = Now.AddMilliseconds(-500) } }));
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 10, belt: belt, area: AreaId.RogueEncampment)));
+    [Fact]
+    public void A_surplus_from_another_kind_s_column_first_when_it_heals_as_fast()
+    {
+        var planned = Potion(PotionType.Healing, 0, id: ItemId.GreaterHealingPotion);
+        var surplus = Potion(PotionType.Healing, 3, id: ItemId.GreaterHealingPotion);
+        var context = Context(life: 60, belt: BeltOf(planned, surplus));
+        Assert.Same(surplus, Policy.Evaluate(context with { HealingSurplus = () => surplus }).BeltPotion);
+        var weak = Potion(PotionType.Healing, 3, id: ItemId.MinorHealingPotion);
+        Assert.Same(planned, Policy.Evaluate(context with { Belt = BeltOf(planned, weak), HealingSurplus = () => weak }).BeltPotion);
+    }
+
+    [Fact]
+    public void Low_with_nothing_about_a_rejuvenation_only_when_there_is_no_healing_potion()
+    {
+        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no healing potion left") { BeltPotion = Rejuvenation, Emergency = true, Need = PotionType.Healing },
+            Policy.Evaluate(Context(life: 20, belt: BeltOf(Rejuvenation))));
+        Assert.Same(Greater, Policy.Evaluate(Context(life: 20, belt: BeltOf(Greater, Rejuvenation))).BeltPotion);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 30, belt: BeltOf(Rejuvenation))));
+        // With nothing at all and nothing that hurts her, no reason to go either.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(Context(life: 20)));
+    }
+
+    [Fact]
+    public void When_the_next_blow_may_be_the_last_a_rejuvenation_else_out_of_the_game()
+    {
+        var context = InNightmare(Context(life: 20, belt: BeltOf(Greater, Rejuvenation), enemies: Pack(3)));
+        var drink = Policy.Evaluate(context);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, drink.Action);
+        Assert.Same(Rejuvenation, drink.BeltPotion);
+        Assert.True(drink.Emergency);
+        Assert.Equal("20% life, losing 0 a second with 3 monsters about", drink.Reason);
+
+        // While it does not show yet, nothing more; then, as low as before, another or out.
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(context with { Timers = new() { LastRejuvenation = Now.AddSeconds(-0.5), LastPotion = Now.AddSeconds(-0.5) } }).Action);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(context with { Timers = new() { LastRejuvenation = Now.AddSeconds(-1) } }).Action);
+        var leave = Policy.Evaluate(context with { Belt = new Belt() });
+        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "20% life, losing 0 a second with 3 monsters about, no healing potion left."), leave);
+        // Nothing within reach of her: healed, not fled with.
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = Pack(3, 30) }).Action);
+    }
+
+    [Fact]
+    public void The_weakest_rejuvenation_that_brings_her_out_of_danger()
+    {
+        var full = Potion(PotionType.Rejuvenation, 2, id: ItemId.FullRejuvenationPotion);
+        var context = InNightmare(Context(life: 18, belt: BeltOf(Rejuvenation, full), enemies: Pack(3)));
+        Assert.Same(Rejuvenation, Policy.Evaluate(context).BeltPotion); // 53% after it
+        Assert.Same(full, Policy.Evaluate(Falling(context, 20)).BeltPotion);
+    }
+
+    [Fact]
+    public void How_low_she_may_get_follows_the_difficulty_and_how_fast_she_falls()
+    {
+        var context = Context(life: 30, belt: BeltOf(Greater), enemies: Pack(3));
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(InNightmare(context)).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Difficulty = Difficulty.Hell }).Action);
+        // Losing 25% a second there is no time left, at twice that life neither.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Falling(context, 25)).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Falling(InNightmare(context with { Life = 45 }), 35)).Action);
+
+        var careful = new DefaultSurvivalPolicy(new SurvivalOptions { HardestBlow = new(30, 40, 50) }, _ => false);
+        Assert.Equal(SurvivalAction.LeaveGame, careful.Evaluate(context).Action);
+        Assert.Equal(30, careful.Options.HardestBlow.For(null));
+    }
+
+    [Fact]
+    public void When_the_potions_do_not_keep_up_to_town_while_there_is_time_for_the_portal()
+    {
+        // 12% a second lost (84 points) against the 23 a greater one gives: at 50% the portal is in time, half a second later not.
+        var losing = Falling(InNightmare(Context(life: 50, belt: BeltOf(Greater), enemies: Pack(5))) with { TownPortals = 3 }, 12);
+        var flee = Policy.Evaluate(losing);
+        Assert.Equal(SurvivalAction.Retreat, flee.Action);
+        Assert.True(flee.FleeToTown);
+        Assert.Matches("^50% life, losing 8. a second with 5 monsters about, needs 1.. a second, the best she can drink heals 23 a second: to town to heal\\.$", flee.Reason);
+        // Fled within the minute, or no scroll: on, till the game has to be left.
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(losing with { Timers = new() { LastFleeToTown = Now.AddSeconds(-30) } }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(losing with { TownPortals = 0 }).Action);
+        // Higher up, there is time yet; a loss the potion makes good is none to leave for.
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(Falling(losing with { Life = 80 }, 8)).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(Falling(losing with { Life = 60 }, 2)).Action);
+        // A rejuvenation heals at once: with one she stays, and drinks it when the next second may be her last.
+        var ready = losing with { Belt = BeltOf(Greater, Rejuvenation) };
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(ready).Action);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(Falling(ready with { Life = 35 }, 12)).Action);
+    }
+
+    [Fact]
+    public void One_low_read_makes_her_neither_leave_nor_flee()
+    {
+        var context = InNightmare(Context(life: 78, belt: BeltOf(Greater), enemies: Pack(5))) with { TownPortals = 3 };
+        List<LifeReading> seen = [.. Enumerable.Range(0, 31).Select(i => new LifeReading(Now.AddSeconds(-3 + i / 10.0), 78))];
+        seen[^3] = seen[^3] with { Life = 70 };
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(context with { LifeSeen = seen }).Action);
     }
 
     [Fact]
     public void Shot_at_from_off_the_screen_she_leaves_as_with_monsters_beside_her()
     {
         // The Burning Souls of the Plains of Despair: life falling, none within 15.
-        var hit = Context(life: 12, enemies: [Foe(30)]) with { LifeSeen = [new LifeReading(Now.AddSeconds(-1), 40), new LifeReading(Now, 12)] };
+        var hit = Falling(Context(life: 12, enemies: [Foe(30)], belt: BeltOf(Greater)), 20);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hit).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(40)] }).Action);
         // Not falling, or nothing in reach of a shot: the potions' turn.
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(Context(life: 12, enemies: [Foe(30)], belt: BeltOf(Potion(PotionType.Healing, 0)))).Action);
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(60)], Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
-    }
-
-    // (Its panel holds her still: in 2665 runs she was dead or out within 8 s after 39% of the rejuvenations taken from it.)
-    [Fact]
-    public void Nothing_is_drunk_from_the_inventory_while_she_is_beset()
-    {
-        var hurt = Context(life: 60) with { Carried = [Carried(PotionType.Healing), Carried(PotionType.Rejuvenation), Carried(PotionType.Mana)] };
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hurt with { Enemies = [Foe(8), Foe(9)] }).Action); // (two plain ones leave the time)
-        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = Pack(3, 10) }).Action);
-        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = [Foe(10, MonsterType.Champion)] }).Action);
-        // Life going with one that shoots in reach: the same.
-        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = [Foe(40)], LifeSeen = [new LifeReading(Now.AddSeconds(-1), 72), new LifeReading(Now, 60)] }).Action);
-        // The belt's is a key: at any time.
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hurt with { Enemies = Pack(3, 10), Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
-        // About to die, a rejuvenation in the pack only: out, not the panel.
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hurt with { Life = 20, LifeSeen = [new LifeReading(Now, 20)], Enemies = Pack(3, 10) }).Action);
-        // Out of mana among them: to town, the potions in the pack of no use.
-        var dry = Policy.Evaluate(hurt with { Life = 90, LifeSeen = [new LifeReading(Now, 90)], Mana = 2, Enemies = Pack(3, 10), TownPortals = 5 });
-        Assert.Equal("Mana is at 2% with monsters near, and they leave no time for a potion from the inventory: to town.", dry.Reason);
-        Assert.Equal(SurvivalAction.Retreat, dry.Action);
-        Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(hurt with { Life = 90, LifeSeen = [new LifeReading(Now, 90)], Mana = 2, Enemies = [Foe(20)] }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(Context(life: 12, enemies: [Foe(30)], belt: BeltOf(Greater))).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hit with { Enemies = [Foe(60)] }).Action);
     }
 
     [Fact]
-    public void A_healing_potion_from_the_inventory_when_the_belt_has_none()
+    public void A_dangerous_curse_in_a_crowd_or_by_a_champion_keeps_more_life_back()
     {
-        var decision = Policy.Evaluate(Context(life: 60) with { Carried = [Carried(PotionType.Healing)] });
-        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkHealing) { Need = PotionType.Healing }, decision);
-        Assert.Equal("DrinkHealing (need Healing, inventory)", decision.ToString());
-    }
-
-    [Fact]
-    public void A_surplus_from_another_kind_s_column_is_drunk_first()
-    {
-        var planned = Potion(PotionType.Healing, 0);
-        var surplus = Potion(PotionType.Rejuvenation, 3);
-        var decision = Policy.Evaluate(Context(life: 60, belt: BeltOf(planned, surplus)) with { HealingSurplus = () => surplus });
-        Assert.Equal(SurvivalAction.DrinkRejuvenation, decision.Action);
-        Assert.Same(surplus, decision.BeltPotion);
-        Assert.False(decision.Emergency);
-    }
-
-    [Fact]
-    public void A_rejuvenation_need_takes_the_largest_healing_potion_without_one()
-    {
-        // Below 30, nothing about (no way out to take): a rejuvenation is asked for; with none, healing in its place.
-        var minor = Potion(PotionType.Healing, 0, id: ItemId.MinorHealingPotion);
-        var greater = Potion(PotionType.Healing, 1, id: ItemId.GreaterHealingPotion);
-        var decision = Policy.Evaluate(Context(life: 25, belt: BeltOf(minor, greater)));
-        Assert.Equal(SurvivalAction.DrinkHealing, decision.Action);
-        Assert.Equal(PotionType.Rejuvenation, decision.Need);
-        Assert.Same(greater, decision.BeltPotion);
-
-        // Nothing at all: out of the game below a quarter, else on (the need still marked).
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 20% and the belt has no healing potion left.") { Need = PotionType.Rejuvenation },
-            Policy.Evaluate(Context(life: 20)));
-        Assert.Equal(SurvivalDecision.Continue with { Need = PotionType.Rejuvenation }, Policy.Evaluate(Context(life: 27)));
-    }
-
-    [Fact]
-    public void With_monsters_about_below_a_quarter_a_rejuvenation_else_out_of_the_game()
-    {
-        var rejuvenation = Potion(PotionType.Rejuvenation, 3);
-        var drink = Policy.Evaluate(Context(life: 20, belt: BeltOf(rejuvenation), enemies: Pack(5)));
-        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "5 monsters about, instead of leaving") { BeltPotion = rejuvenation, Emergency = true }, drink);
-
-        // Not twice within 3 s: out.
-        var again = Policy.Evaluate(Context(life: 20, belt: BeltOf(rejuvenation), enemies: Pack(5)) with { Timers = new() { LastRejuvenation = Now.AddSeconds(-2) } });
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 20% with 5 monsters about."), again);
-
-        // The belt dry and a boss close are said.
-        var dry = Policy.Evaluate(Context(life: 20, enemies: [Foe(4, MonsterType.Champion), Foe(8)]));
-        Assert.Equal("Life is at 20% with 2 monsters about, a boss close, the belt dry.", dry.Reason);
-    }
-
-    [Fact]
-    public void A_dangerous_curse_in_a_crowd_or_by_a_champion_leaves_20_higher()
-    {
-        var healing = BeltOf(Potion(PotionType.Healing, 0));
-        var context = Context(life: 40, belt: healing, enemies: Pack(6, 8)) with { States = [StateId.AmplifyDamage] };
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 40% with 6 monsters about, cursed."), Policy.Evaluate(context));
+        var context = InNightmare(Context(life: 33, belt: BeltOf(Greater), enemies: Pack(6, 8))) with { States = [StateId.AmplifyDamage] };
+        var leave = Policy.Evaluate(context);
+        Assert.Equal(SurvivalAction.LeaveGame, leave.Action);
+        Assert.Contains("with 6 monsters about, cursed", leave.Reason, StringComparison.Ordinal);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Enemies = [Foe(8, MonsterType.Champion)] }).Action);
         // Three ordinary ones: half of it; one: a fight like any other (at 59% she left the game for it, 2026-12-14).
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = Pack(3, 8) }).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Enemies = Pack(3, 8), Life = 30 }).Action);
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(8)], Life = 30 }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Enemies = Pack(3, 8), Life = 29 }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(8)], Life = 29 }).Action);
         // Weaken does not count; nor a curse with the monster 12 away.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { States = [StateId.Weaken] }).Action);
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(12, MonsterType.Champion)] }).Action);
     }
 
     [Fact]
-    public void The_leave_level_follows_the_difficulty_and_the_options()
+    public void A_caster_hemmed_in_past_Normal_keeps_more_life_back()
     {
-        var context = Context(life: 35, belt: BeltOf(Potion(PotionType.Healing, 0)), enemies: [Foe(8)]);
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Difficulty = Difficulty.Nightmare }).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Difficulty = Difficulty.Hell, Life = 45 }).Action);
-
-        var careful = new DefaultSurvivalPolicy(new SurvivalOptions { LeaveBelow = new(Normal: 40, Nightmare: 45, Hell: 55) }, _ => false);
-        Assert.Equal(SurvivalAction.LeaveGame, careful.Evaluate(context).Action);
-        Assert.Equal(40, careful.Options.LeaveBelow.For(null));
+        var hemmed = InNightmare(Context(life: 35, belt: BeltOf(Greater), enemies: Pack(6, 3)));
+        var leave = Policy.Evaluate(hemmed);
+        Assert.Equal(SurvivalAction.LeaveGame, leave.Action);
+        Assert.Contains("hemmed in", leave.Reason, StringComparison.Ordinal);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hemmed with { Enemies = Pack(5, 3) }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hemmed with { Difficulty = Difficulty.Normal }).Action);
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hemmed with { Fights = CombatKind.Melee }).Action);
+        // (60% with six on her and nothing lost yet was enough to leave the game, 2026-12-14: now it is not.)
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hemmed with { Life = 60 }).Action);
     }
 
     [Fact]
-    public void Falling_fast_a_rejuvenation_else_a_town_portal_else_out()
+    public void Low_in_a_boss_s_level_she_takes_her_own_portal_when_she_lives_till_she_is_through_it()
     {
-        var context = Context(life: 45, enemies: Pack(2)) with
-        {
-            LifeSeen = [new LifeReading(Now.AddSeconds(-1), 70), new LifeReading(Now, 45)],
-            TownPortals = 3,
-        };
-        var flee = Policy.Evaluate(context);
-        Assert.Equal(SurvivalAction.Retreat, flee.Action);
-        Assert.Equal("Life is falling fast: 45% with 2 monsters about; to town to heal.", flee.Reason);
-        Assert.True(flee.FleeToTown);
-
-        // Fled within the minute, or no scroll: out of the game.
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { Timers = new() { LastFleeToTown = Now.AddSeconds(-30) } }).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(context with { TownPortals = 0 }).Action);
-        // A fall seen 2 s or more ago is not falling fast.
-        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(context with { LifeSeen = [new LifeReading(Now.AddSeconds(-2), 70), new LifeReading(Now, 45)] }).Action);
-
-        // With a rejuvenation: that first, and the fight goes on.
-        var rejuvenation = Potion(PotionType.Rejuvenation, 3);
-        var drink = Policy.Evaluate(context with { Belt = BeltOf(rejuvenation) });
-        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "falling fast with 2 monsters about") { BeltPotion = rejuvenation, Emergency = true }, drink);
+        var low = InNightmare(Context(life: 20, enemies: Pack(3), area: AreaId.ChaosSanctuary)) with { InHitAndRunLevel = true, OwnPortalDistance = 10, TownPortals = 3 };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(low).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(low with { OwnPortalDistance = null }).Action); // (a new one takes too long)
+        // One teleport off: as good as beside her. Falling, there is no time for it.
+        var hop = low with { OwnPortalDistance = 60, OwnPortalOneHopOff = true };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(hop).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hop with { OwnPortalOneHopOff = false }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(Falling(hop, 20)).Action);
     }
 
     [Fact]
-    public void On_the_way_to_town_out_of_the_game_below_a_quarter_but_a_tenth_beside_her_portal_in_a_boss_s_level()
+    public void On_the_way_to_town_out_of_the_game_only_when_the_portal_would_be_too_late()
     {
-        var context = Context(life: 20, enemies: [Foe(10)]) with { Retreating = true };
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 20% on the way to town."), Policy.Evaluate(context));
-
-        var rejuvenation = Potion(PotionType.Rejuvenation, 3);
-        Assert.Equal("instead of leaving the game on the way to town", Policy.Evaluate(context with { Belt = BeltOf(rejuvenation) }).Reason);
+        var context = InNightmare(Context(life: 20, enemies: [Foe(10)])) with { Retreating = true };
+        var leave = Policy.Evaluate(context);
+        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "On the way to town with 20% life, losing 0 a second with 1 monsters about: the portal would be too late."), leave);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(context with { Belt = BeltOf(Rejuvenation) }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(context with { Life = 40 }).Action);
 
         var lair = context with { Area = AreaId.DuranceOfHateLevel3, InHitAndRunLevel = true, OwnPortalDistance = 30 };
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(lair).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { Life = 8 }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(lair).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { Life = 7 }).Action);
     }
 
     [Fact]
-    public void In_a_hit_and_run_level_a_boss_near_sends_her_through_her_portal()
+    public void In_a_boss_s_level_a_boss_near_sends_her_through_her_portal_by_how_far_it_is()
     {
-        var lair = Context(life: 65, enemies: [Foe(20, MonsterType.Unique, MonsterId.Mephisto)], area: AreaId.DuranceOfHateLevel3) with
+        var lair = InNightmare(Context(life: 55, enemies: [Foe(20, MonsterType.Unique, MonsterId.Mephisto)], area: AreaId.DuranceOfHateLevel3)) with
         {
             InHitAndRunLevel = true,
-            OwnPortalDistance = 60,
+            OwnPortalDistance = 20,
         };
-        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Life is at 65% with a boss near; to town through her standing portal."), Policy.Evaluate(lair));
-        // Above 70 with an act boss: on.
-        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(lair with { Life = 75, LifeSeen = [new LifeReading(Now, 75)] }).Action);
+        // 20 steps: 2.9 s of 14% a second, and one blow of 30: from 70% on.
+        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "A boss near, 55% life, losing 0 a second with 1 monsters about: to town through her portal (the boss stays hurt)."),
+            Policy.Evaluate(lair));
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { Life = 80 }).Action);
+        // One teleport from it, or beside it, she stays longer.
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalOneHopOff = true }).Action);
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalDistance = 3 }).Action);
         // No portal standing and no scroll: no hit and run.
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalDistance = null }).Action);
-        // A super unique: from 60.
-        var council = lair with { Enemies = [Foe(20, MonsterType.SuperUnique, MonsterId.Zombie)] };
-        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(council).Action);
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(council with { Life = 55, LifeSeen = [new LifeReading(Now, 55)] }).Action);
-        // Below 50, a rejuvenation first.
-        var rejuvenation = Potion(PotionType.Rejuvenation, 3);
-        Assert.Equal("a boss near, instead of the way to town",
-            Policy.Evaluate(lair with { Life = 45, LifeSeen = [new LifeReading(Now, 45)], Belt = BeltOf(rejuvenation) }).Reason);
-        // Low with monsters about and her portal within 15: into it, the boss stays hurt.
-        var low = Context(life: 20, enemies: Pack(3), area: AreaId.DuranceOfHateLevel3) with { InHitAndRunLevel = true, OwnPortalDistance = 10, Timers = new() };
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(low with { Retreating = false }).Action);
+        // A super unique strikes less hard; below half her life, a rejuvenation first.
+        Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { Life = 65, Enemies = [Foe(20, MonsterType.SuperUnique)] }).Action);
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Life = 45, Belt = BeltOf(Rejuvenation) }).Action);
     }
 
     [Fact]
@@ -279,98 +326,48 @@ public sealed class DefaultSurvivalPolicyTests
 
         // Among monsters: from the belt, a key; not from the inventory, whose panel holds her still under their blows.
         Assert.Equal(SurvivalAction.DrinkAntidote, Policy.Evaluate(poisoned with { Enemies = [Foe(8)] }).Action);
-        var carried = Context(life: 80) with { States = [StateId.Poison], Carried = [Carried(PotionType.Antidote)] };
+        var carried = Context(life: 80) with { States = [StateId.Poison], Carried = [CarriedOf(PotionType.Antidote)] };
         Assert.Equal(SurvivalAction.DrinkAntidote, Policy.Evaluate(carried).Action);
         Assert.NotEqual(SurvivalAction.DrinkAntidote, Policy.Evaluate(carried with { Enemies = [Foe(8)] }).Action);
 
-        var andariel = Context(life: 89, enemies: [Foe(10, MonsterType.Unique, MonsterId.Andariel)]) with { Carried = [Carried(PotionType.Antidote)] };
+        var andariel = Context(life: 89, enemies: [Foe(10, MonsterType.Unique, MonsterId.Andariel)]) with { Carried = [CarriedOf(PotionType.Antidote)] };
         var decision = Policy.Evaluate(andariel);
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkAntidote, "a poisoning boss near"), decision);
 
-        var duriel = Context(life: 95, enemies: [Foe(15, MonsterType.Unique, MonsterId.Duriel)]) with { Carried = [Carried(PotionType.Thawing)] };
+        var duriel = Context(life: 95, enemies: [Foe(15, MonsterType.Unique, MonsterId.Duriel)]) with { Carried = [CarriedOf(PotionType.Thawing)] };
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkThawing, "Duriel near"), Policy.Evaluate(duriel));
         Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(duriel with { States = [StateId.Thawing] }).Action);
     }
 
     [Fact]
-    public void Mana_while_fighting_a_caster_s_first_and_the_wait_when_none_is_left()
+    public void Mana_while_fighting_a_caster_s_first_when_she_is_nearly_out_of_it()
     {
         var mana = Potion(PotionType.Mana, 1);
-        var fight = Context(life: 60, mana: 10, belt: BeltOf(Potion(PotionType.Healing, 0), mana), enemies: [Foe(20)]);
+        var fight = Context(life: 60, mana: 10, belt: BeltOf(Greater, mana), enemies: [Foe(20)]);
         // A caster at 10% with life holding: mana before healing.
         Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(fight).Action);
         // A Barbarian: healing first. (Stage 44: not the Paladin, whose Hammerdin lives on mana.)
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(fight with { Class = CharacterClass.Barbarian }).Action);
         // Not fighting: none (mana comes back on its own).
         Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(Context(mana: 10, belt: BeltOf(mana))).Action);
-
-        // A Sorceress at 3% with none to drink: monsters within 25 but not 20, wait for it to come back.
-        var dry = Context(life: 80, mana: 3, enemies: [Foe(22)]);
-        Assert.Equal(new SurvivalDecision(SurvivalAction.WaitForMana, "Mana is at 3% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana },
-            Policy.Evaluate(dry));
-        // Monsters within 20: through a portal with life still good, else out.
-        var near = dry with { Enemies = [Foe(15)], TownPortals = 2 };
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(near).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(near with { TownPortals = 0 }).Action);
-        // A rejuvenation fills mana too: below 15 with no mana potion (not a Sorceress, so no wait).
-        var rejuvenation = Potion(PotionType.Rejuvenation, 3);
-        var necro = Context(life: 80, mana: 10, belt: BeltOf(rejuvenation), enemies: [Foe(22)], @class: CharacterClass.Necromancer);
-        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = rejuvenation, Emergency = true, Need = PotionType.Mana },
-            Policy.Evaluate(necro));
+        // One at work already: not another of the same.
+        Assert.NotEqual(SurvivalAction.DrinkMana, Policy.Evaluate(fight with { Drunk = [new PotionDrunk(ItemId.MinorManaPotion, Now.AddSeconds(-1.1))] }).Action);
     }
 
     [Fact]
-    public void Out_of_mana_with_none_to_drink_any_build_that_lives_on_mana_waits_or_leaves()
+    public void Out_of_mana_with_none_to_drink_a_caster_waits_and_never_leaves_for_it()
     {
-        // (Stage 41 of docs/architecture.md: her profile's UsesMana, was a Sorceress only.)
-        var dry = Context(life: 80, mana: 3, enemies: [Foe(22)]);
         var wait = new SurvivalDecision(SurvivalAction.WaitForMana, "Mana is at 3% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana };
-        // The Fire Sorceress, as before.
-        Assert.Equal(wait, Policy.Evaluate(dry with { UsesMana = true }));
-        // A Necromancer's build that lives on mana too.
+        var dry = Context(life: 80, mana: 3, enemies: [Foe(22)]);
+        Assert.Equal(wait, Policy.Evaluate(dry));
         Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Necromancer, UsesMana = true }));
-        // A build that does not: nothing to drink, the fight goes on.
-        Assert.NotEqual(SurvivalAction.WaitForMana, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }).Action);
-        // Not known: the class's built-in profile (stage 42; the caster predicate before).
-        Assert.Equal(wait, Policy.Evaluate(dry with { Class = CharacterClass.Warlock }));
-    }
-
-    [Fact]
-    public void A_caster_hemmed_in_past_Normal_leaves_while_there_is_time()
-    {
-        var hemmed = Context(life: 60) with { Difficulty = Difficulty.Nightmare, Enemies = [.. Enumerable.Range(0, 6).Select(_ => Foe(3))] };
-        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Hemmed in: life is at 60% with 6 monsters about."), Policy.Evaluate(hemmed));
-        // Five, Normal, a fighter, or life in hand: the fight goes on.
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Enemies = [.. hemmed.Enemies.Skip(1)] }).Action);
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Difficulty = Difficulty.Normal }).Action);
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Fights = CombatKind.Melee }).Action);
-        // (A Paladin lives on mana, and stands in the pack he fights.)
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { UsesMana = true, Fights = CombatKind.Melee, Class = CharacterClass.Paladin }).Action);
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Life = 80 }).Action);
-
-        // A rejuvenation heals at once: drunk before she leaves, whatever the life (not twice within 3 s).
-        var rejuvenation = hemmed with { Belt = BeltOf(Potion(PotionType.Rejuvenation, 3)) };
-        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(rejuvenation).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(rejuvenation with { Timers = new() { LastRejuvenation = Now.AddSeconds(-2) } }).Action);
-
-        // Her portal a few steps off in a boss's level: into it, so that the boss stays hurt; too far, out of the game.
-        var lair = hemmed with { InHitAndRunLevel = true, OwnPortalDistance = 10 };
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { OwnPortalDistance = 30 }).Action);
-        // One teleport off: as good as beside her.
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalDistance = 30, OwnPortalOneHopOff = true }).Action);
-    }
-
-    [Fact]
-    public void Low_with_her_portal_one_teleport_off_she_takes_it_while_a_quarter_of_her_life_is_left()
-    {
-        var low = Context(life: 35, enemies: Pack(3), area: AreaId.ChaosSanctuary) with
-        {
-            Difficulty = Difficulty.Nightmare, InHitAndRunLevel = true, OwnPortalDistance = 30, OwnPortalOneHopOff = true,
-        };
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(low).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(low with { OwnPortalOneHopOff = false }).Action);
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(low with { Life = 20, LifeSeen = [new LifeReading(Now, 20)] }).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Class = CharacterClass.Paladin, UsesMana = false }));
+        // Monsters within 20: no standing there, and no flight either while her life holds.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
+        // A rejuvenation fills mana too.
+        Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = Rejuvenation, Emergency = true, Need = PotionType.Mana },
+            Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation) }));
     }
 
     [Fact]
@@ -379,26 +376,22 @@ public sealed class DefaultSurvivalPolicyTests
         var farming = Context(life: 45) with { NoPotions = true, TownPortals = 1 };
         Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "Life 45%, mana 100%: no potions while gold farming, to town to heal."), Policy.Evaluate(farming));
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(farming with { TownPortals = 0 }).Action);
-        Assert.Equal("Life is at 20% (no potions while gold farming).", Policy.Evaluate(farming with { Life = 20, Enemies = [Foe(10)] }).Reason);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(farming with { Life = 10, Enemies = [Foe(10)] }).Action);
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(farming with { Life = 80 }));
-        // A healing potion bought for it in the belt: the usual tree.
-        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(farming with { Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
+        // A healing potion bought for it in the belt: the usual rules.
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(farming with { Belt = BeltOf(Greater) }).Action);
     }
 
     [Fact]
-    public void Gold_farming_out_of_mana_waits_for_it_or_drinks_and_leaves_only_with_monsters_near_and_nothing_to_cast()
+    public void Gold_farming_out_of_mana_waits_for_it_or_drinks()
     {
         // 87% life, no mana, nothing near: 600 games were left for this in two days.
         var dry = Context(life: 87, mana: 0) with { NoPotions = true, TownPortals = 0 };
         Assert.Equal(SurvivalAction.WaitForMana, Policy.Evaluate(dry).Action);
-        // Monsters near: a few points still cast the cheapest spell; with none, out (by portal when there is one).
+        // Monsters near: on, whatever the mana.
         var beset = dry with { Enemies = [Foe(10)] };
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(beset with { Mana = 7 }));
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(beset).Action);
-        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(beset with { TownPortals = 2 }).Action);
-        // A mana potion in the belt is drunk, with no healing potion left too.
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(beset));
         Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(beset with { Belt = BeltOf(Potion(PotionType.Mana, 0)) }).Action);
-        // A fighter needs no mana.
-        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(beset with { UsesMana = false }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { UsesMana = false }));
     }
 }

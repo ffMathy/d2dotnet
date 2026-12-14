@@ -101,9 +101,6 @@ public sealed class ActivityPreparationRoles
     /// <summary>The town visit.</summary>
     public required ITownVisits Visits { get; init; }
 
-    /// <summary>The life (percent) below which she leaves the field, by difficulty.</summary>
-    public required Func<int> LeaveBelow { get; init; }
-
     /// <summary>The field's mode: no potions while gold is farmed.</summary>
     public required FieldMode FieldMode { get; init; }
 
@@ -241,9 +238,8 @@ public sealed partial class ActivityPreparation : IActivityPreparation
             _calibrated = true;
         }
 
-        // Hurt out in the field (a stopped run): a new game.
-        if (Player() is { LifePercent: { } hurtLife } hurt && hurtLife < _roles.LeaveBelow() && hurt.Area != Town)
-            throw new LowLifeException($"Life is at {hurt.LifePercent}%.");
+        // (Hurt out in the field, a stopped run, is no case of its own: home by portal as any start out of town, the survival
+        // check deciding on the way whether what is about leaves the time for it.)
         // A run that starts out in the field (the bot started again mid-game): to town first, so the town chores
         // look at what any quest needs before it, as they do in a new game (which starts in town) and on every
         // later quest. Run2592, started again in the Pit mid gold farming, went from there straight to Khalim's

@@ -195,8 +195,7 @@ public sealed partial class HopRest : IHopRest
 
     // One to drink, or one just drunk whose filling may not show yet.
     private bool PotionFor(PotionType type, DateTime drunk) =>
-        Now() - drunk < PotionShows || _reader.ReadInventory() is var inventory
-            && (inventory.Belt.FindPotion(type) is not null || inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type)));
+        Now() - drunk < PotionShows || _reader.ReadInventory().Belt.FindPotion(type) is not null;
 
     private static double LifeOf(MainPlayer me) => me.GetStat(StatId.Life) ?? 0;
 

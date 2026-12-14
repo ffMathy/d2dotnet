@@ -16,57 +16,105 @@ public sealed record LifeByDifficulty(int Normal, int Nightmare, int Hell)
 }
 
 /// <summary>
-/// The thresholds of <see cref="DefaultSurvivalPolicy"/> (docs/architecture.md, sections 5.4 and 5.8): today's tuned
-/// numbers, each learned from a death or a stall of the SampleBot (Bot.Survival's DrinkIfNeeded, moved at stage 24).
+/// What <see cref="DefaultSurvivalPolicy"/> reckons with: the potion controllers of her life and mana, how long each way out
+/// takes, and what monsters may do to her that they have not done yet. No level of life makes her leave by itself: she leaves
+/// when what she has cannot keep her life above <see cref="HardestBlow"/> for as long as the way out takes.
 /// </summary>
 public sealed record SurvivalOptions
 {
-    /// <summary>
-    /// The life below which she leaves with monsters about, by difficulty: a quarter in Normal; more beyond, where
-    /// the blows are harder (in Nightmare the Smith took her from 26% to dead before the next read, the Tower's archers
-    /// from 48% to 2% in 5 s).
-    /// </summary>
-    public LifeByDifficulty LeaveBelow { get; init; } = new(Normal: 25, Nightmare: 40, Hell: 50);
+    /// <summary>Her life: healing potions.</summary>
+    public VitalSettings Life { get; init; } = new()
+    {
+        Wanted = 75,
+        DrinkBelow = 70,
+        Gains = new() { Proportional = 0.2, Integral = 0.02, Derivative = 1, DerivativeFilter = TimeSpan.FromSeconds(1.2) },
+    };
 
     /// <summary>
-    /// On the way to her own portal standing in a boss's level, a few steps (within 40): on down to a tenth, since
-    /// leaving the game gives the boss all his life back.
+    /// Her mana: mana potions, in a fight only (mana spent teleporting comes back on its own). What she spends is as lumpy as
+    /// her casts, so it is followed more slowly.
     /// </summary>
-    public int LeaveBelowBesideOwnPortal { get; init; } = 10;
+    public VitalSettings Mana { get; init; } = new()
+    {
+        Wanted = 50,
+        DrinkBelow = 30,
+        Gains = new() { Proportional = 0.2, Integral = 0.02, Derivative = 1, DerivativeFilter = TimeSpan.FromSeconds(1.5) },
+    };
 
     /// <summary>
-    /// Her portal standing in a hit-and-run level with an act boss within 30: out below 70% (Mephisto's lightning: 65%
-    /// to dead in 4 seconds, short of a portal 9 steps off); it costs a walk, and the boss keeps what he lost.
+    /// Out of the game takes this long from the decision, the wait for the next check in it: the menu's key stops an offline
+    /// game (0.3 to 0.5 s from the decision to the menu in the logs of 2026-12-14, a check each 0.1 to 0.3 s).
     /// </summary>
-    public int ActBossRetreatBelow { get; init; } = 70;
-
-    /// <summary>The same with a super unique within 30: out below 60% (the High Council took her from 50% to dead in 3 seconds).</summary>
-    public int SuperUniqueRetreatBelow { get; init; } = 60;
+    public TimeSpan QuitTakes { get; init; } = TimeSpan.FromSeconds(0.8);
 
     /// <summary>
-    /// Falling fast: this much life or more lost within <see cref="FallingFastWithin"/> (Infector of Souls took her from
-    /// 51% to dead in 2 seconds while she opened a portal beside him, a healing potion drunk at 35%).
+    /// A new town portal opened and entered (the runs 2600 to 2676: in after 1.8 s at the median, 2.5 s at one in ten).
     /// </summary>
-    public int FallingFastBy { get; init; } = 20;
+    public TimeSpan PortalTakes { get; init; } = TimeSpan.FromSeconds(2.5);
 
-    /// <summary>The time over which <see cref="FallingFastBy"/> is measured: 2 seconds.</summary>
-    public TimeSpan FallingFastWithin { get; init; } = TimeSpan.FromSeconds(2);
+    /// <summary>The click on a portal that stands already and the step through it, without the walk to it.</summary>
+    public TimeSpan StandingPortalTakes { get; init; } = TimeSpan.FromSeconds(0.7);
+
+    /// <summary>One teleport to a portal that stands.</summary>
+    public TimeSpan HopTakes { get; init; } = TimeSpan.FromSeconds(0.4);
+
+    /// <summary>How fast she runs to a portal that stands, subtiles a second.</summary>
+    public double RunSpeed { get; init; } = 9;
 
     /// <summary>
-    /// Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster within 10:
-    /// she leaves this much higher with a unique or a champion about (a cursed unique Afflicted took her from 55% to 1% in
-    /// a second in Nightmare's Catacombs) or <see cref="CurseCrowd"/> of them; half as much with half as many, and no
-    /// higher for fewer.
+    /// Once the potions do not keep up, she goes to town this much before the portal would be too late; the time in which a
+    /// kill or a step back may still turn the fight.
     /// </summary>
-    public int CurseMargin { get; init; } = 20;
+    public TimeSpan PortalSlack { get; init; } = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>
+    /// The life (percent) always kept for one blow more than was seen coming, by difficulty (in Nightmare the Smith took her
+    /// from 26% to dead before the next read).
+    /// </summary>
+    public LifeByDifficulty HardestBlow { get; init; } = new(Normal: 12, Nightmare: 22, Hell: 30);
+
+    /// <summary>
+    /// The life (percent) monsters near her are taken to cost her a second while nothing was lost yet: the first blows of a
+    /// fight come before there is a rate to measure.
+    /// </summary>
+    public LifeByDifficulty ExpectedLoss { get; init; } = new(Normal: 2, Nightmare: 4, Hell: 6);
+
+    /// <summary>
+    /// The same beside an act boss in his level, where she leaves through her portal and he keeps his wounds (Mephisto's
+    /// lightning: 65% to dead in 4 seconds, short of a portal 9 steps off).
+    /// </summary>
+    public int ActBossLoss { get; init; } = 14;
+
+    /// <summary>The same beside a super unique in such a level (the High Council took her from 50% to dead in 3 seconds).</summary>
+    public int SuperUniqueLoss { get; init; } = 11;
+
+    /// <summary>The life (percent) kept for one blow of such a boss.</summary>
+    public int BossBlow { get; init; } = 30;
+
+    /// <summary>
+    /// On the way to her own portal standing in a boss's level, within 40: only this much is kept, since leaving the game
+    /// gives the boss all his life back.
+    /// </summary>
+    public int BlowBesideOwnPortal { get; init; } = 5;
+
+    /// <summary>
+    /// Cursed with one that multiplies what she takes (Amplify Damage, Decrepify, Lower Resist) and a monster within 10: this
+    /// much more life is kept for a blow with a unique or a champion about (a cursed unique Afflicted took her from 55% to 1%
+    /// in a second in Nightmare's Catacombs) or <see cref="CurseCrowd"/> of them; half as much with half as many, and none for
+    /// fewer.
+    /// </summary>
+    public int CurseMargin { get; init; } = 14;
 
     /// <summary>How many monsters within 15 make the whole <see cref="CurseMargin"/> count.</summary>
     // (Nightmare, run 2659 at 04:34:27: out of the game at 59% life, cursed, with one plain monster near.)
     public int CurseCrowd { get; init; } = 6;
 
-    /// <summary>A healing potion below this life while none works.</summary>
-    public int HealBelow { get; init; } = 70;
+    /// <summary>
+    /// Six or more within 5 of a build that fights from afar, past Normal: this much more is kept for a blow, as their blows
+    /// break off the cast that would get her out (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later).
+    /// </summary>
+    public int HemmedInMargin { get; init; } = 12;
 
-    /// <summary>A mana potion below this mana while fighting (monsters within 25).</summary>
-    public int ManaBelow { get; init; } = 30;
+    /// <summary>How long a rejuvenation takes to show: till then she neither drinks another nor leaves for want of it.</summary>
+    public TimeSpan RejuvenationShows { get; init; } = TimeSpan.FromSeconds(0.7);
 }

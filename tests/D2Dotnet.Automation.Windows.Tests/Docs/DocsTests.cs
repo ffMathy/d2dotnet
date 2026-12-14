@@ -181,7 +181,7 @@ public sealed partial class DocsTests
     {
         using var provider = Provider(s => s.AddMyChoices());
         Assert.IsType<CarefulSurvival>(provider.GetRequiredService<ISurvivalPolicy>());
-        Assert.Equal(30, provider.GetRequiredService<SurvivalOptions>().LeaveBelow.Normal);
+        Assert.Equal(15, provider.GetRequiredService<SurvivalOptions>().HardestBlow.Normal);
         Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
     }
 

@@ -322,7 +322,7 @@ Everything is registered before `AddD2Automation`, which keeps what is there (a 
 
 ```csharp
 public static IServiceCollection AddMyChoices(this IServiceCollection services) => services
-    .AddSingleton(new SurvivalOptions { LeaveBelow = new(Normal: 30, Nightmare: 45, Hell: 55) })   // a policy's numbers
+    .AddSingleton(new SurvivalOptions { HardestBlow = new(Normal: 15, Nightmare: 30, Hell: 40) })   // a policy's numbers
     .AddSingleton<ISurvivalPolicy, CarefulSurvival>()      // a role, by its interface
     .AddMyBossTactics()                                    // a list one class holds: the BossFighter, with yours in it
     .AddMyTownVisits()                                     // the town visits with a task of one's own
@@ -679,10 +679,10 @@ public interface ITownTask
 /// <remarks>Default from Shop.BuyPotions/Scrolls/Keys (243-512); belt and spares from Profile.Belt and UsesMana.</remarks>
 public interface IRestockPlan { IEnumerable<RestockLine> Lines(TownContext context); }
 
-/// <summary>The survival decision at a check (today's DrinkIfNeeded tree, Bot.cs:3870-3990, moved verbatim).</summary>
+/// <summary>The survival decision at a check: what to drink, and when to leave.</summary>
 /// <remarks>Decisions: Continue, DrinkRejuvenation, DrinkHealing, DrinkMana, DrinkAntidote, DrinkThawing,
-/// WaitForMana, Retreat(reason), LeaveGame(reason). Thresholds in SurvivalOptions (LeaveBelow 25/40/50,
-/// act boss 70, super unique 60, a fall of 20 in 2 s, the +20 curse margin); melee profiles override them.</remarks>
+/// WaitForMana, Retreat(reason), LeaveGame(reason). The default: two potion controllers (below); its numbers in
+/// SurvivalOptions.</remarks>
 public interface ISurvivalPolicy { SurvivalDecision Evaluate(SurvivalContext context); }
 
 /// <summary>What a retreat does (Retreat 4539-4581): portal or walk, and whether the area is now avoided.</summary>
@@ -700,6 +700,25 @@ public interface IDeathPolicy { DeathRecoveryPlan Plan(DeathContext context); }
 /// nothing on the way is fought, a pack where a hop lands gets IPackOpener first.</summary>
 public interface IEngagementPolicy { bool ShouldFight(Monster monster, MoveContext context); }
 ```
+
+**The default survival: two potion controllers** (`DefaultSurvivalPolicy`, since 2026-12-14; before, a tree of fixed life
+levels). Four parts, each tested alone:
+
+- `PidController`: pure, driven by the samples' own times. P asks for what is missing to the wanted level, D (on the
+  filtered measurement) for as much as is being lost, I for more when a loss goes on; the integral stops at saturation.
+- `PotionEffects` and `PotionsAtWork`: what each potion gives each class (misc.txt, charstats.txt), and what the ones drunk
+  still give. Rates do not add up (amounts and times do), so a second potion of the same strength heals longer, not faster:
+  only a stronger one, or a rejuvenation, answers a greater loss.
+- `VitalController`: follows the readings of the last 10 seconds (`VitalsHistory`, forgotten at an area load) and the potions
+  drunk through the PID, in points: what she loses a second, the worst second of late, and what she needs. It starts anew at
+  each check from what is kept, so a decision is a pure function of its context.
+- `DefaultSurvivalPolicy`: the weakest potion of the belt that gives what is needed, the strongest when none does, and none
+  that would run over; a rejuvenation when no potion over time acts before danger. She leaves when her life, projected over
+  the time the way out takes (the portal 2.5 s, the menu 0.8 s) with the best she can drink, would not outlast one blow more:
+  to town while there is the time for it, else out of the game. An empty belt is the same case: nothing she can drink heals.
+
+Healing, mana and rejuvenation potions are drunk from the belt alone; antidotes and thawing potions are carried. Want of
+mana never makes her leave. `SurvivalSimulationTests` runs the controllers and the levels before them over recorded fights.
 
 ### 5.5 Navigation (L3)
 
@@ -845,7 +864,7 @@ implementation appears.
 
 | Options | Today's source |
 |---------|----------------|
-| `SurvivalOptions` | LeaveBelow (Bot.cs:3858-3868), boss/super-unique retreat levels (3933-3939), fall rate, curse margin |
+| `SurvivalOptions` | the potion controllers of life and mana, how long each way out takes, and what monsters may do before they did it (the hardest blow by difficulty, a boss's, the curse and hemmed-in margins) |
 | `RetreatOptions` | HitAndRunAreas (Travincal, Durance 3...), avoid window 3/10 min, QuickReturn |
 | `ArrivalOptions` | the ambush rule on returning through a portal (5+ monsters or a boss, 4x250 ms re-reads) and ClearOfPortalArrival |
 | `TeleportOptions` | reach 40/34 measured, bad landings, 10 s no-path cache |
@@ -5718,7 +5737,7 @@ levels 59 to 61, each cause read in the log before it was changed:
 - *A curse is not waited out* (`CurseEvasion`, `SurvivalOptions.CurseCrowd`). She hopped off any monster within 14, eight
   times a fight, and stood waiting with none near: 71 hops in five runs, 40 of them from a single monster, and the mana gone
   with no shot fired. Now one hop a curse, out of three or more, to a landing clear of them all (`OutOfThePack.Landing`);
-  otherwise she fights. The leave level's `CurseMargin` counts whole with a unique or champion about or six monsters, half
+  otherwise she fights. The survival's `CurseMargin` counts whole with a unique or champion about or six monsters, half
   with three, not at all for fewer. The golden fights' "cursed" lines changed for this, and only those.
 - *A boss she cannot hurt is her mercenary's* (`MercenaryBossFight`, held by `BossRounds`). The Grand Vizier of Chaos is fire
   enchanted on a class of 75 fire resistance in Nightmare (`superuniques.txt`, `monstats.txt`): immune to fire in every game,
@@ -5732,8 +5751,8 @@ levels 59 to 61, each cause read in the log before it was changed:
   gone on from. Before the Vizier a build he is immune to has its mercenary alive (`NeedTownException`, twice a game).
 - *Potions at a key's press* (`DefaultSurvivalPolicy`, `HopRest`, `GearEvaluator.BeltRow`). The inventory's panel holds her
   still: within 8 s of a potion taken from it she was dead or out of the game after 39% of the rejuvenations, 15% of the
-  healing and 8% of the mana potions (2,665 runs' logs). Beset (three within 12, one that hits hard, or her life falling)
-  nothing is drunk from it: she fights or hops clear first, and out of mana among them she goes to town. The belt is refilled
+  healing and 8% of the mana potions (2,665 runs' logs). Healing, mana and rejuvenation potions are drunk from the belt alone
+  (antidotes and thawing potions are carried). The belt is refilled
   before a hop with nothing near, as the walk's own refill does not run on a trip by teleport; and a belt's row weighs 35 of
   life, not 10, so that one of four rows is worn over an affix of 60 life.
 - *Levelling by what an area gives* (`AreaDifficultyMemory`, `LevellingActivity`, `TryOutcome.Died`). Two flights at a level took

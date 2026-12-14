@@ -47,6 +47,8 @@ public sealed class GameDatabase
     private readonly Lazy<GameTable<int, SetItemInfo>> _setItems;
     private readonly Lazy<GameTable<int, UniqueItemInfo>> _uniqueItems;
     private readonly Lazy<GameTable<string, SetInfo>> _sets;
+    private readonly Lazy<IReadOnlyDictionary<ItemId, PotionInfo>> _potions;
+    private readonly Lazy<IReadOnlyDictionary<CharacterClass, PotionShares>> _potionShares;
 
     /// <summary>A database over the game files of <paramref name="files"/>.</summary>
     /// <param name="files">The game files.</param>
@@ -74,6 +76,8 @@ public sealed class GameDatabase
         _setItems = new(LoadSetItems, Once);
         _uniqueItems = new(LoadUniqueItems, Once);
         _sets = new(LoadSets, Once);
+        _potions = new(LoadPotions, Once);
+        _potionShares = new(LoadPotionShares, Once);
     }
 
     /// <summary>The game files the tables are read from.</summary>
@@ -93,6 +97,12 @@ public sealed class GameDatabase
 
     /// <summary>gems.txt: what each gem and rune gives in a socket.</summary>
     public IReadOnlyDictionary<ItemId, GemInfo> Gems => _gems.Value;
+
+    /// <summary>misc.txt: what each healing, mana and rejuvenation potion gives.</summary>
+    public IReadOnlyDictionary<ItemId, PotionInfo> Potions => _potions.Value;
+
+    /// <summary>charstats.txt: each class's share of what a potion gives.</summary>
+    public IReadOnlyDictionary<CharacterClass, PotionShares> PotionShares => _potionShares.Value;
 
     /// <summary>setitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
     public GameTable<int, SetItemInfo> SetItems => _setItems.Value;
@@ -511,6 +521,46 @@ public sealed class GameDatabase
         }
 
         return new GameTable<ItemId, ItemInfo>(records, i => i.Id);
+    }
+
+    private IReadOnlyDictionary<ItemId, PotionInfo> LoadPotions()
+    {
+        var t = GetRequiredTable("misc");
+        int code = t.GetRequiredColumnIndex("code"), length = t.GetRequiredColumnIndex("len");
+        int stat = t.GetRequiredColumnIndex("stat1"), amount = t.GetRequiredColumnIndex("calc1");
+        var potions = new Dictionary<ItemId, PotionInfo>();
+        foreach (var r in GameRows(t))
+        {
+            if (!_itemsByCode.Value.TryGetValue(t.GetString(r, code), out var item))
+                continue;
+            var seconds = Optional(t, r, length) / 25.0;
+            // (The stats' names as misc.txt has them: "hpregen" and "manarecovery" over the length, "hitpoints" at once, a percent.)
+            PotionInfo? potion = t.GetString(r, stat) switch
+            {
+                "hpregen" => new(item.Id, Game.PotionType.Healing, t.ParseInt32(r, amount), seconds, 0),
+                "manarecovery" => new(item.Id, Game.PotionType.Mana, t.ParseInt32(r, amount), seconds, 0),
+                "hitpoints" => new(item.Id, Game.PotionType.Rejuvenation, 0, 0, t.ParseInt32(r, amount)),
+                _ => null,
+            };
+            if (potion is not null)
+                potions[item.Id] = potion;
+        }
+
+        return potions.ToFrozenDictionary();
+    }
+
+    private IReadOnlyDictionary<CharacterClass, PotionShares> LoadPotionShares()
+    {
+        var t = GetRequiredTable("charstats");
+        int name = t.GetRequiredColumnIndex("class"), life = t.GetRequiredColumnIndex("HealthPotionPercent"), mana = t.GetRequiredColumnIndex("ManaPotionPercent");
+        var shares = new Dictionary<CharacterClass, PotionShares>();
+        foreach (var r in GameRows(t))
+        {
+            if (Enum.TryParse<CharacterClass>(t.GetString(r, name), out var @class))
+                shares[@class] = new PotionShares(t.ParseInt32(r, life), t.ParseInt32(r, mana));
+        }
+
+        return shares.ToFrozenDictionary();
     }
 
     private GameTable<string, ItemTypeInfo> LoadItemTypes()

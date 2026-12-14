@@ -87,8 +87,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IHardTriesStore, HardTriesFileStore>();
         services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
 
-        // Survival (stage 24): today's thresholds, and the decision tree that reads them (the monster table from the
-        // registered game data tells which bosses poison). In shadow in the SampleBot until stage 25.
+        // Survival: the potion controllers' settings, and the decision that follows them (the registered game data tells
+        // what the potions give and which bosses poison).
         services.TryAddSingleton(new SurvivalOptions());
         services.TryAddSingleton<ISurvivalPolicy>(sp => new DefaultSurvivalPolicy(sp.GetRequiredService<SurvivalOptions>(),
             sp.GetRequiredService<GameDatabase>()));
