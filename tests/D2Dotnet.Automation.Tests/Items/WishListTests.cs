@@ -23,12 +23,13 @@ public sealed class WishListTests
     public void Of_the_bases_for_one_runeword_the_best_is_kept_and_a_second_is_sold()
     {
         var (runes, first, second) = (Runes(ItemId.TirRune, ItemId.RalRune), Base("sst", 2, 20, 0), Base("sst", 2, 21, 1));
-        var bank = new Bank([.. runes, first, second]);
+        // (She holds more than a plain staff: as it is, neither is worn.)
+        var held = Of("dir", 9, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
+        var bank = new Bank([.. runes, first, second, held]);
         var wishes = bank.Get<IWishList>();
         bank.Get<GearEvaluator>().IsRunewordBase ??= bank.Get<WishList>().IsWantedBase;
         Assert.Equal(new Wish(WishKind.Base, "a base for her Leaf"), wishes.For(first));
-        // (Worn at once as it is, an empty hand, or not: as a base the second is not wanted.)
-        Assert.False(bank.Get<WishList>().IsWantedBase(second));
+        Assert.Null(wishes.For(second));
         // One more on the ground is none of hers either; without the runes none is wanted.
         Assert.False(bank.Get<WishList>().IsWantedBase(second with { Id = new UnitId(30), Location = ItemLocation.Ground }));
         Assert.False(new Bank(first).Get<WishList>().IsWantedBase(first));

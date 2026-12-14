@@ -114,7 +114,8 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         var player = _player();
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var grid = ItemGrid.Inventory(inventory.Items);
-        bool Droppable(Item i) => _guard.Wishes.For(i) is null && !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsGoodCharm(i, player);
+        // (A spare potion, wanted as it is, gives way to anything but another potion: a shop sells it again.)
+        bool Droppable(Item i) => (_guard.Wishes.For(i) is null || (i.IsPotion && !held.IsPotion)) && !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsGoodCharm(i, player);
         ((int X, int Y) Cell, Item Out)? best = null;
         foreach (var (x, y) in grid.Positions(width, height))
         {

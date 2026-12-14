@@ -884,7 +884,7 @@ D2Dotnet.Automation.Items.WishList.BeforeLeavingAsync(D2Dotnet.Automation.Sessio
 D2Dotnet.Automation.Items.WishList.For(D2Dotnet.Game.Item! item) -> D2Dotnet.Automation.Items.Wish?
 D2Dotnet.Automation.Items.WishList.GemsStack.get -> System.Func<bool>?
 D2Dotnet.Automation.Items.WishList.GemsStack.init -> void
-D2Dotnet.Automation.Items.WishList.GivenUp.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.Items.WishList.GivenUp.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Items.WishList.GivenUp.init -> void
 D2Dotnet.Automation.Items.WishList.IsWantedBase(D2Dotnet.Game.Item! item) -> bool
 D2Dotnet.Automation.Items.WishList.Needed(D2Dotnet.ItemId rune) -> int
