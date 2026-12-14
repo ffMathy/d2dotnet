@@ -88,7 +88,7 @@ public sealed partial class FightEngineTests
         f.World.Monsters.Add(foe);
         var one = gun.On.DamageTo(f.Roles.Her, SkillId.FireBall, foe);
         gun.Shots.Aimed(f.Roles.Her, SkillId.FireBall, foe, foe.Position, starts: true);
-        Pay(gun, f.Mana.ManaCostOf(f.Roles.Her, SkillId.FireBall));
+        Pay(gun, (int)Math.Ceiling(f.Mana.ManaCostOf(f.Roles.Her, SkillId.FireBall)));
         gun.Shots.Look(f.Roles.Her);
         Assert.Equal(one, gun.Shots.Expected(f.Roles.Her, foe), 3);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(80));
