@@ -4610,6 +4610,14 @@ flowchart TB
     kept; no overlay left in the SampleBot), `OverlayStepTests` over `OverlayText`, `PackageTests` with D2Dotnet.Overlay.
     The solution compiles; the new, architecture, host, package and NoRealInput tests pass. Built and unit-tested only, as
     this run asked.
+    Later (the item cards): what she has on her is one view, the same in a town and where she fights: `Possessions` makes an
+    `ItemCard` of every item she wears, the mercenary wears and she carries (`Data.ItemDescriber`: every stat in the game's
+    words, what the game folds into damage and defense worked out again by `ItemEnhancement`), the plain things counted.
+    `ItemCards` writes them as lines that are broken, never cut (`CardWriter`), `CardPages` lays them in the columns
+    `OverlayLayout.Columns` finds free at the sides, the middle kept clear, in pages that turn by themselves; a page is
+    drawn once and copied each frame. A word on an item (why it is kept) comes from any registered `IItemNotes`. The skill
+    card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
+
     Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
     resized, minimized and restored: hidden while minimized; above the game only, under a window put over it; never
     focused, clicks pass through); the panel at the top left names the quest (the activity's title as each starts, "starting"

@@ -7,52 +7,117 @@ D2Dotnet.Overlay.CharacterPanelModel.Difficulty.init -> void
 D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null, System.Func<D2Dotnet.Difficulty?>? difficulty = null) -> void
 D2Dotnet.Overlay.Contributors.Possessions
 D2Dotnet.Overlay.Contributors.Possessions.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
-D2Dotnet.Overlay.Contributors.Possessions.Of(D2Dotnet.Game.Inventory! inventory) -> D2Dotnet.Overlay.ItemsPanelModel!
-D2Dotnet.Overlay.Contributors.Possessions.Possessions(D2Dotnet.Data.GameDatabase! data) -> void
-D2Dotnet.Overlay.ItemLine
-D2Dotnet.Overlay.ItemLine.<Clone>$() -> D2Dotnet.Overlay.ItemLine!
-D2Dotnet.Overlay.ItemLine.Base.get -> string!
-D2Dotnet.Overlay.ItemLine.Base.init -> void
-D2Dotnet.Overlay.ItemLine.Deconstruct(out string! Name, out string! Base, out D2Dotnet.Game.ItemQuality Quality, out bool IsRuneword, out string! Specs) -> void
-D2Dotnet.Overlay.ItemLine.Equals(D2Dotnet.Overlay.ItemLine? other) -> bool
-D2Dotnet.Overlay.ItemLine.IsRuneword.get -> bool
-D2Dotnet.Overlay.ItemLine.IsRuneword.init -> void
-D2Dotnet.Overlay.ItemLine.ItemLine(string! Name, string! Base, D2Dotnet.Game.ItemQuality Quality, bool IsRuneword, string! Specs) -> void
-D2Dotnet.Overlay.ItemLine.Name.get -> string!
-D2Dotnet.Overlay.ItemLine.Name.init -> void
-D2Dotnet.Overlay.ItemLine.Quality.get -> D2Dotnet.Game.ItemQuality
-D2Dotnet.Overlay.ItemLine.Quality.init -> void
-D2Dotnet.Overlay.ItemLine.Specs.get -> string!
-D2Dotnet.Overlay.ItemLine.Specs.init -> void
 D2Dotnet.Overlay.ItemsPanelModel
 D2Dotnet.Overlay.ItemsPanelModel.<Clone>$() -> D2Dotnet.Overlay.ItemsPanelModel!
-D2Dotnet.Overlay.ItemsPanelModel.Belt.get -> System.Collections.Generic.IReadOnlyList<string!>!
-D2Dotnet.Overlay.ItemsPanelModel.Belt.init -> void
-D2Dotnet.Overlay.ItemsPanelModel.Carried.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemLine!>!
-D2Dotnet.Overlay.ItemsPanelModel.Carried.init -> void
 D2Dotnet.Overlay.ItemsPanelModel.Equals(D2Dotnet.Overlay.ItemsPanelModel? other) -> bool
 D2Dotnet.Overlay.ItemsPanelModel.IsEmpty.get -> bool
 D2Dotnet.Overlay.ItemsPanelModel.ItemsPanelModel() -> void
-D2Dotnet.Overlay.ItemsPanelModel.Plain.get -> System.Collections.Generic.IReadOnlyList<string!>!
-D2Dotnet.Overlay.ItemsPanelModel.Plain.init -> void
 D2Dotnet.Overlay.ItemsPanelModel.Stashed.get -> int
 D2Dotnet.Overlay.ItemsPanelModel.Stashed.init -> void
-D2Dotnet.Overlay.ItemsPanelModel.Worn.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemLine!>!
-D2Dotnet.Overlay.ItemsPanelModel.Worn.init -> void
 D2Dotnet.Overlay.OverlayScene.Items.get -> D2Dotnet.Overlay.ItemsPanelModel?
 D2Dotnet.Overlay.OverlayScene.Items.set -> void
 D2Dotnet.Overlay.OverlayScene.Menus.get -> D2Dotnet.Game.OpenMenus
 D2Dotnet.Overlay.OverlayScene.Menus.set -> void
-override D2Dotnet.Overlay.ItemLine.Equals(object? obj) -> bool
-override D2Dotnet.Overlay.ItemLine.GetHashCode() -> int
-override D2Dotnet.Overlay.ItemLine.ToString() -> string!
 override D2Dotnet.Overlay.ItemsPanelModel.Equals(object? obj) -> bool
 override D2Dotnet.Overlay.ItemsPanelModel.GetHashCode() -> int
 override D2Dotnet.Overlay.ItemsPanelModel.ToString() -> string!
-static D2Dotnet.Overlay.ItemLine.operator !=(D2Dotnet.Overlay.ItemLine? left, D2Dotnet.Overlay.ItemLine? right) -> bool
-static D2Dotnet.Overlay.ItemLine.operator ==(D2Dotnet.Overlay.ItemLine? left, D2Dotnet.Overlay.ItemLine? right) -> bool
 static D2Dotnet.Overlay.ItemsPanelModel.operator !=(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
 static D2Dotnet.Overlay.ItemsPanelModel.operator ==(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
 *REMOVED*D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null) -> void
 static D2Dotnet.Overlay.CharacterPanelModel.Of(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Inventory! inventory, D2Dotnet.ActId? act, System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>! skills, D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Overlay.CharacterPanelModel!
 *REMOVED*static D2Dotnet.Overlay.CharacterPanelModel.Of(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Inventory! inventory, D2Dotnet.ActId? act, System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>! skills) -> D2Dotnet.Overlay.CharacterPanelModel!
+*REMOVED*D2Dotnet.Overlay.SkillLine.Deconstruct(out int Page, out D2Dotnet.SkillId Skill, out int Level, out string! Tree) -> void
+*REMOVED*D2Dotnet.Overlay.SkillLine.SkillLine(int Page, D2Dotnet.SkillId Skill, int Level, string! Tree) -> void
+D2Dotnet.Overlay.Contributors.Possessions.Of(D2Dotnet.Game.Inventory! inventory, D2Dotnet.Game.MainPlayer? me = null, D2Dotnet.Game.Monster? mercenary = null) -> D2Dotnet.Overlay.ItemsPanelModel!
+D2Dotnet.Overlay.Contributors.Possessions.Possessions(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Data.ItemArt? art = null, System.Collections.Generic.IEnumerable<D2Dotnet.Overlay.IItemNotes!>? notes = null) -> void
+D2Dotnet.Overlay.IItemNotes
+D2Dotnet.Overlay.IItemNotes.NoteOf(D2Dotnet.Game.Item! item) -> string?
+D2Dotnet.Overlay.ItemCard
+D2Dotnet.Overlay.ItemCard.<Clone>$() -> D2Dotnet.Overlay.ItemCard!
+D2Dotnet.Overlay.ItemCard.About.get -> D2Dotnet.Data.ItemDescription!
+D2Dotnet.Overlay.ItemCard.About.init -> void
+D2Dotnet.Overlay.ItemCard.Count.get -> int
+D2Dotnet.Overlay.ItemCard.Count.init -> void
+D2Dotnet.Overlay.ItemCard.Deconstruct(out D2Dotnet.Data.ItemDescription! About, out string! Place, out D2Dotnet.Data.ItemPicture? Picture, out int Count, out string! Note) -> void
+D2Dotnet.Overlay.ItemCard.Equals(D2Dotnet.Overlay.ItemCard? other) -> bool
+D2Dotnet.Overlay.ItemCard.ItemCard(D2Dotnet.Data.ItemDescription! About, string! Place, D2Dotnet.Data.ItemPicture? Picture = null, int Count = 1, string! Note = "") -> void
+D2Dotnet.Overlay.ItemCard.Note.get -> string!
+D2Dotnet.Overlay.ItemCard.Note.init -> void
+D2Dotnet.Overlay.ItemCard.Picture.get -> D2Dotnet.Data.ItemPicture?
+D2Dotnet.Overlay.ItemCard.Picture.init -> void
+D2Dotnet.Overlay.ItemCard.Place.get -> string!
+D2Dotnet.Overlay.ItemCard.Place.init -> void
+D2Dotnet.Overlay.ItemCard.Socketed.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.ItemPicture?>!
+D2Dotnet.Overlay.ItemCard.Socketed.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Cards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.ItemCard!>!
+D2Dotnet.Overlay.ItemsPanelModel.Cards.init -> void
+D2Dotnet.Overlay.ItemsPanelModel.Supplies.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.Supply!>!
+D2Dotnet.Overlay.ItemsPanelModel.Supplies.init -> void
+D2Dotnet.Overlay.OverlayScene.InTown.get -> bool
+D2Dotnet.Overlay.OverlayScene.InTown.set -> void
+D2Dotnet.Overlay.SkillLine.Added.get -> int
+D2Dotnet.Overlay.SkillLine.Added.init -> void
+D2Dotnet.Overlay.SkillLine.Deconstruct(out int Page, out D2Dotnet.SkillId Skill, out int Level, out string! Tree, out int Added) -> void
+D2Dotnet.Overlay.SkillLine.SkillLine(int Page, D2Dotnet.SkillId Skill, int Level, string! Tree, int Added = 0) -> void
+D2Dotnet.Overlay.SkillLine.Total.get -> int
+D2Dotnet.Overlay.Supply
+D2Dotnet.Overlay.Supply.<Clone>$() -> D2Dotnet.Overlay.Supply!
+D2Dotnet.Overlay.Supply.Count.get -> int
+D2Dotnet.Overlay.Supply.Count.init -> void
+D2Dotnet.Overlay.Supply.Deconstruct(out string! Name, out int Count, out D2Dotnet.Data.ItemTone Tone, out D2Dotnet.Data.ItemPicture? Picture) -> void
+D2Dotnet.Overlay.Supply.Equals(D2Dotnet.Overlay.Supply? other) -> bool
+D2Dotnet.Overlay.Supply.Name.get -> string!
+D2Dotnet.Overlay.Supply.Name.init -> void
+D2Dotnet.Overlay.Supply.Picture.get -> D2Dotnet.Data.ItemPicture?
+D2Dotnet.Overlay.Supply.Picture.init -> void
+D2Dotnet.Overlay.Supply.Supply(string! Name, int Count, D2Dotnet.Data.ItemTone Tone = D2Dotnet.Data.ItemTone.Plain, D2Dotnet.Data.ItemPicture? Picture = null) -> void
+D2Dotnet.Overlay.Supply.Tone.get -> D2Dotnet.Data.ItemTone
+D2Dotnet.Overlay.Supply.Tone.init -> void
+override D2Dotnet.Overlay.ItemCard.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.ItemCard.GetHashCode() -> int
+override D2Dotnet.Overlay.ItemCard.ToString() -> string!
+override D2Dotnet.Overlay.Supply.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.Supply.GetHashCode() -> int
+override D2Dotnet.Overlay.Supply.ToString() -> string!
+static D2Dotnet.Overlay.ItemCard.operator !=(D2Dotnet.Overlay.ItemCard? left, D2Dotnet.Overlay.ItemCard? right) -> bool
+static D2Dotnet.Overlay.ItemCard.operator ==(D2Dotnet.Overlay.ItemCard? left, D2Dotnet.Overlay.ItemCard? right) -> bool
+static D2Dotnet.Overlay.Supply.operator !=(D2Dotnet.Overlay.Supply? left, D2Dotnet.Overlay.Supply? right) -> bool
+static D2Dotnet.Overlay.Supply.operator ==(D2Dotnet.Overlay.Supply? left, D2Dotnet.Overlay.Supply? right) -> bool
+D2Dotnet.Overlay.WishGoal
+D2Dotnet.Overlay.WishGoal.<Clone>$() -> D2Dotnet.Overlay.WishGoal!
+D2Dotnet.Overlay.WishGoal.What.get -> string!
+D2Dotnet.Overlay.WishGoal.What.init -> void
+D2Dotnet.Overlay.WishGoal.ForMercenary.get -> bool
+D2Dotnet.Overlay.WishGoal.ForMercenary.init -> void
+D2Dotnet.Overlay.WishGoal.Tone.get -> D2Dotnet.Data.ItemTone
+D2Dotnet.Overlay.WishGoal.Tone.init -> void
+D2Dotnet.Overlay.WishGoal.Has.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.WishPart!>!
+D2Dotnet.Overlay.WishGoal.Has.init -> void
+D2Dotnet.Overlay.WishGoal.Missing.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.WishPart!>!
+D2Dotnet.Overlay.WishGoal.Missing.init -> void
+D2Dotnet.Overlay.WishGoal.Deconstruct(out string! What, out bool ForMercenary, out D2Dotnet.Data.ItemTone Tone) -> void
+D2Dotnet.Overlay.WishGoal.WishGoal(string! What, bool ForMercenary, D2Dotnet.Data.ItemTone Tone = D2Dotnet.Data.ItemTone.Plain) -> void
+D2Dotnet.Overlay.WishGoal.Equals(D2Dotnet.Overlay.WishGoal? other) -> bool
+override D2Dotnet.Overlay.WishGoal.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.WishGoal.GetHashCode() -> int
+override D2Dotnet.Overlay.WishGoal.ToString() -> string!
+static D2Dotnet.Overlay.WishGoal.operator !=(D2Dotnet.Overlay.WishGoal? left, D2Dotnet.Overlay.WishGoal? right) -> bool
+static D2Dotnet.Overlay.WishGoal.operator ==(D2Dotnet.Overlay.WishGoal? left, D2Dotnet.Overlay.WishGoal? right) -> bool
+D2Dotnet.Overlay.WishPart
+D2Dotnet.Overlay.WishPart.<Clone>$() -> D2Dotnet.Overlay.WishPart!
+D2Dotnet.Overlay.WishPart.Name.get -> string!
+D2Dotnet.Overlay.WishPart.Name.init -> void
+D2Dotnet.Overlay.WishPart.Count.get -> int
+D2Dotnet.Overlay.WishPart.Count.init -> void
+D2Dotnet.Overlay.WishPart.Picture.get -> D2Dotnet.Data.ItemPicture?
+D2Dotnet.Overlay.WishPart.Picture.init -> void
+D2Dotnet.Overlay.WishPart.Deconstruct(out string! Name, out int Count, out D2Dotnet.Data.ItemPicture? Picture) -> void
+D2Dotnet.Overlay.WishPart.WishPart(string! Name, int Count = 1, D2Dotnet.Data.ItemPicture? Picture = null) -> void
+D2Dotnet.Overlay.WishPart.Equals(D2Dotnet.Overlay.WishPart? other) -> bool
+override D2Dotnet.Overlay.WishPart.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.WishPart.GetHashCode() -> int
+override D2Dotnet.Overlay.WishPart.ToString() -> string!
+static D2Dotnet.Overlay.WishPart.operator !=(D2Dotnet.Overlay.WishPart? left, D2Dotnet.Overlay.WishPart? right) -> bool
+static D2Dotnet.Overlay.WishPart.operator ==(D2Dotnet.Overlay.WishPart? left, D2Dotnet.Overlay.WishPart? right) -> bool
+D2Dotnet.Overlay.OverlayScene.Wishes.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.WishGoal!>!
+D2Dotnet.Overlay.OverlayScene.Wishes.set -> void
