@@ -241,7 +241,7 @@ public sealed class TownServicesTests
     [InlineData(5_000, 0, 0, 0)]
     [InlineData(12_000, 50_000, 0, 0)]
     [InlineData(20_000, 0, 0, 0)] // not worth the walk
-    [InlineData(40_000, 0, 0, 28_000)]
+    [InlineData(40_000, 0, 0, 40_000)] // all of it: what the dialog offers
     public void Gold_goes_into_the_stash_once_it_is_much_and_comes_out_only_where_the_shops_do_not_reach(int carried, int personal, int shared, int movement) =>
         Assert.Equal(movement, GoldService.Movement(carried, personal, shared));
 

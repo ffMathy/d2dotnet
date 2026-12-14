@@ -34,13 +34,49 @@ public sealed class LootSaleTests
             else if (++drops == takenAt)
                 scene.Game.Inventory = scene.Game.Inventory with { Items = [], Gold = 11_486 };
         };
-        var events = new AutomationEventBus();
-        var sale = new LootSale(scene.Game.Reader, scene.Clock, Unused<HeartbeatPlayer>(), Unused<SellPolicy>(), Unused<GearEvaluator>(), Unused<ShopService>(),
-            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), new NoCursor(), new ProofTrail(new ProofTrailTests.RecordingScreenshots("unused"), events, new AreaArrivalGuard(events)),
-            new WantedGuard(new NoWishes(), new Movement.MoveWorld(), scene.Input));
-        await sale.SellInOpenShopAsync(scene.Ui, [bow]);
+        await Sale(scene).SellInOpenShopAsync(scene.Ui, [bow]);
         Assert.Equal(sold ? takenAt : 4, drops);
         Assert.Equal(!sold, scene.Game.Inventory.Items.Any(i => i.Location == ItemLocation.Inventory));
+    }
+
+    // The shop takes nothing within half a second of the last sale's click: the second item is held until then, not clicked twice.
+    [Fact]
+    public async Task The_second_sale_waits_out_the_shop_s_half_second()
+    {
+        var scene = new PanelScene();
+        Item Bow(uint id, int x) => new() { Id = new UnitId(id), Class = ItemId.ReflexBow, Location = ItemLocation.Inventory, Position = new Point(x, 0) };
+        scene.Game.Inventory = new Inventory { Items = [Bow(7, 0), Bow(8, 4)], Gold = 100 };
+        var (drops, refused, last) = (0, 0, DateTimeOffset.MinValue);
+        scene.OnClick = (_, at) =>
+        {
+            if (!at.Left)
+            {
+                var next = scene.Game.Inventory.Items.First().Id;
+                scene.Change(next, i => i with { Location = ItemLocation.Cursor });
+                return;
+            }
+
+            drops++;
+            if (scene.Now - last < TimeSpan.FromMilliseconds(500))
+            {
+                refused++;
+                return;
+            }
+
+            last = scene.Now;
+            scene.Game.Inventory = scene.Game.Inventory with { Items = [.. scene.Game.Inventory.Items.Where(i => i.Location != ItemLocation.Cursor)], Gold = scene.Game.Inventory.Gold + 1000 };
+        };
+        await Sale(scene).SellInOpenShopAsync(scene.Ui, scene.Game.Inventory.Items);
+        Assert.Empty(scene.Game.Inventory.Items);
+        Assert.Equal((2, 0), (drops, refused));
+    }
+
+    private static LootSale Sale(PanelScene scene)
+    {
+        var events = new AutomationEventBus();
+        return new LootSale(scene.Game.Reader, scene.Clock, Unused<HeartbeatPlayer>(), Unused<SellPolicy>(), Unused<GearEvaluator>(), Unused<ShopService>(),
+            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), new NoCursor(), new ProofTrail(new ProofTrailTests.RecordingScreenshots("unused"), events, new AreaArrivalGuard(events)),
+            new WantedGuard(new NoWishes(), new Movement.MoveWorld(), scene.Input));
     }
 
     private sealed class NoWishes : IWishList
