@@ -536,6 +536,11 @@ public sealed class MapGrid
         int Index(Point p) => IndexOf(p);
     }
 
+    // The directions a teleport search asks how far a hop gets in.
+    private const int Directions = 16;
+    private static readonly (float X, float Y)[] Direction =
+        [.. Enumerable.Range(0, Directions).Select(k => (MathF.Cos(k * MathF.Tau / Directions), MathF.Sin(k * MathF.Tau / Directions)))];
+
     // Octile distance: exact for eight-way steps on an empty grid, so A* stays optimal.
     /// <summary>
     /// The fewest teleports from <paramref name="from"/> to <paramref name="to"/> (each end moved to the nearest walkable
@@ -563,6 +568,25 @@ public sealed class MapGrid
         // left at the longest hop, never overestimates.
         const float PerSubtile = 0.001f;
         var reach = (int)maxHop;
+        // Which offsets a hop makes, asked once each (a search asks for each some hundred times), and how far one gets in
+        // each of sixteen directions: a cast reaches half as far down the screen as up, and an estimate that does not know
+        // had every landing on the way looked at (the Chaos Sanctuary, from its entrance to its end).
+        var side = 2 * reach + 1;
+        var hops = new bool[side * side];
+        Span<float> farthest = stackalloc float[Directions];
+        for (var dy = -reach; dy <= reach; dy++)
+        {
+            for (var dx = -reach; dx <= reach; dx++)
+            {
+                if (MathF.Sqrt(dx * dx + dy * dy) > maxHop || !(canHop?.Invoke(dx, dy) ?? true))
+                    continue;
+                hops[(dy + reach) * side + dx + reach] = true;
+                for (var k = 0; k < Directions; k++)
+                    farthest[k] = MathF.Max(farthest[k], dx * Direction[k].X + dy * Direction[k].Y);
+            }
+        }
+
+        var gets = farthest.ToArray();
         var landable = new Dictionary<Point, bool>();
         var cost = new Dictionary<Point, float> { [start] = 0 };
         var parent = new Dictionary<Point, Point>();
@@ -609,9 +633,21 @@ public sealed class MapGrid
 
         float Length(Point a, Point b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (float)(a.Y - b.Y) * (a.Y - b.Y));
 
-        float Estimate(Point p) => MathF.Ceiling(Length(p, goal) / maxHop) + PerSubtile * Length(p, goal);
+        float Estimate(Point p)
+        {
+            var (dx, dy, length) = (goal.X - p.X, goal.Y - p.Y, Length(p, goal));
+            var left = length / maxHop;
+            for (var k = 0; k < Directions; k++)
+                if (gets[k] > 0)
+                    left = MathF.Max(left, (dx * Direction[k].X + dy * Direction[k].Y) / gets[k]);
+            return MathF.Ceiling(left - 0.001f) + PerSubtile * length;
+        }
 
-        bool Hop(Point a, Point b) => Length(a, b) <= maxHop && (canHop?.Invoke(b.X - a.X, b.Y - a.Y) ?? true);
+        bool Hop(Point a, Point b)
+        {
+            var (dx, dy) = (b.X - a.X + reach, b.Y - a.Y + reach);
+            return dx >= 0 && dy >= 0 && dx < side && dy < side && hops[dy * side + dx];
+        }
 
         bool Landable(Point p)
         {
