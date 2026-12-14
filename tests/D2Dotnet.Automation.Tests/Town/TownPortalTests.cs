@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -141,6 +142,29 @@ public sealed class TownPortalTests
     }
 
     [Fact]
+    public async Task A_portal_out_of_sight_in_town_is_walked_back_to()
+    {
+        var (service, legacy, game) = Make();
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.RogueEncampment, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        service.Tracker.Remember(AreaId.BlackMarsh, new Point(160, 104));
+        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh));
+        Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
+        Assert.Equal(new Point(160, 104), Assert.Single(game.Objects).Position);
+    }
+
+    // The walk back to where the portal stands: it comes in sight there.
+    private sealed class PortalInSight(Game game) : IWalker
+    {
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
+            CancellationToken cancellationToken = default)
+        {
+            game.Objects.Add(Portal(1, target, "Her"));
+            Assert.True(until!());
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
     public async Task The_trip_back_hands_its_token_to_the_portal_s_click()
     {
         // (Stage 63: the portal trips are asynchronous; the click on the portal awaited with the trip's token.)
@@ -242,7 +266,8 @@ public sealed class TownPortalTests
         var roles = new TownPortalRoles(heart, legacy, new Lazy<IObjectUse>(legacy), legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof);
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
+            new Lazy<IWalker>(() => new PortalInSight(game)));
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new NoCaster(), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
@@ -387,7 +412,9 @@ public sealed class TownPortalTests
 
         // ---- IPlayerGrid ----
 
-        public MapGrid GridHere() => throw new InvalidOperationException("No grid in this fixture.");
+        public MapGrid? Grid { get; set; }
+
+        public MapGrid GridHere() => Grid ?? throw new InvalidOperationException("No grid in this fixture.");
 
         public string StallFlags(Point from, Point to) => throw new InvalidOperationException("No grid in this fixture.");
 

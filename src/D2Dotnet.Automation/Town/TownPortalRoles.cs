@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
@@ -33,9 +34,10 @@ public sealed class TownPortalRoles
     /// <param name="teleport">The teleport to her standing portal (the TeleportMobility's TeleportToAsync).</param>
     /// <param name="aim">The aim at her for the tome's cast.</param>
     /// <param name="proof">The failures and the moments, pictured (was the seam's Failure and Proof).</param>
+    /// <param name="walker">The walk back in town to where her portal stands, out of sight from where the visit ended.</param>
     public TownPortalRoles(HeartbeatPlayer player, IActMap act, Lazy<IObjectUse> objects, IUnitClicks clicks, Lazy<IFieldUpkeep> upkeep,
         ICursorClearer cursor, PanelCloser panels, MonsterQueries monsters, Lazy<INearbyFight> fight, IPlayerGrid grid, HazardService hazards,
-        Lazy<TeleportMobility> teleport, IScreenAim aim, ProofTrail proof)
+        Lazy<TeleportMobility> teleport, IScreenAim aim, ProofTrail proof, Lazy<IWalker>? walker = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(act);
@@ -53,7 +55,11 @@ public sealed class TownPortalRoles
         ArgumentNullException.ThrowIfNull(proof);
         (Player, Act, Objects, Clicks, Upkeep, Cursor, Panels) = (player, act, objects, clicks, upkeep, cursor, panels);
         (Monsters, Fight, Grid, Hazards, Teleport, Aim, Proof) = (monsters, fight, grid, hazards, teleport, aim, proof);
+        Walker = walker;
     }
+
+    /// <summary>The walk back to where her portal stands in town, if given.</summary>
+    public Lazy<IWalker>? Walker { get; }
 
     /// <summary>Her, read afresh at a safe point.</summary>
     public HeartbeatPlayer Player { get; }

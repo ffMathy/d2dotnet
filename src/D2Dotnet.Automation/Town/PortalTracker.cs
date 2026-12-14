@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Town;
 
@@ -16,11 +17,16 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <summary>The area the last town portal was opened in, or null when none stands to go back through.</summary>
     public AreaId? Area { get; private set; }
 
+    /// <summary>Where in town she came out of it: it stands there; null when not known.</summary>
+    public Point? CameOutAt { get; private set; }
+
     /// <summary>Remembers the portal she just came home by, from <paramref name="area"/>.</summary>
-    public void Remember(AreaId area) => Area = area;
+    /// <param name="area">The level it leads back to.</param>
+    /// <param name="cameOutAt">Where in town she came out of it, when known.</param>
+    public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt) = (area, cameOutAt);
 
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
-    public void Forget() => Area = null;
+    public void Forget() => (Area, CameOutAt) = (null, null);
 
     /// <inheritdoc />
     /// <remarks>First of all (0): before the skill keys (100) and the corpse (200).</remarks>

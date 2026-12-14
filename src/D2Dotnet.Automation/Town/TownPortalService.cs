@@ -129,7 +129,17 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
-        if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal)))
+        bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
+        // Out of sight from where the visit ended (the game shows only what is near): back to where she came out of it.
+        // (Lut Gholein's bank, run 2653: "the portal back did not take her", and the way through two levels again.)
+        if (!Standing() && _tracker.CameOutAt is { } cameOut && _roles.Walker is { } walker
+            && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
+        {
+            Log(_logger, $"Her town portal is out of sight: back to where she came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
+            await walker.Value.WalkToAsync(_roles.Grid.GridHere(), cameOut, arriveWithin: 6, fight: false, until: Standing, what: "her town portal", cancellationToken).ConfigureAwait(false);
+        }
+
+        if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
         {
             // (Why, for when she had just come by it: run 2636, sold and refused the portal of 40 s before, nothing said.)
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
@@ -248,7 +258,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
-            _tracker.Remember(from);
+            _tracker.Remember(from, Player().Position);
         return Player().Area == Town;
     }
 
