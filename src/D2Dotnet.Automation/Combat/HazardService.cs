@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -33,7 +34,7 @@ public sealed class HazardService
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
-    private readonly ICharacterProfileProvider _profiles;
+    private readonly HazardReader _hazards;
 
     private readonly HashSet<string> _fireSeen = [];
 
@@ -59,39 +60,48 @@ public sealed class HazardService
         ArgumentNullException.ThrowIfNull(clock);
         (_reader, _player, _grid, _movement, _reporter, _time) = (reader, player, grid, movement, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
-        _profiles = profiles ?? CharacterProfileProvider.Default;
+        _hazards = new HazardReader(reader, profiles ?? CharacterProfileProvider.Default, () => Monsters);
     }
+
+    /// <summary>The monsters near her: not stepped towards, and whose a fire may be; null: not looked at.</summary>
+    public MonsterQueries? Monsters { get; init; }
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>
-    /// Where enemy fire lies on the ground within 20 of her (missiles.txt fire that stays where it is: fire walls,
-    /// burning ground); her own (her profile's <see cref="CharacterProfile.OwnGroundFire"/>) is left out. Each kind is
-    /// logged the first time it is seen.
+    /// The dangerous ground within <see cref="SeenWithin"/> of her that is not her own doing: enemy fire, poison, a storm,
+    /// the spot a meteor comes down on (see <see cref="HazardReader"/>). A wide one is given as several points that cover it,
+    /// so that <see cref="InFire"/>'s reach holds for each. Each kind is logged the first time it is seen.
     /// </summary>
-    public IReadOnlyList<Point> GroundFire()
+    public IReadOnlyList<Point> GroundFire() => Cover(Hazards(_player.Player()));
+
+    private static List<Point> Cover(IReadOnlyList<Hazard> hazards) => hazards.SelectMany(h => h.Cover()).ToList();
+
+    // (45: what a hop of hers reaches, and the ground round where it ends. At 20 a landing beyond was chosen blind.)
+    private const int SeenWithin = 45;
+
+    private IReadOnlyList<Hazard> Hazards(MainPlayer player)
     {
-        var player = _player.Player();
-        // (Stage 41: her profile's own fire, a sorceress's Fire Wall, Blaze and Meteor's flames; was the class check.)
-        var own = _profiles.For(player).OwnGroundFire;
-        var fire = new List<Point>();
+        var hazards = new List<Hazard>();
         foreach (var missile in _reader.ReadMissiles())
         {
-            if (missile.Position.DistanceTo(player.Position) > 20)
+            var off = missile.Position.DistanceTo(player.Position);
+            if (off > SeenWithin)
                 break; // (nearest first)
+            var name = missile.Name ?? $"missile {missile.Class}";
             // (Every kind seen once in the log: proof the missiles are read, and what is about.)
-            if (_fireSeen.Add("any " + (missile.Name ?? missile.Class.ToString())))
-                Log($"Missile seen: {missile.Name ?? $"class {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
-            if (!missile.IsGroundFire || (missile.Name is { } name && own.Contains(name, StringComparer.OrdinalIgnoreCase)))
+            if (_fireSeen.Add("any " + name))
+                Log($"Missile seen: {name} at {missile.Position} ({off:F0} from her{(missile.IsGroundFire ? ", ground fire" : "")}).");
+            if (_hazards.Read(missile, player) is not { } hazard)
                 continue;
-            if (_fireSeen.Add(missile.Name ?? missile.Class.ToString()))
-                Log($"Fire on the ground: {missile.Name ?? $"missile {missile.Class}"} at {missile.Position} ({missile.Position.DistanceTo(player.Position):F0} from her).");
-            fire.Add(missile.Position);
+            if (_fireSeen.Add(name))
+                Log($"{hazard.Words.Sentence} on the ground: {name} at {missile.Position} ({off:F0} from her).");
+            hazards.Add(hazard);
         }
 
-        return fire;
+        return hazards;
     }
 
     /// <summary>
@@ -107,7 +117,7 @@ public sealed class HazardService
         return Math.Abs(px * dy - py * dx) / length;
     }
 
-    /// <summary>True when a spot is within 3 of fire on the ground.</summary>
+    /// <summary>True when a spot is within 3 of dangerous ground (as <see cref="GroundFire"/> gives it).</summary>
     public static bool InFire(Point p, IReadOnlyList<Point> fire)
     {
         ArgumentNullException.ThrowIfNull(fire);
@@ -115,24 +125,124 @@ public sealed class HazardService
     }
 
     /// <summary>
-    /// Out of fire on the ground when she stands within 2 of it: to the nearest spot 4 or more from any (walked, else
-    /// teleported). True when she moved.
+    /// Out of fire, poison or a storm when she stands in it: at once, to the nearest spot clear of all of it (see
+    /// <see cref="WayOut"/>), by Teleport when she can. How long she stood in each and the life it took are logged when she is
+    /// out. True when she moved.
     /// </summary>
+    /// <remarks>
+    /// Asked at each step of everything she does in the field (<see cref="Survival.FieldUpkeep"/>: a cast of a burst, a walk's
+    /// step, a pick-up, a wait), not only between a fight's rounds. Never within its own move out.
+    /// </remarks>
     public async Task<bool> StepOutOfFireAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var fire = GroundFire();
-        if (!fire.Any(f => f.DistanceTo(player.Position) <= 3))
+        if (_stepping)
             return false;
-        var grid = _grid.GridHere();
-        if (grid.FindPathTo(player.Position, p => fire.All(f => p.DistanceTo(f) >= 5), maxLength: 24) is not { Count: > 1 } way)
+        var hazards = player.Area.IsTown() ? [] : Hazards(player);
+        var under = hazards.Where(h => h.Covers(player.Position)).MinBy(h => h.At.DistanceTo(player.Position));
+        NoteStanding(player, under);
+        if (under is null || Now() < _through)
             return false;
-        Log($"Standing in fire at {player.Position}: out to {way[^1]}.");
-        _reporter.Step = "out of the fire";
-        // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
-        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        await _movement.EscapeAsync(way[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Back in the same patch the third time in a few seconds: what she is after lies through it (the only way on, an item in
+        // the flames). On through it then: in and out of it burns longer.
+        _stepsOut.RemoveAll(s => Now() - s.At > BackAndForth);
+        if (_stepsOut.Count(s => s.From.DistanceTo(player.Position) <= 8) >= 2)
+        {
+            _stepsOut.Clear();
+            _through = Now() + BackAndForth;
+            Log($"Into {under.Words.The} again and again: on through it.");
+            return false;
+        }
+
+        var fire = Cover(hazards);
+        if (WayOut(_grid.GridHere(), player.Position, fire, (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList()) is not { } to)
+            return false;
+        Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
+        _reporter.Step = $"stepping out of {under.Words.The}";
+        _stepsOut.Add((player.Position, Now()));
+        _stepping = true;
+        try
+        {
+            // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
+            // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
+            await _movement.EscapeAsync(to, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _stepping = false;
+        }
+
+        var after = _player.Player();
+        NoteStanding(after, Hazards(after).FirstOrDefault(h => h.Covers(after.Position)));
         return true;
+    }
+
+    private static readonly TimeSpan BackAndForth = TimeSpan.FromSeconds(5);
+
+    private readonly List<(Point From, DateTime At)> _stepsOut = [];
+    private DateTime _through = DateTime.MinValue;
+    private bool _stepping;
+    private (DateTime Since, int? Life, Hazard Hazard)? _standing;
+
+    // How long she stood in it and the life it cost (with whatever else hit her meanwhile), logged once she is out: to be
+    // compared from run to run.
+    private void NoteStanding(MainPlayer player, Hazard? under)
+    {
+        if (under is not null)
+            _standing ??= (Now(), player.LifePercent, under);
+        else if (_standing is { } stood)
+        {
+            _standing = null;
+            Log($"Out of {stood.Hazard.Words.The} ({stood.Hazard.Name}) after {(Now() - stood.Since).TotalMilliseconds:F0} ms in it: life {stood.Life}% to {player.LifePercent}%.");
+        }
+    }
+
+    /// <summary>
+    /// The nearest spot she can get to that is clear of <paramref name="fire"/>, 5 or more from any of it: one not beside a
+    /// monster and with a line to the nearest of them (she fights on from there) first, then one not beside a monster, then
+    /// any; null when there is none within 24 steps.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="fire">The dangerous ground, as <see cref="GroundFire"/> gives it.</param>
+    /// <param name="enemies">Where the monsters stand.</param>
+    public static Point? WayOut(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(fire);
+        ArgumentNullException.ThrowIfNull(enemies);
+        Point? target = enemies.Count == 0 ? null : enemies.MinBy(e => e.DistanceTo(at));
+        // (Not nearer a monster than she is now, when one is already beside her.)
+        var keep = Math.Min(7, target is { } near ? near.DistanceTo(at) : 7);
+        bool Free(Point p) => fire.All(f => p.DistanceTo(f) >= 5);
+        bool Apart(Point p) => enemies.All(e => p.DistanceTo(e) >= keep);
+        Point? To(Func<Point, bool> good) => grid.FindPathTo(at, good, maxLength: 24) is { Count: > 1 } way ? way[^1] : null;
+        return (target is { } shot ? To(p => Free(p) && Apart(p) && grid.IsLineClear(p, shot, RangedPositioning.MissileHalfWidth)) : null)
+            ?? To(p => Free(p) && Apart(p)) ?? To(Free);
+    }
+
+    /// <summary>
+    /// Where a hop aimed at <paramref name="to"/> lands instead when that is dangerous ground: the nearest walkable spot within
+    /// 8 of it that is clear, no nearer a monster; <paramref name="to"/> itself when it is clear, or nothing better is there.
+    /// </summary>
+    /// <param name="to">The landing meant.</param>
+    /// <param name="reached">Whether a cast from where she stands reaches a spot (any, when null).</param>
+    public Point ClearLanding(Point to, Func<Point, bool>? reached = null)
+    {
+        var fire = GroundFire();
+        if (!InFire(to, fire))
+            return to;
+        var grid = _grid.GridHere();
+        var enemies = (Monsters?.Enemies(to, 20) ?? []).Select(m => m.Position).ToList();
+        var keep = Math.Min(6, enemies.Select(e => e.DistanceTo(to)).DefaultIfEmpty(6).Min());
+        var steps = Enumerable.Range(-8, 17);
+        var clear = steps.SelectMany(x => steps.Select(y => new Point(to.X + x, to.Y + y)))
+            .Where(p => p.DistanceTo(to) <= 8 && !InFire(p, fire) && grid.IsWalkable(p) && enemies.All(e => e.DistanceTo(p) >= keep) && (reached?.Invoke(p) ?? true))
+            .OrderBy(p => p.DistanceTo(to)).Select(p => (Point?)p).FirstOrDefault();
+        if (clear is null)
+            return to;
+        Log($"The landing at {to} burns: {clear} instead.");
+        return clear.Value;
     }
 
     /// <summary>
@@ -151,7 +261,7 @@ public sealed class HazardService
         {
             if (missile.Position.DistanceTo(player.Position) > 6)
                 break; // (nearest first)
-            if (missile.IsLightning)
+            if (missile.IsLightning && _hazards.Hurts(missile, player))
                 bolts.Add(missile);
         }
 

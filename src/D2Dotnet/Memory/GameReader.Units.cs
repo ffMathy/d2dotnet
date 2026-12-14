@@ -15,6 +15,9 @@ public sealed partial class GameReader
     internal const nuint TileTable = 5 * 1024;
     internal const nuint MissileTable = 3 * 1024;
 
+    // The second set of six tables, of the units the game client made itself.
+    internal const nuint ClientUnits = 6 * 1024;
+
     // A monster unit's mode (+0x0C) while it dies and once it is dead.
     internal const uint MonsterModeDeath = 0;
     internal const uint MonsterModeDead = 12;
@@ -112,7 +115,12 @@ public sealed partial class GameReader
         if (Source is { } source)
             return source.Read<IReadOnlyList<Missile>>("Missiles");
         var missiles = new List<Missile>();
-        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable)))
+        // (The game keeps two sets of the six tables: the units its server told it of, and those it made itself. Its own
+        // code indexes the second 0x1800 on, six tables. Most missiles of a cast are in the second: until 2026-12-14 only the
+        // first was read, and in all the nights' logs not one of her own hundreds of Meteors, nor any Meteor's flames, was
+        // ever seen.)
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable))
+                     .Concat(WalkUnitTable(unchecked(Offsets.UnitTable + ClientUnits + MissileTable))))
         {
             unchecked
             {

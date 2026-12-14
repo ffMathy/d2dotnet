@@ -33,6 +33,17 @@ public sealed class UnitTests
         Assert.Equal(new Point(10, 0), monsters[2].Position);
     }
 
+    // (The game's code indexes a second set of the six tables 0x1800 on, for the units the client made itself: a Meteor's
+    // flames are there.)
+    [Fact]
+    public void Missiles_AreReadFromTheServersTableAndTheClientsOwn()
+    {
+        var image = new GameImage();
+        image.AddMissile(131, 7, 12, 10);
+        image.AddMissile(240, 7, 11, 10, table: GameImage.ClientUnits + GameImage.MissileTable);
+        Assert.Equal([131, 240], image.Reader().ReadMissiles().Select(m => m.Class).Order());
+    }
+
     [Fact]
     public void Monsters_LeaveOutCorpsesAndIgnoredClassesWithoutExperience()
     {

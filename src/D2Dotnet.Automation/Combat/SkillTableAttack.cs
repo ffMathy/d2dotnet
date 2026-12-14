@@ -351,6 +351,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (Now() >= deadline && (!me.IsIdle || Now() >= deadline.AddMilliseconds(600)))
                     return;
                 await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
+                // (She stands still to cast: somewhere else now, she was stepped out of fire, and the burst ends.)
+                if (_player.Player().Position.DistanceTo(me.Position) >= 3)
+                    return;
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())

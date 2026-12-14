@@ -1105,6 +1105,24 @@ static D2Dotnet.Automation.Items.WornGear.operator !=(D2Dotnet.Automation.Items.
 static D2Dotnet.Automation.Items.WornGear.operator ==(D2Dotnet.Automation.Items.WornGear? left, D2Dotnet.Automation.Items.WornGear? right) -> bool
 ~override D2Dotnet.Automation.Items.PieceGain.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Items.PieceGain.ToString() -> string
+D2Dotnet.Automation.Combat.HazardService.ClearLanding(D2Dotnet.Point to, System.Func<D2Dotnet.Point, bool>? reached = null) -> D2Dotnet.Point
+D2Dotnet.Automation.Combat.HazardService.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Combat.HazardService.Monsters.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, D2Dotnet.Point>?
+D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.init -> void
+D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, D2Dotnet.Point>?
+D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.init -> void
+D2Dotnet.Automation.Navigation.FireDetour
+D2Dotnet.Automation.Navigation.Walker.Fire.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Navigation.Walker.Fire.init -> void
+D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.get -> System.Func<D2Dotnet.Automation.Combat.HazardService!>?
+D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.init -> void
+static D2Dotnet.Automation.Combat.HazardService.WayOut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Navigation.FireDetour.Round(D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
+D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
+const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double
 D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World.ResistancePierce?
 D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int

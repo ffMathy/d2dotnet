@@ -5774,6 +5774,24 @@ build does about it:
 Deferred live check: the log's "StaticField at the ..." lines with the boss's life falling after each, "Round the ... monsters
 in sight" in the Sanctuary; and, once allowed, "Respec at Akara" in Hell with Frozen Orbs at the fire immunes after it.
 
+**Crafted items, the Horadric Cube's orange ones** (14 December 2026, the user's wish): for whoever plays and the mercenary.
+- *The tables* (`D2Dotnet.Data.CraftRecipes`, `AffixTables`): the recipes of cubemain.txt, and what they roll from
+  magicprefix.txt and magicsuffix.txt: item level half hers and half the base's, one to four affixes by it, three of a side at
+  most, the level asked the highest affix's with 10 and 3 for each.
+- *What is worth making* (`CraftPlanner`): every recipe she has a rune to spare for (beside the runewords aimed at and their
+  sockets') rolled in every base she or he can wear, each roll weighed by `IPieceWorth` against what is worn, what the base
+  itself would add taken off. Worth it from 4 points a craft on average. In town only, a tenth of a second at a time, kept until
+  her level or the gear worn changes. The base's item level is not read: the least of the difficulty counts.
+- *The ingredients* are on the wish list (`WishKind.Craft`): one base a recipe, three jewels, and the gem's colour combined up to
+  one perfect one (`CubeUpgrades`; the chipped and plain ones stay the rejuvenations'). A shop's magic item is bought only as the
+  last thing missing. Nothing is gambled: no code for the gambling screen, and an amulet costs more than a visit's budget.
+- *The craft* (`ItemCrafter`, the town task CraftItems after the runewords): these very items in the cube (`IItemTransmuter`),
+  then worn, kept or sold as any other; a crafted item counts as a rare one in the pick-up, the sale and the identifying.
+
+Sources: the game's tables, https://maxroll.gg/d2/items/crafted-items, https://diablobytes.com/d2-resurrected/guides/crafting-guide,
+https://www.invenglobal.com/articles/15220, https://d2r-lootgoblin.com/Guides/HoradricArts. Deferred live check: the log's "Crafts
+worth making", "Crafting ..." and "Crafted: ..." lines, each against a screenshot.
+
 **The Chaos Sanctuary (2026-12-14, after runs 2653 to 2665).** What drove her out of it, or killed her, try after try at
 levels 59 to 61, each cause read in the log before it was changed:
 
