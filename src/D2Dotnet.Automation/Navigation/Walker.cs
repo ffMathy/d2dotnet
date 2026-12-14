@@ -128,7 +128,7 @@ public sealed class Walker : IWalker
     // is the walk state's, the movement the IMovement given.)
     /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
     /// <param name="me">Her, as just read.</param>
-    public bool TeleportTravel(MainPlayer me) =>
+    public bool TeleportTravel(MainPlayer me) => Engagement is { Purpose: FieldPurpose.Prizes } ? HopsAfterPrizes(me) :
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
         // (Gold farming keeps half of her mana for the fights: there every potion is paid for out of what is earned, and a
@@ -141,6 +141,49 @@ public sealed class Walker : IWalker
         // Travincal: 58 rooms in 80 s, hopping past everything, 2 kills, every mana potion gone; "driven out" at 4% mana.)
         && !FightsBeforeHopping(_fieldMode?.NoPotions == true || Clearing, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
             .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
+
+    /// <summary>
+    /// Which monsters are worth stopping for, and what those where a hop lands are to her (null: the packs are counted, four
+    /// of any kind).
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
+    // On her way to something, or after champions and chests: what is no danger is passed by.
+    private bool Passing => Engagement is { Purpose: not FieldPurpose.Monsters };
+
+    // After champions and chests she hops past the rest, so more of her mana is for hopping: a quarter is kept for the fight
+    // with a leader, whose Fire Balls or Bone Spears it pays for, and one within reach is fought before the next hop.
+    private const int HuntingManaKept = 25;
+
+    private bool HopsAfterPrizes(MainPlayer me) =>
+        !_walkState.Retreating && !(me.ManaPercent < HuntingManaKept) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        && !Enemies(me.Position, ThreatTracker.FightRange).Any(m => Engagement!.IsWanted(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m));
+
+    /// <summary>
+    /// How many monsters a hop would land her among when they are to be gone round or fought first; 0 when the hop is made. On
+    /// her way to something they are judged by what they can do to her there (passing through, or standing there where the trip
+    /// ends), not by their number.
+    /// </summary>
+    private int PackAt(IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
+    {
+        var me = Player();
+        var there = Enemies(me.Position, sight).Where(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)).ToList();
+        if (!Passing)
+            return there.Count >= most ? there.Count : 0;
+        // (Those that cannot be hurt hurt her all the same.)
+        return there.Count > 0 && Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is { IsDanger: true } threat
+            ? Said(threat, there.Count) : 0;
+    }
+
+    private int Said(ThreatReport threat, int count)
+    {
+        if (threat.Reason != _lastThreat)
+            Log($"The next landing is {(threat.Grade == ThreatGrade.Deadly ? "deadly" : "dangerous")} for her: {threat.Reason}.");
+        _lastThreat = threat.Reason;
+        return count;
+    }
+
+    private string? _lastThreat;
 
     // The level she is in is cleared of its monsters (levelling, a quest that asks for it), not crossed or searched.
     private bool Clearing => !_walkState.Travelling && (_fieldMode?.Clearing == true || _explorer.Value.ClearingAll);
@@ -298,8 +341,10 @@ public sealed class Walker : IWalker
             return null;
         blink.NotePart("the next landing");
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
-        if (fight && Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12))
-                .Count(m => next.DistanceTo(m.Position) <= PackWithin(Clearing) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)) >= (Clearing ? 2 : 4))
+        if (fight && PackAt([next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing), Clearing ? 2 : 4, ends: false) > 0)
+            return null;
+        // (After champions and chests each landing is looked round at: what is worth a stop shows there.)
+        if (Engagement is { Purpose: FieldPurpose.Prizes })
             return null;
         blink.NotePart("the landing looked at");
         if (_rest?.Value is { } rest)
@@ -360,7 +405,8 @@ public sealed class Walker : IWalker
                 // lands is, below.)
                 // (Stage 30: the fight on the way, the pick-up, the chests and shrines and the belt are the interjections,
                 // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
-                if (fight && !TeleportTravel(Player()))
+                // (After champions and chests they run at each landing: an item, a chest and a leader are what she hops for.)
+                if (fight && (!TeleportTravel(Player()) || Engagement is { Purpose: FieldPurpose.Prizes }))
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
 
                 hopper?.NotePart("looking round");
@@ -424,7 +470,7 @@ public sealed class Walker : IWalker
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        await _fight.Value.FightNearbyAsync(12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await _fight.Value.FightNearbyAsync(12, Passing ? static _ => true : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                         continue;
                     }
                 }
@@ -456,8 +502,7 @@ public sealed class Walker : IWalker
                     // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
                     && (Clearing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
-                    && Enemies(Player().Position, sight).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
-                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))) is var waiting && waiting >= (Clearing ? 2 : 4)
+                    && PackAt(reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var waiting and > 0
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
@@ -482,7 +527,8 @@ public sealed class Walker : IWalker
                         : hopEnd;
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
-                    await _fight.Value.FightNearbyAsync(sight, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // (On her way to something: only until those left there are no danger any more.)
+                    await _fight.Value.FightNearbyAsync(sight, Passing ? _ => PackAt(reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     continue;
                 }

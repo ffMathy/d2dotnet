@@ -439,6 +439,21 @@ Also in L1, as concrete classes: `IWorldGrid` (live collision over the generated
 (`MonsterToFight`/`Oncoming`), `TargetBlacklist`, `MonsterQueries` (`Enemies`, `DrainsMana`, `GivesExperience`,
 `IsImmune`, `IsDeadly`, `IsSummoner`).
 
+**What monsters are to her** has one home: `IThreatAssessment` (the interface here, the default `ThreatAssessment` in
+Combat). It grades the monsters round a spot (harmless, nuisance, danger, deadly, with the reason in a player's words) by
+the share of *her* life they take in the time she means to be there (`ThreatStay`: passing, working, resting, fighting):
+their blows, hit chance, elements and reach from the game's tables (`MonsterStrength`, by difficulty and area level, with
+the champion and unique bonuses) against her defence, block, resistances, absorb and potions. The same pack is deadly at
+level 12 and nothing at 65, by the same numbers. Nobody counts monsters within a range to decide whether she may stop,
+rest, pick up, open, cast her town portal or hop on: it is asked. `Engagement` (Combat) adds what she is in the field for
+(`FieldPurpose`: the monsters, something on her way, prizes) and says which are fought: on her way to something, or after
+champions and chests, what is no danger is passed by. Fights' own geometry (a blast's reach, a kite's distance) is not a
+threat question and stays with the tactics; the potions and the flee rules read her life, not a forecast.
+
+A **hunt for gold** (`GoldFarmRun`, `FieldMode.PrizesOnly`) stops for champions, uniques and chests only; `GoldHunt`
+keeps its time and tally and says when magic items are no longer worth their pick-up (late in the hunt, or with the bag
+nearly full).
+
 ### 5.2 L2 Steps
 
 ```csharp

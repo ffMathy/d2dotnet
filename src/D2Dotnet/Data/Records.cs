@@ -18,6 +18,20 @@ public sealed record LevelInfo(AreaId Id, string Name, string NameKey, ActId Act
     /// </summary>
     public (int Normal, int Nightmare, int Hell) MonsterLevels { get; init; }
 
+    /// <summary>
+    /// The packs with a champion or a unique at their head a game puts in the area, on average, in Normal, Nightmare and
+    /// Hell: the middle of <c>MonUMin</c> and <c>MonUMax</c> (with <c>(N)</c> and <c>(H)</c>); super uniques come on top.
+    /// </summary>
+    public (double Normal, double Nightmare, double Hell) LeaderPacks { get; init; }
+
+    /// <summary>The packs with a leader in the difficulty (see <see cref="LeaderPacks"/>).</summary>
+    public double LeaderPacksIn(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Nightmare => LeaderPacks.Nightmare,
+        Difficulty.Hell => LeaderPacks.Hell,
+        _ => LeaderPacks.Normal,
+    };
+
     /// <summary>The level of the area's monsters in the difficulty (see <see cref="MonsterLevels"/>).</summary>
     public int MonsterLevelIn(Difficulty difficulty) => difficulty switch
     {

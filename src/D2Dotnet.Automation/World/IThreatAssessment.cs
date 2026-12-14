@@ -1,0 +1,90 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.World;
+
+/// <summary>How much of a threat monsters are to her, as she is now: the same pack is one thing at level 12 and another at 65.</summary>
+public enum ThreatGrade
+{
+    /// <summary>They take next to nothing of her life.</summary>
+    Harmless,
+
+    /// <summary>They cost some life, less than it takes to think about: passed by, worked beside.</summary>
+    Nuisance,
+
+    /// <summary>They cost a good share of her life: avoided, or fought with care.</summary>
+    Danger,
+
+    /// <summary>They can kill her before she is done there.</summary>
+    Deadly,
+}
+
+/// <summary>What she means to do beside them: how long they have her.</summary>
+public enum ThreatStay
+{
+    /// <summary>Through and on: a hop's landing, a few steps.</summary>
+    Passing,
+
+    /// <summary>A moment's work standing there: an item picked up, a chest opened, a portal cast and taken.</summary>
+    Working,
+
+    /// <summary>Standing still for long: life or mana waited for, the belt filled.</summary>
+    Resting,
+
+    /// <summary>Until they are dead.</summary>
+    Fighting,
+}
+
+/// <summary>What monsters are to her.</summary>
+/// <param name="Grade">The answer.</param>
+/// <param name="LifeShare">The share of the life she has now that they take meanwhile (1 and over: all of it).</param>
+/// <param name="LifePerSecond">What they take a second once at her, in points.</param>
+/// <param name="Seconds">How long she is there, the time their blows hold her up counted.</param>
+/// <param name="Reason">Why, in a player's words.</param>
+public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double LifePerSecond, double Seconds, string Reason)
+{
+    /// <summary>True when they are to be avoided or fought, not passed by: <see cref="ThreatGrade.Danger"/> or worse.</summary>
+    public bool IsDanger => Grade >= ThreatGrade.Danger;
+
+    /// <summary>Nothing there.</summary>
+    public static ThreatReport None { get; } = new(ThreatGrade.Harmless, 0, 0, 0, "no monster near");
+}
+
+/// <summary>Short questions over an <see cref="IThreatAssessment"/>.</summary>
+internal static class ThreatQuestions
+{
+    /// <summary>
+    /// True when monsters within <paramref name="range"/> of her are more than harmless to her standing still (any at all
+    /// without an assessment).
+    /// </summary>
+    public static bool Disturbed(this IThreatAssessment? threats, MonsterQueries monsters, MainPlayer her, int range)
+    {
+        var near = monsters.Enemies(her.Position, range);
+        return threats is null ? near.Any() : threats.Assess(her, her.Position, [.. near], ThreatStay.Resting).Grade > ThreatGrade.Harmless;
+    }
+}
+
+/// <summary>
+/// Tells whether monsters are a threat to her: by what their blows take of her life at her level, defence, block and
+/// resistances, how many they are, how soon they are at her and how long she means to stay. Everything that asks "is there
+/// an enemy near?" in order to fight, flee, wait or leave something lying asks this.
+/// </summary>
+/// <remarks>Default <see cref="D2Dotnet.Automation.Combat.ThreatAssessment"/>, from the game's tables, for every class and build.</remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IThreatAssessment"/></example>
+public interface IThreatAssessment
+{
+    /// <summary>What <paramref name="monsters"/> are to her when she stands at <paramref name="spot"/>.</summary>
+    /// <param name="her">Her, as just read.</param>
+    /// <param name="spot">Where she is, or where she means to be.</param>
+    /// <param name="monsters">The monsters that count there, all of them one group.</param>
+    /// <param name="stay">What she means to do there.</param>
+    ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay);
+
+    /// <summary>
+    /// What <paramref name="area"/>'s own monsters are to her on this difficulty, before she is there: a pack of each kind it
+    /// has, fought to the end, the worst of them (<see cref="ThreatReport.LifePerSecond"/>: what it takes of her a second at
+    /// her resistances). For whether to go there at all; its bosses are not in it.
+    /// </summary>
+    /// <param name="her">Her, as she is or would be there (a full life asks whether she could ever stand it).</param>
+    /// <param name="area">Where she means to go.</param>
+    ThreatReport AssessArea(MainPlayer her, AreaId area);
+}

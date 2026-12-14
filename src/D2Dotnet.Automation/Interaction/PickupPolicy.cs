@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Interaction;
 
@@ -89,6 +90,31 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         (_items, _restock, _field) = (items, restock, field);
     }
 
+    /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
+    public GoldHunt? Hunt { get; init; }
+
+    /// <summary>Told once when magic items begin to be left lying, and why.</summary>
+    public ILogger? Logger { get; init; }
+
+    // Only for the vendor: a magic or plain one to wear, that nobody needs. One for a slot she has nothing in is wanted, and
+    // one known to be better than what she wears; a charm, a jewel, a base for a runeword, a rare, a set one and a unique
+    // are not asked about.
+    private bool OnlySells(Item item, MainPlayer player, List<Item> equipped) =>
+        item.Quality is ItemQuality.Magic or ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) is var slot and not GearSlot.None && !_items.IsBase(item)
+        && !(item.IsIdentified && _items.IsUpgrade(item, player, equipped))
+        && !(_items.CanWear(player, item) && equipped.All(e => _items.SlotOf(e) != slot));
+
+    private bool LeavesToSell(Inventory inventory)
+    {
+        var why = Hunt?.WhyNoMagic((w, h) => InventoryRoom.FitsKeepingReserve(inventory.Items, w, h));
+        if (Hunt is null || why is null)
+            return false;
+        if (!Hunt.SaidNoMagic && Logger is { } logger)
+            InteractionLog.Line(logger, $"Magic items are left lying now, {why}: only gold, rare, set and unique items, and what she needs.");
+        Hunt.SaidNoMagic = true;
+        return true;
+    }
+
     /// <inheritdoc/>
     // What the bot picks up: supplies, items worth selling or wearing (ItemRules), quest items; what does not fit in
     // the inventory is left (gold and potions need no room: gold is counted, potions go to the belt first).
@@ -104,6 +130,8 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             return PickupDecision.Leave;
         if (item.Class == ItemId.Gold)
             return PickupDecision.Take;
+        if (Hunt is { On: true } && OnlySells(item, player, equipped) && LeavesToSell(inventory))
+            return PickupDecision.Leave;
         // (Gold farming: plain weapons and armour too, they sell.)
         if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) != GearSlot.None
             && InventoryRoom.FitsKeepingReserve(inventory.Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))

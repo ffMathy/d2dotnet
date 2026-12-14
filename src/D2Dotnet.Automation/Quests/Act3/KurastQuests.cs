@@ -159,7 +159,20 @@ public sealed class GoldenBird : QuestActivity
             {
                 q.Log($"The Golden Bird: hunting unique monsters for the Jade Figurine in {area}.");
                 await bot.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await bot.ExploreLevelAsync(until: () => bot.HasItem(ItemId.AJadeFigurine), cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (The uniques alone: the rest drop none, and are passed by.)
+                var field = bot.Acts.Field;
+                if (field is not null)
+                    field.PrizesOnly = true;
+                try
+                {
+                    await bot.ExploreLevelAsync(until: () => bot.HasItem(ItemId.AJadeFigurine), cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    if (field is not null)
+                        field.PrizesOnly = false;
+                }
+
                 await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (bot.HasItem(ItemId.AJadeFigurine))
                     break;

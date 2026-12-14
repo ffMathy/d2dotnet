@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -45,6 +46,17 @@ public sealed class GoldFarmOptions
     /// <summary>What a round that ended early must have earned (the loot sold, the potions and repairs paid) to count as a good one.</summary>
     public int EarnsAtLeast { get; set; } = 500;
 
+    // Level after level from one waypoint, 4 to 6 packs with a leader in each (levels.txt, MonUMin(N) and MonUMax(N)), where
+    // the Sewers have 3 to 4: what a hunt for champions and uniques alone looks for.
+    private static readonly AreaId[] Jail = [AreaId.JailLevel1, AreaId.JailLevel2, AreaId.JailLevel3];
+    private static readonly AreaId[] Catacombs = [AreaId.CatacombsLevel2, AreaId.CatacombsLevel3];
+
+    // (All seven, not three: one new game and one way from the waypoint for twice the leaders.)
+    private static readonly AreaId[] Tombs =
+    [
+        AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3, AreaId.TalRashasTomb4, AreaId.TalRashasTomb5, AreaId.TalRashasTomb6, AreaId.TalRashasTomb7,
+    ];
+
     /// <summary>
     /// The guides' farming spots by difficulty (SegmentNext, "Best Farming Areas by Level", read 2026-11-30): each a run
     /// of areas cleared in turn.
@@ -55,18 +67,18 @@ public sealed class GoldFarmOptions
         [
             [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel1Act2], [AreaId.SwampyPitLevel1, AreaId.SwampyPitLevel2, AreaId.SwampyPitLevel3],
             // (The guides' Nightmare and Hell loot spot, and the levelling guides' Normal one.)
-            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3], Jail, Catacombs,
         ],
         [Difficulty.Nightmare] =
         [
             [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.Mausoleum, AreaId.Crypt],
             [AreaId.SewersLevel1Act2, AreaId.SewersLevel2Act2, AreaId.SewersLevel3Act2],
-            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+            Tombs, Jail, Catacombs,
         ],
         [Difficulty.Hell] =
         [
             [AreaId.Mausoleum], [AreaId.BurialGrounds], [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel2Act2],
-            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3], [AreaId.RuinedFane], [AreaId.RuinedTemple],
+            Tombs, Jail, Catacombs, [AreaId.RuinedFane], [AreaId.RuinedTemple],
             [AreaId.FlayerDungeonLevel3], [AreaId.RiverOfFlame], [AreaId.ChaosSanctuary],
         ],
     };
@@ -85,6 +97,9 @@ public sealed class GoldFarmOptions
 /// </summary>
 public sealed partial class GoldFarmRun : IFundsActivity
 {
+    /// <summary>The hunt, its time and its tally (null: none told).</summary>
+    public GoldHunt? Hunt { get; init; }
+
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
     private readonly IWaypointRegistry _waypoints;
@@ -160,6 +175,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
         else if (_funds.Farming && gold >= _funds.Target)
         {
             _funds.Satisfied();
+            Hunt?.Done();
             Log(_logger, $"Gold: {gold}: done farming.");
         }
 
@@ -172,7 +188,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
         CountLastRound();
         var spot = Spot();
         _lastRound = (spot[0], Gold(), false);
-        Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
+        Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): champions, uniques and chests only, the rest passed by.");
+        var before = Gold();
+        Hunt?.BeginRound();
         _mode.Set(true);
         try
         {
@@ -189,6 +207,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
 
             _lastRound = _lastRound is { } round ? round with { Cleared = true } : null;
 
+            using var town = Hunt?.Doing(HuntWork.Town);
             // Loot sold in town, and the monsters back with a new game.
             await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _town.VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -198,6 +217,11 @@ public sealed partial class GoldFarmRun : IFundsActivity
         finally
         {
             _mode.Set(false);
+            if (Hunt is { } hunt)
+            {
+                hunt.EndRound();
+                Log(_logger, $"Gold hunt in {spot[0]}: {hunt.Summary(Gold() - before)}");
+            }
         }
     }
 
@@ -214,7 +238,14 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private int MonsterLevel(AreaId area) =>
         _data.Levels.Find(area)?.MonsterLevelIn(_roles.Act.Act.Difficulty) ?? 0;
 
-    // The guide's spot with the highest monster level she can clear, at least two acts below the latest she has reached
+    // What a spot pays by the minute, next to the others: the packs with a leader in its levels, each worth more the higher
+    // the monsters' level (the items' prices and the gold grow with it), for the time its levels take and one more for the
+    // way there, the sale and the new game. (As the logs had it: the tombs 4,700 gold a minute, the Sewers 1,990, the Pit
+    // 1,520; by this 184 for three tombs, 114 and 98.)
+    private double Pays(AreaId[] spot) =>
+        spot.Sum(a => (_data.Levels.Find(a)?.LeaderPacksIn(_roles.Act.Act.Difficulty) ?? 0) * MonsterLevel(a)) / (spot.Length + 1);
+
+    // The guide's spot that pays the most among those she can clear, at least two acts below the latest she has reached
     // (easy there: no potions needed); the lowest when none is.
     private AreaId[] Spot()
     {
@@ -225,7 +256,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
             .OrderBy(s => MonsterLevel(s[0])).ToList();
         if (spots.Count == 0)
             spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
-        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowHer && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+        return spots.OrderBy(Pays).LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowHer && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
     }
 
     // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing

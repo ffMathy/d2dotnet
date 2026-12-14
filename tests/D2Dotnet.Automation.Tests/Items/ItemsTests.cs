@@ -358,6 +358,38 @@ public sealed class ItemsTests
         Assert.Equal(PickupVerdict.Leave, Asked(freeColumns: 2, []));
     }
 
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Late_in_a_hunt_for_gold_magic_items_for_the_vendor_are_left_and_what_is_worth_more_or_needed_is_not(CharacterClass characterClass)
+    {
+        var clock = new Session.FakeClock();
+        var hunt = new D2Dotnet.Automation.Survival.GoldHunt(clock);
+        var said = new ListLogger<DefaultPickupPolicy>();
+        var policy = new DefaultPickupPolicy(Gear(), TestHost.Stand<IRestockPlan>(), new D2Dotnet.Automation.Survival.FieldMode()) { Hunt = hunt, Logger = said };
+        var her = Her(characterClass, level: 60, strength: 60);
+        Item Found(string code, ItemQuality quality) => Of(code) with { Quality = quality, IsIdentified = false, Location = ItemLocation.Ground };
+        var worn = new[] { "cap", "lea" }.Select((c, i) => Of(c) with { Id = new UnitId(70 + (uint)i), Location = ItemLocation.Equipped });
+        PickupVerdict Asked(Item item, int full = 0) => policy.Decide(item, new PickupContext(her, new Inventory
+        {
+            Items = [.. worn, .. Enumerable.Range(0, full).SelectMany(x => Enumerable.Range(0, 4).Select(y => Carried(ItemId.ScrollOfIdentify) with { Id = new UnitId(1000 + (uint)(x * 4 + y)), Position = new Point(x, y) }))],
+        }, null)).Verdict;
+
+        hunt.BeginRound();
+        Assert.Equal(PickupVerdict.Take, Asked(Found("cap", ItemQuality.Magic)));
+        // With the bag nearly full it is left at once; a rare one is not.
+        Assert.Equal(PickupVerdict.Leave, Asked(Found("cap", ItemQuality.Magic), full: 7));
+        Assert.Equal(PickupVerdict.Take, Asked(Found("cap", ItemQuality.Rare), full: 7));
+        // And after the first part of the hunt, said once.
+        clock.Fake.Advance(hunt.Options.MagicFor);
+        Assert.Equal(PickupVerdict.Leave, Asked(Found("cap", ItemQuality.Magic)));
+        Assert.Equal(PickupVerdict.Leave, Asked(Found("lea", ItemQuality.Magic)));
+        Assert.All(new[] { ItemQuality.Rare, ItemQuality.Set, ItemQuality.Unique }, quality => Assert.Equal(PickupVerdict.Take, Asked(Found("cap", quality))));
+        Assert.Equal(PickupVerdict.Take, Asked(Found("lgl", ItemQuality.Magic))); // (her hands are bare)
+        Assert.Equal(PickupVerdict.Take, Asked(Found("cm1", ItemQuality.Magic))); // (a charm)
+        Assert.Equal("Magic items are left lying now, the bag is nearly full: only gold, rare, set and unique items, and what she needs.", Assert.Single(said.Lines));
+    }
+
     [GoldenFact]
     public void His_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
     {

@@ -23,6 +23,18 @@ public sealed class FieldMode
     public bool Clearing { get; set; }
 
     /// <summary>
+    /// True while a level is gone through for its champions, uniques and chests alone (a gold hunt): the normal monsters are
+    /// passed by unless they are a danger to her.
+    /// </summary>
+    public bool PrizesOnly { get; set; }
+
+    /// <summary>
+    /// True while something is looked for in a level that is not its monsters (a boss, a quest's object): they are passed by
+    /// unless they are a danger to her.
+    /// </summary>
+    public bool Searching { get; set; }
+
+    /// <summary>
     /// True while gold is being farmed to a target (the funds requests' Farming, set by them): a repairs trip waits for
     /// the round's end once the smith has not repaired.
     /// </summary>

@@ -8,6 +8,7 @@ using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -40,7 +41,10 @@ internal static class SampleBotServices
         .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<ITownVisits>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
-            new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>())))
+            new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>())
+            {
+                Hunt = sp.GetRequiredService<GoldHunt>(),
+            }))
         .AddSingleton(new BossRunState())
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IBossFight>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,

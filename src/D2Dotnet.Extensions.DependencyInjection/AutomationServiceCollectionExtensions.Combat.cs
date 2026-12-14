@@ -10,6 +10,7 @@ using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -20,6 +21,13 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 // its tactics in their order and the boss fight, as the SampleBot's Bot.Combat.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {
+    // What the best healing potion in her belt gives her a second.
+    private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
+    {
+        var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
+        return her => reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+    }
+
     private static IServiceCollection AddCombat(this IServiceCollection services)
     {
         // What the monsters near her are: enemies, worth their experience, immune, deadly, summoners (stage 47: the curses she
@@ -33,7 +41,18 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));
         // The monsters that threaten her walk.
         services.TryAddSingleton(sp => new ThreatTracker(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(),
-            sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth));
+            sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth)
+        {
+            Worth = her => sp.Get<Engagement>().Choice(her, ThreatTracker.FightRange),
+        });
+        // What monsters are to her, by the game's tables and her own stats, and which of them are worth stopping for.
+        services.TryAddSingleton(sp => new MonsterStrength(sp.Get<GameDatabase>()));
+        services.TryAddSingleton<ThreatOptions>();
+        services.TryAddSingleton<GoldHuntOptions>();
+        services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>()));
+        services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
+            sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>()));
+        services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>()));
         // The fire on the ground and the lightning; where she stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>()));
@@ -41,7 +60,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The clear of the enemies near her, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()));
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the

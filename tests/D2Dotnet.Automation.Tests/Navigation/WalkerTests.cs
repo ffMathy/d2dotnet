@@ -1,10 +1,11 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Files;
 using D2Dotnet.Game;
@@ -184,6 +185,24 @@ public sealed class WalkerTests
         session.Failures = 1;
         await oncoming.RunAsync(new InterjectionContext(walker.Walker, session, () => false));
         Assert.Equal(["fight 8 worth=True"], legacy.Calls);
+    }
+
+    [Theory]
+    [InlineData(ThreatGrade.Nuisance, false)]
+    [InlineData(ThreatGrade.Danger, true)]
+    public async Task On_a_trip_what_is_no_danger_is_walked_past_and_what_is_one_is_fought(ThreatGrade grade, bool fought)
+    {
+        var (walker, _, legacy, _, _) = Make();
+        legacy.Travelling = true;
+        walker.Movement.Enemy = true;
+        var worth = new List<bool>();
+        legacy.OnFight = w => worth.Add(w(new Monster { Class = MonsterId.Zombie }));
+        var engagement = new Engagement(new Combat.EngagementTests.Says(() => grade), walker.Movement.Queries(hurts: true), new D2Dotnet.Automation.Survival.FieldMode(), legacy);
+        var oncoming = Oncoming(legacy, walker.Movement, new FakeClock(), engagement: engagement);
+        // (A hit on the way is no reason to stop by itself.)
+        walker.Walker.NoteHitWhileWalking();
+        await oncoming.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(fought, worth.Contains(true));
     }
 
     [Fact]
@@ -370,11 +389,11 @@ public sealed class WalkerTests
     // The oncoming threat's errand over the world's monsters (none immune), the library's threats and blacklist, and the
     // errands' fight and travel flag.
     private static OncomingThreatInterjection Oncoming(WalkErrands legacy, MoveWorld movement, FakeClock clock,
-        Microsoft.Extensions.Logging.ILogger<OncomingThreatInterjection>? log = null)
+        Microsoft.Extensions.Logging.ILogger<OncomingThreatInterjection>? log = null, Engagement? engagement = null)
     {
         var blacklist = new TargetBlacklist(clock);
         return new OncomingThreatInterjection(movement.Heart, movement.Queries(hurts: true), legacy.Threats(movement, blacklist, clock), blacklist, legacy,
-            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(legacy), clock, log);
+            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(legacy), clock, log) { Engagement = engagement };
     }
 
     private sealed record Fixture(Walker Walker, MoveWorld Movement, IActivityReporter Reporter);

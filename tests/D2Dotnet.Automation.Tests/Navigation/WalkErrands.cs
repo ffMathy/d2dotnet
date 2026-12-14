@@ -31,6 +31,9 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
     // (Stage 64: awaited, a walk inside it asynchronous.)
     public Func<Task>? OnPickUp { get; set; }
 
+    /// <summary>Told which monsters each fight is with.</summary>
+    public Action<Func<Monster, bool>>? OnFight { get; set; }
+
     public Action? OnDescribe { get; set; }
 
     /// <summary>The roles the walker takes, over <paramref name="movement"/>; <paramref name="walker"/> for the explorer.</summary>
@@ -88,6 +91,7 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
     public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
     {
         Calls.Add($"fight {range} worth={worth is not null}");
+        OnFight?.Invoke(worth ?? (static _ => true));
         return Task.CompletedTask;
     }
 

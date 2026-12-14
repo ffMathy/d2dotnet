@@ -39,6 +39,10 @@ public sealed class LevelExplorer : ILevelExplorer
     // How near the middle of a room she has to come for it to count as looked at (its monsters read from the game).
     private const int RoomSeenWithin = 35;
 
+    // The same after champions and chests: the game holds the rooms round hers (40 subtiles a room), and what a room holds that
+    // is worth a detour shows from the one beside it.
+    private const int RoomSeenHunting = 45;
+
     /// <summary>An explorer that walks with <paramref name="walker"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="monsters">The enemies near her.</param>
@@ -65,6 +69,15 @@ public sealed class LevelExplorer : ILevelExplorer
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What the field is played for, told when something is looked for in a level (null: nobody is told).</summary>
+    public D2Dotnet.Automation.Survival.FieldMode? Field { get; init; }
+
+    /// <summary>The hunt for gold the monsters seen on the way are told to (null: none).</summary>
+    public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
+
+    /// <summary>Which monsters she goes towards while a level is gone through (null: any).</summary>
+    public Engagement? Engagement { get; init; }
+
     private MainPlayer Player() => _player.Player();
 
     private IEnumerable<Monster> Enemies(Point from, int range) => _monsters.Enemies(from, range);
@@ -82,6 +95,8 @@ public sealed class LevelExplorer : ILevelExplorer
     {
         if (_passed is { Count: < 20000 })
             _passed.Add(at);
+        if (Hunt is { On: true } hunt && Exploring)
+            hunt.Seen(Enemies(at, 35));
     }
 
     /// <summary>True while a whole level is explored, nothing looked for in it: to clear it of its monsters.</summary>
@@ -91,6 +106,11 @@ public sealed class LevelExplorer : ILevelExplorer
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
         ClearingAll = until is null;
+        // (Looked through for something, a boss or a quest's object, not for its monsters: those are passed by unless they are
+        // a danger. Levelling and a hunt for gold say so themselves.)
+        var searches = until is not null && Field is { Clearing: false, PrizesOnly: false, Searching: false };
+        if (searches)
+            Field!.Searching = true;
         try
         {
             await ExploreRoomsAsync(until, cancellationToken).ConfigureAwait(false);
@@ -98,6 +118,8 @@ public sealed class LevelExplorer : ILevelExplorer
         finally
         {
             ClearingAll = false;
+            if (searches)
+                Field!.Searching = false;
         }
     }
 
@@ -123,10 +145,14 @@ public sealed class LevelExplorer : ILevelExplorer
         _passed = [];
         var quietRooms = 0;
         DateTime? roomDone = null;
+        // After champions and chests: towards those alone, and a room is looked at from further off, as they show from afar (the
+        // game holds the monsters of the rooms round hers, and a leader stands out among them).
+        var hunting = Engagement is { Purpose: FieldPurpose.Prizes };
+        var seenWithin = hunting ? RoomSeenHunting : RoomSeenWithin;
         while (visited.Count < rooms.Count && until?.Invoke() != true)
         {
             // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
-            if (until is not null && quietRooms >= 15)
+            if (until is not null && !hunting && quietRooms >= 15)
             {
                 Log($"{level.Id}: no monster in the last {quietRooms} rooms; it looks cleared.");
                 break;
@@ -140,7 +166,7 @@ public sealed class LevelExplorer : ILevelExplorer
             // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
             // below). Walking to the middle of each one made a zigzag of the whole level.
             _passed.Add(here);
-            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= RoomSeenWithin)).ToList();
+            var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= seenWithin)).ToList();
             visited.UnionWith(passedBy);
             _passed.Clear();
             if (visited.Count >= rooms.Count)
@@ -149,7 +175,7 @@ public sealed class LevelExplorer : ILevelExplorer
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
             var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => here.DistanceTo(m.Position) > ThreatTracker.FightRange).MinBy(m => here.DistanceTo(m.Position));
+            var seen = Enemies(here, 70).Where(m => (!hunting || Engagement!.IsWanted(m)) && here.DistanceTo(m.Position) > ThreatTracker.FightRange).MinBy(m => here.DistanceTo(m.Position));
             var next = seen is not null
                 ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
                 : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
@@ -173,7 +199,7 @@ public sealed class LevelExplorer : ILevelExplorer
             here = Player().Position;
             for (var i = 0; i < rooms.Count; i++)
             {
-                if (here.DistanceTo(rooms[i]) <= RoomSeenWithin)
+                if (here.DistanceTo(rooms[i]) <= seenWithin)
                     visited.Add(i);
             }
 

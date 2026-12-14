@@ -85,6 +85,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         await _check.CheckAsync(player, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>What the monsters near are to her (null: any near is fought before mana is waited for).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat
     /// trick): mana potions drunk from the belt 3 seconds apart, else waited for while no monster is within 15;
@@ -99,7 +102,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         {
             var player = _player();
             await DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_monsters.Enemies(player.Position, 15).Any())
+            if (Threats.Disturbed(_monsters, player, 15))
                 await _clearer().FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
