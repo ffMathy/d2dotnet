@@ -51,13 +51,17 @@ public sealed class ItemDescriber
             Tone = ItemNames.ToneOf(item),
             Set = piece is null ? "" : StatDescriber.Plain(_data.Localization.Translate(piece.Set) ?? piece.Set),
             IsIdentified = known,
+            Hint = HintOf(item),
+            WeaponClass = WeaponClassOf(item),
+            State = StateOf(item, Math.Max(item.GetStat(StatId.NumSockets) ?? 0, fillings.Count)),
+            IsEthereal = item.IsEthereal,
+            SetPieces = piece is null ? [] : [.. _data.SetItems.Where(p => p.Set == piece.Set).Select(p => new ItemSetPiece(Names.OfPiece(p), reader.WearsPiece?.Invoke(p) ?? false))],
             Facts = FactsOf(item, reader, known),
             Requirements = RequirementsOf(item, reader, fillings, known),
             Modifiers = known ? ModifiersOf(item, reader, runeword, piece, fillings, socketed) : [],
             SetBonuses = piece is null ? [] : BonusesOf(item, piece, reader),
             Sockets = Math.Max(item.GetStat(StatId.NumSockets) ?? 0, fillings.Count),
             Socketed = fillings,
-            ItemLevel = item.ItemLevel,
         };
     }
 
@@ -103,10 +107,36 @@ public sealed class ItemDescriber
             facts.Add(new ItemFact($"Weapon Speed: {rate:+0;-0}"));
         if (Now(StatId.VelocityPercent) is not 0 and var slower)
             facts.Add(new ItemFact($"Run/Walk Speed: {slower:+0;-0}%"));
-        if (item.IsEthereal)
-            facts.Add(new ItemFact(_words.Text("strethereal", "Ethereal (Cannot be Repaired)"), Raised: true));
         return facts;
     }
+
+    // The game's kinds of weapon, the narrower before the wider (a staff is also blunt), with their strings.
+    private static readonly ImmutableArray<(string Type, string Key, string Fallback)> WeaponClasses =
+    [
+        ("staf", "WeaponDescStaff", "Staff Class"), ("wand", "WeaponDescStaff", "Staff Class"), ("blun", "WeaponDescMace", "Mace Class"), ("axe", "WeaponDescAxe", "Axe Class"),
+        ("taxe", "WeaponDescAxe", "Axe Class"), ("swor", "WeaponDescSword", "Sword Class"), ("knif", "WeaponDescDagger", "Dagger Class"), ("tkni", "WeaponDescDagger", "Dagger Class"),
+        ("jave", "WeaponDescJavelin", "Javelin Class"), ("spea", "WeaponDescSpear", "Spear Class"), ("pole", "WeaponDescPoleArm", "Polearm Class"), ("bow", "WeaponDescBow", "Bow Class"),
+        ("xbow", "WeaponDescCrossBow", "Crossbow Class"), ("h2h", "WeaponDescH2H", "Claw Class"), ("orb", "WeaponDescOrb", "Orb Class"),
+    ];
+
+    // "Staff Class - %s" in the game, with how fast it swings: that is the swinger's too, and told as the weapon's own speed instead.
+    private string WeaponClassOf(Item item)
+    {
+        var kind = item.TypeCode is { } type ? WeaponClasses.FirstOrDefault(c => _data.IsItemType(type, c.Type)) : default;
+        return kind.Type is null ? "" : _words.Text(kind.Key, kind.Fallback).Split(" - ")[0].TrimEnd(' ', '-');
+    }
+
+    private string HintOf(Item item) => item.TypeCode is not { } type ? ""
+        : _data.IsItemType(type, "char") ? _words.Text("Charmdes", "Keep in Inventory to Gain Bonus")
+        : _data.IsItemType(type, "sock") ? _words.Text("ExInsertSockets", "Can be Inserted into Socketed Items") : "";
+
+    private string StateOf(Item item, int sockets) => (item.IsEthereal, sockets) switch
+    {
+        (true, > 0) => _words.Text("strItemModEtherealSocketed", "Ethereal (Cannot be Repaired), Socketed (%i)", sockets),
+        (true, _) => _words.Text("strethereal", "Ethereal (Cannot be Repaired)"),
+        (_, > 0) => _words.Text("Socketable", "Socketed (%i)", sockets),
+        _ => "",
+    };
 
     // Defense of its own (armour), or given it by magic (a staff, a ring).
     private static bool HasDefense(Item item) =>
@@ -134,7 +164,7 @@ public sealed class ItemDescriber
             ItemQuality.Set => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
             _ => Names.AffixLevel(item) ?? 0,
         };
-        var level = fillings.Select(f => _data.Items.Find(f.Item)?.RequiredLevel ?? 0).Concat([info.RequiredLevel, item.GetStat(StatId.LevelRequire) ?? 0, ofItself]).Max();
+        var level = fillings.Select(f => _data.Items.Find(f.Item)?.RequiredLevel ?? 0).Concat([info.RequiredLevel, item.GetStat(StatId.LevelRequire) ?? 0, ofItself, OfSkills(item)]).Max();
         // (An affix that is not known can ask for more than the base: said so, not passed for the whole.)
         var sure = known && (item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted) || Names.AffixLevel(item) is not null);
         void Ask(string key, string fallback, int wanted, int? hers, string more = "")
@@ -145,11 +175,15 @@ public sealed class ItemDescriber
 
         var percent = 100 + (item.GetStat(StatId.Requirements) ?? 0);
         int Asked(int own) => own <= 0 ? 0 : own * percent / 100 - (item.IsEthereal ? 10 : 0);
-        Ask("ItemStats1p", "Required Level: %d", level > 1 ? level : 0, reader.Level, sure ? "" : " or more");
-        Ask("ItemStats1e", "Required Strength: %d", Asked(info.RequiredStrength), reader.Strength);
         Ask("ItemStats1f", "Required Dexterity: %d", Asked(info.RequiredDexterity), reader.Dexterity);
+        Ask("ItemStats1e", "Required Strength: %d", Asked(info.RequiredStrength), reader.Strength);
+        Ask("ItemStats1p", "Required Level: %d", level > 1 ? level : 0, reader.Level, sure ? "" : " or more");
         return asks;
     }
+
+    // A staff's, wand's, orb's, claw's or helm's own skills ask for the level those skills do, whatever the item's quality.
+    private int OfSkills(Item item) => item.Quality is ItemQuality.Unique or ItemQuality.Set || item.IsRuneword ? 0
+        : item.Stats.Where(s => s.Id == StatId.SingleSkill).Max(s => (int?)_data.Skills.Find((SkillId)s.Layer)?.RequiredLevel) ?? 0;
 
     private List<string> ModifiersOf(Item item, ItemReader reader, RunewordInfo? runeword, SetItemInfo? piece, IReadOnlyList<ItemSocket> fillings, IReadOnlyList<Item> socketed)
     {

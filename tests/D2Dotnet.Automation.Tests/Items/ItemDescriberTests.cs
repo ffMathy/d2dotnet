@@ -34,7 +34,7 @@ public sealed class ItemDescriberTests
         var gloves = Describer.Describe(Magefist, Sorceress());
         Assert.Equal(("Magefist", "Light Gauntlets", ItemTone.Unique), (gloves.Name, gloves.Base, gloves.Tone));
         Assert.Equal([new ItemFact("Defense: 24", Raised: true), new ItemFact("Durability: 14 of 18")], gloves.Facts);
-        Assert.Equal(["Required Level: 23", "Required Strength: 45"], gloves.Requirements.Select(r => r.Text));
+        Assert.Equal(["Required Strength: 45", "Required Level: 23"], gloves.Requirements.Select(r => r.Text));
         // (Its defense went from 11 to 24: the 10 it is known to give, and the percent the rest is.)
         Assert.Equal(["+1 to Fire Skills", "+20% Faster Cast Rate", "Adds 1-6 fire damage", "Regenerate Mana 25%"], gloves.Modifiers.Where(m => !m.Contains("Defense", StringComparison.Ordinal)));
         Assert.Contains(gloves.Modifiers, m => m.EndsWith("% Enhanced Defense", StringComparison.Ordinal));
@@ -83,7 +83,7 @@ public sealed class ItemDescriberTests
         Assert.Equal(("Leaf", "Gnarled Staff", ItemTone.Unique, 2), (leaf.Name, leaf.Base, leaf.Tone, leaf.Sockets));
         Assert.Equal(["Tir Rune", "Ral Rune"], leaf.Socketed.Select(s => s.Name));
         Assert.Equal(["Two-Hand Damage: 4 to 12", "Weapon Speed: -10"], leaf.Facts.Select(f => f.Text));
-        Assert.Equal("Required Level: 19", leaf.Requirements[0].Text);
+        Assert.Equal("Required Level: 19", leaf.Requirements[^1].Text);
         Assert.Equal(["+3 to Fire Skills", "Adds 5-30 fire damage", "+3 to Fire Bolt (Sorceress Only)", "+3 to Warmth (Sorceress Only)", "+3 to Inferno (Sorceress Only)",
             "+112 Defense (Based on Character Level)", "Cold Resist +33%", "+2 to Mana after each Kill"], leaf.Modifiers);
         // (With nobody to tell it to, what it gives a level.)

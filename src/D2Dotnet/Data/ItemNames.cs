@@ -52,6 +52,13 @@ public sealed class ItemNames
         string Word(Affix? affix) => affix is null ? "" : Affixed(affix.Name, affix.Name);
     }
 
+    /// <summary>A set's piece's name ("Sigon's Guard").</summary>
+    public string OfPiece(SetItemInfo piece)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        return StatDescriber.Plain(_data.Localization.Translate(piece.Name, "item-names.json") ?? piece.Name);
+    }
+
     /// <summary>The base item's name ("Light Gauntlets").</summary>
     public string Base(Item item)
     {
