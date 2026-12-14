@@ -40,5 +40,16 @@ public sealed class BaseHuntPatienceTests : IDisposable
         Assert.True(Rounds().Worth(Her, Sword, Start.AddMinutes(1)));
     }
 
+    [Fact]
+    public void Two_lists_taking_turns_are_not_new_each_time()
+    {
+        string[] other = ["Larzuk: Voulge for Insight"];
+        Rounds().Made(Her, Sword, bought: false, Start);
+        Rounds().Made(Her, other, bought: false, Start.AddMinutes(1));
+        Assert.False(Rounds().Worth(Her, Sword, Start.AddMinutes(2)));
+        Rounds().Made(Her, Sword, bought: false, Start.AddMinutes(31));
+        Assert.False(Rounds().Worth(Her, other, Start.AddMinutes(31 + 59)));
+    }
+
     private BaseHuntPatience Rounds() => new(new DataFolder(_folder));
 }

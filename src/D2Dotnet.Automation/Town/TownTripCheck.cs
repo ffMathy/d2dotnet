@@ -91,14 +91,18 @@ public sealed partial class TownTripCheck
 
     private readonly HashSet<UnitId> _leftFor = [];
 
-    // What she carries is worth the trip; for a runeword's base, anything that makes room for it is.
+    // What she carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
+    // a sale, or a treasure for the stash. (Such a find does not come again, whatever the rest brings: with her pack full of
+    // treasures kept, worth nothing to a vendor, the next one was left lying.)
     private bool Pays(Item item)
     {
         if (Selling is not { } selling)
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
-        if (worth >= (selling.IsBase(item) ? 1 : WorthATrip))
+        if (item.Quality is ItemQuality.Unique or ItemQuality.Set || selling.IsBase(item)
+                ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
+                : worth >= WorthATrip)
             return true;
         if (_leftFor.Add(item.Id))
             Log(_logger, $"No room for the {item.Quality} {item.Class}, and the loot she carries would bring only about {worth:N0} gold: left lying, no trip to sell.");

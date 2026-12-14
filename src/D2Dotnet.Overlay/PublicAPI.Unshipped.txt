@@ -54,3 +54,5 @@ static D2Dotnet.Overlay.ItemLine.operator ==(D2Dotnet.Overlay.ItemLine? left, D2
 static D2Dotnet.Overlay.ItemsPanelModel.operator !=(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
 static D2Dotnet.Overlay.ItemsPanelModel.operator ==(D2Dotnet.Overlay.ItemsPanelModel? left, D2Dotnet.Overlay.ItemsPanelModel? right) -> bool
 *REMOVED*D2Dotnet.Overlay.Contributors.CharacterPanel.CharacterPanel(D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Data.GameDatabase? data = null) -> void
+static D2Dotnet.Overlay.CharacterPanelModel.Of(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Inventory! inventory, D2Dotnet.ActId? act, System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>! skills, D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Overlay.CharacterPanelModel!
+*REMOVED*static D2Dotnet.Overlay.CharacterPanelModel.Of(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Inventory! inventory, D2Dotnet.ActId? act, System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.SkillLine>! skills) -> D2Dotnet.Overlay.CharacterPanelModel!

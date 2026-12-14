@@ -50,14 +50,20 @@ public sealed class HerWeaponTests
     }
 
     [Fact]
-    public void A_new_game_forgets_the_weapon_its_unit_id_is_another_items()
+    public async Task A_new_game_forgets_the_unit_id_but_not_that_a_weapon_of_hers_is_owed()
     {
         var (bot, equipment) = World(ItemId.KhalimsWill);
 
         equipment.ForgetGame();
 
+        // (The quest was left by leaving the game, the will still in her hand.)
+        Assert.True(equipment.HasOldWeapon);
+        Assert.NotEqual(new UnitId(9), bot.Store.OldWeapon("Her"));
+        Assert.True(await equipment.PutBackAsync());
         Assert.False(equipment.HasOldWeapon);
-        Assert.Null(bot.Store.OldWeapon("Her"));
+
+        equipment.ForgetGame();
+        Assert.False(equipment.HasOldWeapon); // (Nothing owed: nothing made up.)
     }
 
     [Theory]

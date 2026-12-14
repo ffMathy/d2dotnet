@@ -563,10 +563,37 @@ public sealed partial class FightEngineTests
         Assert.False(await ByMercenary(f).FightAsync(boss));
         Assert.InRange((f.Now - started).TotalSeconds, 60, 70);
         // Dead: at once.
-        f.World.Monsters.RemoveAt(1);
+        f.World.Monsters[1] = f.World.Monsters[1] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         started = f.Now;
         Assert.False(await ByMercenary(f).FightAsync(boss));
         Assert.True(f.Now - started < TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
+    public async Task Her_mercenary_a_moment_behind_her_is_not_taken_for_dead_but_gone_for_good_he_is()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        var mercenary = Foe(3, new Point(110, 100), kind: MonsterId.Guard, life: 32_768);
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var boss = new BossContext(m => m.Id.Value == 1, "Grand Vizier of Chaos", f.Roles.Her);
+        var started = f.Now;
+        // (She hopped out of the guards: he stands beside her again 1.5 s later, and kills.)
+        f.Clock.OnWait = () =>
+        {
+            if (f.Now - started > TimeSpan.FromSeconds(1.5) && !f.World.Monsters.Contains(mercenary))
+                f.World.Monsters.Add(mercenary);
+            if (f.Now - started > TimeSpan.FromSeconds(3))
+                f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        Assert.True(await ByMercenary(f).FightAsync(boss));
+
+        f.Clock.OnWait = null;
+        f.World.Monsters.Clear();
+        f.World.Monsters.Add(Foe(1, new Point(112, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        started = f.Now;
+        Assert.False(await ByMercenary(f).FightAsync(boss));
+        Assert.InRange((f.Now - started).TotalSeconds, 2.9, 4);
     }
 
     [Fact]

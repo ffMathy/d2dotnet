@@ -59,16 +59,23 @@ public sealed partial class EquipmentService
     /// <summary>True while a weapon taken off for a quest is remembered: not seen in her hand again yet.</summary>
     public bool HasOldWeapon => Remembered(CharacterName) is not null;
 
-    /// <summary>A new game: the unit id remembered is another item's there. The best weapon she carries is worn instead.</summary>
+    /// <summary>
+    /// A new game: the unit id remembered is another item's there, but a weapon of hers is still owed. The best one she
+    /// carries is worn instead of the quest's.
+    /// </summary>
     public void ForgetGame() => _otherGame = true;
 
     // (Forgotten at the next ask, not on entering the game, where nothing is read of her yet.)
     private bool _otherGame;
 
+    // No item's id: a weapon of hers was taken off, in another game. (Forgotten with the id, nothing asked for her weapon
+    // any more: a quest left by leaving the game was followed by fights with Khalim's Will or the hammer in her hand.)
+    private static readonly UnitId OfAnotherGame = new(uint.MaxValue);
+
     private UnitId? Remembered(string character)
     {
-        if (_otherGame)
-            _store.ForgetOldWeapon(character);
+        if (_otherGame && _store.OldWeapon(character) is not null)
+            _store.RememberOldWeapon(character, OfAnotherGame);
         _otherGame = false;
         return _store.OldWeapon(character);
     }
@@ -86,14 +93,14 @@ public sealed partial class EquipmentService
         var old = Remembered(character);
         if (!await _weapons.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false))
         {
-            Log(_logger, $"Her weapon {(old is { } kept ? $"{kept} " : "")}is not in hand again yet: kept in mind.");
+            Log(_logger, $"Her weapon {(old is { } kept && kept != OfAnotherGame ? $"{kept} " : "")}is not in hand again yet: kept in mind.");
             return false;
         }
 
         if (old is { } id)
         {
             _store.ForgetOldWeapon(character);
-            Log(_logger, $"The weapon {id} is in her hand again.");
+            Log(_logger, id == OfAnotherGame ? "A weapon of hers is in her hand again." : $"The weapon {id} is in her hand again.");
         }
 
         return true;
