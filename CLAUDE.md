@@ -10,8 +10,17 @@ asked at once:
 - New instructions are added to the list; they never replace what is still open on it. Replacing the list, handing work
   to an agent or a summary of the conversation carries every open task over.
 - A task is done only when it is done and checked. Work handed to an agent stays open until its result has been checked.
+- The list always shows the truth: a task is marked in progress when work on it starts and completed the moment it is done
+  and checked, not later in a batch. One that waits for an agent or a live check says so. Never completed early, never
+  left open once done.
 - Before ending a turn, go through the user's messages and the list: each instruction is done, still open on the list, or
   the user has been told why it is not being done.
+
+## Game knowledge: read online guides first
+
+Before deciding or building any rule about the game (gear, crafting, runewords, builds, farming, tactics, prices), read
+current online guides for this version of it, more than one, and check their numbers against the game's own tables. Never
+decide from memory. Name the sources beside the rule or in the commit.
 
 ## Testing the SampleBot live: prove it with screenshots
 
