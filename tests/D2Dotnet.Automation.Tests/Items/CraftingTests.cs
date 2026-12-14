@@ -121,6 +121,22 @@ public sealed class CraftingTests
         Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessRuby));
     }
 
+    [GoldenFact]
+    public void A_shop_s_magic_item_is_bought_only_as_the_last_thing_a_craft_lacks()
+    {
+        Item[] without = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Of("gpv", 41)];
+        Assert.Null(Bought(without));
+        Assert.Equal(new UnitId(70), Bought([.. without, Magic("jew", 42)]));
+        Assert.Null(Bought([.. without, Magic("jew", 42), Magic("amu", 20)]));
+
+        static UnitId? Bought(Item[] items)
+        {
+            var planner = new Bank(items).Get<CraftPlanner>();
+            planner.Refresh();
+            return planner.LastMissing([Of("amu", 69), Magic("amu", 70)], items)?.Base.Id;
+        }
+    }
+
     [Fact]
     public void A_craft_s_colour_is_combined_up_to_one_perfect_gem()
     {

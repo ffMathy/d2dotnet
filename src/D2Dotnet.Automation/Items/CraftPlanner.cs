@@ -213,6 +213,21 @@ public sealed partial class CraftPlanner
         return _plans.Select(p => (p, !owned.Exists(i => Place(p, i) is not null), !owned.Exists(IsJewel), SpareGems(owned, p.Recipe.Gem) < 1)).Where(m => m.Item2 || m.Item3 || m.Item4);
     }
 
+    /// <summary>The magic item among a shop's <paramref name="goods"/> that is all the best craft still lacks; null: none is.</summary>
+    /// <param name="goods">What the shop has.</param>
+    /// <param name="items">What she has.</param>
+    public (CraftPlan Plan, Item Base)? LastMissing(IReadOnlyList<Item> goods, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(goods);
+        foreach (var (plan, _, _, _) in Missing(items).Where(m => m is { Base: true, Jewel: false, Gem: false }))
+        {
+            if (goods.Where(g => Place(plan, g) is not null).MinBy(g => Place(plan, g)) is { } item)
+                return (plan, item);
+        }
+
+        return null;
+    }
+
     /// <summary>The best craft whose ingredients she has, none of them wanted for anything better (<paramref name="isFree"/>); null: none.</summary>
     /// <param name="isFree">Tells whether a base or a jewel may go into a craft.</param>
     public CraftSet? Ready(Func<Item, bool> isFree)

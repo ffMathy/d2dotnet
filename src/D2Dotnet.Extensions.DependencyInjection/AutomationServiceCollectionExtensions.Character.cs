@@ -38,6 +38,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
 
+        // What one more piece would add to what is worn, and the crafts of the cube worth making by it.
+        services.TryAddSingleton<IPieceWorth>(sp => new GearPieceWorth(sp.Get<GearEvaluator>()));
+        services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<IPieceWorth>(), sp.Get<RunewordPlanner>(),
+            sp.ReadHer(), sp.Log<CraftPlanner>()));
+
         // The plain item Charsi's imbue is for, while it waits.
         services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));
 
