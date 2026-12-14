@@ -181,6 +181,21 @@ public sealed class TownPortalTests
     }
 
     [Fact]
+    public async Task Back_in_a_boss_s_level_another_portal_is_opened_at_once()
+    {
+        var (service, _, game) = Make();
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        game.Objects.Add(Portal(1, new Point(100, 115), "Another"));
+        service.Tracker.Remember(AreaId.DurielsLair);
+        Assert.True(await service.TakePortalBackAsync(AreaId.DurielsLair));
+        Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
+    }
+
+    [Fact]
     public async Task Back_through_her_portal_only_to_its_own_area()
     {
         var (service, legacy, game) = Make();

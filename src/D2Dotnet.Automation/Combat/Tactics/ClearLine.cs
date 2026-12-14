@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -62,11 +63,14 @@ public sealed class ClearLine : IFightTactic
         // Another monster in the line (Blood Raven's zombies, a shaman's Fallen): a bolt would hit it instead. Step
         // to where the line is free; with no such place near, or after a few tries, clear the way by hitting the
         // one in front.
+        // (Only for a target that matters more than the one in front, or when that one takes no harm from her: one plain
+        // monster is as good as the next. In the Chaos Sanctuary, 2026-12-14, she stepped about 15 times in 80 s for a
+        // line past Doom Knights to the Venom Lords behind them, which burn worse, not casting, the pack closing in.)
         if (_attack.StopsAtFirstHit(player)
             && _monsters.Enemies(player.Position, 40).ToList() is var around
             && MonsterQueries.InTheWay(player.Position, monster, around) is { } blocker)
         {
-            if (session.Repositions < 4 && _positioning.WayToClearShot(context.Grid, monster, around) is { Count: > 1 } way)
+            if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around) is { Count: > 1 } way)
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
@@ -83,4 +87,7 @@ public sealed class ClearLine : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    private bool Matters(Monster monster) =>
+        monster.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion || _monsters.IsSummoner(monster);
 }

@@ -161,6 +161,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
         await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -372,6 +373,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _bringNotBefore = Now().AddSeconds(10);
     }
 
+    // Back in a hit-and-run level, where the portal she came by closed behind her: another at once, whatever is near. (2026-12-14,
+    // 09:10:40: back 320 steps into the Chaos Sanctuary, never again with nothing near to open one; at 50% out of the game.)
+    private async Task AnotherWayOutAsync(CancellationToken cancellationToken)
+    {
+        var player = Player();
+        if (_retreat.Options.HitAndRunAreas.Contains(player.Area) && OwnPortalHere(player, 12) is null && ScrollsCarried() > ScrollsKept)
+            await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false);
+    }
+
     // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
     private const int BroughtWithin = 35, ClearToOpen = 15, ScrollsKept = 3;
 
@@ -411,6 +421,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return Player().Area == area;
     }
 

@@ -249,13 +249,26 @@ public sealed partial class FightEngineTests
 
     // ---- ClearLine ----
 
-    [Fact]
-    public async Task One_in_the_line_of_a_bolt_is_stepped_past_four_times_then_hit()
+    [GoldenFact]
+    public async Task A_plain_one_in_the_line_to_another_plain_one_is_shot_itself()
     {
-        var f = new Fixture();
+        var f = new Fixture(GoldenGame.Install!.Data);
         var attack = new KeptAttack { StopsAtFirst = true };
         var tactic = new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock);
         var target = Foe(1, new Point(112, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(106, 100))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Equal(["attack 2"], attack.Attacks);
+        Assert.Empty(f.Fight.Walks);
+    }
+
+    [GoldenFact]
+    public async Task One_in_the_line_of_a_bolt_to_a_unique_is_stepped_past_four_times_then_hit()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = new KeptAttack { StopsAtFirst = true };
+        var tactic = new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(112, 100), type: MonsterType.Unique);
         f.World.Monsters.AddRange([target, Foe(2, new Point(106, 100))]);
         var context = f.Context(target);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
