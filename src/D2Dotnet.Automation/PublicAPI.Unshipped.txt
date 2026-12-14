@@ -922,3 +922,4 @@ static readonly D2Dotnet.Automation.World.HeldUpWatch.TooLong -> System.TimeSpan
 static readonly D2Dotnet.Automation.World.HeldUpWatch.Within -> System.TimeSpan
 D2Dotnet.Automation.GameAgent.Levelling.get -> D2Dotnet.Automation.Activities.LevellingActivity?
 D2Dotnet.Automation.GameAgent.Levelling.init -> void
+D2Dotnet.Automation.Items.GearWearer.ForgetGame() -> void
