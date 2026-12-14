@@ -291,7 +291,7 @@ public sealed class ShotsInFlight
 
             // (Over, and it stands: its life may not show it yet.)
             if (alive && gone is null)
-                _doomed[id] = known with { Gone = (now, monster!.LifePercent) };
+                _doomed[id] = known with { Gone = (now, monster!.LifePercent ?? 0) };
             if (alive && now - (gone?.At ?? now) < ToShow)
                 continue;
             _doomed.Remove(id);
