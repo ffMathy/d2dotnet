@@ -301,6 +301,7 @@ public sealed class Walker : IWalker
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
+                hopper?.NotePart("the route shown");
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
@@ -317,6 +318,7 @@ public sealed class Walker : IWalker
                 if (fight && !TeleportTravel(Player()))
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
 
+                hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     return;
@@ -351,7 +353,9 @@ public sealed class Walker : IWalker
                     using (Timed($"finding the path to {target}"))
                         found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
                     (session.LastPath, session.LastPathAt) = (found, Now());
+                    hopper?.NotePart("the path looked for");
                 }
+                hopper?.NotePart("the path followed");
                 session.Path = found;
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
                 _walk.ShowRoute(path);
@@ -387,7 +391,12 @@ public sealed class Walker : IWalker
                 // hops never: in the Plains of Despair three Burning Souls took her from 100% to nothing in 5 s of hops, with
                 // not a potion drunk and the game not left.)
                 if (_rest?.Value is { } check && TeleportTravel(Player()))
+                {
+                    hopper?.NotePart("the path shown");
                     await check.CheckAsync(cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("her life looked at");
+                }
+
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
@@ -413,6 +422,7 @@ public sealed class Walker : IWalker
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
+                        hopper?.NotePart("a way round a pack");
                         continue;
                     }
 
@@ -428,6 +438,7 @@ public sealed class Walker : IWalker
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     await _fight.Value.FightNearbyAsync(sight, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("a fight", stop: true);
                     continue;
                 }
 
@@ -435,9 +446,15 @@ public sealed class Walker : IWalker
                 // nothing is near. (Five hops to the Plains of Despair and three in it left 21% mana among three packs.)
                 if (fight && path.Count > TeleportHop && TeleportTravel(Player()) && _rest?.Value is { } rest)
                 {
+                    hopper?.NotePart("the landing looked at");
                     Step = $"{session.Words} (filling up before the next hop)";
                     if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
+                    {
+                        hopper?.NotePart("a rest", stop: true);
                         continue;
+                    }
+
+                    hopper?.NotePart("whether to rest");
                     Step = $"{session.Words} (teleporting)";
                 }
 

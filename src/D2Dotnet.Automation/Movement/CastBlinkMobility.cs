@@ -209,7 +209,7 @@ public abstract partial class CastBlinkMobility : IMobility
         DateTime? cast = null;
         while (Now() < deadline)
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "TeleportTo", cancellationToken).ConfigureAwait(false);
             var now = _player.Player();
             if (now.Position.DistanceTo(start) > 4)
                 return true;
@@ -255,6 +255,26 @@ public abstract partial class CastBlinkMobility : IMobility
         return false;
     }
 
+    // What the time between two hops of a trip went to, by what she did then; what she stopped for (a fight, a rest) apart.
+    private readonly Dictionary<string, double> _gapParts = [];
+    private DateTime? _partSince;
+    private double _stoppedMs;
+    private bool _stopped;
+    private int _stops;
+
+    /// <summary>
+    /// What she did since the last hop landed, or since the last such note, on a trip: <paramref name="part"/> of the time
+    /// between two hops; for a <paramref name="stop"/> (a fight, a rest, a potion) that whole gap is no waste.
+    /// </summary>
+    public void NotePart(string part, bool stop = false)
+    {
+        if (_lastHopEnd is not { } end)
+            return;
+        var now = Now();
+        _gapParts[part] = _gapParts.GetValueOrDefault(part) + (now - (_partSince ?? end)).TotalMilliseconds;
+        (_partSince, _stopped) = (now, _stopped | stop);
+    }
+
     /// <summary>
     /// A blink on a trip, its time added up: the cast (one that moved her) to <paramref name="ms"/>, the casts that did
     /// not, and the gap since the last one ended (what the walk did between the hops).
@@ -271,18 +291,27 @@ public abstract partial class CastBlinkMobility : IMobility
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
         // (Stage 41 of docs/architecture.md: the frames of her faster cast rate's breakpoint, read now.)
         // (Stage 50: nor within the skill's cooldown, when it has one longer than the animation.)
+        NotePart("the rest");
         var ready = _lastCastStart + (Cooldown > _timing.For(_player.Player()) ? Cooldown : _timing.For(_player.Player()));
         if (Now() < ready)
             await _clock.DelayAsync(ready - Now(), "TimedTeleport", cancellationToken).ConfigureAwait(false);
+        NotePart("the last cast's end");
         var start = Now();
-        if (_lastHopEnd is { } end && start - end < TimeSpan.FromSeconds(10))
-            _hopGapMs += (start - end).TotalMilliseconds;
+        if (_lastHopEnd is { } end)
+        {
+            if (_stopped)
+                (_stoppedMs, _stops) = (_stoppedMs + (start - end).TotalMilliseconds, _stops + 1);
+            else
+                _hopGapMs += (start - end).TotalMilliseconds;
+        }
+
+        _stopped = false;
         var moved = await CastToAsync(to, quick: true, raw: raw, cancellationToken: cancellationToken).ConfigureAwait(false);
         var took = (Now() - start).TotalMilliseconds;
         if (moved)
         {
             ms.Value += took;
-            _lastHopEnd = Now();
+            (_lastHopEnd, _partSince) = (Now(), null);
         }
         else
         {
@@ -303,7 +332,11 @@ public abstract partial class CastBlinkMobility : IMobility
     public void EndTrip(Point target, int hops, double teleportMs)
     {
         Log(_logger, $"{Moved} {hops} times on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
-            + $"between hops {(hops > 1 ? _hopGapMs / (hops - 1) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s).");
+            + $"between hops {(hops - 1 > _stops ? _hopGapMs / (hops - 1 - _stops) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s)"
+            + (_stops > 0 ? $", {_stops} stops of {_stoppedMs / 1000:F1} s" : "")
+            + (_gapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));
+        _gapParts.Clear();
+        (_stoppedMs, _stops, _stopped, _partSince) = (0, 0, false, null);
         _hopGapMs = _failedHopMs = 0;
         _failedHops = 0;
         _lastHopEnd = null;

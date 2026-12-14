@@ -340,3 +340,29 @@ D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.set -> void
+D2Dotnet.Automation.Combat.RaiserReach
+static readonly D2Dotnet.Automation.Combat.SorceressMeteorTactics.LongStill -> System.TimeSpan
+D2Dotnet.Automation.Combat.ToTheRaiser
+D2Dotnet.Automation.World.MonsterQueries.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.World.MonsterQueries.Motion.init -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.ToTheRaiser(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.RaiserReach! reach, D2Dotnet.Automation.Combat.IAttackStrategy! attack, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.Order.get -> int
+D2Dotnet.Automation.Combat.ToTheRaiser.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.SummonerPriority.Reach.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.SummonerPriority.Reach.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.NotePart(string! part, bool stop = false) -> void
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Reach.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Reach.init -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Combat.RaiserReach.RaiserReach(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, System.Func<D2Dotnet.Game.MainPlayer!, bool>! canHop, System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>! castReaches) -> void
+D2Dotnet.Automation.Combat.RaiserReach.Reaches(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.RaiserReach.Landing(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.MonsterMotionTracker.Read(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void
+D2Dotnet.Automation.Combat.RaiserReach.ShotFrom(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.MonsterMotionTracker.StillFor(D2Dotnet.Game.Monster! monster) -> System.TimeSpan
+D2Dotnet.Automation.Combat.FightSession.RaiserHops.get -> int
+D2Dotnet.Automation.Combat.FightSession.RaiserHops.set -> void
+D2Dotnet.Automation.Combat.IAttackTactics.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Combat.IAttackStrategy.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.AttackTacticsChain.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
