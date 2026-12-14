@@ -95,7 +95,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     {
         ArgumentNullException.ThrowIfNull(item);
         var now = Fresh();
-        var asked = new Asked(item.Id, item.Class, PlaceOf(item), item.IsIdentified, item.Stats.Count, item.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1)));
+        var asked = new Asked(item.Id, item.Class, PlaceOf(item), item.IsIdentified, item.Stats.Count, item.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1)), GivenUp?.Invoke(item) == true);
         if (!_answers.TryGetValue(asked, out var wish))
             _answers[asked] = wish = Judge(item, now);
         if (wish is null)
@@ -153,7 +153,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     }
 
     // An item as it was asked about, whichever read it comes from.
-    private readonly record struct Asked(UnitId Id, ItemId Class, ItemLocation Place, bool Identified, int Stats, long Sum);
+    private readonly record struct Asked(UnitId Id, ItemId Class, ItemLocation Place, bool Identified, int Stats, long Sum, bool GivenUp);
 
     // Gear is worth the same in her bag and in the stash: carried from one to the other nothing is judged anew. (A plain piece
     // not: Charsi's imbue is for one she carries.)
@@ -181,6 +181,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 continue;
             stamp.Add(i.Id);
             stamp.Add(PlaceOf(i));
+            stamp.Add(GivenUp?.Invoke(i) == true);
             stamp.Add(i.IsIdentified);
         }
 
