@@ -39,8 +39,8 @@ Contents:
 | G6 | **A docs site and a show-first README.** | DocFX on GitHub Pages; the README opens with a 15-line sample and a full mermaid diagram. |
 | G7 | **The bot keeps playing throughout.** | Every migration stage ends with a building solution and a live `--trail` run, with screenshots, of the behaviour the stage touched. The comments that record hundreds of hard-won fixes move with their code. |
 
-Non-goals: online play, a NIP pickit as the default (it is planned as an optional `IKeepPolicy`), and a utility AI as
-the default selector (available, opt-in).
+Non-goals: online play, a NIP pickit as the default (`KeepPolicy` is a class tuned by what it is
+made with), and a utility AI that picks the next activity (one's own `IActivitySelector` may be one).
 
 ## 2. Principles
 
@@ -66,8 +66,9 @@ the default selector (available, opt-in).
    only when no hook is installed. With the hook in, nothing searches the screen for a unit.
 6. **An interface only where it earns one.** A type becomes an interface when (a) it differs by class or build,
    (b) a user is expected to swap it, or (c) it already has two implementations. Otherwise it is a sealed class,
-   tuned through an options record (`RepairOptions`, `GoldOptions`, `ShoppingOptions`, `ArrivalOptions`...). This
-   caps the vocabulary at the 40 roles of [section 5](#5-strategy-interfaces), each with a reason to exist.
+   tuned through an options record where a number is worth tuning (`RetreatOptions`, `ArrivalOptions`, `TeleportOptions`...). This
+   keeps the vocabulary to the roles of [section 5](#5-strategy-interfaces) and the small ones a lower layer asks a higher one
+   by (section 3.2), each with a reason to exist.
 7. **Class is data plus small roles, never a subclass.** A `CharacterProfile` record (skill table, combat style,
    buffs, summons, build plan, mercenary plan, belt layout, gear weights, survival overrides) is read by the
    default roles. Code is written only for mechanics a table cannot express: Meteor tactics, hammer angles, trap
@@ -81,7 +82,9 @@ the default selector (available, opt-in).
    mode first: it logs what it would have done beside what the old code did, and it takes over only after a run
    in which they agree.
 10. **Explicit lifetimes, no mutable statics.** Every piece of state is a process singleton, character state
-    (persisted), game-scoped (one DI scope per game) or local to one call (a plain object such as `WalkSession`).
+    (persisted), the game's (kept by a singleton and cleared by the `IGameLifecycleHandler`s on entering a new game;
+    only her `CharacterContext` and profile are in a DI scope per game) or local to one call (a plain object such as
+    `WalkSession`).
     `NoMutableStaticsTests` fails the build on a static field that is not readonly, or a static readonly field of a
     mutable collection type or with a mutable collection behind a read-only interface.
 11. **Interrupts stay exceptions, and are never swallowed.** `LowLife`, `NeedTown`, `TooDangerous`, `Died`, `Stuck`
@@ -90,8 +93,8 @@ the default selector (available, opt-in).
     `catch (Exception` must carry `when (e is not AutomationInterruptedException)`. Only `IInterruptHandler`s catch
     them.
 12. **Observability through events.** Library code never takes a screenshot or draws on the overlay. It publishes
-    typed events (`AreaEntered`, `ActivityStarted`, `BossFound`, `BossKilled`, `Died`, `QuestCompleted`,
-    `IdleObserved`...). `ProofTrail`, the overlay and the log subscribe. Every activity choice and every town task
+    typed events (`AreaEntered`, `ActivityStarted`, `CharacterDied`, `CharacterStuck`, `LogWritten`, and `KeyMoment` for
+    what is worth a picture: a boss found or killed, a quest done). `ProofTrail`, the overlay and the log subscribe. Every activity choice and every town task
     carries a reason string in plain words, for the panel and the log (CLAUDE.md: name things as a player would,
     never a coordinate or an id).
 
@@ -104,9 +107,9 @@ the default selector (available, opt-in).
 | `src/D2Dotnet` | net10.0 | nothing | yes | **Facts only** (unchanged rule: no third-party deps, AOT-safe). It gains the pure game knowledge now misplaced in the SampleBot: `ItemGrid`, `TownNpcs`, `CubeRecipes`, `SkillTraits`, `MonsterTraits`, `RunewordCatalog`, `TreasureClassOdds`, `QuestStatus.IsGoalMet`, `MapGrid.LargestRegion/ReachableFrom`, `MapLevel.FindPreset`, inventory extensions, `IProcessMemoryWriter`, `IGameOffsetsStore` + `GameOffsets.LoadOrScan`. |
 | `src/D2Dotnet.Automation` | net10.0 | D2Dotnet, Microsoft.Extensions.Logging.Abstractions | yes (0.x preview) | The five layers, every role interface and default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux CI. |
 | `src/D2Dotnet.Automation.Windows` | net10.0-windows | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions (for its `IServiceCollection` extensions: `AddWindowsGameInput`, `AddAttachedGame`) | yes | The only Win32 input code: `InputHook.cs` (same file name, so `NoRealInputTests.cs:39`'s exemption holds), `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow` (with its projection), `GameWindowAim`, `UnitClicks`, `SkillSelection`, `GameScreenshots`, `EndKey`, `StallDiagnostics`, `GameAttachment` (the game started, attached and hooked; `AddAttachedGame`), `ProcessMemoryWriter`, `ProcessTuning`, `Interop` (merged P/Invoke). |
-| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Options(+ConfigurationExtensions) | yes | `AddD2Dotnet`, `AddD2Automation` (every role of the library, all `TryAdd`), `AddCharacterProfiles`, `AddCharacterProfile`, `GameScopeFactory`, `CurrentGame`; round a run (stage 69) `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`. Not built: `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>` and `AddGoal` (see the note in section 4). Never references Microsoft.Extensions.Hosting. |
+| `src/D2Dotnet.Extensions.DependencyInjection` | net10.0 | D2Dotnet.Automation, M.E.DependencyInjection.Abstractions, M.E.Logging | yes | `AddD2Dotnet`, `AddD2Automation` (every role of the library, all `TryAdd`), `AddCharacterProfiles`, `AddCharacterProfile`, `GameScopeFactory`, `CurrentGame`; round a run (stage 69) `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`. Not built: `AddActivity<T>`, `AddTownTask<T>`, `AddFightTactic<T>`, `AddBossTactic<T>`, `AddInterjection<T>`, `AddMobility<T>` and `AddGoal` (see the note in section 4). Never references Microsoft.Extensions.Hosting. |
 | `src/D2Dotnet.Overlay` | net10.0-windows (WinForms) | D2Dotnet.Automation, D2Dotnet.Automation.Windows (`GameWindow`'s projection; stage 68), M.E.DependencyInjection.Abstractions | yes | `LayeredOverlayWindow` (Overlay.cs:161-437, 809-849), `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`, typed `CharacterPanelModel` instead of pipe strings. |
-| `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | dotnet tool | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `d2dotnet data|map|probe|re|run`. |
+| `src/D2Dotnet.Tools` | net10.0-windows | Automation, Automation.Windows | no: run from the repository, `dotnet run --project src/D2Dotnet.Tools` (a .NET tool cannot target net10.0-windows) | The ~60 `D2_*` probes of Program.cs as `IDiagnosticCommand`s: `data`, `map`, `probe`, `re`, `run`. |
 | `src/SampleBot` | net10.0-windows Exe | all of the above + Microsoft.Extensions.Hosting | no | The composition root, `BotOptions`, the `GoalHost`, and its choices (`SampleBotServices`: its goal, the gold farming, the Countess runs). |
 | `tests/D2Dotnet.Tests` | existing | | | Library tests, plus tests of the facts moved in. `NoRealInputTests` keeps scanning all of `src`. |
 | `tests/D2Dotnet.Automation.Tests` | net10.0 (also the Linux CI job) | Automation, Extensions.DependencyInjection | no | Everything that needs no Windows: the roles over `FakeGameState`, `RecordingGameInput`, `FakeQuestBot` and `FakeTimeProvider`, the quests, the goals, the facts' golden tests, `LayeringTests`, `NoSwallowedInterruptsTests`, `OneWaitPrimitiveTests`, `AsyncAllTheWayTests`. It also holds the golden files and the recorded moments of all three projects (`Golden/`). |
@@ -345,6 +348,23 @@ public sealed class CarefulSurvival(SurvivalOptions options, GameDatabase data) 
 
 ## 5. Strategy interfaces
 
+> The blocks of this section are the first sketch, kept for why each role is there. The code and its API reference (the site,
+> or the interfaces' own remarks) are what is true now: members changed as the code moved in. The roles sketched here that did
+> not become an interface (one implementation each, principle 6) are:
+>
+> | Sketched | Now |
+> |----------|-----|
+> | `IBuildStrategy` | `CharacterBuild` (the plan) and `PointSpender`, behind `IPointSpender` |
+> | `IMercenaryPolicy` | `MercenaryService`, over the profile's `MercenaryPlan` |
+> | `IKeepPolicy` | `KeepPolicy` |
+> | `ISellRule` | `SellPolicy` |
+> | `IRunewordPlanner` | `RunewordPlanner` |
+> | `IRetreatPolicy` | `Retreat` and `RetreatOptions` |
+> | `IDeathPolicy` | `DeathRecovery` |
+> | `IEngagementPolicy` | the `Walker`: nothing on the way is fought while she has the mana to teleport, else the interjections |
+> | `IRewardPolicy` | `RewardsActivity` |
+> | `IWorldGrid` | `WorldGrid`, behind `IPlayerGrid` and `IWalkableGround` |
+
 Conventions for every role:
 
 - One context parameter per method (`FightContext`, `MoveContext`, `TownContext`...), so a parameter can be added
@@ -352,7 +372,8 @@ Conventions for every role:
   `Events`.
 - Async members return `Task`/`ValueTask` and take `CancellationToken cancellationToken = default` last.
   CPU-only decisions (pathing, scoring, choosing) are synchronous.
-- Lifetimes: roles that read the profile are **scoped to the game** (section 7.3). Stateless roles may be transient.
+- Lifetimes: roles are **singletons of the game's provider**. One that reads the profile asks `CurrentGame` for it each time,
+  and what one keeps for a game is cleared by an `IGameLifecycleHandler` (section 7.3).
 - Several implementations are an `IEnumerable<T>` with an `Order`, or a `CanUse`/`Score` pair. Keyed services are
   used only to look up presets by `CharacterClass`, never with `KeyedService.AnyKey` (it throws on .NET 10).
 - Public interfaces are frozen with PublicApiAnalyzers. A shipped interface never gains a member; a new capability
@@ -743,7 +764,7 @@ public interface IGoal
 
 /// <summary>Picks the next activity, with a reason. Default PriorityActivitySelector: the first candidate not done
 /// and ready, levelling first when below IRequiredLevelPolicy, gold farming first while IFundsRequests has an open
-/// request: exactly QuestRunner.Next/NextAlive (Quests.cs:801-834). UtilityActivitySelector is opt-in.</summary>
+/// request: exactly QuestRunner.Next/NextAlive (Quests.cs:801-834).</summary>
 public interface IActivitySelector
 {
     ActivityChoice? Next(IReadOnlyList<IActivity> candidates, ActivityContext context);   // Activity + Reason
@@ -827,13 +848,14 @@ implementation appears.
 | `SurvivalOptions` | LeaveBelow (Bot.cs:3858-3868), boss/super-unique retreat levels (3933-3939), fall rate, curse margin |
 | `RetreatOptions` | HitAndRunAreas (Travincal, Durance 3...), avoid window 3/10 min, QuickReturn |
 | `ArrivalOptions` | the ambush rule on returning through a portal (5+ monsters or a boss, 4x250 ms re-reads) and ClearOfPortalArrival |
-| `KiteOptions`, `AvoidRetaliationOptions` | 40/10/20/6/3 and 3/8/10 |
 | `TeleportOptions` | reach 40/34 measured, bad landings, 10 s no-path cache |
-| `GoldOptions`, `RepairOptions`, `ShoppingOptions` | carry float, 50% repair with back-off, budget, margin, cadence |
 | `StuckWatchdogOptions` | box, limit, the 30 s gap rule |
 | `ClockOptions` | whether a clock wait beats the heartbeat (off in the library, on in the SampleBot since stage 23), at most every 100 ms |
-| `TownTripOptions` | the repair and mercenary checks inside ExploreLevel (2023-2041), the 5-minute selling throttle |
 | `ProofTrailOptions` | every 3 s, key moments, 2 days, 1 GB |
+
+The numbers of the kite, the retaliation, the gold, the repairs, the shops and the trips to town have no record: they are
+constants beside their rule (`Kite`, `AvoidRetaliation`, `GoldService`, `RepairService`, `GearShopper`, `TownTripCheck`), until
+someone needs another value.
 
 ### 5.9 Defaults per class
 
@@ -991,7 +1013,7 @@ has becomes the default:
 | Mephisto moat (QuestsAct3.cs:123-244) | `MephistoMoatTactic.CanUse` needs `Can(Blink)`; otherwise `PlainBossTactic` wins, as the quest's own fallback does today |
 | `TopUpMana` before teleports (QuestsAct3.cs:165/173, QuestsAct4.cs:114) | only when the chosen mobility costs mana |
 | Teleport bound unconditionally (Bot.cs:70, Quests.cs:916) | bound only when a usable mobility requires it |
-| Engagement on the way | nothing fought while a Blink mobility is usable (commit 6ec4b38); otherwise `IEngagementPolicy` fights what blocks the path |
+| Engagement on the way | nothing fought while a Blink mobility is usable (commit 6ec4b38); otherwise the walk's interjections fight what comes |
 
 A class without Teleport can still buy a Staff of Teleportation (research: levels 20-23). `TeleportMobility`
 reads charges from memory, so the staff turns it on with no class code.
@@ -1031,15 +1053,11 @@ whenever `LastBeat` falls behind 500 ms in a game. That shows any step that woul
 
 ### 7.2 Interrupts and cancellation
 
-```
-host stop token (Ctrl+C, supervise.sh hold file)
-  └─ linked: game CTS          (cancelled by SaveAndExit / NewGame / Died handling)
-       └─ linked: activity CTS (cancelled when the activity ends or an interrupt handler says Reselect)
-```
+There is one token, the host's (Ctrl+C, supervise.sh's hold file), passed down through every call. A game or an activity has
+none of its own: an interrupt ends an activity, and a new game is one of the things its handler may then begin.
 
-- **Cancellation** means "stop, nobody needs this any more": host shutdown, leaving a game. Every async method
-  observes it and every `IGameClock` wait checks it. `OperationCanceledException` is never caught by library code
-  except at the scope that owns the token.
+- **Cancellation** means "stop, nobody needs this any more": host shutdown. Every async method observes it and every
+  `IGameClock` wait checks it. `OperationCanceledException` is never taken for an error to recover from: the run ends there.
 - **Interrupts** mean "something happened in the game": `LowLifeException`, `NeedTownException`,
   `TooDangerousException`, `NavigationStuckException`, `CharacterDiedException`, `AutomationStoppedException`, all
   deriving from `AutomationInterruptedException` and carrying a plain-words reason. They are thrown where they are
@@ -1052,8 +1070,7 @@ host stop token (Ctrl+C, supervise.sh hold file)
 
 Not chosen: a parallel 100 ms reflex thread. It would add a second input writer, which would interleave belt keys
 inside the hover hold window (40 ms before and 200 ms after an `Interact` click) and inside the hook's Shift state.
-The live proofs never validated that. Linked tokens leave a preemptive health loop possible later, behind
-`IInputArbiter`, if the watchdog ever shows heartbeat lag that safe points cannot fix.
+The live proofs never validated that.
 
 ### 7.3 Scopes and when the class is known
 
@@ -1065,14 +1082,16 @@ The class is only known after entering a game. `GoalHost` therefore works in thi
    event bus, the stores.
 2. `GameEntry` gets past the title screen, picks the character (`ICharacterSelectionPolicy`: offline, last played)
    and enters a game.
-3. `GameScopeFactory.Create(seed, character)` opens one DI scope, reads `MainPlayer.Class` and sets the scoped
+3. `CurrentGame.OpenGameScope` (over `GameScopeFactory`) opens one DI scope, reads `MainPlayer.Class` and sets the scoped
    `CharacterContext` (name, class, difficulty, `CharacterProfile` from `ICharacterProfileProvider`).
-4. Everything that reads the profile (`IAttackStrategy`, `IPositioning`, `IMobility`s, `IFightTactic`s,
-   `IBuildStrategy`, `ISurvivalPolicy`, `IRestockPlan`...) and all per-game state is **scoped** and resolved from
-   that scope. `ValidateScopes = true` and `ValidateOnBuild = true` in the SampleBot catch a singleton that captures
-   a scoped role.
-5. `GoalRunner` runs in the scope until the game ends (`SaveAndExit`, `NewGame`, a death handled by a new game).
-   The scope is disposed and a new one is opened for the next game.
+4. Only those two, the context and the profile, are in that scope. Every role is a **singleton of the game's provider**, the
+   ones that read the profile (`IAttackStrategy`, `IPositioning`, `IMobility`s, `IFightTactic`s, `IRestockPlan`...)
+   included: they ask `CurrentGame` for it each time and keep nothing of it. `ValidateScopes = true` and
+   `ValidateOnBuild = true` in the SampleBot catch a singleton that captures the scoped context.
+5. `GoalRunner` runs on over the games. On entering a new one the `IGameLifecycleHandler`s run by their order:
+   `GameScopeOnEntry` disposes the old scope and opens the new game's, and `PortalTracker`, `MercenaryService`,
+   `RunewordPlanner`, `SellPolicy` and `OldGameForgotten` (for every other role that keeps unit ids or spots of a map)
+   clear what held for the old game only. `RoleRegistrationTests` fails on a role that keeps unit ids and is not cleared.
 
 Microsoft's DI scopes are flat, so no nested scopes are used. Character state that must outlive a game lives in a
 `CharacterMemory` singleton keyed by character name, or in `IPersistentStore` when it must survive a restart.
@@ -1115,19 +1134,21 @@ map's lists gets one lifetime.
 | Retry escalation (`_hardTries`, `_beatenByBoss`, `_bossTriedAt`, `_bossLifeSeen`, `_lastBeating`) | `EscalatingLevelPolicy` state in `CharacterMemory` |
 | `QuestsAct3.OldWeapon` | `WieldScope` returned by `EquipmentService.Wield`; the item id is also persisted, so a restart mid-quest still puts the old weapon back |
 
-### 8.3 Game-scoped (dropped with the scope; unit ids are only valid within one game)
+### 8.3 The game's (cleared on entering a new one; unit ids are only valid within one game)
+
+Kept by singletons, and cleared by the `IGameLifecycleHandler`s of section 7.3, item 5 ("cleared" below).
 
 | Today | After |
 |-------|-------|
-| `TownChores._refusedByMercenary`, `_refusedKinds`, `_whyLogged` (never cleared: a latent bug) | `MercenaryService`, `ItemFormatter` scoped state (the clearing per game is the `behaviour:` commit of stage 39) |
+| `TownChores._refusedByMercenary`, `_refusedKinds`, `_whyLogged` (never cleared: a latent bug) | `MercenaryService`, cleared (the clearing per game is the `behaviour:` commit of stage 39) |
 | `StashPanel.ToSell` | a list inside one visit's `TownContext` |
-| `StashPanel._summarized`, `TownChores._besideSince`, `_nextEntry` | `TownVisitState` (scoped) |
-| `Bot._givenUp`, `_unhurtGiveUps`, `Runewords._refused` | `TargetBlacklist`, `RunewordPlanner` scoped state |
-| `_portalArea` (only `ExitAndRetry` clears it) | `PortalTracker` (scoped): every new-game path clears it, which fixes the six divergent exit paths |
-| `_avoided`, `_lastRetreat` | `DefaultRetreatPolicy` state. Avoidance is per game today; it stays per game |
+| `StashPanel._summarized`, `TownChores._besideSince`, `_nextEntry` | `TownVisitState` |
+| `Bot._givenUp`, `_unhurtGiveUps`, `Runewords._refused` | `TargetBlacklist`, `RunewordPlanner`, cleared |
+| `_portalArea` (only `ExitAndRetry` clears it) | `PortalTracker`, cleared: every new-game path clears it, which fixes the six divergent exit paths |
+| `_avoided`, `_lastRetreat` | `Retreat` state. Avoidance is per game today; it stays per game |
 | `_badLandings`, `_noTeleportPath` | `TeleportPlanner` cache |
 | Failed warps, failed seams, stuck warps, failed waypoints | `NavigationMemory` |
-| The act map | `ActMapCache` keyed by (seed, difficulty, act); the scoped instance holds the current act |
+| The act map | `ActMapCache` keyed by (seed, difficulty, act), so a new game's is another |
 | `QuestsAct5._wavesBegunAt` | `BaalWavesTactic` state |
 | `Combat._seen` (monster stillness), `_lastSelfMeteor` | `MonsterMotionTracker`, `SorceressMeteorTactics` state |
 | `_cursedSince` | `CurseEvasion` tactic state |
@@ -1345,6 +1366,8 @@ flowchart TB
   (log, screenshots, memory, a diagnostic line) in the commit message.
 
 ### 12.2 Stages
+
+(Each stage as it was planned, then what was done. Where one says *scoped*, section 7.3 has what came of it.)
 
 **Phase A: safety net**
 
@@ -1721,6 +1744,14 @@ flowchart TB
     `InventoryPanel.FreePlace` (1601) and `StashPanel.FreePlace` (333).
     *Working:* golden tests over recorded inventories and stashes prove the same placements, tie-breaking included.
     *Verify:* a live town visit with selling, stashing and the cube.
+    *Done:* `D2Dotnet.Game.ItemGrid`, immutable: `FitsAt`, `Places` and `FreePlace` in a `GridScan` order (by row for the
+    inventory, by column for the stash), `Fits`, `FitsKeeping`, `FreeCells`, `Positions`, `Covering`, `Occupy` and `Without`.
+    The golden tests came first (daddd2a, and 76f750b for the cube): every recorded inventory and stash, and thinned copies of
+    them, with an item of each size, tie-breaking included. Then the old members forwarded to it (ed69de0), `Bot.SwapPlace`'s
+    and `MakeRoomFor`'s place loops too, and the Horadric Cube packs a recipe's inputs with one of 3 by 4 (7d0e742);
+    `HoradricCube.FreeCell` and its bool grid are gone. The placements are the same.
+    Deferred live check: a `--trail` run with a town visit that sells, stashes and uses the cube; each item goes where the
+    baseline put it, with no "does not fit" line and no new Idle or Slow line.
 
 11. **Pure facts.** Into D2Dotnet: `CubeRecipes` (RuneUpgrades.cs:14-63 plus the staff, Khalim's Will and
     rejuvenation recipes; tested against cubemain.txt), `MonsterTraits`/`MonsterMod` (ShocksWhenHit),
@@ -4398,7 +4429,8 @@ flowchart TB
     (D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES, D2_ACTMAP, D2_LEVELMAP, D2_ROOMS, D2_RAW, D2_PRESETS,
     D2_ACT2) and the read-only live ones. The single-instance lock is taken exactly when `SendsInput` is true.
     *Verify:* each command against the install; a read-only probe while the bot runs.
-    *Done:* `src/D2Dotnet.Tools` (net10.0-windows Exe, a dotnet tool `d2dotnet`, referencing Automation and
+    *Done:* `src/D2Dotnet.Tools` (net10.0-windows Exe, run from the repository with `dotnet run --project
+    src/D2Dotnet.Tools`; it was made a dotnet tool `d2dotnet`, which cannot be packed for net10.0-windows, so it is none; referencing Automation and
     Automation.Windows, in D2Dotnet.slnx). `IDiagnosticCommand { Name; Usage; SendsInput; RunAsync(DiagnosticContext,
     DiagnosticArguments, CancellationToken) }`; `DiagnosticCommandRunner` runs the command whose name the first words spell
     (the longest), the rest parsed as positional words and `--option value`/`--option=value`/bare switches, `--install
@@ -5648,8 +5680,8 @@ flowchart TB
       told: `docs/maps.md`, `docs/memory.md`, `src/D2Dotnet/Files/README.md`.
     - *The packages had no README*: `src/Directory.Build.targets` packs `src/PACKAGE.md` as theirs.
     - *d2go's own repository is gone* (404): the credit stays, its link is the fork's that the port was made from.
-    Found, not changed: `D2Dotnet.Tools` does not pack (NETSDK1146: a .NET tool cannot target net10.0-windows), though section
-    3.1 calls it a tool; `dotnet run --project src/D2Dotnet.Tools` runs it, and the README says so.
+    `D2Dotnet.Tools` does not pack (NETSDK1146: a .NET tool cannot target net10.0-windows): it is no package, and
+    `dotnet run --project src/D2Dotnet.Tools` runs it, as the README says.
     Deferred live check: the link to the site (ffmathy.github.io/d2dotnet), 404 until stage 70's deploy; and the README's bot,
     which is the same check as Getting started's at stage 70.
 
@@ -5666,11 +5698,11 @@ The layered proposal is the base. These are the fixes and grafts, each answering
 | Finding | Resolution here |
 |---------|-----------------|
 | Tick guards inside `IGameState.Refresh()` make a read drink, throw and take screenshots | `IGameState` is pure; the reactions are `IHeartbeat.Beat()` at named safe points (principle 2, section 7.1) |
-| About 50 interfaces, several with one implementation | Principle 6 prunes them to about 40 roles; `IGoldPolicy`, `IRepairPolicy`, `IShoppingPolicy`, `IArrivalPolicy`, `IPortalReturnPolicy`, `IOwnMissileFilter` and `IProgressionStrategy` are options records or profile data (section 5.8) |
+| About 50 interfaces, several with one implementation | Principle 6 prunes them to about 40 roles; `IGoldPolicy`, `IRepairPolicy`, `IShoppingPolicy`, `IArrivalPolicy`, `IPortalReturnPolicy`, `IOwnMissileFilter` and `IProgressionStrategy` are options records, constants beside their rule or profile data (section 5.8) |
 | One encounter spread over three namespaces | Act-specific boss tactics live with their act's quests (section 3.2), plus a docs article per encounter |
 | Exceptions as control flow; "no catch-alls" not enforced | Kept for fidelity; `NoSwallowedInterruptsTests` enforces it (principle 11) |
 | Overlapping "what runs next" abstractions | One `IGoal` lists candidates and one `IActivitySelector` picks; level and funds are inputs to the selector; the next difficulty is the goal's last candidate |
-| When profile roles are resolved (the class is known only in game) | A game scope opened after reading the class; profile roles scoped; `ValidateScopes` (section 7.3) |
+| When profile roles are resolved (the class is known only in game) | A game scope opened after reading the class, with her context and profile, which the roles ask for each time; `ValidateScopes` (section 7.3) |
 | Role members took `MainPlayer` or Bot-shaped parameters | One context parameter per member (section 5) |
 | Seven class profiles at once, untested; melee never ran live | One class per stage, the Paladin first (melee proven), `[Preview]` until a live run (stages 44-50) |
 | The input stack moved and changed in one stage | Verbatim move (17), then targeting (18), then the hook leak (19) |
@@ -5680,12 +5712,12 @@ The layered proposal is the base. These are the fixes and grafts, each answering
 | Nothing enforced that every wait goes through the clock | `BannedApiAnalyzers` ban `Thread.Sleep`/`Task.Delay` (stage 15) and the real-input APIs (stage 4); the watchdog reports heartbeat gaps |
 | SkillTraits claimed identical with no proof | `SkillTraitsTests` against Combat.cs's tables (stage 12) |
 | Supervisor: a parallel reflex thread, a second input writer | Rejected (section 7.2); its safe points and interjections are kept |
-| Supervisor: four nested DI lifetimes and an activity scope | One game scope; character state in a singleton or the store; per-call state as plain objects (section 7.3) |
+| Supervisor: four nested DI lifetimes and an activity scope | One game scope, of her context and profile only; character state in a singleton or the store; per-call state as plain objects (section 7.3) |
 | Supervisor: screen search allowed with the hook in | `ScreenSearchTargeter` only without a hook, tested (stage 18) |
-| Supervisor: a utility selector to reproduce a fixed order | `PriorityActivitySelector` by default; utility opt-in |
+| Supervisor: a utility selector to reproduce a fixed order | `PriorityActivitySelector`, the only one built; another is an `IActivitySelector` of one's own |
 | Supervisor: `AppliesTo(CombatStyle)` too coarse | `AppliesTo(CharacterProfile)` |
 | Incremental: the god class under a new name, an `InternalsVisibleTo` bridge | The partial-file split is only stage 5; moves go to public library types behind seam interfaces; no bridge into the SampleBot |
-| Incremental: no per-game scope, so unit-id sets leak across games | The game scope (section 8.3) |
+| Incremental: no per-game scope, so unit-id sets leak across games | Cleared on entering a new game by the `IGameLifecycleHandler`s, `OldGameForgotten` among them (section 8.3) |
 | Incremental: a synchronous public API | Async with `CancellationToken` on every public action by stage 64 |
 
 Grafted from the supervisor proposal: interjections (never nested), `IGameClock` as the single wait and safe point,

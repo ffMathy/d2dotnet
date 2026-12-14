@@ -10,8 +10,8 @@ packages of its own, plays it: offline, single player, in the background, withou
 | `D2Dotnet.Automation.Windows` | Input to the game as window messages and an in-game hook, never the real mouse or keyboard. |
 | `D2Dotnet.Extensions.DependencyInjection` | `AddD2Automation` and the other registrations. |
 
-Two more serve a bot's author: `D2Dotnet.Overlay` (the panel over the game: what she does and why) and `D2Dotnet.Tools` (the
-diagnostic commands).
+One more serves a bot's author: `D2Dotnet.Overlay`, the panel over the game (what she does and why). The diagnostic commands
+are no package: they are run from the repository, with `dotnet run --project src/D2Dotnet.Tools`.
 
 ## Where to start
 

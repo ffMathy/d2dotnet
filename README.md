@@ -143,8 +143,10 @@ flowchart TB
 - **Any class.** The class is read from the game, and its [profile](docs/how-to/class-profile.md) says how it fights,
   moves, spends its points and fills its belt. All eight classes have one, the Warlock included. The Fire Sorceress is the
   one proven in play; the other seven are previews.
-- **Every strategy is yours to replace.** Over a hundred role interfaces, each with a default: register your own before
-  `AddD2Automation` and it is the one used. Start with
+- **Every strategy is yours to replace.** Over a hundred role interfaces, each with a default. Most are replaced by their
+  interface: register your own before `AddD2Automation` and it is the one used. A member of a fixed list (a boss tactic, a
+  town task, a fight rule, an interrupt handler) is added by registering the class that holds the list;
+  [Roles](docs/explanation/layers.md#roles) says which is which. Start with
   [an attack](docs/how-to/attack-strategy.md), [a boss tactic](docs/how-to/boss-tactic.md),
   [a town task](docs/how-to/town-task.md) or [a quest](docs/how-to/quest.md).
 - **You keep the mouse and keyboard.** Input is window messages and a hook inside the game, which may be behind other

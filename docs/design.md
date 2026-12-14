@@ -91,7 +91,7 @@ src/D2Dotnet.Automation.Windows/
 src/D2Dotnet.Extensions.DependencyInjection/
                               AddD2Dotnet, AddD2Automation and the other registrations (opt-in package)
 src/D2Dotnet.Overlay/         the panel over the game: what she does and why (opt-in package)
-src/D2Dotnet.Tools/           the diagnostic commands the SampleBot offers (opt-in package)
+src/D2Dotnet.Tools/           the diagnostic commands, run from the repository (dotnet run --project src/D2Dotnet.Tools)
 src/SampleBot/                the sample program: the composition root of the packages above
 tests/D2Dotnet.Tests/         library tests (files, data, maps, game, memory), oracles included
 tests/D2Dotnet.Automation.Tests/

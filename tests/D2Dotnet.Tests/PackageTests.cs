@@ -57,6 +57,15 @@ public class PackageTests
         Assert.Contains(copyright, File.ReadAllText(Path.Combine(LibraryDirectory, licence)), StringComparison.Ordinal);
     }
 
+    // (MapAssist's repository is gone: the credit stays, without its dead link.)
+    [Fact]
+    public void TheNotices_CreditMapAssist_WithoutItsDeadLink()
+    {
+        var notices = File.ReadAllText(Path.Combine(RepoRoot, "THIRD-PARTY-NOTICES.md"));
+        Assert.Contains("- MapAssist (by OneXDeveloper, GPL-3.0;", notices, StringComparison.Ordinal);
+        Assert.DoesNotContain("github.com/OneXDeveloper", notices, StringComparison.Ordinal);
+    }
+
     /// <summary>
     /// Every package, the core library included, has the one version of Directory.Build.props, a preview, and says where it
     /// comes from (the core library had no version, so it would have shipped as a stable 1.0.0 beside its previews).

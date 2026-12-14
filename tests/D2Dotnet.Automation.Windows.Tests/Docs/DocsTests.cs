@@ -134,7 +134,14 @@ public sealed partial class DocsTests
     {
         var links = Link.Matches(Read(Readme)).Select(m => m.Groups[1].Value).Where(l => !l.StartsWith("https://", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(links);
-        Assert.All(links, l => Assert.True(File.Exists(Path.Combine(ArchitectureRule.RepositoryRoot(), l)), $"README.md: no file {l}."));
+        Assert.All(links, l =>
+        {
+            var parts = l.Split('#');
+            var file = Path.Combine(ArchitectureRule.RepositoryRoot(), parts[0]);
+            Assert.True(File.Exists(file), $"README.md: no file {l}.");
+            if (parts.Length > 1)
+                Assert.Contains(Read(file).Split('\n'), h => h.StartsWith('#') && h.TrimStart('#', ' ').ToLowerInvariant().Replace(' ', '-') == parts[1]);
+        });
 
         // NuGet shows no diagram, and knows no file of the repository.
         Assert.DoesNotContain("mermaid", Read(PackageReadme), StringComparison.Ordinal);
@@ -198,7 +205,68 @@ public sealed partial class DocsTests
     public void The_first_bot_catches_the_stop_the_End_key_is() =>
         Assert.Matches(@"try\s*\{[^}]*QuestRunner[^}]*\}\s*catch \(AutomationStoppedException", Read(Path.Combine(Docs, "samples", "HowTo", "GettingStarted.cs")));
 
+    // (The README once said every role is replaced by registering it: a boss tactic registered alone did nothing.)
+    [Fact]
+    public void The_README_says_how_a_member_of_a_fixed_list_is_added() =>
+        Assert.Contains("docs/explanation/layers.md#roles", Read(Readme), StringComparison.Ordinal);
+
+    // Section 5 is the first sketch: what it names is there, or its table says what came of it.
+    [Fact]
+    public void What_the_architectures_section_5_sketches_is_there_or_its_table_says_what_is()
+    {
+        var text = Read(Path.Combine(Docs, "architecture.md"));
+        var section = Between(text, "\n## 5. ", "\n## 6. ");
+        var known = DeclaredTypes();
+        var table = SketchedRow.Matches(section).Select(m => m.Groups[1].Value).ToHashSet();
+        Assert.NotEmpty(table);
+        Assert.Empty(Declared.Matches(section).Select(m => m.Groups[1].Value).Where(n => n.Length > 2 && n[0] == 'I' && char.IsUpper(n[1]))
+            .Except(known).Except(table));
+        Assert.Empty(table.Intersect(known)); // (a role made after all has no row)
+
+        var options = OptionsName.Matches(Between(section, "\n### 5.8 ", "\n### 5.9 ")).Select(m => m.Value).ToHashSet();
+        Assert.NotEmpty(options);
+        Assert.Empty(options.Except(known));
+
+        var events = Backticked.Matches(Between(text, "\n12. **Observability", "`ProofTrail`")).Select(m => m.Groups[1].Value).ToList();
+        Assert.True(events.Count > 3);
+        Assert.Empty(events.Except(known));
+    }
+
+    [Fact]
+    public void Every_stage_of_the_architecture_says_what_was_done()
+    {
+        var stages = Stage.Split(Between(Read(Path.Combine(Docs, "architecture.md")), "\n### 12.2 ", "\n### 12.3 ")).Skip(1).ToList();
+        Assert.True(stages.Count >= 71, $"Only {stages.Count} stages found.");
+        Assert.Empty(stages.Where(s => !StageDone.IsMatch(s)).Select(s => s.Split('\n')[0]));
+    }
+
+    private static string Between(string text, string from, string to)
+    {
+        var start = text.IndexOf(from, StringComparison.Ordinal);
+        return text[start..text.IndexOf(to, start, StringComparison.Ordinal)];
+    }
+
+    private static HashSet<string> DeclaredTypes() =>
+        [.. Directory.EnumerateFiles(Path.Combine(ArchitectureRule.RepositoryRoot(), "src"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !BuildOutput(f)).SelectMany(f => Declared.Matches(Read(f)).Select(m => m.Groups[1].Value))];
+
     // ---- What the tests are written with ----
+
+    [GeneratedRegex(@"^> \| `(I[A-Z]\w+)` \|", RegexOptions.Multiline)]
+    private static partial Regex SketchedRow { get; }
+
+    [GeneratedRegex(@"\b[A-Z]\w+Options\b")]
+    private static partial Regex OptionsName { get; }
+
+    [GeneratedRegex(@"`([A-Z]\w+)`")]
+    private static partial Regex Backticked { get; }
+
+    [GeneratedRegex(@"\n(?=\d+\. \*\*)")]
+    private static partial Regex Stage { get; }
+
+    // "*Done:*", "*Done.*", "Done:": the paragraph that begins so.
+    [GeneratedRegex(@"^ +\**Done\b", RegexOptions.Multiline)]
+    private static partial Regex StageDone { get; }
 
     private static readonly string Readme = Path.Combine(ArchitectureRule.RepositoryRoot(), "README.md");
 
