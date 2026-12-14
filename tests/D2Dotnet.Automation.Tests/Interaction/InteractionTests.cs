@@ -229,6 +229,20 @@ public sealed partial class InteractionTests
         Assert.False(await trips.NoRoomForAsync(ring));
         Assert.Empty(f.Portals.Calls);
         Assert.Single(f.TripLines.Lines, l => l.Contains("no trip to sell", StringComparison.Ordinal));
+        // Nor for a unique, with nothing to sell or to stash; with a treasure in the pack, the stash makes the room.
+        var unique = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique);
+        Assert.False(await trips.NoRoomForAsync(unique));
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Skip(1), new Item { Id = new UnitId(900), Class = ItemId.Amulet, Quality = ItemQuality.Set, IsIdentified = true, Location = ItemLocation.Inventory }] };
+        Assert.False(await trips.NoRoomForAsync(ring));
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Assert.True(await trips.NoRoomForAsync(unique));
+    }
+
+    [Fact]
+    public void A_selling_trip_puts_the_treasures_in_the_stash_before_the_sale()
+    {
+        var steps = TownVisitProfile.Selling.Steps.Select(s => s.Task).ToList();
+        Assert.InRange(steps.IndexOf(TownTaskNames.StoreTreasures), steps.IndexOf(TownTaskNames.Identify), steps.IndexOf(TownTaskNames.Sell));
     }
 
     [Fact]

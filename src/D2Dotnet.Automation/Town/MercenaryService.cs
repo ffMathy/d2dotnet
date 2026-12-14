@@ -318,7 +318,10 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var (her, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
-        State.MercenaryDead ??= Deaths?.WasDead(her, difficulty);
+        // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started
+        // anew still reads alive there, and he was looked for as one to hire, the gold his resurrection costs not asked after.)
+        if (State.MercenaryDead is null && Deaths?.WasDead(her, difficulty) == true)
+            State.MercenaryDead = true;
         try
         {
             return await SeeToMercenaryAsync(ui, cancellationToken).ConfigureAwait(false);
