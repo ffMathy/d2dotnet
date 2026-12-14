@@ -374,6 +374,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (Cooldowns.ContainsKey(chosen))
                 {
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
+                    // (Against the most she had since: what she regained meanwhile hid the cost of a cast that had gone.)
+                    manaBefore = Math.Max(manaBefore, me.GetStat(StatId.Mana) ?? 0);
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
                     Casts.Cast(chosen, aim.Position);
