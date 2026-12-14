@@ -262,7 +262,7 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.FillRectangle(fill, barX, y + 6, barWidth * skill.Level / most, 7);
                 g.FillRectangle(added, barX + barWidth * skill.Level / most, y + 6, barWidth * skill.Added / most, 7);
                 g.DrawString($"{skill.Total}", _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
-                if (skill.Added > 0)
+                if (skill is { Added: > 0, Level: > 0 })
                     g.DrawString($"({skill.Level} spent)", _small, spentInk, barX + barWidth + 30, y);
                 y += row;
             }
@@ -344,7 +344,7 @@ public sealed partial class OverlayRenderer : IDisposable
         var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
         const int width = OverlayLayout.CardWidth, row = 18, pad = 8;
         // (The room of all of them is kept, so the item cards do not move as events come and go.)
-        if (layout.Place(OverlaySide.Left, EventFeed.Most * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
+        if (layout.Place(OverlaySide.Left, Contributors.EventFeed.Most * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
             return;
         events = events[^Math.Min(events.Length, (room.Height - 2 * pad) / row)..];
         var height = events.Length * row + 2 * pad;

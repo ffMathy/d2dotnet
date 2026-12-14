@@ -128,7 +128,9 @@ public sealed class ItemCardTests
         foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2560, 1440), (3440, 1440) })
         {
             var (layout, pages, _, _, fighting, _) = LaidOut(width, height, "none");
-            var middle = Rectangle.FromLTRB(layout.Width / 4 + 1, 0, layout.Width * 3 / 4 - 1, layout.Height);
+            // (Half of it; in a narrow window, where one column at each edge takes more than a quarter, still well over a third.)
+            var free = width == 1280 ? 0.37 : 0.5;
+            var middle = Rectangle.FromLTRB((int)(layout.Width * (1 - free) / 2) + 1, 0, (int)(layout.Width * (1 + free) / 2) - 1, layout.Height);
             Assert.NotEmpty(fighting);
             Assert.All(pages.SelectMany(p => p), c => Assert.False(c.Box.IntersectsWith(middle)));
             Assert.True(LaidOut(width, height, "town").Columns.Count >= fighting.Count);
@@ -151,6 +153,25 @@ public sealed class ItemCardTests
             Assert.Equal(line.Replace(" ", "", StringComparison.Ordinal), string.Concat(writer.Lines.SelectMany(l => l.Pieces).Select(p => p.Text)).Replace(" ", "", StringComparison.Ordinal));
             Assert.All(writer.Lines.Skip(1), l => Assert.Equal(measures.Pad + measures.Hang, l.Pieces[0].X));
         }
+    }
+
+    [Fact]
+    public void The_wishes_are_a_row_to_a_goal_hers_before_the_mercenarys_with_what_is_had_and_what_is_missing()
+    {
+        using var renderer = new OverlayRenderer(OverlayLayoutTests.GameFont());
+        var measures = CardMeasures.For(1);
+        var wishes = OverlayItems.Wishes;
+        Assert.Empty(WishCards.Of([], renderer.Measure(measures, 1), measures));
+        var card = Assert.Single(WishCards.Of(wishes, renderer.Measure(measures, 1), measures));
+        var texts = card.Lines.SelectMany(l => l.Pieces).Select(p => p.Text).ToList();
+        Assert.True(texts.IndexOf("Spirit") < texts.IndexOf("For the mercenary") && texts.IndexOf("For the mercenary") < texts.IndexOf("Insight"));
+        Color Ink(string text) => card.Lines.SelectMany(l => l.Pieces).First(p => p.Text == text).Ink;
+        Assert.NotEqual(Ink("Tal Rune"), Ink("Amn Rune"));
+        Assert.Contains("2 x Perfect Topaz", texts);
+        // Another goal, another card: the frame is drawn again.
+        var scene = new OverlayScene { Now = T0, Wishes = wishes };
+        Assert.False(scene.SameAs(new OverlayScene { Now = T0 }));
+        Assert.True(scene.SameAs(new OverlayScene { Now = T0, Wishes = [.. wishes] }));
     }
 
     [Fact]
@@ -182,7 +203,7 @@ public sealed class ItemCardTests
         using var g = Graphics.FromImage(picture);
         var with = At(T0, 2560, 1440, "none");
         var without = At(T0, 2560, 1440, "none");
-        without.Items = null;
+        (without.Items, without.Wishes) = (null, []);
         renderer.Draw(g, picture.Size, with);
         renderer.Draw(g, picture.Size, without);
         double Best(OverlayScene scene) => Enumerable.Range(0, 30).Min(_ =>
@@ -238,7 +259,7 @@ public sealed class ItemCardTests
         return new OverlayScene
         {
             Now = now, Quest = made.Quest, Step = made.Step, Why = made.Why, Vitals = made.Vitals, Me = made.Me, Menus = made.Menus, Rewards = made.Rewards, ActQuests = made.ActQuests,
-            Enemies = made.Enemies, Route = made.Route, Events = made.Events, Character = made.Character, Items = made.Items, InTown = made.InTown,
+            Enemies = made.Enemies, Route = made.Route, Events = made.Events, Character = made.Character, Items = made.Items, Wishes = made.Wishes, InTown = made.InTown,
         };
     }
 
@@ -251,7 +272,7 @@ public sealed class ItemCardTests
         var renderer = new OverlayRenderer(OverlayLayoutTests.GameFont());
         var measures = CardMeasures.For(layout.Scale);
         var measure = renderer.Measure(measures, layout.Scale);
-        var cards = ItemCards.Of(OverlayItems.Model, measure, measures);
+        IReadOnlyList<Card> cards = [.. WishCards.Of(OverlayItems.Wishes, measure, measures), .. ItemCards.Of(OverlayItems.Model, measure, measures)];
         var columns = layout.Columns(measures.Width, measures.Between, 130, open == "town" ? 0.26 : 0.5);
         return (layout, CardPages.Arrange(cards, columns, measures, 28), cards, measures, columns, measure);
     }

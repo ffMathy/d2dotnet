@@ -17,7 +17,7 @@ public sealed partial class OverlayRenderer
     private readonly Dictionary<ItemPicture, Bitmap> _itemPictures = [];
     private readonly List<(Bitmap Picture, System.Drawing.Point At)> _shown = [];
     private readonly Bitmap _ruler = new(1, 1, PixelFormat.Format32bppPArgb);
-    private (ItemsPanelModel Items, double Scale, IReadOnlyList<Rectangle> Columns)? _laidOut;
+    private (ItemsPanelModel Items, IReadOnlyList<WishGoal> Wishes, double Scale, IReadOnlyList<Rectangle> Columns)? _laidOut;
     private IReadOnlyList<IReadOnlyList<PlacedCard>> _pages = [];
     private (Font Text, Font Name, double Zoom)? _cardFonts;
     private int _page = -1, _drawnPage = -1;
@@ -31,15 +31,17 @@ public sealed partial class OverlayRenderer
 
     private void DrawItems(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
-        if (scene.Items is not { IsEmpty: false } items)
+        var (items, wishes) = (scene.Items ?? new ItemsPanelModel(), scene.Wishes);
+        if (items.IsEmpty && wishes.Count == 0)
             return;
         var measures = CardMeasures.For(layout.Scale);
         var columns = layout.Columns(measures.Width, measures.Between, LeastColumn, scene.InTown ? MiddleInTown : MiddleOutside);
         var heading = (int)(ItemHeading * measures.Zoom);
-        if (_laidOut is not { } last || last.Scale != layout.Scale || !last.Items.Equals(items) || !last.Columns.SequenceEqual(columns))
+        if (_laidOut is not { } last || last.Scale != layout.Scale || !last.Items.Equals(items) || !last.Wishes.SequenceEqual(wishes) || !last.Columns.SequenceEqual(columns))
         {
-            _laidOut = (items, layout.Scale, columns);
-            _pages = CardPages.Arrange(ItemCards.Of(items, Measure(measures, layout.Scale), measures), columns, measures, heading);
+            _laidOut = (items, wishes, layout.Scale, columns);
+            var measure = Measure(measures, layout.Scale);
+            _pages = CardPages.Arrange([.. WishCards.Of(wishes, measure, measures), .. ItemCards.Of(items, measure, measures)], columns, measures, heading);
             _drawnPage = -1;
         }
 
@@ -122,7 +124,7 @@ public sealed partial class OverlayRenderer
             if (line.Pieces.Count == 0)
             {
                 using var rule = new Pen(Color.FromArgb(70, card.Edge));
-                var from = pictured && y < measures.Pad + measures.Picture.Height ? measures.Picture.Width + 2 * measures.Pad : measures.Pad;
+                var from = pictured && y + line.Height < measures.Pad + measures.Picture.Height ? measures.Picture.Width + 2 * measures.Pad : measures.Pad;
                 g.DrawLine(rule, from, y + line.Height / 2, box.Width - measures.Pad, y + line.Height / 2);
             }
 

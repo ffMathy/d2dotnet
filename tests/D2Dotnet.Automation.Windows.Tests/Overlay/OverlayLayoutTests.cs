@@ -147,7 +147,7 @@ public sealed class OverlayLayoutTests
                     new(1, SkillId.Warmth, 1, "Fire", 10), new(2, SkillId.Teleport, 1, "Lightning", 1), new(2, SkillId.StaticField, 4, "Lightning"), new(3, SkillId.FrozenArmor, 1, "Cold", 3),
                     new(4, SkillId.BattleOrders, 0, "From items", 3)],
             },
-            Items = OverlayItems.Model, InTown = open == "town",
+            Items = OverlayItems.Model, Wishes = OverlayItems.Wishes, InTown = open == "town",
         };
     }
 }

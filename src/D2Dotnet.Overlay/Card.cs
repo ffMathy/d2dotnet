@@ -87,29 +87,37 @@ internal sealed class CardWriter(TextWidth measure, CardMeasures measures, bool 
     /// <summary>The lines so far.</summary>
     public IReadOnlyList<CardLine> Lines => _lines;
 
-    // Where a line begins now: past the picture while it stands beside it.
-    private int Left => measures.Pad + (picture && _height < measures.Picture.Height ? measures.Picture.Width + measures.Pad : 0);
+    // Where the lines begin: past the picture for a part of the card that begins beside it, so a part's lines stay in line.
+    private int _left = measures.Pad + (picture ? measures.Picture.Width + measures.Pad : 0);
 
     private int Right => measures.Width - measures.Pad;
 
     /// <summary>A thin rule.</summary>
-    public void Rule() => Add(new CardLine(measures.Rule, CardFont.Text, []));
+    public void Rule()
+    {
+        if (_height + measures.Rule >= measures.Picture.Height)
+            _left = measures.Pad;
+        Add(new CardLine(measures.Rule, CardFont.Text, []));
+    }
 
     /// <summary>One text, broken between words; its further lines stand in.</summary>
     public void Line(CardText text, CardFont font = CardFont.Text) => Flow([text], font);
 
-    /// <summary>Texts one after the other with a dot between, each whole on a line where it fits on one.</summary>
-    public void Flow(IReadOnlyList<CardText> texts, CardFont font = CardFont.Text)
+    /// <summary>
+    /// Texts one after the other with a dot between, each whole on a line where it fits on one;
+    /// <paramref name="standsIn"/>: all of it as the further lines of the one above.
+    /// </summary>
+    public void Flow(IReadOnlyList<CardText> texts, CardFont font = CardFont.Text, bool standsIn = false)
     {
         var pieces = new List<CardPiece>();
-        float x = Left;
+        float x = _left + (standsIn ? measures.Hang : 0);
         void Break(bool hang)
         {
             if (pieces.Count == 0)
                 return;
             Add(new CardLine(measures.Line(font), font, pieces));
             pieces = [];
-            x = Left + (hang ? measures.Hang : 0);
+            x = _left + (hang || standsIn ? measures.Hang : 0);
         }
 
         foreach (var text in texts)

@@ -169,15 +169,18 @@ internal sealed class OverlayLayout
     /// <summary>
     /// The free stretches of the window in columns <paramref name="width"/> wide with <paramref name="gap"/> between them,
     /// each at least <paramref name="least"/> high: the right side's from the edge inwards, then the left's, each column from
-    /// the top. The middle of the window, <paramref name="middle"/> of its width, is left free: it is where she plays.
+    /// the top. The middle of the window, <paramref name="middle"/> of its width, is left free: it is where she plays; in a
+    /// narrow window each side still has the one column at its edge, under the other cards there.
     /// </summary>
     public IReadOnlyList<Rectangle> Columns(int width, int gap, int least, double middle)
     {
         var columns = new List<Rectangle>();
         void Add(int x) => columns.AddRange(Free(x, width).Where(f => f.Bottom - f.Top >= least).Select(f => new Rectangle(x, f.Top, width, f.Bottom - f.Top)));
-        for (var x = Width - Gap - width; x >= Width * (1 + middle) / 2; x -= width + gap)
+        var edge = Width - Gap - width;
+        for (var x = edge; x == edge || x >= Width * (1 + middle) / 2; x -= width + gap)
             Add(x);
-        for (var x = Math.Min(Portraits.Right + 2 * Gap, Width); x + width <= Width * (1 - middle) / 2; x += width + gap)
+        edge = Math.Min(Portraits.Right + 2 * Gap, Width - Gap - width);
+        for (var x = edge; x == edge || x + width <= Width * (1 - middle) / 2; x += width + gap)
             Add(x);
         return columns;
     }
