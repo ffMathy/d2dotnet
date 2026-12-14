@@ -163,10 +163,12 @@ public sealed class GearEvaluator : IItemEvaluator
         if (_buildSkills(characterClass) is { } build)
         {
             var attacks = _attackSkills(characterClass);
+            var synergies = FeedsOnly(build, attacks, profile);
             foreach (var (skill, level) in build)
             {
                 // Its main attacks (maxed, cast all the time) most; a mastery or a maxed skill less; a one-point utility little.
-                var weight = attacks.Contains(skill) && level >= 20 ? 12 : level >= 20 ? 6 : attacks.Contains(skill) ? 3 : 1;
+                // (A skill maxed for what it adds to them as little: see FeedsOnly.)
+                var weight = synergies.Contains(skill) ? 1 : attacks.Contains(skill) && level >= 20 ? 12 : level >= 20 ? 6 : attacks.Contains(skill) ? 3 : 1;
                 skills[skill] = Math.Max(skills.GetValueOrDefault(skill), weight);
             }
         }
@@ -199,6 +201,28 @@ public sealed class GearEvaluator : IItemEvaluator
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,
         };
+    }
+
+    // The skills of the build maxed only for their synergy to its main attacks: the game counts the points spent in them
+    // (skills.txt: skill('Fire Bolt'.blvl)), so a level of them from an item adds nothing to what she casts. A maxed skill
+    // that feeds a main attack and is not cast itself (no attack, no buff, no aura), or an attack maxed after a stronger
+    // one that it feeds (Fire Bolt after Meteor, Teeth after Bone Spear). (Leaf's Fire Bolt was weighed as her Fire Ball is:
+    // 72 of its 240, and Spirit looked 48 too little better.)
+    private HashSet<SkillId> FeedsOnly(IReadOnlyList<(SkillId Skill, int Level)> build, IReadOnlyList<SkillId> attacks, CharacterProfile profile)
+    {
+        var strength = attacks.Select((skill, index) => (skill, index)).DistinctBy(s => s.skill).ToDictionary(s => s.skill, s => s.index);
+        var cast = profile.Buffs.Concat(profile.FightBuffs).Select(b => b.Skill).Concat(profile.Auras).ToHashSet();
+        if (profile.CorpseFollowUp is { } corpse)
+            cast.Add(corpse);
+        var main = new List<SkillId>();
+        var feeds = new HashSet<SkillId>();
+        var maxed = build.Where(s => s.Level >= 20).Select(s => s.Skill).Distinct().ToList();
+        foreach (var skill in maxed.Where(strength.ContainsKey))
+            (main.Exists(m => strength[m] < strength[skill] && Feeds(skill, m)) ? (ICollection<SkillId>)feeds : main).Add(skill);
+        feeds.UnionWith(maxed.Where(s => !strength.ContainsKey(s) && !cast.Contains(s) && main.Exists(m => Feeds(s, m))));
+        return feeds;
+
+        bool Feeds(SkillId skill, SkillId attack) => _data.SkillTraits.Find(attack)?.Synergies.Contains(skill) == true;
     }
 
     // Her spell element (stage 42 of docs/architecture.md): the element (SkillTraits, skills.txt's EType) of the main

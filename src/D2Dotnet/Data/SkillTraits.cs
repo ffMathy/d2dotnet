@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Collections.Immutable;
+using System.Text.RegularExpressions;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
@@ -31,6 +32,13 @@ namespace D2Dotnet.Data;
 /// </param>
 public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<string> Missiles, bool Pierces, bool Area)
 {
+    /// <summary>
+    /// The skills whose points make its damage more: its synergies, those whose base level (<c>skill('Fire Bolt'.blvl)</c>)
+    /// is in skills.txt's <c>DmgSymPerCalc</c> or <c>EDmgSymPerCalc</c>. The base level is the points spent: levels from
+    /// items add no synergy. Empty for a skill with none.
+    /// </summary>
+    public IReadOnlyList<SkillId> Synergies { get; init; } = [];
+
     /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
     public StatId? Resistance => Element switch
     {
@@ -48,7 +56,7 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
 /// a missile is a skill's when the skill's missiles make it, directly or through their sub-missiles and explosions, or
 /// when missiles.txt's <c>Skill</c> column names the skill).
 /// </summary>
-public sealed class SkillTraits
+public sealed partial class SkillTraits
 {
     /// <summary>
     /// missiles.txt's <c>pSrvHitFunc</c> of a missile that explodes where it hits (a Fire Ball): over the radius in
@@ -61,6 +69,8 @@ public sealed class SkillTraits
     public const int ChainHitFunction = 12;
 
     private static readonly ImmutableArray<string> SkillMissileColumns = ["srvmissile", "srvmissilea", "srvmissileb", "srvmissilec"];
+
+    private static readonly ImmutableArray<string> SynergyColumns = ["DmgSymPerCalc", "EDmgSymPerCalc"];
 
     // The server's missiles a missile makes as it flies and when it hits (its explosion, ExplosionMissile, is apart: a
     // Fire Bolt's and an Ice Bolt's are only the look of the hit).
@@ -79,6 +89,8 @@ public sealed class SkillTraits
         var name = skills.GetRequiredColumnIndex("skill");
         var element = skills.GetColumnIndex("EType");
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        var synergyColumns = SynergyColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
+        var synergies = new List<(SkillId Skill, string[] Names)>();
         var skillsByName = new Dictionary<string, SkillId>(StringComparer.OrdinalIgnoreCase);
         for (var row = 0; row < skills.RowCount; row++)
         {
@@ -93,7 +105,14 @@ public sealed class SkillTraits
             _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area));
             foreach (var missile in missiles.Tree(made))
                 Owners(missile).Add(skill);
+            var fedBy = synergyColumns.SelectMany(c => BaseLevels().Matches(skills.GetString(row, c))).Select(m => m.Groups[1].Value).ToArray();
+            if (fedBy.Length > 0)
+                synergies.Add((skill, fedBy));
         }
+
+        // (The calculations name the skills: once every row's id is known.)
+        foreach (var (skill, names) in synergies)
+            _traits[skill] = _traits[skill] with { Synergies = [.. names.Where(skillsByName.ContainsKey).Select(n => skillsByName[n]).Distinct()] };
 
         // missiles.txt's own word on whose a missile is.
         foreach (var missile in missiles.All)
@@ -119,6 +138,9 @@ public sealed class SkillTraits
     /// </summary>
     public IReadOnlySet<SkillId> OwnersOf(string missile) =>
         _owners.TryGetValue(missile, out var owners) ? owners : FrozenSet<SkillId>.Empty;
+
+    [GeneratedRegex(@"skill\('([^']+)'\.blvl\)", RegexOptions.CultureInvariant)]
+    private static partial Regex BaseLevels();
 
     private static Element? ElementOf(string type) => type.ToLowerInvariant() switch
     {
