@@ -37,6 +37,8 @@ internal sealed class DefenseNeeds
     private readonly Hirelings _hirelings;
     private readonly ICharacterProfileProvider _profiles;
     private readonly double _caughtByMelee = new ThreatOptions().CaughtByMelee;
+    // (Asked by her play and by the overlay's thread.)
+    private readonly Lock _lock = new();
     private readonly Dictionary<(Struck, ActId?, Difficulty), DefenseWorth> _known = [];
     private readonly Dictionary<(ActId?, Difficulty), IReadOnlyList<Blow>> _blows = [];
 
@@ -65,11 +67,14 @@ internal sealed class DefenseNeeds
     /// <summary>To <paramref name="who"/> among the monsters of the act (null: of the whole game).</summary>
     public DefenseWorth For(Struck who, ActId? act, Difficulty difficulty)
     {
-        if (_known.TryGetValue((who, act, difficulty), out var known))
-            return known;
-        if (_known.Count >= MostKept)
-            _known.Clear();
-        return _known[(who, act, difficulty)] = Work(who, BlowsOf(act, difficulty));
+        lock (_lock)
+        {
+            if (_known.TryGetValue((who, act, difficulty), out var known))
+                return known;
+            if (_known.Count >= MostKept)
+                _known.Clear();
+            return _known[(who, act, difficulty)] = Work(who, BlowsOf(act, difficulty));
+        }
     }
 
     private DefenseWorth Work(Struck who, IReadOnlyList<Blow> blows)
@@ -111,7 +116,8 @@ internal sealed class DefenseNeeds
             }
         }
 
-        return _blows[(act, difficulty)] = blows;
+        // (Alike but for how often they fall: one.)
+        return _blows[(act, difficulty)] = [.. blows.GroupBy(b => (Rating: b.Rating <= 0 ? 0 : b.Rating, b.Level, b.Swung)).Select(g => new Blow(g.Sum(b => b.PerSecond), g.Key.Rating, g.Key.Level, g.Key.Swung))];
     }
 
     private readonly record struct Blow(double PerSecond, double Rating, int Level, bool Swung);
