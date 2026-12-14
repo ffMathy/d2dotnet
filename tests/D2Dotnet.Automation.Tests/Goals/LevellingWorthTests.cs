@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Game;
@@ -47,6 +48,47 @@ public sealed class LevellingWorthTests
         // An hour of quests before the next trip: five minutes of it are the area's.
         memory.TripBegins(AreaId.RiverOfFlame, Start.AddMinutes(64));
         Assert.Equal(800_000 / 9.0, memory.RateOf(AreaId.ChaosSanctuary)!.Value, 1.0);
+    }
+
+    [Fact]
+    public void What_an_area_gave_is_known_after_a_restart_at_the_same_level_and_difficulty_for_some_hours()
+    {
+        var folder = Directory.CreateTempSubdirectory().FullName;
+        try
+        {
+            var difficulty = Difficulty.Nightmare;
+            AreaDifficultyMemory Started() => new(new LevellingFundsFarmingTests.MemoryStore())
+            {
+                Yields = new AreaYieldFileStore(new DataFolder(folder)), Who = () => ("Her", difficulty),
+            };
+            var before = Started();
+            before.Recall(66, Start);
+            for (var trip = 0; trip < 2; trip++)
+            {
+                before.TripBegins(AreaId.GreatMarsh, Start.AddMinutes(5 * trip));
+                before.TripEnds(100_000, 0.01, Start.AddMinutes(5 * trip + 4));
+            }
+
+            var after = Started();
+            Assert.Null(after.RateOf(AreaId.GreatMarsh));
+            after.Recall(66, Start.AddHours(1));
+            Assert.Equal(200_000 / 9.0, after.RateOf(AreaId.GreatMarsh)!.Value, 1.0);
+            // Another difficulty: other monsters, and nothing known of them.
+            difficulty = Difficulty.Hell;
+            after.Recall(66, Start.AddHours(1));
+            Assert.Null(after.RateOf(AreaId.GreatMarsh));
+            difficulty = Difficulty.Nightmare;
+            // A level on, or hours later, it is tried again.
+            var (levelled, later) = (Started(), Started());
+            levelled.Recall(67, Start.AddHours(1));
+            later.Recall(66, Start.AddHours(7));
+            Assert.Null(levelled.RateOf(AreaId.GreatMarsh));
+            Assert.Null(later.RateOf(AreaId.GreatMarsh));
+        }
+        finally
+        {
+            Directory.Delete(folder, true);
+        }
     }
 
     [Fact]

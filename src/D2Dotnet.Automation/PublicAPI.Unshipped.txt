@@ -1850,3 +1850,37 @@ static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! 
 D2Dotnet.Automation.World.ThreatTracker.CanReach(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool
 static D2Dotnet.Automation.World.ThreatTracker.InReach(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point to, float missileHalfWidth) -> bool
 static D2Dotnet.Automation.Navigation.LevelExplorer.SpotToFightFrom(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point monster) -> D2Dotnet.Point?
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.Recall(int level, System.DateTime now) -> void
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.Who.get -> System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>?
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.Who.init -> void
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.Yields.get -> D2Dotnet.Automation.Persistence.IAreaYieldStore?
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.Yields.init -> void
+D2Dotnet.Automation.Persistence.AreaYield
+D2Dotnet.Automation.Persistence.AreaYield.<Clone>$() -> D2Dotnet.Automation.Persistence.AreaYield!
+D2Dotnet.Automation.Persistence.AreaYield.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Persistence.AreaYield.Area.init -> void
+D2Dotnet.Automation.Persistence.AreaYield.AreaYield(D2Dotnet.AreaId Area, int Level, double Experience, System.TimeSpan Time, int Trips, System.DateTime Last) -> void
+D2Dotnet.Automation.Persistence.AreaYield.Deconstruct(out D2Dotnet.AreaId Area, out int Level, out double Experience, out System.TimeSpan Time, out int Trips, out System.DateTime Last) -> void
+D2Dotnet.Automation.Persistence.AreaYield.Equals(D2Dotnet.Automation.Persistence.AreaYield? other) -> bool
+D2Dotnet.Automation.Persistence.AreaYield.Experience.get -> double
+D2Dotnet.Automation.Persistence.AreaYield.Experience.init -> void
+D2Dotnet.Automation.Persistence.AreaYield.Last.get -> System.DateTime
+D2Dotnet.Automation.Persistence.AreaYield.Last.init -> void
+D2Dotnet.Automation.Persistence.AreaYield.Level.get -> int
+D2Dotnet.Automation.Persistence.AreaYield.Level.init -> void
+D2Dotnet.Automation.Persistence.AreaYield.Time.get -> System.TimeSpan
+D2Dotnet.Automation.Persistence.AreaYield.Time.init -> void
+D2Dotnet.Automation.Persistence.AreaYield.Trips.get -> int
+D2Dotnet.Automation.Persistence.AreaYield.Trips.init -> void
+D2Dotnet.Automation.Persistence.AreaYieldFileStore
+D2Dotnet.Automation.Persistence.AreaYieldFileStore.AreaYieldFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
+D2Dotnet.Automation.Persistence.AreaYieldFileStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Persistence.AreaYield!>!
+D2Dotnet.Automation.Persistence.AreaYieldFileStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Persistence.AreaYield!>! yields) -> void
+D2Dotnet.Automation.Persistence.IAreaYieldStore
+D2Dotnet.Automation.Persistence.IAreaYieldStore.Load(string! character, D2Dotnet.Difficulty difficulty) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Persistence.AreaYield!>!
+D2Dotnet.Automation.Persistence.IAreaYieldStore.Save(string! character, D2Dotnet.Difficulty difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Persistence.AreaYield!>! yields) -> void
+override D2Dotnet.Automation.Persistence.AreaYield.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Persistence.AreaYield.GetHashCode() -> int
+override D2Dotnet.Automation.Persistence.AreaYield.ToString() -> string!
+static D2Dotnet.Automation.Persistence.AreaYield.operator !=(D2Dotnet.Automation.Persistence.AreaYield? left, D2Dotnet.Automation.Persistence.AreaYield? right) -> bool
+static D2Dotnet.Automation.Persistence.AreaYield.operator ==(D2Dotnet.Automation.Persistence.AreaYield? left, D2Dotnet.Automation.Persistence.AreaYield? right) -> bool
