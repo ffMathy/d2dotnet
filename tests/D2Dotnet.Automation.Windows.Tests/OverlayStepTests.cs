@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
@@ -25,6 +27,24 @@ public sealed class OverlayStepTests
     [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rashas Tomb 3")]
     public void The_step_is_said_as_a_player_would(string step, string expected) =>
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Short(step));
+
+    [Theory]
+    // A walk's step stays when she is there: what the game shows open is what she does.
+    [InlineData("walking to Fara (finding the path)", "NpcShop", "trading with Fara")]
+    [InlineData("walking to DeckardCain2 (teleporting)", "NpcInteract", "talking to DeckardCain")]
+    [InlineData("opening Fara's dialog, attempt 1", "NpcShop", "trading with Fara")]
+    [InlineData("walking to the Bank (finding the path)", "Stash", "at the stash")]
+    [InlineData("walking to the Act2Waypoint", "Waypoint", "at the waypoint")]
+    [InlineData("walking to the Act2Waypoint", "Loading", "waiting for the game to load")]
+    [InlineData("fighting SandRaer 154", "Dead", "dead: back to town next")]
+    [InlineData("walking to Fara (finding the path)", "", "walking to Fara (finding the path)")]
+    [InlineData("away from the portal", "NpcShop", "away from the portal")]
+    public void What_the_game_shows_open_is_what_she_does(string step, string open, string expected) =>
+        Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Now(step, new OpenMenus
+        {
+            NpcShop = open == "NpcShop", NpcInteract = open is "NpcInteract" or "NpcShop", Stash = open == "Stash", Waypoint = open == "Waypoint",
+            LoadingScreen = open == "Loading",
+        }, dead: open == "Dead"));
 
     [Theory]
     // The last events (bottom left) name the game's things as words too.

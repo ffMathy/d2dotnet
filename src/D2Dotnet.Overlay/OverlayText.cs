@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay;
 
@@ -18,6 +19,36 @@ public static class OverlayText
     /// </summary>
     public static string Words(string text) =>
         Pretty(DropNameNumbers(text));
+
+    /// <summary>
+    /// What is true now, when the game says more than the step does: the game loading, her dead, or a menu open at the end
+    /// of a walk whose step still names the walk ("walking to Fara (finding the path)" with her shop open: "trading with Fara").
+    /// </summary>
+    /// <param name="step">The step reported.</param>
+    /// <param name="menus">The game's menus now.</param>
+    /// <param name="dead">Whether she lies dead.</param>
+    public static string Now(string step, OpenMenus menus, bool dead)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        if (menus.LoadingScreen)
+            return "waiting for the game to load";
+        if (dead)
+            return "dead: back to town next";
+        if (!Regex.IsMatch(step, "^(walking|opening) "))
+            return step;
+        var who = Regex.Match(step, @"^(?:walking to|opening) (\w+?)\d?(?:'s dialog.*| \(.*|)$") is { Success: true } m
+            && Enum.GetNames<MonsterId>().Any(n => Regex.Replace(n, @"\d$", "") == m.Groups[1].Value) ? m.Groups[1].Value : null;
+        return menus switch
+        {
+            { NpcShop: true } => who is null ? "trading" : $"trading with {who}",
+            { Cube: true } => "at the Horadric Cube",
+            { Stash: true } => "at the stash",
+            { Waypoint: true } => "at the waypoint",
+            { Anvil: true } => "at the anvil",
+            { NpcInteract: true } => who is null ? "talking" : $"talking to {who}",
+            _ => step,
+        };
+    }
 
     // A name's trailing number that is the game's, not the player's: "Meshif2" -> "Meshif", "CouncilMember2" ->
     // "CouncilMember". An area's number is the player's (the floor she is on: "PitLevel1", "TowerCellarLevel4",

@@ -388,6 +388,7 @@ public sealed class Walker : IWalker
                     Step = $"{session.Words} (filling up before the next hop)";
                     if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
                         continue;
+                    Step = $"{session.Words} (teleporting)";
                 }
 
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that

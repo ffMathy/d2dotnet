@@ -140,6 +140,9 @@ public sealed partial class GameScreenshots : IScreenshots
             Screenshot shot;
             lock (_captureLock)
                 shot = _capture();
+            // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
+            // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
+            var layer = _layer?.Layer;
             lock (_savingLock)
             {
                 // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
@@ -148,7 +151,7 @@ public sealed partial class GameScreenshots : IScreenshots
                     try
                     {
                         // The overlay drawn over it (the capture is of the game window alone).
-                        if (_layer?.Layer is { } frame)
+                        if (layer is { } frame)
                             shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
                         shot.SaveJpeg(path, quality: 80);
                         if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)

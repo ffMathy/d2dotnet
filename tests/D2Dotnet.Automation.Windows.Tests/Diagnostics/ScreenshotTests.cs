@@ -58,6 +58,7 @@ public sealed class ScreenshotTests : IDisposable
         var layer = new FixedLayer(Red());
         var shots = new GameScreenshots(Black, _folder, layer);
         var path = shots.Screenshot("Duriel dead!");
+        Assert.Equal(1, layer.Reads); // (the overlay as it is at the capture, not when the file is written)
         shots.Flush();
 
         Assert.NotNull(path);

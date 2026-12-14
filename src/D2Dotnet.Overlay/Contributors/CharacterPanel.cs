@@ -42,9 +42,9 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         ArgumentNullException.ThrowIfNull(context);
         var scene = context.Scene;
         scene.Quest = _quest;
-        scene.Step = _reporter.Step;
-        scene.Why = _reporter.Why;
         var me = context.Player;
+        scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, dead: me?.GetStat(StatId.Life) is <= 0);
+        scene.Why = _reporter.Why;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
         scene.Character = _character.Get(context.Now, last =>
         {

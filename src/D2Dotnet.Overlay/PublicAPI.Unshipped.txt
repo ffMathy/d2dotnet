@@ -1,1 +1,2 @@
 #nullable enable
+static D2Dotnet.Overlay.OverlayText.Now(string! step, D2Dotnet.Game.OpenMenus menus, bool dead) -> string!

@@ -96,9 +96,10 @@ public sealed partial class VendorPanel
 
     // The tab of the goods, then a right click on them (a vendor item's page is its tab: Akara's weapons on 1 and 2, the
     // rest on 3).
-    private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken)
+    private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken, bool tabShown = false)
     {
-        await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+        if (!tabShown)
+            await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(CentreOf(goods), right: true);
     }
 
@@ -136,7 +137,7 @@ public sealed partial class VendorPanel
     {
         var deadline = Now().AddSeconds(1.5);
         while (Now() < deadline && Purse() == gold)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), why, cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
@@ -181,6 +182,7 @@ public sealed partial class VendorPanel
     public async Task<int> BuyAsync(ItemId item, int count, int keepGold, CancellationToken cancellationToken = default)
     {
         var bought = 0;
+        int? tab = null;
         for (var i = 0; i < count; i++)
         {
             // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
@@ -190,7 +192,9 @@ public sealed partial class VendorPanel
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
             var gold = Purse();
-            await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken).ConfigureAwait(false);
+            // (The tab shown once, not again for each of nine potions.)
+            await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken, tabShown: tab == goods.Page).ConfigureAwait(false);
+            tab = goods.Page;
             await WaitForPaymentAsync(gold, "Shop.Buy", cancellationToken).ConfigureAwait(false);
             if (Purse() == gold)
                 break; // not enough gold, or the click missed
@@ -210,9 +214,21 @@ public sealed partial class VendorPanel
         var seen = new Dictionary<UnitId, Item>();
         for (var tab = 0; tab < 4; tab++)
         {
-            await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(350), cancellationToken).ConfigureAwait(false);
-            foreach (var item in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor))
-                seen[item.Id] = item;
+            await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
+            // Until the tab's goods are read, as many twice running; 350 ms for a tab without any. (350 ms for each tab
+            // of each shop before: 1.4 s a vendor, ten of them in a hunt for bases.)
+            var (count, deadline) = (-1, Now().AddMilliseconds(300));
+            while (true)
+            {
+                var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+                foreach (var item in goods)
+                    seen[item.Id] = item;
+                var shown = goods.Count(i => i.Page == tab);
+                if (Now() >= deadline || shown > 0 && shown == count)
+                    break;
+                count = shown;
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
+            }
         }
 
         return [.. seen.Values];
