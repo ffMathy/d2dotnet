@@ -118,6 +118,26 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(ThreatGrade.Deadly, four.Grade);
     }
 
+    // (Durance of Hate, 14 December 2026: 23:54:40 two dolls, 300 in one blow, said 62; 18:28:49 62 % of 771 life and three or
+    // four dolls near, dead a second later.)
+    [GoldenFact]
+    public void Bursts_are_one_blow_that_no_potion_eases()
+    {
+        var threat = Threat(Difficulty.Nightmare, healing: 31);
+        var her = Sorceress65(AreaId.DuranceOfHateLevel2);
+        var (one, two) = (threat.Assess(her, Here, Pack(1, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting), threat.Assess(her, Here, Pack(2, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting));
+        Say(one);
+        Say(two);
+        Assert.True(two.LifeShare * 766 >= two.Parts!.Blasts, $"{two.LifeShare * 766:F0} said, {two.Parts.Blasts:F0} of it bursts");
+        var hurt = her with { Stats = StatsOf(her, (StatId.Life, 480)) };
+        var three = threat.Assess(hurt, Here, Pack(3, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting);
+        Say(three);
+        Assert.Equal(ThreatGrade.Deadly, three.Grade);
+        // As many that do not blow up are no such thing, and who has the life for it stands them.
+        Assert.True(threat.Assess(hurt, Here, Pack(3, 8, MonsterId.StygianDoll), ThreatStay.Fighting).Grade < ThreatGrade.Deadly);
+        Assert.True(threat.Assess(Barbarian65(AreaId.DuranceOfHateLevel2), Here, Pack(3, 8, MonsterId.UndeadStygianDoll), ThreatStay.Fighting).Grade < ThreatGrade.Deadly);
+    }
+
     [GoldenFact]
     public void Less_life_makes_the_same_pack_worse()
     {

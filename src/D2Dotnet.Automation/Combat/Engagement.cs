@@ -103,7 +103,8 @@ public sealed class Engagement
     public ThreatReport At(MainPlayer her, Point spot, int range, ThreatStay stay)
     {
         ArgumentNullException.ThrowIfNull(her);
-        return _threats.Assess(her, spot, [.. _monsters.Enemies(spot, range)], stay);
+        // (And whatever is on the run to blow up at her, from farther off: it is there before she is done.)
+        return _threats.Assess(her, spot, [.. _monsters.Enemies(spot, range).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id)], stay);
     }
 
     /// <summary>What <paramref name="monsters"/> are to her at <paramref name="spot"/>.</summary>

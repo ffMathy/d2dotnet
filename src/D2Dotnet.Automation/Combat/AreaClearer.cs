@@ -70,6 +70,9 @@ public sealed class AreaClearer : INearbyFight
         set => _reporter.Step = value;
     }
 
+    // How many fights, with a hop between two, one that comes to blow up at her gets in one go.
+    private const int MostBurstFights = 6;
+
     /// <summary>
     /// Fights the enemies within <paramref name="range"/> until none is left: summoners first (shamans, nests, Blood
     /// Raven: what makes more monsters), from a little further; then those a missile can reach in a straight line, then
@@ -80,6 +83,7 @@ public sealed class AreaClearer : INearbyFight
         using var fighting = Hunt?.Doing(D2Dotnet.Automation.Survival.HuntWork.Fighting);
         var skipped = new HashSet<UnitId>();
         var raisers = new Dictionary<UnitId, int>(); // the fights with each that raises the others
+        var bursting = new Dictionary<UnitId, int>(); // and with each that is on the run to blow up at her
         var outer = Step;
         // (After champions and chests alone, a fight nobody chose the monsters of is with those.)
         if (worth is null && Engagement is { Purpose: FieldPurpose.Prizes } prizes)
@@ -92,8 +96,11 @@ public sealed class AreaClearer : INearbyFight
                 throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous {(Engagement is null ? $"below level {MonsterQueries.DeadlyBelowLevel}" : $"for her at level {me.Level}")}.");
             var player = _player.Player();
             var grid = _grid.GridHere();
-            var enemies = _monsters.Enemies(player.Position, range + MonsterQueries.SummonerReach)
-                .Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && !_monsters.IsImmune(player, m) && (player.Position.DistanceTo(m.Position) <= range || _monsters.IsSummoner(m)))
+            // (One on the run to blow up at her is shot on its way, from as far as she sees it.)
+            var coming = _monsters.ComingToBurst(player.Position).Select(m => m.Id).ToHashSet();
+            var enemies = _monsters.Enemies(player.Position, Math.Max(range + MonsterQueries.SummonerReach, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0))
+                .Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && !_monsters.IsImmune(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
+                    || _monsters.IsSummoner(m) && player.Position.DistanceTo(m.Position) <= range + MonsterQueries.SummonerReach))
                 .Where(m => worth?.Invoke(m) != false)
                 .ToList();
             var target = _selector.Next(player, grid, enemies);
@@ -122,6 +129,11 @@ public sealed class AreaClearer : INearbyFight
                     continue;
                 _blacklist.GiveUp(target.Id, TimeSpan.FromSeconds(10));
             }
+
+            // Hopped away from one that blows up, it still comes: shot at again from there, not left to arrive.
+            if (coming.Contains(target.Id) && _monsters.ComingToBurst(_player.Player().Position).Any(m => m.Id == target.Id)
+                && (bursting[target.Id] = bursting.GetValueOrDefault(target.Id) + 1) < MostBurstFights)
+                continue;
 
             skipped.Add(target.Id); // one fight each per round: one that ended at once ("no way to it") is not picked again
         }

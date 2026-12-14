@@ -99,6 +99,22 @@ public class EngagementTests
         Assert.Equal(ThreatGrade.Harmless, engagement.Landing(ThreatAssessmentTests.Sorceress12(AreaId.TowerCellarLevel3), [new Point(150, 100)], pack, ends: false).Grade);
     }
 
+    // (A chest or an item beside which one is on its way to blow up is let lie until it is down: 279 of her 771 at 23:51:39.)
+    [GoldenFact]
+    public void One_on_the_run_to_blow_up_counts_from_farther_off()
+    {
+        var nav = new NavWorld(() => null);
+        var queries = new MonsterQueries(nav.Reader, GoldenGame.Install!.Data, new ThreatAssessmentTests.Acts(Difficulty.Nightmare), new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        var engagement = new Engagement(ThreatAssessmentTests.Threat(Difficulty.Nightmare), queries, _field, _walk);
+        var her = ThreatAssessmentTests.Sorceress65(AreaId.DuranceOfHateLevel2);
+        Monster Doll(uint mode) => ThreatAssessmentTests.One(7, MonsterId.UndeadStygianDoll, new Point(Here.X + 22, Here.Y)) with { Mode = mode, Stats = ThreatAssessmentTests.Stats((StatId.Life, 100)) };
+        nav.Monsters.Add(Doll(2));
+        Assert.True(engagement.At(her, Here, 15, ThreatStay.Working).IsDanger);
+        nav.Monsters.Clear();
+        nav.Monsters.Add(Doll(1));
+        Assert.False(engagement.At(her, Here, 15, ThreatStay.Working).IsDanger);
+    }
+
     private static Monster Of(MonsterType type) => ThreatAssessmentTests.One(7, MonsterId.Zombie, Here) with { Type = type };
 
     /// <summary>A threat that is what the test says.</summary>

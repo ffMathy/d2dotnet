@@ -106,7 +106,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // Too much to stand at: monsters she could fight about the spot, that are a danger for the moment it takes.
     private bool Beset(MainPlayer player, Point spot) =>
-        _monsters.Enemies(spot, Engagement is null ? 10 : 14).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
+        _monsters.Enemies(spot, Engagement is null ? 10 : 14).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
         && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true);
 
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>

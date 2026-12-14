@@ -217,6 +217,14 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.ExplodesOnDeath == true;
     }
 
+    // Those on the run to blow up at her, from as far off as they need a second and a half from.
+    // (Durance of Hate, 14 December 2026: at 23:54:39 she hopped clear of two undead Stygian Dolls, one was 19 off; nothing within
+    // 14 of her, so she picked up what lay there for 968 ms, and it took 300 of her 771. At 23:51:39 the same at a chest, 279.
+    // They run 18 to 19.5 subtiles a second.)
+    internal IEnumerable<Monster> ComingToBurst(Point spot) => Enemies(spot, BurstComesFrom).Where(m => m.Mode is 2 or 15 && ExplodesOnDeath(m));
+
+    internal const int BurstComesFrom = 30;
+
     /// <summary>What makes the makers goes first: 0 for one that makes none, higher the more kinds come out of it, one from the other (<see cref="Data.MonsterInfo.MakerRank"/>).</summary>
     /// <param name="monster">The monster.</param>
     public int MakerRank(Monster monster)

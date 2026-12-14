@@ -100,11 +100,22 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     }
 
     private DateTimeOffset _looked = DateTimeOffset.MinValue;
+    private string _her = "";
 
     private void End(string how)
     {
         if (_pack is { Said: not null } pack)
+        {
             _logger.Log(LogLevel.Information, "{Line}", pack.Told(how));
+            // (What it was said of, for the fights that tell something: the assessment can be asked again of the very same.)
+            if (pack.Counts)
+            {
+                if (pack.Her != _her)
+                    _logger.Log(LogLevel.Information, "{Line}", $"Pack met by: {_her = pack.Her}");
+                _logger.Log(LogLevel.Information, "{Line}", $"Pack made of: {pack.Made}");
+            }
+        }
+
         _pack = null;
     }
 
@@ -133,6 +144,15 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
 
         // What was said when the pack was at its largest, and the life she had then.
         public (ThreatReport Report, double Life)? Said { get; private set; }
+
+        // Some of them died, or she was hurt.
+        public bool Counts => _killed.Count > 0 || _lost > 0;
+
+        // Her as she was when it was said, what changes with every blow left out; and each of them: its kind, rank and modifiers,
+        // how far off it stood each way, its life in percent, what it was doing and its pace in the game's percent.
+        public string Her { get; private set; } = "";
+
+        public string Made { get; private set; } = "";
 
         // Whether one of those it was said of is among them.
         public bool Has(List<Monster> near) => _of.Count == 0 || near.Exists(m => _of.Contains(m.Id));
@@ -186,6 +206,9 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             {
                 _largest = near.Count;
                 _of = [.. near.Select(m => m.Id)];
+                Her = F($"{her.Class}; {string.Join(' ', her.Stats.Where(s => s.Id is not (StatId.Life or StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold)).Select(s => F($"{s.Id}={s.Value}")))}; ")
+                    + string.Join(' ', her.Skills.Select(s => F($"{s.Key}={s.Value}")));
+                Made = string.Join(' ', near.Select(m => F($"{m.Class}/{m.Type}/{string.Join('+', m.Mods)}/{m.Position.X - her.Position.X},{m.Position.Y - her.Position.Y}/{m.LifePercent ?? 100}/{m.Mode}/{m.GetStat(StatId.VelocityPercent) ?? 0}")));
                 Said = (threats.Value.Assess(her, her.Position, near, ThreatStay.Fighting), her.GetStat(StatId.Life) ?? 0);
             }
         }

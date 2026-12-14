@@ -78,6 +78,14 @@ public sealed record ThreatOptions
     public double BlastsTaken { get; init; } = 0.38;
 
     /// <summary>
+    /// How many of those that blow up as they die do so at the same moment. (Durance of Hate, 14 December 2026, her life and each
+    /// doll read every 30 ms, 33 times that bursts hit her: one alone took 123 to 204, two together 204 to 385 in eleven of
+    /// them, three 433 and 510 in two, never more. At 18:28:49 three or four were at her at 62 % of 771 life, and a second later
+    /// she was dead.)
+    /// </summary>
+    public int BurstTogether { get; init; } = 3;
+
+    /// <summary>
     /// The share of the blows aimed round her that she takes herself: her mercenary has some, she moves, they wait for each
     /// other. (Measured: three to eight in the Nightmare tombs took 11 to 93 life a second of her in run 2697 where every blow
     /// would be 60 to 170; the packs of the Chaos Sanctuary 125 to 270 in run 2699, where it would be 323.)
@@ -175,7 +183,6 @@ public sealed class ThreatAssessment : IThreatAssessment
         // (Each of those that blow up does so once; in a fight from afar most are shot before they are at her, and the others
         // come one after the other.)
         var blasts = near.Sum(f => f.Blast) * (stay == ThreatStay.Fighting && FromAfar(her) ? _options.BlastsTaken : 1);
-        lost += blasts;
         var healed = 0.0;
         // A long stay is eased by what she drinks meanwhile; a short one is over before a potion works.
         if (stay is ThreatStay.Fighting or ThreatStay.Resting)
@@ -184,8 +191,12 @@ public sealed class ThreatAssessment : IThreatAssessment
             (healed, lost) = (lost - eased, eased);
         }
 
+        // (No potion eases what bursts: it is all of it there in one moment. 14 December 2026, 23:54:40: two dolls said to cost
+        // 62, their 127 eased by 81, took 300 in one blow.)
+        lost += blasts;
         var life = Math.Max(1, target.Life);
-        var most = near.Count > 0 ? near.Max(f => f.HardestBlow) : 0;
+        // (Those that blow up do so together, killed by one shot of hers or each other's neighbours: their bursts are one blow.)
+        var most = near.Count > 0 ? Math.Max(near.Max(f => f.HardestBlow), near.Select(f => f.Blast).OrderDescending().Take(_options.BurstTogether).Sum()) : 0;
         var taken = lost / life;
         var grade = taken >= _options.Deadly || most >= life ? ThreatGrade.Deadly
             : taken >= _options.Danger || most >= life * _options.Danger * 2 ? ThreatGrade.Danger
@@ -352,6 +363,10 @@ public sealed class ThreatAssessment : IThreatAssessment
 
         public int Level { get; }
 
+        // What is taken off a physical blow, in percent. (One curse at a time: the one on her already, which her own number holds
+        // as less than nothing, or the one that will be. A doll's burst, 23:57 on 14 December 2026: 171, and cursed 296.)
+        private int Reduced => Stat(StatId.DamageReduced) is < 0 and var cursed ? Math.Max(-100, Math.Min(cursed, -_amplified)) : Math.Min(50, Stat(StatId.DamageReduced)) - _amplified;
+
         public bool Cursed => _cursed + _amplified > 0;
 
         public double MaxLife { get; }
@@ -368,7 +383,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         // What a blow takes of her by what it is made of.
         public IEnumerable<(string Of, double Points)> Parts(MonsterBlow blow)
         {
-            yield return ("Physical", Math.Max(0, blow.Physical * (1 - (Math.Clamp(Stat(StatId.DamageReduced), 0, 50) - _amplified) / 100.0) - Stat(StatId.NormalDamageReduction)));
+            yield return ("Physical", Math.Max(0, blow.Physical * (1 - Reduced / 100.0) - Stat(StatId.NormalDamageReduction)));
             foreach (var (element, damage) in blow.Elemental)
             {
                 var (resist, raised, absorbed) = element switch

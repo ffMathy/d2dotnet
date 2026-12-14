@@ -95,6 +95,17 @@ public class PackLedgerTests
         Assert.Empty(_lines.Logged);
     }
 
+    [Fact]
+    public void What_a_fight_was_said_of_is_told_with_it_so_that_it_can_be_asked_again()
+    {
+        Beat(1000, Monsters(2, striking: 1));
+        Beat(900, []);
+        for (var i = 0; i < 20; i++)
+            Beat(900, []);
+        Assert.Equal("Pack made of: Zombie/Normal//3,0/0/4/0 Zombie/Normal//3,0/0/1/0", _lines.All[^1]);
+        Assert.Contains("MaxLife=1000", Assert.Single(_lines.All, l => l.StartsWith("Pack met by", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
     private void Beat(int life, IReadOnlyList<Monster> monsters, int x = 100, AreaId area = AreaId.BloodMoor)
     {
         _now += TimeSpan.FromMilliseconds(100);
@@ -116,12 +127,14 @@ public class PackLedgerTests
 
     private sealed class Lines : ILogger<PackLedger>
     {
-        public List<string> Logged { get; } = [];
+        public List<string> All { get; } = [];
+
+        public List<string> Logged => [.. All.Where(l => l.StartsWith("Pack measured", StringComparison.Ordinal))];
 
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
 
         public bool IsEnabled(LogLevel logLevel) => true;
 
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Logged.Add(formatter(state, exception));
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => All.Add(formatter(state, exception));
     }
 }

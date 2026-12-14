@@ -293,6 +293,39 @@ public sealed partial class CombatTests
         Assert.Empty(f.Roles.Fights);
     }
 
+    // (Durance of Hate, 14 December 2026, 23:54:39: hopped clear of two dolls, one 19 off and on the run; nothing within 18, so
+    // the fight was over and she picked up what lay there: 300 of her 771 a second later.)
+    [GoldenFact]
+    public async Task One_on_the_run_to_blow_up_is_fought_from_afar_and_again_after_a_hop_from_it()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.AddRange(
+        [
+            Foe(1, new Point(122, 100), kind: MonsterId.UndeadStygianDoll) with { Mode = 2 },
+            Foe(2, new Point(124, 100), kind: MonsterId.UndeadStygianDoll) with { Mode = 1 }, // (standing yet)
+            Foe(3, new Point(123, 100), kind: MonsterId.StygianDoll) with { Mode = 2 },       // (does not blow up)
+        ]);
+        f.Roles.OnFight = (id, _) =>
+        {
+            if (f.Roles.Fights.Count == 3)
+                f.World.Monsters.RemoveAll(m => m.Id == id);
+        };
+        Assert.Equal([1u], f.Monsters.ComingToBurst(new Point(100, 100)).Select(m => m.Id.Value));
+        await f.Clearer(new Nearest()).FightNearbyAsync(18);
+        Assert.Equal([1u, 1u, 1u], f.Roles.Fights.Select(x => x.Id.Value));
+    }
+
+    // (One nobody can kill is not shot at for ever.)
+    [GoldenFact]
+    public async Task One_that_keeps_coming_to_blow_up_is_left_after_six_fights()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(122, 100), kind: MonsterId.UndeadStygianDoll) with { Mode = 2 });
+        f.Roles.OnFight = (_, _) => { };
+        await f.Clearer(new Nearest()).FightNearbyAsync(18);
+        Assert.Equal(6, f.Roles.Fights.Count);
+    }
+
     [GoldenFact]
     public async Task Each_monster_is_fought_once_a_round_summoners_first_and_up_to_three_times_and_bosses_longer()
     {
