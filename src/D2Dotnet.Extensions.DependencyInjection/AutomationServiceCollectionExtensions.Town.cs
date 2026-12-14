@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;

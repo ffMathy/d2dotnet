@@ -89,7 +89,9 @@ public sealed class DiabloSealsTactic : IBossTactic
         await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
         var field = bot.Acts.Field;
         if (field is not null)
-            field.Clearing = true;
+            // (Nothing but the seals' three is needed there: Nightmare's Doom Knights are immune to fire, the Venom Lords and
+            // Storm Casters resist three quarters of it, and stopping for them is what drove her out.)
+            field.Clearing = field.Passing = true;
         try
         {
             await TakeSidesAsync(cancellationToken).ConfigureAwait(false);
@@ -97,7 +99,7 @@ public sealed class DiabloSealsTactic : IBossTactic
         finally
         {
             if (field is not null)
-                field.Clearing = false;
+                field.Clearing = field.Passing = false;
         }
 
         bot.Proof("the seals open");

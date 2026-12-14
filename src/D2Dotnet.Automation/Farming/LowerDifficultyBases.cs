@@ -1,5 +1,6 @@
 using System.Globalization;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
@@ -12,7 +13,7 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace D2Dotnet.Automation.Items;
+namespace D2Dotnet.Automation.Farming;
 
 /// <summary>What a <see cref="LowerDifficultyBases"/> trip is for: the runeword, and the kinds it is wanted in with what it would add in each.</summary>
 /// <param name="Runeword">The runeword her runes make.</param>

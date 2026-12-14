@@ -629,7 +629,8 @@ public sealed partial class FightEngineTests
         var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, walks, CharacterProfileProvider.Default, f.Reporter, f.Clock);
         f.Clock.OnWait = () => f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
         Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Infector of Souls"));
-        var off = Assert.Single(walks.To);
+        // (Then back towards him, as near as his guards let her.)
+        var off = walks.To[0];
         Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(off) >= OutOfThePack.Clear));
     }
 

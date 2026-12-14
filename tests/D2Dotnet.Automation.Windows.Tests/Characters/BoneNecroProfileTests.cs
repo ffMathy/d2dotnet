@@ -110,7 +110,7 @@ public sealed class BoneNecroProfileTests
             [SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.AmplifyDamage, SkillId.TomeOfTownPortal],
             SkillTableAttack.SkillsToBind(Necro, []));
         // The Fire Sorceress's and the Hammerdin's lists as before (no corpse skill, no immunity skill).
-        Assert.Equal([.. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.Teleport, SkillId.TomeOfTownPortal],
+        Assert.Equal([.. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal],
             SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]));
         Assert.Equal(
             [SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.TomeOfTownPortal],

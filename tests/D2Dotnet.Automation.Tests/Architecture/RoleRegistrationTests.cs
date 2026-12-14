@@ -48,6 +48,7 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackTactics)] = "what comes beside an attack, the fixed AttackTacticsChain of the SkillTableAttack's registration",
         [typeof(IAttackPreference)] = "a capability of an IAttackTactics, asked of the same chain",
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
+        [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",
         [typeof(IInterruptHandler)] = "the goal runner's handlers, GoalRunner.DefaultHandlers",
         [typeof(IGameLifecycleHandler)] = "what is done around a new game: registered as an IReadOnlyList",
@@ -62,6 +63,9 @@ public sealed class RoleRegistrationTests
         [typeof(IVisitedTown)] = "private to TownTasks: the visit under way, nothing but its routine asks it",
         [typeof(IPersistentStore)] = "the files under the stores, made by each store over the DataFolder",
         [typeof(ITargetObserver)] = "optional: the input itself, when it records (--record)",
+        // (14 December 2026: registered as soon as the threat assessment they judge by is.)
+        [typeof(D2Dotnet.Automation.Goals.IPlaceDanger)] = "waits for the threat assessment",
+        [typeof(D2Dotnet.Automation.Goals.IWaitReason)] = "asked of the level policy that has it",
         // The host's.
         [typeof(IGameInput)] = "the host's: the attached game's input (the library's own are none, and wrappers of one)",
     };

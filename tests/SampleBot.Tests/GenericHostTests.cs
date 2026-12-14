@@ -37,6 +37,7 @@ public sealed class GenericHostTests
     [InlineData("--plan", nameof(BotOptions.Plan))]
     [InlineData("--spend-points", nameof(BotOptions.SpendPoints))]
     [InlineData("--new-game", nameof(BotOptions.NewGame))]
+    [InlineData("--hell-respec", nameof(BotOptions.HellRespec))]
     [InlineData("--screenshot", nameof(BotOptions.Screenshot))]
     [InlineData("--town", nameof(BotOptions.Town))]
     [InlineData("--trail", nameof(BotOptions.Trail))]

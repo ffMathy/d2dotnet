@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Golden;
