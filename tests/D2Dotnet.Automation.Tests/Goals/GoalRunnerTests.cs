@@ -416,6 +416,32 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
+    public async Task A_cancelled_run_ends_there_with_no_picture_and_no_new_game()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        using var stop = new CancellationTokenSource();
+        a.Runs.Enqueue(() =>
+        {
+            stop.Cancel();
+            return new TaskCanceledException();
+        });
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await rig.Runner.RunAsync(new FakeGoal(a), rig.Context, stop.Token));
+        Assert.Equal("run Den of Evil", rig.Log[^1]);
+    }
+
+    [Fact]
+    public async Task A_cancellation_that_is_not_the_run_s_is_an_unexpected_error()
+    {
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        a.Runs.Enqueue(() => new TaskCanceledException("a wait of its own"));
+        a.Runs.Enqueue(() => null);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
+        Assert.Contains("exit: Unexpected error: a wait of its own", rig.Log);
+    }
+
+    [Fact]
     public async Task Unexpected_errors_ten_minutes_apart_never_stop_the_run()
     {
         var rig = new Rig();

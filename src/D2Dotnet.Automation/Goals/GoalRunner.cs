@@ -158,7 +158,9 @@ public sealed partial class GoalRunner
                     throw;
                 died = resolution.Died;
             }
-            catch (Exception unexpected) when (unexpected is not AutomationInterruptedException)
+            // (Not the run's own cancellation, Ctrl+C: it was taken for a bug, with a picture and a new game begun.)
+            catch (Exception unexpected) when (unexpected is not AutomationInterruptedException
+                                               && !(unexpected is OperationCanceledException && cancellationToken.IsCancellationRequested))
             {
                 var resolution = await _unexpected.HandleAsync(unexpected, new InterruptContext(activity, context, state), cancellationToken).ConfigureAwait(false);
                 if (resolution.Kind == InterruptResolutionKind.Stop)
