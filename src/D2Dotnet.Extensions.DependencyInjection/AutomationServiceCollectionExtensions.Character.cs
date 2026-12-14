@@ -38,6 +38,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
 
+        // The plain item Charsi's imbue is for, while it waits.
+        services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));
+
         // The skill hotkeys, bound through the game's memory (stage 20); without the hook nothing is bound.
         services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadHer(), sp.Get<IGameClock>(),
             sp.Get<PanelCloser>().ClosePanels, sp.Get<KeyBindingsCache>().Refresh, sp.Failed(), sp.Log<SkillHotkeys>()));

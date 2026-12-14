@@ -187,7 +187,7 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 >   class: `IAttackStrategy`, `IHurtCheck`, `IMonsterFight`, `IBossFight`, `INearbyFight`, `IMovement`,
 >   `ILevellingAreaSelector`, `IActivitySelector`, `IActivityPreparation`, `IObjectUse`, `INpcTalk`, `INpcDialogOpener`,
 >   `ITownHealer`, `ITownVisits`, `ITransmuter`, `IWeaponSwap`, `IRewardAnvil`, `IPointSpender`, `ISpotDescriber`,
->   `IQuestLogProof`, `ICountessTargets`, `ISocketBases`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
+>   `IQuestLogProof`, `ICountessTargets`, `ISocketBases`, `IImbueBases`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
 >   `ICarriedItems`, `ICursorClearer`, `IRoomMaker`, `ICorpsePickup`, `IManaTopUp`, `INearbyObjects`, `IObjectReach`,
 >   `IWaypointRegistry`, `IWaypointMenu`, `ICinematics`, `IAreaTransitionWaiter`, `ISkillHotkeys`, `ISkillCaster`.
 >   (One class under two interfaces, such as the attack's `IAttackStrategy` and `IHurtCheck`, is replaced under both.)
@@ -5790,6 +5790,7 @@ levels 59 to 61, each cause read in the log before it was changed:
 - *One line at each start says what is still owed* (`QuestRewards.Line`): "Rewards waiting: Charsi's imbue (needs a plain item
   without sockets)" or "Rewards waiting: none", with what waited when she was last in each other difficulty
   (`rewards-waiting-<character>[-<difficulty>].txt`). The panel has the same, by the event `RewardsWaiting`, while any waits.
+**Charsi's imbue gets its item** (`IImbueBases`, default `ImbueBases`). While Tools of the Trade waits for its reward one plain item (normal or superior, no sockets, wearable now, no runeword's base) is picked up, kept from the sale and bought, for her head, hands, waist or feet: a circlet first, else the two slots whose worn items are worth least to her; a belt only with four rows; nothing where she wears a runeword, never her weapon. `BaseHunter` buys it only in shops it looks over anyway; `RewardsActivity` is open for Charsi only with such an item, so there is no trip without one. No shop sells a plain exceptional glove, boot or belt (armor.txt's vendor columns and `NightmareUpgrade`: Light Gauntlets and their like are the best in Nightmare). Rules: https://www.theamazonbasin.com/wiki/index.php/Tools_of_the_Trade (the item level is the character's plus four, whatever the base's).
 
 ### 12.3 Order and parallel work
 

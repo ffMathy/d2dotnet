@@ -121,6 +121,9 @@ public sealed class ActQuestRoles
     /// <summary>The base Larzuk's sockets are for; null: his reward is left waiting.</summary>
     public ISocketBases? SocketBases { get; init; }
 
+    /// <summary>The item Charsi's imbue is for; null: any plain one she can wear.</summary>
+    public IImbueBases? ImbueBases { get; init; }
+
     /// <summary>What the field is played for (a level fought clear, not crossed); null: not said.</summary>
     public FieldMode? Field { get; init; }
 

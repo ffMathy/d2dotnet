@@ -87,6 +87,9 @@ public sealed partial class BaseHunter
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The plain item Charsi's imbue waits for; null: none is bought.</summary>
+    public IImbueBases? ImbueBases { get; init; }
+
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
     public uint? LookedOverIn { get; set; }
 
@@ -247,6 +250,15 @@ public sealed partial class BaseHunter
                         bought = true;
                         Log(_logger, $"From {vendor}'s shop: a base for {basePlan}.");
                     }
+                }
+
+                // (For the imbue waiting at Charsi's, in a shop looked over anyway: no trip is made for it.)
+                if (ImbueBases?.Best(goods) is { } imbue && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                    && InventoryRoom.Fits(Carried(), imbue.Info?.InventoryWidth ?? 1, imbue.Info?.InventoryHeight ?? 1)
+                    && await _shops.BuyThisAsync(ui, imbue, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    bought = true;
+                    Log(_logger, $"From {vendor}'s shop: a plain {imbue.Info?.Name ?? imbue.Class.ToString()} for Charsi's imbue.");
                 }
 
                 bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);

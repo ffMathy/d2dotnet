@@ -75,13 +75,15 @@ public sealed class RewardsActivity : QuestActivity
         await bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var quest in pending)
         {
+            var forCharsi = quest == QuestId.Act1ToolsOfTheTrade ? Services.Acts.ImbueBases?.ForCharsi()?.Id : null;
             // The rewards given on the anvil (an item handed over): Charsi's imbue, Larzuk's sockets, Anya's name on an
             // item; talking to Larzuk and Anya left them waiting.
             var collected = quest switch
             {
                 // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
-                QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue", Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue",
+                    Services.Acts.ImbueBases is not null ? i => i.Id == forCharsi : Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
                     && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
@@ -103,14 +105,15 @@ public sealed class RewardsActivity : QuestActivity
     /// <summary>A normal or superior item without sockets: one Charsi's imbue takes.</summary>
     public static bool Imbuable(Item i)
     {
-        ArgumentNullException.ThrowIfNull(i);
-        return i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsSocketed && i.GetStat(StatId.NumSockets) is null or 0;
+        return ImbueBases.IsPlain(i);
     }
 
     // Charsi's imbue with no item for it (none carried or worn that she can wear): not travelled to Act 1 for (two
     // minutes at every restart, the reward given up there each time).
     private bool NothingToImbue()
     {
+        if (Services.Acts.ImbueBases is { } bases)
+            return bases.ForCharsi() is null;
         var player = Services.Player();
         return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
                                                   && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);

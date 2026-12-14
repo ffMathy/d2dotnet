@@ -11,6 +11,9 @@ internal sealed partial class FakeQuestBot
     /// <summary>What comes once a quest's weapon is in her hand.</summary>
     public Action? OnWield { get; set; }
 
+    /// <summary>The item Charsi's imbue is for; null: any plain one.</summary>
+    public Automation.Items.IImbueBases? ImbueBases { get; set; }
+
     /// <summary>The room made for a reward; null: none is.</summary>
     public Automation.Items.IRoomMaker? Room { get; set; }
 

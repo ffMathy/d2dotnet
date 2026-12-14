@@ -139,6 +139,9 @@ public sealed class GearEvaluator : IItemEvaluator
     /// </summary>
     public Func<Item, bool>? IsRunewordBase { get; set; }
 
+    /// <summary>True for the plain item Charsi's imbue waits for (see <see cref="ImbueBases"/>): picked up.</summary>
+    public Func<Item, bool>? IsImbueBase { get; set; }
+
     /// <summary>A normal or superior item, no runeword, that is a base for a runeword worth making (kept, never sold).</summary>
     public bool IsBase(Item item)
     {
@@ -510,6 +513,9 @@ public sealed class GearEvaluator : IItemEvaluator
             return true;
         // A base for a runeword her runes make (a 2-socket body armour for Stealth while she has Tal and Eth).
         if (IsBase(item))
+            return true;
+        // (Or for Charsi's imbue, while it waits.)
+        if (IsImbueBase?.Invoke(item) == true)
             return true;
         // What the mercenary would wear instead of its own (a better polearm, helm or armour for an Act 2 guard), when it
         // is no use to the player.

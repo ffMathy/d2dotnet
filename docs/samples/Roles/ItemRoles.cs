@@ -46,6 +46,11 @@ internal static class ItemRoles
     public static bool ToLarzuk(ISocketBases bases) => bases.ForLarzuk() is not null;
     #endregion
 
+    #region IImbueBases
+    // Whether a trip to Charsi is worth making now.
+    public static bool ToCharsi(IImbueBases bases) => bases.ForCharsi() is not null;
+    #endregion
+
     #region IStashPolicy
     public static bool KeepForLater(IStashPolicy stash, Item item) => stash.IsTreasure(item) || stash.IsCharm(item);
     #endregion

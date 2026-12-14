@@ -309,3 +309,17 @@ D2Dotnet.Automation.Quests.QuestRewards.Waiting() -> System.Collections.Generic.
 D2Dotnet.Automation.Quests.QuestServices.Rewards.get -> D2Dotnet.Automation.Quests.QuestRewards!
 static D2Dotnet.Automation.Quests.QuestRewards.NameOf(D2Dotnet.QuestId quest) -> string!
 D2Dotnet.Automation.Quests.QuestRewards.Line() -> string!
+D2Dotnet.Automation.Items.IImbueBases
+D2Dotnet.Automation.Items.ImbueBases
+D2Dotnet.Automation.Items.BaseHunter.ImbueBases.get -> D2Dotnet.Automation.Items.IImbueBases?
+D2Dotnet.Automation.Items.BaseHunter.ImbueBases.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.ImbueBases.get -> D2Dotnet.Automation.Items.IImbueBases?
+D2Dotnet.Automation.Quests.ActQuestRoles.ImbueBases.init -> void
+D2Dotnet.Automation.Items.ImbueBases.ImbueBases(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Items.GearEvaluator! gear, System.Func<D2Dotnet.Game.MainPlayer!>! player) -> void
+static D2Dotnet.Automation.Items.ImbueBases.IsPlain(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Items.ImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
+D2Dotnet.Automation.Items.ImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
+D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
+D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
+D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.get -> System.Func<D2Dotnet.Game.Item!, bool>?
+D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.set -> void
