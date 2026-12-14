@@ -51,7 +51,7 @@ public static class OverlayServiceCollectionExtensions
         // The overlay's own game state: read afresh at each frame (its own generation), never the bot's cache.
         services.TryAddSingleton(sp => new OverlayHost(sp.GetServices<IOverlayContributor>(),
             new CachedGameState(sp.GetRequiredService<GameReader>(), new GameStateGeneration()),
-            sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()));
+            sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()) { Art = sp.GetService<GameInstall>() is { } install ? new InterfaceArt(install.Files) : null });
         return services;
     }
 

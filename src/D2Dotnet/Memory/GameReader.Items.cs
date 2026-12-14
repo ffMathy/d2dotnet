@@ -287,7 +287,6 @@ public sealed partial class GameReader
                     Stats = stats,
                     BaseStats = baseStats,
                     RawStats = ReadRawItemStats(statsEx, stats),
-                    ItemLevel = ItemLevelOf(unitData),
                     Affixes = AffixesOf(unitData, quality),
                 };
                 if (known == ItemLocation.StackedStash)
@@ -372,11 +371,6 @@ public sealed partial class GameReader
             raw = ReadRawStatList(unchecked(statsEx + 0x30));
         return new StatList(raw.Where(s => IsRescaledWithLoss(s.Id)));
     }
-
-    // The level an item dropped at (item data +0x38, the word after the set or unique row as in the classic game's item
-    // data); one out of range is not known.
-    private static int? ItemLevelOf(ReadOnlySpan<byte> unitData) =>
-        BinaryPrimitives.ReadInt32LittleEndian(unitData[0x38..]) is >= 1 and <= 99 and var level ? level : null;
 
     // The affixes (item data +0x42 to +0x53, before the body location at +0x54 and the page at +0x55, as in the classic
     // game's item data): the rare name's two words, then up to three magic prefixes and three suffixes, of which a magic
