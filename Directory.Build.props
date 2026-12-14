@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Optimised in Debug too: the bot is run and swapped from Debug builds, and its path searches, memory reads and
+         pictures took several times as long without (a picture's JPEG seconds, so they queued up while anything was built). -->
+    <Optimize>true</Optimize>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Missing XML comments are not treated as build failures -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
