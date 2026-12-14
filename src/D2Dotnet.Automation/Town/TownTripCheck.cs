@@ -75,6 +75,10 @@ public sealed partial class TownTripCheck
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The levels fought hit and run (<see cref="RetreatOptions.HitAndRunAreas"/>): no selling trip out of one but for a unique or a set item.</summary>
+    // (2026-12-14, 09:10:19: out of the Chaos Sanctuary to sell for a plain shield's sake, 23 monsters about, and back among them.)
+    public IReadOnlySet<AreaId> BossLevels { get; init; } = new HashSet<AreaId>();
+
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     private AreaId Town => _act.Act.Levels.First(l => l.Id.IsTown()).Id;
@@ -87,6 +91,8 @@ public sealed partial class TownTripCheck
     public async Task<bool> NoRoomForAsync(Item item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
+        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && BossLevels.Contains(_player.Player().Area))
+            return false;
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
         // (Not with only what the last trip left: nothing would be sold and no room made. Run 2629, farming gold, when no

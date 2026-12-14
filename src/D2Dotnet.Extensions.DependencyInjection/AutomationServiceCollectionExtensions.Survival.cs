@@ -63,7 +63,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The trips to town a find or her gear starts (to sell, for repairs).
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(), sp.Late<ITownVisits>(),
-            sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>()));
+            sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
+        {
+            BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+        });
 
         // Town portals: home by one, one left standing for a boss, back through the one she came home by.
         services.TryAddSingleton(sp => new TownPortalService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<ISkillCaster>(),

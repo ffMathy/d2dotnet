@@ -194,6 +194,19 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public async Task Out_of_a_boss_s_level_only_a_unique_or_set_item_is_worth_a_selling_trip()
+    {
+        var f = new Fixture();
+        f.BossLevels.Add(AreaId.BloodMoor);
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Portals.Back = true;
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+        Assert.Empty(f.Portals.Calls);
+        Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
+    }
+
+    [Fact]
     public async Task No_selling_trip_on_a_retreat_or_without_a_scroll()
     {
         var f = new Fixture();
@@ -692,6 +705,8 @@ public sealed class InteractionTests
     /// <summary>The interaction's parts over the fakes, as the bot builds them (Bot.Interaction.cs).</summary>
     private sealed class Fixture
     {
+        public HashSet<AreaId> BossLevels { get; } = [];
+
         public Fixture()
         {
             Navigation.Act = Act();
@@ -713,7 +728,7 @@ public sealed class InteractionTests
             Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
             Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
-            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines);
+            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines);
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
