@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Tests.Combat;
 /// </summary>
 public class ThreatAssessmentTests(ITestOutputHelper output)
 {
-    private static readonly Point Here = new(100, 100);
+    internal static readonly Point Here = new(100, 100);
 
     [GoldenFact]
     public void The_tower_packs_do_not_stop_her_at_65_and_could_kill_the_same_sorceress_at_12()

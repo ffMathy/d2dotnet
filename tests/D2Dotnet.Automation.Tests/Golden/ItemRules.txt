@@ -349,16 +349,16 @@ Normal Key Inventory 7,3 (seen at 30): score 0, gain none, upgrade False, to sel
 Normal TomeOfIdentify Inventory 9,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Inventory 8,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal HoradricCube Inventory 7,1 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set Helm Stash 2,6 (seen at 30): score 72.84, gain -113.37, upgrade False, to sell False, carried to sell False
-Magic Ring Equipped 7,0 (seen at 30): score 36.3, gain 9.24, upgrade True, to sell False, carried to sell False
-Set GrimWand Stash 1,6 (seen at 30): score 0.8, gain -332.8, upgrade False, to sell False, carried to sell False
-Magic Ring Equipped 6,0 (seen at 30): score 28.8, gain 16.26, upgrade True, to sell False, carried to sell False
+Set Helm Stash 2,6 (seen at 30): score 72.84, gain -118.02, upgrade False, to sell False, carried to sell False
+Magic Ring Equipped 7,0 (seen at 30): score 36.3, gain 9.43, upgrade True, to sell False, carried to sell False
+Set GrimWand Stash 1,6 (seen at 30): score 0.8, gain -333.13, upgrade False, to sell False, carried to sell False
+Magic Ring Equipped 6,0 (seen at 30): score 28.8, gain 16.07, upgrade True, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 5,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set LightBelt Stash 0,5 (seen at 30): score 107.39, gain -80.14, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set HeavyBoots Stash 2,2 (seen at 30): score 34.49, gain -49.36, upgrade False, to sell False, carried to sell False
+Set HeavyBoots Stash 2,2 (seen at 30): score 34.49, gain -43.81, upgrade False, to sell False, carried to sell False
 Normal HardLeatherArmor (runeword) [2] Equipped 3,0 (seen at 30): score 131.16, gain 0, upgrade False, to sell False, carried to sell False
-Set Ring Stash 2,0 (seen at 30): score 4.2, gain -8.34, upgrade False, to sell False, carried to sell False
+Set Ring Stash 2,0 (seen at 30): score 4.2, gain -8.53, upgrade False, to sell False, carried to sell False
 Magic Amulet Equipped 2,0 (seen at 30): score 79.8, gain 0, upgrade False, to sell False, carried to sell False
 Normal Helm (runeword) [2] Equipped 1,0 (seen at 30): score 173.53, gain 0, upgrade False, to sell False, carried to sell False
 Normal SolRune Socket 1,0 (seen at 30): score 10.5, gain none, upgrade False, to sell False, carried to sell False
