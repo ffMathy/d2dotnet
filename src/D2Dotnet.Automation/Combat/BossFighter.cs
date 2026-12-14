@@ -122,21 +122,20 @@ public sealed class PlainBossTactic : IBossTactic
         _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
 
     /// <summary>
-    /// The guard to fight before <paramref name="boss"/>: the nearest to her at <paramref name="me"/>, while three or more
-    /// (not the ones <paramref name="leftOut"/>) are within 30 of her and within 20 of her or of the boss; null when not.
+    /// The guards to fight before <paramref name="boss"/>: the monsters within 30 of her at <paramref name="me"/> (not the
+    /// ones <paramref name="leftOut"/>) while there are three or more; none when fewer.
     /// </summary>
     /// <param name="me">Where she stands.</param>
     /// <param name="boss">The boss.</param>
     /// <param name="monsters">The monsters about.</param>
     /// <param name="leftOut">True for one not to be fought (immune, given up on).</param>
-    public static Monster? GuardToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut)
+    public static IReadOnlyList<Monster> GuardsToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(leftOut);
-        var guards = monsters.Where(m => m.IsEnemy && m.Id != boss.Id && m.Position.DistanceTo(me) <= 30
-            && (m.Position.DistanceTo(me) <= 20 || m.Position.DistanceTo(boss.Position) <= 20) && !leftOut(m)).ToList();
-        return guards.Count >= 3 ? guards.MinBy(m => m.Position.DistanceTo(me)) : null;
+        var guards = monsters.Where(m => m.IsEnemy && m.Id != boss.Id && m.Position.DistanceTo(me) <= 30 && !leftOut(m)).ToList();
+        return guards.Count >= 3 ? guards : [];
     }
 
     /// <inheritdoc/>
@@ -224,6 +223,7 @@ internal sealed class BossRounds
     private readonly ProofTrail _proof;
     private readonly IWalker _walker;
     private readonly ILogger _logger;
+    private readonly SummonersFirstSelector _selector;
 
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
         ProofTrail proof, IWalker walker, ILogger? logger)
@@ -236,6 +236,7 @@ internal sealed class BossRounds
         ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
         (_reader, _monsters, _player, _grid, _monsterFight, _proof, _walker) = (reader, monsters, player, grid, monsterFight, proof, walker);
+        _selector = new SummonersFirstSelector(monsters);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -244,9 +245,14 @@ internal sealed class BossRounds
     public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
-        bool IsBoss(Monster m) => context.IsBoss(m);
-        Point? lastSeen = null;
         var guardFights = new Dictionary<UnitId, int>();
+        bool IsBoss(Monster m) => context.IsBoss(m);
+        IReadOnlyList<Monster> Guards(Monster boss)
+        {
+            var me = _player.Player();
+            return PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8);
+        }
+        Point? lastSeen = null;
         for (var round = 0; round < 12; round++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
@@ -265,7 +271,7 @@ internal sealed class BossRounds
                 lastSeen = found.Position;
                 // His guards first, the nearest to her, while three or more of them are about. (Izual was shot at past
                 // twelve of them, who stopped the bolts and closed in: no hurt done to him in 36 s, and out at 29%.)
-                if (PlainBossTactic.GuardToFight(_player.Player().Position, found, _reader.ReadMonsters(), m => _monsters.IsImmune(_player.Player(), m) || guardFights.GetValueOrDefault(m.Id) >= 8) is { } guard)
+                if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
                     if (guardFights.Count == 0)
                         Log($"{name} has guards about him: those first.");
@@ -278,7 +284,8 @@ internal sealed class BossRounds
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
                     await _walker.WalkToAsync(_grid.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && _player.Player().Position.DistanceTo(b.Position) <= 20, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
+                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

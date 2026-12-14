@@ -9,18 +9,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// Four or more within 8 of her, with a boss about or her life going: a hop right out of them, the farthest landing from
-/// them all, and the fight over, so that the next target is the first that comes after her.
+/// Three or more within 12 of her with a boss about, or four within 8 with her life going: a hop right out of them, the
+/// farthest landing from them all, and the fight over, so that the next target is the first that comes after her.
 /// </summary>
 // (Izual's twelve guards in the Plains of Despair, 01:22:24 to 01:23:01 on 2026-12-14: sixteen off Izual at each hop and
-// among his guards every time, her casts aimed past them at him: out at 29%, her mercenary dead, a potion a second.)
+// among his guards every time, her casts aimed past them at him: out at 29%, her mercenary dead, a potion a second. And at
+// 01:35:43 the hop came with twelve on her already: their blows broke off two casts of it, dead from 69% in 3 s. So the hop
+// goes while they are still on their way.)
 public sealed class OutOfThePack : IFightTactic
 {
-    /// <summary>How near an enemy counts.</summary>
-    public const int Close = 8;
+    /// <summary>How near the enemies count, and how many are a pack she gets out of: her life going, no boss about.</summary>
+    public const int Close = 8, Pack = 4;
 
-    /// <summary>How many that near are a pack she gets out of.</summary>
-    public const int Pack = 4;
+    /// <summary>The same with a boss about (within 30).</summary>
+    public const int CloseByBoss = 12, PackByBoss = 3;
 
     /// <summary>How far she hops at most, and how far from every enemy the landing is at least.</summary>
     public const int Reach = 24, Clear = 13;
@@ -59,16 +61,16 @@ public sealed class OutOfThePack : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
         var now = _time.GetUtcNow().UtcDateTime;
-        if (context.Session.PackHops >= MostHops || now - _last < TimeSpan.FromSeconds(1) || _monsters.Enemies(player.Position, Close).Count() < Pack)
+        if (context.Session.PackHops >= MostHops || now - _last < TimeSpan.FromSeconds(1) || _monsters.Enemies(player.Position, CloseByBoss).Count() < PackByBoss)
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
-        if (!boss && player.LifePercent >= 70 || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        if (!boss && (player.LifePercent >= 70 || near.Count(m => m.Position.DistanceTo(player.Position) <= Close) < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList()) is not { } to)
             return TacticResult.Pass;
         _last = now;
         context.Session.PackHops++;
-        _reporter.Step = $"hopping out of {near.Count(m => m.Position.DistanceTo(player.Position) <= Close)} monsters round her";
+        _reporter.Step = $"hopping out of {near.Count(m => m.Position.DistanceTo(player.Position) <= CloseByBoss)} monsters round her";
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");

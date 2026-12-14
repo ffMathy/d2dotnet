@@ -296,9 +296,9 @@ public sealed partial class FightEngineTests
         var move = Assert.Single(f.Movement.Blinks).Item1;
         Assert.All(f.World.Monsters, m => Assert.True(move.DistanceTo(m.Position) >= OutOfThePack.Clear));
         Assert.True(move.DistanceTo(new Point(100, 100)) <= OutOfThePack.Reach);
-        // Not again at once, and not for three.
+        // Not again at once, and not for two.
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
-        f.World.Monsters.RemoveAt(3);
+        f.World.Monsters.RemoveRange(2, 2);
         Assert.Equal(TacticResult.Pass, await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(context));
     }
 
@@ -307,8 +307,8 @@ public sealed partial class FightEngineTests
     {
         var boss = Foe(1, new Point(110, 100), type: MonsterType.Unique);
         var guards = new[] { Foe(2, new Point(108, 100)), Foe(3, new Point(105, 100)), Foe(4, new Point(112, 100)), Foe(5, new Point(160, 100)) };
-        Assert.Equal(guards[1], PlainBossTactic.GuardToFight(new Point(100, 100), boss, [boss, .. guards], _ => false));
-        Assert.Null(PlainBossTactic.GuardToFight(new Point(100, 100), boss, [boss, .. guards], m => m.Id == guards[0].Id));
+        Assert.Equal(guards[..3], PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], _ => false));
+        Assert.Empty(PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], m => m.Id == guards[0].Id));
     }
 
     // ---- DiabloBeamDodge ----

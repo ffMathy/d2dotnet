@@ -308,6 +308,18 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void A_caster_hemmed_in_past_Normal_leaves_while_there_is_time()
+    {
+        var hemmed = Context(life: 60) with { Difficulty = Difficulty.Nightmare, UsesMana = true, Enemies = [.. Enumerable.Range(0, 6).Select(_ => Foe(3))] };
+        Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Hemmed in: life is at 60% with 6 monsters about."), Policy.Evaluate(hemmed));
+        // Five, Normal, a fighter, or life in hand: the fight goes on.
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Enemies = [.. hemmed.Enemies.Skip(1)] }).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Difficulty = Difficulty.Normal }).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { UsesMana = false }).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Life = 80 }).Action);
+    }
+
+    [Fact]
     public void Gold_farming_without_potions_goes_to_town_to_heal()
     {
         var farming = Context(life: 45) with { NoPotions = true, TownPortals = 1 };

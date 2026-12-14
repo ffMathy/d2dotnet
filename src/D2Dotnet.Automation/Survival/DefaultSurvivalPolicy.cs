@@ -113,6 +113,13 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
                     $"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
             }
 
+            // Hemmed in, six or more on her and her life going: the next two seconds take the rest, and their blows break
+            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.)
+            if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && (c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
+                return CanRejuvenate() && life < 50
+                    ? Rejuvenate($"hemmed in by {about.Count} monsters")
+                    : new SurvivalDecision(SurvivalAction.LeaveGame, $"Hemmed in: life is at {life}% with {about.Count} monsters about.");
+
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
             if (life < 50 && fallingFast)
             {
@@ -279,6 +286,9 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     // How far off what shoots at her may be, and how much life (percent) lost in two seconds says that something does.
     private const int ShotFrom = 45;
     private const int ShotAtFallBy = 10;
+
+    // How many that near, and below which life, are too many to fight or hop out of.
+    private const int HemmedInBy = 6, HemmedInWithin = 5, HemmedInBelow = 65;
 
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;
