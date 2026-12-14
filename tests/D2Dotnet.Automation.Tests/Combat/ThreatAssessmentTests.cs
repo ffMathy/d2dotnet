@@ -69,6 +69,21 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
+    public void One_that_blows_up_as_it_dies_is_a_danger_to_stand_by_for_any_class()
+    {
+        // (The Durance of Hate, 14 December 2026: 97% to 39% and 81% to 10% of a Sorceress's 812 life.)
+        var threat = Threat(Difficulty.Nightmare);
+        foreach (var her in new[] { Sorceress65(AreaId.DuranceOfHateLevel2), Barbarian65(AreaId.DuranceOfHateLevel2) })
+        {
+            var (undead, living) = (threat.Assess(her, Here, Pack(1, 3, MonsterId.UndeadStygianDoll), ThreatStay.Working), threat.Assess(her, Here, Pack(1, 3, MonsterId.StygianDoll), ThreatStay.Working));
+            Say(undead);
+            Assert.False(living.IsDanger, living.Reason);
+            if (her.Class == CharacterClass.Sorceress)
+                Assert.True(undead.IsDanger, undead.Reason);
+        }
+    }
+
+    [GoldenFact]
     public void Less_life_makes_the_same_pack_worse()
     {
         var threat = Threat(Difficulty.Nightmare);

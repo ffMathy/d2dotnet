@@ -89,12 +89,13 @@ public static partial class AutomationServiceCollectionExtensions
         // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
-            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>() });
+            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>() });
+        services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
-            sp.Log<CrowdBlast>()));
+            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>() });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each

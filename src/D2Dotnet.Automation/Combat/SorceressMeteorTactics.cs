@@ -38,6 +38,9 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <summary>The game's waits between two casts, told of each Meteor of these rules (none: nobody is told).</summary>
     public SkillCooldowns? Cooldowns { get; init; }
 
+    /// <summary>Where the game casts a Meteor at all (null: anywhere).</summary>
+    public SpotLine? Line { get; init; }
+
     /// <summary>The Meteor's rules.</summary>
     /// <param name="monsters">The monsters near her and their fire resistance.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
@@ -141,7 +144,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     public async Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (Cooldowns?.Cooling(SkillId.Meteor) == true || Cooldowns?.FallingOn(SkillId.Meteor, at, Blast) == true || !CanCast(player, SkillId.Meteor)
+        if (Cooldowns?.Cooling(SkillId.Meteor) == true || Cooldowns?.FallingOn(SkillId.Meteor, at, Blast) == true || Line?.Open(SkillId.Meteor, player.Position, at) == false || !CanCast(player, SkillId.Meteor)
             || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
             || (player.RightSkill != SkillId.Meteor && KeyFor(SkillId.Meteor) is null))
             return false;

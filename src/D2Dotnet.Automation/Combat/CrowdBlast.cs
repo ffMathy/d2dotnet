@@ -113,6 +113,9 @@ public sealed class CrowdBlast : IAttackTactics
     /// <inheritdoc/>
     public bool Allows(SkillId skill, Monster? target) => true;
 
+    /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
+    public SpotLine? Line { get; init; }
+
     /// <inheritdoc/>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
@@ -130,10 +133,12 @@ public sealed class CrowdBlast : IAttackTactics
             && !closing.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, player.Position, $"at her own feet: {Kinds(closing)} closing in on her", cancellationToken).ConfigureAwait(false);
 
+        bool Lands(Point at) => at.DistanceTo(player.Position) <= _options.Reach && Line?.Open(skill, player.Position, at) != false;
         var his = _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
             .MinBy(m => m.Position.DistanceTo(player.Position));
         if (his is { } mercenary
             && _motion.StillFor(mercenary) is var still && still > _options.MercenaryStill
+            && Lands(mercenary.Position)
             && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
 
@@ -146,7 +151,7 @@ public sealed class CrowdBlast : IAttackTactics
         // anything else is shot at (the SummonersFirstSelector passes over those seen to meanwhile). Not with another at her.
         var standing = Standing(near).ToList();
         if (standing.Count > 0 && !_monsters.Enemies(player.Position, _options.Dangerous).Any()
-            && _forecast.Best(standing.Where(m => !_cooldowns.SeenTo(m.Position)), ahead, _options.Radius, fronts, at => at.DistanceTo(player.Position) <= _options.Reach) is { } place)
+            && _forecast.Best(standing.Where(m => !_cooldowns.SeenTo(m.Position)), ahead, _options.Radius, fronts, Lands) is { } place)
         {
             if (!await CastAsync(player, skill, place.At, $"at {Kinds(place.Hit)} standing there ({standing.Count(m => _cooldowns.SeenTo(m.Position))} of {standing.Count} that stand about have one on its way)", cancellationToken).ConfigureAwait(false))
                 return false;
@@ -159,7 +164,7 @@ public sealed class CrowdBlast : IAttackTactics
             return false;
         // (Those the one still falling will hit are not aimed at again.)
         var open = near.Where(m => _forecast.PositionIn(m, ahead, fronts) is { } there && !_cooldowns.FallingOn(skill, there, _options.Radius + 1));
-        if (_forecast.Best(open, ahead, _options.Radius, fronts, at => at.DistanceTo(player.Position) <= _options.Reach) is not { } spot
+        if (_forecast.Best(open, ahead, _options.Radius, fronts, Lands) is not { } spot
             // (Coming down on herself it takes a crowd, as above: the cast holds her there while they come.)
             || spot.Hit.Count < (spot.At.DistanceTo(player.Position) <= _options.Radius ? _options.Crowd : _options.Ahead)
             || spot.At.DistanceTo(player.Position) <= _options.Near && spot.Hit.Any(_monsters.ExplodesOnDeath))
@@ -236,7 +241,7 @@ public sealed class CrowdBlast : IAttackTactics
 
         if (went)
             _cooldowns.Cast(skill, at);
-        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall.");
+        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall ({at.DistanceTo(_player.Player().Position)} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}).");
         return went;
     }
 

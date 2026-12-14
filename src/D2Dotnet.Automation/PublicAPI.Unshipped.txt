@@ -1496,3 +1496,10 @@ D2Dotnet.Automation.Activities.LevellingRoles.Reporter.get -> D2Dotnet.Automatio
 D2Dotnet.Automation.Activities.LevellingRoles.Reporter.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.TooLow.get -> System.Func<D2Dotnet.AreaId, int, System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!>?
 D2Dotnet.Automation.Activities.LevellingRoles.TooLow.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Line.get -> D2Dotnet.Automation.Combat.SpotLine?
+D2Dotnet.Automation.Combat.CrowdBlast.Line.init -> void
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Line.get -> D2Dotnet.Automation.Combat.SpotLine?
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Line.init -> void
+D2Dotnet.Automation.Combat.SpotLine
+D2Dotnet.Automation.Combat.SpotLine.Open(D2Dotnet.SkillId skill, D2Dotnet.Point from, D2Dotnet.Point at) -> bool
+D2Dotnet.Automation.Combat.SpotLine.SpotLine(System.Func<D2Dotnet.Data.SkillTraits!>! traits, D2Dotnet.Automation.World.IPlayerGrid! grid) -> void

@@ -28,7 +28,9 @@ public sealed class OutOfThePack : IFightTactic
     public const int PackByBoss = 3;
 
     // Between two hops: time for a few shots at what comes after her; with her life below Hurt, less.
-    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), BetweenHurt = TimeSpan.FromSeconds(1);
+    // From one that blows up as it dies at once again: whoever kills it beside her, she is hit. (Durance of Hate, 14 December
+    // 2026: the next two dolls came a second after a hop from others: 97% to 39% at 17:09:48, 81% to 10% at 17:10:48.)
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), BetweenHurt = TimeSpan.FromSeconds(1), BetweenBlasts = TimeSpan.FromMilliseconds(300);
     private const int Hurt = 60;
 
     /// <summary>How far she hops at most, and how far from every enemy the landing is at least.</summary>
@@ -78,9 +80,9 @@ public sealed class OutOfThePack : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
         var now = _time.GetUtcNow().UtcDateTime;
-        if (context.Session.PackHops >= MostHops || now - _last < (player.LifePercent < Hurt ? BetweenHurt : Between)
-            || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
-            && close.Any(_monsters.ExplodesOnDeath) is var blast && !blast && pack < PackByBoss)
+        if (context.Session.PackHops >= MostHops || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
+            && close.Any(_monsters.ExplodesOnDeath) is var blast && !blast && pack < PackByBoss
+            || now - _last < (blast ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);

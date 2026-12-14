@@ -50,6 +50,43 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
     }
 
+    // (Durance of Hate, 14 December 2026, 17:10:47: she went for a Dark Lord 25 off while two dolls ran at her.)
+    [GoldenFact]
+    public async Task One_that_blows_up_as_it_dies_is_shot_on_its_way_before_anything_else_and_hopped_from_at_once_again()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Monster lord = Foe(1, new Point(104, 112), kind: MonsterId.DarkLord), doll = Foe(2, new Point(116, 100), kind: MonsterId.UndeadStygianDoll),
+            far = Foe(3, new Point(130, 100), kind: MonsterId.UndeadStygianDoll);
+        f.World.Monsters.AddRange([lord, doll, far]);
+        var (selector, priority) = (new SummonersFirstSelector(f.Monsters), new SummonerPriority(f.Monsters, f.Blacklist));
+        Assert.Equal(doll, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, doll, far]));
+        Assert.Equal(lord, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, far]));
+        Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(lord))).Verdict);
+        // Once for each: passed by for what she is there for, the fight goes on.
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(lord)));
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(doll)));
+
+        // The next one at her a second after a hop: another.
+        f.World.Monsters.Clear();
+        f.World.Monsters.Add(doll with { Position = new Point(105, 100) });
+        f.Movement.Kind = MobilityKind.Blink;
+        var hop = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines);
+        Assert.Equal(TacticVerdict.End, (await hop.TryAsync(f.Context(doll))).Verdict);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(TacticVerdict.End, (await hop.TryAsync(f.Context(doll))).Verdict);
+    }
+
+    // (The Great Marsh, 14 December 2026: 18 of 36 Meteors aimed at a spot were never cast, half a second each.)
+    [GoldenFact]
+    public void A_blast_is_aimed_only_where_no_wall_lies_on_the_way_for_the_spells_the_game_refuses_there()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(Enumerable.Range(90, 21).Select(y => new Point(105, y))));
+        var line = new SpotLine(() => f.Data.SkillTraits, f.Roles);
+        Point her = new(100, 100), behind = new(112, 100), beside = new(100, 112);
+        Assert.All(new[] { SkillId.Meteor, SkillId.Blizzard, SkillId.FireWall }, s => Assert.Equal((false, true), (line.Open(s, her, behind), line.Open(s, her, beside))));
+        Assert.True(line.Open(SkillId.FireBall, her, behind));
+    }
+
     // The eggs lie nearer than the maggot that laid them, and nearer still than its young.
     [GoldenFact]
     public async Task A_sand_maggot_is_fought_before_its_eggs_and_the_eggs_before_the_young()

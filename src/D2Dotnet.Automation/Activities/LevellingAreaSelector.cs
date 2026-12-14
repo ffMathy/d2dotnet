@@ -219,7 +219,8 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         var player = _player.Player();
         return _data.Levels
             .Where(l => _waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id) && !l.Id.IsTown()
-                        && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel))
+                        && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel)
+                        && Safe?.Invoke(l.Id) != false)
             .Select(l => (l.Id, Monsters: Monsters(l.Id)))
             .Where(l => l.Monsters > 0 && l.Monsters < below)
             .OrderBy(l => l.Monsters)

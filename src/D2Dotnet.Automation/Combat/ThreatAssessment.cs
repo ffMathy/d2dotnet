@@ -252,6 +252,11 @@ public sealed class ThreatAssessment : IThreatAssessment
                 flinches += chance;
         }
 
+        // (One that blows up as it dies gives what life it has left to whoever stands by, however it dies: monstats2.txt's
+        // deathDmg. An undead Stygian Doll took 58% and 71% of a Sorceress's life so, Durance of Hate, 14 December 2026.)
+        if (_monsters.ExplodesOnDeath(monster))
+            hardest = Math.Max(hardest, target.Takes(new MonsterBlow(powers.Life * Math.Clamp(monster.LifePercent ?? 100, 0, 100) / 100.0, 0, [])));
+
         var shoots = powers.Reach > MonsterStrength.SwingReach;
         var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length) * _options.TakesHerself
             * (fighter is not null && !shoots && FromAfar(fighter) ? _options.CaughtByMelee : 1);
