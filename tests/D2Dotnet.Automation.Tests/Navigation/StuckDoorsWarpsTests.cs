@@ -410,7 +410,8 @@ public sealed class StuckDoorsWarpsTests
         var player = FakeGame.Alive(AreaId.BloodMoor);
         var world = new NavWorld(() => player);
         var clock = new FakeClock();
-        var waiter = new AreaTransitionWaiter(world.Reader, clock);
+        var log = new D2Dotnet.Automation.Tests.Movement.ListLogger<AreaTransitionWaiter>();
+        var waiter = new AreaTransitionWaiter(world.Reader, clock, log);
         Assert.False(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 3));
         var plain = clock.Time.GetUtcNow() - Start;
         Assert.InRange(plain.TotalSeconds, 3, 3.2);
@@ -424,6 +425,7 @@ public sealed class StuckDoorsWarpsTests
                 (world.Menus, player) = (default, player with { Area = AreaId.ColdPlains });
         };
         Assert.True(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 1));
+        Assert.Equal(["Into ColdPlains: until the loading screen 150 ms, the loading screen 1350 ms, its units 300 ms."], log.Lines);
     }
 
     [Fact]

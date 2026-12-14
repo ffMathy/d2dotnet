@@ -1,6 +1,9 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
@@ -40,15 +43,18 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
 {
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
+    private readonly ILogger _logger;
 
     /// <summary>Waits that read <paramref name="reader"/> and wait on <paramref name="clock"/>.</summary>
     /// <param name="reader">Her area and spot, and the loading screen.</param>
     /// <param name="clock">The waits and the times.</param>
-    public AreaTransitionWaiter(GameReader reader, IGameClock clock)
+    /// <param name="logger">Where the time each arrival took is written; null for nowhere.</param>
+    public AreaTransitionWaiter(GameReader reader, IGameClock clock, ILogger<AreaTransitionWaiter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         (_reader, _clock) = (reader, clock);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
@@ -81,18 +87,25 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
     public async Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
+        var (phases, loading) = (new PhaseTimes(_clock.Time), false);
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "WaitForArea", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMenus().LoadingScreen)
             {
+                if (!loading)
+                    phases.Ended("until the loading screen");
+                loading = true;
                 deadline = new DateTime(Math.Max(deadline.Ticks, Now().AddSeconds(3).Ticks), DateTimeKind.Utc);
                 continue;
             }
 
             if (_reader.ReadMainPlayer() is { } p && p.Area == area)
             {
+                phases.Ended(loading ? "the loading screen" : "no loading screen seen,");
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "WaitForArea", cancellationToken).ConfigureAwait(false); // the level's units load
+                phases.Ended("its units");
+                NavigationLog.Line(_logger, $"Into {area}: {phases}.");
                 return true;
             }
         }

@@ -218,7 +218,7 @@ public static partial class AutomationServiceCollectionExtensions
         // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
         // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
-        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>()));
+        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()));
         services.TryAddSingleton(sp =>
         {
             var player = sp.GetRequiredService<HeartbeatPlayer>();

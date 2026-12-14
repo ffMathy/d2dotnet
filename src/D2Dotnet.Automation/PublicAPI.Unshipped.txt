@@ -408,3 +408,9 @@ D2Dotnet.Automation.Diagnostics.SpentTime.OwnMilliseconds.get -> double
 D2Dotnet.Automation.Diagnostics.SpentTime.SpentTime(System.TimeProvider! time, string! what) -> void
 D2Dotnet.Automation.Diagnostics.SpentTime.Dispose() -> void
 D2Dotnet.Automation.Diagnostics.SpentTime
+override D2Dotnet.Automation.Diagnostics.PhaseTimes.ToString() -> string!
+D2Dotnet.Automation.Diagnostics.PhaseTimes.Ended(string! phase) -> void
+D2Dotnet.Automation.Diagnostics.PhaseTimes
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.AreaTransitionWaiter!>? logger = null) -> void
+*REMOVED*D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time) -> void
