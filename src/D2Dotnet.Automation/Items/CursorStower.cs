@@ -25,37 +25,31 @@ public sealed partial class CursorStower
     private const int GridX = 93, GridY = 897, Cell = 98;
 
     private readonly GameReader _reader;
-    private readonly IGameInput _input;
     private readonly IGameClock _clock;
     private readonly InventoryPanel _inventory;
-    private readonly HeartbeatPlayer _player;
-    private readonly IScreenAim _aim;
+    private readonly ICursorClearer _cursor;
     private readonly PanelCloser _panels;
     private readonly ProofTrail _proof;
     private readonly ILogger _logger;
 
     /// <summary>The cursor's item stowed in <paramref name="inventory"/>.</summary>
     /// <param name="reader">The inventory read.</param>
-    /// <param name="input">The click that drops the item when there is no room.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="inventory">The inventory panel, opened before the item is put in.</param>
-    /// <param name="player">Her, read afresh at a safe point (where the item is dropped).</param>
-    /// <param name="aim">The aim beside her for the drop.</param>
+    /// <param name="cursor">With no room: the item swapped in for one that may go, else put down.</param>
     /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="proof">The failure pictured.</param>
     /// <param name="logger">The log lines.</param>
-    public CursorStower(GameReader reader, IGameInput input, IGameClock clock, InventoryPanel inventory, HeartbeatPlayer player, IScreenAim aim,
+    public CursorStower(GameReader reader, IGameClock clock, InventoryPanel inventory, ICursorClearer cursor,
         PanelCloser panels, ProofTrail proof, ILogger<CursorStower>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
-        ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(proof);
-        (_reader, _input, _clock, _inventory, _player, _aim, _panels, _proof) = (reader, input, clock, inventory, player, aim, panels, proof);
+        (_reader, _clock, _inventory, _cursor, _panels, _proof) = (reader, clock, inventory, cursor, panels, proof);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -93,11 +87,9 @@ public sealed partial class CursorStower
             }
         }
 
-        // No room: on the ground beside her, not on the cursor.
-        _proof.Failure($"No room for {held.Quality} {held.Class} on the cursor: dropping it.");
-        var me = _player.Player().Position;
-        _aim.Aim(me, new Point(me.X + 2, me.Y), aimHeight: 0);
-        _input.LeftClick();
+        // No room: swapped in for something of less use, else on the ground, not left on the cursor.
+        _proof.Failure($"No room for {held.Quality} {held.Class} on the cursor.");
+        await _cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
         return await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
     }
 

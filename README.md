@@ -1,43 +1,83 @@
-# D2Dotnet
+![D2Dotnet: Diablo II: Resurrected for .NET](docs/images/cover.webp)
 
-Diablo II: Resurrected for .NET. It reads the game's files, generates its maps, reads a running game, and plays it: every
-quest of the five acts, with any class, in the background, while you keep your mouse and keyboard.
+A .NET library that reads Diablo II: Resurrected's files, generates its maps, reads the running game, and plays it: every
+quest of the five acts, in the background, while you keep your mouse and keyboard.
 
-This is a whole bot. It enters an offline game with the character you played last and plays its quests:
+> [!CAUTION]
+> Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in
+> single player, where no other player can be hurt or cheated.
+
+## See it play
+
+**A fight in Tal Rasha's Tomb:** Meteors on the pack, Teleports out of reach, and a word over her head for each decision.
+
+<a href="docs/videos/fight.webm"><img src="docs/images/fight.webp" width="100%" alt="She drops Meteors on the undead round her, teleports out of their reach, and fights on"></a>
+
+**Two runewords made:** Hearth, then Lore, rune by rune. (Pictures a few seconds apart.)
+
+<a href="docs/videos/runeword.webm"><img src="docs/images/runeword.webp" width="100%" alt="In the inventory, runes are put into a helm one by one until the runeword is made"></a>
+
+<sub>The [SampleBot](src/SampleBot/README.md) playing a level 65 Sorceress in Nightmare, with the game's window in the
+background. A click on a clip opens it as video.</sub>
+
+## The panel says why
+
+![In Lut Gholein: the map, her quest and step, her skills and her items over the game](docs/images/town.webp)
+
+![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
+
+## The maps, from the seed alone
+
+![The Jail, Dry Hills, Lut Gholein and the Arcane Sanctuary, drawn from a map seed, with the way through and the waypoints](docs/images/maps.webp)
+
+<sub>The Jail, Dry Hills, Lut Gholein and the Arcane Sanctuary, as generated from a seed: the way through (violet) and the
+waypoints (blue). No game has to run for it.</sub>
 
 ```csharp
 using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
-using var log = new RunLog(Console.Out);
-using var attached = GameAttachment.Attach(new() { InstanceName = "MyBot" }, game.Data,
-    new DataFolder(DataFolder.DefaultPath()), log.Activity, log.Loggers);
-if (attached is null)
-    return 1; // (the console says why: another bot running, no game, no hook)
+GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.Act2);
+Console.WriteLine($"Tal Rasha's true tomb is {act.StaffTomb}.");
+```
 
-using var bot = new ServiceCollection()
-    .AddRunLog(log).AddD2Dotnet(game).AddAttachedGame(attached)
-    .AddSingleton(new ClockOptions { BeatOnWait = true })
-    .AddD2Automation().AddCharacterProfiles().AddGameEntrance()
-    .BuildServiceProvider();
+## Tell her what to do
 
-if (await bot.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) is null)
-    return 1;
-bot.GetRequiredService<CurrentGame>().OpenGameScope();
-using var safePoints = bot.GetRequiredService<IGameClock>().BeatOn(bot.GetRequiredService<WaitHeartbeat>());
-try
+```csharp
+/// <summary>Three runs at Andariel, a new game each, sold up between them.</summary>
+public static async Task AndarielRunsAsync(GameAgent agent, CancellationToken cancellationToken)
 {
-    await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
-}
-catch (AutomationStoppedException stopped) // (End pressed, or the run gave up: it says why)
-{
-    Console.WriteLine(stopped.Message);
-    return 2;
+    for (var run = 0; run < 3; run++)
+    {
+        await agent.Town.VisitAsync(TownVisitProfile.Full, cancellationToken);
+        await agent.Travel.ToAsync(AreaId.CatacombsLevel4, cancellationToken);
+        await agent.Combat.KillAsync(MonsterId.Andariel, cancellationToken);
+        await agent.Items.PickUpNearbyAsync(cancellationToken: cancellationToken);
+        if (!await agent.Town.PortalHomeAsync(cancellationToken))
+            await agent.Travel.ToAsync(agent.State.Town, cancellationToken);
+        await agent.Session.NewGameAsync(agent.State.Difficulty, cancellationToken);
+    }
 }
 ```
 
-The project file, the `using` lines and what each step does are in [Getting started](docs/getting-started.md).
+The whole program around it, a bot that plays the quests by itself, is in [Getting started](docs/getting-started.md).
+Or run the one that is here:
 
-> [!NOTE]
-> The automation reads and writes the game's memory, and plays offline, single player games only. Do not use it online.
+```bash
+dotnet run --project src/SampleBot                  # plays; End stops it
+dotnet run --project src/SampleBot -- --plan        # only lists the quests and their state
+```
+
+## Make it yours
+
+| To change | Write | Guide |
+| --- | --- | --- |
+| How she attacks | an `IAttackStrategy` | [Inject an attack strategy](docs/how-to/attack-strategy.md) |
+| Her class and build | a `CharacterProfile` | [Add a class profile](docs/how-to/class-profile.md) |
+| How a boss is beaten | an `IBossTactic` | [Add a boss tactic](docs/how-to/boss-tactic.md) |
+| What she does in town | an `ITownTask` | [Add a town task](docs/how-to/town-task.md) |
+| What she is after | a `QuestActivity` | [Write a quest](docs/how-to/quest.md) |
+
+There are over a hundred such [roles](docs/explanation/layers.md#roles), each with a default. All eight classes have a
+profile; the Fire Sorceress is the one proven in play, the other seven are previews.
 
 ## The whole system
 
@@ -138,106 +178,20 @@ flowchart TB
     WIN -- plays --> GAME
 ```
 
-## Highlights
+## Read on
 
-- **Any class.** The class is read from the game, and its [profile](docs/how-to/class-profile.md) says how it fights,
-  moves, spends its points and fills its belt. All eight classes have one, the Warlock included. The Fire Sorceress is the
-  one proven in play; the other seven are previews.
-- **Every strategy is yours to replace.** Over a hundred role interfaces, each with a default. Most are replaced by their
-  interface: register your own before `AddD2Automation` and it is the one used. A member of a fixed list (a boss tactic, a
-  town task, a fight rule, an interrupt handler) is added by registering the class that holds the list;
-  [Roles](docs/explanation/layers.md#roles) says which is which. Start with
-  [an attack](docs/how-to/attack-strategy.md), [a boss tactic](docs/how-to/boss-tactic.md),
-  [a town task](docs/how-to/town-task.md) or [a quest](docs/how-to/quest.md).
-- **You keep the mouse and keyboard.** Input is window messages and a hook inside the game, which may be behind other
-  windows. Units are targeted through the game's memory, so a click lands wherever the cursor is. Code that moves the real
-  pointer, types or takes the focus does not compile here.
-- **It recovers.** Low life, a death, a blocked way or an errand in town interrupts what she does at
-  [a safe point](docs/explanation/safe-points-and-interrupts.md); she retreats, fetches her corpse, and goes on. What must
-  survive a restart [is on disk](docs/explanation/scopes-and-state.md).
-- **The facts alone have no dependencies.** The `D2Dotnet` package reads files, tables, maps and memory. All but
-  attaching to the running game and picturing its window works on any system.
+**[The documentation site](https://ffmathy.github.io/d2dotnet/)** has the guides, the explanations and the API reference, with search. The same
+pages here:
 
-## The main types
-
-| Type | What it is |
-| --- | --- |
-| **`D2Dotnet`** | |
-| `GameInstall` | The entry point: the game's files, tables and maps, from a Battle.net install or an extracted folder. |
-| `GameDatabase` | The excel tables as typed records, and the game's texts. |
-| `MapGenerator` | The maps of an act from a seed, as the game generates them. |
-| `GameReader` | Reads a `GameSnapshot` of the running game: player, monsters, items, objects, quests. |
-| **`D2Dotnet.Automation`** | |
-| `GameAgent` | Everything the library can do, as methods grouped by noun: `agent.Travel`, `agent.Combat`, `agent.Town`. |
-| `IGoal`, `Goals` | What a bot is after: the game, a difficulty, an act, a level, a runeword. |
-| `GoalRunner`, `QuestRunner` | Run a goal's activities until none is left, and recover from what interrupts them. |
-| `IActivity`, `QuestActivity` | One thing to do: a quest, levelling, a farming run. |
-| `CharacterProfile` | A class's build as data: skills, stats, gear, mercenary, belt. |
-| `IAttackStrategy`, `IBossTactic`, `ISurvivalPolicy` | Three of the roles you can replace: how she attacks, beats a boss, stays alive. |
-| **`D2Dotnet.Automation.Windows`** | |
-| `GameAttachment` | The running game, or one it starts, with the input hook installed. |
-| **`D2Dotnet.Extensions.DependencyInjection`** | |
-| `AddD2Automation` | Registers every role's default, keeping what you registered before it. |
-
-## More to try
-
-Direct her yourself, with [`GameAgent`](docs/how-to/game-agent.md):
-
-```csharp
-/// <summary>Three runs at Andariel, a new game each, sold up between them.</summary>
-public static async Task AndarielRunsAsync(GameAgent agent, CancellationToken cancellationToken)
-{
-    for (var run = 0; run < 3; run++)
-    {
-        await agent.Town.VisitAsync(TownVisitProfile.Full, cancellationToken);
-        await agent.Travel.ToAsync(AreaId.CatacombsLevel4, cancellationToken);
-        await agent.Combat.KillAsync(MonsterId.Andariel, cancellationToken);
-        await agent.Items.PickUpNearbyAsync(cancellationToken: cancellationToken);
-        if (!await agent.Town.PortalHomeAsync(cancellationToken))
-            await agent.Travel.ToAsync(agent.State.Town, cancellationToken);
-        await agent.Session.NewGameAsync(agent.State.Difficulty, cancellationToken);
-    }
-}
-```
-
-Or only read: the maps of a seed, and what is around the player now. No hook, no input:
-
-```csharp
-using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
-GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.Act2);
-Console.WriteLine($"Tal Rasha's true tomb is {act.StaffTomb}.");
-
-using var process = GameProcess.Attach();
-var reader = new GameReader(process, game.Data);
-GameSnapshot snapshot = reader.ReadSnapshot();
-foreach (var monster in snapshot.Enemies.Where(m => m.IsImmune(Element.Fire)))
-    Console.WriteLine($"{monster.Id} at {monster.Position} is immune to fire.");
-```
-
-## The SampleBot
-
-`src/SampleBot` is the repository's own bot: every quest of the five acts, side quests included, each difficulty in turn. It
-farms gold when it is broke and the Countess for a runeword's runes. A panel over the game says what she does and why.
-
-```bash
-dotnet run --project src/SampleBot                  # plays; End stops it
-dotnet run --project src/SampleBot -- --plan        # only lists the quests and their state
-dotnet run --project src/SampleBot -- --trail       # plays, with a screenshot every three seconds
-dotnet run --project src/D2Dotnet.Tools -- help     # the diagnostic commands: data, maps, probes
-```
-
-A game installed elsewhere than `C:\Program Files (x86)\Diablo II Resurrected` is named as the last argument.
-
-## Documentation
-
-The site is **[ffmathy.github.io/d2dotnet](https://ffmathy.github.io/d2dotnet/)**: the guides, the explanations and the API
-reference, built from [`docs`](docs/index.md). In the repository:
-
-- [The layers](docs/explanation/layers.md), [safe points and interrupts](docs/explanation/safe-points-and-interrupts.md)
-  and [scopes and state](docs/explanation/scopes-and-state.md): how the automation works.
-- [Maps](docs/maps.md), [memory](docs/memory.md) (Reign of the Warlock included) and
-  [files](src/D2Dotnet/Files/README.md): the core library's parts and their limits.
-- [The library's design](docs/design.md), and [the architecture](docs/architecture.md) with the plan it was built by.
+[Getting started](docs/getting-started.md) ·
+[The layers](docs/explanation/layers.md) ·
+[Safe points](docs/explanation/safe-points-and-interrupts.md) ·
+[State](docs/explanation/scopes-and-state.md) ·
+[Maps](docs/maps.md) ·
+[Memory](docs/memory.md) ·
+[Game files](src/D2Dotnet/Files/README.md) ·
+[Design](docs/design.md) ·
+[Architecture](docs/architecture.md)
 
 ## Building
 

@@ -90,6 +90,9 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         (_items, _restock, _field) = (items, restock, field);
     }
 
+    /// <summary>What she wants now: picked up whatever it sells for, and worth a trip to make room for. Null: the gear rules alone.</summary>
+    public IWishList? Wishes { get; init; }
+
     /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
     public GoldHunt? Hunt { get; init; }
 
@@ -126,11 +129,12 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         var noPotions = _field.NoPotions;
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        if (!_items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears))
+        if (!_items.IsWorthPickingUp(item, player, equipped, inventory.Gold + inventory.StashGold.Sum(), mercenary, mercenaryWears)
+            && (item.IsPotion || item.Class == ItemId.Gold || Wishes?.For(item) is null))
             return PickupDecision.Leave;
         if (item.Class == ItemId.Gold)
             return PickupDecision.Take;
-        if (Hunt is { On: true } && OnlySells(item, player, equipped) && LeavesToSell(inventory))
+        if (Hunt is { On: true } && Wishes?.For(item) is null && OnlySells(item, player, equipped) && LeavesToSell(inventory))
             return PickupDecision.Leave;
         // (Gold farming: plain weapons and armour too, they sell.)
         if (noPotions && item.Quality is ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) != GearSlot.None
@@ -171,7 +175,9 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
         // again). A trip to town to sell only once the inventory is really full.
         // (A runeword's base too: a plain 4-socket polearm for the mercenary's Insight was left lying for want of room.)
-        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique || _items.IsBase(item);
+        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique || _items.IsBase(item)
+            // (A quest item, a rune, gear for the mercenary: not left for want of room either. Keys, scrolls and the low gems are.)
+            || (!WantedGuard.GivesWay(item) && Wishes?.For(item) is not null);
         if (!fits && valuable && InventoryRoom.Fits(inventory.Items, width, height))
             return PickupDecision.Take;
 

@@ -136,6 +136,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The pick-up, and what it picks up.
         services.TryAddSingleton<IPickupPolicy>(sp => new DefaultPickupPolicy(sp.Get<IItemEvaluator>(), sp.Get<IRestockPlan>(), sp.Get<FieldMode>())
         {
+            Wishes = sp.Get<IWishList>(),
             Hunt = sp.Get<GoldHunt>(),
             Logger = sp.Log<DefaultPickupPolicy>(),
         });

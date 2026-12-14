@@ -1,31 +1,47 @@
-# D2Dotnet
+---
+layout: home
+title: D2Dotnet
+description: A .NET library that reads Diablo II Resurrected, generates its maps and plays it, offline.
+---
+# ![D2Dotnet: Diablo II: Resurrected for .NET](images/cover.webp)
 
-A .NET library for Diablo II: Resurrected. It reads the game's files, generates its maps, reads a running game, and, in
-packages of its own, plays it: offline, single player, in the background, without touching your mouse or keyboard.
+A .NET library that reads Diablo II: Resurrected's files, generates its maps, reads the running game, and plays it, in the
+background, while you keep your mouse and keyboard.
+
+> [!CAUTION]
+> Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in
+> single player, where no other player can be hurt or cheated.
+
+## What do you want to do?
+
+<div class="tasks">
+
+- <span>[Make a bot that plays](getting-started.md) Getting started</span>
+- <span>[Change how she fights](how-to/attack-strategy.md) Inject an attack strategy</span>
+- <span>[Play another class](how-to/class-profile.md) Add a class profile</span>
+- <span>[Read the running game](memory.md) Player, monsters, items, stash</span>
+- <span>[Generate a map](maps.md) From its seed alone</span>
+- <span>[Draw on the game](overlay.md) Your own overlay</span>
+
+</div>
+
+<div class="clips">
+<figure><video src="videos/fight.webm" poster="images/fight-poster.webp" controls autoplay muted loop playsinline></video>
+<figcaption>Meteors on a pack in Tal Rasha's Tomb, and Teleports out of its reach.</figcaption></figure>
+<figure><video src="videos/runeword.webm" poster="images/runeword-poster.webp" controls autoplay muted loop playsinline></video>
+<figcaption>Two runewords made, rune by rune. (Pictures a few seconds apart.)</figcaption></figure>
+</div>
+
+<div class="all-groups"></div>
+
+## The packages
 
 | Package | What it gives you |
 | --- | --- |
-| `D2Dotnet` | The game's files and tables, the map generator, and a snapshot of a running game. No dependencies. |
-| `D2Dotnet.Automation` | The automation: five layers from reading the world to goals, every strategy a role you can replace. |
+| [`D2Dotnet`](design.md) | The game's files and tables, the map generator, and a snapshot of a running game. No dependencies. |
+| [`D2Dotnet.Automation`](explanation/layers.md) | The automation: five layers from reading the world to goals, every strategy a role you can replace. |
 | `D2Dotnet.Automation.Windows` | Input to the game as window messages and an in-game hook, never the real mouse or keyboard. |
 | `D2Dotnet.Extensions.DependencyInjection` | `AddD2Automation` and the other registrations. |
-
-One more serves a bot's author: `D2Dotnet.Overlay`, the panel over the game (what she does and why). The diagnostic commands
-are no package: they are run from the repository, with `dotnet run --project src/D2Dotnet.Tools`.
-
-## Where to start
-
-- **[Getting started](getting-started.md)**: a bot that plays the quests with any class.
-- **How-to guides**, one task each: [an attack strategy](how-to/attack-strategy.md), [a class profile](how-to/class-profile.md),
-  [a quest](how-to/quest.md), [a town task](how-to/town-task.md), [a boss tactic](how-to/boss-tactic.md),
-  [a script with `GameAgent`](how-to/game-agent.md).
-- **Explanation**, how it works and why: [the layers](explanation/layers.md),
-  [safe points and interrupts](explanation/safe-points-and-interrupts.md), [scopes and state](explanation/scopes-and-state.md),
-  the encounters ([Duriel](explanation/encounters/duriel.md), [Mephisto's moat](explanation/encounters/mephisto.md),
-  [Diablo's seals](explanation/encounters/diablo-seals.md), [the Ancients](explanation/encounters/ancients.md),
-  [Baal's waves](explanation/encounters/baal-waves.md)), the [maps](maps.md), the [memory](memory.md) and the
-  [library's design](design.md).
-- **Reference**: the [API](xref:D2Dotnet.Automation), generated from the code. Every role interface names its default and
-  shows an example.
+| [`D2Dotnet.Overlay`](overlay.md) | The panel over the game: what she does and why. |
 
 Every sample on this site is compiled with the library (`docs/samples` in the repository).

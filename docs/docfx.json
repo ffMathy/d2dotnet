@@ -9,7 +9,8 @@
             "D2Dotnet/D2Dotnet.csproj",
             "D2Dotnet.Automation/D2Dotnet.Automation.csproj",
             "D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj",
-            "D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj"
+            "D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj",
+            "D2Dotnet.Overlay/D2Dotnet.Overlay.csproj"
           ]
         }
       ],
@@ -25,18 +26,21 @@
       { "files": [ "api/**.yml" ] },
       {
         "files": [ "**.md", "**/toc.yml" ],
-        "exclude": [ "_site/**", "api/**", "architecture.md", "samples/**" ]
-      }
+        "exclude": [ "_site/**", "api/**", "samples/**", "template/**" ]
+      },
+      { "src": "../src/SampleBot", "files": [ "README.md" ], "dest": "samplebot" },
+      { "src": "../src/D2Dotnet/Files", "files": [ "README.md" ], "dest": "game-files" }
     ],
     "resource": [
-      { "files": [ "images/**" ] }
+      { "files": [ "images/**", "videos/**" ] }
     ],
     "output": "_site",
-    "template": [ "default", "modern" ],
+    "template": [ "default", "modern", "template" ],
     "globalMetadata": {
       "_appName": "D2Dotnet",
       "_appTitle": "D2Dotnet",
       "_enableSearch": true,
+      "_notice": "<strong>Do not use this online.</strong> On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.",
       "_gitContribute": {
         "repo": "https://github.com/ffMathy/d2dotnet",
         "branch": "main"

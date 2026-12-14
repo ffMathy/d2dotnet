@@ -1,0 +1,56 @@
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Interaction;
+
+// The chests opened for what they hold (2026-12-14: "she doesn't wait long enough to detect what dropped. She regularly
+// ignores gold that was dropped out of such chests").
+public sealed partial class InteractionTests
+{
+    // A click on an object has the game open it, from the given click on.
+    private static void Opens(Fixture f, int fromClick = 1)
+    {
+        var clicks = 0;
+        f.Navigation.OnClick = id =>
+        {
+            if (++clicks >= fromClick && f.Scene.Objects.FindIndex(o => o.Id == id) is >= 0 and var at)
+                f.Scene.Objects[at] = f.Scene.Objects[at] with { IsSelectable = false, Mode = 1 };
+            return true;
+        };
+    }
+
+    private static GameObject Chest() => new() { Id = new UnitId(130), Class = ObjectId.LargeChestRight, Position = new Point(102, 100), IsSelectable = true };
+
+    [Fact]
+    public async Task A_chest_whose_first_click_is_lost_is_clicked_again_until_it_is_open()
+    {
+        var f = new Fixture();
+        Opens(f, fromClick: 2);
+        f.Scene.Objects.Add(Chest());
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Equal(2, f.Navigation.Calls.Count(c => c.StartsWith("click Object", StringComparison.Ordinal)));
+        Assert.Equal("The LargeChestRight held nothing.", f.ShrineLines.Lines[^1]);
+    }
+
+    [Fact]
+    public async Task What_falls_out_one_after_the_other_is_waited_for_until_no_more_comes()
+    {
+        var f = new Fixture();
+        Opens(f);
+        f.Scene.Objects.Add(Chest());
+        var opened = (DateTimeOffset?)null;
+        f.Clock.OnWait = () =>
+        {
+            if (f.Scene.Objects[0].IsSelectable)
+                return;
+            var since = f.Clock.Time.GetUtcNow() - (opened ??= f.Clock.Time.GetUtcNow());
+            f.Scene.Inventory = new Inventory
+            {
+                Items = [.. new[] { (At: 500, Id: ItemId.Gold), (At: 620, Id: ItemId.ChippedRuby) }.Where(d => since.TotalMilliseconds >= d.At)
+                    .Select(d => Ground(d.Id, "gold", 1, 1))],
+            };
+        };
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Contains(f.ShrineLines.Lines, l => l.StartsWith("The LargeChestRight dropped Gold, ChippedRuby, all there ", StringComparison.Ordinal));
+    }
+}

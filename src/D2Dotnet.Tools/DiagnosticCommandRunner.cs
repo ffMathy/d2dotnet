@@ -73,6 +73,7 @@ public sealed class DiagnosticCommandRunner
     {
         ArgumentNullException.ThrowIfNull(output);
         output.WriteLine("Usage: d2dotnet <command> [arguments] [--install <game folder>]");
+        output.WriteLine(OfflineOnly.Notice);
         foreach (var command in _commands.OrderBy(c => c.Name, StringComparer.Ordinal))
             output.WriteLine($"  {command.Name,-16} {command.Usage}{(command.SendsInput ? " (sends input: not beside a running bot)" : "")}");
     }

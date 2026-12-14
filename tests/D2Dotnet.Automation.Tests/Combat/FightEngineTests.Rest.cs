@@ -685,18 +685,18 @@ public sealed partial class FightEngineTests
     private static RangedPositioning Positioning(Fixture f) => new(f.Hazards, f.Roles.Heart, f.Roles);
 
     // The bot's attack over the fixture: the table, with the Sorceress's Meteor round it sharing its motion tracker.
-    private static (SkillTableAttack Attack, Clicks Input) AttackOf(Fixture f)
+    private static (SkillTableAttack Attack, Clicks Input) AttackOf(Fixture f, FakeAim? leadAim = null, FakeTargeter? targeter = null)
     {
         var input = new Clicks();
         // (Stage 69, step 6: the ILegacyAttack seam's fake became fakes of the aim and the hover, and the real key binder
         // and mana rules over no game.)
-        var aim = new FakeAim();
+        var aim = leadAim ?? new FakeAim();
         var keys = AttackRoles.Keys();
         var caster = new AnyKey();
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Roles.Heart, f.Mana, aim, keys, caster, input, f.Clock, motion);
-        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), aim, new FakeTargeter(), f.Mana, keys, caster, input, f.Clock,
-            new FlinchWatch(f.Clock.Time), motion, meteors), input);
+        return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), aim, targeter ?? new FakeTargeter(), f.Mana, keys, caster, input, f.Clock,
+            new FlinchWatch(f.Clock.Time), motion, meteors) { Lead = leadAim is null ? null : new ShotLead(() => GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines) }, input);
     }
 
     private static DoorService Doors(Fixture f, FakeNavigation? navigation = null)

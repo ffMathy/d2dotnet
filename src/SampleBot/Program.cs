@@ -15,6 +15,12 @@ using Microsoft.Extensions.Logging;
 
 [assembly: SupportedOSPlatform("windows")]
 
+if (args is ["--help" or "-h" or "help", ..]) // its README, which the program carries
+{
+    Console.WriteLine(new StreamReader(typeof(BotOptions).Assembly.GetManifestResourceStream("README.md")!).ReadToEnd());
+    return 0;
+}
+
 // The timer at 1 ms and no system sleep while she plays (section 8.1), made here on the main thread, which lives as long
 // as the process: the system's state is its thread's, and the run goes on pool threads.
 using var tuning = new ProcessTuning();

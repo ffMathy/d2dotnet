@@ -68,6 +68,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Selling = sp.Get<SellPolicy>(),
+            Wishes = sp.Get<IWishList>(),
         });
 
         // Town portals: home by one, one left standing for a boss, back through the one she came home by.
@@ -123,6 +124,7 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<MercenaryService>(),
         sp.Get<RunewordPlanner>(),
         sp.Get<SellPolicy>(),
+        sp.Get<WishList>(),
         new OldGameForgotten(sp),
         sp.Get<SkillKeyBinder>(),
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
