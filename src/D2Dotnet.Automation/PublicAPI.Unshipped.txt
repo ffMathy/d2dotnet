@@ -1107,3 +1107,6 @@ override D2Dotnet.Automation.World.AreaThreat.GetHashCode() -> int
 override D2Dotnet.Automation.World.AreaThreat.ToString() -> string!
 static D2Dotnet.Automation.World.AreaThreat.operator !=(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
 static D2Dotnet.Automation.World.AreaThreat.operator ==(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.get -> System.Func<D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.init -> void
+D2Dotnet.Automation.Goals.PlaceDanger.PlaceDanger(D2Dotnet.Automation.World.IThreatAssessment! threats) -> void
