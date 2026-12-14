@@ -37,7 +37,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth));
         // The fire on the ground and the lightning; where she stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
-            sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>()));
+            sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
+        {
+            Monsters = sp.Get<MonsterQueries>(),
+        });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>() });

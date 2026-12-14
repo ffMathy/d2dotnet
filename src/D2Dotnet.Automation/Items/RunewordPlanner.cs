@@ -35,6 +35,9 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
     /// </summary>
     public Item? Partner { get; init; }
 
+    /// <summary>True when she has the runeword already, in a weapon that takes both hands, and this one leaves a hand free for a shield.</summary>
+    public bool FreesHand { get; init; }
+
     /// <summary>The chance that it gets the ones the runeword needs (1 but in the cube).</summary>
     public double Chance { get; init; } = 1;
 
@@ -43,6 +46,7 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
         $"{Runeword.Name} ({string.Join(" ", Runeword.Runes.Select(r => r.ToString().Replace("Rune", "", StringComparison.Ordinal)))}) in a {Base.Class}"
         + $" for {(ForMercenary ? "the mercenary" : "her")}, {Gain:+0;-0}"
         + (Partner is { } partner ? $" together with the {partner.Info?.Name ?? partner.Class.ToString()} she has" : "")
+        + (FreesHand ? ", to free a hand: the one she has takes both" : "")
         + Route switch
         {
             SocketRoute.Larzuk => $", with Larzuk's {Runeword.Runes.Count} sockets",
@@ -55,7 +59,14 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
 /// <param name="Plan">The plan as if the runes were owned.</param>
 /// <param name="Missing">The runes still needed.</param>
 /// <param name="Runs">About how many Countess runs they take.</param>
-public sealed record CountessRunewordPlan(RunewordPlan Plan, IReadOnlyList<ItemId> Missing, double Runs);
+public sealed record CountessRunewordPlan(RunewordPlan Plan, IReadOnlyList<ItemId> Missing, double Runs)
+{
+    // A run, the new game after it included: 1:45 to 4:12 from one start to the next in runs 2696 and 2697.
+    private const double MinutesARun = 3;
+
+    /// <summary>What it adds for an hour of Countess runs.</summary>
+    public double GainPerHour => Plan.Gain / (Runs * MinutesARun / 60);
+}
 
 /// <summary>
 /// The runewords her runes can make, and what each would be worth: every runeword of the game data (runes.txt) whose
@@ -246,7 +257,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     // What a plan is weighed against: her, what she wears, the mercenary and what he wears. Read once for a batch of
     // bases: Wanted weighs hundreds, and the game's inventory and monsters read again for each had her stand in town.
     // (Hands: what she has beside it for one hand, asked only while a two-handed weapon keeps the other from a shield.)
-    private sealed record Worn(MainPlayer Player, List<Item> Equipped, Monster? Mercenary, List<Item> Wears, List<Item> Hands);
+    private sealed record Worn(MainPlayer Player, List<Item> Equipped, Monster? Mercenary, List<Item> Wears, List<Item> Hands)
+    {
+        // (Hers and his: the runewords each has already, worn or lying ready: see RunewordPlanner.Made.cs.)
+        public IReadOnlyList<MadeRuneword> Hers { get; init; } = [];
+
+        public IReadOnlyList<MadeRuneword> His { get; init; } = [];
+    }
 
     private Worn ReadWorn()
     {
@@ -258,7 +275,12 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             ? inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.IsIdentified && !KeepPolicy.IsBroken(i)
                 && _gear.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield && i.Info?.IsTwoHanded != true && _gear.CanWear(player, i)).ToList()
             : [];
-        return new Worn(player, equipped, mercenary, wears, hands);
+        return new Worn(player, equipped, mercenary, wears, hands)
+        {
+            Hers = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i))), _gear.SlotOf),
+            His = mercenary is null ? [] : MadeFor(wears.Concat(inventory.Items.Where(i => LiesReady(i) && GearEvaluator.MercenaryCanWear(mercenary, i))),
+                i => _gear.MercenarySlotOf(i, mercenary.Class)),
+        };
     }
 
     // Her mercenary and what he wears; dead or out of sight, as he was last seen in this run. (Dead, his runewords were
@@ -290,18 +312,23 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         {
             // (Made up only when one of the two could use it: most kinds are for neither.)
             var his = mercenary is not null && _gear.MercenarySlotOf(socketed, mercenary.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(mercenary, socketed);
-            if (!his && !_gear.CanWear(player, socketed) && !GearStrengthGoal.WithinReach(player, socketed))
+            // (One each has already is not made again: 2026-12-14, Hearth in a Crown on the mercenary's head, and the Countess
+            // run for an Io for another in a Bone Visage, +50.)
+            his = his && !worn.His.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));
+            var (hers, frees) = WantedByHer(runeword, socketed, worn);
+            hers = hers && (_gear.CanWear(player, socketed) || GearStrengthGoal.WithinReach(player, socketed));
+            if (!his && !hers)
                 continue;
             var made = Made(runeword, socketed);
             // (A runeword asks for the highest level of its base and its runes: a Spirit's Amn is level 25.)
             var level = _data.RunewordCatalog.RequiredLevel(runeword, @base);
             // (An upgrade as any item is: a shield is none while a two-handed staff is worn; Ancients' Pledge came first.)
-            if (player.Level >= level && _gear.IsUpgrade(made, player, equipped, margin: WorthMaking) && _gear.Gain(made, player, equipped) is { } gain
+            if (hers && player.Level >= level && _gear.IsUpgrade(made, player, equipped, margin: WorthMaking) && _gear.Gain(made, player, equipped) is { } gain
                 && gain > (best?.Gain ?? WorthMaking))
-                best = new RunewordPlan(runeword, @base, gain, ForMercenary: false);
+                best = new RunewordPlan(runeword, @base, gain, ForMercenary: false) { FreesHand = frees };
             // (Or with what she has for the other hand, the two in place of her staff.)
-            else if (player.Level >= level && hands.Count > 0 && Paired(made, @base.Id, player, equipped, hands) is { } pair && pair.Gain > (best?.Gain ?? WorthMaking))
-                best = new RunewordPlan(runeword, @base, pair.Gain, ForMercenary: false) { Partner = pair.Partner };
+            else if (hers && player.Level >= level && hands.Count > 0 && Paired(made, @base.Id, player, equipped, hands) is { } pair && pair.Gain > (best?.Gain ?? WorthMaking))
+                best = new RunewordPlan(runeword, @base, pair.Gain, ForMercenary: false) { Partner = pair.Partner, FreesHand = frees };
             if (his && mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
             {
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
@@ -372,7 +399,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// The most worth farming of the runewords her runes do not make yet but the Countess's easily would: every rune
     /// missing one she drops often at this difficulty (about <paramref name="maxRuns"/> runs or fewer for them all, one
     /// over the chance per run each), the runeword in its best base kind clearly better (<paramref name="minGain"/>) than
-    /// what she or the mercenary wears. Null when there is none.
+    /// what she or the mercenary wears, and worth the time: the gain an hour of runs at least <see cref="WorthAnHour"/>, the
+    /// most an hour first. Null when there is none.
     /// </summary>
     public CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30) =>
         AimedAt = TargetOf(difficulty, minGain, maxRuns);
@@ -400,8 +428,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             var plan = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets >= runeword.Runes.Count && i.RequiredLevel <= level && !i.IsQuest)
                 .Select(i => Planned(i, runeword.Runes.Count))
                 .Where(b => Fits(runeword, b)).Select(b => BestFor(b, withThem, worn)).OfType<RunewordPlan>().Where(p => p.Runeword == runeword).MaxBy(p => p.Gain);
-            if (plan is not null && plan.Gain >= minGain && plan.Gain > (best?.Plan.Gain ?? 0))
-                best = new CountessRunewordPlan(plan, missing, runs);
+            if (plan is null || plan.Gain < minGain)
+                continue;
+            var target = new CountessRunewordPlan(plan, missing, runs);
+            if (target.GainPerHour < WorthAnHour)
+                LogNotWorthTheRuns(target);
+            else if (target.GainPerHour > (best?.GainPerHour ?? 0))
+                best = target;
         }
 
         return best;
