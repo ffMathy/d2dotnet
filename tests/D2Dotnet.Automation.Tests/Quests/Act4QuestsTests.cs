@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Tests.Quests;
 /// hammer worn for the strikes, Terror's End through the DiabloSealsTactic), each step the old quest's, over a
 /// <see cref="FakeGameState"/> the fake bot reads and answers each step in.
 /// </summary>
-public sealed class Act4QuestsTests
+public sealed partial class Act4QuestsTests
 {
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
@@ -68,13 +68,13 @@ public sealed class Act4QuestsTests
             "KeepQuestItem MephistosSoulstone", "KeepQuestItem HellforgeHammer", "TravelTo PandemoniumFortress", "TalkTo DeckardCain4 6",
             "TravelTo RiverOfFlame", "WalkTo (1300, 1300) within 8", "FightBoss Hephasto", "FightNearby 30", "PickUpNearby 30",
             "Proof got the Hellforge Hammer", "WalkTo (1300, 1300) within 6", "FightNearby 20", "UseObject HellForge",
-            "WearInHand HellforgeHammer", "StrikeObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
+            "WearInHand HellforgeHammer", "TopUpMana 50", "StrikeObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
             "FightNearby 20", "PickUpNearby 30", "Proof the forge's reward",
         ], bot.Calls);
         Assert.Equal(
         [
             "Hell's Forge: Mephisto's Soulstone from Cain.", "Hell's Forge: to the Hellforge in the River of Flame.",
-            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.",
+            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.", "Looted the Hellforge: 1 thing taken (LemRune), 0 left.",
         ], log.Lines);
         Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
@@ -173,7 +173,7 @@ public sealed class Act4QuestsTests
 
         Assert.Equal("Cain gave no Mephisto's Soulstone.",
             (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context))).Message);
-        Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^1]);
+        Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^3]);
 
         var (none, noneServices, _) = World();
         none.Carry(ItemId.MephistosSoulstone);

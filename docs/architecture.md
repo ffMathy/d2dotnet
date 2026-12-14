@@ -5776,6 +5776,12 @@ levels 59 to 61, each cause read in the log before it was changed:
   things taken (...)". Until then it is owed (`OwedLoot`): after a trip to town the `ActivityPreparation` goes back for it before
   anything else, twice at most; a new game forgets it with a line. The fixed 2 and 3 s after the last three acts' bosses end
   as soon as the quest log counts the kill.
+- *The Hellforge's reward is safe against what comes between.* She was drawn off by monsters, a full bag or a fight while the
+  souls rose, and nothing sent her back (run 2662). Before the first blow the monsters within 30 are fought, her mana topped
+  up and room made for a rune and four gems; below 60% life she heals in town first, with the hammer and the stone as they
+  are. The stone set on the forge is seen (its mode is opened), so the second try in a game no longer stops at "Cain gave no
+  Mephisto's Soulstone". From the last blow the reward is owed like a boss's drop; she fights while it is waited for, and a
+  rune that lay there before is not taken for it. Once a difficulty: next seen live in Hell.
 
 ### 12.3 Order and parallel work
 

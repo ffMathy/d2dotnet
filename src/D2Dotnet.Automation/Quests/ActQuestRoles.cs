@@ -129,6 +129,9 @@ public sealed class ActQuestRoles
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();
 
+    /// <summary>Room made in the inventory before a reward falls; null: none is made.</summary>
+    public IRoomMaker? Room { get; init; }
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 

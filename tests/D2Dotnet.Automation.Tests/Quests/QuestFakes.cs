@@ -151,7 +151,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => FireHurtsUpTo is null ? throw new NotSupportedException("The quests ask not what hurts a monster.") : this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, Field = Field },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, Field = Field, Room = Room },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     public T Read<T>(string read) => (T)(read switch
@@ -404,7 +404,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         return Task.CompletedTask;
     }
 
-    Task<UnitId?> IWeaponSwap.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => Task.FromResult(WearInHand(item));
+    Task<UnitId?> IWeaponSwap.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => Task.FromResult(Wielded(WearInHand(item)));
 
     Task<bool> IWeaponSwap.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => Task.FromResult(WearOldWeapon(instead, old));
 
