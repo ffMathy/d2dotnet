@@ -24,6 +24,10 @@ jobs:
       - name: Tools
         run: dotnet tool restore
 
+      # DocFX reads the projects without building them, and warns of their own analyzer when it is not there.
+      - name: Analyzer
+        run: dotnet build analyzers/D2Dotnet.Analyzers --configuration Release
+
       # The Windows package's API is read too, on Linux: docfx.json sets EnableWindowsTargeting.
       - name: Site
         run: dotnet docfx docs/docfx.json --warningsAsErrors

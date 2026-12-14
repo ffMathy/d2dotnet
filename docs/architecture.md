@@ -5567,7 +5567,8 @@ flowchart TB
     `.github/workflows/docs.yml`.
     *Verify:* the workflow publishes to GitHub Pages; `--warningsAsErrors` green.
     *Done.* No behaviour changed. DocFX 2.82.0 is a local tool (`.config/dotnet-tools.json`); locally
-    `dotnet docfx docs/docfx.json --warningsAsErrors --serve` builds the site and shows it. Getting started, six how-tos, the
+    `dotnet docfx docs/docfx.json --warningsAsErrors --serve` builds the site and shows it (after
+    `dotnet build analyzers/D2Dotnet.Analyzers -c Release` in a fresh clone: DocFX builds nothing, and warns without it). Getting started, six how-tos, the
     layers, safe points and interrupts, scopes and state, and the five encounters are written from the code as it is; every
     public interface of `D2Dotnet.Automation` names its default and shows an example. Departures, and why:
     - *The samples are a project*, `docs/samples`, and not text in the articles and comments (section 11): one that no longer
