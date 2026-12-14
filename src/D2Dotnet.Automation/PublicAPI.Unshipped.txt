@@ -678,5 +678,14 @@ D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotne
 *REMOVED*D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time) -> void
 D2Dotnet.Automation.Items.GearEvaluator.NeedsOf(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.GearNeeds!
+const D2Dotnet.Automation.Items.FormerGear.LevelsOfProof = 2 -> int
+D2Dotnet.Automation.Items.FormerGear
+D2Dotnet.Automation.Items.FormerGear.FormerGear(D2Dotnet.Automation.Items.GearEvaluator! gear, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Persistence.DataFolder? folder = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.FormerGear!>? logger = null) -> void
+D2Dotnet.Automation.Items.FormerGear.Forget(D2Dotnet.Game.Item! item) -> void
+D2Dotnet.Automation.Items.FormerGear.Holds(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Items.FormerGear.LetGo(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! stashed) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.FormerGear.Replaced(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! off, D2Dotnet.Game.Item! on) -> void
+D2Dotnet.Automation.Items.GearWearer.Former.get -> D2Dotnet.Automation.Items.FormerGear?
 D2Dotnet.Automation.Items.GearWearer.Former.init -> void
+D2Dotnet.Automation.Town.StashService.Former.get -> D2Dotnet.Automation.Items.FormerGear?
 D2Dotnet.Automation.Town.StashService.Former.init -> void

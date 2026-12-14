@@ -23,10 +23,13 @@ public static partial class AutomationServiceCollectionExtensions
 {
     private static IServiceCollection AddItemsAndTown(this IServiceCollection services)
     {
+        // What she wore before and keeps until what replaced it has proven itself.
+        services.TryAddSingleton(sp => new FormerGear(sp.Get<GearEvaluator>(), sp.ReadHer(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<FormerGear>()));
         // What gear is sold, and what a good charm is.
         services.TryAddSingleton(sp =>
         {
             var (data, reader, player, profiles) = (sp.Get<GameDatabase>(), sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ICharacterProfileProvider>());
+            var former = sp.Get<FormerGear>();
             return new SellPolicy(data, sp.Get<GearEvaluator>())
             {
                 // (Stage 47: a spare quiver for her bow, the wand waiting for her weapon swap.)
@@ -36,6 +39,7 @@ public static partial class AutomationServiceCollectionExtensions
                     var her = player.Player();
                     return WeaponSkills.Keeps(data, items, item)
                            || SwapCurses.Keeps(profiles.For(her), her, item)
+                           || former.Holds(item)
                            || sp.GetRequiredService<IImbueBases>().ForCharsi()?.Id == item.Id;
                 },
             };
@@ -71,7 +75,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<HoradricCube>()));
         services.TryAddRole<ITransmuter, HoradricCube>();
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
-            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { SocketBases = sp.Get<ISocketBases>() });
+            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>() });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()));
         services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>() });
@@ -104,7 +108,7 @@ public static partial class AutomationServiceCollectionExtensions
         // with.
         services.TryAddSingleton(sp => new GearWearer(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(),
             sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<StashService>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
-            sp.Log<GearWearer>()));
+            sp.Log<GearWearer>()) { Former = sp.Get<FormerGear>() });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),

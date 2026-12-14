@@ -211,6 +211,8 @@ public sealed class TownVisitProfile
         // (Stage 47: the wand the look over the shops bought for her weapon swap.)
         new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on her weapon swap"),
         new(TownTaskNames.MakeRunewords) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
+        // (Her old staff, off for the runeword just made or the find of the shops, not carried until the next visit.)
+        new(TownTaskNames.StoreTreasures, "what she has just replaced: kept in the stash"),
         new(TownTaskNames.BuyPotions),
         new(TownTaskNames.BuyKeys),
         new(TownTaskNames.IdentifyLeftovers),

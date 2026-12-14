@@ -26,6 +26,9 @@ public sealed partial class StashService
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
+    /// <summary>What she wore before and keeps for now: stashed as the treasures are, taken back when better again, taken out to be sold when its time is over.</summary>
+    public FormerGear? Former { get; init; }
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly LibraryStashPanel _panel;
@@ -66,7 +69,7 @@ public sealed partial class StashService
     public void ForgetGame() => ToSell.Clear();
 
     /// <summary>
-    /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
+    /// The stashed unique and set items, and what she wore before, that are now of use (she or the mercenary would wear them; the best one for
     /// each slot), taken into the inventory for the wearing of upgrades and the mercenary's gear.
     /// </summary>
     public async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
@@ -76,12 +79,12 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && _items.IsTreasure(i)).ToList();
+        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && IsHerKeep(i)).ToList();
         if (!_summarized)
         {
             _summarized = true;
             var all = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash).ToList();
-            Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique or set"
+            Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique, set or worn before"
                          + (stashed.Count > 0 ? $": {string.Join(", ", stashed.Select(i => $"{i.Quality} {i.Class}"))}." : "."));
         }
         var forHer = stashed.Where(i => _items.IsUpgrade(i, player, equipped))
@@ -92,7 +95,19 @@ public sealed partial class StashService
                 .GroupBy(i => _items.MercenarySlotOf(i, mercenary.Class)).Select(g => g.MaxBy(i => _items.MercenaryScore(i) ?? 0)!);
         var wanted = forHer.Concat(forMercenary).DistinctBy(i => i.Id).ToList();
         await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        // What she wore before and has no more use for.
+        foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped))) ?? [])
+        {
+            if (!await TakeAsync([over], "worn before and not missed since, to be sold", cancellationToken: cancellationToken).ConfigureAwait(false))
+                break;
+            ToSell.Add(over.Id);
+            Former!.Forget(over);
+        }
     }
+
+    // A unique or set item, or what she wore before and keeps for now.
+    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true;
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
     public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
@@ -165,7 +180,7 @@ public sealed partial class StashService
     }
 
     /// <summary>
-    /// The carried unique and set items of no use now (not worn by her or the mercenary, not a charm, which works
+    /// The carried unique and set items, and what she has just replaced (<see cref="Former"/>), of no use now (not worn by her or the mercenary, not a charm, which works
     /// carried) put in the stash instead of being sold or dropped.
     /// </summary>
     public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
@@ -175,7 +190,7 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && _items.IsTreasure(i) && i.IsIdentified
+        var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && IsHerKeep(i) && i.IsIdentified
                 && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped) && !_items.IsWorthRepairing(i, player, equipped)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .ToList();
@@ -211,11 +226,19 @@ public sealed partial class StashService
             // The personal tab first, then for a treasure the shared tab's pages. (Runes are looked for in her own stash.)
             var page = 0;
             var found = FreePlace(stashed, width, height);
-            for (var shared = 1; found is null && _items.IsTreasure(item) && shared <= LibraryStashPanel.SharedPages; shared++)
+            for (var shared = 1; found is null && IsHerKeep(item) && shared <= LibraryStashPanel.SharedPages; shared++)
                 (found, page) = (FreePlace(stash.Where(i => i.Location == ItemLocation.SharedStash && i.Page == shared).ToList(), width, height), shared);
             if (found is not { } place)
             {
                 page = 0;
+                // (No treasure makes way for what she wore before.)
+                if (!_items.IsTreasure(item) && Former?.Holds(item) == true)
+                {
+                    Log(_logger, $"The stash has no room for the {item.Info?.Name ?? item.Class.ToString()} she wore before: let go.");
+                    Former.Forget(item);
+                    continue;
+                }
+
                 // The stash full: a worse stashed treasure (worth less to her and to the mercenary) taken out to be sold,
                 // so the better one goes in its place.
                 if (!await SwapOutWorseAsync(item, stashed, width, height, player, cancellationToken: cancellationToken).ConfigureAwait(false))

@@ -140,6 +140,8 @@ public sealed partial class TownSeller
                                            && RunewordOfNoUse(_rules.CanWear(player, i), _rules.IsUpgrade(i, player, equipped),
                                                mercenary is null ? null : _rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
                                            && !_rules.IsWorthRepairing(i, player, equipped)
+                                           // (Nor what she has just replaced, kept for now.)
+                                           && _selling.Keeps?.Invoke(i) != true
                                            && toSell.All(t => t.Id != i.Id)).ToList();
         foreach (var item in useless)
             Log(_logger, $"The runeword {item.Class} is of no use to her (she wears better, or cannot wear it) or the mercenary: sold.");

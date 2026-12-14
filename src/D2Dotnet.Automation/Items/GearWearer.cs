@@ -74,6 +74,9 @@ public sealed partial class GearWearer
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>Told of what she takes off for something better, to be kept for a while; null: sold like any other.</summary>
+    public FormerGear? Former { get; init; }
+
     // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
     // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
     // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
@@ -205,6 +208,8 @@ public sealed partial class GearWearer
 
         // What came off is on the cursor: back into the inventory, where the upgrade was.
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Wear", cancellationToken).ConfigureAwait(false);
+        if (into is null)
+            Former?.Replaced(equipped.Where(e => !WeaponSkills.IsOnSwap(e) && Equipped().All(now => now.Id != e.Id)), upgrade);
         if (OnCursor() is { } off)
         {
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
