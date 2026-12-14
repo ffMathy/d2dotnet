@@ -46,11 +46,12 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void A_belt_column_holds_its_kind_and_healing_takes_rejuvenations()
+    public void A_belt_column_holds_its_kind_rejuvenations_one_of_their_own()
     {
         Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion), PotionType.Healing));
         Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion), PotionType.Healing));
-        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Healing));
+        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Rejuvenation));
+        Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Healing));
         Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Mana));
     }
 

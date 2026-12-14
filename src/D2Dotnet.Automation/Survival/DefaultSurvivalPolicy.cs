@@ -280,8 +280,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return filling;
         if (!dry || !caster || mana.Working.Rate > 0 || InBelt(c, PotionType.Mana).Any())
             return SurvivalDecision.Continue;
-        // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too).
-        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && RejuvenationFor(c, life, 0) is { } both)
+        // No mana potion left at all: a caster cannot fight, so a rejuvenation (it fills mana too), of those beyond the ones kept
+        // for her life. (In the City of the Damned two went so in nine seconds at 97% and 100% life, the only two she had.)
+        if (c.Now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && InBelt(c, PotionType.Rejuvenation).Count() > KeptForHerLife && RejuvenationFor(c, life, 0) is { } both)
             return new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = both, Emergency = true, Need = PotionType.Mana };
         // Nothing to drink for it and no monster near: mana comes back on its own (wait for it). With monsters near, on: want
         // of mana alone is nothing to leave for; her life is, by its own controller.
@@ -425,6 +426,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
 
     // Below half her life a rejuvenation (35% at the least) fits whole.
     private const double RejuvenateBelow = 50;
+
+    // The rejuvenations in the belt never drunk for mana alone.
+    private const int KeptForHerLife = 2;
 
     // A caster with less mana than this cannot fight.
     private const int ManaFirstBelow = 15;

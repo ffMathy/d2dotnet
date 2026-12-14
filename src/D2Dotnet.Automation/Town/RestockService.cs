@@ -201,7 +201,9 @@ public sealed partial class RestockService
             {
                 var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
                 var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
-                var wantedEach = 3 * (_plan.Rejuvenations - _plan.RejuvenationsCarried());
+                // (For as many as there are gems and cells for: what is left over would lie in the inventory.)
+                var made = Math.Min(_plan.Rejuvenations - _plan.RejuvenationsCarried(), ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
+                var wantedEach = 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) - 1) / 7);
                 await _shops.BuyAsync(ui, cheapHealing, Math.Min(InventoryRoom.FreeCellsOf(Carried()) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -283,6 +285,9 @@ public sealed partial class RestockService
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
+    /// <summary>The stash, whose stacks' gems make rejuvenations; null: only the gems carried do.</summary>
+    public Lazy<StashService>? Stash { get; init; }
+
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
@@ -295,9 +300,16 @@ public sealed partial class RestockService
         if (!_plan.WantsCubeRejuvenation(toBuy: false))
         {
             if (_roles.Carried.HasItem(ItemId.HoradricCube) && _plan.RejuvenationsCarried() < _plan.Rejuvenations)
-                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem to spare in the inventory.");
+                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem to spare.");
             return;
         }
+
+        // The gems out of the stash's stacks, for as many as the potions carried make.
+        var enough = Math.Min(Carried().Count(i => i.IsHealingPotion) / CubeRecipes.RejuvenationHealingPotions, Carried().Count(i => i.IsManaPotion) / CubeRecipes.RejuvenationManaPotions);
+        var missing = Math.Min(enough, _plan.Rejuvenations - _plan.RejuvenationsCarried());
+        var stacked = ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Take(Math.Max(0, missing)).Where(g => g.Location == ItemLocation.StackedStash).ToList();
+        if (stacked.Count > 0 && Stash?.Value is { } stash)
+            await stash.TakeAsync(stacked, "for a rejuvenation potion", cancellationToken).ConfigureAwait(false);
 
         for (var made = 0; made < _plan.Rejuvenations && _plan.WantsCubeRejuvenation(toBuy: false); made++)
         {

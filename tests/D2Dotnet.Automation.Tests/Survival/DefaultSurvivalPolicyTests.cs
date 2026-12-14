@@ -365,9 +365,10 @@ public sealed class DefaultSurvivalPolicyTests
         // Monsters within 20: no standing there, and no flight either while her life holds.
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)], TownPortals = 2 }));
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Enemies = [Foe(15)] }));
-        // A rejuvenation fills mana too.
+        // A rejuvenation fills mana too: one beyond the two kept for her life.
         Assert.Equal(new SurvivalDecision(SurvivalAction.DrinkRejuvenation, "no mana potion left") { BeltPotion = Rejuvenation, Emergency = true, Need = PotionType.Mana },
-            Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation) }));
+            Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation, Rejuvenation, Rejuvenation) }));
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { Mana = 10, Belt = BeltOf(Rejuvenation, Rejuvenation) }));
     }
 
     [Fact]

@@ -781,3 +781,9 @@ D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time)
 D2Dotnet.Automation.Goals.TryOutcome.HealedInTown = 3 -> D2Dotnet.Automation.Goals.TryOutcome
 D2Dotnet.Automation.World.NeedTownException.ForHerLife.get -> bool
 D2Dotnet.Automation.World.NeedTownException.ForHerLife.init -> void
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations = 3 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations = 4 -> int
+static D2Dotnet.Automation.Town.ProfileRestockPlan.WithRejuvenations(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> D2Dotnet.Game.PotionType[]!
+static D2Dotnet.Automation.Town.ProfileRestockPlan.RejuvenationGems(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items, D2Dotnet.Automation.Items.ISocketBases? sockets) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.RestockService.Stash.get -> System.Lazy<D2Dotnet.Automation.Town.StashService!>?
+D2Dotnet.Automation.Town.RestockService.Stash.init -> void
