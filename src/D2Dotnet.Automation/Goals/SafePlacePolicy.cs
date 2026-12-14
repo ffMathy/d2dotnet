@@ -1,0 +1,64 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Goals;
+
+/// <summary>Why an activity waits for a level, in a player's words, beside an <see cref="IRequiredLevelPolicy"/> that knows more than the level.</summary>
+public interface IWaitReason
+{
+    /// <summary>What <paramref name="activity"/> waited for when its level was last asked; null when there is no more to say than the level.</summary>
+    string? Why(IActivity activity);
+}
+
+/// <summary>
+/// Holds a quest back while the place it is fought in is too dangerous for her as she is (<see cref="IPlaceDanger"/>): one level
+/// more is wanted, and judged anew each time, so that gear or resistances found on the way open it at once. Else the level is
+/// <paramref name="inner"/>'s.
+/// </summary>
+/// <param name="inner">The quest's own level and what its tries said.</param>
+/// <param name="danger">What a place is to her.</param>
+/// <param name="difficulty">The difficulty played.</param>
+/// <param name="her">Her as the memory has her; null when she is not read.</param>
+/// <param name="logger">The log lines.</param>
+public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDanger danger, Func<Difficulty> difficulty, Func<MainPlayer?> her, ILogger<SafePlacePolicy>? logger = null)
+    : IRequiredLevelPolicy, IWaitReason
+{
+    private readonly IRequiredLevelPolicy _inner = inner ?? throw new ArgumentNullException(nameof(inner));
+    private readonly IPlaceDanger _danger = danger ?? throw new ArgumentNullException(nameof(danger));
+    private readonly Func<Difficulty> _difficulty = difficulty ?? throw new ArgumentNullException(nameof(difficulty));
+    private readonly Func<MainPlayer?> _her = her ?? throw new ArgumentNullException(nameof(her));
+    private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
+    private readonly Dictionary<IActivity, string> _why = [];
+    private string? _said;
+
+    /// <inheritdoc/>
+    public int RequiredLevel(IActivity activity, ActivityContext context)
+    {
+        var level = _inner.RequiredLevel(activity, context);
+        _why.Remove(activity);
+        // (An errand, a reward or a waypoint, is not the fight.)
+        if (activity is not IQuestActivity { IsErrand: false } quest || QuestPlaces.Of(quest.Quest) is not var (place, name) || _her() is not { } player
+            || _danger.TooDangerous(player, place, _difficulty()) is not { } verdict)
+            return level;
+        var why = verdict.Lacking is var (element, has, wanted)
+            ? $"{name} waits: {Named(element)} resistance {has}, {wanted} wanted"
+            : $"{name} waits: the monsters there take {Math.Min(99, verdict.LifeShare * 100):F0}% of her life in one fight";
+        _why[activity] = why;
+        if (_said != why)
+            Log(_logger, $"{_said = why} (they take {verdict.LifeShare * 100:F0}% of her life in one fight now).");
+        return Math.Max(level, player.Level + 1);
+    }
+
+    /// <inheritdoc/>
+    public void Record(IActivity activity, TryOutcome outcome) => _inner.Record(activity, outcome);
+
+    /// <inheritdoc/>
+    public string? Why(IActivity activity) => _why.GetValueOrDefault(activity);
+
+    private static string Named(Element element) => element.ToString().ToLowerInvariant();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

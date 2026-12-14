@@ -85,7 +85,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Her corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
         // life, a new game for the corpse, the corpse picked up.
         services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
-            sp.Log<CorpseRecovery>()));
+            sp.Log<CorpseRecovery>()) { Deaths = sp.Get<DeathGuard>() });
         services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<IWalker>(), sp.Get<IStraightWalk>(),
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
         services.TryAddRole<ICorpsePickup, CorpsePickup>();

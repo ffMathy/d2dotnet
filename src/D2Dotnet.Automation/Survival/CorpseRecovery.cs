@@ -77,6 +77,9 @@ public sealed partial class CorpseRecovery
         _store.RememberGear(string.Join('\n', gear));
     }
 
+    /// <summary>The guard that saw her experience before and after her death; null: what it cost is not told.</summary>
+    public DeathGuard? Deaths { get; init; }
+
     /// <summary>She died: the marker written (where, when, and the gear remembered) before anything else happens.</summary>
     public void Died(AreaId area)
     {
@@ -102,6 +105,9 @@ public sealed partial class CorpseRecovery
             _proof.Failure($"The corpse is picked up, but she does not wear {string.Join(", ", missing)} again (worn now: {string.Join(", ", now)}).");
         else
             Log(_logger, $"The corpse is picked up: all her gear is back ({now.Count} items).");
+        // (What the death cost, measured: the guides say three quarters of it come back with the corpse.)
+        if (Deaths?.Experience is { BeforeDeath: > 0 } cost && _reader.ReadMainPlayer()?.Experience is { } back)
+            Log(_logger, $"Experience: {cost.BeforeDeath:N0} before the death, {cost.AfterDeath:N0} after it, {back:N0} with the corpse picked up: {(long)cost.BeforeDeath - back:N0} lost for good.");
         _store.ClearPending();
         RememberGear();
     }
