@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Overlay;
 using D2Dotnet.Overlay.Contributors;
 
 namespace D2Dotnet.Automation.Tests.Overlays;
@@ -41,8 +42,8 @@ public sealed class WishesTests
         Assert.Equal("Ral Rune", Assert.Single(goals[1].Has).Name);
         Assert.Equal(new WishPart("keys", 8), Assert.Single(goals[2].Missing));
         // A base kept for a runeword is a goal as well, though nothing is told to be looked for.
-        Assert.Equal(["Bardiche", "Ral Rune"], goals[3].Has.Select(p => p.Name));
-        Assert.Equal(["Tir Rune", "Tal Rune", "Sol Rune"].Except(["Tal Rune"]), goals[3].Missing.Select(p => p.Name));
+        Assert.Equal(["Bardiche", "Ral Rune", "Tal Rune"], goals[3].Has.Select(p => p.Name));
+        Assert.Equal(["Tir Rune", "Sol Rune"], goals[3].Missing.Select(p => p.Name));
         Assert.All(goals.SelectMany(g => g.Missing), p => Assert.Null(p.Picture));
         Assert.NotNull(new Wishes(null, Data, new ItemArt(Data, GoldenGame.Install!.Files)).Of(open, reasons, items)[0].Missing[0].Picture);
     }
