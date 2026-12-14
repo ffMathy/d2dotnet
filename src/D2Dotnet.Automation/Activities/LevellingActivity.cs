@@ -62,6 +62,16 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// What is done before the next area once it can be: the quest rewards waiting (the <see cref="Quests.QuestCatalog"/>'s). A goal of
+    /// her level alone has no other place for them, and one with the quests gets to them only when the levelling ends.
+    /// </summary>
+    // (Charsi's imbue waited for hours with the boots for it in the bag: the run was for level 75, 2026-12-14.)
+    public Func<IReadOnlyList<IActivity>>? Errands { get; init; }
+
+    /// <summary>Told why an errand is done in the middle of the levelling.</summary>
+    public Diagnostics.IActivityReporter? Reporter { get; init; }
+
     /// <summary>The level to reach.</summary>
     public int TargetLevel { get; set; }
 
@@ -120,6 +130,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         Log(_logger, $"Level {_roles.Player.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_roles.Player.Player().Level))}.");
         while (_roles.Player.Player().Level < level)
         {
+            await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
             var characterLevel = _roles.Player.Player().Level;
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
             // brings them back (quicker than clearing easier ones, which give next to nothing).
@@ -187,6 +198,20 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    // (Each once at a time: one that could not be done is done, for this run, by its own count.)
+    private async Task DoErrandsAsync(CancellationToken cancellationToken)
+    {
+        foreach (var errand in Errands?.Invoke() ?? [])
+        {
+            if (errand.IsDone(_context) || !errand.Readiness(_context).IsReady)
+                continue;
+            LevellingIn = null;
+            Log(_logger, $"Before the next area: {errand.Title}.");
+            using (Reporter?.Because("a quest's reward can be used now: before going on levelling"))
+                await errand.RunAsync(_context, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;

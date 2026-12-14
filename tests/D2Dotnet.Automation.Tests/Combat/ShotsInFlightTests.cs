@@ -124,6 +124,31 @@ public sealed partial class FightEngineTests
         Assert.False(gun.Shots.Enough(f.Roles.Her, there));
     }
 
+    // 302% of a Mauler's life was on its way in a Meteor it walked out from under (2026-12-14), and 100 to 105% of a Council Member's did not do.
+    [GoldenFact]
+    public void A_blast_counts_for_who_will_be_under_it_and_what_would_just_do_is_not_enough()
+    {
+        var gun = Armed(CharacterClass.Sorceress, SkillId.FireBall);
+        var f = gun.F;
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var shots = new ShotsInFlight(gun.On, gun.Blasts, f.Reader, f.Mana, f.Clock.Time, () => f.Data.SkillTraits, f.Lines) { Motion = motion };
+        var off = Taking(gun, SkillId.FireBall, 0.5, 1, new Point(117, 100));
+        var stays = off with { Id = new UnitId(2), Position = new Point(120, 102) };
+        motion.Read([off, stays]);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.5));
+        off = off with { Position = new Point(120, 100) };
+        motion.Read([off, stays]);
+        gun.Blasts.Cast(SkillId.Meteor, off.Position);
+        Assert.True(shots.Enough(f.Roles.Her, stays));
+        Assert.False(shots.Enough(f.Roles.Her, off));
+        var just = Taking(gun, SkillId.FireBall, 0.99, 3, new Point(130, 100));
+        shots.Aimed(f.Roles.Her, SkillId.FireBall, just, just.Position, starts: true);
+        f.World.Missiles.Add(Missile(gun, SkillId.FireBall, 1, new Point(103, 100)));
+        shots.Look(f.Roles.Her);
+        Assert.True(shots.Expected(f.Roles.Her, just) >= gun.On.LifeLeft(f.Roles.Her, just)!.Value * 0.95);
+        Assert.False(shots.Enough(f.Roles.Her, just));
+    }
+
     [GoldenFact]
     public async Task With_enough_on_its_way_another_is_shot_at_and_with_none_about_she_waits_for_them()
     {

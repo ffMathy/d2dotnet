@@ -1559,7 +1559,6 @@ D2Dotnet.Automation.Combat.ShotsInFlight.Expected(D2Dotnet.Game.MainPlayer! play
 D2Dotnet.Automation.Combat.ShotsInFlight.LeaveToThem(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, bool forAnother) -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.Look(D2Dotnet.Game.MainPlayer! player) -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ShotsInFlight(D2Dotnet.Automation.Combat.SkillOnTarget! onTarget, D2Dotnet.Automation.Combat.SkillCooldowns! blasts, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, System.TimeProvider! time, System.Func<D2Dotnet.Data.SkillTraits!>! traits, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
-D2Dotnet.Automation.Combat.SkillCooldowns.Falling(D2Dotnet.Point at) -> System.Collections.Generic.IEnumerable<(D2Dotnet.SkillId Skill, double Left)>!
 D2Dotnet.Automation.Combat.SkillEconomy.OnItsWay.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
 D2Dotnet.Automation.Combat.SkillEconomy.OnItsWay.init -> void
 D2Dotnet.Automation.Combat.SkillEconomy.SkillEconomy(D2Dotnet.Automation.Combat.SkillOnTarget! onTarget, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana) -> void
@@ -1605,3 +1604,12 @@ D2Dotnet.Automation.World.PlayerGrid.Costs.init -> void
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
 D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.Combat.ShotsInFlight.Motion.init -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.Falling(D2Dotnet.Point at, (double X, double Y)? velocity = null) -> System.Collections.Generic.IEnumerable<(D2Dotnet.SkillId Skill, double Left)>!
+D2Dotnet.Automation.Combat.SkillOnTarget.SwingOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> double
+D2Dotnet.Automation.Activities.LevellingActivity.Errands.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!>?
+D2Dotnet.Automation.Activities.LevellingActivity.Errands.init -> void
+D2Dotnet.Automation.Activities.LevellingActivity.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
+D2Dotnet.Automation.Quests.QuestCatalog.Rewards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!

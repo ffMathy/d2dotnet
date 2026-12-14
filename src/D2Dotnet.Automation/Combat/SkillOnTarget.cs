@@ -125,6 +125,19 @@ public sealed class SkillOnTarget
         return damage * ChanceToHit(player, monster, cells.ToHit + cells.ToHitPerLevel * (level - 1));
     }
 
+    /// <summary>How far one hit of <paramref name="skill"/> strays from its middle damage either way, as a share of it.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="skill">The skill.</param>
+    public double SwingOf(MainPlayer player, SkillId skill)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var own = _damage.Value.SwingOf(skill, SkillLevels.Total(_data, player, skill));
+        if (!_cells.Value.TryGetValue(skill, out var cells) || !cells.ByWeapon)
+            return own;
+        double least = player.GetStat(StatId.MinDamage) ?? 0, most = player.GetStat(StatId.MaxDamage) ?? 0;
+        return Math.Max(own, least + most <= 0 ? 0 : Math.Clamp((most - least) / (most + least), 0, 1));
+    }
+
     /// <summary>How often an attack of hers hits the monster (0 to 1): her attack rating against its defence, the levels of both, and its block.</summary>
     // (The Arreat Summit's: 100 * AR / (AR + DR) * 2 * attacker's level / (attacker's + defender's level), from 5 to 95 percent.)
     public double ChanceToHit(MainPlayer player, Monster monster, int skillPercent = 0)

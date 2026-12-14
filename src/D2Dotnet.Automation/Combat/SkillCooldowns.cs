@@ -61,10 +61,16 @@ public sealed class SkillCooldowns
     /// The blasts still to come down on the spot, each with how much of it is left: all of a Meteor until it lands, of a
     /// Blizzard what has not rained yet.
     /// </summary>
-    public IEnumerable<(SkillId Skill, double Left)> Falling(Point at)
+    /// <param name="at">The spot.</param>
+    /// <param name="velocity">What stands there walks on so many subtiles a second: where it is when a blast lands counts. Null: it stays.</param>
+    public IEnumerable<(SkillId Skill, double Left)> Falling(Point at, (double X, double Y)? velocity = null)
     {
         var now = _time.GetUtcNow();
-        return _falling.Where(f => f.Lands > now && f.At.DistanceTo(at) <= Blast)
+        // (What rains takes off it from now on; what falls does so as it lands.)
+        Point Then(SkillId skill, DateTimeOffset lands) => velocity is not { } v || FallOf(skill) <= TimeSpan.Zero
+            ? at
+            : new Point((int)Math.Round(at.X + v.X * (lands - now).TotalSeconds), (int)Math.Round(at.Y + v.Y * (lands - now).TotalSeconds));
+        return _falling.Where(f => f.Lands > now && f.At.DistanceTo(Then(f.Skill, f.Lands)) <= Blast)
             .Select(f => (f.Skill, FallOf(f.Skill) > TimeSpan.Zero ? 1 : Math.Clamp((f.Lands - now) / CoverOf(f.Skill), 0, 1)));
     }
 

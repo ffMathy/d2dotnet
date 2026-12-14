@@ -63,6 +63,9 @@ public sealed class ShotsInFlight
     private readonly GameReader _reader;
     private readonly TimeProvider _time;
     private readonly Func<SkillTraits> _traits;
+    // So many standard deviations below the middle: what is done at least in 95 of 100.
+    private const double Sure = 1.645;
+
     private readonly SkillMana _mana;
     private readonly ILogger _logger;
     private readonly List<Shot> _shots = [];
@@ -200,22 +203,37 @@ public sealed class ShotsInFlight
         return names.Count == 0 ? [] : [.. _reader.ReadMissiles().Where(m => m.Name is { } name && names.Contains(name, StringComparer.OrdinalIgnoreCase)).OrderByDescending(m => m.Position.DistanceTo(from))];
     }
 
-    /// <summary>What is on its way to take off <paramref name="monster"/>, in points: the shots at it or beside it, and the blasts coming down where it stands.</summary>
+    /// <summary>Which way the monsters go: a blast counts for those that will be under it. Null: for those there now.</summary>
+    public MonsterMotionTracker? Motion { get; init; }
+
+    /// <summary>What is on its way to take off <paramref name="monster"/> on average, in points: the shots at it or beside it, and the blasts coming down where it stands.</summary>
     /// <param name="player">Her.</param>
     /// <param name="monster">The monster.</param>
-    public double Expected(MainPlayer player, Monster monster)
+    public double Expected(MainPlayer player, Monster monster) => Coming(player, monster).Middle;
+
+    // With how far it may stray: each hit is rolled between its least and its most by itself.
+    private (double Middle, double Variance) Coming(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
         var now = _time.GetUtcNow();
-        var sum = _shots.Where(s => s.Over > now && s.Spray is null && (s.Target == monster.Id || s.Radius > 0 && s.At.DistanceTo(monster.Position) <= s.Radius))
-            .Sum(s => _on.DamageTo(player, s.Skill, monster));
-        sum += _shots.Where(s => s.Over > now && s.Spray is not null)
-            .Sum(s => _on.DamageOfAHit(player, s.Skill, monster) * SprayForecast.Hits(s.Spray!, s.From, s.At, monster.Position, now - s.Off, s.Burst - s.Off));
+        var (sum, variance) = (0.0, 0.0);
+        void Add(SkillId skill, double hit, double hits)
+        {
+            sum += hit * hits;
+            var swing = hit * _on.SwingOf(player, skill);
+            variance += hits * swing * swing / 3;
+        }
+
+        foreach (var s in _shots.Where(s => s.Over > now && s.Spray is null && (s.Target == monster.Id || s.Radius > 0 && s.At.DistanceTo(monster.Position) <= s.Radius)))
+            Add(s.Skill, _on.DamageTo(player, s.Skill, monster), 1);
+        foreach (var s in _shots.Where(s => s.Over > now && s.Spray is not null))
+            Add(s.Skill, _on.DamageOfAHit(player, s.Skill, monster), SprayForecast.Hits(s.Spray!, s.From, s.At, monster.Position, now - s.Off, s.Burst - s.Off));
         // (One at her is not left for a blast two seconds off.)
         if (monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy)
-            sum += _blasts.Falling(monster.Position).Sum(b => _on.DamageTo(player, b.Skill, monster) * b.Left);
-        return sum;
+            foreach (var b in _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)))
+                Add(b.Skill, _on.DamageTo(player, b.Skill, monster), b.Left);
+        return (sum, variance);
     }
 
     /// <summary>True when what is on its way kills <paramref name="monster"/>: another shot at it would be wasted.</summary>
@@ -225,8 +243,10 @@ public sealed class ShotsInFlight
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
-        var expected = Expected(player, monster);
-        return expected > 0 && _on.LifeLeft(player, monster) is { } life && expected >= life;
+        // (Nineteen times in twenty, not every other: on live fights 100 to 105% of its life on its way left a Council Member standing
+        // again and again, 2026-12-14.)
+        var (middle, variance) = Coming(player, monster);
+        return middle > 0 && _on.LifeLeft(player, monster) is { } life && middle - Sure * Math.Sqrt(variance) >= life;
     }
 
     /// <summary><paramref name="monster"/> is left to what is on its way: what becomes of it is told in the log.</summary>
