@@ -108,7 +108,7 @@ public static partial class AutomationServiceCollectionExtensions
         // does nothing for a build without its skill). The attack and its Meteor share one motion tracker.
         services.TryAddSingleton(sp => new SkillOnTarget(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
         services.TryAddSingleton(sp => new ShotsInFlight(sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<IGameClock>().Time,
-            () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()));
+            () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()) { Motion = sp.Get<MonsterMotionTracker>() });
         services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().Expected });
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
