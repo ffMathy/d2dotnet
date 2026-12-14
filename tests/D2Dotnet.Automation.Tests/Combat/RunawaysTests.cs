@@ -1,0 +1,82 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// "The bot should just not bother with targets that flee outside of the range, and ignore them (unless they come back)" (2026-12-14).
+public sealed partial class FightEngineTests
+{
+    private sealed record Chase(Fixture F, MonsterMotionTracker Motion, Runaways Away, TargetBlacklist List, LetThemRun Rule)
+    {
+        // The monster is there some time after it was last looked at; what the rule says.
+        public async Task<TacticResult> At(Monster monster, double seconds = 0.5)
+        {
+            F.Clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
+            F.World.Monsters.Clear();
+            F.World.Monsters.Add(monster);
+            Motion.Read(F.World.Monsters);
+            return await Rule.TryAsync(F.Context(monster));
+        }
+    }
+
+    private static Chase Chasing(CharacterClass who)
+    {
+        var f = new Fixture();
+        f.Roles.Her = f.Roles.Her with { Class = who };
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var away = new Runaways(f.Reader, f.Clock.Time);
+        return new Chase(f, motion, away, new TargetBlacklist(f.Clock) { RanOff = away.Away }, new LetThemRun(away, motion, CharacterProfileProvider.Default));
+    }
+
+    [Theory]
+    [InlineData(CharacterClass.Sorceress, 20)]
+    [InlineData(CharacterClass.Barbarian, 10)]
+    public async Task One_that_runs_out_of_her_reach_is_left_alone_until_it_is_back(CharacterClass who, int reach)
+    {
+        var chase = Chasing(who);
+        var foe = Foe(1, new Point(100 + reach - 2, 100));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe));
+        Assert.Equal(TacticVerdict.End, (await chase.At(foe with { Position = new Point(100 + reach + 5, 100) })).Verdict);
+        Assert.True(chase.List.GivenUp(foe.Id));
+        // It stands out there, or at the very edge: still left alone.
+        await chase.At(foe with { Position = new Point(100 + reach - 1, 100) });
+        Assert.True(chase.List.GivenUp(foe.Id));
+        await chase.At(foe with { Position = new Point(100 + reach - 4, 100) });
+        Assert.False(chase.List.GivenUp(foe.Id));
+        // Back by her own steps counts as well.
+        await chase.At(foe with { Position = new Point(100 + reach + 5, 100) });
+        Assert.True(chase.List.GivenUp(foe.Id));
+        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(112, 100) };
+        chase.F.Clock.Fake.Advance(TimeSpan.FromSeconds(0.2));
+        Assert.False(chase.List.GivenUp(foe.Id));
+    }
+
+    [Fact]
+    public async Task One_that_stands_far_off_or_comes_or_was_left_behind_by_her_is_fought()
+    {
+        var chase = Chasing(CharacterClass.Sorceress);
+        var foe = Foe(1, new Point(130, 100));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(125, 100) }));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(115, 100) }));
+        // She hops out of the pack: it did not run.
+        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(85, 100) };
+        Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(115, 100) }));
+        Assert.False(chase.List.GivenUp(foe.Id));
+        // Running, seen so far off only: not run after at all.
+        Assert.Equal(TacticResult.Pass, await chase.At(Foe(2, new Point(110, 100))));
+        Assert.Equal(TacticVerdict.End, (await chase.At(Foe(2, new Point(114, 100)))).Verdict);
+    }
+
+    [Fact]
+    public async Task A_boss_with_a_name_is_gone_after_wherever_he_runs()
+    {
+        var chase = Chasing(CharacterClass.Sorceress);
+        var boss = Foe(1, new Point(115, 100)) with { Type = MonsterType.SuperUnique };
+        await chase.At(boss);
+        Assert.Equal(TacticResult.Pass, await chase.At(boss with { Position = new Point(130, 100) }));
+    }
+}

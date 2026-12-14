@@ -126,10 +126,12 @@ profile helpers of `D2Dotnet.Automation.Characters`.)
 
 ### What is cast at whom (since 14 December 2026)
 
-Four services decide it for every class and build, from the game's tables and her profile, never by a check on a class:
+Six services decide it for every class and build, from the game's tables and her profile, never by a check on a class:
 
 | Service | What it decides | From |
 | --- | --- | --- |
+| `SkillOnTarget` | What a cast of one of her skills takes off one monster, and the life that has left: the one calculation of it, which the next two, the shots and the threat service ask | `SkillDamage`, masteries, synergies, weapon and chance to hit; `MonsterPowers`, resistances, defence, block |
+| `ShotsInFlight` | How many more shots a target needs: none while those on their way (`EnoughOnItsWay` waits or turns to another) kill it | Her missiles in the game's memory, the mana each cost, `SkillOnTarget`, `SkillCooldowns` |
 | `SkillEconomy` | Of her skills of one family (flying at the target, coming down on a spot, a blow), the one that takes the most life for the time and mana it costs, against this target | `SkillDamage` at the total `SkillLevels`, masteries and synergies; the target's life (`MonsterPowers`), resistances, defence and block; cast time and cooldown; mana weighs more the emptier her orb |
 | `ShotLead` | Where a missile meets a target on the move | missiles.txt's velocity, how the target moved |
 | `BlastForecast` | Where monsters will be when a blast comes down | `SkillTrait.AtItsSpot`, how they moved |

@@ -42,6 +42,9 @@ public sealed class SummonersFirstSelector : ITargetSelector
     /// <summary>Where a blast of hers is on its way down: one seen to is passed over for another meanwhile (null: none is).</summary>
     public SkillCooldowns? Blasts { get; init; }
 
+    /// <summary>Her shots on their way: one they will kill is passed over for another (null: none is).</summary>
+    public ShotsInFlight? Shots { get; init; }
+
     // One this near is fought, whatever falls on it.
     internal const int CloseBy = 6;
 
@@ -52,7 +55,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
         // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
-        bool Waits(Monster m) => Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy;
+        bool Waits(Monster m) => Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, m) == true;
         return candidates
             .OrderBy(m => Waits(m) ? 1 : 0)
             // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
