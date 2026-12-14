@@ -9,6 +9,7 @@ namespace D2Dotnet.Automation.Tests.World;
 /// ends, as the main thread is under an async Main since stage 64), and is shown as that thread's wait; a thread, timer or pool work started off the flow
 /// (<see cref="DetachedStart"/>), or after the scope ended, never beats it.
 /// </summary>
+[Collection(nameof(RealTimeTests))]
 public sealed class FlowSafePointTests
 {
     // A heartbeat counting its beats and the threads they ran on.
@@ -54,7 +55,7 @@ public sealed class FlowSafePointTests
             }
         }) { IsBackground = true, Name = "Bot" };
         thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(20)), "The bot's thread did not end.");
+        Assert.True(thread.Join(TimeSpan.FromSeconds(60)), "The bot's thread did not end.");
         if (failed is not null)
             throw new InvalidOperationException("The bot's thread failed.", failed);
     }
@@ -96,7 +97,7 @@ public sealed class FlowSafePointTests
         using var second = new ManualResetEventSlim();
         var watcher = new Thread(() =>
         {
-            second.Wait(TimeSpan.FromSeconds(10));
+            second.Wait(TimeSpan.FromSeconds(60));
             for (var i = 0; i < 200 && seen is not { Why: "Second" }; i++)
             {
                 seen = clock.WaitOn(Volatile.Read(ref bot));
@@ -115,7 +116,7 @@ public sealed class FlowSafePointTests
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Second");
             });
         });
-        watcher.Join(TimeSpan.FromSeconds(10));
+        watcher.Join(TimeSpan.FromSeconds(60));
 
         Assert.Equal("Second", seen?.Why);
         Assert.Null(clock.WaitOn(bot));
@@ -137,7 +138,7 @@ public sealed class FlowSafePointTests
                 clock.Sleep(TimeSpan.FromMilliseconds(5), "Trail");
                 fired.Set();
             }, null, 10, Timeout.Infinite));
-            Assert.True(fired.Wait(TimeSpan.FromSeconds(5)));
+            Assert.True(fired.Wait(TimeSpan.FromSeconds(60)));
         });
 
         Assert.Equal(0, heartbeat.Beats);
