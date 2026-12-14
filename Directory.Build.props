@@ -38,8 +38,8 @@
   -->
   <ItemGroup Condition="'$(MSBuildProjectName)' != 'D2Dotnet.Analyzers'">
     <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.txt" Visible="false" />
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedNativeImports.txt" Visible="false" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedSymbols.txt" Visible="false" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedNativeImports.txt" Visible="false" />
     <ProjectReference Include="$(MSBuildThisFileDirectory)analyzers/D2Dotnet.Analyzers/D2Dotnet.Analyzers.csproj"
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
@@ -49,6 +49,6 @@
     IGameClock, which measures and names it. The core library (the launcher's wait) and the tests are not concerned.
   -->
   <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests')) And ('$(MSBuildProjectName)' == 'SampleBot' Or $(MSBuildProjectName.StartsWith('D2Dotnet.Automation')) Or $(MSBuildProjectName.StartsWith('D2Dotnet.Extensions')))">
-    <AdditionalFiles Include="$(MSBuildThisFileDirectory)BannedSymbols.Waits.txt" Visible="false" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedSymbols.Waits.txt" Visible="false" />
   </ItemGroup>
 </Project>

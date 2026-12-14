@@ -15,3 +15,6 @@ TestResults/
 # The documentation site (docfx docs/docfx.json)
 docs/_site/
 docs/api/
+
+# Crash dumps of Git Bash
+*.stackdump

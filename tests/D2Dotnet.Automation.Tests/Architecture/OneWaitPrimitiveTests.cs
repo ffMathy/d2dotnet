@@ -45,7 +45,7 @@ public sealed class OneWaitPrimitiveTests
     [Fact]
     public void The_ban_names_thread_sleep_and_the_bare_task_delays()
     {
-        var ban = File.ReadAllText(Path.Combine(ArchitectureRule.RepositoryRoot(), "BannedSymbols.Waits.txt"));
+        var ban = File.ReadAllText(Path.Combine(ArchitectureRule.RepositoryRoot(), "analyzers", "rules", "BannedSymbols.Waits.txt"));
         foreach (var id in new[]
                  {
                      "M:System.Threading.Thread.Sleep(System.Int32)", "M:System.Threading.Thread.Sleep(System.TimeSpan)",
