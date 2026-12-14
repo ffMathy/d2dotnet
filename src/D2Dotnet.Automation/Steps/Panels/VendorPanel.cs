@@ -79,9 +79,11 @@ public sealed partial class VendorPanel
     /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
     /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
     /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
+    /// The Pandemonium Fortress's two (Jamella, Halbu) have no Talk row: Trade is their first. (The second opened Jamella's
+    /// Gamble at every visit, seen through and closed for 4 s, and Halbu's Cancel twice over, 8 s.)
     /// </summary>
     public static int TradeOption(MonsterId npc, bool mercenaryDead) =>
-        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : 1;
+        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : npc is MonsterId.Jamella or MonsterId.Halbu ? 0 : 1;
 
     /// <summary>Shows a tab of the open shop (a tab's goods are in memory only once it is shown).</summary>
     /// <param name="tab">The tab, 0 the first (an item's <see cref="Item.Page"/>).</param>
@@ -181,7 +183,7 @@ public sealed partial class VendorPanel
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<int> BuyAsync(ItemId item, int count, int keepGold, CancellationToken cancellationToken = default)
     {
-        var bought = 0;
+        var (bought, started) = (0, Now());
         int? tab = null;
         for (var i = 0; i < count; i++)
         {
@@ -202,7 +204,7 @@ public sealed partial class VendorPanel
         }
 
         if (bought > 0)
-            LogBought(_logger, bought, item);
+            LogBought(_logger, bought, item, (Now() - started).TotalSeconds);
         return bought;
     }
 
@@ -235,8 +237,8 @@ public sealed partial class VendorPanel
     }
 
     /// <summary>
-    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu with no Talk
-    /// row: Jamella's reads Trade, Gamble, Cancel), closed, and the first row taken.
+    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu whose rows are
+    /// not where <see cref="TradeOption"/> has them), closed, and the row beside it taken.
     /// </summary>
     /// <param name="vendor">The potion seller.</param>
     /// <param name="mercenaryDead">Whether her mercenary is dead (for a hireling's menu).</param>
@@ -250,9 +252,12 @@ public sealed partial class VendorPanel
             return true;
         await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
-        return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: 0, cancellationToken).ConfigureAwait(false)
+        return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: OtherTradeOption(vendor), cancellationToken).ConfigureAwait(false)
             && (await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion);
     }
+
+    /// <summary>The row to try when <see cref="TradeOption"/>'s showed no potions: the first, or the second where that was the first.</summary>
+    internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 
@@ -265,6 +270,6 @@ public sealed partial class VendorPanel
     [LoggerMessage(Level = LogLevel.Warning, Message = "The shop showed {Shown} for the {Item} and took {Paid}.")]
     private static partial void LogPriceWrong(ILogger logger, ItemId item, int shown, int paid);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item}.")]
-    private static partial void LogBought(ILogger logger, int count, ItemId item);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} in {Seconds:F1} s.")]
+    private static partial void LogBought(ILogger logger, int count, ItemId item, double seconds);
 }

@@ -17,7 +17,8 @@ public sealed class ShopMenuTests
     [InlineData(MonsterId.Ormus, false, 1)]
     [InlineData(MonsterId.Charsi, true, 1)]
     [InlineData(MonsterId.Elzix, false, 1)]
-    [InlineData(MonsterId.Jamella, true, 1)]
+    [InlineData(MonsterId.Jamella, true, 0)]
+    [InlineData(MonsterId.Halbu, false, 0)]
     public void Trade_is_under_Talk_or_under_the_hireling_rows(MonsterId npc, bool mercenaryDead, int row) =>
         Assert.Equal(row, VendorPanel.TradeOption(npc, mercenaryDead));
 

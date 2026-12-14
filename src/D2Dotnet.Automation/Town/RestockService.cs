@@ -126,17 +126,17 @@ public sealed partial class RestockService
             }
 
             goods = await AllTabsAsync().ConfigureAwait(false);
-            // No potions at all: the menu has no Talk row (Jamella's reads Trade, Gamble, Cancel), so the row picked as
-            // Trade was Gamble, whose goods are never potions (nothing was bought in Act 4 for an hour). The row above.
+            // No potions at all: the row picked as Trade was Gamble, whose goods are never potions (nothing was bought in
+            // Act 4 for an hour, Jamella's menu having no Talk row). The row beside it.
             if (!goods.Any(g => g.IsPotion))
             {
                 await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: 0, cancellationToken: cancellationToken).ConfigureAwait(false))
+                if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
                     goods = await AllTabsAsync().ConfigureAwait(false);
-                    Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's first row." : $"{vendor}'s first row shows no potions either.");
+                    Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's row {VendorPanel.OtherTradeOption(vendor) + 1}." : $"{vendor}'s row {VendorPanel.OtherTradeOption(vendor) + 1} shows no potions either.");
                 }
             }
 
