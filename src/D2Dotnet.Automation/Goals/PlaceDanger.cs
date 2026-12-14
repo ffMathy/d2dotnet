@@ -5,9 +5,28 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Goals;
 
 /// <summary>What the monsters of a place are to her, as she is now.</summary>
-/// <param name="LifeShare">The share of her whole life the worst pack there takes in a fight, her potions counted.</param>
-/// <param name="Lacking">The resistance that would help her most and how high it has to be; null when none is enough by itself.</param>
-public sealed record PlaceVerdict(double LifeShare, (Element Element, int Has, int Wanted)? Lacking);
+public sealed class PlaceVerdict
+{
+    private readonly Lazy<(Element Element, int Has, int Wanted)?> _lacking;
+
+    /// <summary>A verdict whose <see cref="Lacking"/> is worked out when it is asked for: that is many fights more.</summary>
+    /// <param name="lifeShare">The share of her whole life the worst pack there takes in a fight, her potions counted.</param>
+    /// <param name="lacking">The resistance that would help her most.</param>
+    public PlaceVerdict(double lifeShare, Func<(Element Element, int Has, int Wanted)?> lacking)
+    {
+        LifeShare = lifeShare;
+        _lacking = new(lacking);
+    }
+
+    /// <summary>The share of her whole life the worst pack there takes in a fight, her potions counted.</summary>
+    public double LifeShare { get; }
+
+    /// <summary>The resistance that would help her most and how high it has to be; null when none is enough by itself.</summary>
+    public (Element Element, int Has, int Wanted)? Lacking => _lacking.Value;
+
+    /// <inheritdoc/>
+    public override string ToString() => $"{LifeShare:P0} of her life{(Lacking is { } l ? $", {l.Element} {l.Has} and {l.Wanted} wanted" : "")}";
+}
 
 /// <summary>How dangerous a place is to her before she goes there.</summary>
 /// <remarks>Default <see cref="PlaceDanger"/>, by the threat assessment. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.</remarks>
@@ -97,9 +116,12 @@ public sealed class PlaceDanger : IPlaceDanger
     private PlaceVerdict? Judge(MainPlayer healed, AreaId place, Difficulty difficulty)
     {
         var share = _taken(healed, place);
-        if (share < TooMuch)
-            return null;
+        // (Only that one fight to know whether it is safe, 7 ms; what she lacks, some thirty more, when the panel asks.)
+        return share < TooMuch ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty));
+    }
 
+    private (Element Element, int Has, int Wanted)? LackingFor(MainPlayer healed, AreaId place, Difficulty difficulty)
+    {
         // Each resistance raised by itself: the one that makes the place safe with the least more of it; with none enough alone,
         // the one that takes the most off it at its cap, as long as all four there would make it safe.
         (Element Element, int Has, int Wanted)? lacking = null;
@@ -134,7 +156,7 @@ public sealed class PlaceDanger : IPlaceDanger
             }
         }
 
-        return new PlaceVerdict(share, lacking);
+        return lacking;
     }
 
     private static MainPlayer With(MainPlayer her, StatId stat, int value) =>

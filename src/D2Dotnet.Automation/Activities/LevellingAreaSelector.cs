@@ -120,15 +120,23 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     }
 
     /// <summary>
-    /// What an ordinary monster of <paramref name="area"/> gives her on average (<see cref="MonsterExperience"/>); 0 without the tables.
+    /// What a kill in <paramref name="area"/> gives her on average (<see cref="MonsterExperience"/>), its packs of uniques counted;
+    /// 0 without the tables.
     /// </summary>
     public double ExperienceOf(AreaId area, int characterLevel)
     {
         if (Experience is not { } tables || _data.Levels.Find(area) is not { } level)
             return 0;
         var difficulty = _act.Act.Difficulty;
-        return KindsOf?.Invoke(area, difficulty).Select(kind => tables.Of(kind, MonsterType.Normal, difficulty, level.MonsterLevelIn(difficulty), characterLevel)).DefaultIfEmpty(0).Average() ?? 0;
+        double Of(MonsterId kind, MonsterType type) => tables.Of(kind, type, difficulty, level.MonsterLevelIn(difficulty), characterLevel);
+        return KindsOf?.Invoke(area, difficulty).Select(kind => (Of(kind, MonsterType.Normal) * (1 - Leaders)) + (Of(kind, MonsterType.Unique) * Leaders)).DefaultIfEmpty(0).Average() ?? 0;
     }
+
+    // One in so many of an area's monsters is a unique or stands by one. (By the ordinary ones alone the Great Marsh passed for
+    // two thirds of the Durance of Hate at level 66; measured at each kill there, 14 December 2026: an ordinary one 252 to 874
+    // against 454 to 590, a unique and each by it 2,184 against 19,211. The share is an estimate: 743,302 experience of 68 fights in the
+    // Durance cleared whole at 65, where one by a unique gives some 48,000: 15 of them.)
+    private const double Leaders = 0.2;
 
     /// <summary>
     /// The ordinary monsters of <paramref name="area"/> when none of them gives her experience worth fighting for

@@ -243,7 +243,8 @@ public sealed class CrowdBlast : IAttackTactics
             var her = _player.Player();
             var mana = her.GetStat(StatId.Mana) ?? 0;
             before = Math.Max(before, mana);
-            went = before - mana >= cost / 2;
+            // (A quarter of it: a potion and the mercenary's Meditation gave back 18 of 26 between two looks.)
+            went = before - mana >= cost / 4;
             seen.Add($"{her.Mode}/{her.RightSkill}/{her.GetStat(StatId.Mana)}{(her.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 
