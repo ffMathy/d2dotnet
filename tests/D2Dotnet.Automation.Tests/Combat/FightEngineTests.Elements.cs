@@ -161,7 +161,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var venomLord = Resisting(1, new Point(112, 100), fire: 80, cold: 0);
-        Assert.Equal(0, TwoElements(f).Resisted(f.Roles.Her, venomLord));
+        Assert.Equal(-65, TwoElements(f).Resisted(f.Roles.Her, venomLord)); // (its 0 of cold, less her Cold Mastery)
         // (A point of Ice Bolt on the way to another skill is no attack.)
         f.Roles.Her = With(f, (SkillId.FireBall, 20), (SkillId.IceBolt, 1));
         Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Her, venomLord));
