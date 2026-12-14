@@ -239,6 +239,25 @@ public sealed class Walker : IWalker
         return next;
     }
 
+    /// <summary>
+    /// The walk from <paramref name="at"/> back onto <paramref name="path"/> where it passes nearest, and on along it; null
+    /// when it passes nowhere near, or there is no short walk to it.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she is.</param>
+    /// <param name="path">The path found before.</param>
+    public static IReadOnlyList<Point>? BackOnto(MapGrid grid, Point at, IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(path);
+        if (path.Count == 0)
+            return null;
+        var nearest = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(at));
+        return path[nearest].DistanceTo(at) <= 20 && grid.FindPathTo(at, p => p == path[nearest], maxLength: 40) is { } link
+            ? [.. link, .. path.Skip(nearest + 1)]
+            : null;
+    }
+
     private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         CancellationToken cancellationToken)
     {
@@ -307,6 +326,11 @@ public sealed class Walker : IWalker
                 if (dangers.Count == 0 && session.LastPath is { } lastPath && Now() - session.LastPathAt < TimeSpan.FromSeconds(1.5)
                     && lastPath.Take(15).Select((p, i) => (p, i)).Where(t => t.p.DistanceTo(at) <= 2).Select(t => t.i).DefaultIfEmpty(-1).Max() is var on and >= 0)
                     found = lastPath.Skip(on).ToList();
+                // Teleporting, she lands off that path: the short way back onto it and on along it, not the whole level
+                // searched at each hop (0.1 to 0.3 s in the River of Flame, standing), when it is under 10 s old.
+                if (found is null && dangers.Count == 0 && TeleportTravel(Player()) && session.LastPath is { } travelled
+                    && Now() - session.LastPathAt < TimeSpan.FromSeconds(10) && BackOnto(grid, at, travelled) is { } joined)
+                    session.LastPath = found = joined;
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))

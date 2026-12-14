@@ -273,6 +273,18 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
+    public void The_path_after_a_hop_is_the_one_before_joined_again()
+    {
+        var path = Enumerable.Range(20, 100).Select(x => new Point(x, 100)).ToList();
+        var joined = Walker.BackOnto(Open(), new Point(60, 110), path)!;
+        Assert.Equal(new Point(60, 110), joined[0]);
+        Assert.Equal(path[^1], joined[^1]);
+        Assert.All(joined.Zip(joined.Skip(1)), s => Assert.True(s.First.DistanceTo(s.Second) < 1.5));
+        // Far off it: searched anew.
+        Assert.Null(Walker.BackOnto(Open(), new Point(60, 150), path));
+    }
+
+    [Fact]
     public void A_warp_is_clicked_from_where_a_straight_walk_leads_to_it()
     {
         // (The stairs down from the City of the Damned, as the game's own collision had them, the warp at W: from @, 8 off
