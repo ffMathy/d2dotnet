@@ -166,7 +166,6 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         catch (AutomationStoppedException stopped)
         {
             screenshots.Screenshot("stopped");
-            screenshots.Flush();
             Console.WriteLine($"Stopped: {stopped.Message}");
             return 2;
         }

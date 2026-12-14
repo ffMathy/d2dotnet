@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Windows;
 /// Pictures of the game window (<see cref="GameScreen.Capture(nint)"/>), saved as JPEG with the overlay laid over them,
 /// kept within <see cref="Budget"/> on disk.
 /// </summary>
-public sealed partial class GameScreenshots : IScreenshots
+public sealed partial class GameScreenshots : IScreenshots, IDisposable
 {
     /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
     public const long DefaultBudget = 1L << 30;
@@ -70,6 +70,10 @@ public sealed partial class GameScreenshots : IScreenshots
     /// </summary>
     /// <param name="reason">Why, in a few words.</param>
     public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
+
+    /// <summary>The provider that made it disposed, however the run ended: <see cref="Flush"/>.</summary>
+    // (--screenshot exited with the JPEG still being written on the pool, its path logged and 0 returned.)
+    public void Dispose() => Flush();
 
     /// <summary>Waits (up to 10 seconds) until the screenshots taken so far are on disk: before the bot exits.</summary>
     public void Flush()

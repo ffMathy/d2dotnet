@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Screen;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests.Diagnostics;
 
@@ -79,6 +80,23 @@ public sealed class ScreenshotTests : IDisposable
         Assert.Equal(Path.Combine(_folder, "trail", "run", "0001-101010-BloodMoor.jpg"), path);
         var (red, green, blue) = Centre(path!);
         Assert.True(red < 40 && green < 40 && blue < 40, $"The picture is not black: ({red}, {green}, {blue}).");
+    }
+
+    // (--screenshot and --quest-log return right after the picture: the provider's end waits for the file.)
+    [Fact]
+    public void The_provider_s_end_waits_for_the_pictures()
+    {
+        string? path;
+        using (var provider = new ServiceCollection().AddSingleton(_ => new GameScreenshots(Black, _folder)).BuildServiceProvider())
+        {
+            var shots = provider.GetRequiredService<GameScreenshots>();
+            for (var i = 0; i < 20; i++)
+                shots.Screenshot($"before {i}");
+            path = shots.Screenshot("requested");
+        }
+
+        Assert.True(File.Exists(path));
+        Assert.Equal(21, Directory.GetFiles(_folder, "*.jpg").Length);
     }
 
     [Fact]

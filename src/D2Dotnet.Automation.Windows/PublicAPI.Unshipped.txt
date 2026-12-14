@@ -1,3 +1,4 @@
 #nullable enable
 D2Dotnet.Automation.Windows.WindowMessageInput.AimAtWorld((int X, int Y) screen) -> void
 static D2Dotnet.Automation.Windows.Interop.SendNotify(nint window, uint message, nint wParam, nint lParam) -> bool
+D2Dotnet.Automation.Windows.GameScreenshots.Dispose() -> void
