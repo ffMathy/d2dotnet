@@ -348,13 +348,13 @@ public sealed class ItemsViewTests
         }
     }
 
-    private static Point Centre(ItemSpot spot, int width, int height)
+    internal static Point Centre(ItemSpot spot, int width, int height)
     {
         var scale = OverlayLayout.Of(new Size(width, height)).Scale;
         return new Point((int)((spot.Box.X + spot.Box.Width / 2) * scale), (int)((spot.Box.Y + spot.Box.Height / 2) * scale));
     }
 
-    private static OverlayScene Scene(int width, int height, string open)
+    internal static OverlayScene Scene(int width, int height, string open)
     {
         var menus = OverlayLayoutTests.Of(open);
         return OverlayLayoutTests.Scene(menus, OverlayLayoutTests.Her(width, height, menus));

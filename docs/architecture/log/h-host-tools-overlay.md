@@ -237,6 +237,14 @@ the `IWishList` wants); a weapon's speed is its own number, not the game's word 
 The wish card is a row of small pictures to a goal, had on green and missing on red, its words in the tooltip. The skill
 card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
 
+Later (the user's pointer): the game sets no Windows cursor while it has not the focus (read off it on 14 December 2026:
+`GetCursorInfo` says none over the unfocused game, and the game's own gauntlet, a real Windows cursor, while it is
+focused), and the bot plays unfocused: the user could not see where the mouse was. `PointerWindow` shows the gauntlet
+there, only while Windows shows none (`PointerShow`), in a small click-through window of its own on a thread of its own,
+told of each move by raw input. Not a real Windows cursor: only the game's own thread can set one over its window, which
+would take more code in the game. The game draws nothing at the bot's aim, so the two are never mistaken, and no screenshot
+has the pointer (they are the game's picture and the overlay's last frame).
+
 Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
 resized, minimized and restored: hidden while minimized; above the game only, under a window put over it; never
 focused, clicks pass through); the panel at the top left names the quest (the activity's title as each starts, "starting"

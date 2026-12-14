@@ -344,6 +344,12 @@ public sealed partial class OverlayRenderer
     {
         if (_itemPictures.TryGetValue(picture, out var known))
             return known;
+        return _itemPictures[picture] = ToBitmap(picture);
+    }
+
+    /// <summary>The game's picture as a bitmap.</summary>
+    internal static Bitmap ToBitmap(ItemPicture picture)
+    {
         var bitmap = new Bitmap(picture.Width, picture.Height, PixelFormat.Format32bppArgb);
         var data = bitmap.LockBits(new Rectangle(System.Drawing.Point.Empty, bitmap.Size), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
         var pixels = picture.Pixels.ToArray();
@@ -351,7 +357,7 @@ public sealed partial class OverlayRenderer
             (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
         Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
         bitmap.UnlockBits(data);
-        return _itemPictures[picture] = bitmap;
+        return bitmap;
     }
 
     private void ForgetPanels()
