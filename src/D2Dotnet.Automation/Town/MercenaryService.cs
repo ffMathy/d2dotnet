@@ -715,10 +715,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
             if (!await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == upgrade.Id && i.Location == ItemLocation.Mercenary), 2, cancellationToken).ConfigureAwait(false))
             {
-                // (A magic item's affixes raise its level requirement past the base item's, which is all that is read:
-                // not offered to him again.)
+                // (An affix that is not known asks for more than was read: not offered to him again until he has gained a level.)
                 _roles.Proof.Failure($"The mercenary would not wear {upgrade.Class}; putting it back.");
                 _refusedByMercenary.Add(upgrade.Id);
+                if (OnCursor()?.Id == upgrade.Id)
+                    Outfits?.RefuseAtLevel(upgrade, mercenary, player);
                 _refusedKinds.Add((upgrade.Class, mercenary.GetStat(StatId.Level) ?? 0));
                 await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);

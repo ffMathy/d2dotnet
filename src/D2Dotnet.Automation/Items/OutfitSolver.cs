@@ -25,9 +25,10 @@ internal sealed record OutfitChoice(IReadOnlyList<Item> Items, double Own, GearT
     /// <summary>The bits of its set items (see <see cref="OutfitProblem.SetBonus"/>); 0 for none.</summary>
     public ulong Sets { get; init; }
 
-    // Never the better choice than the other: worth no more, gives no more, asks no less, and no set is missing it.
-    public bool BeatenBy(OutfitChoice other) =>
-        Sets == 0 && other.Own >= Own && other.Totals.Covers(Totals) && other.GivesStrength >= GivesStrength && other.GivesDexterity >= GivesDexterity
+    // Never the better choice than the other: worth no more, gives no more, asks no less, and no set is missing it. (More defence
+    // than the other is worth `defensePoint` each at the most: beaten too when the other is worth that much more.)
+    public bool BeatenBy(OutfitChoice other, double defensePoint) =>
+        Sets == 0 && other.Own - Own >= defensePoint * Math.Max(0, Totals.Defense - other.Totals.Defense) && other.Totals.Covers(Totals with { Defense = int.MinValue }) && other.GivesStrength >= GivesStrength && other.GivesDexterity >= GivesDexterity
         && other.NeedsStrength == 0 && other.NeedsDexterity == 0;
 }
 
@@ -49,6 +50,12 @@ internal sealed record OutfitProblem
     /// <summary>The most the totals can add to <see cref="Smooth"/>.</summary>
     public required Func<GearTotals, double> AtMost { get; init; }
 
+    /// <summary>The most a point of defence can add to <see cref="Whole"/>.</summary>
+    public double DefensePoint { get; init; }
+
+    /// <summary>The points that may still go into Strength and Dexterity, the two together.</summary>
+    public int Points { get; init; }
+
     /// <summary>The bonus of the set items of these bits worn together: its own worth and what it adds to the totals.</summary>
     public required Func<ulong, (double Own, GearTotals Totals)> SetBonus { get; init; }
 
@@ -68,6 +75,7 @@ internal sealed class OutfitSolver
     private readonly double[] _linearLeft;
     private readonly GearTotals[] _totalsLeft;
     private readonly ulong[] _setsLeft;
+    private readonly (int Strength, int Dexterity)[] _givesLeft;
     private readonly Dictionary<ulong, (double Own, GearTotals Totals)> _mostOfSets = [];
     private readonly Dictionary<ulong, (double Own, GearTotals Totals)> _bonuses = [];
     private readonly OutfitChoice[] _chosen;
@@ -80,11 +88,13 @@ internal sealed class OutfitSolver
         // (The places with the most between their best and their worst first: the bound closes soonest.)
         // The most promising piece of each place first: a good outfit is found at once, and most others are never looked at.
         double Promise(OutfitChoice c) => c.Own + problem.AtMost(GearTotals.Most(c.Totals, default));
-        _places = [.. problem.Places.Select(Undominated).Select(p => p.OrderByDescending(Promise).ToArray()).OrderByDescending(p => Promise(p[0]) - Promise(p[^1]))];
+        _places = [.. problem.Places.Select(p => Undominated(p, problem.DefensePoint)).Select(p => p.OrderByDescending(Promise).ToArray()).OrderByDescending(p => Promise(p[0]) - Promise(p[^1]))];
         _chosen = new OutfitChoice[_places.Length];
         (_ownLeft, _linearLeft, _totalsLeft, _setsLeft) = (new double[_places.Length + 1], new double[_places.Length + 1], new GearTotals[_places.Length + 1], new ulong[_places.Length + 1]);
+        _givesLeft = new (int, int)[_places.Length + 1];
         for (var i = _places.Length - 1; i >= 0; i--)
         {
+            _givesLeft[i] = (_givesLeft[i + 1].Strength + Math.Max(0, _places[i].Max(c => c.GivesStrength)), _givesLeft[i + 1].Dexterity + Math.Max(0, _places[i].Max(c => c.GivesDexterity)));
             _setsLeft[i] = _places[i].Aggregate(_setsLeft[i + 1], (bits, c) => bits | c.Sets);
             _ownLeft[i] = _ownLeft[i + 1] + _places[i].Max(c => c.Own);
             _linearLeft[i] = _linearLeft[i + 1] + _places[i].Max(Promise);
@@ -99,11 +109,22 @@ internal sealed class OutfitSolver
     public static (IReadOnlyList<OutfitChoice> Choices, double Worth, int LookedAt) Solve(OutfitProblem problem)
     {
         var solver = new OutfitSolver(problem);
-        solver.Walk(0, 0, problem.Always, 0);
+        // (First of what she can wear as she is: an outfit there always is, and the mark for those whose pieces hold each other up.
+        // Without it a Barbarian's heavy armour, tried in every way none of which he could put on, left him none at all.)
+        if (problem.Places.Any(p => p.Any(Asks)) && problem.Places.All(p => p.Any(c => !Asks(c))))
+        {
+            var plain = new OutfitSolver(problem with { Places = [.. problem.Places.Select(p => (IReadOnlyList<OutfitChoice>)[.. p.Where(c => !Asks(c))])] });
+            plain.Walk(0, 0, problem.Always, 0, default);
+            (solver._best, solver._bestWorth, solver.LookedAt) = (plain._best, plain._bestWorth, plain.LookedAt);
+        }
+
+        solver.Walk(0, 0, problem.Always, 0, default);
         return (solver._best ?? [], solver._bestWorth, solver.LookedAt);
+
+        static bool Asks(OutfitChoice c) => c.NeedsStrength > 0 || c.NeedsDexterity > 0;
     }
 
-    private void Walk(int place, double own, GearTotals totals, ulong sets)
+    private void Walk(int place, double own, GearTotals totals, ulong sets, Held held)
     {
         if (LookedAt >= MostLookedAt)
             return;
@@ -122,8 +143,12 @@ internal sealed class OutfitSolver
             var (ownNow, totalsNow) = (own + choice.Own, totals + choice.Totals);
             if (AtMost(place + 1, ownNow, totalsNow, sets | choice.Sets) <= _bestWorth)
                 continue;
+            // (Asking more than everything chosen, everything left and the points to spend could give: never to be put on.)
+            var now = held.With(choice);
+            if (now.NeedsStrength > now.GivesStrength + _givesLeft[place + 1].Strength + _problem.Points || now.NeedsDexterity > now.GivesDexterity + _givesLeft[place + 1].Dexterity + _problem.Points)
+                continue;
             _chosen[place] = choice;
-            Walk(place + 1, ownNow, totalsNow, sets | choice.Sets);
+            Walk(place + 1, ownNow, totalsNow, sets | choice.Sets, now);
         }
     }
 
@@ -161,12 +186,19 @@ internal sealed class OutfitSolver
         return bonus;
     }
 
-    private static OutfitChoice[] Undominated(IReadOnlyList<OutfitChoice> choices)
+    // What the choices so far ask at the most and give together.
+    private readonly record struct Held(int NeedsStrength, int NeedsDexterity, int GivesStrength, int GivesDexterity)
+    {
+        public Held With(OutfitChoice c) => new(Math.Max(NeedsStrength, c.NeedsStrength), Math.Max(NeedsDexterity, c.NeedsDexterity),
+            GivesStrength + Math.Max(0, c.GivesStrength), GivesDexterity + Math.Max(0, c.GivesDexterity));
+    }
+
+    private static OutfitChoice[] Undominated(IReadOnlyList<OutfitChoice> choices, double defensePoint)
     {
         var kept = new List<OutfitChoice>();
         foreach (var choice in choices.OrderByDescending(c => c.Own))
         {
-            if (!kept.Exists(choice.BeatenBy))
+            if (!kept.Exists(k => choice.BeatenBy(k, defensePoint)))
                 kept.Add(choice);
         }
 

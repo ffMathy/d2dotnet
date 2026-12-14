@@ -150,6 +150,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
     {
         ItemQuality.Unique when item.IsIdentified => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
         ItemQuality.Set when item.IsIdentified => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
+        // (A magic, rare or crafted one by its affixes, as far as they are known: what is not is refused by the game, see RefusedGear.)
+        ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted when item.IsIdentified => AffixesAsk(item),
         _ => 0,
     }) + (item.GetStat(StatId.LevelRequire) ?? 0);
 
@@ -245,6 +247,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
             ElementDamagePercent = element is { } more && worth.Known ? worth.MorePercent(more) : 1.5,
             ElementPiercePercent = element is { } less && worth.Known ? worth.LessResistance(less) : 2,
             Difficulty = Difficulty,
+            Defense = Defenses.For(characterClass, Difficulty),
             // (Stage 42: her profile's; were the class tables, which Profiles.Generic keeps.)
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,
@@ -322,28 +325,6 @@ public sealed partial class GearEvaluator : IItemEvaluator
         return (element, tabs);
     }
 
-    // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
-    internal GearNeeds MercenaryNeeds()
-    {
-        if (_mercenaryNeeds is { } known && known.Difficulty == Difficulty)
-            return known;
-        var generic = Profiles.Generic(CharacterClass.Barbarian);
-        return _mercenaryNeeds = new GearNeeds
-        {
-            Class = CharacterClass.Barbarian,
-            Caster = generic.UsesMana,
-            Skills = new Dictionary<SkillId, double>(),
-            SkillTabs = new Dictionary<int, double>(),
-            SpellElement = null,
-            ElementSkills = 0,
-            Difficulty = Difficulty,
-            LifePerVitality = generic.LifePerVitality,
-            ManaPerEnergy = generic.ManaPerEnergy,
-        };
-    }
-
-    private GearNeeds? _mercenaryNeeds;
-
     private GearNeeds Needs(CharacterClass characterClass) =>
         _needs.TryGetValue((characterClass, Difficulty), out var needs) ? needs : _needs[(characterClass, Difficulty)] = NeedsOf(characterClass);
 
@@ -352,11 +333,12 @@ public sealed partial class GearEvaluator : IItemEvaluator
     internal GearNeeds Needs(MainPlayer player)
     {
         var resist = ResistWorthOf?.Invoke(player) ?? ResistWorth.Usual;
-        if (_hers is { } hers && hers.Difficulty == Difficulty && hers.Needs.Resist == resist && ReferenceEquals(hers.Skills, player.Skills) && ReferenceEquals(hers.Stats, player.BaseStats) && hers.Needs.Class == player.Class)
+        var defense = DefenseFor(player);
+        if (_hers is { } hers && hers.Difficulty == Difficulty && hers.Needs.Resist == resist && hers.Needs.Defense == defense && ReferenceEquals(hers.Skills, player.Skills) && ReferenceEquals(hers.Stats, player.BaseStats) && hers.Needs.Class == player.Class)
             return hers.Needs;
         var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Level > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
-        var needs = _hers is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist
-            ? before.Needs : NeedsOf(player) with { Resist = resist };
+        var needs = _hers is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist && before.Needs.Defense == defense
+            ? before.Needs : NeedsOf(player) with { Resist = resist, Defense = defense };
         _hers = new Hers(player.Skills, player.BaseStats, Difficulty, key, needs);
         return needs;
     }
@@ -703,6 +685,13 @@ public sealed partial class GearEvaluator : IItemEvaluator
             ? score + AurasWorth(item)
             : null;
 
+    // As MercenaryScore, for this mercenary: his kind and level are what defence is worth by.
+    internal double? MercenaryScore(Item item, Monster mercenary)
+    {
+        MercenaryNeeds(mercenary);
+        return MercenaryScore(item);
+    }
+
     internal static double AurasWorth(Item item) => item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15;
 
     /// <summary>
@@ -714,9 +703,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(mercenaryWears);
         var slot = MercenarySlotOf(item, mercenary.Class);
-        if (slot == GearSlot.None || !MercenaryCanWear(mercenary, item) || MercenaryScore(item) is not { } score)
+        if (slot == GearSlot.None || !MercenaryCanWear(mercenary, item) || MercenaryScore(item, mercenary) is not { } score)
             return false;
-        var worn = mercenaryWears.Where(w => MercenarySlotOf(w, mercenary.Class) == slot).Select(w => MercenaryScore(w) ?? 0).ToList();
+        var worn = mercenaryWears.Where(w => MercenarySlotOf(w, mercenary.Class) == slot).Select(w => MercenaryScore(w, mercenary) ?? 0).ToList();
         return worn.Count == 0 || score > worn.Max() + 1;
     }
 

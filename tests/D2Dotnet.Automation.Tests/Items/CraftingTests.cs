@@ -125,6 +125,67 @@ public sealed class CraftingTests
         Assert.Equal(Crafts(hers), Crafts([.. hers, .. useless]));
     }
 
+    // (A_full_stash failed once on a busy machine, 58 % for 56: what this act's monsters do to her was known only once the
+    // first crafts were weighed, and those stayed as they were.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void The_crafts_are_the_same_however_late_her_resistances_worth_is_known(CharacterClass characterClass)
+    {
+        Item[] hers = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
+        var atOnce = Told(Weighed(new Bank(characterClass, hers)));
+        var bank = new Bank(characterClass, hers);
+        bank.Beside.Held = true;
+        bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+        bank.Get<CraftPlanner>().Refresh();
+        bank.Beside.Run();
+        bank.Beside.Held = false;
+        Assert.Equal(atOnce, Told(Weighed(bank)));
+
+        static string Told(CraftPlanner planner) => string.Join("; ", planner.Plans.Select(p => $"{p} {p.Expected:F4}"));
+    }
+
+    // (A tenth of a second of every refresh was theirs, in front of her play.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void The_crafts_are_weighed_beside_her_play_once_for_what_she_has(CharacterClass characterClass)
+    {
+        Item[] hers = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)];
+        var bank = new Bank(characterClass, hers);
+        Weighed(bank);
+        var planner = bank.Get<CraftPlanner>();
+        var before = planner.Plans;
+        Assert.NotEmpty(before);
+        bank.Beside.Held = true;
+        // (A thing of no use in the stash asks nothing anew.)
+        bank.Game.Inventory = new Inventory { Items = [.. hers, Of("gpv", 41)] };
+        Assert.True(planner.Refresh());
+        Assert.Equal(0, bank.Beside.Waiting);
+        // A better amulet on: asked once, the last answer told until the new one is there.
+        bank.Game.Inventory = new Inventory { Items = [Cube, Rune(ItemId.RalRune, 40), Worn("amu", 61) with { Stats = new StatList([new Stat(StatId.MaxLife, 100), new Stat(StatId.Strength, 30)]) }] };
+        Assert.False(planner.Refresh());
+        Assert.False(planner.Refresh());
+        Assert.Equal(1, bank.Beside.Waiting);
+        Assert.Equal(before.Select(p => p.ToString()), planner.Plans.Select(p => p.ToString()));
+        bank.Beside.Run();
+        Assert.True(planner.Refresh());
+        Assert.NotEqual(before.Select(p => p.ToString()), planner.Plans.Select(p => p.ToString()));
+    }
+
+    [GoldenFact]
+    public async Task Nothing_is_crafted_by_what_she_wore_before()
+    {
+        Item[] all = [Cube with { Position = new Point(0, 0) }, Rune(ItemId.RalRune, 40) with { Position = new Point(2, 0) }, Of("gpv", 41) with { Position = new Point(3, 0) },
+            Magic("jew", 42) with { Position = new Point(4, 0) }, Magic("amu", 20) with { Position = new Point(5, 0) }];
+        var bank = new Bank([.. all, Worn("amu", 60)]);
+        Weighed(bank);
+        bank.Beside.Held = true;
+        bank.Game.Inventory = new Inventory { Items = [.. all, Worn("amu", 61) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }] };
+        bank.Cube = _ => throw new InvalidOperationException("Crafted for the amulet she has taken off.");
+        Assert.False(await bank.Get<ItemCrafter>().CraftAsync());
+    }
+
     // ---- The ingredients ----
 
     [GoldenFact]

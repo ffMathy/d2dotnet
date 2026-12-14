@@ -1636,6 +1636,8 @@ D2Dotnet.Automation.Town.CubeUpgrades.Crafts.init -> void
 D2Dotnet.Automation.Town.HoradricCube.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
 D2Dotnet.Automation.Town.IItemTransmuter
 D2Dotnet.Automation.Town.IItemTransmuter.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.CraftPlanner.Scheduler.get -> System.Threading.Tasks.TaskScheduler!
+D2Dotnet.Automation.Items.CraftPlanner.Scheduler.init -> void
 D2Dotnet.Automation.Items.CraftPlanner.Weigh(D2Dotnet.Data.CraftRecipe! recipe, D2Dotnet.Data.ItemInfo! kind) -> D2Dotnet.Automation.Items.CraftPlan?
 const D2Dotnet.Automation.Items.CraftPlanner.WorthCrafting = 4 -> double
 const D2Dotnet.Automation.Town.TownTaskNames.CraftItems = "CraftItems" -> string!
@@ -1764,6 +1766,14 @@ D2Dotnet.Automation.Activities.AreaDifficultyMemory.DangerIsJudged.init -> void
 D2Dotnet.Automation.Activities.DrivenOutCount.Judged = 4 -> D2Dotnet.Automation.Activities.DrivenOutCount
 D2Dotnet.Automation.Goals.PlaceVerdict.PlaceVerdict(double lifeShare, System.Func<(D2Dotnet.Game.Element Element, int Has, int Wanted)?>! lacking) -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void
+D2Dotnet.Automation.Items.OutfitPlanner.RefuseAtLevel(D2Dotnet.Game.Item! piece, D2Dotnet.Game.Monster! mercenary, D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Items.OutfitPlanner.RefuseAtLevel(D2Dotnet.Game.Item! piece, D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Items.OutfitPlanner.Refusals.get -> D2Dotnet.Automation.Items.RefusedGear!
+D2Dotnet.Automation.Items.OutfitPlanner.Refusals.init -> void
+D2Dotnet.Automation.Items.RefusedGear
+D2Dotnet.Automation.Items.RefusedGear.Add(string! character, string! who, int level, D2Dotnet.Game.Item! piece) -> void
+D2Dotnet.Automation.Items.RefusedGear.Holds(string! character, string! who, int level, D2Dotnet.Game.Item! piece) -> bool
+D2Dotnet.Automation.Items.RefusedGear.RefusedGear(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Strength.get -> D2Dotnet.Data.MonsterStrength?
 D2Dotnet.Automation.Combat.OutOfThePack.Strength.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.MostLeaderPacks.get -> System.Func<D2Dotnet.AreaId, int>?

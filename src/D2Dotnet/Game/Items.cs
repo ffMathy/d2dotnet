@@ -255,7 +255,11 @@ public sealed record Item
 /// <param name="RareSuffix">The second word of a rare or crafted item's name ("Loop").</param>
 /// <param name="MagicPrefix">A magic item's prefix ("Shimmering").</param>
 /// <param name="MagicSuffix">A magic item's suffix ("of Health").</param>
-public sealed record ItemAffixes(int RarePrefix, int RareSuffix, int MagicPrefix, int MagicSuffix);
+public sealed record ItemAffixes(int RarePrefix, int RareSuffix, int MagicPrefix, int MagicSuffix)
+{
+    /// <summary>The further prefixes and suffixes of a rare or crafted item (two of each at the most), by their numbers; none on a magic item.</summary>
+    public IReadOnlyList<int> More { get; init; } = [];
+}
 
 /// <summary>The equipped belt and the items in it.</summary>
 public sealed record Belt

@@ -188,7 +188,8 @@ public sealed class SorceressProfileTests
                 var (a, b) = (old.NeedsOf(characterClass), now.NeedsOf(characterClass));
                 Assert.Equal(a.Skills.OrderBy(s => s.Key), b.Skills.OrderBy(s => s.Key));
                 Assert.Equal(a.SkillTabs.OrderBy(s => s.Key), b.SkillTabs.OrderBy(s => s.Key));
-                Assert.Equal(a with { Skills = b.Skills, SkillTabs = b.SkillTabs }, b);
+                Assert.Equal(a.Defense.Of(500), b.Defense.Of(500), 6);
+                Assert.Equal(a with { Skills = b.Skills, SkillTabs = b.SkillTabs, Defense = b.Defense }, b);
             }
         }
     }
