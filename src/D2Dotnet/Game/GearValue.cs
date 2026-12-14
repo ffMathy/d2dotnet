@@ -47,6 +47,9 @@ public sealed record GearNeeds
     /// <summary>What a point of each resistance is worth below the cap: the same for all by default, more for the one the monsters ahead hurt with.</summary>
     public ResistWorth Resist { get; init; } = ResistWorth.Usual;
 
+    /// <summary>What the outfit's defence is worth, by the blows it makes miss (nothing while not known who strikes).</summary>
+    public DefenseWorth Defense { get; init; } = DefenseWorth.None;
+
     /// <summary>Resistances the character has without gear (from skills or quests), added to the gear's.</summary>
     public int BaseResist { get; init; }
 }
@@ -73,7 +76,7 @@ public readonly record struct ResistWorth(double Fire, double Cold, double Light
 /// <remarks>
 /// A point of the score is about a point of life. The weights: a level of a used skill is what the needs say (its percents
 /// of damage, each a percent of her life); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
-/// cold, lightning; poison 0.6) and 0.05 above it.
+/// cold, lightning; poison 0.6) and 0.05 above it; defence what the needs say (<see cref="GearNeeds.Defense"/>).
 /// </remarks>
 public static class GearValue
 {
@@ -118,12 +121,12 @@ public static class GearValue
     /// <summary>
     /// What the totals of an outfit are worth: the resistances up to the cap, after the difficulty's penalty, and the rates by
     /// the last step each reaches (<see cref="Breakpoints"/>): the percent that takes a frame off is worth all before it, one
-    /// more is worth nothing.
+    /// more is worth nothing; the defence by the blows it makes miss.
     /// </summary>
     public static double Whole(GearTotals totals, GearNeeds needs)
     {
         ArgumentNullException.ThrowIfNull(needs);
-        return Resistances(totals, needs) + AttackSpeed(totals.Attack, needs) + Rates(new GearTotals(0, 0, 0, 0, Breakpoints.Reached(RateKind.Cast, needs.Class, totals.Cast),
+        return Resistances(totals, needs) + needs.Defense.Of(totals.Defense) + AttackSpeed(totals.Attack, needs) + Rates(new GearTotals(0, 0, 0, 0, Breakpoints.Reached(RateKind.Cast, needs.Class, totals.Cast),
             Breakpoints.Reached(RateKind.HitRecovery, needs.Class, totals.HitRecovery), Breakpoints.Reached(RateKind.Block, needs.Class, totals.Block), 0), needs);
     }
 
@@ -131,7 +134,7 @@ public static class GearValue
     public static double Smooth(GearTotals totals, GearNeeds needs)
     {
         ArgumentNullException.ThrowIfNull(needs);
-        return Resistances(totals, needs) + AttackSpeed(totals.Attack, needs) + Rates(totals, needs);
+        return Resistances(totals, needs) + needs.Defense.Of(totals.Defense) + AttackSpeed(totals.Attack, needs) + Rates(totals, needs);
     }
 
     /// <summary>The most the totals (none below 0) can add to <see cref="Smooth"/>'s worth of any others: each resistance below its cap.</summary>
@@ -140,7 +143,7 @@ public static class GearValue
         ArgumentNullException.ThrowIfNull(needs);
         var worth = needs.Resist;
         return totals.Fire * worth.Fire + totals.Cold * worth.Cold + totals.Lightning * worth.Lightning + totals.Poison * worth.Poison + Rates(totals, needs)
-            + (needs.Caster ? 0 : totals.Attack * AttackSpeedPoint);
+            + (needs.Caster ? 0 : totals.Attack * AttackSpeedPoint) + totals.Defense * needs.Defense.Steepest;
     }
 
     private static double Resistances(GearTotals totals, GearNeeds needs)
@@ -188,7 +191,7 @@ public static class GearValue
         return below * perPoint + above * 0.05;
     }
 
-    /// <summary>The value of all an item gives but what counts over the whole set (<see cref="GearTotals"/>: resistances and rates).</summary>
+    /// <summary>The value of all an item gives but what counts over the whole set (<see cref="GearTotals"/>: resistances, rates, defence).</summary>
     public static double WithoutTotals(Item item, GearNeeds needs)
     {
         ArgumentNullException.ThrowIfNull(item);
@@ -236,9 +239,6 @@ public static class GearValue
         score += (Stat(StatId.LifeSteal) + Stat(StatId.ManaSteal)) * (caster ? 0.2 : 2);
         score += Stat(StatId.NormalDamageReduction) * 1.5 + Stat(StatId.MagicDamageReduction) * 1.5 + Stat(StatId.DamageReduced) * 3;
         score += Stat(StatId.CannotBeFrozen) > 0 ? 25 : 0;
-
-        // Defense: the item's own (its stat holds base and bonus), a caster's worth little.
-        score += Stat(StatId.Defense) * (caster ? 0.08 : 0.25);
 
         // Weapon damage: a fighter's living; a caster's hardly.
         if (item.Info is { } info)

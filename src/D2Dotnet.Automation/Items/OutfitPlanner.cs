@@ -105,6 +105,35 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         }
     }
 
+    /// <summary>The game would not let her wear it: left out of her outfits, in later games too, until she has gained a level.</summary>
+    /// <param name="piece">The piece, taken to its place and not let in.</param>
+    /// <param name="player">Her.</param>
+    public void RefuseAtLevel(Item piece, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        ArgumentNullException.ThrowIfNull(player);
+        Refusals.Add(player.Name ?? "", Her, player.Level, piece);
+        lock (_lock)
+            _known.Clear();
+    }
+
+    /// <summary>The mercenary would not wear it: left out of his outfits until he has gained a level.</summary>
+    /// <param name="piece">The piece.</param>
+    /// <param name="mercenary">Him.</param>
+    /// <param name="player">Whose mercenary he is.</param>
+    public void RefuseAtLevel(Item piece, Monster mercenary, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(player);
+        Refusals.Add(player.Name ?? "", Him(mercenary), mercenary.GetStat(StatId.Level) ?? int.MaxValue, piece);
+        lock (_lock)
+            _known.Clear();
+    }
+
+    /// <summary>What the game would not let her or the mercenary wear (forgotten with the bot by default).</summary>
+    public RefusedGear Refusals { get; init; } = new();
+
     // She and her items, read again after a fifth of a second: the sale asks about every item carried, one after another.
     private (MainPlayer Player, IReadOnlyList<Item> Items) Now()
     {
@@ -210,7 +239,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         ArgumentNullException.ThrowIfNull(items);
         var without = BestForMercenary(mercenary, player, [.. items.Where(i => pieces.All(p => p.Id != i.Id))]);
         var hers = Best(player, items);
-        return Compared(pieces, without, Solve(His(mercenary,
+        return Compared(pieces, without, Solve(His(mercenary, player,
             [.. items.Where(i => pieces.All(p => p.Id != i.Id) && !hers.Holds(i.Id)), .. pieces.Select(Had)])));
     }
 
@@ -220,7 +249,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(items);
         var hers = Best(player, items);
-        return Solve(His(mercenary, [.. items.Where(i => !hers.Holds(i.Id))]));
+        return Solve(His(mercenary, player, [.. items.Where(i => !hers.Holds(i.Id))]));
     }
 
     // To be had: as though it lay in her bag, identified.

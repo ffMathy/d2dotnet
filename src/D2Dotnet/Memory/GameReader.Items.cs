@@ -375,6 +375,18 @@ public sealed partial class GameReader
     // The affixes (item data +0x42 to +0x53, before the body location at +0x54 and the page at +0x55, as in the classic
     // game's item data): the rare name's two words, then up to three magic prefixes and three suffixes, of which a magic
     // item has the first of each.
+    private static List<int> MoreAffixes(ReadOnlySpan<byte> unitData)
+    {
+        var more = new List<int>();
+        foreach (var at in (ReadOnlySpan<int>)[0x4A, 0x4C, 0x50, 0x52])
+        {
+            if (BinaryPrimitives.ReadUInt16LittleEndian(unitData[at..]) is > 0 and var number)
+                more.Add(number);
+        }
+
+        return more;
+    }
+
     private static ItemAffixes? AffixesOf(ReadOnlySpan<byte> unitData, ItemQuality quality)
     {
         if (quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted))
@@ -382,6 +394,8 @@ public sealed partial class GameReader
         var affixes = new ItemAffixes(
             BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x42..]), BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x44..]),
             BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x48..]), BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x4E..]));
+        if (quality is not ItemQuality.Magic)
+            affixes = affixes with { More = [.. MoreAffixes(unitData)] };
         return affixes is { RarePrefix: 0, RareSuffix: 0, MagicPrefix: 0, MagicSuffix: 0 } ? null : affixes;
     }
 }

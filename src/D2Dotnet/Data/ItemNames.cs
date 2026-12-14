@@ -126,6 +126,22 @@ public sealed class ItemNames
         int Asked(Affix? affix) => affix is null ? 0 : affix.Favoured is { } favoured && favoured == reader ? affix.FavouredLevel : affix.RequiredLevel;
     }
 
+    /// <summary>
+    /// The level the known affixes of an identified magic, rare or crafted item ask of any class: the highest of them; a crafted item
+    /// asks 10 more than that and 3 for each affix, 98 at the most (https://maxroll.gg/d2/items/crafted-items). 0 when none
+    /// is known: it may ask for more than is known here.
+    /// </summary>
+    public int RequiredLevel(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Affixes is not { } affixes)
+            return 0;
+        var known = new[] { MagicPrefix(item), MagicSuffix(item) }
+            .Concat(affixes.More.Select(n => Magic(item, _prefixes.Value, n) ?? Magic(item, _suffixes.Value, n))).OfType<Affix>().ToList();
+        var most = known.Select(a => a.Favoured is null ? a.RequiredLevel : Math.Min(a.RequiredLevel, a.FavouredLevel)).DefaultIfEmpty(0).Max();
+        return item.Quality == ItemQuality.Crafted && known.Count > 0 ? Math.Min(98, most + 10 + 3 * known.Count) : most;
+    }
+
     // Folded into the item's defense, damage and durability: no stat of its own.
     private static bool IsInBase(StatId stat) =>
         stat is StatId.EnhancedDefense or StatId.EnhancedDamage or StatId.EnhancedDamageMax or StatId.MaxDurabilityPercent or StatId.MinDamage or StatId.MaxDamage or StatId.Defense;

@@ -1600,3 +1600,11 @@ D2Dotnet.Automation.Items.WishList.Outfits.init -> void
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
 D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void
+D2Dotnet.Automation.Items.OutfitPlanner.RefuseAtLevel(D2Dotnet.Game.Item! piece, D2Dotnet.Game.Monster! mercenary, D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Items.OutfitPlanner.RefuseAtLevel(D2Dotnet.Game.Item! piece, D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Items.OutfitPlanner.Refusals.get -> D2Dotnet.Automation.Items.RefusedGear!
+D2Dotnet.Automation.Items.OutfitPlanner.Refusals.init -> void
+D2Dotnet.Automation.Items.RefusedGear
+D2Dotnet.Automation.Items.RefusedGear.Add(string! character, string! who, int level, D2Dotnet.Game.Item! piece) -> void
+D2Dotnet.Automation.Items.RefusedGear.Holds(string! character, string! who, int level, D2Dotnet.Game.Item! piece) -> bool
+D2Dotnet.Automation.Items.RefusedGear.RefusedGear(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void

@@ -221,7 +221,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         return [.. Enumerable.Range(0, _options.AreaPack).SelectMany(i => Group(her, one[i % one.Length], 1, MonsterType.Normal, i))];
     }
 
-    private bool FromAfar(MainPlayer her) => _profiles.For(her).Style.Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
+    private bool FromAfar(MainPlayer her) => _profiles.For(her).Style.FightsFromAfar;
 
     private Monster[] Group(MainPlayer her, MonsterId kind, int count, MonsterType type, int from) =>
     [
@@ -321,7 +321,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         private int Stat(StatId stat) => _her.GetStat(stat) ?? 0;
 
         public double HitChance(double rating, int level) =>
-            Math.Clamp(2 * rating / (rating + _defense) * level / (level + Level), 0.05, 0.95) * (1 - _block);
+            Data.HitChance.Of(rating, level, _defense, Level) * (1 - _block);
 
         public double Takes(MonsterBlow blow)
         {

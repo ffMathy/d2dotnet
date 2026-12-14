@@ -40,6 +40,9 @@ public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileH
     // (Stage 43 of docs/architecture.md: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
     // MeleeSwing. An init property beside the positional ones, so the profiles of before need no change.)
 
+    /// <summary>True for a build that keeps away from those who swing.</summary>
+    internal bool FightsFromAfar => Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
+
     /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
     public int AttackRange { get; init; } = 3;
 

@@ -66,7 +66,7 @@ public interface IOutfits
     /// </summary>
     bool Keeps(Item item);
 
-    /// <summary>The pieces the game would not let her wear: left out of every outfit for the rest of this game.</summary>
+    /// <summary>A piece the game would not let her wear: left out of every outfit for the rest of this game.</summary>
     void Refuse(UnitId piece);
 
     /// <summary>The best buy of <paramref name="offers"/> for her with <paramref name="gold"/> to spend, two together included; null for none worth it.</summary>

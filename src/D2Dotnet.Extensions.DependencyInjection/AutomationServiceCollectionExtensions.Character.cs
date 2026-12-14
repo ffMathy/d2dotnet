@@ -41,7 +41,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The best whole outfit of all there is, and what a new piece would add to it.
         services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadHer(),
-            sp.Get<IGameClock>().Time));
+            sp.Get<IGameClock>().Time) { Refusals = new RefusedGear(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) });
         services.TryAddRole<IOutfits, OutfitPlanner>();
 
         // The runewords her runes make, and the bases for them (stage 39).

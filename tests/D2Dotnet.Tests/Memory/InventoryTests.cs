@@ -81,6 +81,22 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void A_rare_item_has_up_to_three_prefixes_and_three_suffixes()
+    {
+        var image = WithPlayers();
+        var ring = image.AddItem(0, 10, 1, MainId, quality: 6, flags: 0x810);
+        var data = image.Memory.ReadU64(ring + 0x10);
+        image.Memory.WriteU32(data + 0x48, 7 | (8 << 16));
+        image.Memory.WriteU32(data + 0x4E, 9);
+        image.Memory.WriteU32(data + 0x50, 10);
+        image.SetInventoryList(ring);
+
+        var affixes = Assert.Single(Read(image).Items).Affixes!;
+        Assert.Equal((7, 9), (affixes.MagicPrefix, affixes.MagicSuffix));
+        Assert.Equal([8, 10], affixes.More);
+    }
+
+    [Fact]
     public void Equipped_ByTheMercenary_IsMercenary_ByAnyoneElse_LeftOut()
     {
         var image = WithPlayers();

@@ -46,6 +46,17 @@ Sources: the game's tables, https://maxroll.gg/d2/items/crafted-items, https://d
 https://www.invenglobal.com/articles/15220, https://d2r-lootgoblin.com/Guides/HoradricArts. Deferred live check: the log's "Crafts
 worth making", "Crafting ..." and "Crafted: ..." lines, each against a screenshot.
 
+**What defence is worth** (`DefenseNeeds`, in the score every outfit, buy and craft is judged by): the share of the blows of
+the act's monsters that miss by it, of the wearer's life, by the game's chance to hit (`HitChance`: their attack rating and
+level against the wearer's defence and level; spells always land). For her by her class's style (swings reach one who casts
+from afar half as often), her level and her life without gear; for a mercenary by his own life, defence and shots
+(`Hirelings`, hireling.txt) at his level. It is weighed over the whole outfit, as the resistances are, as each point saves
+less than the one before. Sources: https://maxroll.gg/d2/resources/hit-chance-mechanics, https://www.purediablo.com/?p=1133.
+
+**What the game will not let on** (`RefusedGear`): what the affixes of a magic, rare or crafted item are known to ask counts
+as its required level (`ItemNames.RequiredLevel`); a piece refused all the same is not tried again, in later games neither,
+until the one who tried it has gained a level (by `Fingerprint`, per character, kept across restarts).
+
 Conventions for every role:
 
 - One context parameter per method (`FightContext`, `MoveContext`, `TownContext`...), so a parameter can be added
