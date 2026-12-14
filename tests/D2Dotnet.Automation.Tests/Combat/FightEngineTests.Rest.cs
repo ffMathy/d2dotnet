@@ -508,6 +508,43 @@ public sealed partial class FightEngineTests
         Assert.Contains("Andariel immune", f.Fight.Proofs);
     }
 
+    [Fact]
+    public async Task A_boss_never_seen_is_not_taken_for_killed()
+    {
+        var f = new Fixture();
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
+        Assert.False(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
+        // His body beside her is his death seen.
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 0));
+        Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
+    }
+
+    [GoldenFact]
+    public async Task A_boss_who_makes_his_guards_is_fought_before_them()
+    {
+        // Blood Raven lets out zombies as long as she lives; Andariel's guards are no more than they are.
+        Assert.Equal([1u], await FoughtAmongFourZombies(MonsterId.BloodRaven));
+        Assert.DoesNotContain(1u, (await FoughtAmongFourZombies(MonsterId.Andariel)).Take(1));
+
+        static async Task<List<uint>> FoughtAmongFourZombies(MonsterId boss)
+        {
+            var f = new Fixture(GoldenGame.Install!.Data);
+            var fights = new List<uint>();
+            f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: boss, type: MonsterType.SuperUnique, life: 32_768));
+            for (var i = 0; i < 4; i++)
+                f.World.Monsters.Add(Foe(2 + (uint)i, new Point(104, 98 + i)));
+            f.Roles.OnFight = (id, _) =>
+            {
+                fights.Add(id.Value);
+                var at = f.World.Monsters.FindIndex(m => m.Id == id);
+                f.World.Monsters[at] = f.World.Monsters[at] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+            };
+            var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
+            Assert.True(await plain.FightAsync(new BossContext(m => m.Class == boss, boss.ToString(), f.Roles.Her)));
+            return fights;
+        }
+    }
+
     // ---- Helpers ----
 
     // (The boss's walk and portal are not reached by these tests: built without their constructors.)

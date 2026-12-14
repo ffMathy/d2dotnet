@@ -287,7 +287,8 @@ internal sealed class BossRounds
                 lastSeen = found.Position;
                 // His guards first, the nearest to her, while three or more of them are about. (Izual was shot at past
                 // twelve of them, who stopped the bolts and closed in: no hurt done to him in 36 s, and out at 29%.)
-                if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
+                // (But one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them.)
+                if (Guards(found) is { Count: > 0 } guards && !_monsters.IsSummoner(found) && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
                     if (guardFights.Count == 0)
                         Log($"{name} has guards about him: those first.");
@@ -339,6 +340,13 @@ internal sealed class BossRounds
             {
                 break;
             }
+        }
+
+        // Never seen, he is not known to be dead: the caller looks for him elsewhere, or tries again.
+        if (lastSeen is null)
+        {
+            Log($"{name} was not seen.");
+            return false;
         }
 
         return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
