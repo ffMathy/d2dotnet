@@ -75,10 +75,13 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
     };
 
     // What a reward still needs of her, when it waits for more than a talk.
-    private static string Needs(QuestId quest) => quest switch
+    // (It said that the imbue needed a plain item with the boots for it in her bag.)
+    private string Needs(QuestId quest) => quest switch
     {
-        QuestId.Act1ToolsOfTheTrade => " (needs a plain item without sockets)",
-        QuestId.Act5SiegeOnHarrogath => " (kept for a runeword's base)",
+        QuestId.Act1ToolsOfTheTrade => services.Acts.ImbueBases?.ForCharsi() is { } item
+            ? $" (with the {NameWords.Of(item.Class.ToString())})" : " (needs a plain item without sockets)",
+        QuestId.Act5SiegeOnHarrogath => services.Acts.SocketBases?.ForLarzuk() is { } made
+            ? $" (with the {NameWords.Of(made.Class.ToString())})" : " (kept for a runeword's base)",
         QuestId.Act5BetrayalOfHarrogath => " (needs a rare, set or unique item)",
         _ => "",
     };
