@@ -72,4 +72,12 @@ public sealed class UnitClicks : IUnitClicks
         (_input as ITargetObserver)?.Targeted(unit.Type, unit.Id);
         return memory.InteractAsync(new UnitRef(unit.Type, unit.Id, unit.Position), right ? MouseButton.Right : MouseButton.Left, aim, cancellationToken);
     }
+
+    /// <inheritdoc/>
+    public Task<int> InteractUntilAsync(UnitRef unit, Func<bool> done, TimeSpan atMost, CancellationToken cancellationToken = default)
+    {
+        var memory = _targeter as MemoryUnitTargeter ?? throw new InvalidOperationException("No hooks in the game.");
+        (_input as ITargetObserver)?.Targeted(unit.Type, unit.Id);
+        return memory.InteractUntilAsync(new UnitRef(unit.Type, unit.Id, unit.Position), done, atMost, cancellationToken);
+    }
 }

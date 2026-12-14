@@ -88,6 +88,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <summary>The area of the portal left standing in town.</summary>
     public PortalTracker Tracker => _tracker;
 
+    /// <summary>How the portal she opened is clicked on.</summary>
+    public PortalClicking Clicking { get; set; } = PortalClicking.Repeated;
+
+    /// <summary>The times of the last portal she opened and took.</summary>
+    public PortalTimes Last { get; private set; } = new();
+
     /// <summary>The arrival's rules.</summary>
     public ArrivalOptions Options => _options;
 
@@ -287,6 +293,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var fights = 0;
         var lastDistance = double.MaxValue;
         var modes = new List<uint>();
+        DateTime? open = null, leaving = null;
         // Gone from the level: three reads in a row (one read with no player, or a flicker of the loading screen, said
         // she was in with no click made, and she stood 10 s under the High Council's fire waiting for town).
         async Task<bool> LeftAsync()
@@ -302,10 +309,20 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return true;
         }
 
+        // The first sign of it, asked between two clicks: no click goes after it, into the town behind the loading screen.
+        bool Leaving()
+        {
+            if (_reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
+                return false;
+            leaving ??= Now();
+            return true;
+        }
+
         while (Now() < deadline)
         {
-            if (await LeftAsync().ConfigureAwait(false))
+            if (Leaving() && await LeftAsync().ConfigureAwait(false))
                 break;
+            leaving = null;
             if (_reader.ReadMainPlayer() is not { } me || me.Area != from)
                 continue;
             if (_reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < reach
@@ -314,9 +331,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 return false;
             if (modes.Count == 0 || modes[^1] != portal.Mode)
                 modes.Add(portal.Mode);
+            if (portal.Mode != 1)
+                open ??= Now();
             await _roles.Upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Still rising (mode 1): a click now is lost; clicked the moment it is open (mode 2).
-            if (portal.Mode == 1)
+            // (The old way, kept for the measurement against clicking on it from the first sight of it: PortalClicking.)
+            if (portal.Mode == 1 && Clicking == PortalClicking.OnceOpen)
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "EnterTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
@@ -338,15 +358,25 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
             lastDistance = distance;
 
-            await _roles.Clicks.InteractAsync(new UnitRef(UnitType.Object, portal.Id, portal.Position), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var unit = new UnitRef(UnitType.Object, portal.Id, portal.Position);
+            if (Clicking == PortalClicking.Repeated)
+            {
+                // (Her life, the monsters that keep her from it and the portal itself looked at again in between.)
+                clicks += await _roles.Clicks.InteractUntilAsync(unit, Leaving, TimeSpan.FromMilliseconds(700), cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            await _roles.Clicks.InteractAsync(unit, cancellationToken: cancellationToken).ConfigureAwait(false);
             clicks++;
             var next = Now().AddMilliseconds(350);
-            while (Now() < next && _reader.ReadMainPlayer() is { } p && p.Area == from && !_reader.ReadMenus().LoadingScreen)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "EnterTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
+            while (Now() < next && !Leaving())
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "EnterTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         var left = await LeftAsync().ConfigureAwait(false);
-        Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}].");
+        Log(_logger, $"Into the town portal: {(left ? "in" : "not in")} after {(Now() - started).TotalSeconds:F1} s, {clicks} clicks, portal modes [{string.Join(", ", modes)}]"
+            + $"{(open is { } o && leaving is { } l ? $"; open {(o - started).TotalMilliseconds:F0} ms after it was seen, leaving {(l - started).TotalMilliseconds:F0} ms after" : "")}.");
+        Last = Last with { Seen = started, Open = open, Leaving = left ? leaving ?? Now() : null, Clicks = clicks };
         if (!left)
             return false;
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -500,6 +530,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var before = Charges();
         var cast = false;
         var started = Now();
+        Last = new PortalTimes { Cast = started };
         var deadline = started.AddSeconds(4);
         while (Now() < deadline)
         {
@@ -515,7 +546,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 cast = true;
             if (cast)
             {
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
                 continue;
             }
 

@@ -406,4 +406,31 @@ D2Dotnet.Automation.Combat.CrowdBlast.ClosingIn(D2Dotnet.Game.MainPlayer! player
 D2Dotnet.Automation.Combat.MonsterMotionTracker.ComesCloser(D2Dotnet.Game.Monster! monster, D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.init -> void
+D2Dotnet.Automation.Town.PortalClicking.OnceSeen = 1 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking.Repeated = 0 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking.OnceOpen = 2 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalTimes
+override D2Dotnet.Automation.Town.PortalTimes.ToString() -> string!
+static D2Dotnet.Automation.Town.PortalTimes.operator !=(D2Dotnet.Automation.Town.PortalTimes? left, D2Dotnet.Automation.Town.PortalTimes? right) -> bool
+static D2Dotnet.Automation.Town.PortalTimes.operator ==(D2Dotnet.Automation.Town.PortalTimes? left, D2Dotnet.Automation.Town.PortalTimes? right) -> bool
+override D2Dotnet.Automation.Town.PortalTimes.GetHashCode() -> int
+override D2Dotnet.Automation.Town.PortalTimes.Equals(object? obj) -> bool
+D2Dotnet.Automation.Town.PortalTimes.Equals(D2Dotnet.Automation.Town.PortalTimes? other) -> bool
+D2Dotnet.Automation.Town.PortalTimes.<Clone>$() -> D2Dotnet.Automation.Town.PortalTimes!
+D2Dotnet.Automation.Town.PortalTimes.PortalTimes() -> void
+D2Dotnet.Automation.Town.TownPortalService.Clicking.get -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.TownPortalService.Clicking.set -> void
+D2Dotnet.Automation.Town.TownPortalService.Last.get -> D2Dotnet.Automation.Town.PortalTimes!
+D2Dotnet.Automation.Town.PortalTimes.Cast.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Cast.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Seen.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Seen.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Open.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Open.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Leaving.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Leaving.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Clicks.get -> int
+D2Dotnet.Automation.Town.PortalTimes.Clicks.init -> void
+D2Dotnet.Automation.Steps.IUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.World.MonsterQueries.MakerRank(D2Dotnet.Game.Monster! monster) -> int
