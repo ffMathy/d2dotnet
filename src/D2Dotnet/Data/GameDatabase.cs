@@ -261,6 +261,11 @@ public sealed partial class GameDatabase
 
     private SkillTraits? _skillTraits;
 
+    /// <summary>The missiles that make the ground dangerous and who makes them, from missiles.txt, skills.txt and monstats.txt.</summary>
+    public MissileHazards MissileHazards => _missileHazards ??= new MissileHazards(this);
+
+    private MissileHazards? _missileHazards;
+
     /// <summary>The runewords of runes.txt as bases and runes take them (see <see cref="Data.RunewordCatalog"/>).</summary>
     public RunewordCatalog RunewordCatalog => _runewordCatalog ??= new RunewordCatalog(this);
 
@@ -404,6 +409,7 @@ public sealed partial class GameDatabase
         var records = GameRows(t, code).Select((r, i) => new SuperUniqueInfo(i, t.GetString(r, code), t.GetString(r, nameKey), t.GetString(r, monster))
         {
             Mods = (Optional(t, r, mod1), Optional(t, r, mod2), Optional(t, r, mod3)),
+            Guards = Optional(t, r, t.GetColumnIndex("MaxGrp")),
         });
         return new GameTable<int, SuperUniqueInfo>(records, s => s.Index);
     }

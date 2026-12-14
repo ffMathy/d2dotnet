@@ -109,7 +109,20 @@ internal sealed class GameImage
 
     // ---- unit tables ----
 
-    public const ulong PlayerTable = 0, MonsterTable = 1024, ObjectTable = 2 * 1024, ItemTable = 4 * 1024;
+    public const ulong PlayerTable = 0, MonsterTable = 1024, ObjectTable = 2 * 1024, ItemTable = 4 * 1024,
+        MissileTable = 3 * 1024, ClientUnits = 6 * 1024;
+
+    /// <summary>Lays out a missile unit and links it into its bucket of <paramref name="table"/>.</summary>
+    public ulong AddMissile(uint missileClass, uint unitId, ushort x, ushort y, ulong table = MissileTable, int bucket = 0)
+    {
+        var unit = Memory.Alloc(0x200);
+        Memory.WriteU32(unit + 0x00, 3);
+        Memory.WriteU32(unit + 0x04, missileClass);
+        Memory.WriteU32(unit + 0x08, unitId);
+        Memory.WriteU64(unit + 0x38, Path(x, y, 0x02));
+        Link(table, bucket, unit);
+        return unit;
+    }
 
     /// <summary>Appends a unit to a bucket's list (linked at +0x150).</summary>
     public void Link(ulong table, int bucket, ulong unit)

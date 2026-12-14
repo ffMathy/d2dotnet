@@ -114,9 +114,7 @@ public sealed partial class DocsTests
     [Fact]
     public void The_architectures_public_API_is_compiled_too()
     {
-        var text = Read(Path.Combine(Docs, "architecture.md"));
-        var from = text.IndexOf("\n## 4. ", StringComparison.Ordinal);
-        AssertCompiled("architecture.md, section 4", text[from..text.IndexOf("\n## 5. ", from, StringComparison.Ordinal)]);
+        AssertCompiled("architecture/public-api.md", Read(Path.Combine(Docs, "architecture", "public-api.md")));
     }
 
     private static void AssertCompiled(string name, string text)
@@ -148,11 +146,25 @@ public sealed partial class DocsTests
         Assert.All(Link.Matches(Read(PackageReadme)), m => Assert.StartsWith("https://", m.Groups[1].Value, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData("README.md")]
+    [InlineData("docs/index.md")]
+    [InlineData("docs/getting-started.md")]
+    [InlineData("docs/docfx.json")] // (every page of the site)
+    [InlineData("src/PACKAGE.md")]
+    [InlineData("src/Directory.Build.targets")] // (every package's description)
+    [InlineData("src/SampleBot/README.md")] // (and the SampleBot's --help)
+    public void Every_place_a_user_starts_from_warns_in_the_same_words_not_to_play_online(string file)
+    {
+        static string Words(string text) => string.Join(' ', text.Replace("<strong>", "").Replace("</strong>", "").Split([' ', '\n', '>'], StringSplitOptions.RemoveEmptyEntries));
+        Assert.Contains(Words(OfflineOnly.Notice), Words(Read(Path.Combine(ArchitectureRule.RepositoryRoot(), file))), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_diagram_of_the_whole_system_is_one_and_names_types_that_exist()
     {
         var diagram = Assert.Single(Diagram.Matches(Read(Readme))).Groups[1].Value;
-        Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "architecture.md"))), m => m.Groups[1].Value == diagram);
+        Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "architecture", "whole-system.md"))), m => m.Groups[1].Value == diagram);
         Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "explanation", "layers.md"))), m => m.Groups[1].Value == diagram);
 
         var sources = Path.Combine(ArchitectureRule.RepositoryRoot(), "src");
@@ -163,6 +175,27 @@ public sealed partial class DocsTests
         var named = TypeLike.Matches(diagram).Select(m => m.Value).Distinct().ToList();
         Assert.True(named.Count > 80, $"Only {named.Count} types found in the diagram.");
         Assert.Empty(named.Except(known));
+    }
+
+    // (The sidebar, the home page, "All pages" and the search know a page by its line in docs/toc.yml alone.)
+    [Fact]
+    public void Every_page_is_listed_once_with_a_line_that_says_what_it_is_for()
+    {
+        var toc = Read(Path.Combine(Docs, "toc.yml"));
+        var listed = TocPage.Matches(toc).Select(m => m.Groups[1].Value).ToList();
+        Assert.Equal(listed.Count, listed.Distinct().Count());
+        Assert.Equal(listed.Count(h => h != "api/"), TocDescribedPage.Count(toc));
+
+        string[] own = ["index.md", "all-pages.md"];
+        var pages = Directory.EnumerateFiles(Docs, "*.md", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(Docs, f).Replace('\\', '/'))
+            .Where(f => f.Split('/')[0] is not ("_site" or "api" or "samples" or "template")).Except(own);
+        Assert.Empty(pages.Except(listed));
+
+        // Its related pages are pages: the site would leave a wrong one out without a word.
+        var readmes = new Dictionary<string, string> { ["samplebot/README.md"] = "../src/SampleBot/README.md", ["game-files/README.md"] = "../src/D2Dotnet/Files/README.md" };
+        var related = TocRelated.Matches(toc).SelectMany(m => m.Groups[1].Value.Split(", ")).Select(r => readmes.GetValueOrDefault(r, r)).ToList();
+        Assert.NotEmpty(related);
+        Assert.Empty(related.Except(listed));
     }
 
     [Fact]
@@ -214,8 +247,7 @@ public sealed partial class DocsTests
     [Fact]
     public void What_the_architectures_section_5_sketches_is_there_or_its_table_says_what_is()
     {
-        var text = Read(Path.Combine(Docs, "architecture.md"));
-        var section = Between(text, "\n## 5. ", "\n## 6. ");
+        var section = Read(Path.Combine(Docs, "architecture", "strategy-interfaces.md"));
         var known = DeclaredTypes();
         var table = SketchedRow.Matches(section).Select(m => m.Groups[1].Value).ToHashSet();
         Assert.NotEmpty(table);
@@ -223,11 +255,11 @@ public sealed partial class DocsTests
             .Except(known).Except(table));
         Assert.Empty(table.Intersect(known)); // (a role made after all has no row)
 
-        var options = OptionsName.Matches(Between(section, "\n### 5.8 ", "\n### 5.9 ")).Select(m => m.Value).ToHashSet();
+        var options = OptionsName.Matches(Between(section, "\n## 5.8 ", "\n## 5.9 ")).Select(m => m.Value).ToHashSet();
         Assert.NotEmpty(options);
         Assert.Empty(options.Except(known));
 
-        var events = Backticked.Matches(Between(text, "\n12. **Observability", "`ProofTrail`")).Select(m => m.Groups[1].Value).ToList();
+        var events = Backticked.Matches(Between(Read(Path.Combine(Docs, "architecture", "principles.md")), "\n12. **Observability", "`ProofTrail`")).Select(m => m.Groups[1].Value).ToList();
         Assert.True(events.Count > 3);
         Assert.Empty(events.Except(known));
     }
@@ -235,7 +267,7 @@ public sealed partial class DocsTests
     [Fact]
     public void Every_stage_of_the_architecture_says_what_was_done()
     {
-        var stages = Stage.Split(Between(Read(Path.Combine(Docs, "architecture.md")), "\n### 12.2 ", "\n### 12.3 ")).Skip(1).ToList();
+        var stages = Directory.EnumerateFiles(Path.Combine(Docs, "architecture", "log"), "*.md").SelectMany(f => Stage.Split(Read(f)).Skip(1)).ToList();
         Assert.True(stages.Count >= 71, $"Only {stages.Count} stages found.");
         Assert.Empty(stages.Where(s => !StageDone.IsMatch(s)).Select(s => s.Split('\n')[0]));
     }
@@ -261,12 +293,21 @@ public sealed partial class DocsTests
     [GeneratedRegex(@"`([A-Z]\w+)`")]
     private static partial Regex Backticked { get; }
 
-    [GeneratedRegex(@"\n(?=\d+\. \*\*)")]
+    [GeneratedRegex(@"\n(?=## Stage \d+: )")]
     private static partial Regex Stage { get; }
 
     // "*Done:*", "*Done.*", "Done:": the paragraph that begins so.
-    [GeneratedRegex(@"^ +\**Done\b", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^\**Done\b", RegexOptions.Multiline)]
     private static partial Regex StageDone { get; }
+
+    [GeneratedRegex(@"^ *href: (\S+)$", RegexOptions.Multiline)]
+    private static partial Regex TocPage { get; }
+
+    [GeneratedRegex(@"^ *href: \S+\n *description: \S", RegexOptions.Multiline)]
+    private static partial Regex TocDescribedPage { get; }
+
+    [GeneratedRegex(@"^ *related: (.+)$", RegexOptions.Multiline)]
+    private static partial Regex TocRelated { get; }
 
     private static readonly string Readme = Path.Combine(ArchitectureRule.RepositoryRoot(), "README.md");
 
@@ -290,7 +331,7 @@ public sealed partial class DocsTests
     private static string Read(string file) => File.ReadAllText(file).ReplaceLineEndings("\n");
 
     private static IEnumerable<string> Articles() => Directory.EnumerateFiles(Docs, "*.md", SearchOption.AllDirectories)
-        .Where(f => Path.GetFileName(f) != "architecture.md" && Path.GetRelativePath(Docs, f).Split(Path.DirectorySeparatorChar)[0] is not ("_site" or "api"));
+        .Where(f => Path.GetRelativePath(Docs, f).Split(Path.DirectorySeparatorChar)[0] is not ("_site" or "api" or "architecture" or "architecture.md"));
 
     private static HashSet<string> Regions(string file) =>
         [.. Read(file).Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("#region ", StringComparison.Ordinal)).Select(l => l["#region ".Length..])];

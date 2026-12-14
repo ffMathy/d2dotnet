@@ -67,6 +67,12 @@ public sealed partial class LeapMobility : IMobility
     /// <summary>The shortest leap worth a cast, in subtiles (shorter: a step).</summary>
     public const int ShortestLeap = 3;
 
+    /// <summary>
+    /// Where a leap from the first spot to the second lands instead when the second is dangerous ground (fire, poison), as
+    /// <see cref="CastBlinkMobility.ClearLanding"/>. Null: landings are taken as they are.
+    /// </summary>
+    public Func<Point, Point, Point>? ClearLanding { get; init; }
+
     /// <inheritdoc/>
     public MobilityKind Kind => MobilityKind.Dash;
 
@@ -156,6 +162,8 @@ public sealed partial class LeapMobility : IMobility
         var reach = Reach(Points(player));
         if (Landing(_grid.GridHere(), player.Position, to, reach) is not { } landing)
             return false;
+        if (ClearLanding is { } clear)
+            landing = clear(player.Position, landing);
         if (_caster.KeyFor(SkillId.Leap) is null)
         {
             Log(_logger, "No Leap: it has no key.");

@@ -664,6 +664,7 @@ public sealed partial class InteractionTests
     public async Task An_experience_shrine_goes_before_a_nearer_chest_and_each_is_used_once()
     {
         var f = new Fixture();
+        Opens(f);
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(120), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(121), Class = ObjectId.Shrine, Position = new Point(104, 100), IsSelectable = true, Shrine = ShrineType.ExperienceShrine });
         await f.Shrines.UseNearbyObjectsAsync();
@@ -678,6 +679,7 @@ public sealed partial class InteractionTests
     public async Task Chests_wait_for_quiet_locked_ones_for_a_key_and_nothing_is_used_on_a_retreat_or_in_town()
     {
         var f = new Fixture();
+        Opens(f);
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true, InteractType = InteractType.Locked });
         await f.Shrines.UseNearbyObjectsAsync();
         Assert.Empty(f.Navigation.Calls);
