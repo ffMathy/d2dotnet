@@ -61,8 +61,7 @@ public sealed class SummonerPriority : IFightTactic
 
         // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes her.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows
-            && _monsters.Enemies(player.Position, SummonersFirstSelector.BlastComing).Where(m => _monsters.ExplodesOnDeath(m) && Blasts?.SeenTo(m.Position) != true
-                    && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth))
+            && _monsters.Enemies(player.Position, SummonersFirstSelector.BlastComing).Where(m => _monsters.ExplodesOnDeath(m) && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth))
                 .MinBy(m => m.Position.DistanceTo(player.Position)) is { } doll && doll.Id != _leftFor)
         {
             _leftFor = doll.Id; // (once for each: what the fight is for may pass it by)
@@ -70,7 +69,7 @@ public sealed class SummonerPriority : IFightTactic
         }
 
         // One a blast of hers falls on is left for the others until it is down, when one of them has none on its way and can be shot.
-        if (Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
+        if (!blows && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange).Any(m => m.Id != monster.Id && !Blasts.SeenTo(m.Position) && !_blacklist.GivenUp(m.Id)
                 && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)))
             return TacticResult.End("left for the others: a blast is on its way down on it");

@@ -57,7 +57,8 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
         // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
-        bool Waits(Monster m) => Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy;
+        // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
+        bool Waits(Monster m) => !(_monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing) && Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy;
         return candidates
             .OrderBy(m => Waits(m) ? 1 : 0)
             .ThenBy(m => _monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing

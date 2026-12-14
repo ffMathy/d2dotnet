@@ -12,6 +12,7 @@ using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Navigation;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;

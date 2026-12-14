@@ -1503,3 +1503,6 @@ D2Dotnet.Automation.Combat.SorceressMeteorTactics.Line.init -> void
 D2Dotnet.Automation.Combat.SpotLine
 D2Dotnet.Automation.Combat.SpotLine.Open(D2Dotnet.SkillId skill, D2Dotnet.Point from, D2Dotnet.Point at) -> bool
 D2Dotnet.Automation.Combat.SpotLine.SpotLine(System.Func<D2Dotnet.Data.SkillTraits!>! traits, D2Dotnet.Automation.World.IPlayerGrid! grid) -> void
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.DangerIsJudged.get -> bool
+D2Dotnet.Automation.Activities.AreaDifficultyMemory.DangerIsJudged.init -> void
+D2Dotnet.Automation.Activities.DrivenOutCount.Judged = 4 -> D2Dotnet.Automation.Activities.DrivenOutCount
