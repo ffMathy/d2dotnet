@@ -149,7 +149,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     {
         data ??= GoldenGame.Install!.Data;
         var acts = new Acts(difficulty);
-        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new FakeMemory().Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default);
+        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default);
     }
 
     internal static Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at };
@@ -183,10 +183,10 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Skills = Skills((SkillId.Bash, 10), (SkillId.WarCry, 12)),
     };
 
-    internal static StatList Stats(params (StatId Id, int Value)[] stats) => new([.. stats.Select(s => new Stat(s.Id, 0, s.Value))]);
+    internal static StatList Stats(params (StatId Id, int Value)[] stats) => new([.. stats.Select(s => new Stat(s.Id, s.Value))]);
 
     private static StatList StatsOf(MainPlayer her, params (StatId Id, int Value)[] changed) =>
-        new([.. her.Stats.Select(s => changed.FirstOrDefault(c => c.Id == s.Id) is { Value: > 0 } c ? new Stat(s.Id, 0, c.Value) : s)]);
+        new([.. her.Stats.Select(s => changed.FirstOrDefault(c => c.Id == s.Id) is { Value: > 0 } c ? new Stat(s.Id, c.Value) : s)]);
 
     private static Dictionary<SkillId, SkillPoints> Skills(params (SkillId Id, ushort Level)[] skills) =>
         skills.ToDictionary(s => s.Id, s => new SkillPoints(s.Level, 0, 0));
