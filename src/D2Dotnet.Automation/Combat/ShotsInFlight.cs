@@ -92,6 +92,15 @@ public sealed class ShotsInFlight
         (_on, _blasts, _reader, _mana, _time, _traits, _logger) = (onTarget, blasts, reader, mana, time, traits, logger ?? NullLogger.Instance);
     }
 
+    /// <summary>A new game: its monsters and missiles are others.</summary>
+    public void ForgetGame()
+    {
+        _shots.Clear();
+        _missiles.Clear();
+        _doomed.Clear();
+        _aimed = null;
+    }
+
     /// <summary>She casts <paramref name="skill"/> at <paramref name="target"/> from now on: the next shot seen is for it.</summary>
     /// <param name="player">Her, with the mana she has before it.</param>
     /// <param name="skill">The skill.</param>

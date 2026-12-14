@@ -13,7 +13,7 @@ public sealed partial class FightEngineTests
 {
     private sealed record Gun(Fixture F, SkillOnTarget On, SkillCooldowns Blasts, ShotsInFlight Shots);
 
-    private static Gun Armed(CharacterClass who, SkillId skill, int points = 20)
+    private static Gun Armed(CharacterClass who, SkillId skill, int points = 4)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Her = f.Roles.Her with
