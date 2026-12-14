@@ -143,6 +143,8 @@ public sealed class GearEvaluator : IItemEvaluator
 
     // (A unique asks for far more than its base: one picked up above her level passed for wearable, and was clicked on and put
     // back at every visit.)
+    internal int? RequiredLevel(Item item) => item.Info is { } info ? RequiredLevel(item, info) : null;
+
     private int RequiredLevel(Item item, ItemInfo info) => Math.Max(info.RequiredLevel, item.Quality switch
     {
         ItemQuality.Unique when item.IsIdentified => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
