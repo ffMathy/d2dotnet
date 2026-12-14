@@ -72,6 +72,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     /// <summary>Told why an errand is done in the middle of the levelling.</summary>
     public Diagnostics.IActivityReporter? Reporter { get; init; }
 
+    /// <summary>Told after an errand of <see cref="Errands"/>: what is still waiting is told to the panel again.</summary>
+    // (It showed Charsi's imbue as waiting for the rest of the levelling, the boots long imbued, 2026-12-14.)
+    public Action? ErrandDone { get; init; }
+
     /// <summary>The level to reach.</summary>
     public int TargetLevel { get; set; }
 
@@ -252,6 +256,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             Log(_logger, $"Before the next area: {errand.Title}.");
             using (Reporter?.Because("a quest's reward can be used now: before going on levelling"))
                 await errand.RunAsync(_context, cancellationToken).ConfigureAwait(false);
+            ErrandDone?.Invoke();
         }
     }
 

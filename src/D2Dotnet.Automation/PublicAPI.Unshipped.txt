@@ -1833,3 +1833,7 @@ override D2Dotnet.Automation.Items.WaitingOutfit.GetHashCode() -> int
 override D2Dotnet.Automation.Items.WaitingOutfit.ToString() -> string!
 static D2Dotnet.Automation.Items.WaitingOutfit.operator !=(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
 static D2Dotnet.Automation.Items.WaitingOutfit.operator ==(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.get -> System.Action?
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.init -> void
+static D2Dotnet.Automation.Town.CubeUpgrades.FreeCells(D2Dotnet.Game.Inventory! inventory) -> int
+static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! inventory) -> bool

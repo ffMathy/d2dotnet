@@ -203,6 +203,9 @@ public sealed class TownVisitProfile
         new(TownTaskNames.RefillBelt, "the belt refilled with potions"),
         new(TownTaskNames.MergeKeys, "key stacks put together before selling"),
         new(TownTaskNames.Sell, "loot of no use to her: sold for gold, room made"),
+        // (While she stands there: what she lacks is bought in the shop she sold in, not on a second walk back to it after the
+        // round of the others. What the rest of the visit uses up is bought after it.)
+        new(TownTaskNames.BuyPotions),
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.HireWithSaleGold, "a mercenary wanted at her side: brought back with the sale's gold"),
         new(TownTaskNames.BuyMissingGear, "empty gear slots: filled from the smith's goods") { IfChanged = [WearUpgradesStep] },

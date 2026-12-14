@@ -87,10 +87,15 @@ public sealed partial class VendorPanel
     /// <param name="npc">The vendor.</param>
     /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public Task<bool> OpenTradeAsync(MonsterId npc, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
+    // (Her shop still open from the chore before is not opened again: one stop per person.)
+    public async Task<bool> OpenTradeAsync(MonsterId npc, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(mercenaryDead);
-        return _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken);
+        if (Pace.OpenWith == npc && IsOpen() && _reader.ReadMenus().NpcShop)
+            return true;
+        var open = await _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken).ConfigureAwait(false);
+        Pace.OpenWith = open ? npc : null;
+        return open;
     }
 
     /// <summary>True for a town's hireling (Kashya, Greiz, Asheara, Tyrael, Qual-Kehk).</summary>
