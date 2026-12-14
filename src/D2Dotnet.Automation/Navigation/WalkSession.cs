@@ -39,6 +39,12 @@ public sealed class WalkSession
     /// <summary>When <see cref="LastPath"/> was found.</summary>
     public DateTime LastPathAt { get; set; } = DateTime.MinValue;
 
+    /// <summary>What goes round ("round the poison cloud"), for the panel, while <see cref="LastPath"/> does; else null.</summary>
+    internal string? Round { get; set; }
+
+    /// <summary>What the dangerous ground on <see cref="LastPath"/> cost when it was last weighed: weighed again only when it costs more.</summary>
+    internal float Weighed { get; set; }
+
     // The steps left on foot before the hop that left her with more of them.
     private int? _stepsBefore;
 

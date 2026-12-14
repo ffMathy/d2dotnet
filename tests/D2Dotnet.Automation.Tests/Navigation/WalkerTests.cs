@@ -254,6 +254,26 @@ public sealed class WalkerTests
     // ---- Walker ----
 
     [Fact]
+    public async Task Round_a_poison_cloud_on_the_way_and_says_so()
+    {
+        MoveWorld? world = null;
+        Point target = default;
+        var moving = new List<string>();
+        var log = new ListLogger<Walker>();
+        var (fixture, movement, _, _, _) = Make(her => GroundCosts.Of([new DearPatch("the poison cloud", new Point(target.X - 20, target.Y), 4, 12)]), log, s =>
+        {
+            if (!s.Contains("(moving to", StringComparison.Ordinal))
+                return;
+            moving.Add(s);
+            world!.At = target;
+        });
+        (world, target) = (movement, new Point(movement.At.X + 40, movement.At.Y));
+        await fixture.Walker.WalkToAsync(Open(), target, arriveWithin: 2, fight: false);
+        Assert.StartsWith("walking to Akara, round the poison cloud (moving to", Assert.Single(moving), StringComparison.Ordinal);
+        Assert.Single(log.Lines, l => l.StartsWith("Round the poison cloud: ", StringComparison.Ordinal) && l.Contains("steps more; through it would take some", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_walk_where_she_is_names_the_spot_and_ends_with_no_session()
     {
         var (fixture, movement, legacy, _, steps) = Make();
@@ -474,7 +494,7 @@ public sealed class WalkerTests
     private sealed record Fixture(Walker Walker, MoveWorld Movement, IActivityReporter Reporter);
 
     // A walker over the movement's fakes, with no interjection but the walk's pick-up (the errands').
-    private static (Fixture Fixture, MoveWorld Movement, WalkErrands Legacy, FakeClock Clock, List<string> Steps) Make()
+    private static (Fixture Fixture, MoveWorld Movement, WalkErrands Legacy, FakeClock Clock, List<string> Steps) Make(Func<MainPlayer, GroundCosts?>? costs = null, Microsoft.Extensions.Logging.ILogger<Walker>? log = null, Action<string>? everyStep = null)
     {
         var movement = new MoveWorld();
         var legacy = new WalkErrands();
@@ -483,6 +503,7 @@ public sealed class WalkerTests
         var steps = new List<string>();
         reporter.OnStep = s =>
         {
+            everyStep?.Invoke(s);
             if (!s.Contains('(', StringComparison.Ordinal))
                 steps.Add(s);
         };
@@ -504,7 +525,7 @@ public sealed class WalkerTests
         Walker? made = null;
         var walker = made = new Walker(movement.Heart, movement.Monsters, movement.Panels, reader, clock, reporter, planner, teleport, walk,
             new InterjectionRunner([new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock)]), doors, stuck,
-            legacy.Roles(movement, () => made!, clock));
+            legacy.Roles(movement, () => made!, clock), log) { Costs = costs };
         movement.Walker = walker;
         return (new Fixture(walker, movement, reporter), movement, legacy, clock, steps);
     }

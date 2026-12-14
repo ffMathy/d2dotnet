@@ -59,6 +59,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
         {
             Monsters = sp.Get<MonsterQueries>(),
+            Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.

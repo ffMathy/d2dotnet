@@ -27,6 +27,9 @@ internal sealed record HazardWords(string The, string Sentence)
 /// <summary>A dangerous patch of ground near her.</summary>
 internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Words)
 {
+    /// <summary>What each step in it is worth, in steps she would rather walk (<see cref="HazardPrice"/>).</summary>
+    public float PerStep { get; init; }
+
     // What InFire counts as in it.
     private const int Flame = 3;
 
@@ -57,12 +60,16 @@ internal sealed class HazardReader
     // A patch that takes less than this much of her life a second is not worth a step.
     private const double WorthAStep = 0.003;
 
+    // A fire the tables say nothing of: a few steps each, as one that takes a sixth of her life a second.
+    private const float Unknown = 3;
+
     private readonly GameReader _reader;
     private readonly ICharacterProfileProvider _profiles;
     private readonly Func<MonsterQueries?> _monsters;
+    private readonly HazardPrice _price;
 
-    public HazardReader(GameReader reader, ICharacterProfileProvider profiles, Func<MonsterQueries?> monsters) =>
-        (_reader, _profiles, _monsters) = (reader, profiles, monsters);
+    public HazardReader(GameReader reader, ICharacterProfileProvider profiles, Func<MonsterQueries?> monsters, HazardPrice price) =>
+        (_reader, _profiles, _monsters, _price) = (reader, profiles, monsters, price);
 
     private MissileHazards Table => _reader.Database.MissileHazards;
 
@@ -74,9 +81,9 @@ internal sealed class HazardReader
         if (missile.Name is not { } name || !Table.Knows(name))
             // (No tables: fire that stays where it is, as missiles read it.)
             return missile.IsGroundFire && Hurts(missile, player)
-                ? new Hazard(missile.Name ?? $"missile {missile.Class}", missile.Position, 3, HazardWords.Of(Element.Fire, MissileHazardKind.Lingering)) : null;
+                ? new Hazard(missile.Name ?? $"missile {missile.Class}", missile.Position, 3, HazardWords.Of(Element.Fire, MissileHazardKind.Lingering)) { PerStep = Unknown } : null;
         return Table.Find(name) is { } hazard && Matters(hazard, player) && Hurts(missile, player)
-            ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind)) : null;
+            ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind)) { PerStep = _price.PerStep(hazard, player) } : null;
     }
 
     /// <summary>
@@ -109,14 +116,5 @@ internal sealed class HazardReader
         return casters.Count > 0 && _monsters()?.Enemies(player.Position, 45).Any(m => casters.Contains(m.Class)) == true;
     }
 
-    // (A monster's skill levels are not in the tables past its base: about 5 in Normal and 25 in Hell, which her level follows.)
-    private static bool Matters(MissileHazard hazard, MainPlayer player)
-    {
-        if (player.GetStat(StatId.MaxLife) is not (> 0 and var life))
-            return true;
-        // (The stat before the difficulty's penalty, and taken at the usual cap: the patch is never made out to be nothing.)
-        var resist = hazard.Resistance is { } stat ? Math.Min(player.GetStat(stat) ?? 0, GearValue.ResistCap) : 0;
-        var level = 5 + (player.GetStat(StatId.Level) ?? 1) / 4;
-        return hazard.Damage.PerSecond(level) * (100 - resist) / 100 >= life * WorthAStep;
-    }
+    private bool Matters(MissileHazard hazard, MainPlayer player) => _price.OfFullLife(hazard, player) >= WorthAStep;
 }
