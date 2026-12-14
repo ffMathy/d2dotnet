@@ -29,6 +29,9 @@ public sealed class ShotsInFlight
     // A missile of hers this near her was sent just now, in subtiles.
     private const int FromHerHand = 12;
 
+    // So far past where it was aimed, in subtiles, a missile has gone by what stands there: more than the widest monster and a look's flight.
+    private const int WellPast = 5;
+
     private sealed class Shot(UnitId target, SkillId skill, Point at, int radius, DateTimeOffset off, DateTimeOffset arrives)
     {
         public UnitId Target { get; } = target;
@@ -38,6 +41,9 @@ public sealed class ShotsInFlight
         public Point At { get; } = at;
 
         public int Radius { get; } = radius;
+
+        /// <summary>Its target's life when it left, in percent, and whether it takes enough off that for it to be seen.</summary>
+        public (int Life, bool Shows) Before { get; init; }
 
         public DateTimeOffset Off { get; } = off;
 
@@ -79,6 +85,8 @@ public sealed class ShotsInFlight
     // Gone: when the last of it was over with the monster still standing, and its life then.
     private readonly Dictionary<UnitId, (Monster Then, double Share, double OfBlasts, DateTimeOffset Since, bool Left, (DateTimeOffset At, int Life)? Gone)> _doomed = [];
     private readonly Dictionary<UnitId, string> _ended = [];
+    // Those her shots fly through where they stand: how many did, where it stood, and in which mode.
+    private readonly Dictionary<UnitId, (int Times, Point At, uint Mode)> _flownThrough = [];
     private int _counted, _died, _fromAbove, _fromAboveDied;
 
     // So long after the last of it is over, the life it took is looked for: told a survivor sooner, half of them were dead a
@@ -111,6 +119,7 @@ public sealed class ShotsInFlight
         _missiles.Clear();
         _doomed.Clear();
         _ended.Clear();
+        _flownThrough.Clear();
         _aimed = null;
     }
 
@@ -188,6 +197,7 @@ public sealed class ShotsInFlight
             }
 
             NoteHowTheyEnded(now);
+            NoteFlownThrough(now);
             _shots.RemoveAll(s => s.Over <= now);
         }
 
@@ -218,6 +228,52 @@ public sealed class ShotsInFlight
         }
     }
 
+    // A shot that went on past one standing where it was aimed, and took nothing off it, went through it: it is hidden, under the
+    // water or the ground, whatever its mode says. (A Slime Prince lay in the mode of one standing, with 16 Fire Balls and Meteors
+    // put through it in 30 s, live, 2026-12-15.)
+    private void NoteFlownThrough(DateTimeOffset now)
+    {
+        var over = _shots.Where(s => s.Over <= now && s.Spray is null && s.Before.Shows && s.Seen is { } seen
+            && seen.DistanceTo(s.From) >= s.At.DistanceTo(s.From) + WellPast).ToList();
+        if (over.Count == 0)
+            return;
+        var about = _reader.ReadMonsters().ToDictionary(m => m.Id);
+        foreach (var shot in over)
+        {
+            if (!about.TryGetValue(shot.Target, out var target) || target.Position.DistanceTo(shot.At) > 1.5)
+                continue;
+            if ((target.LifePercent ?? 0) < shot.Before.Life)
+            {
+                _flownThrough.Remove(shot.Target);
+                continue;
+            }
+
+            var times = _flownThrough.TryGetValue(shot.Target, out var known) && known.At == target.Position && known.Mode == target.Mode ? known.Times + 1 : 1;
+            _flownThrough[shot.Target] = (times, target.Position, target.Mode);
+            if (times == ToBelieve(target))
+                Log($"{target.Class} {target.Id.Value} cannot be hit where it is: {times} of her shots went through it (mode {target.Mode}). Left until it moves.");
+        }
+    }
+
+    // (One that hides under the water: the first says it. Any other may have been missed by a hair once.)
+    private static int ToBelieve(Monster monster) => monster.CanSubmerge ? 1 : 2;
+
+    /// <summary>True while her shots fly through the monster: until it moves, or does something else than it did then.</summary>
+    /// <param name="monster">The monster's id.</param>
+    public bool FliesThrough(UnitId monster)
+    {
+        if (!_flownThrough.TryGetValue(monster, out var known) || _reader.ReadMonsters().FirstOrDefault(m => m.Id == monster) is not { } now)
+            return false;
+        if (now.Position == known.At && now.Mode == known.Mode)
+            return known.Times >= ToBelieve(now);
+        _flownThrough.Remove(monster);
+        return false;
+    }
+
+    // What a shot shows on the life of the one it is at: a twentieth of what that has left, or more.
+    private (int Life, bool Shows) LifeBefore(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed) =>
+        (aimed.Target.LifePercent ?? 0, _on.LifeLeft(player, aimed.Target) is > 0 and var life && _on.DamageTo(player, aimed.Skill, aimed.Target) >= life / 20);
+
     private Shot Off(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed, DateTimeOffset now)
     {
         var trait = _traits().Find(aimed.Skill);
@@ -231,7 +287,7 @@ public sealed class ShotsInFlight
 
         var velocity = trait?.MissileVelocity ?? 0;
         var flight = velocity > 0 ? player.Position.DistanceTo(aimed.At) / (velocity * ShotLead.SubtilesPerVelocity) : 0;
-        var shot = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, _on.RadiusOf(aimed.Skill), now, now + TimeSpan.FromSeconds(flight)) { From = player.Position };
+        var shot = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, _on.RadiusOf(aimed.Skill), now, now + TimeSpan.FromSeconds(flight)) { From = player.Position, Before = LifeBefore(player, aimed) };
         _shots.Add(shot);
         return shot;
     }

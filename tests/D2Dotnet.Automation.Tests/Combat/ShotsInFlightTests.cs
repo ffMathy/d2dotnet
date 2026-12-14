@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -187,6 +188,48 @@ public sealed partial class FightEngineTests
         gun.Shots.Look(f.Roles.Her);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 5 lived through what was to kill it", StringComparison.Ordinal)
             && l.Contains("FireBall: last seen 3 of 20 on its way, 17 from where it was aimed, 17 from its target, which is 0 from there", StringComparison.Ordinal));
+    }
+
+    // "Why some shots miss": a Slime Prince under the water, in the mode of one standing, took 16 of them in 30 s (2026-12-15).
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, SkillId.FireBall, MonsterId.SlimePrince, 1)]
+    [InlineData(CharacterClass.Amazon, SkillId.FireArrow, MonsterId.Skeleton, 2)]
+    public async Task One_her_shots_go_through_is_left_until_it_moves(CharacterClass who, SkillId skill, MonsterId kind, int shots)
+    {
+        var gun = Armed(who, skill, 20);
+        var f = gun.F;
+        var foe = Left(Foe(1, new Point(112, 100), kind), 10) with { Mode = 1 };
+        f.World.Monsters.Add(foe);
+        var rule = new EnoughOnItsWay(gun.Shots, f.Monsters, new TargetBlacklist(f.Clock) { Hidden = gun.Shots.FliesThrough }, f.Clock);
+        void Fly(uint id, int end)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+            gun.Shots.Aimed(f.Roles.Her, skill, foe, foe.Position, starts: true);
+            f.World.Missiles.Add(Missile(gun, skill, id, new Point(103, 100)));
+            gun.Shots.Look(f.Roles.Her);
+            f.World.Missiles[0] = Missile(gun, skill, id, new Point(end, 100));
+            gun.Shots.Look(f.Roles.Her);
+            f.World.Missiles.Clear();
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
+            gun.Shots.Look(f.Roles.Her);
+        }
+
+        // Gone at it: it has hit, whatever the life says.
+        Fly(1, 111);
+        Assert.False(gun.Shots.FliesThrough(foe.Id));
+        for (var shot = 1; shot <= shots; shot++)
+        {
+            Assert.False(gun.Shots.FliesThrough(foe.Id));
+            Fly((uint)(1 + shot), 121);
+        }
+
+        Assert.True(gun.Shots.FliesThrough(foe.Id));
+        Assert.Equal(TacticVerdict.End, (await rule.TryAsync(f.Context(foe))).Verdict);
+        Assert.Contains(f.Lines.Lines, l => l.Contains("cannot be hit where it is", StringComparison.Ordinal));
+        // It comes out: fought again.
+        f.World.Monsters[0] = foe with { Mode = 2 };
+        Assert.False(gun.Shots.FliesThrough(foe.Id));
+        Assert.Equal(TacticResult.Pass, await rule.TryAsync(f.Context(f.World.Monsters[0])));
     }
 
     [GoldenFact]

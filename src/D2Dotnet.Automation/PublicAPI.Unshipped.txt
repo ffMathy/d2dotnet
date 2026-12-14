@@ -1945,3 +1945,6 @@ const D2Dotnet.Automation.Goals.PlaceDanger.TooMuchUntried = 0.45 -> double
 const D2Dotnet.Automation.Persistence.FoughtPlaces.Enough = 10 -> int
 D2Dotnet.Automation.Activities.AreaDifficultyMemory.TripTo(D2Dotnet.AreaId area) -> System.TimeSpan?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.PerMinute(D2Dotnet.AreaId area, int characterLevel) -> double
+D2Dotnet.Automation.Combat.ShotsInFlight.FliesThrough(D2Dotnet.Game.UnitId monster) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.Hidden.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.World.TargetBlacklist.Hidden.init -> void
