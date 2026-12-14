@@ -43,17 +43,21 @@ public sealed partial class GameReader
     /// The living monsters, NPCs, mercenaries and summons of the monster unit table, nearest to the player first.
     /// Critters, town folk, traps and similar units are left out unless they give experience.
     /// </summary>
-    public IReadOnlyList<Monster> ReadMonsters() => ReadMonsterTable(PlayerPosition(), ReadHover()).Living;
+    public IReadOnlyList<Monster> ReadMonsters() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Monsters") : Observed("Monsters", ReadMonsterTable(PlayerPosition(), ReadHover()).Living);
 
-    /// <summary>
-    /// Every unit of the monster unit table, unfiltered (town folk, critters and traps too), with its class id as the
-    /// game holds it, its mode and where it is: for seeing what <see cref="ReadMonsters"/> leaves out.
-    /// </summary>
-    /// <summary>Diagnostics: the next-unit offset the scan follows.</summary>
-    public static int ScanNext { get; set; } = 0x150;
+    /// <summary>Diagnostics: the next-unit offset <see cref="ScanUnitTables"/> follows unless told another.</summary>
+    public const int DefaultScanNext = 0x150;
 
     /// <summary>Diagnostics: every unit of the first tables, by table and bucket.</summary>
-    public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables)
+    /// <param name="tables">How many unit tables to scan.</param>
+    /// <param name="next">The offset of the next-unit pointer in a unit, followed through each bucket (was the static
+    /// <c>ScanNext</c>, a parameter of the scan since stage 13 of docs/architecture.md).</param>
+    public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables, int next = DefaultScanNext) =>
+        Source is { } source
+            ? source.Read<IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)>>("UnitTables")
+            : Observed("UnitTables", ScanUnitTablesCore(tables, next));
+
+    private IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTablesCore(int tables, int next)
     {
         var found = new List<(int, int, uint, int, uint)>();
         for (var table = 0; table < tables; table++)
@@ -65,7 +69,7 @@ public sealed partial class GameReader
                 for (var n = 0; unit != 0 && n < 64; n++)
                 {
                     found.Add((table, bucket, Process.ReadUInt32(unit), (int)Process.ReadUInt32(unchecked(unit + 4)), Process.ReadUInt32(unchecked(unit + 8))));
-                    unit = Process.ReadPointer(unchecked(unit + (nuint)ScanNext));
+                    unit = Process.ReadPointer(unchecked(unit + (nuint)next));
                 }
             }
         }
@@ -73,8 +77,14 @@ public sealed partial class GameReader
         return found;
     }
 
-    /// <summary>Every unit of the monster unit table, unfiltered.</summary>
-    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits()
+    /// <summary>
+    /// Every unit of the monster unit table, unfiltered (town folk, critters and traps too), with its class id as the
+    /// game holds it, its mode and where it is: for seeing what <see cref="ReadMonsters"/> leaves out.
+    /// </summary>
+    public IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnits() =>
+        Source is { } source ? source.Read<IReadOnlyList<(int Class, uint Mode, Point Position)>>("MonsterUnits") : Observed("MonsterUnits", ReadMonsterUnitsCore());
+
+    private IReadOnlyList<(int Class, uint Mode, Point Position)> ReadMonsterUnitsCore()
     {
         var units = new List<(int, uint, Point)>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
@@ -88,10 +98,10 @@ public sealed partial class GameReader
     }
 
     /// <summary>The dead monsters of the monster unit table, nearest to the player first, with the same exclusions as <see cref="ReadMonsters"/>.</summary>
-    public IReadOnlyList<Monster> ReadCorpses() => ReadMonsterTable(PlayerPosition(), ReadHover()).Dead;
+    public IReadOnlyList<Monster> ReadCorpses() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Corpses") : Observed("Corpses", ReadMonsterTable(PlayerPosition(), ReadHover()).Dead);
 
     /// <summary>The objects (unit type 2) of the object unit table, nearest to the player first.</summary>
-    public IReadOnlyList<GameObject> ReadObjects() => ReadObjects(PlayerPosition(), ReadHover());
+    public IReadOnlyList<GameObject> ReadObjects() => Source is { } source ? source.Read<IReadOnlyList<GameObject>>("Objects") : Observed("Objects", ReadObjects(PlayerPosition(), ReadHover()));
 
     /// <summary>
     /// The missiles in the game (bolts in flight, fire on the ground), nearest the player first; each named from
@@ -99,6 +109,8 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyList<Missile> ReadMissiles()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyList<Missile>>("Missiles");
         var missiles = new List<Missile>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MissileTable)))
         {
@@ -125,7 +137,7 @@ public sealed partial class GameReader
             }
         }
 
-        return NearestFirst(missiles, m => m.Position, PlayerPosition());
+        return Observed("Missiles", NearestFirst(missiles, m => m.Position, PlayerPosition()));
     }
 
     /// <summary>
@@ -134,6 +146,8 @@ public sealed partial class GameReader
     /// </summary>
     public IReadOnlyList<LevelWarp> ReadWarps()
     {
+        if (Source is { } source)
+            return source.Read<IReadOnlyList<LevelWarp>>("Warps");
         var origin = PlayerPosition();
         var warps = new List<LevelWarp>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + TileTable)))
@@ -150,7 +164,7 @@ public sealed partial class GameReader
             }
         }
 
-        return NearestFirst(warps, w => w.Position, origin);
+        return Observed("Warps", NearestFirst(warps, w => w.Position, origin));
     }
 
     private Point PlayerPosition() => ReadPlayers(null).FirstOrDefault(p => p.IsMainPlayer)?.Position ?? default;

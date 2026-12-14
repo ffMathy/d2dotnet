@@ -1,0 +1,174 @@
+using System.Collections.Immutable;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: an empty slot filled from the
+// smith's goods (BuyMissingGearAsync) and her bow's ammunition (SeeToAmmunitionAsync, stage 47). What they asked of the bot
+// is given to it: the reader, the game's tables, the gear rules, the shops, the gold out of the stash, the gear worn, the
+// skills her weapon casts and the town's roles. The visit's panels' clicks are passed in. The log lines go through ILogger
+// in the same words; the waits are the game clock's under the same names.
+
+/// <summary>What she must wear and does not, bought from the town's smith: an empty slot's item, her bow's arrows.</summary>
+public sealed partial class GearShopper
+{
+    // The slots worth filling from a shop when empty.
+    private static readonly ImmutableArray<GearSlot> ShopSlots = [GearSlot.Belt, GearSlot.Gloves, GearSlot.Feet, GearSlot.Head];
+
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IGameClock _clock;
+    private readonly IItemEvaluator _rules;
+    private readonly ShopService _shops;
+    private readonly GoldService _gold;
+    private readonly GearWearer _wearer;
+    private readonly WeaponSkills _weapons;
+    private readonly TownServiceRoles _roles;
+    private readonly ILogger _logger;
+
+    /// <summary>Gear bought through <paramref name="shops"/>.</summary>
+    /// <param name="reader">The inventory and the smith's goods read.</param>
+    /// <param name="data">The game's tables (which ammunition her bow shoots).</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="rules">The gear rules: what slot an item takes, whether she can wear it, its score.</param>
+    /// <param name="shops">The smith's shop and the purse.</param>
+    /// <param name="gold">Gold out of the stash, when she carries little.</param>
+    /// <param name="wearer">A quiver put in her other hand.</param>
+    /// <param name="weapons">The skills her weapon casts, read again once the quiver is worn.</param>
+    /// <param name="roles">Her, the act's town, the shop closed, the failures and moments pictured.</param>
+    /// <param name="logger">The log lines.</param>
+    public GearShopper(GameReader reader, GameDatabase data, IGameClock clock, IItemEvaluator rules, ShopService shops, GoldService gold,
+        GearWearer wearer, WeaponSkills weapons, TownServiceRoles roles, ILogger<GearShopper>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(gold);
+        ArgumentNullException.ThrowIfNull(wearer);
+        ArgumentNullException.ThrowIfNull(weapons);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _data, _clock, _rules, _shops, _gold) = (reader, data, clock, rules, shops, gold);
+        (_wearer, _weapons, _roles) = (wearer, weapons, roles);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>
+    /// An empty belt, gloves, boots or helm slot: the best item for it she can wear bought from the town's smith (gold
+    /// out of the stash for it if need be). She lost hers with a corpse, and with no belt only four potions fit in it.
+    /// True when something was bought.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> BuyMissingGearAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _roles.Player.Player();
+        var empty = ShopSlots.Where(s => !Equipped().Any(e => _rules.SlotOf(e) == s)
+            && !Carried().Any(c => _rules.SlotOf(c) == s && _rules.CanWear(player, c))).ToList();
+        if (empty.Count == 0)
+            return false;
+        await _gold.BringWithinReachAsync(ui, 5000, cancellationToken).ConfigureAwait(false);
+        var smith = ShopService.SmithIn(_roles.Town);
+        if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not open {smith}'s shop to buy gear.");
+            return false;
+        }
+
+        var bought = false;
+        try
+        {
+            await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
+            var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            foreach (var slot in empty)
+            {
+                var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
+                                            && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                    .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
+                if (best.Count == 0)
+                {
+                    Log(_logger, $"{smith} sells nothing she can wear for the empty {slot} slot.");
+                    continue;
+                }
+
+                // (The best she can afford: a plain one for an empty slot is cheap.)
+                var atMost = Math.Max(5000, BaseHunter.ShopBudget(_shops.Purse()));
+                foreach (var one in best)
+                {
+                    if (!await _shops.BuyThisAsync(ui, one, atMost, cancellationToken: cancellationToken).ConfigureAwait(false))
+                        continue;
+                    bought = true;
+                    break;
+                }
+            }
+        }
+        finally
+        {
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (bought)
+            _roles.Proof.Proof("gear bought");
+        return bought;
+    }
+
+    /// <summary>
+    /// The ammunition her bow shoots: a stack bought from the town's smith while she carries no spare (WeaponSkills
+    /// .AmmunitionToBuy), and a carried quiver put in her other hand when she wears none or hers runs low. True when one was
+    /// bought or worn.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> SeeToAmmunitionAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var changed = false;
+        if (WeaponSkills.AmmunitionToBuy(_data, _reader.ReadInventory().Items) is { } ammunition
+            && _shops.Purse() >= 500)
+        {
+            var smith = ShopService.SmithIn(_roles.Town);
+            var what = ammunition == ItemId.Bolts ? "bolts for her crossbow" : "arrows for her bow";
+            if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                _roles.Proof.Failure($"Could not open {smith}'s shop for {what}.");
+            }
+            else
+            {
+                try
+                {
+                    await _shops.On(ui).ShownAsync("TownChores.SeeToAmmunition", cancellationToken).ConfigureAwait(false);
+                    changed = await _shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0;
+                    Log(_logger, changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
+                }
+                finally
+                {
+                    await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+            }
+        }
+
+        if (WeaponSkills.AmmunitionToWear(_data, _reader.ReadInventory().Items) is { } quiver && await _wearer.WearAsync(ui, quiver, GearSlot.Shield, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _weapons.Forget();
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

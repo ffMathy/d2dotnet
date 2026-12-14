@@ -56,6 +56,23 @@ public sealed class PlayerTests
         Assert.True(reader.ReadPlayers()[0].IsMainPlayer);
     }
 
+    [Fact]
+    public void MainPlayerFlag_IsThePointerAt0x70_EvenAtA64KiBBoundary()
+    {
+        // A live game had 0x2BCADD40000 there (a new game after a death): its low 16 bits are 0, and a 16-bit read found
+        // no main player, so "not in a game" while she stood in town.
+        var image = new GameImage();
+        var unit = image.AddPlayer(new PlayerSpec { UnitId = 1, Name = "P" });
+        var inventory = image.Memory.ReadU64(unit + 0x90);
+        image.Memory.WriteU16(image.ExpansionChar + 0x5C, 0x100);
+        image.Memory.WriteU64(inventory + 0x70, 0x2BCADD40000);
+        var reader = image.Reader();
+
+        Assert.True(reader.ReadPlayers()[0].IsMainPlayer);
+        Assert.NotNull(reader.ReadMainPlayer());
+        Assert.True(reader.IsInGame());
+    }
+
     [Theory]
     [InlineData(1u, true)]
     [InlineData(5u, true)]

@@ -1,0 +1,156 @@
+using D2Dotnet.Automation;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act4;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace D2Dotnet.Extensions.DependencyInjection;
+
+// Stage 69 (step 21) of docs/architecture.md: the quests' services and catalogue, the levelling, the goal and what runs it,
+// and the GameAgent, as the SampleBot's Bot.Interaction.cs and Bot.Goals.cs built them.
+public static partial class AutomationServiceCollectionExtensions
+{
+    private static IServiceCollection AddGoalRun(this IServiceCollection services)
+    {
+        // The quests' equipment clicks: an item onto a reward giver's anvil, a quest weapon worn for a moment and the one it
+        // replaced worn again.
+        services.TryAddSingleton(sp => new QuestWeapons(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<IRoomMaker>(),
+            sp.Get<ICursorClearer>(), sp.Get<PanelCloser>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Late<ShopService>(), sp.Get<ProofTrail>(), sp.Late<LootCollector>(),
+            sp.Log<QuestWeapons>()));
+        services.TryAddRole<IWeaponSwap, QuestWeapons>();
+        services.TryAddRole<IRewardAnvil, QuestWeapons>();
+        services.TryAddSingleton<IWieldStore>(sp => new WieldFileStore(sp.Get<DataFolder>()));
+        services.TryAddSingleton(sp => new EquipmentService(sp.Get<HeartbeatPlayer>(), sp.Get<IWeaponSwap>(), sp.Get<IWieldStore>(), sp.Log<EquipmentService>()));
+
+        // The inventory and Charsi's imbue panel, as the quests click them.
+        services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
+
+        services.TryAddSingleton<ChaosSanctuaryProgress>();
+        services.TryAddSingleton<OwedLoot>();
+
+        // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
+        services.TryAddSingleton(sp =>
+        {
+            var game = sp.Get<CurrentGame>();
+            return new QuestServices(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<IWalker>(), sp.Get<IPlayerGrid>(), sp.Get<ILevelExplorer>(),
+                sp.Get<INearbyFight>(), sp.Get<IBossFight>(), sp.Get<IObjectUse>(), sp.Get<ILevelPresets>(), sp.Get<IQuestLoot>(), sp.Get<ICarriedItems>(), sp.Get<INpcTalk>(),
+                sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointActivation>(), sp.Get<ITransmuter>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(),
+                new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
+                    sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
+                    sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), Owed = sp.Get<OwedLoot>(), Room = sp.Get<IRoomMaker>(),
+                        Folder = sp.Get<DataFolder>(),
+                    },
+                sp.Get<EquipmentService>(), sp.Log<QuestActivity>());
+        });
+        // The catalogue of the quests (shared by the run and the agent).
+        services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<IQuestProgressStore>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),
+            sp.Get<IReadOnlyList<IMobility>>()));
+
+        // What the farm runs (GoldFarmRun, BossRun) ask: the activities themselves, with their options, are the host's choice,
+        // each registered as a PlacedActivity (in the order they are to be placed).
+        services.TryAddSingleton(sp => new FarmRoles(sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(), sp.Get<IQuestLoot>(),
+            sp.Get<INewGames>()));
+        services.TryAddSingleton(sp => new FarmingMode(sp.Get<FieldMode>(), sp.Get<IObjectReach>(), sp.Get<IPickupReach>()));
+
+        // Where she levels (the guide's areas for her level, the best of the act's), the levelling below the level an activity
+        // wants, and that level.
+        services.TryAddSingleton<ILevellingPlan>(GuideLevellingPlan.Instance);
+        services.TryAddSingleton<ILevellingQuests>(sp => new LevellingQuests(sp.Get<QuestCatalog>(), sp.Get<ActivityContext>()));
+        services.TryAddSingleton(sp => new LevellingAreaSelector(sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<HeartbeatPlayer>(), sp.Get<IWaypointRegistry>(),
+            sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>()));
+        services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
+        services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
+            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) { Field = sp.Get<FieldMode>() }, sp.Get<ILevellingAreaSelector>(),
+            sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time));
+        services.TryAddRole<ILevellingProgress, LevellingActivity>();
+        services.TryAddSingleton<IRequiredLevelPolicy>(sp => new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
+            sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(),
+            store: sp.Get<IHardTriesStore>()));
+
+        // What comes before each try, its proofs and the ways out of it.
+        services.TryAddSingleton(sp =>
+        {
+            var game = sp.Get<CurrentGame>();
+            return new ActivityPreparation(new ActivityPreparationRoles
+            {
+                Reader = sp.Get<GameReader>(),
+                Player = sp.Get<HeartbeatPlayer>(),
+                Act = sp.Get<IActMap>(),
+                Grid = sp.Get<IPlayerGrid>(),
+                Clock = sp.Get<IGameClock>(),
+                Aim = sp.Get<IAimCalibration>(),
+                Dialogs = sp.Get<INpcDialogOpener>(),
+                Traveler = sp.Get<ITraveler>(),
+                Portals = sp.Get<ITownPortalTrips>(),
+                Corpse = sp.Get<ICorpsePickup>(),
+                Waypoints = sp.Get<IWaypointRegistry>(),
+                Healer = sp.Get<ITownHealer>(),
+                Points = sp.Get<IPointSpender>(),
+                Hotkeys = sp.Get<ISkillHotkeys>(),
+                Profile = () => game.Profile,
+                Movement = sp.Get<IMovement>(),
+                Loot = sp.Get<IQuestLoot>(),
+                Inventory = sp.Get<InventoryPanel>(),
+                Ui = sp.Get<RunPanels>().Ui,
+                Equipment = sp.Get<EquipmentService>(),
+                BossLoot = sp.Get<QuestServices>().BossLoot,
+                Rewards = sp.Get<QuestServices>().Rewards,
+                Visits = sp.Get<ITownVisits>(),
+                FieldMode = sp.Get<FieldMode>(),
+                Hook = sp.GetService<IInputHook>(),
+                Retreat = sp.Get<Retreat>(),
+                Session = sp.Get<GameSessionManager>(),
+                Death = sp.Get<DeathRecovery>(),
+                Levelling = sp.Get<LevellingActivity>(),
+                Proof = sp.Get<ProofTrail>(),
+                QuestLog = sp.Get<IQuestLogProof>(),
+                Screenshots = sp.Get<IScreenshots>(),
+                Events = sp.Get<IAutomationEvents>(),
+            }, RunActivities(sp), sp.Log<ActivityPreparation>());
+        });
+        services.TryAddRole<IActivityPreparation, ActivityPreparation>();
+
+        // The goal: every quest of each difficulty in turn, with the host's placed activities in their places, unless the host
+        // registered another; the goal runner, with its interrupt handlers (the run's and the agent's), and the run.
+        services.TryAddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));
+        services.TryAddSingleton(sp =>
+        {
+            var (preparation, levels) = (sp.Get<IActivityPreparation>(), sp.Get<IRequiredLevelPolicy>());
+            return new GoalRunner(sp.Get<IActivitySelector>(),
+                GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>()),
+                new UnexpectedErrorHandler(preparation, logger: sp.Log<UnexpectedErrorHandler>()),
+                levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>());
+        });
+        services.TryAddSingleton(sp => new QuestRunner(sp.Get<GoalRunner>(), sp.Get<IGoal>(), sp.Get<QuestCatalog>(), RunActivities(sp), sp.Get<IActivityPreparation>(),
+            sp.Get<ActivityContext>(), sp.Log<QuestRunner>()));
+
+        // The library's easy methods (stage 59) over the catalogue, run by the same runner, so a script's activity gets the
+        // town chores before it and the same interrupt handlers.
+        services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(), sp.Get<ITownVisits>(),
+            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()));
+        return services;
+    }
+
+    // The run's activities: the catalogue's, the host's placed among them.
+    private static IReadOnlyList<IActivity> RunActivities(IServiceProvider sp) => PlacedActivity.Place(sp.Get<QuestCatalog>().All, sp.GetServices<PlacedActivity>());
+}

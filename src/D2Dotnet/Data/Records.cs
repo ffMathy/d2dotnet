@@ -47,6 +47,16 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool IsSummoner { get; init; }
 
     /// <summary>
+    /// How many kinds come out of it, one from the other, by the <c>spawn</c> column: 0 for one that makes none, 1 for one
+    /// that raises or lets out others (a shaman, a nest, a sand maggot's egg), 2 for a maker of makers (a sand maggot: its
+    /// eggs, the eggs' young), 3 for a queen of those. The higher, the sooner it is to be killed.
+    /// </summary>
+    public int MakerRank { get; init; }
+
+    /// <summary>True when the monster blows up as it dies, at what stands beside it (the <c>deathDmg</c> column: the undead Fetishes, Flayers and Stygian Dolls, the siege beasts).</summary>
+    public bool ExplodesOnDeath { get; init; }
+
+    /// <summary>
     /// True when the monster's hits drain mana (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>mana</c>):
     /// the Ghosts and the rest of the wraiths, the will-o'-wisps.
     /// </summary>
@@ -213,8 +223,30 @@ public sealed record ItemInfo(
 
     /// <summary>The <c>gemsockets</c> column: the most sockets the item can have (fewer at low item levels; 0 for misc items).</summary>
     public int MaxSockets { get; init; }
+
+    /// <summary>The <c>cost</c> column: the item's plain worth in gold, which its price in a shop starts from.</summary>
+    public int Cost { get; init; }
+
+    /// <summary>
+    /// The <c>maxstack</c> column: the most a stack of it holds (a quiver's arrows, a javelin's throws); 0 for an item
+    /// that does not stack. (Stage 47 of docs/architecture.md.)
+    /// </summary>
+    public int MaxStack { get; init; }
 }
 
+
+/// <summary>A healing, mana or rejuvenation potion: what its row of misc.txt gives.</summary>
+/// <param name="Item">The potion.</param>
+/// <param name="Kind">Healing, mana or rejuvenation.</param>
+/// <param name="Amount">The points it gives over <paramref name="Seconds"/> (<c>calc1</c>), before the class's share; 0 for a rejuvenation.</param>
+/// <param name="Seconds">How long it works (<c>len</c>, 25 frames a second); 0 for a rejuvenation.</param>
+/// <param name="PercentAtOnce">The share of the whole life and mana it gives at once, percent; 0 for one over time.</param>
+public sealed record PotionInfo(ItemId Item, Game.PotionType Kind, int Amount, double Seconds, int PercentAtOnce);
+
+/// <summary>A class's share of what a potion gives, percent (charstats.txt).</summary>
+/// <param name="Life">The <c>HealthPotionPercent</c> column.</param>
+/// <param name="Mana">The <c>ManaPotionPercent</c> column.</param>
+public sealed record PotionShares(int Life, int Mana);
 
 /// <summary>An item type: a row of itemtypes.txt.</summary>
 /// <param name="Index">The game row index (the <c>Expansion</c> divider is not counted).</param>
@@ -228,6 +260,33 @@ public sealed record ItemTypeInfo(int Index, string Name, string Code, string Eq
 {
     /// <summary>The class that alone can use the type (the <c>Class</c> column: <c>ama</c>, <c>sor</c>, <c>dru</c>...), or empty.</summary>
     public string Class { get; init; } = "";
+
+    /// <summary>
+    /// The type of the ammunition a weapon of this type shoots (the <c>Shoots</c> column: <c>bowq</c> for a bow's quiver
+    /// of arrows, <c>xboq</c> for a crossbow's bolts), worn in the other hand; empty for a weapon that needs none. (Stage
+    /// 47 of docs/architecture.md.)
+    /// </summary>
+    public string Shoots { get; init; } = "";
+
+    /// <summary>
+    /// The most sockets an item of the type can have by its item level: up to the first level, up to the second, above it
+    /// (the <c>MaxSockets1</c> to <c>MaxSockets3</c> and <c>MaxSocketsLevelThreshold1</c> and <c>2</c> columns; a classic
+    /// table's <c>MaxSock1</c>, <c>MaxSock25</c> and <c>MaxSock40</c>). The base's own <see cref="ItemInfo.MaxSockets"/> caps
+    /// it too: see <see cref="SocketRules"/>.
+    /// </summary>
+    public SocketsByLevel MaxSockets { get; init; }
+}
+
+/// <summary>The most sockets of an item type by item level (itemtypes.txt).</summary>
+/// <param name="Low">The most up to <paramref name="LowUpTo"/>.</param>
+/// <param name="LowUpTo">The last item level of the first bracket (25).</param>
+/// <param name="Middle">The most up to <paramref name="MiddleUpTo"/>.</param>
+/// <param name="MiddleUpTo">The last item level of the second bracket (40).</param>
+/// <param name="High">The most above that.</param>
+public readonly record struct SocketsByLevel(int Low, int LowUpTo, int Middle, int MiddleUpTo, int High)
+{
+    /// <summary>The most at <paramref name="itemLevel"/>.</summary>
+    public int At(int itemLevel) => itemLevel <= LowUpTo ? Low : itemLevel <= MiddleUpTo ? Middle : High;
 }
 
 /// <summary>A skill: a row of skills.txt.</summary>
@@ -259,6 +318,16 @@ public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, s
     /// names no row has are left out.
     /// </summary>
     public IReadOnlyList<SkillId> RequiredSkills { get; init; } = Array.Empty<SkillId>();
+
+    /// <summary>
+    /// The item types the weapon in her hand must be of to cast the skill: the <c>itypea1</c> to <c>itypea3</c> columns
+    /// (<c>miss</c> for a bow's arrows, <c>jave</c> for a javelin's, <c>mele</c> for a swing); empty when any weapon, or
+    /// none, will do (a spell). (Stage 47 of docs/architecture.md: the Amazon's bows and javelins.)
+    /// </summary>
+    public IReadOnlyList<string> Weapons { get; init; } = Array.Empty<string>();
+
+    /// <summary>The item types the weapon must not be of: the <c>etypea1</c> and <c>etypea2</c> columns; empty for none.</summary>
+    public IReadOnlyList<string> ExcludedWeapons { get; init; } = Array.Empty<string>();
 
     /// <summary>
     /// The mana the skill costs at <paramref name="level"/> (hard points plus bonuses; 1 when below 1), in mana points:
@@ -316,6 +385,9 @@ public sealed record GemInfo(ItemId Item, IReadOnlyList<ItemProperty> Weapon, IR
 /// <param name="Code">Its base item's code.</param>
 public sealed record SetItemInfo(int Index, string Name, string Set, string Code)
 {
+    /// <summary>The level it asks for (the <c>lvl req</c> column), above its base's.</summary>
+    public int RequiredLevel { get; init; }
+
     /// <summary>Its own properties (prop1 to prop9), which it has worn alone.</summary>
     public IReadOnlyList<ItemProperty> Properties { get; init; } = [];
 
@@ -333,4 +405,8 @@ public sealed record SetItemInfo(int Index, string Name, string Set, string Code
 public sealed record SetInfo(string Name, IReadOnlyList<(int Worn, ItemProperty Property)> Partial, IReadOnlyList<ItemProperty> Full);
 
 /// <summary>A unique item (uniqueitems.txt) by its index, which the item's data holds.</summary>
-public sealed record UniqueItemInfo(int Index, string Name, string Code);
+public sealed record UniqueItemInfo(int Index, string Name, string Code)
+{
+    /// <summary>The level it asks for (the <c>lvl req</c> column), above its base's.</summary>
+    public int RequiredLevel { get; init; }
+}

@@ -1,0 +1,344 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Stage 38 of docs/architecture.md: the SampleBot's Shop.cs purchases (BuyPotions with its tabs and the Trade row's
+// fallback, BuyScrolls, BuyKeysAtKeyVendor and BuyKeys) and the cube's rejuvenations (CubeRejuvenations), moved verbatim
+// with their comments. What to buy is the IRestockPlan's; the shop is the ShopService's; the cube the HoradricCube's.
+// Departures: the waits are the game clock's (the same clock the bot's Clock.Sleep was), the log lines go through
+// [LoggerMessage] in the same words.
+
+/// <summary>The town's purchases: the belt filled, spares, tomes and scrolls, keys, antidotes, thawings, rejuvenations.</summary>
+public sealed partial class RestockService
+{
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly ShopService _shops;
+    private readonly IRestockPlan _plan;
+    private readonly ITransmuter _cube;
+    private readonly TownServiceRoles _roles;
+    private readonly ILogger _logger;
+
+    /// <summary>The purchases of <paramref name="plan"/> through <paramref name="shops"/>.</summary>
+    /// <param name="reader">The inventory, the goods, the belt.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="shops">The shops opened and the buys.</param>
+    /// <param name="plan">What to buy.</param>
+    /// <param name="cube">The Horadric Cube, for the rejuvenations.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="logger">The log lines.</param>
+    public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, ITransmuter cube,
+        TownServiceRoles roles, ILogger<RestockService>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(cube);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _clock, _shops, _plan, _cube, _roles) = (reader, clock, shops, plan, cube, roles);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>What to buy.</summary>
+    public IRestockPlan Plan => _plan;
+
+    // A tome's scrolls when full (misc.txt: maxstack 20).
+    private const int TomeSize = 20;
+
+    // The scrolls in the Tome of Identify (0 without one).
+    private int IdentifyScrolls() =>
+        Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify)?.GetStat(StatId.Quantity) ?? 0;
+
+    /// <summary>
+    /// In town, fills the belt at the potion seller: healing potions in the first columns, mana potions in the last,
+    /// while the gold lasts; tomes and scrolls where they are sold. Bought potions that the belt has no room for go to
+    /// the inventory.
+    /// </summary>
+    public async Task BuyPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        // (Gold farming: the belt filled with the cheapest potions below; first the scrolls for the tomes, a way to town,
+        // and keys for locked chests.)
+        if (_roles.Field.NoPotions)
+        {
+            if ((_roles.Carried.TownPortals() < 4 || _roles.Carried.KeysCarried() < _plan.MinKeys || IdentifyScrolls() < 5) && await _shops.OpenPotionShopAsync(ui, ShopService.PotionVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
+            {
+                try
+                {
+                    if (_roles.Carried.TownPortals() < 4)
+                        await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, 8 - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // Identify scrolls too: without them the tome ran empty, nothing found was identified, and nothing
+                    // was sold (129 "Could not identify Amulet" in a night of farming).
+                    if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 10)
+                        await _shops.BuyAsync(ui, ItemId.ScrollOfIdentify, 10 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                finally
+                {
+                    await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+            }
+
+            // (Lut Gholein's potion seller sells no identify scrolls: Drognan does. Without this the tome stayed empty.)
+            if (ShopService.ScrollVendor(_roles.Town) != ShopService.PotionVendor(_roles.Town) && IdentifyScrolls() < 5)
+                await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        var (room, spare) = _plan.PotionsWanted();
+        var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
+        // (Antidotes missing count too, with the gold for them.)
+        var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) < _plan.Antidotes() && _shops.Purse() >= 500;
+        var thawingMissing = Carried().Count(i => i.IsThawingPotion) < _plan.Thawings() && _shops.Purse() >= 500;
+        // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
+        // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
+        // in Act 5.)
+        var caster = _plan.UsesMana(_roles.Player.Player().Class);
+        var manaMissing = _plan.ManaMissing();
+        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !_plan.WantsCubeRejuvenation() && _roles.Carried.KeysCarried() >= _plan.MinKeys)
+            || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
+            return;
+        var vendor = ShopService.PotionVendor(_roles.Town);
+        if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not open {vendor}'s shop.");
+            return;
+        }
+
+        try
+        {
+            List<Item> Goods() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            var goods = Goods();
+            // The goods of a tab are in memory only once it is shown: the other tabs opened, Misc last.
+            async Task<List<Item>> AllTabsAsync()
+            {
+                var seen = Goods();
+                for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
+                {
+                    await _shops.On(ui).ShowTabAsync(tab, "Shop.AllTabs", TimeSpan.FromMilliseconds(400), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    seen = Goods();
+                }
+
+                return seen;
+            }
+
+            goods = await AllTabsAsync().ConfigureAwait(false);
+            // No potions at all: the row picked as Trade was Gamble, whose goods are never potions (nothing was bought in
+            // Act 4 for an hour, Jamella's menu having no Talk row). The row beside it.
+            if (!goods.Any(g => g.IsPotion))
+            {
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    await _shops.On(ui).ShownAsync("Shop.BuyPotions", cancellationToken).ConfigureAwait(false);
+                    goods = await AllTabsAsync().ConfigureAwait(false);
+                    Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's row {VendorPanel.OtherTradeOption(vendor) + 1}." : $"{vendor}'s row {VendorPanel.OtherTradeOption(vendor) + 1} shows no potions either.");
+                }
+            }
+
+            if (!goods.Any(g => g.IsPotion))
+                Log(_logger, $"{vendor}'s goods show no potion: {goods.Count} items on pages {string.Join(", ", goods.Select(g => g.Page).Distinct().Order())}"
+                             + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
+            // The best kind while there is gold for it; below 20,000 the kind below it (greater potions at every visit
+            // took 80,000 gold in a few hours).
+            var wealthy = _shops.Purse() >= 20_000;
+            ItemId Kind(PotionType type, ItemId none)
+            {
+                var kinds = goods.Where(g => g.IsPotionOf(type)).Select(g => g.Class).Distinct().Order().ToList();
+                // (Gold farming: the cheapest kind, minor potions cost a few gold.)
+                return kinds.Count == 0 ? none : _roles.Field.NoPotions ? kinds[0] : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
+            }
+
+            var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
+            var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
+            // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
+            // kind), less what she carries for it: the whole belt, and nothing over for the inventory.
+            var layout = _plan.BeltLayout();
+            var needs = BeltNeeds.Of(_reader.ReadInventory().Belt, layout);
+            int Lacking(PotionType type) => Math.Max(0, needs.GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
+            // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
+            // (A kind's columns with one click, when no column empty for another kind would be filled with it.)
+            int Fills(PotionType type) => BeltFill.Slots(_reader.ReadInventory().Belt, layout, type);
+            await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
+            await _shops.BuyFillAsync(ui, mana, Fills(PotionType.Mana), Lacking(PotionType.Mana), cancellationToken).ConfigureAwait(false);
+            if (_roles.Field.NoPotions)
+                return;
+            foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
+            {
+                if (!_roles.Carried.HasItem(tome) && InventoryRoom.FreeCellsOf(Carried()) >= 4)
+                    await _shops.BuyAsync(ui, tome, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            // Scrolls for the tomes (bought scrolls go into the tome): town portals to get home, identifying.
+            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+            if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 5)
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
+
+            await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
+            // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
+            if (goods.Any(g => g.Class == ItemId.AntidotePotion) && _shops.Purse() >= 500
+                && Carried().Count(i => i.IsAntidotePotion) is var antidotes && antidotes < _plan.Antidotes()
+                && InventoryRoom.FreeCellsOf(Carried()) >= 4 + _plan.Antidotes() - antidotes)
+                await _shops.BuyAsync(ui, ItemId.AntidotePotion, _plan.Antidotes() - antidotes, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // Thawing potions while Duriel is ahead: his Holy Freeze and cold blows, half of it resisted for a while.
+            if (goods.Any(g => g.Class == ItemId.ThawingPotion) && _shops.Purse() >= 500
+                && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
+                && InventoryRoom.FreeCellsOf(Carried()) >= 4 + _plan.Thawings() - thawings)
+                await _shops.BuyAsync(ui, ItemId.ThawingPotion, _plan.Thawings() - thawings, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // For a rejuvenation from the cube (none is sold): 3 healing and 3 mana potions in the inventory beyond what
+            // the belt takes, the cheapest sold.
+            if (_plan.WantsCubeRejuvenation())
+            {
+                var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
+                var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
+                var wantedEach = 3 * (_plan.Rejuvenations - _plan.RejuvenationsCarried());
+                await _shops.BuyAsync(ui, cheapHealing, Math.Min(InventoryRoom.FreeCellsOf(Carried()) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            // Spares of mana beside the belt only for a build that asks for them (the built-in ones ask for none: the belt
+            // alone, filled at every visit); half the loot room at most.
+            var manaCarried = Carried().Count(i => i.IsManaPotion);
+            var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
+                Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
+            if (caster && manaRoom > 0)
+                await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (ShopService.ScrollVendor(_roles.Town) != vendor)
+            await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The tomes and their scrolls from the town's scroll seller when the potion seller has none (Drognan).
+    private async Task BuyScrollsAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default)
+    {
+        var idTome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify);
+        var wanted = !_roles.Carried.HasItem(ItemId.TomeOfTownPortal) || !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || _roles.Carried.TownPortals() < 8
+            || (idTome?.GetStat(StatId.Quantity) ?? 0) < 5;
+        if (!wanted || _shops.Purse() < 50 || !await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        try
+        {
+            foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
+            {
+                if (!_roles.Carried.HasItem(tome) && InventoryRoom.FreeCellsOf(Carried()) >= 4)
+                    await _shops.BuyAsync(ui, tome, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
+            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+            if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } tomeNow && (tomeNow.GetStat(StatId.Quantity) ?? 0) < 5)
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (tomeNow.GetStat(StatId.Quantity) ?? 0), 5 - (tomeNow.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
+    /// Keys from the town's key seller when fewer than <see cref="IRestockPlan.MinKeys"/> are carried and he is not the
+    /// potion seller (Hratli in Act 3; elsewhere they are bought with the potions).
+    /// </summary>
+    public async Task BuyKeysAtKeyVendorAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        var vendor = ShopService.KeyVendor(_roles.Town);
+        if (_roles.Carried.KeysCarried() >= _plan.MinKeys || vendor == ShopService.PotionVendor(_roles.Town) || _shops.Purse() < 500)
+            return;
+        if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not open {vendor}'s shop for keys.");
+            return;
+        }
+
+        await _shops.On(ui).ShownAsync("Shop.BuyKeysAtKeyVendor", cancellationToken).ConfigureAwait(false);
+        await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // A stack of keys when fewer than MinKeys are carried and the shop sells them.
+    private async Task BuyKeysAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        if (_roles.Carried.KeysCarried() >= _plan.MinKeys)
+            return;
+        var before = _roles.Carried.KeysCarried();
+        if (await _shops.BuyAsync(ui, ItemId.Key, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
+            Log(_logger, $"Keys: {before} -> {_roles.Carried.KeysCarried()}.");
+    }
+
+    /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
+    public Items.ISocketBases? SocketBases { get; init; }
+
+    /// <summary>
+    /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
+    /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
+    /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there.
+    /// </summary>
+    public async Task CubeRejuvenationsAsync(CancellationToken cancellationToken = default)
+    {
+        if (_roles.Field.NoPotions)
+            return;
+        if (!_plan.WantsCubeRejuvenation(toBuy: false))
+        {
+            if (_roles.Carried.HasItem(ItemId.HoradricCube) && _plan.RejuvenationsCarried() < _plan.Rejuvenations)
+                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem to spare in the inventory.");
+            return;
+        }
+
+        for (var made = 0; made < _plan.Rejuvenations && _plan.WantsCubeRejuvenation(toBuy: false); made++)
+        {
+            var carried = Carried();
+            var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
+            var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationManaPotions).ToList();
+            // (Not one of the colour kept for a base's sockets.)
+            var gems = carried.Where(i => SocketBases?.KeepsGem(i.Class) != true).ToList();
+            if ((gems.Find(i => i.IsChippedGem) ?? gems.Find(i => i.IsStandardGem)) is not { } gem)
+                return;
+            if (healing.Count < CubeRecipes.RejuvenationHealingPotions || mana.Count < CubeRecipes.RejuvenationManaPotions)
+            {
+                Log(_logger, $"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");
+                return;
+            }
+
+            // (The recipe from D2Dotnet.Data.CubeRecipes, stage 11: a chipped gem makes a rejuvenation, a standard one a full one.)
+            var recipe = CubeRecipes.Rejuvenation(healing, mana, gem);
+            var output = recipe.Output;
+            var before = _plan.RejuvenationsCarried();
+            Log(_logger, $"The Horadric Cube: {string.Join(", ", healing.Concat(mana).Select(i => i.Class))} and a {gem.Class} into a {output}.");
+            try
+            {
+                await _cube.TransmuteAsync(recipe.Inputs, output, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (NavigationStuckException stuck)
+            {
+                _roles.Proof.Failure($"The rejuvenation from the cube failed: {stuck.Message}");
+                return;
+            }
+
+            if (_plan.RejuvenationsCarried() <= before)
+            {
+                _roles.Proof.Failure("The cube made no rejuvenation potion.");
+                return;
+            }
+        }
+    }
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

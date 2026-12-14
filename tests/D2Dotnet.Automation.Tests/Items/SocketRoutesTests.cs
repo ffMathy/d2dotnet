@@ -1,0 +1,300 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Data;
+using D2Dotnet.Extensions.DependencyInjection;
+using D2Dotnet.Game;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace D2Dotnet.Automation.Tests.Items;
+
+/// <summary>
+/// The sockets of a runeword's base: the most it can have by its item level, Larzuk's reward kept for the best one, the
+/// cube's recipe at fair odds with the runes of the better runeword left, and the shops asked only for what they sell.
+/// </summary>
+public sealed class SocketRoutesTests
+{
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    private static readonly ItemId[] Spirit = [ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune];
+    private static readonly ItemId[] Insight = [ItemId.RalRune, ItemId.TirRune, ItemId.TalRune, ItemId.SolRune];
+
+    // ---- What a base can have ----
+
+    [GoldenTheory]
+    [InlineData("bsd", 3, 4, 4)] // Broad Sword
+    [InlineData("crs", 3, 4, 6)] // Crystal Sword
+    [InlineData("vou", 3, 4, 4)] // Voulge
+    [InlineData("pax", 3, 4, 5)] // Poleaxe
+    [InlineData("hal", 3, 4, 6)] // Halberd
+    public void The_most_sockets_are_the_least_of_the_base_s_and_its_type_s_by_item_level(string code, int low, int middle, int high)
+    {
+        var kind = Data.FindItem(code)!;
+        Assert.Equal((low, middle, middle, high), (Data.SocketRules.Cap(kind, 25), Data.SocketRules.Cap(kind, 26), Data.SocketRules.Cap(kind, 40), Data.SocketRules.Cap(kind, 41)));
+    }
+
+    [GoldenFact]
+    public void The_least_item_level_is_the_difficulty_s_easiest_area_s()
+    {
+        Assert.Equal(1, Data.SocketRules.LeastItemLevel(Difficulty.Normal));
+        Assert.Equal(36, Data.SocketRules.LeastItemLevel(Difficulty.Nightmare));
+        Assert.Equal(67, Data.SocketRules.LeastItemLevel(Difficulty.Hell));
+        Assert.Equal([4], Data.SocketRules.Caps(Data.FindItem("bsd")!, 36));
+        Assert.Equal([4, 6], Data.SocketRules.Caps(Data.FindItem("crs")!, 36));
+    }
+
+    [Theory]
+    [InlineData(4, 4, 3)]
+    [InlineData(4, 3, 1)]
+    [InlineData(6, 4, 1)]
+    [InlineData(3, 3, 4)]
+    [InlineData(2, 2, 5)]
+    [InlineData(3, 4, 0)]
+    public void The_cube_rolls_one_to_six_and_what_is_above_the_most_is_the_most(int cap, int sockets, int sixths) =>
+        Assert.Equal(sixths / 6.0, SocketRules.CubeChance(cap, sockets), 6);
+
+    [GoldenFact]
+    public void The_recipes_are_the_game_s()
+    {
+        var table = Data.GetRequiredTable("cubemain");
+        foreach (var recipe in SocketRules.Recipes)
+        {
+            var inputs = new[] { $"{recipe.Type},nor,nos" }.Concat(recipe.Inputs.Select(i => Data.Items.Find(i)!.Code)).Order(StringComparer.Ordinal).ToList();
+            Assert.Contains(table.Rows, r => r["enabled"] == "1" && r["output"].Trim('"') == "useitem"
+                && Enumerable.Range(1, 4).Select(n => r[$"input {n}"].Trim('"')).Order(StringComparer.Ordinal).SequenceEqual(inputs));
+        }
+    }
+
+    // ---- Larzuk ----
+
+    [GoldenFact]
+    public void Larzuk_gets_the_Broad_Sword_for_Spirit_and_never_a_rare_helmet()
+    {
+        var (planner, game) = Planner(Spirit);
+        game.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
+        var mask = Plain("msk", 40) with { Quality = ItemQuality.Rare };
+        Carry(game, mask);
+        Assert.Null(planner.ForLarzuk()); // (the reward keeps)
+        // A Crystal Sword may get six: not for him, its item level unknown.
+        Carry(game, mask, Plain("crs", 41));
+        Assert.Null(planner.ForLarzuk());
+        Carry(game, mask, Plain("crs", 41), Plain("bsd", 42));
+        Assert.Equal(new UnitId(42), planner.ForLarzuk()?.Id);
+        Assert.True(planner.IsWorthyBase(Plain("bsd", 43))); // (kept, picked up and bought)
+
+        // Not once the reward is given.
+        var (after, done) = Planner(Spirit);
+        done.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardGranted;
+        Carry(done, Plain("bsd", 42));
+        Assert.Null(after.ForLarzuk());
+        Assert.False(after.IsWorthyBase(Plain("bsd", 43)));
+    }
+
+    [GoldenFact]
+    public void Larzuk_s_sockets_wait_for_the_best_base_rather_than_go_to_a_lesser_one()
+    {
+        // (A Short Staff gets two: a Leaf, worth less than the Spirit a shop's Broad Sword would make.)
+        var (planner, game) = Planner([.. Spirit, ItemId.TirRune, ItemId.RalRune]);
+        game.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
+        Carry(game, Plain("sst", 41));
+        Assert.Null(planner.ForLarzuk());
+    }
+
+    // ---- The cube ----
+
+    [GoldenFact]
+    public void The_cube_is_for_a_base_that_gets_its_sockets_at_even_chances_with_its_own_runes_and_gem()
+    {
+        // (Two Amn: one for the recipe, one for the Spirit.)
+        var (planner, game) = Planner([.. Spirit, ItemId.RalRune, ItemId.AmnRune], ItemId.PerfectAmethyst, ItemId.HoradricCube);
+        var plan = planner.BestFor(Plain("bsd", 42));
+        Assert.Equal(("Spirit", SocketRoute.Cube, 0.5), (plan?.Runeword.Name, plan?.Route, plan?.Chance));
+        Assert.Null(planner.BestFor(Plain("crs", 42))); // (four of at most six: one in six)
+        Assert.Null(planner.BestFor(Plain("bsd", 42) with { Quality = ItemQuality.Superior }));
+        Assert.True(planner.KeepsGem(ItemId.ChippedAmethyst));
+        Assert.True(planner.KeepsGem(ItemId.FlawlessAmethyst));
+        Assert.False(planner.KeepsGem(ItemId.ChippedRuby));
+
+        // One Amn only, or no perfect gem: no.
+        Assert.Null(Planner([.. Spirit, ItemId.RalRune], ItemId.PerfectAmethyst, ItemId.HoradricCube).Planner.BestFor(Plain("bsd", 42)));
+        Assert.Null(Planner([.. Spirit, ItemId.RalRune, ItemId.AmnRune], ItemId.FlawlessAmethyst, ItemId.HoradricCube).Planner.BestFor(Plain("bsd", 42)));
+        Assert.False(Planner([.. Spirit, ItemId.RalRune]).Planner.KeepsGem(ItemId.ChippedAmethyst));
+    }
+
+    [GoldenFact]
+    public void The_cube_takes_no_rune_the_better_runeword_needs()
+    {
+        // His Insight, worth more than her Spirit, needs the only Ral.
+        ItemId[] runes = [.. Insight, ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune, ItemId.AmnRune];
+        Assert.Null(WithGuard(Planner(runes, ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42)));
+        Assert.Equal(SocketRoute.Cube, WithGuard(Planner([.. runes, ItemId.RalRune], ItemId.PerfectAmethyst, ItemId.HoradricCube)).BestFor(Plain("bsd", 42))?.Route);
+
+        static RunewordPlanner WithGuard((RunewordPlanner Planner, ItemsGame Game) made)
+        {
+            made.Game.Monsters = [Guard];
+            return made.Planner;
+        }
+    }
+
+    [Fact]
+    public void The_kept_colour_is_combined_up_to_one_perfect_gem_and_no_other()
+    {
+        bool Purple(ItemId gem) => gem is >= ItemId.ChippedAmethyst and <= ItemId.PerfectAmethyst;
+        var owned = new Dictionary<ItemId, int> { [ItemId.ChippedRuby] = 9, [ItemId.ChippedAmethyst] = 3, [ItemId.FlawlessAmethyst] = 3 };
+        Assert.Equal(ItemId.PerfectAmethyst, CubeUpgrades.NextForSockets(owned, Purple)?.Output);
+        owned[ItemId.FlawlessAmethyst] = 2;
+        Assert.Equal(ItemId.FlawedAmethyst, CubeUpgrades.NextForSockets(owned, Purple)?.Output);
+        owned[ItemId.PerfectAmethyst] = 1;
+        Assert.Null(CubeUpgrades.NextForSockets(owned, Purple));
+    }
+
+    [GoldenFact]
+    public async Task The_base_goes_into_the_cube_with_its_recipe_and_comes_back_with_sockets()
+    {
+        var game = new FakeGame { Player = Her() };
+        var cube = new Cube(game);
+        using var provider = Host(game, s => s.AddSingleton<ITransmuter>(cube));
+        var gear = provider.GetRequiredService<GearEvaluator>();
+        gear.Difficulty = Difficulty.Nightmare;
+        game.Inventory = new Inventory
+        {
+            Items = [.. Owned([.. Spirit, ItemId.RalRune, ItemId.AmnRune, ItemId.PerfectAmethyst, ItemId.HoradricCube]).Select(i => i with { Location = ItemLocation.Inventory }), Plain("bsd", 42)],
+        };
+        var plan = provider.GetRequiredService<RunewordPlanner>().BestFor(Plain("bsd", 42));
+        Assert.True(await provider.GetRequiredService<RunewordCrafter>().SocketInCubeAsync(plan!));
+        Assert.Equal([ItemId.BroadSword, ItemId.RalRune, ItemId.AmnRune, ItemId.PerfectAmethyst], cube.Took);
+        Assert.Equal(SocketRoute.Socketed, provider.GetRequiredService<RunewordPlanner>().BestFor(game.Inventory.Items.Single(i => i.Class == ItemId.BroadSword))?.Route);
+    }
+
+    // ---- The shops ----
+
+    [GoldenFact]
+    public void In_Nightmare_two_vendors_have_a_Broad_Sword_nobody_a_Voulge()
+    {
+        IEnumerable<MonsterId> Sellers(string code, Difficulty difficulty) =>
+            TownNpcs.All.SelectMany(t => t.GearShops).Distinct().Where(v => Data.ShopSupply.SoldBy(v, difficulty).Any(k => k.Code == code));
+        Assert.Equal([MonsterId.Fara, MonsterId.Elzix], Sellers("bsd", Difficulty.Nightmare));
+        Assert.True(Data.ShopSupply.AlwaysSells(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword));
+        Assert.Empty(Sellers("vou", Difficulty.Nightmare));
+        Assert.NotEmpty(Sellers("vou", Difficulty.Normal));
+        Assert.Equal([MonsterId.Hratli, MonsterId.Halbu], Sellers("pax", Difficulty.Nightmare));
+    }
+
+    [GoldenFact]
+    public void No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_her_for_a_Broad_Sword()
+    {
+        var game = new FakeGame { Player = Her(), Inventory = new Inventory { Items = Owned(Spirit) } };
+        using var provider = Host(game, _ => { });
+        provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+        var hunter = provider.GetRequiredService<BaseHunter>();
+        MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
+
+        // A four-socket sword in a shop is a chance: with the gold for its price, and only where swords of the kind are sold.
+        Assert.Empty(hunter.Round(vendors, gold: 6_000).Asked);
+        Assert.Contains(hunter.Round(vendors, gold: 12_000).Asked.Values.SelectMany(k => k), k => k == "Broad Sword for Spirit");
+        var chance = hunter.Round(vendors, gold: 100_000);
+        Assert.Contains(chance.All, p => p.Runeword.Name == "Spirit");
+        Assert.All(chance.Asked.Keys, v => Assert.Contains(Data.ShopSupply.SoldBy(v, Difficulty.Nightmare), k => k.MaxSockets >= 4));
+
+        var waiting = new FakeGame { Player = Her(), Inventory = game.Inventory };
+        waiting.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
+        using var after = Host(waiting, _ => { });
+        after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
+        var asked = after.GetRequiredService<BaseHunter>().Round(vendors, gold: 12_000).Asked;
+        Assert.Contains(MonsterId.Fara, asked.Keys);
+        Assert.Contains(asked[MonsterId.Fara], k => k == "Broad Sword for Spirit");
+    }
+
+    [Fact]
+    public void A_vendor_seen_with_twenty_of_a_kind_and_never_the_sockets_is_not_asked_again()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-shops", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var record = new ShopSocketRecord(new DataFolder(folder));
+            for (var n = 0; n < 2 * ShopSocketRecord.EnoughSeen; n++) // (each seen twice in its game: counted once)
+                record.Saw(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId((uint)(n / 2)), Class = ItemId.BroadSword }, sockets: n / 2 == 3 ? 2 : 0);
+            Assert.False(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 4));
+            Assert.True(record.MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 2));
+            Assert.True(record.MayHave(MonsterId.Elzix, Difficulty.Nightmare, ItemId.BroadSword, 4));
+            record.Save();
+            Assert.False(new ShopSocketRecord(new DataFolder(folder)).MayHave(MonsterId.Fara, Difficulty.Nightmare, ItemId.BroadSword, 4));
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // ---- Fixture ----
+
+    private static readonly Monster Guard = new()
+    {
+        Id = new UnitId(9), Class = MonsterId.Guard,
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 58), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 120)]),
+    };
+
+    private static MainPlayer Her() => new()
+    {
+        Class = CharacterClass.Sorceress, IsMainPlayer = true, Name = "Her", Area = AreaId.Harrogath,
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 59)]),
+        BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 50)]),
+    };
+
+    private static Item Plain(string code, uint id)
+    {
+        var info = Data.FindItem(code)!;
+        return new Item { Id = new UnitId(id), Class = info.Id, Info = info, Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Inventory };
+    }
+
+    private static List<Item> Owned(IEnumerable<ItemId> kinds) => kinds.Select((k, n) => new Item
+    {
+        Id = new UnitId(1000 + (uint)n), Class = k, Info = Data.Items.Find(k), Quality = ItemQuality.Normal,
+        Location = k == ItemId.HoradricCube ? ItemLocation.Inventory : ItemLocation.Stash,
+    }).ToList();
+
+    private static void Carry(ItemsGame game, params Item[] carried) =>
+        game.Inventory = new Inventory { Items = [.. game.Inventory.Items.Where(i => i.Id.Value >= 1000), .. carried] };
+
+    private static (RunewordPlanner Planner, ItemsGame Game) Planner(IReadOnlyList<ItemId> runes, params ItemId[] more)
+    {
+        var game = new ItemsGame { Player = Her(), Inventory = new Inventory { Items = Owned([.. runes, .. more]) } };
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        gear.Difficulty = Difficulty.Nightmare;
+        // (The time moves on at every look, so that what the test changes is read.)
+        return (new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, new EverLater()), game);
+    }
+
+    private static ServiceProvider Host(FakeGame game, Action<IServiceCollection> mine) => TestHost.Over(game, s =>
+    {
+        s.AddSingleton(Data).AddSingleton(new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-routes", Guid.NewGuid().ToString("N"))));
+        mine(s);
+    });
+
+    private sealed class EverLater : TimeProvider
+    {
+        private DateTimeOffset _now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => _now += TimeSpan.FromSeconds(3);
+    }
+
+    /// <summary>A cube that gives the base in it four sockets and eats the rest.</summary>
+    private sealed class Cube(FakeGame game) : ITransmuter
+    {
+        public IReadOnlyList<ItemId> Took { get; private set; } = [];
+
+        public Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true, CancellationToken cancellationToken = default)
+        {
+            Took = inputs;
+            var left = game.Inventory.Items.ToList();
+            foreach (var input in inputs)
+                left.Remove(left.First(i => i.Class == input));
+            game.Inventory = new Inventory { Items = [.. left, Plain("bsd", 77) with { IsSocketed = true, Stats = new StatList([new Stat(StatId.NumSockets, 4)]) }] };
+            return Task.CompletedTask;
+        }
+    }
+}

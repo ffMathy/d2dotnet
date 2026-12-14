@@ -1,0 +1,254 @@
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Movement;
+
+// Stage 28 of docs/architecture.md: the SampleBot's Bot.Teleport.cs's CanTeleportBy and NextTeleport, with the teleport
+// path followed (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom), the target with no way by teleport
+// (_noTeleportPath) and the landings that did not move her (_badLandings), moved verbatim with their comments. The
+// numbers are TeleportOptions' (were TeleportReach, TeleportAcross and NextTeleport's literals). Departures: the times
+// come from the clock's TimeProvider (the system's in the bot, so the same); NextTeleport hands the walk the way ahead
+// (what was Bot._walkPath) through an out parameter; the Timed block's Slow line is logged here in the same words; and the
+// landing left out after a failed hop is RejectLanding (was Bot.Walk's two lines).
+
+/// <summary>
+/// The teleport path to a target (over walls, water and the void: the hops a cast reaches), followed landing by landing,
+/// and remembered for its level until the target or level changes.
+/// </summary>
+public sealed partial class TeleportPlanner
+{
+    private readonly HeartbeatPlayer _player;
+    private readonly IClientArea _window;
+    private readonly IGameClock _clock;
+    private readonly TeleportOptions _options;
+    private readonly ILogger _logger;
+
+    private IReadOnlyList<Point>? _teleportPath;
+    private Point _teleportTarget, _teleportFrom;
+    private AreaId _teleportArea;
+    private (Point Target, AreaId Area, DateTime At)? _noTeleportPath;
+    private readonly HashSet<(AreaId, Point)> _badLandings = [];
+
+    /// <summary>A planner of teleport paths in the window <paramref name="window"/> (how wide the screen is).</summary>
+    /// <param name="player">Her, read afresh at a safe point (was the ILegacyMovement seam's, stage 69 step 8).</param>
+    /// <param name="window">The game window's client area: how far across a cast reaches, and where the bottom panel is.</param>
+    /// <param name="clock">The times.</param>
+    /// <param name="options">How far one Teleport reaches.</param>
+    /// <param name="logger">The log lines.</param>
+    public TeleportPlanner(HeartbeatPlayer player, IClientArea window, IGameClock clock, TeleportOptions options,
+        ILogger<TeleportPlanner>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(options);
+        (_player, _window, _clock, _options) = (player, window, clock, options);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>How far one Teleport reaches.</summary>
+    public TeleportOptions Options => _options;
+
+    /// <summary>The teleport path followed now (each landing, not where she stood), or null.</summary>
+    public IReadOnlyList<Point>? Path => _teleportPath;
+
+    /// <summary>The teleport path she follows now (where she stands first, then each landing), for the overlay.</summary>
+    public IReadOnlyList<Point> Route { get; private set; } = [];
+
+    /// <summary>When <see cref="Route"/> was set.</summary>
+    public DateTime RouteAt { get; private set; }
+
+    // Half the bottom panel's width (the orbs' statues and what is between them), in reference pixels.
+    private const double PanelHalfWidth = 480;
+
+    /// <summary>
+    /// True when a cast reaches a spot <paramref name="dx"/>, <paramref name="dy"/> subtiles from her: within
+    /// <see cref="TeleportOptions.Across"/> across the screen, and not over the bottom panel.
+    /// </summary>
+    /// <param name="dx">Subtiles east.</param>
+    /// <param name="dy">Subtiles south.</param>
+    /// <param name="halfWidth">Half the window's width, in reference pixels (720 high).</param>
+    public bool CanTeleportBy(int dx, int dy, double halfWidth)
+    {
+        var across = Math.Abs(dx - dy);
+        if (across > _options.Across)
+            return false;
+        // In reference pixels (720 high) from her: a subtile is 19.8 across and 9.9 down.
+        var down = (dx + dy) * 9.9;
+        var aside = across * 19.8;
+        // (With the cursor over the bottom panel, from 82% of the window's height to its bottom, she does not move: the
+        // panel's band kept out, with a margin.)
+        if (down is >= 205 and <= 385)
+            return aside > halfWidth + 30;
+        // (Nor on the mercenary's portrait or another button over the world: its click is the button's. At 03:28:57 of
+        // run 2654 one opened the mercenary's panel, and the next five clicks, beside 18 monsters, went into that.)
+        if (Steps.Panels.HdLayout.Default.IsOnWorldButton((dx - dy) * 19.8 * 3, down * 3, halfWidth * 3))
+            return false;
+        // (Below the window's bottom the panel is in the way as well, as far as it reaches to the sides. In 742 runs' logs,
+        // aimed there within 480 pixels of the middle, 5 casts moved her and 360 did not; further aside 79 of 80 did. Run
+        // 2631 tried 8 such landings one after the other in the Plains of Despair, 11 s among the Burning Souls, and died.)
+        return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
+    }
+
+    // So too from a step to any side: she lands a step off, and a hop planned on the panel's very edge was then out of the
+    // cast's reach, and the whole path looked for again.
+    private bool CanTeleportBySurely(int dx, int dy, double halfWidth) =>
+        CanTeleportBy(dx, dy, halfWidth) && CanTeleportBy(dx - 1, dy, halfWidth) && CanTeleportBy(dx + 1, dy, halfWidth)
+        && CanTeleportBy(dx, dy - 1, halfWidth) && CanTeleportBy(dx, dy + 1, halfWidth);
+
+    /// <summary>
+    /// True when a cast at <paramref name="to"/> from <paramref name="from"/> lands there in this window. (One off the screen
+    /// or over the bottom panel is aimed closer, half as far: a hop of 24 away from Hephasto landed 13 off, in his reach.)
+    /// </summary>
+    /// <param name="from">Where she stands.</param>
+    /// <param name="to">The landing.</param>
+    public bool Reaches(Point from, Point to)
+    {
+        var (_, _, width, height) = _window.ClientArea();
+        return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height));
+    }
+
+    /// <summary>
+    /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
+    /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="target">Where she is going.</param>
+    /// <param name="walkSteps">The steps of the walking path she is on (for the log line).</param>
+    /// <param name="ahead">What lies ahead of her along the teleport path (monsters coming at her along it), when a landing was found; else null.</param>
+    public Point? NextTeleport(MapGrid grid, Point target, int walkSteps, out IReadOnlyList<Point>? ahead)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ahead = null;
+        var me = _player.Player();
+        var at = me.Position;
+        var next = -1;
+        if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
+        {
+            if (at.DistanceTo(_teleportFrom) <= _options.AtLandingWithin)
+                next = 0;
+            else
+                for (var i = plan.Count - 1; i >= 0 && next < 0; i--)
+                    if (at.DistanceTo(plan[i]) <= _options.AtLandingWithin)
+                        next = i + 1;
+            // (A few steps on from where the path was worked out, the next landing can lie under the bottom panel or on a
+            // button: worked out again. Run 2658, 04:16:56: she ran on two steps during the search, three clicks on the
+            // panel, 1.9 s.)
+            if (next >= 0 && next < plan.Count && !Reaches(at, plan[next]))
+                next = -1;
+        }
+
+        if (next < 0)
+        {
+            // (No way by teleport there: not looked for again for 10 s.)
+            if (_noTeleportPath is { } none && none.Target == target && none.Area == me.Area && Now() - none.At < _options.NoPathMemory)
+                return null;
+            var (_, _, width, height) = _window.ClientArea();
+            var halfWidth = 360.0 * width / Math.Max(1, height);
+            var area = me.Area;
+            IReadOnlyList<Point>? found;
+            var watch = _clock.Time.GetTimestamp();
+            // (Bot's Timed block: logged when it took over 100 ms, where the character idles.)
+            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
+            var tookMs = _clock.Time.GetElapsedTime(watch).TotalMilliseconds;
+            if (tookMs > 100)
+                Log(_logger, $"Slow: finding the teleport path to {target} took {tookMs:F0} ms.");
+            if (found is null)
+            {
+                _noTeleportPath = (target, area, Now());
+                Log(_logger, $"No teleport path from {at} to {target} (looked for {(long)tookMs} ms): walking.");
+                return null;
+            }
+
+            (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
+            Log(_logger, $"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
+                + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walkSteps} steps; found in {(long)tookMs} ms.");
+            next = 0;
+        }
+
+        var landings = _teleportPath!;
+        if (next >= landings.Count)
+            return null;
+        (Route, RouteAt) = ([at, .. landings.Skip(next)], Now());
+        // What lies ahead is the teleport path now (monsters coming at her along it).
+        ahead = MapGrid.Trace(at, landings.Skip(next).ToList());
+        // The last hop a short one: walked.
+        return next == landings.Count - 1 && at.DistanceTo(landings[next]) < _options.WalkLastHopUnder ? null : landings[next];
+    }
+
+    /// <summary>
+    /// A landing short of <paramref name="target"/>, where one hop from <paramref name="at"/> reaches: from
+    /// <paramref name="least"/> to <paramref name="most"/> off it, in sight of it, with the fewest of
+    /// <paramref name="monsters"/> within 10, then the farthest from them; null when there is none.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="target">Where a monster she comes for stands.</param>
+    /// <param name="least">The nearest to it she lands.</param>
+    /// <param name="most">The farthest from it she lands.</param>
+    /// <param name="monsters">Where the monsters stand.</param>
+    public Point? LandingShortOf(MapGrid grid, Point at, Point target, int least, int most, IReadOnlyList<Point> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        var (_, _, width, height) = _window.ClientArea();
+        var halfWidth = 360.0 * width / Math.Max(1, height);
+        var area = _player.Player().Area;
+        return Enumerable.Range(-most / 2, most + 1).SelectMany(x => Enumerable.Range(-most / 2, most + 1).Select(y => new Point(target.X + 2 * x, target.Y + 2 * y)))
+            .Where(p => p.DistanceTo(target) >= least && p.DistanceTo(target) <= most && p.DistanceTo(at) <= _options.Reach
+                && CanTeleportBy(p.X - at.X, p.Y - at.Y, halfWidth) && !_badLandings.Contains((area, p)) && grid.IsWalkable(p) && grid.IsLineClear(p, target))
+            .OrderBy(p => monsters.Count(m => m.DistanceTo(p) <= 10))
+            .ThenByDescending(p => monsters.Count == 0 ? -p.DistanceTo(at) : monsters.Min(m => m.DistanceTo(p)))
+            .Select(p => (Point?)p).FirstOrDefault();
+    }
+
+    /// <summary>
+    /// The teleport path she follows worked out again so that no landing is within <paramref name="clearance"/> of
+    /// <paramref name="monsters"/> (those in sight); false, the path as it was, when there is none or it takes over
+    /// <paramref name="atMostMore"/> hops more.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="target">Where she is going.</param>
+    /// <param name="monsters">Where the monsters stand.</param>
+    /// <param name="clearance">How far from each a landing has to be.</param>
+    /// <param name="atMostMore">How many hops longer the way round may be.</param>
+    public bool RouteRound(MapGrid grid, Point target, IReadOnlyList<Point> monsters, int clearance = 12, int atMostMore = 4)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        var me = _player.Player();
+        if (_teleportPath is not { } plan || _teleportTarget != target || _teleportArea != me.Area)
+            return false;
+        var at = me.Position;
+        var left = plan.Count - 1 - Enumerable.Range(0, plan.Count).Where(i => at.DistanceTo(plan[i]) <= _options.AtLandingWithin).DefaultIfEmpty(-1).Max();
+        var (_, _, width, height) = _window.ClientArea();
+        var halfWidth = 360.0 * width / Math.Max(1, height);
+        var watch = _clock.Time.GetTimestamp();
+        var found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth),
+            p => !_badLandings.Contains((me.Area, p)) && monsters.All(m => p.DistanceTo(m) > clearance));
+        if (found is not { Count: > 0 } || found.Count > left + atMostMore)
+            return false;
+        Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
+        (_teleportPath, _teleportFrom) = (found, at);
+        return true;
+    }
+
+    /// <summary>
+    /// A hop to <paramref name="landing"/> that did not move her: that landing is left out of the teleport path in
+    /// <paramref name="area"/> (never looked at again, as before), and the path is worked out again.
+    /// </summary>
+    public void RejectLanding(AreaId area, Point landing)
+    {
+        _badLandings.Add((area, landing));
+        _teleportPath = null;
+    }
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

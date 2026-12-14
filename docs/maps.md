@@ -44,8 +44,8 @@ bool walkable = collision.IsWalkable(new Point(120, 80));
 // World subtiles, as a running game reports positions, and paths across levels that touch.
 MapLevel town = act[AreaId.LutGholein], desert = act[AreaId.RockyWaste];
 var grid = new MapGrid(town, desert);
-Point exit = desert.ToWorld(desert.Exits[0].Position);
-IReadOnlyList<Point>? path = grid.FindPath(town.ToWorld(new Point(100, 100)), exit);
+Point way = desert.ToWorld(desert.Exits[0].Position);
+IReadOnlyList<Point>? path = grid.FindPath(town.ToWorld(new Point(100, 100)), way);
 ```
 
 `game.Maps` is created the first time it is used and reads the level tables then; tile files are read the first time
@@ -112,7 +112,7 @@ Columns are found by their header name, so the columns D2R added to the tables a
 ## Credit: libd2
 
 The generator is a port of the DRLG of [libd2](https://github.com/jaenster/libd2) by jaenster (MIT, see
-[`src/D2Dotnet/Maps/LICENSE-libd2`](../src/D2Dotnet/Maps/LICENSE-libd2)), pinned at commit
+[`src/D2Dotnet/Maps/LICENSE-libd2`](https://github.com/ffMathy/d2dotnet/blob/main/src/D2Dotnet/Maps/LICENSE-libd2)), pinned at commit
 `00004e6383890d895507ab4d12dfbb1a857c3bdf`. libd2 reproduces the 1.14d engine from its reconstructed sources; the
 port keeps libd2's structure and its comments citing those sources and Game.exe addresses, so the two can be read side
 by side. The engine is `internal` (`D2Dotnet.Maps.Engine`, unsafe structs in native memory, as libd2 mirrors the

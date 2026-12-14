@@ -1,0 +1,59 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 34 of docs/architecture.md: FightNearby's choice of the next monster (Bot.Fight.cs), moved verbatim: summoners
+// first, then (for an attack that costs mana) those that drain it, then those with a clear line, then the nearest. The
+// interface takes her and the grid, not a FightContext (stage 35's) as section 5.4's Next(FightContext, ...) does.
+
+/// <summary>Which monster to fight next.</summary>
+/// <remarks>
+/// Default <see cref="SummonersFirstSelector"/>: a summoner she has a line to, then who drains her mana, then who
+/// she has a line to, the nearest first. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="ITargetSelector"/></example>
+public interface ITargetSelector
+{
+    /// <summary>The monster of <paramref name="candidates"/> to fight next, or null when there is none.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="grid">The grid here, for the lines.</param>
+    /// <param name="candidates">The monsters worth fighting.</param>
+    Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates);
+}
+
+/// <summary>Summoners with a clear line first, then the mana drainers (for a spell), then a clear line, then the nearest.</summary>
+public sealed class SummonersFirstSelector : ITargetSelector
+{
+    private readonly MonsterQueries _monsters;
+
+    /// <summary>Asks <paramref name="monsters"/> which summon and which drain mana.</summary>
+    public SummonersFirstSelector(MonsterQueries monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        _monsters = monsters;
+    }
+
+    /// <summary>Which of them she can shoot, from here or from a hop away (null: those with a clear line).</summary>
+    public RaiserReach? Reach { get; init; }
+
+    /// <inheritdoc/>
+    public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(candidates);
+        return candidates
+            // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
+            // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
+            // her. One that comes into reach later ends another's fight: SummonerPriority.)
+            // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
+            .OrderByDescending(m => _monsters.MakerRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
+            .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
+            .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
+            .ThenBy(m => player.Position.DistanceTo(m.Position))
+            .FirstOrDefault();
+    }
+}

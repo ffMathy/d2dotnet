@@ -1,0 +1,142 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 36 of docs/architecture.md: the step back, of what stage 35 left as the SampleBot's LegacyFightTail
+// (Bot.Fight.cs), moved verbatim with its comments; the fire is the HazardService's, her flinches the FlinchWatch's
+// (Bot.FlinchedLately), the move the IMovement's (stage 29), the town the act's (as the Traveler's Town reads it), the
+// times the clock's. Stage 41: whether a hop away is cheap is the movement's Can(Blink), not Teleport's mana by name.
+
+/// <summary>
+/// A danger at arm's length (a boss, a champion, two or more, or one while her life is low), or a mana drainer close:
+/// a step back to where none is near with a clear shot, a few times a fight.
+/// </summary>
+public sealed class Kite : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly HazardService _hazards;
+    private readonly FlinchWatch _flinches;
+    private readonly IMovement _movement;
+    private readonly IActMap _acts;
+    private readonly IActivityReporter _reporter;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+
+    /// <summary>Steps back through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies near her, the mana drainers.</param>
+    /// <param name="hazards">The fire on the ground (not stepped into).</param>
+    /// <param name="flinches">Her flinches lately.</param>
+    /// <param name="movement">The step back: a quick teleport for a longer way, else a straight run; and whether a blink can go.</param>
+    /// <param name="acts">The act's generated map.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="clock">The time between steps back.</param>
+    /// <param name="logger">The log lines.</param>
+    public Kite(MonsterQueries monsters, HazardService hazards, FlinchWatch flinches, IMovement movement, IActMap acts,
+        IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(hazards);
+        ArgumentNullException.ThrowIfNull(flinches);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(acts);
+        ArgumentNullException.ThrowIfNull(reporter);
+        ArgumentNullException.ThrowIfNull(clock);
+        (_monsters, _hazards, _flinches, _movement, _acts, _reporter, _time) =
+            (monsters, hazards, flinches, movement, acts, reporter, clock.Time);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public int Order => 1300;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    private AreaId Town => _acts.Act.Levels.First(l => l.Id.IsTown()).Id;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        var (player, monster) = (context.Player, context.Target);
+        var (id, name) = (session.Id, session.Name);
+        // A monster at arm's length hits every second while the target is cast at (and a bolt cast past it may hit
+        // it instead): it goes first.
+        // A monster at arm's length: step back out of reach first (a few times a fight), then deal with it.
+        // A caster keeps monsters that drain mana away (closer than 8, not only at arm's length): their hits take
+        // the mana the spells need.
+        // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
+        // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
+        // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times she stepped back more than she cast.)
+        var drainerClose = MonsterQueries.AttackUsesMana(player) && _monsters.Enemies(player.Position, 8).Any(_monsters.DrainsMana);
+        var fire = _hazards.GroundFire();
+        // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
+        // player fights a melee boss such as the Smith; the others only when they are a danger.
+        // (A unique or super unique, Andariel among them, all fight long: up to 40 times.)
+        // (By the strongest at arm's length, not only the target: Andariel beside her while she casts at a shaman.)
+        // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
+        var bossNear = _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+        var atArm = _monsters.Enemies(player.Position, 4).ToList();
+        var strongest = atArm.Concat(bossNear).Append(monster)
+            .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
+        // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
+        // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
+        // (Stage 41: a blink of the movement's, not Teleport by name.)
+        var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
+        // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
+        // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
+        var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
+        var kiteLimit = strongest.Type switch
+        {
+            MonsterType.Unique or MonsterType.SuperUnique => 40,
+            MonsterType.Champion => 10,
+            _ => canHop ? bossAbout ? 20 : 6 : 3,
+        };
+        // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
+        // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
+        // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
+        var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
+                     || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
+        var rested = bossNear.Count > 0 || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
+        // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
+        if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
+        {
+            Log($"The last step back from {name} got her nowhere: fighting from here instead.");
+            session.Kites = kiteLimit;
+            session.KiteFrom = null;
+        }
+
+        if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
+            && _monsters.Enemies(player.Position, 30).ToList() is var near
+            && context.Grid is var grid
+            && grid.FindPathTo(player.Position, p => near.All(m => p.DistanceTo(m.Position) >= (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
+                && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth) && !HazardService.InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
+        {
+            if (drainerClose)
+                session.DrainerKites++;
+            else
+                session.Kites++;
+            session.LastKite = Now();
+            session.KiteFrom = drainerClose ? null : player.Position;
+            _reporter.Step = $"fighting {name} {id.Value} (stepping back)";
+            // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
+            // slow); it lands where the cursor points, within its reach.
+            var stepWatch = System.Diagnostics.Stopwatch.StartNew();
+            // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
+            // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
+            var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
+                { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
+            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Select(m => m.Class).Distinct()))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+            return TacticResult.Handled;
+        }
+
+        return TacticResult.Pass;
+    }
+}

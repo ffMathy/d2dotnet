@@ -1,0 +1,100 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Interaction;
+
+// The blows at an object that takes more than one (the Compelling Orb two, the Hellforge three). In run 2662 the forge's took
+// 3.7 to 3.9 s each: a wait of four seconds for what only the last one does, then a walk to another side.
+public sealed partial class InteractionTests
+{
+    [Theory]
+    [InlineData(ObjectId.CompellingOrb, 2)]
+    [InlineData(ObjectId.HellForge, 3)]
+    public async Task An_object_is_struck_blow_after_blow_from_the_same_spot(ObjectId struck, int blows)
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = struck, Position = new Point(102, 100), IsSelectable = true });
+        // Each click: her blow (mode 7) for 300 ms, then she stands again. A click during one is lost, as in the game.
+        var (hits, over) = (0, DateTimeOffset.MinValue);
+        f.Movement.Mode = 1;
+        f.Navigation.OnClick = _ =>
+        {
+            if (f.Clock.Time.GetUtcNow() >= over)
+                hits++;
+            (f.Movement.Mode, over) = (7, f.Clock.Time.GetUtcNow().AddMilliseconds(300));
+            return true;
+        };
+        f.Clock.OnWait = () => f.Movement.Mode = f.Clock.Time.GetUtcNow() >= over ? 1u : 7u;
+        var began = f.Clock.Time.GetUtcNow();
+
+        Assert.True(await f.Objects.StrikeObjectAsync(struck, () => hits == blows));
+
+        Assert.Equal(Enumerable.Repeat($"click Object:{(int)struck} 100 at 102,100", blows), f.Navigation.Calls);
+        Assert.True(f.Clock.Time.GetUtcNow() - began < TimeSpan.FromMilliseconds(blows * 350));
+        Assert.Equal(blows, f.ObjectLines.Lines.Count(l => l.StartsWith("Blow ", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task A_blow_whose_click_does_not_land_is_tried_from_another_side()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.HellForge, Position = new Point(102, 100), IsSelectable = true });
+        f.Navigation.OnClick = _ => false;
+
+        // (This fake's walk gets nowhere: it says where she was going.)
+        var walk = await Assert.ThrowsAsync<Automation.World.NavigationStuckException>(() => f.Objects.StrikeObjectAsync(ObjectId.HellForge, () => false));
+
+        Assert.Contains($"on the way to {new Point(106, 100)}", walk.Message, StringComparison.Ordinal);
+        Assert.Single(f.Navigation.Calls);
+        Assert.Contains(f.ObjectLines.Lines, l => l.EndsWith("from another side.", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_object_that_never_gives_way_is_given_up_after_the_most_blows()
+    {
+        var f = new Fixture();
+        f.Movement.Mode = 1;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.HellForge, Position = new Point(102, 100), IsSelectable = true });
+
+        Assert.False(await f.Objects.StrikeObjectAsync(ObjectId.HellForge, () => false, maxStrikes: 4));
+
+        Assert.Equal(4, f.Navigation.Calls.Count);
+    }
+
+    // Lut Gholein's waypoint: the first click lost, she stood for the four seconds it was waited on.
+    [Fact]
+    public async Task A_use_that_never_begins_is_clicked_again_at_once_from_where_she_stands()
+    {
+        var f = new Fixture();
+        f.Movement.Mode = 1;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.Act2Waypoint, Position = new Point(102, 100), IsSelectable = true });
+        var clicks = 0;
+        f.Navigation.OnClick = _ => ++clicks > 0;
+        var began = f.Clock.Time.GetUtcNow();
+
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => clicks == 2));
+
+        Assert.Equal(2, f.Navigation.Calls.Count);
+        Assert.True(f.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(1));
+        Assert.Contains(f.ObjectLines.Lines, l => l.StartsWith("The click on the Act2Waypoint did nothing (she never moved for it", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task An_object_is_clicked_once_she_stands_not_while_she_still_runs_up_to_it()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.Act2Waypoint, Position = new Point(102, 100), IsSelectable = true });
+        // Running for 100 ms more; a click meanwhile is only a run onto it.
+        var stands = f.Clock.Time.GetUtcNow().AddMilliseconds(100);
+        f.Movement.Mode = 3;
+        f.Clock.OnWait = () => f.Movement.Mode = f.Clock.Time.GetUtcNow() >= stands ? 5u : 3u;
+        var opened = false;
+        f.Navigation.OnClick = _ =>
+        {
+            opened = f.Movement.Mode == 5;
+            return true;
+        };
+
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => opened));
+        Assert.Single(f.Navigation.Calls);
+    }
+}

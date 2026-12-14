@@ -1,0 +1,178 @@
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Quests;
+
+/// <summary>What a fallen quest boss (or the Hellforge) dropped and where, until it is picked up.</summary>
+/// <param name="From">Who dropped it, as a player says it ("Izual", "the Hellforge").</param>
+/// <param name="Area">The level it lies in.</param>
+/// <param name="At">Where it lies.</param>
+public sealed record OwedDrop(string From, AreaId Area, Point At);
+
+/// <summary>
+/// The drop still to be picked up in this game: kept over a trip to town, so she goes back for it before anything else, and
+/// forgotten with the game, whose items are gone.
+/// </summary>
+public sealed class OwedLoot
+{
+    /// <summary>The drop still lying; null: nothing is owed.</summary>
+    public OwedDrop? Drop { get; private set; }
+
+    /// <summary>How many times she went back for it.</summary>
+    public int Returns { get; private set; }
+
+    /// <summary><paramref name="drop"/> lies there, or is about to.</summary>
+    public void Owe(OwedDrop drop)
+    {
+        ArgumentNullException.ThrowIfNull(drop);
+        if (drop != Drop)
+            (Drop, Returns) = (drop, 0);
+    }
+
+    /// <summary>She sets out for it again.</summary>
+    public void GoingBack() => Returns++;
+
+    /// <summary>It is picked up, or given up.</summary>
+    public void Settle() => (Drop, Returns) = (null, 0);
+
+    /// <summary>A new game: what lay in the old one is lost. Returns it, to be told.</summary>
+    public OwedDrop? ForgetGame()
+    {
+        var lost = Drop;
+        Settle();
+        return lost;
+    }
+}
+
+/// <summary>
+/// A quest boss killed and his drop picked up where he fell before she goes anywhere: once his body is down, with the
+/// monsters about him fought first. An interrupt leaves it owed (<see cref="OwedLoot"/>), and <see cref="GoBackAsync"/>
+/// fetches it in the same game.
+/// </summary>
+/// <param name="services">What the quests' steps are taken with.</param>
+public sealed class BossLoot(QuestServices services)
+{
+    private const int FightWithin = 20, PickUpWithin = 30, MaxReturns = 2, Rounds = 3;
+
+    // The modes of a monster dying and dead (monmode.txt: DT 0, DD 12).
+    private const uint Dying = 0, Dead = 12;
+
+    // (The longest deaths, Diablo's and Baal's, take some seconds; what they drop lies once the body is down.)
+    private static readonly TimeSpan DownWithin = TimeSpan.FromSeconds(10);
+
+    private OwedLoot Owed => services.Acts.Owed;
+
+    /// <summary>
+    /// Fights the boss <paramref name="isBoss"/> picks (<paramref name="name"/>) by <paramref name="fight"/>, then picks up
+    /// his drop; what <paramref name="fight"/> says (true: he is dead).
+    /// </summary>
+    public async Task<bool> KillAsync(Func<Monster, bool> isBoss, string name, Func<Func<Monster, bool>, Task<bool>> fight, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(isBoss);
+        ArgumentNullException.ThrowIfNull(fight);
+        var area = services.Player().Area;
+        // (Where he fell: where the fight last saw him alive, as she stands a screen off.)
+        Monster? last = services.ReadMonsters().FirstOrDefault(isBoss);
+        bool Watched(Monster m)
+        {
+            if (!isBoss(m))
+                return false;
+            last = m;
+            return true;
+        }
+
+        var ended = false;
+        try
+        {
+            var dead = await fight(Watched).ConfigureAwait(false);
+            ended = true;
+            if (!dead)
+                return false;
+        }
+        finally
+        {
+            // (Interrupted at the moment he fell: his drop lies there all the same.)
+            if (!ended && last is { } hurt && Body(hurt.Id) is { } down)
+                Owed.Owe(new OwedDrop(name, area, down.Position));
+        }
+
+        Log($"{char.ToUpperInvariant(name[0])}{name[1..]} killed.");
+        services.Proof($"{name} killed");
+        if (last is { } fell && services.Player().Area == area)
+            await TakeAsync(new OwedDrop(name, area, Body(fell.Id)?.Position ?? fell.Position), fell.Id, cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Picks up <paramref name="drop"/>, owed until done; with the body of <paramref name="body"/> waited for first.</summary>
+    public async Task TakeAsync(OwedDrop drop, UnitId? body = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(drop);
+        Owed.Owe(drop);
+        var clock = services.Clock;
+        var since = clock.Time.GetUtcNow();
+        while (body is { } id && services.ReadMonsters().Any(m => m.Id == id && m.Mode == Dying) && clock.Time.GetUtcNow() - since < DownWithin)
+        {
+            if (services.Enemies(services.Player().Position, FightWithin).Any())
+                await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossLoot.BodyDown", cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        if (services.Player().Position.DistanceTo(drop.At) > 8)
+            await services.WalkToAsync(drop.At, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var lay = Lying(drop.At);
+        for (var round = 0; round < Rounds; round++)
+        {
+            await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await services.PickUpNearbyAsync(PickUpWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The pick-up leaves off when a monster comes near: that one fought, then the rest.)
+            if (!services.Enemies(services.Player().Position, 10).Any())
+                break;
+        }
+
+        var left = Lying(drop.At).Select(i => i.Id).ToHashSet();
+        var taken = lay.Where(i => !left.Contains(i.Id)).ToList();
+        var things = taken.Count == 1 ? "1 thing" : $"{taken.Count} things";
+        Log($"Looted {drop.From}: " + (lay.Count == 0 ? "nothing lay there."
+            : taken.Count == 0 ? $"nothing worth taking among the {left.Count} lying there."
+            : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left.Count} left."));
+        Owed.Settle();
+    }
+
+    /// <summary>
+    /// With a drop owed in this game: back to it (through her own portal when it leads there, else the way a traveller goes)
+    /// and it is picked up. Twice at most; then it is left, with a line.
+    /// </summary>
+    public async Task GoBackAsync(CancellationToken cancellationToken = default)
+    {
+        if (Owed.Drop is not { } drop)
+            return;
+        if (Owed.Returns >= MaxReturns)
+        {
+            Log($"What {drop.From} dropped is left lying: she went back for it {Owed.Returns} times.");
+            Owed.Settle();
+            return;
+        }
+
+        Owed.GoingBack();
+        Log($"Back for what {drop.From} dropped.");
+        if (services.Player().Area != drop.Area && !await services.ReturnThroughPortalAsync(drop.Area, cancellationToken).ConfigureAwait(false))
+            await services.TravelToAsync(drop.Area, cancellationToken).ConfigureAwait(false);
+        await TakeAsync(drop, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>A new game: a drop still owed is gone with the old one, and said to be.</summary>
+    public void ForgetGame()
+    {
+        if (Owed.ForgetGame() is { } lost)
+            Log($"What {lost.From} dropped is lost with the old game.");
+    }
+
+    private Monster? Body(UnitId boss) => services.ReadMonsters().FirstOrDefault(m => m.Id == boss && m.Mode is Dying or Dead);
+
+    private List<Item> Lying(Point at) =>
+        services.ReadItems().Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= PickUpWithin).ToList();
+
+    private static string Named(Item item) =>
+        (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "") + item.Class;
+
+    private void Log(string line) => QuestSteps.Log(services.Logger, line);
+}

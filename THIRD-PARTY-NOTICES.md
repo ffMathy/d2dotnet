@@ -48,7 +48,7 @@ The game snapshot and memory reader of the library (`src/D2Dotnet/Game`, `src/D2
 (code patterns, fixed addresses, structure offsets, pointer chains and read sizes), the hand-written lists (ignored
 monsters, monster and object classes, debuffs, terror zones, waypoints, shrine names) and the stat rescaling are
 d2go's. The tables d2go generates from the game's excel files (`cmd/txttocode`) are not carried over: they are read
-from the user's game files at run time. d2go credits [MapAssist](https://github.com/OneXDeveloper/MapAssist) for the
+from the user's game files at run time. d2go credits MapAssist (below) for the
 map seed reversal of `pkg/utils/map_seed_hash.go`; that search loop is not carried over: `MapSeed` computes the same
 result directly from the hash formula. The id enums of the library (`src/D2Dotnet/AreaId.cs`, `MonsterId.cs`,
 `ObjectId.cs`, `SkillId.cs`, `StatId.cs`, `StateId.cs`, `QuestId.cs`, `ItemId.cs`, `ItemTypeCode.cs`) take their
@@ -122,7 +122,7 @@ is carried over.
 taken from two other D2R readers. Only those offsets, facts about the game's memory layout, are used; no code is
 carried over from either project.
 
-- MapAssist (<https://github.com/OneXDeveloper/MapAssist>, GPL-3.0): the player unit's act pointer (`+0x20`), the
+- MapAssist (by OneXDeveloper, GPL-3.0; its repository on GitHub is gone): the player unit's act pointer (`+0x20`), the
   act's act misc pointer (`+0x78`) and the difficulty in act misc (`+0x830`).
 - koolo (<https://github.com/hectorgimenez/koolo>, MIT, Copyright (c) 2022 Koolo): the init and end seed hashes in
   act misc (`+0x840`, `+0x868`).

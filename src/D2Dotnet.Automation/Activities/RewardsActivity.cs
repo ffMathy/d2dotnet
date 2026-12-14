@@ -1,0 +1,130 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 54 of docs/architecture.md: the SampleBot's RewardsQuest (RewardsQuest.cs), moved verbatim onto QuestActivity
+// (bot.Items is the IItemEvaluator given, the library's GearEvaluator since stage 39): which rewards wait, the town, the talk and which anvil each reward takes are here; the anvil's clicks (the inventory
+// panel's, the worn item taken off, the panel's drop region and button) are the Items.IRewardAnvil's (the
+// QuestWeapons; until stage 69, step 15, the SampleBot's behind the ILegacyActQuests seam's Anvil). The rewards that
+// could not be collected in the run are the set given, else this activity's own (as the quest's field was).
+
+/// <summary>
+/// Every reward of the act collected before going on (the quest log says <see cref="QuestStatus.RewardPending"/>):
+/// the giver talked to in the act's town (Kashya, Atma, ...), and Charsi's imbue (Tools of the Trade) given to a normal
+/// item she wears, which comes back rare. From a later act, the towns' waypoints lead back.
+/// </summary>
+public sealed class RewardsActivity : QuestActivity
+{
+    // Who gives each quest's reward (in quest order: the order the rewards are collected in).
+    private static readonly IReadOnlyDictionary<QuestId, MonsterId> Givers = TownNpcs.RewardGivers;
+
+    private readonly IItemEvaluator _items;
+    private readonly ActId _act;
+
+    // Rewards that could not be collected in this run: not tried again (the quest would never end).
+    private readonly ISet<QuestId> _failed;
+
+    /// <summary>
+    /// The rewards of <paramref name="act"/>, the items for an anvil judged by <paramref name="items"/>; those that could
+    /// not be collected kept in <paramref name="failed"/>.
+    /// </summary>
+    public RewardsActivity(QuestServices services, IItemEvaluator items, ActId act, ISet<QuestId>? failed = null)
+        : base(services)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        (_items, _act, _failed) = (items, act, failed ?? new HashSet<QuestId>());
+    }
+
+    /// <inheritdoc/>
+    public override string Title => $"{_act}: every reward";
+
+    /// <inheritdoc/>
+    public override QuestId Quest => Enum.GetValues<QuestId>().Last(q => q.Act() == _act);
+
+    /// <inheritdoc/>
+    public override string LogName => $"{_act}Rewards";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
+
+    /// <inheritdoc/>
+    public override bool IsDone(ActivityContext context) => Pending().Count == 0;
+
+    private List<QuestId> Pending()
+    {
+        var bot = Services;
+        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue())
+                                      && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
+                                      // (Larzuk's sockets keep until she has the base they are for: once given they are gone, and
+                                      // any item without sockets was handed over, her worn helmet first.)
+                                      && !(q == QuestId.Act5SiegeOnHarrogath && bot.Acts.SocketBases?.ForLarzuk() is null)).ToList();
+    }
+
+    /// <inheritdoc/>
+    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(q);
+        var bot = Services;
+        var pending = Pending();
+        q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
+        var town = Services.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
+            or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
+        await bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
+        foreach (var quest in pending)
+        {
+            var forCharsi = quest == QuestId.Act1ToolsOfTheTrade ? Services.Acts.ImbueBases?.ForCharsi()?.Id : null;
+            // The rewards given on the anvil (an item handed over): Charsi's imbue, Larzuk's sockets, Anya's name on an
+            // item; talking to Larzuk and Anya left them waiting.
+            var collected = quest switch
+            {
+                // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
+                // came back as it was, the reward still waiting, at every restart.)
+                QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue",
+                    Services.Acts.ImbueBases is not null ? i => i.Id == forCharsi : Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
+                    && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
+                    i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
+                _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),
+            };
+            if (!collected)
+            {
+                _failed.Add(quest);
+                Services.Failure($"The {quest} reward could not be collected ({bot.QuestState(quest)}).");
+                continue;
+            }
+
+            q.Log($"The {quest} reward is collected.");
+            Services.ProofQuestLog($"{quest} reward");
+        }
+    }
+
+    /// <summary>A normal or superior item without sockets: one Charsi's imbue takes.</summary>
+    public static bool Imbuable(Item i)
+    {
+        return ImbueBases.IsPlain(i);
+    }
+
+    // Charsi's imbue with no item for it (none carried or worn that she can wear): not travelled to Act 1 for (two
+    // minutes at every restart, the reward given up there each time).
+    private bool NothingToImbue()
+    {
+        if (Services.Acts.ImbueBases is { } bases)
+            return bases.ForCharsi() is null;
+        var player = Services.Player();
+        return !Services.ReadItems().Any(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped && Imbuable(i)
+                                                  && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem);
+    }
+
+    private bool Waiting(QuestId quest) => (Services.QuestState(quest) & QuestStatus.RewardPending) != 0;
+
+    private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
+    {
+        await Services.Rewards.TalkAsync(Givers[quest], cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk", cancellationToken: cancellationToken).ConfigureAwait(false);
+        return !Waiting(quest);
+    }
+}

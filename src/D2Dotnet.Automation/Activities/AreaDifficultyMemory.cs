@@ -1,0 +1,113 @@
+using D2Dotnet.Automation.Persistence;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 52 of docs/architecture.md, section 8.2: the SampleBot's QuestRunner kept the areas that drove her out while
+// levelling (_tooHardToLevel, kept in too-hard-to-level.txt, and _drivenOutOnce, the first flight at a level, kept only
+// for the run). Moved verbatim here; the levelling's area choice and the level policy share one memory.
+
+/// <summary>How a flight out of a levelling area was counted.</summary>
+public enum DrivenOutCount
+{
+    /// <summary>The first time at this level: a trip to town to heal, not an area too hard.</summary>
+    FirstTime,
+
+    /// <summary>The second time at this level: the area is too hard until she gains one (newly kept).</summary>
+    TooHard,
+
+    /// <summary>Already known as too hard at this level.</summary>
+    AlreadyTooHard,
+
+    /// <summary>Not counted: the trip gave a good part of a level all the same.</summary>
+    WorthIt,
+}
+
+/// <summary>
+/// The areas she was driven out of while levelling, with the level she had: left out until she gains one. Kept across
+/// restarts in an <see cref="IAreaDifficultyStore"/>. And what each area gave in this run: its experience over the time its
+/// trips took, the flights and the way back included.
+/// </summary>
+public sealed class AreaDifficultyMemory
+{
+    private readonly IAreaDifficultyStore _store;
+
+    // The areas she was driven out of while levelling, with the level she had (left out until she gains one).
+    // (Kept in a file: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the
+    // levelling went to Act 3 again.)
+    private readonly HashSet<(AreaId Area, int Level)> _tooHardToLevel;
+
+    private readonly HashSet<(AreaId, int)> _drivenOutOnce = [];
+
+    // What each area's trips gave and took, and the last trip: when it began and ended (its end open till the next begins:
+    // the town, the new game and the way back are its price), and the part of a level it gave.
+    private readonly Dictionary<AreaId, (double Experience, TimeSpan Time, int Trips)> _trips = [];
+    private (AreaId Area, DateTime Began, DateTime? Ended, double LevelShare)? _last;
+
+    /// <summary>The part of a level a trip gives from which a flight at its end does not count against the area.</summary>
+    public const double WorthAFlight = 0.05;
+
+    // The most a trip is charged for what comes after it: a quest or an errand in between is not its price.
+    private static readonly TimeSpan MostAfter = TimeSpan.FromMinutes(5);
+
+    /// <summary>A trip to level in <paramref name="area"/> begins (the last one's price is known now).</summary>
+    public void TripBegins(AreaId area, DateTime now)
+    {
+        Settle(now);
+        _last = (area, now, null, 0);
+    }
+
+    /// <summary>The trip ended, having given <paramref name="experience"/>, <paramref name="levelShare"/> of a level (1: a whole one).</summary>
+    public void TripEnds(double experience, double levelShare, DateTime now)
+    {
+        if (_last is not { Ended: null } trip)
+            return;
+        _last = trip with { Ended = now, LevelShare = levelShare };
+        var sum = _trips.GetValueOrDefault(trip.Area);
+        _trips[trip.Area] = (sum.Experience + Math.Max(0, experience), sum.Time + (now - trip.Began), sum.Trips + 1);
+    }
+
+    private void Settle(DateTime now)
+    {
+        if (_last is not { Ended: { } ended } trip || !_trips.TryGetValue(trip.Area, out var sum))
+            return;
+        var after = now - ended;
+        _trips[trip.Area] = sum with { Time = sum.Time + (after < MostAfter ? after : MostAfter) };
+        _last = null;
+    }
+
+    /// <summary>The experience a minute <paramref name="area"/> gave in this run, over two trips or more; null when not known yet.</summary>
+    public double? RateOf(AreaId area) =>
+        _trips.TryGetValue(area, out var sum) && sum.Trips >= 2 && sum.Time > TimeSpan.Zero ? sum.Experience / sum.Time.TotalMinutes : null;
+
+    /// <summary>A memory read from, and kept in, <paramref name="store"/>.</summary>
+    public AreaDifficultyMemory(IAreaDifficultyStore store)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        _store = store;
+        _tooHardToLevel = [.. store.Load()];
+    }
+
+    /// <summary>True when <paramref name="area"/> drove her out twice at <paramref name="level"/>.</summary>
+    public bool IsTooHard(AreaId area, int level) => _tooHardToLevel.Contains((area, level));
+
+    /// <summary>
+    /// Counts a flight out of <paramref name="area"/> at <paramref name="level"/>: the first is only noted, the second
+    /// makes the area too hard at that level (kept in the store). A trip that gave <see cref="WorthAFlight"/> of a level or
+    /// more does not count, unless she <paramref name="died"/>: what an area gives decides, not that she comes home hurt.
+    /// </summary>
+    // (At 60 and 61 the River of Flame, the City of the Damned and the Plains of Despair came off the list by their second
+    // flight, after trips of 2 million and more, a third of a level in 3 minutes.)
+    public DrivenOutCount DrivenOut(AreaId area, int level, bool died = false)
+    {
+        if (!died && _last is { Ended: not null } trip && trip.Area == area && trip.LevelShare >= WorthAFlight)
+            return DrivenOutCount.WorthIt;
+        // (The second time at the level: once is a trip to town to heal, not an area too hard. On the first each,
+        // she went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
+        if (_drivenOutOnce.Add((area, level)))
+            return DrivenOutCount.FirstTime;
+        if (!_tooHardToLevel.Add((area, level)))
+            return DrivenOutCount.AlreadyTooHard;
+        _store.Save(_tooHardToLevel); // only a memory across restarts
+        return DrivenOutCount.TooHard;
+    }
+}

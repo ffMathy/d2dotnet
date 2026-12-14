@@ -212,9 +212,22 @@ public class GameDatabaseTests
     {
         Assert.Equal(["None", "Healing Potion", "Not Used", "Mana Potion", "Javelin"], Db.ItemTypes.Select(t => t.Name));
         Assert.Equal([0, 1, 2, 3, 4], Db.ItemTypes.Select(t => t.Index));
-        Assert.Equal(new ItemTypeInfo(1, "Healing Potion", "hpot", "poti", "", false, true), Db.ItemTypes.Find(ItemTypeCode.HealingPotion));
-        Assert.Equal(new ItemTypeInfo(4, "Javelin", "jave", "miss", "thro", true, false), Db.ItemTypes.Find(ItemTypeCode.Javelin));
+        Assert.Equal(new ItemTypeInfo(1, "Healing Potion", "hpot", "poti", "", false, true) { MaxSockets = new(0, 25, 0, 40, 0) }, Db.ItemTypes.Find(ItemTypeCode.HealingPotion));
+        Assert.Equal(new ItemTypeInfo(4, "Javelin", "jave", "miss", "thro", true, false) { MaxSockets = new(2, 20, 3, 35, 4) }, Db.ItemTypes.Find(ItemTypeCode.Javelin));
         Assert.Equal(["hpot", "jave", "mpot", "none"], Db.ItemTypes.ByKey.Keys.Order(StringComparer.Ordinal)); // no key for the code-less row
+    }
+
+    [Fact]
+    public void ItemTypes_MaxSockets_AreByItemLevel_InAClassicTableToo()
+    {
+        var sockets = Db.ItemTypes.Find(ItemTypeCode.Javelin)!.MaxSockets;
+        Assert.Equal([2, 3, 3, 4], new[] { 20, 21, 35, 36 }.Select(sockets.At));
+
+        // A classic table names the columns by level and has no thresholds: 25 and 40.
+        var classic = new GameDatabase(new MemoryFiles().Add("data/global/excel/itemtypes.txt",
+            "ItemType\tCode\tEquiv1\tEquiv2\tThrowable\tBeltable\tMaxSock1\tMaxSock25\tMaxSock40\n" +
+            "Javelin\tjave\tmiss\tthro\t1\t0\t3\t4\t6\n")).ItemTypes.Find(ItemTypeCode.Javelin)!.MaxSockets;
+        Assert.Equal([3, 4, 4, 6], new[] { 25, 26, 40, 41 }.Select(classic.At));
     }
 
     [Fact]
@@ -336,6 +349,13 @@ public class GameDatabaseTests
             m => Assert.True(db.Monsters.Find(m)?.IsSummoner, m.ToString()));
         Assert.All(new[] { MonsterId.Zombie, MonsterId.Andariel, MonsterId.Skeleton, MonsterId.Fallen },
             m => Assert.False(db.Monsters.Find(m)?.IsSummoner, m.ToString()));
+        Assert.True(db.Monsters.Find(MonsterId.UndeadStygianDoll)?.ExplodesOnDeath);
+        Assert.False(db.Monsters.Find(MonsterId.StygianDoll)?.ExplodesOnDeath);
+        // What makes the makers first: every kind of sand maggot before its eggs, its queen before it, the young last.
+        Assert.All(new[] { MonsterId.SandMaggotQueen, MonsterId.WorldKillerQueen }, m => Assert.Equal(3, db.Monsters.Find(m)?.MakerRank));
+        Assert.All(new[] { MonsterId.SandMaggot, MonsterId.RockWorm, MonsterId.Devourer, MonsterId.GiantLamprey, MonsterId.WorldKiller }, m => Assert.Equal(2, db.Monsters.Find(m)?.MakerRank));
+        Assert.All(new[] { MonsterId.SandMaggotEgg, MonsterId.WorldKillerEgg, MonsterId.FallenShaman, MonsterId.Unraveler, MonsterId.FoulCrowNest, MonsterId.BloodRaven }, m => Assert.Equal(1, db.Monsters.Find(m)?.MakerRank));
+        Assert.All(db.Monsters, m => Assert.Equal(m.IsSummoner, m.MakerRank > 0));
         // The wraiths' hits drain mana (El1Type "mana"); a Fallen's do not.
         Assert.True(db.Monsters.Find(MonsterId.Ghost)?.DrainsMana);
         Assert.True(db.Monsters.Find(MonsterId.Wraith)?.DrainsMana);

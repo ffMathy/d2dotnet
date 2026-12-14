@@ -1,0 +1,399 @@
+#0 town in RogueEncampment (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#0 town in RogueEncampment (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 3,0 for the Normal GreaterHealingPotion Inventory 3,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: no swap
+#0 town in RogueEncampment (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+#1 town in LutGholein (level 56), as recorded: 19 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#1 town in LutGholein (level 56), every second item gone: 10 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+#1 town in LutGholein (level 56), only every third item: 7 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+#3 field in BlackMarsh (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#3 field in BlackMarsh (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+#3 field in BlackMarsh (level 56), only every third item: 8 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+#9 field in BlackMarsh (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#9 field in BlackMarsh (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+#9 field in BlackMarsh (level 56), only every third item: 8 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+#16 town in RogueEncampment (level 56), as recorded: 25 carried
+  1x1 Amulet: at 0,2 for the Magic Defender Inventory 0,2
+  1x2 TomeOfTownPortal: at 0,1 for the Magic Defender Inventory 0,2
+  1x3 WarSword: at 0,0 for the Magic Defender Inventory 0,2
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,2 for the Magic Defender Inventory 0,2
+  2x3 TowerShield: no swap
+#16 town in RogueEncampment (level 56), every second item gone: 13 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#16 town in RogueEncampment (level 56), only every third item: 9 carried
+  1x1 Amulet: at 0,2 for the Magic Defender Inventory 0,2
+  1x2 TomeOfTownPortal: at 0,1 for the Magic Defender Inventory 0,2
+  1x3 WarSword: at 0,0 for the Magic Defender Inventory 0,2
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x3 TowerShield: at 0,1 for the Magic Defender Inventory 0,2
+#17 loot in TowerCellarLevel5 (level 56), as recorded: 22 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#17 loot in TowerCellarLevel5 (level 56), every second item gone: 11 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+#17 loot in TowerCellarLevel5 (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+#18 town in RogueEncampment (level 56), as recorded: 23 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#18 town in RogueEncampment (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#18 town in RogueEncampment (level 56), only every third item: 8 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,2 for the Normal GreaterManaPotion Inventory 2,2
+  1x3 WarSword: at 3,0 for the Magic SharkskinBelt Inventory 3,2
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,2 for the Normal GreaterManaPotion Inventory 2,2
+  2x3 TowerShield: at 3,0 for the Magic SharkskinBelt Inventory 3,2
+#19 town in RogueEncampment (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#19 town in RogueEncampment (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 3,0 for the Normal GreaterHealingPotion Inventory 3,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: no swap
+#19 town in RogueEncampment (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,1
+#24 fight in TowerCellarLevel5 (level 56), as recorded: 25 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#24 fight in TowerCellarLevel5 (level 56), every second item gone: 13 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#24 fight in TowerCellarLevel5 (level 56), only every third item: 9 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+#27 town in RogueEncampment (level 56), as recorded: 27 carried
+  1x1 Amulet: at 0,2 for the Rare SmallShield Inventory 0,2
+  1x2 TomeOfTownPortal: at 0,2 for the Rare SmallShield Inventory 0,2
+  1x3 WarSword: no swap
+  2x1 PlatedBelt: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x2 Helm: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x3 TowerShield: no swap
+#27 town in RogueEncampment (level 56), every second item gone: 14 carried
+  1x1 Amulet: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x2 TomeOfTownPortal: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: no swap
+#27 town in RogueEncampment (level 56), only every third item: 9 carried
+  1x1 Amulet: at 0,2 for the Rare SmallShield Inventory 0,2
+  1x2 TomeOfTownPortal: at 0,2 for the Rare SmallShield Inventory 0,2
+  1x3 WarSword: at 1,0 for the Rare SmallShield Inventory 0,2
+  2x1 PlatedBelt: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x2 Helm: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x3 TowerShield: at 1,0 for the Rare SmallShield Inventory 0,2
+#28 town in RogueEncampment (level 56), as recorded: 24 carried
+  1x1 Amulet: at 0,2 for the Rare SmallShield Inventory 0,2
+  1x2 TomeOfTownPortal: at 0,1 for the Rare SmallShield Inventory 0,2
+  1x3 WarSword: at 0,1 for the Rare SmallShield Inventory 0,2
+  2x1 PlatedBelt: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x2 Helm: at 0,2 for the Rare SmallShield Inventory 0,2
+  2x3 TowerShield: no swap
+#28 town in RogueEncampment (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 1,0 for the Normal GreaterManaPotion Inventory 1,0
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x1 PlatedBelt: at 0,0 for the Normal GreaterManaPotion Inventory 1,0
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,1
+#28 town in RogueEncampment (level 56), only every third item: 8 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+#29 town in RogueEncampment (level 56), as recorded: 22 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: no swap
+  1x3 WarSword: no swap
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: no swap
+  2x3 TowerShield: no swap
+#29 town in RogueEncampment (level 56), every second item gone: 11 carried
+  1x1 Amulet: at 2,2 for the Normal GreaterManaPotion Inventory 2,2
+  1x2 TomeOfTownPortal: at 2,1 for the Normal GreaterManaPotion Inventory 2,2
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,2
+  2x1 PlatedBelt: at 1,2 for the Normal GreaterManaPotion Inventory 2,2
+  2x2 Helm: at 1,1 for the Normal GreaterManaPotion Inventory 2,2
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,2
+#29 town in RogueEncampment (level 56), only every third item: 8 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+#30 town in KurastDocks (level 56), as recorded: 19 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#30 town in KurastDocks (level 56), every second item gone: 10 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,2 for the Normal GreaterManaPotion Inventory 2,2
+  1x3 WarSword: at 4,0 for the Normal GreaterHealingPotion Inventory 4,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,2 for the Normal GreaterManaPotion Inventory 2,2
+  2x3 TowerShield: at 3,0 for the Normal GreaterHealingPotion Inventory 4,0
+#30 town in KurastDocks (level 56), only every third item: 7 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x3 WarSword: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x3 TowerShield: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+#32 field in BlackMarsh (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#32 field in BlackMarsh (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  1x3 WarSword: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: no swap
+  2x3 TowerShield: no swap
+#32 field in BlackMarsh (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,3 for the Normal GreaterManaPotion Inventory 1,3
+  1x2 TomeOfTownPortal: at 1,2 for the Normal GreaterManaPotion Inventory 1,3
+  1x3 WarSword: at 1,1 for the Normal GreaterManaPotion Inventory 1,3
+  2x1 PlatedBelt: at 0,3 for the Normal GreaterManaPotion Inventory 1,3
+  2x2 Helm: at 0,2 for the Normal GreaterManaPotion Inventory 1,3
+  2x3 TowerShield: at 0,1 for the Normal GreaterManaPotion Inventory 1,3
+#39 field in TowerCellarLevel4 (level 56), as recorded: 25 carried
+  1x1 Amulet: at 0,3 for the Normal GreaterHealingPotion Inventory 0,3
+  1x2 TomeOfTownPortal: at 0,2 for the Normal GreaterHealingPotion Inventory 0,3
+  1x3 WarSword: at 0,1 for the Normal GreaterHealingPotion Inventory 0,3
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#39 field in TowerCellarLevel4 (level 56), every second item gone: 13 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#39 field in TowerCellarLevel4 (level 56), only every third item: 9 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  1x3 WarSword: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  2x3 TowerShield: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+#46 fight in TowerCellarLevel5 (level 56), as recorded: 21 carried
+  1x1 Amulet: at 0,3 for the Normal GreaterHealingPotion Inventory 0,3
+  1x2 TomeOfTownPortal: at 0,2 for the Normal GreaterHealingPotion Inventory 0,3
+  1x3 WarSword: at 0,1 for the Normal GreaterHealingPotion Inventory 0,3
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#46 fight in TowerCellarLevel5 (level 56), every second item gone: 11 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#46 fight in TowerCellarLevel5 (level 56), only every third item: 7 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#52 field in BlackMarsh (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#52 field in BlackMarsh (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  1x3 WarSword: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: no swap
+  2x3 TowerShield: no swap
+#52 field in BlackMarsh (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,3 for the Normal GreaterHealingPotion Inventory 1,3
+  1x2 TomeOfTownPortal: at 1,2 for the Normal GreaterHealingPotion Inventory 1,3
+  1x3 WarSword: at 1,1 for the Normal GreaterHealingPotion Inventory 1,3
+  2x1 PlatedBelt: at 0,3 for the Normal GreaterHealingPotion Inventory 1,3
+  2x2 Helm: at 0,2 for the Normal GreaterHealingPotion Inventory 1,3
+  2x3 TowerShield: at 0,1 for the Normal GreaterHealingPotion Inventory 1,3
+#59 fight in TowerCellarLevel5 (level 56), as recorded: 25 carried
+  1x1 Amulet: at 0,3 for the Normal GreaterHealingPotion Inventory 0,3
+  1x2 TomeOfTownPortal: at 0,2 for the Normal GreaterHealingPotion Inventory 0,3
+  1x3 WarSword: at 0,1 for the Normal GreaterHealingPotion Inventory 0,3
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#59 fight in TowerCellarLevel5 (level 56), every second item gone: 13 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#59 fight in TowerCellarLevel5 (level 56), only every third item: 9 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  1x3 WarSword: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+  2x3 TowerShield: at 7,0 for the Normal GreaterHealingPotion Inventory 7,0
+#60 field in BlackMarsh (level 56), as recorded: 24 carried
+  1x1 Amulet: at 1,2 for the Normal GreaterManaPotion Inventory 1,2
+  1x2 TomeOfTownPortal: at 1,1 for the Normal GreaterManaPotion Inventory 1,2
+  1x3 WarSword: at 1,0 for the Normal GreaterManaPotion Inventory 1,2
+  2x1 PlatedBelt: at 0,2 for the Normal GreaterManaPotion Inventory 1,2
+  2x2 Helm: at 0,1 for the Normal GreaterManaPotion Inventory 1,2
+  2x3 TowerShield: at 0,0 for the Normal GreaterManaPotion Inventory 1,2
+#60 field in BlackMarsh (level 56), every second item gone: 12 carried
+  1x1 Amulet: at 2,0 for the Normal GreaterManaPotion Inventory 2,0
+  1x2 TomeOfTownPortal: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  1x3 WarSword: at 3,1 for the Normal GreaterManaPotion Inventory 3,1
+  2x1 PlatedBelt: at 1,0 for the Normal GreaterManaPotion Inventory 2,0
+  2x2 Helm: no swap
+  2x3 TowerShield: no swap
+#60 field in BlackMarsh (level 56), only every third item: 8 carried
+  1x1 Amulet: at 1,3 for the Normal GreaterHealingPotion Inventory 1,3
+  1x2 TomeOfTownPortal: at 1,2 for the Normal GreaterHealingPotion Inventory 1,3
+  1x3 WarSword: at 1,1 for the Normal GreaterHealingPotion Inventory 1,3
+  2x1 PlatedBelt: at 0,3 for the Normal GreaterHealingPotion Inventory 1,3
+  2x2 Helm: at 0,2 for the Normal GreaterHealingPotion Inventory 1,3
+  2x3 TowerShield: at 0,1 for the Normal GreaterHealingPotion Inventory 1,3

@@ -1,0 +1,73 @@
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md (section 5.4, IKeepPolicy): the SampleBot's static keep rules of ItemRules (IsBroken,
+// IsSupply, TomeOf, IsLooseScroll, IsKept, IsTreasure, IsRune), moved verbatim with their comments. Pure and static as
+// they were; RuneUpgrades.IsGem was CubeRecipes.IsGem already. Departure from the plan's sketch (an IKeepPolicy with
+// Decide(item, KeepContext)): the keep rules are asked as plain predicates by the sale, the loot's room and the stash, and
+// none of them needs a context; a replaceable keep policy (a NIP file) comes with its first other implementation.
+
+/// <summary>What is never sold or dropped, and what counts as a supply.</summary>
+public static class KeepPolicy
+{
+    /// <summary>True when the item wears out and has no durability left (a broken item does nothing worn).</summary>
+    public static bool IsBroken(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return (item.GetStat(StatId.MaxDurability) ?? 0) > 0 && (item.GetStat(StatId.Durability) ?? 0) == 0;
+    }
+
+    /// <summary>True for items picked up and kept whatever they are worth: gold, potions, the Identify and Town Portal scrolls.</summary>
+    public static bool IsSupply(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Class is ItemId.Gold or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal || item.IsPotion
+               // Chipped and standard gems: with 3 healing and 3 mana potions, a (full) rejuvenation in the Horadric Cube.
+               || item.IsChippedGem || item.IsStandardGem;
+    }
+
+    /// <summary>The tome a scroll goes into (Identify, Town Portal), or null for anything else.</summary>
+    public static ItemId? TomeOf(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Class switch
+        {
+            ItemId.ScrollOfIdentify => ItemId.TomeOfIdentify,
+            ItemId.ScrollOfTownPortal => ItemId.TomeOfTownPortal,
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// True for a scroll whose tome is carried (<paramref name="full"/>: and holds its 20): a picked-up scroll goes into
+    /// a tome with room by itself, so a loose one only takes a cell (ten of them filled a quarter of the inventory).
+    /// </summary>
+    public static bool IsLooseScroll(Item item, IEnumerable<Item> carried, bool full) =>
+        TomeOf(item) is { } tome && carried.Any(t => t.Class == tome && (!full || (t.GetStat(StatId.Quantity) ?? 0) >= 20));
+
+    /// <summary>True for items the bot never sells: tomes, quest items, keys, antidotes and thawing potions.</summary>
+    public static bool IsKept(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.Key or ItemId.HoradricCube || item.IsQuestItem
+               || item.IsAntidotePotion || item.IsThawingPotion || CubeRecipes.IsGem(item.Class) || IsTreasure(item) || IsRune(item)
+               // (A runeword: Leaf, made, was sold nine seconds later for 5,000 at Charsi. Bases for one are kept by the
+               // runeword plans: IsRunewordBase.)
+               || item.IsRuneword;
+    }
+
+    /// <summary>
+    /// A unique or set item: never sold or dropped; worn, given to the mercenary, or kept in the stash until it is of use
+    /// (see the Town's StashService).
+    /// </summary>
+    public static bool IsTreasure(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Quality is ItemQuality.Unique or ItemQuality.Set;
+    }
+
+    /// <summary>A rune: always picked up and kept (runewords: Tir and Ral for a Sorceress's Leaf).</summary>
+    public static bool IsRune(Item item) => RunewordCatalog.IsRune(item); // (stage 12: the library's)
+}

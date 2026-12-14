@@ -1,0 +1,7 @@
+GameData=
+UnitTable=0x1EBE5F0
+UI=0x1ECE2EC
+Hover=0x1E12220
+Expansion=
+Roster=
+PanelManager=0x1E28FE0

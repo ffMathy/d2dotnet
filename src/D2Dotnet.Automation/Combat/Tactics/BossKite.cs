@@ -1,0 +1,101 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+// Stage 35 of docs/architecture.md: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
+// comments; the move is the IMovement's (stage 29).
+
+/// <summary>A boss within 7: away from it before anything else, up to 40 times a fight.</summary>
+public sealed class BossKite : IFightTactic
+{
+    private readonly MonsterQueries _monsters;
+    private readonly IMovement _movement;
+    private readonly HeartbeatPlayer _player;
+    private readonly IActivityReporter _reporter;
+    private readonly ILogger _logger;
+
+    /// <summary>Moves away from a boss through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies near her.</param>
+    /// <param name="movement">The move away: a teleport far off, else a walk.</param>
+    /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
+    public BossKite(MonsterQueries monsters, IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null, TeleportPlanner? casts = null)
+    {
+        _casts = casts;
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_monsters, _movement, _player, _reporter) = (monsters, movement, player, reporter);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    private readonly TeleportPlanner? _casts;
+
+    /// <summary>Where she has been, if noted: a landing back there before one on new ground.</summary>
+    public WalkedGround? Walked { get; init; }
+
+    /// <inheritdoc/>
+    public int Order => 600;
+
+    private void Log(string line) => CombatLog.Line(_logger, line);
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var session = context.Session;
+        var player = context.Player;
+        var (id, name) = (session.Id, session.Name);
+        // A boss within 7 (Andariel): away from it before anything else (the rules below would stand and trade blows
+        // beside it): to 11 from it with a clear line back at it, else anywhere 11 from it.
+        if (session.BossKites < 40
+            && _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList() is { Count: > 0 } bosses
+            && _monsters.Enemies(player.Position, 30).ToList() is var all
+            && context.Grid is var grid
+            && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.Any(b => b.Id == m.Id) ? 11 : 6))
+                    && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 20)
+                ?? grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 11), maxLength: 24)) is { Count: > 1 } escape)
+        {
+            session.BossKites++;
+            // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
+            // boss with a clear line back at it, else where the walk would have gone.
+            // Back where she came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:
+            // from the Chaos Sanctuary's entrance she hopped 70 steps into it, away from its first unique.)
+            bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= 16)
+                && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
+            var here = Walked?.Since(player.Area, player.Position) ?? int.MaxValue;
+            var far = (Walked is null ? null : grid.FindPathTo(player.Position, p => Far(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))
+                ?? grid.FindPathTo(player.Position, Far, maxLength: 40);
+            var to = far is { Count: > 1 } ? far[^1] : escape[^1];
+            // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
+            // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
+            void Said(bool teleported) =>
+                Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
+            var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
+            {
+                CastTo = to, Fleeing = true, Quick = false,
+                Trying = m =>
+                {
+                    if (m.Kind != MobilityKind.Walk)
+                        return;
+                    Said(teleported: false);
+                    _reporter.Step = $"fighting {name} {id.Value} (away from the boss)";
+                },
+            }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (moved == MobilityKind.Blink)
+                Said(teleported: true);
+
+            return TacticResult.Handled;
+        }
+
+        return TacticResult.Pass;
+    }
+}

@@ -1,0 +1,101 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Town;
+
+// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: whether the belt runs short,
+// the potions bought and the belt refilled, the extra mana columns drunk empty. What they asked of the bot is given to it:
+// the reader, the belt's keys, what to buy, the purchases and the belt's refill. The visit's panels' clicks are passed in.
+// The log line goes through ILogger in the same words; the wait is the game clock's under the same name, awaited.
+
+/// <summary>The belt's potions seen to in town: bought when it runs short, its columns shared between healing and mana.</summary>
+public sealed partial class BeltStocker
+{
+    private readonly GameReader _reader;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly KeyBindingsCache _keys;
+    private readonly IRestockPlan _plan;
+    private readonly RestockService _restock;
+    private readonly BeltRefiller _refiller;
+    private readonly ILogger _logger;
+
+    /// <summary>The belt stocked by <paramref name="plan"/>.</summary>
+    /// <param name="reader">The belt read.</param>
+    /// <param name="input">The belt's keys pressed.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="keys">The game's key bindings.</param>
+    /// <param name="plan">What to buy, and whether the belt wants a mana potion.</param>
+    /// <param name="restock">The potions bought.</param>
+    /// <param name="refiller">The belt refilled from the inventory.</param>
+    /// <param name="logger">The log lines.</param>
+    public BeltStocker(GameReader reader, IGameInput input, IGameClock clock, KeyBindingsCache keys, IRestockPlan plan, RestockService restock,
+        BeltRefiller refiller, ILogger<BeltStocker>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(plan);
+        ArgumentNullException.ThrowIfNull(restock);
+        ArgumentNullException.ThrowIfNull(refiller);
+        (_reader, _input, _clock, _keys, _plan, _restock) = (reader, input, clock, keys, plan, restock);
+        _refiller = refiller;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>True when a slot of the belt is empty, or it holds fewer mana potions than the build's columns take: all she drinks from is the belt, so no visit leaves it short.</summary>
+    public bool BeltRunsShort()
+    {
+        var belt = _reader.ReadInventory().Belt;
+        // (Or too few mana potions in it: a belt full of healing potions bought none, out of mana again in Act 5.)
+        return belt.Items.Count < belt.Rows * 4 || _plan.ManaMissing();
+    }
+
+    /// <summary>Potions bought (paid from the stash's gold too: no trip to the stash for it), then the belt refilled.</summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.
+        await FreeBeltForHealingAsync(cancellationToken).ConfigureAwait(false);
+        // (Paid from the stash's gold too: no trip to the stash for it.)
+        await _restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _refiller.RefillBeltAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The belt's columns made those of the layout: while a kind it plans lacks a column and another holds one too many
+    /// (healing potions picked up in a mana column, a third column of mana), that column is drunk empty in town, where
+    /// potions are cheap, and filled with its own kind.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
+    {
+        var told = -1;
+        for (var round = 0; round < 8; round++)
+        {
+            var belt = _reader.ReadInventory().Belt;
+            if (BeltNeeds.ColumnToFree(belt, _plan.BeltLayout()) is not { } column)
+                return;
+            if (told != column)
+                Log(_logger, $"Belt column {column + 1} holds {belt.Items.First(i => i.Position.X % 4 == column).Class}, more columns of it than wanted: drinking it empty for another kind.");
+            told = column;
+            _input.Press(_keys.Keys.UseBelt[column]);
+            // (The next as soon as this one is gone from the belt.)
+            for (var waited = 0; waited < 700 && _reader.ReadInventory().Belt.Items.Count >= belt.Items.Count; waited += 20)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "TownChores.FreeBeltForHealing", cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

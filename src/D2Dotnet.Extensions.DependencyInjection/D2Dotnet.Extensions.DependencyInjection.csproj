@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Registration of D2Dotnet.Automation in Microsoft.Extensions.DependencyInjection (docs/architecture.md, section 3.1):
+    AddD2Dotnet, AddD2Automation, AddCharacterProfiles and AddCharacterProfile, what goes round a run (AddRunLog,
+    AddGameEntrance, AddGameWatchers, AddProofTrail), GameScopeFactory and CurrentGame. The options are plain records in
+    the container, not M.E.Options. Never references Microsoft.Extensions.Hosting.
+  -->
+  <PropertyGroup>
+    <AssemblyName>D2Dotnet.Extensions.DependencyInjection</AssemblyName>
+    <RootNamespace>D2Dotnet.Extensions.DependencyInjection</RootNamespace>
+    <Description>Registers D2Dotnet.Automation and its strategies in Microsoft.Extensions.DependencyInjection: every default, each replaced by registering your own first.</Description>
+    <IsPackable>true</IsPackable>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff.
+         The package adds the two PublicAPI files itself. -->
+    <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+  </ItemGroup>
+</Project>

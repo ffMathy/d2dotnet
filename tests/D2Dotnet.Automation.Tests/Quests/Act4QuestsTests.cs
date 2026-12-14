@@ -1,0 +1,486 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act4;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Quests;
+
+/// <summary>
+/// Stage 57 of docs/architecture.md: Act 4's quests in the library (Quests.Act4: the Fallen Angel, Hell's Forge with the
+/// hammer worn for the strikes, Terror's End through the DiabloSealsTactic), each step the old quest's, over a
+/// <see cref="FakeGameState"/> the fake bot reads and answers each step in.
+/// </summary>
+public sealed partial class Act4QuestsTests
+{
+    private static readonly ActivityContext Context = new(new ActivityReporter());
+
+    private static readonly Point Forge = new(1300, 1300);
+    private static readonly Point Star = new(1500, 1500);
+
+    [Fact]
+    public async Task Izual_is_found_where_the_plains_place_him_and_Tyrael_told()
+    {
+        var (bot, services, log) = World();
+        bot.MonsterPresets[MonsterId.Izual] = new Point(1300, 1200);
+        bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Izual, new Point(1305, 1200)) });
+        bot.OnTalk = npc => bot.SetQuest(QuestId.Act4TheFallenAngel, npc == MonsterId.Tyrael2 ? QuestStatus.RewardPending : QuestStatus.None);
+        var quest = new TheFallenAngel(services);
+
+        Assert.Equal(1, quest.MinimumLevel(Context));
+        Assert.Equal([MonsterId.Tyrael2], quest.RewardGivers);
+        await quest.RunAsync(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo PlainsOfDespair", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Izual", "Proof Izual killed",
+            "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress",
+            "TalkTo Tyrael2 6", "Proof talked to Tyrael2", "Proof Act4TheFallenAngel goal met",
+        ], bot.Calls);
+        Assert.Equal("Act4TheFallenAngel: to PlainsOfDespair for Izual.", log.Lines[0]);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public async Task Hell_s_Forge_gets_the_soulstone_from_Cain_the_hammer_from_Hephasto_and_strikes_it_with_the_hammer_in_hand()
+    {
+        var (bot, services, log) = World();
+        ForgeWorld(bot);
+        bot.OnTalk = npc =>
+        {
+            if (npc == MonsterId.DeckardCain4)
+                bot.Carry(ItemId.MephistosSoulstone);
+        };
+        var quest = new HellsForge(services);
+
+        Assert.Equal(QuestId.Act4HellForge, quest.Quest);
+        Assert.Equal([MonsterId.DeckardCain4], quest.RewardGivers);
+        Assert.False(quest.IsDone(Context));
+        await quest.RunAsync(Context);
+
+        Assert.Equal(
+        [
+            "KeepQuestItem MephistosSoulstone", "KeepQuestItem HellforgeHammer", "TravelTo PandemoniumFortress", "TalkTo DeckardCain4 6",
+            "TravelTo RiverOfFlame", "WalkTo (1300, 1300) within 8", "FightBoss Hephasto", "FightNearby 30", "PickUpNearby 30",
+            "Proof got the Hellforge Hammer", "WalkTo (1300, 1300) within 6", "FightNearby 20", "UseObject HellForge",
+            "WearInHand HellforgeHammer", "TopUpMana 50", "StrikeObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
+            "FightNearby 20", "PickUpNearby 30", "Proof the forge's reward",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Hell's Forge: Mephisto's Soulstone from Cain.", "Hell's Forge: to the Hellforge in the River of Flame.",
+            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.", "Looted the Hellforge: 1 thing taken (LemRune), 0 left.",
+        ], log.Lines);
+        Assert.True(bot.HasItem(ItemId.LemRune));
+        Assert.Equal(ItemId.ShortSword, bot.Worn());
+        Assert.Null(bot.Store.OldWeapon("Her"));
+        Assert.Empty(bot.Clock.Waits);
+        Assert.True(quest.IsDone(Context));
+    }
+
+    [Fact]
+    public async Task Hell_s_Forge_with_the_soulstone_carried_goes_straight_to_the_forge()
+    {
+        var (bot, services, log) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TalkTo", StringComparison.Ordinal));
+        Assert.Equal("TravelTo RiverOfFlame", bot.Calls[2]);
+        Assert.Equal("Hell's Forge: to the Hellforge in the River of Flame.", log.Lines[0]);
+    }
+
+    [Fact]
+    public async Task The_forge_s_reward_is_waited_for_until_the_souls_have_risen()
+    {
+        var (bot, services, log) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        // (The quest log is done with the strike; the rune falls later, here at the third look.)
+        var strike = bot.OnUse!;
+        bot.OnUse = used =>
+        {
+            strike(used);
+            bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.LemRune).ToList());
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits[^1] == "HellForgeQuest.Reward" && bot.Clock.Waits.Count(w => w == "HellForgeQuest.Reward") == 3)
+                bot.DropOnGround(ItemId.LemRune, Forge);
+        };
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(3, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Reward"));
+        Assert.Contains(log.Lines, l => l.StartsWith("Hell's Forge: the forge gave its rune after", StringComparison.Ordinal));
+        Assert.True(bot.HasItem(ItemId.LemRune));
+    }
+
+    [Fact]
+    public async Task The_forge_is_struck_only_once_the_stone_is_set_on_it()
+    {
+        var (bot, services, _) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        bot.Show(new GameObject { Id = new UnitId(80), Class = ObjectId.HellForge, Position = Forge });
+        uint? mode = null;
+        var strike = bot.OnUse!;
+        bot.OnUse = used =>
+        {
+            var setsTheStone = bot.HasItem(ItemId.MephistosSoulstone);
+            strike(used);
+            if (setsTheStone) // (Opening: the game takes no blow until it is open.)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 1 }).ToList());
+            else
+                mode ??= bot.ReadObjects().Single(o => o.Class == ObjectId.HellForge).Mode;
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens") == 4)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 2 }).ToList());
+        };
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(2u, mode);
+        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens"));
+    }
+
+    [Fact]
+    public void Her_own_weapon_is_worn_again_when_the_forge_took_the_hammer()
+    {
+        static Item Worn(ItemId item, int hand) => new() { Class = item, Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
+        static GearSlot SlotOf(Item item) => item.Class == ItemId.Buckler ? GearSlot.Shield : GearSlot.Weapon;
+
+        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.HellforgeHammer, 4)], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsHerWeapon([], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.Buckler, 5), Worn(ItemId.ShortSword, 11)], ItemId.HellforgeHammer, SlotOf));
+        Assert.False(QuestWeapons.NeedsHerWeapon([Worn(ItemId.GnarledStaff, 4)], ItemId.HellforgeHammer, SlotOf));
+    }
+
+    [Fact]
+    public async Task Cain_giving_no_soulstone_and_a_river_with_no_forge_are_stuck()
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.HellForge] = Forge;
+
+        Assert.Equal("Cain gave no Mephisto's Soulstone.",
+            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context))).Message);
+        Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^3]);
+
+        var (none, noneServices, _) = World();
+        none.Carry(ItemId.MephistosSoulstone);
+        Assert.Equal("The River of Flame has no Hellforge.",
+            (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(noneServices).RunAsync(Context))).Message);
+    }
+
+    [Fact]
+    public async Task No_hammer_after_four_rounds_with_Hephasto_is_stuck()
+    {
+        var (bot, services, _) = World();
+        bot.Presets[ObjectId.HellForge] = Forge;
+        bot.Carry(ItemId.MephistosSoulstone);
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
+
+        Assert.Equal("No Hellforge Hammer after Hephasto.", stuck.Message);
+        Assert.Equal(4, bot.Calls.Count(c => c == "FightBoss Hephasto"));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("UseObject", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_forge_that_does_not_take_the_strike_is_stuck_with_her_weapon_worn_again()
+    {
+        var (bot, services, _) = World();
+        ForgeWorld(bot, smashes: false);
+        bot.Carry(ItemId.MephistosSoulstone);
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
+
+        Assert.Equal("The Hellforge did not take the strike.", stuck.Message);
+        Assert.Equal(["UseObject HellForge", "StrikeObject HellForge"], bot.Calls.Where(c => c.EndsWith("Object HellForge", StringComparison.Ordinal)));
+        Assert.Contains("Proof the soulstone not smashed", bot.Calls);
+        Assert.Equal(ItemId.ShortSword, bot.Worn());
+        Assert.True(bot.Calls.IndexOf("WearOldWeapon HellforgeHammer 7") < bot.Calls.IndexOf("Proof the soulstone not smashed"));
+    }
+
+    // (Until 2026-12-14 the nearest first: the seals are 1, 3, 2 from the entrance here.)
+    [Fact]
+    public async Task The_seals_are_opened_a_side_at_a_time_their_bosses_fought_then_Diablo_at_the_star()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        var clearing = new List<bool>();
+        bot.OnUse += _ => clearing.Add(bot.Field.Clearing);
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, new Point(1505, 1500), id: 99) });
+        };
+        var quest = new TerrorsEnd(services, new DiabloSealsTactic(services));
+
+        Assert.Equal(QuestId.Act4TerrorsEnd, quest.Quest);
+        await quest.RunAsync(Context);
+
+        Assert.Equal(
+        [
+            "TravelTo ChaosSanctuary", "OpenPortalHere",
+            "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
+            "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
+            "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
+            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30",
+        ], bot.Calls);
+        Assert.Equal(
+        [
+            "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
+            "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
+            "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
+            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: the quest log has not moved on.",
+        ], log.Lines);
+        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits.Where(w => w != "Quest.Counted"));
+        // The way to the seals is fought clear, as a level is for its monsters; after them no longer.
+        Assert.Equal([true, true, true], clearing);
+        Assert.False(bot.Field.Clearing);
+    }
+
+    [Fact]
+    public async Task A_seal_boss_not_met_at_its_seal_is_hunted_there_and_Diablo_waited_for_again()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        var called = bot.OnUse!;
+        // (Lord De Seis comes out late, by his seal; Diablo only once he is dead.)
+        bot.OnUse = seal =>
+        {
+            called(seal);
+            if (seal == ObjectId.DiabloSeal3)
+                bot.Put("Monsters", new List<Monster>());
+        };
+        var waits = 0;
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", ++waits == 1
+                    ? new List<Monster> { Unit(MonsterId.OblivionKnight, new Point(1210, 1000), MonsterType.SuperUnique, id: 77, superUnique: 37) }
+                    : new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        };
+        var tactic = new DiabloSealsTactic(services);
+
+        Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Contains("Diablo did not come: hunting the seal bosses still alive round the seals.", log.Lines);
+        Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
+        Assert.Equal(["WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal))); // (his seal only)
+        Assert.Single(bot.Calls, "FightBoss Lord De Seis");
+        Assert.Equal("Proof Diablo killed", bot.Calls[^3]);
+    }
+
+    [Fact]
+    public async Task Diablo_not_coming_after_two_hunts_is_stuck()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        var tactic = new DiabloSealsTactic(services);
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal("Diablo did not come (a seal boss still alive?).", stuck.Message);
+        Assert.Equal(6, bot.Calls.Count(c => c == "TopUpMana 70")); // (each side's, and each wait's)
+        Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
+    }
+
+    [Fact]
+    public async Task A_seal_boss_a_fight_leaves_alive_is_gone_back_to_before_Diablo_is_waited_for_and_named_when_he_stays_so()
+    {
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.Undying.Add(new UnitId(96)); // (the Infector)
+        var tactic = new DiabloSealsTactic(services);
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal("The Infector of Souls is still alive: Diablo does not come while he is.", stuck.Message);
+        Assert.Equal(2, log.Lines.Count(l => l == "The Infector of Souls is still alive: back to him before Diablo."));
+        Assert.DoesNotContain("TerrorsEndQuest.WaitForDiablo", bot.Clock.Waits);
+    }
+
+    [Fact]
+    public async Task Back_from_town_the_seals_open_and_their_dead_are_not_gone_to_again()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        var called = bot.OnUse!;
+        bot.OnUse = seal =>
+        {
+            called(seal);
+            if (seal == ObjectId.DiabloSeal5)
+                throw new NeedTownException("Her belt is empty.");
+        };
+        var tactic = new DiabloSealsTactic(services);
+        await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.False(bot.Field.Clearing);
+        bot.Calls.Clear();
+        bot.OnUse = called;
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Diablo, Star, id: 99) });
+        };
+
+        Assert.True(await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+
+        Assert.Equal(["OpenPortalHere", "TopUpMana 70", "WalkTo (1300, 1000) within 6"], bot.Calls.Take(3));
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("WalkTo (1100", StringComparison.Ordinal) || c.StartsWith("WalkTo (1200", StringComparison.Ordinal));
+        // A new game: all of it again.
+        services.Acts.Sanctuary.ForgetGame();
+        Assert.Empty(services.Acts.Sanctuary.Open);
+        Assert.Empty(services.Acts.Sanctuary.Dead);
+    }
+
+    // Nightmare's Grand Vizier is immune to fire (monstats.txt's 75, fire enchanted): a Fire Sorceress needs her mercenary.
+    [GoldenFact]
+    public async Task Before_the_Grand_Vizier_she_goes_to_town_for_a_dead_mercenary_twice_at_most()
+    {
+        var (bot, _, _) = World();
+        bot.Database = GoldenGame.Install!.Data;
+        bot.On = Difficulty.Nightmare;
+        bot.FireHurtsUpTo = 99;
+        var log = new ListLogger();
+        var services = bot.Services(log);
+        SealsWorld(bot);
+        bot.Profile = Profiles.FireSorceress;
+        var tactic = new DiabloSealsTactic(services);
+        for (var trip = 0; trip < 2; trip++)
+        {
+            var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+            Assert.Equal("Only her mercenary can hurt the Grand Vizier of Chaos, and he is not with her: to town for him.", need.Message);
+        }
+
+        Assert.DoesNotContain("UseObject DiabloSeal5", bot.Calls);
+        Assert.Contains("UseObject DiabloSeal1", bot.Calls);
+        // (No gold for him: on without him, rather than to town for ever.)
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Contains("UseObject DiabloSeal5", bot.Calls);
+        Assert.Contains("Only a mercenary can hurt the Grand Vizier of Chaos, and she has none: on without him.", log.Lines);
+    }
+
+    [Fact]
+    public async Task A_sanctuary_with_no_seals_is_stuck()
+    {
+        var (bot, services, _) = World();
+
+        var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new TerrorsEnd(services, new DiabloSealsTactic(services)).RunAsync(Context));
+
+        Assert.Equal("The Chaos Sanctuary places no seals.", stuck.Message);
+        Assert.Equal(["TravelTo ChaosSanctuary"], bot.Calls);
+    }
+
+    [Fact]
+    public void The_seals_tactic_holds_in_the_Chaos_Sanctuary_and_tells_Diablo()
+    {
+        var (bot, services, _) = World();
+        var tactic = new DiabloSealsTactic(services);
+        var diablo = TerrorsEnd.Diablo(bot.Player() with { Area = AreaId.ChaosSanctuary });
+
+        Assert.True(tactic.CanUse(diablo));
+        Assert.False(tactic.CanUse(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Equal(20, tactic.Priority);
+        Assert.True(diablo.IsBoss(Unit(MonsterId.Diablo, Star)));
+        Assert.False(diablo.IsBoss(Unit(MonsterId.VenomLord, Star)));
+        Assert.Equal(5, DiabloSealsTactic.Seals.Count);
+    }
+
+    [Fact]
+    public void Act_4_s_quests_are_in_the_bot_s_order()
+    {
+        var (bot, services, _) = World();
+
+        var all = Act4Quests.All(services, new Wearable());
+
+        Assert.Equal(
+        [
+            typeof(TheFallenAngel), typeof(HellsForge), typeof(TerrorsEnd), typeof(RewardsActivity), typeof(CollectWaypointsActivity),
+            typeof(TravelEast),
+        ], all.Select(q => q.GetType()));
+        Assert.Equal(QuestId.Act4TerrorsEnd, all[^1].Quest);
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
+    }
+
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()
+    {
+        var bot = new FakeQuestBot(AreaId.PandemoniumFortress) { Act = ActId.Act4 };
+        var log = new ListLogger();
+        return (bot, bot.Services(log), log);
+    }
+
+    // The Hellforge and Hephasto by it; his fight drops the hammer at her feet; the forge takes the stone, and (with
+    // smashes) the strike with the hammer in hand.
+    private static void ForgeWorld(FakeQuestBot bot, bool smashes = true)
+    {
+        bot.Presets[ObjectId.HellForge] = Forge;
+        bot.Wear(new UnitId(7), ItemId.ShortSword);
+        bot.Put("Monsters", new List<Monster> { Unit(MonsterId.Hephasto, Forge, MonsterType.SuperUnique) });
+        bot.OnFight = _ =>
+        {
+            if (!bot.HasItem(ItemId.HellforgeHammer) && !bot.ReadItems().Any(i => i.Class == ItemId.HellforgeHammer))
+                bot.DropOnGround(ItemId.HellforgeHammer, bot.Player().Position);
+        };
+        bot.OnUse = used =>
+        {
+            if (used != ObjectId.HellForge)
+                return;
+            if (bot.HasItem(ItemId.MephistosSoulstone))
+                bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.MephistosSoulstone).ToList());
+            else if (smashes && bot.Worn() == ItemId.HellforgeHammer)
+            {
+                bot.SetQuest(QuestId.Act4HellForge, QuestStatus.RewardPending);
+                bot.DropOnGround(ItemId.LemRune, Forge);
+            }
+        };
+    }
+
+    // Three of the five seals placed, one of each side (and in sight, idle), the star; each seal opened calls its boss beside it.
+    private static void SealsWorld(FakeQuestBot bot)
+    {
+        // (Whom her spells do not hurt is not asked: no game's tables here.)
+        bot.Profile = Profiles.FireSorceress with { Immunity = ImmunityFallback.Default };
+        bot.Presets[ObjectId.DiabloSeal1] = new Point(1100, 1000);
+        bot.Presets[ObjectId.DiabloSeal5] = new Point(1300, 1000);
+        bot.Presets[ObjectId.DiabloSeal3] = new Point(1200, 1000);
+        bot.Presets[ObjectId.DiabloStartPoint] = Star;
+        bot.Show(
+            new GameObject { Id = new UnitId(51), Class = ObjectId.DiabloSeal1, Position = new Point(1100, 1000) },
+            new GameObject { Id = new UnitId(52), Class = ObjectId.DiabloSeal5, Position = new Point(1300, 1000) },
+            new GameObject { Id = new UnitId(53), Class = ObjectId.DiabloSeal3, Position = new Point(1200, 1000) });
+        bot.OnUse = used =>
+        {
+            var (kind, superUnique) = used switch
+            {
+                ObjectId.DiabloSeal1 => (MonsterId.VenomLord, 36),
+                ObjectId.DiabloSeal5 => (MonsterId.StormCaster, 38),
+                _ => (MonsterId.OblivionKnight, 37),
+            };
+            bot.Put("Monsters", new List<Monster>
+            {
+                Unit(kind, new Point(bot.Player().Position.X + 5, bot.Player().Position.Y), MonsterType.SuperUnique, id: (uint)(60 + superUnique), superUnique: superUnique),
+            });
+        };
+    }
+
+    private static Monster Unit(MonsterId kind, Point at, MonsterType type = MonsterType.Unique, uint id = 9, int? superUnique = null) => new()
+    {
+        Id = new UnitId(id),
+        Class = kind,
+        Position = at,
+        Type = type,
+        SuperUniqueId = superUnique,
+        Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
+    };
+}

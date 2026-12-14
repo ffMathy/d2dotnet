@@ -1,0 +1,4 @@
+PlainsOfDespair 35
+RiverOfFlame 35
+NotAnArea 3
+CatacombsLevel2 22

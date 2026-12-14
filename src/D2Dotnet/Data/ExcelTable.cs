@@ -39,7 +39,6 @@ namespace D2Dotnet.Data;
 /// </remarks>
 public sealed class ExcelTable
 {
-    private static readonly string[] NoColumns = [];
 
     private readonly string _text;
     private readonly string[] _columns;
@@ -122,7 +121,7 @@ public sealed class ExcelTable
         if (text.Length > 0 && text[0] == '\uFEFF')
             text = text[1..];
 
-        string[] columns = NoColumns;
+        string[] columns = [];
         var rowStart = new List<int>();
         var cells = new List<int>();
         var first = true;

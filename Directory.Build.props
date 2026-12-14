@@ -5,11 +5,19 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Optimised in Debug too: the bot is run and swapped from Debug builds, and its path searches, memory reads and
+         pictures took several times as long without (a picture's JPEG seconds, so they queued up while anything was built). -->
+    <Optimize>true</Optimize>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <!-- Missing XML comments are not treated as build failures -->
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Authors>d2dotnet contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- One version for every package: a preview until the API settles. (The packages depend on each other by it.) -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+    <PackageProjectUrl>https://github.com/ffMathy/d2dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ffMathy/d2dotnet</RepositoryUrl>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
@@ -24,5 +32,26 @@
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
     <Using Include="Xunit" />
+  </ItemGroup>
+  <!--
+    Real input is banned at compile time in every project (docs/architecture.md, principle 3, stage 4; CLAUDE.md,
+    "Input: never the real mouse or keyboard"): BannedApiAnalyzers bans the framework members in BannedSymbols.txt
+    (RS0030), and the repository's own analyzer bans a P/Invoke of any API in BannedNativeImports.txt (D2D0001), which
+    a documentation id cannot name. Both are errors (TreatWarningsAsErrors).
+  -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'D2Dotnet.Analyzers'">
+    <PackageReference Include="Microsoft.CodeAnalysis.BannedApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedSymbols.txt" Visible="false" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedNativeImports.txt" Visible="false" />
+    <ProjectReference Include="$(MSBuildThisFileDirectory)analyzers/D2Dotnet.Analyzers/D2Dotnet.Analyzers.csproj"
+                      OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+  <!--
+    One wait primitive in the automation projects (docs/architecture.md, principle 3, stage 15): Thread.Sleep and a
+    Task.Delay without a TimeProvider are banned there (BannedSymbols.Waits.txt, RS0030); every wait goes through
+    IGameClock, which measures and names it. The core library (the launcher's wait) and the tests are not concerned.
+  -->
+  <ItemGroup Condition="!$(MSBuildProjectName.EndsWith('.Tests')) And ('$(MSBuildProjectName)' == 'SampleBot' Or $(MSBuildProjectName.StartsWith('D2Dotnet.Automation')) Or $(MSBuildProjectName.StartsWith('D2Dotnet.Extensions')))">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)analyzers/rules/BannedSymbols.Waits.txt" Visible="false" />
   </ItemGroup>
 </Project>

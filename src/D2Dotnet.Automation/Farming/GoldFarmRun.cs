@@ -1,0 +1,260 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Farming;
+
+// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
+// verbatim. Its statics (the request, the target, the farming) are the IFundsRequests blackboard's; its constants and
+// spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the FarmingMode.
+// Stage 69 (step 17): the ILegacyFarming seam is retired; the roles it forwarded to are the FarmRoles (the reads, the act's
+// map, the travel, the explore, the pick-up, the new game), her read, the waypoints on record and the town visit.
+
+/// <summary>When and where gold is farmed.</summary>
+public sealed class GoldFarmOptions
+{
+    /// <summary>The gold farmed to when nothing dearer is asked for.</summary>
+    public const int DefaultStopAt = 5_000;
+
+    // Everything waits for gold: below 1,000 past level 10, farmed to 5,000 before anything else (quests, rewards,
+    // waypoints, the Leaf staff); then played on until it falls below 10,000 again.
+    // (5,000, not 50,000: the user's call; the Leaf staff costs about 1,000.)
+
+    /// <summary>Farming starts below this much gold (carried and stashed).</summary>
+    public int StartBelow { get; set; } = 1_000;
+
+    /// <summary>The gold farmed to (the <see cref="IFundsRequests"/> floor).</summary>
+    public int StopAt { get; set; } = DefaultStopAt;
+
+    /// <summary>Not below this level.</summary>
+    public int FromLevel { get; set; } = 11;
+
+    /// <summary>
+    /// How far a spot's monsters are under her level at the least: far enough to be easy, as no potions are bought for the
+    /// farming. (It was 2, the guides' margin for players drinking them. Sorceress, Nightmare: level 58 against the tombs'
+    /// 49, some 1,200 rounds in a row cut short and several deaths; against the Sewers' 43 and the Pit's 39, paid.)
+    /// </summary>
+    public int BelowHer { get; set; } = 12;
+
+    /// <summary>Rounds in a row that earned too little (<see cref="EarnsAtLeast"/>) after which a spot is passed over for an easier one.</summary>
+    public int PoorRounds { get; set; } = 2;
+
+    /// <summary>What a round that ended early must have earned (the loot sold, the potions and repairs paid) to count as a good one.</summary>
+    public int EarnsAtLeast { get; set; } = 500;
+
+    /// <summary>
+    /// The guides' farming spots by difficulty (SegmentNext, "Best Farming Areas by Level", read 2026-11-30): each a run
+    /// of areas cleared in turn.
+    /// </summary>
+    public IReadOnlyDictionary<Difficulty, AreaId[][]> Spots { get; set; } = new Dictionary<Difficulty, AreaId[][]>
+    {
+        [Difficulty.Normal] =
+        [
+            [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel1Act2], [AreaId.SwampyPitLevel1, AreaId.SwampyPitLevel2, AreaId.SwampyPitLevel3],
+            // (The guides' Nightmare and Hell loot spot, and the levelling guides' Normal one.)
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+        ],
+        [Difficulty.Nightmare] =
+        [
+            [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.Mausoleum, AreaId.Crypt],
+            [AreaId.SewersLevel1Act2, AreaId.SewersLevel2Act2, AreaId.SewersLevel3Act2],
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3],
+        ],
+        [Difficulty.Hell] =
+        [
+            [AreaId.Mausoleum], [AreaId.BurialGrounds], [AreaId.PitLevel1, AreaId.PitLevel2], [AreaId.SewersLevel2Act2],
+            [AreaId.TalRashasTomb1, AreaId.TalRashasTomb2, AreaId.TalRashasTomb3], [AreaId.RuinedFane], [AreaId.RuinedTemple],
+            [AreaId.FlayerDungeonLevel3], [AreaId.RiverOfFlame], [AreaId.ChaosSanctuary],
+        ],
+    };
+}
+
+/// <summary>
+/// Gold farming: with less than <see cref="GoldFarmOptions.StartBelow"/> gold (carried and stashed) from
+/// <see cref="GoldFarmOptions.FromLevel"/>, or a purchase asked for through <see cref="IFundsRequests"/>, the guide's
+/// farming spots of her difficulty are cleared (their loot picked up and sold) until she has the target. Nothing else goes
+/// on meanwhile: broke, she cannot repair or buy potions (a broken shield, an empty belt, 17 gold). The spot is the
+/// guides' one with the highest monster level she can clear (her level less <see cref="GoldFarmOptions.BelowHer"/>), the lowest when none is: items and gold
+/// drops grow with the monster level, and selling items is the guides' main source of gold (Touch, Tap, Play, "How to
+/// Farm Gold"). A spot that does not pay (rounds in a row cut short that earned nothing) is passed over for the next
+/// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
+/// level alone. A new game between rounds brings the monsters back.
+/// </summary>
+public sealed partial class GoldFarmRun : IFundsActivity
+{
+    private readonly FarmRoles _roles;
+    private readonly HeartbeatPlayer _player;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly ITownVisits _town;
+    private readonly FarmingMode _mode;
+    private readonly GameDatabase _data;
+    private readonly IFundsRequests _funds;
+    private readonly GoldFarmOptions _options;
+    private readonly ILogger _logger;
+
+    // The poor rounds in a row by spot (its first area), counted at this level of hers on this difficulty.
+    private readonly Dictionary<AreaId, int> _poorRounds = [];
+    private (Difficulty Difficulty, int Level) _countedAt;
+
+    // The round before: its spot, the gold she had at its start, and whether it was cleared to the end.
+    private (AreaId Spot, int Gold, bool Cleared)? _lastRound;
+
+    /// <summary>A gold farm run through <paramref name="roles"/>, answering <paramref name="funds"/>.</summary>
+    /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="waypoints">The acts she has been in.</param>
+    /// <param name="town">The town visit after a round (the loot sold).</param>
+    /// <param name="mode">The field's settings while she farms.</param>
+    /// <param name="data">The levels' acts and monster levels.</param>
+    /// <param name="funds">The purchases waiting for gold.</param>
+    /// <param name="options">When and where gold is farmed.</param>
+    /// <param name="logger">The log lines.</param>
+    public GoldFarmRun(FarmRoles roles, HeartbeatPlayer player, IWaypointRegistry waypoints, ITownVisits town, FarmingMode mode, GameDatabase data,
+        IFundsRequests funds, GoldFarmOptions? options = null, ILogger<GoldFarmRun>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(town);
+        ArgumentNullException.ThrowIfNull(mode);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(funds);
+        (_roles, _player, _waypoints, _town, _mode, _data, _funds) = (roles, player, waypoints, town, mode, data, funds);
+        _options = options ?? new GoldFarmOptions();
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <inheritdoc/>
+    public string Title => $"Gold farming (to {_funds.Target:N0})";
+
+    /// <inheritdoc/>
+    public string LogName => "GoldFarming";
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    /// <inheritdoc/>
+    public int MinimumLevel(ActivityContext context) => 1;
+
+    /// <inheritdoc/>
+    public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+    /// <summary>True unless gold is (to be) farmed; starts and ends the farming as the gold falls and rises.</summary>
+    public bool IsDone(ActivityContext context)
+    {
+        if (_roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.FromLevel)
+            return true;
+        var gold = Gold();
+        if (!_funds.Farming && (gold < _options.StartBelow || (_funds.Open is not null && gold < _funds.Target)))
+        {
+            _funds.BeginFarming();
+            Log(_logger, $"Gold: {gold}: farming gold until {_funds.Target}.");
+        }
+        else if (_funds.Open is not null && gold >= _funds.Target)
+        {
+            _funds.Withdraw();
+        }
+        else if (_funds.Farming && gold >= _funds.Target)
+        {
+            _funds.Satisfied();
+            Log(_logger, $"Gold: {gold}: done farming.");
+        }
+
+        return !_funds.Farming;
+    }
+
+    /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    {
+        CountLastRound();
+        var spot = Spot();
+        _lastRound = (spot[0], Gold(), false);
+        Log(_logger, $"Gold farming in {string.Join(", ", spot)} (monster level {MonsterLevel(spot[0])}): items to sell, the cheapest potions, chests within 30.");
+        _mode.Set(true);
+        try
+        {
+            foreach (var area in spot)
+            {
+                await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Explorer.ExploreAsync(until: Enough, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (What she farms for is paid for: no further. Looked at after the round only, she cleared two more levels of
+                // the Sewers with 43,000 of the 26,230 wanted, and left the game on low life there.)
+                if (Enough())
+                    break;
+            }
+
+            _lastRound = _lastRound is { } round ? round with { Cleared = true } : null;
+
+            // Loot sold in town, and the monsters back with a new game.
+            await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _town.VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!Enough())
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _mode.Set(false);
+        }
+    }
+
+    // True once her gold is what is farmed for.
+    private bool Enough() => Gold() >= _funds.Target;
+
+    // Her gold, carried and stashed.
+    private int Gold()
+    {
+        var inventory = _roles.Reader.ReadInventory();
+        return inventory.Gold + inventory.StashGold.Sum();
+    }
+
+    private int MonsterLevel(AreaId area) =>
+        _data.Levels.Find(area)?.MonsterLevelIn(_roles.Act.Act.Difficulty) ?? 0;
+
+    // The guide's spot with the highest monster level she can clear, at least two acts below the latest she has reached
+    // (easy there: no potions needed); the lowest when none is.
+    private AreaId[] Spot()
+    {
+        var level = _player.Player().Level;
+        var latest = Enum.GetValues<ActId>().Where(act => _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)).DefaultIfEmpty(ActId.Act1).Max();
+        var spots = _options.Spots[_roles.Act.Act.Difficulty]
+            .Where(s => _data.Levels.Find(s[0])?.Act is { } act && (act <= latest - 2 || latest < ActId.Act3 && act == ActId.Act1))
+            .OrderBy(s => MonsterLevel(s[0])).ToList();
+        if (spots.Count == 0)
+            spots = _options.Spots[_roles.Act.Act.Difficulty].OrderBy(s => MonsterLevel(s[0])).ToList();
+        return spots.LastOrDefault(s => MonsterLevel(s[0]) <= level - _options.BelowHer && _poorRounds.GetValueOrDefault(s[0]) < _options.PoorRounds) ?? spots[0];
+    }
+
+    // The round before judged once its loot is sold (the town visit before this round): one cut short that earned nothing
+    // counts against its spot. (Run 2619 to 2622 went to Tal Rasha's Tombs 1,200 times, out within 30 s each time, where
+    // the Pit had paid 20,000 a round.)
+    private void CountLastRound()
+    {
+        var now = (_roles.Act.Act.Difficulty, _player.Player().Level);
+        if (_countedAt != now)
+        {
+            _poorRounds.Clear();
+            (_countedAt, _lastRound) = (now, null);
+        }
+
+        if (_lastRound is not { } last)
+            return;
+        _lastRound = null;
+        var earned = Gold() - last.Gold;
+        if (last.Cleared || earned >= _options.EarnsAtLeast)
+        {
+            _poorRounds.Remove(last.Spot);
+            return;
+        }
+
+        var poor = _poorRounds[last.Spot] = _poorRounds.GetValueOrDefault(last.Spot) + 1;
+        Log(_logger, $"The round in {last.Spot} was cut short and earned {earned} gold ({poor} in a row)"
+            + $"{(poor >= _options.PoorRounds ? ": an easier spot until she levels, when there is one" : "")}.");
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

@@ -9,7 +9,7 @@ public sealed record GearNeeds
     public required CharacterClass Class { get; init; }
 
     /// <summary>
-    /// The skills it puts points in, with how much a level of each is worth (Meteor 12, Teleport 1): a <c>+3 to Fire
+    /// The skills it puts points in, with how much a level of each is worth (Meteor 30, Teleport 1): a <c>+3 to Fire
     /// Ball</c> counts only for these.
     /// </summary>
     public IReadOnlyDictionary<SkillId, double> Skills { get; init; } = new Dictionary<SkillId, double>();
@@ -25,6 +25,12 @@ public sealed record GearNeeds
 
     /// <summary>The element of its spells (Fire for a fire Sorceress), for <c>+% fire skill damage</c> and <c>-% enemy fire resistance</c>; null for none.</summary>
     public Element? SpellElement { get; init; }
+
+    /// <summary>What a percent of <see cref="SpellElement"/>'s <c>+% fire skill damage</c> is worth.</summary>
+    public double ElementDamagePercent { get; init; } = 1.5;
+
+    /// <summary>What a percent of <see cref="SpellElement"/>'s <c>-% enemy fire resistance</c> is worth.</summary>
+    public double ElementPiercePercent { get; init; } = 2;
 
     /// <summary>True for a caster: cast rate and mana count, weapon damage and attack rating hardly.</summary>
     public bool Caster { get; init; }
@@ -48,8 +54,8 @@ public sealed record GearNeeds
 /// another when the set with it is worth more (<see cref="Gain"/>). Skills count only when the character uses them.
 /// </summary>
 /// <remarks>
-/// A point of the score is about a point of life. The weights: a level of a used skill is what the needs say (a main
-/// attack's about 12); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
+/// A point of the score is about a point of life. The weights: a level of a used skill is what the needs say (its percents
+/// of damage, each a percent of her life); a percent of faster cast rate 1.5 for a caster; resistance 1.2 a point below the cap (fire,
 /// cold, lightning; poison 0.6) and 0.05 above it.
 /// </remarks>
 public static class GearValue
@@ -68,11 +74,27 @@ public static class GearValue
         _ => 0,
     };
 
+    /// <summary>The most any resistance can be raised to.</summary>
+    public const int HighestResistCap = 95;
+
+    /// <summary>
+    /// The resistance the character screen shows: the stat <paramref name="total"/> less the difficulty's penalty, at most
+    /// the cap of 75 and what items add to it (<paramref name="capRaised"/>), 95 at most.
+    /// </summary>
+    public static int ShownResist(int total, int capRaised, Difficulty difficulty) =>
+        Math.Min(total - ResistPenalty(difficulty), Math.Min(ResistCap + capRaised, HighestResistCap));
+
     /// <summary>The value of a set of worn items together (resistances capped over the whole set).</summary>
-    public static double Of(IEnumerable<Item> worn, GearNeeds needs)
+    public static double Of(IEnumerable<Item> worn, GearNeeds needs) => Of(worn, needs, i => WithoutResistances(i, needs));
+
+    /// <summary>
+    /// The value of a set of worn items together, each item's own part given by <paramref name="own"/>: for a caller that weighs
+    /// many sets of mostly the same items and keeps what <see cref="WithoutResistances"/> said of them.
+    /// </summary>
+    public static double Of(IEnumerable<Item> worn, GearNeeds needs, Func<Item, double> own)
     {
         var items = worn.ToList();
-        var value = items.Sum(i => Own(i, needs));
+        var value = items.Sum(own);
         var penalty = ResistPenalty(needs.Difficulty);
         value += Resist(items, StatId.FireResist, needs.BaseResist - penalty, ResistPoint);
         value += Resist(items, StatId.ColdResist, needs.BaseResist - penalty, ResistPoint);
@@ -108,9 +130,11 @@ public static class GearValue
         return below * perPoint + above * 0.05;
     }
 
-    // Everything but the resistances.
-    private static double Own(Item item, GearNeeds needs)
+    /// <summary>The value of all an item gives but its resistances, which count over the whole set.</summary>
+    public static double WithoutResistances(Item item, GearNeeds needs)
     {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(needs);
         double Stat(StatId id) => item.GetStat(id) ?? 0;
         var caster = needs.Caster;
         var score = 0.0;
@@ -135,7 +159,7 @@ public static class GearValue
                 _ => null,
             };
             if (boosts is var (mastery, pierce))
-                score += Stat(mastery) * 1.5 + Math.Abs(Stat(pierce)) * 2;
+                score += Stat(mastery) * needs.ElementDamagePercent + Math.Abs(Stat(pierce)) * needs.ElementPiercePercent;
         }
 
         score += Stat(StatId.FasterCastRate) * (caster ? 1.5 : 0.2);

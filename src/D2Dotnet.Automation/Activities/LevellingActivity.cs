@@ -1,0 +1,242 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.LevelUp and LevelUpUntil (Quests.cs), moved
+// verbatim, with the levelling state the level policy reads (_levelling, _levellingIn) and the areas explored in this game.
+// Departure, and why: the goal runner still calls it (through Goals.IActivityPreparation.LevelUpAsync) after the town chores (Prepare),
+// as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
+// commit).
+// Stage 69 (step 17): the ILegacyLevelling seam is retired: the roles it forwarded to are the LevellingRoles.
+
+/// <summary>What the level policy reads of the levelling: whether it is under way, and where.</summary>
+/// <remarks>
+/// Default <see cref="LevellingActivity"/> itself. One of your own, registered before <c>AddD2Automation</c>,
+/// reaches what asks for the interface; the services that use more of the class keep the library's, unless that
+/// class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingProgress"/></example>
+public interface ILevellingProgress
+{
+    /// <summary>
+    /// True while levelling: its flights are not the quest's (counted, they raised the level wanted faster than she
+    /// gained levels: 35 wanted at 31 within half an hour).
+    /// </summary>
+    bool Levelling { get; }
+
+    /// <summary>The area she is levelling in (the one she was going to, not the one she stands in), or null.</summary>
+    AreaId? LevellingIn { get; }
+}
+
+/// <summary>
+/// Levels in the areas the <see cref="ILevellingAreaSelector"/> picks until her level is <see cref="TargetLevel"/>: the
+/// hardest one she is ready for that this game has not explored yet, else the next one up; a new game when all are
+/// explored; points spent as she levels.
+/// </summary>
+public sealed partial class LevellingActivity : IActivity, ILevellingProgress
+{
+    private readonly LevellingRoles _roles;
+    private readonly ILevellingAreaSelector _areas;
+    private readonly AreaDifficultyMemory _memory;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+
+    // An area that gives less than this part of what the best of the list gave is left for it.
+    private const double WorthOfTheBest = 0.6;
+
+    // The areas explored in this game: their monsters stay dead until a new game. (The map seed does not tell games
+    // apart: a single-player character keeps its map from game to game.)
+    private readonly HashSet<AreaId> _explored = [];
+
+    /// <summary>A levelling that walks through <paramref name="roles"/> to the areas <paramref name="areas"/> picks.</summary>
+    public LevellingActivity(LevellingRoles roles, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null, TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(areas);
+        ArgumentNullException.ThrowIfNull(memory);
+        (_roles, _areas, _memory) = (roles, areas, memory);
+        _time = time ?? TimeProvider.System;
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The level to reach.</summary>
+    public int TargetLevel { get; set; }
+
+    /// <inheritdoc/>
+    public bool Levelling { get; private set; }
+
+    /// <inheritdoc/>
+    public AreaId? LevellingIn { get; private set; }
+
+    /// <inheritdoc/>
+    public string Title => $"Levelling to {TargetLevel}";
+
+    /// <inheritdoc/>
+    public string LogName => "Levelling";
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    /// <inheritdoc/>
+    public bool IsDone(ActivityContext context) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= TargetLevel;
+
+    /// <summary>True once her level is <paramref name="level"/> or more (the ReachLevel goal's, stage 59).</summary>
+    public bool Reached(int level) => (_roles.Reader.ReadMainPlayer()?.Level ?? 0) >= level;
+
+    /// <inheritdoc/>
+    public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+    /// <inheritdoc/>
+    public int MinimumLevel(ActivityContext context) => 1;
+
+    /// <inheritdoc/>
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        _context = context;
+        await LevelUpAsync(TargetLevel, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>An activity starts: a flight from now on is its own, not the levelling's.</summary>
+    public void ActivityStarting() => Levelling = false;
+
+    // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
+    // this game has not been explored yet, else the next one up; points are spent as it levels.
+    /// <summary>Levels until her level is <paramref name="level"/>.</summary>
+    public async Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
+    {
+        TargetLevel = level;
+        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
+        // quest loop's catch, which must not count it.)
+        Levelling = true;
+        await LevelUpUntilAsync(level, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
+    {
+        Log(_logger, $"Level {_roles.Player.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_roles.Player.Player().Level))}.");
+        while (_roles.Player.Player().Level < level)
+        {
+            var characterLevel = _roles.Player.Player().Level;
+            // The areas whose monsters give the most experience for the level; when they are cleared, a new game
+            // brings them back (quicker than clearing easier ones, which give next to nothing).
+            var ready = Choose(characterLevel);
+            if (ready.Where(a => !_memory.IsTooHard(a, characterLevel)).ToList() is { Count: > 0 } easier)
+                ready = easier;
+            else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)
+            {
+                // Every one of the act's areas drove her out (Act 4's four, again and again at level 34, and she died in
+                // the River of Flame): the waypoint areas of the acts behind with the next lower monster level.
+                Log(_logger, $"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
+                ready = elsewhere;
+            }
+            var fresh = ready.Where(a => !_explored.Contains(a) && !_roles.Retreat.IsAvoided(a)).ToList();
+            if (fresh.Count == 0)
+                fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
+            fresh = WorthGoingTo(fresh, ready);
+            if (fresh.Count == 0)
+            {
+                // The monsters of every levelling area are dead in this game: a new one brings them back.
+                if (_roles.Player.Player().Area != _roles.Traveler.Town)
+                    await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                _explored.Clear();
+                continue;
+            }
+            var area = Best(fresh);
+            LevellingIn = area;
+            // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
+            var (before, started) = (_roles.Reader.ReadMainPlayer(), Now());
+            _memory.TripBegins(area, started);
+            try
+            {
+                if (area == AreaId.Tristram)
+                    await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
+                else
+                    await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (For the monsters in it: they are fought, not hopped past.)
+                if (_roles.Field is { } field)
+                    field.Clearing = true;
+                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (TooDangerousException danger)
+            {
+                // Out by portal, and the area is done for this game.
+                await _roles.Retreat.ToTownAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
+                _roles.Portals.Forget(); // its portal leads back to the danger
+                _explored.Add(area);
+                continue;
+            }
+            finally
+            {
+                if (_roles.Field is { } field)
+                    field.Clearing = false;
+                var after = _roles.Reader.ReadMainPlayer();
+                var (experience, share) = GainOf(before, after);
+                _memory.TripEnds(experience, share, Now());
+                if (Gained(before, after) is { } gained)
+                    Log(_logger, $"Levelled in {area} for {(Now() - started).TotalMinutes:F1} min: {gained}{(_memory.RateOf(area) is { } rate ? $"; {rate:#,0} a minute over its trips" : "")}.");
+            }
+
+            if (_roles.Player.Player().Level < level)
+                _explored.Add(area);
+            await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    // The areas left to explore without those known to give much less than the best of the list does (none left: a new game
+    // brings the best one's monsters back). One she keeps away from sets no measure: no new game would lead to it.
+    private List<AreaId> WorthGoingTo(List<AreaId> fresh, IReadOnlyList<AreaId> ready)
+    {
+        if (ready.Where(a => !_roles.Retreat.IsAvoided(a)).Select(a => _memory.RateOf(a)).Max() is not { } best || best <= 0)
+            return fresh;
+        var worth = fresh.Where(a => _memory.RateOf(a) is not { } rate || rate >= best * WorthOfTheBest).ToList();
+        foreach (var poor in fresh.Except(worth))
+            Log(_logger, $"Not levelling in {poor}: {_memory.RateOf(poor):#,0} experience a minute, the best of the list {best:#,0}.");
+        return worth;
+    }
+
+    // The hardest of those not known yet, else the one that gave the most.
+    private AreaId Best(List<AreaId> fresh) =>
+        fresh.Any(a => _memory.RateOf(a) is null) ? fresh.Last(a => _memory.RateOf(a) is null) : fresh.MaxBy(a => _memory.RateOf(a));
+
+    // The experience between two reads of her, and the part of her level it is (0 when they do not show it).
+    internal static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
+    {
+        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
+            return (0, 0);
+        var gained = (double)now - was;
+        return (gained, Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from ? gained / (to - from) : 0);
+    }
+
+    /// <summary>
+    /// The experience between two reads of her, and how much of her level that is, as a line of the log; null when one of
+    /// them shows no experience. (The stats hold where the level began and where the next one does.)
+    /// </summary>
+    public static string? Gained(MainPlayer? before, MainPlayer? after)
+    {
+        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
+            return null;
+        var line = $"{(long)now - was:+#,0;-#,0;0} experience";
+        return Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from && now >= from
+            ? $"{line} ({((long)now - was) * 100.0 / (to - from):F1}% of a level), {(now - from) * 100.0 / (to - from):F0}% of the way to {after!.Level + 1}"
+            : line;
+    }
+
+    private IReadOnlyList<AreaId> Choose(int characterLevel) => _areas.Choose(_context, characterLevel);
+
+    // The context of the last run; before one (the goal runner's LevelUpAsync through the preparation), one of the levelling's own.
+    private ActivityContext _context = new(new Diagnostics.ActivityReporter());
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

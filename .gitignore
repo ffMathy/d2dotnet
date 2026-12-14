@@ -11,3 +11,10 @@ TestResults/
 
 # Third-party game data downloaded for tests (never commit)
 .cache/
+
+# The documentation site (docfx docs/docfx.json)
+docs/_site/
+docs/api/
+
+# Crash dumps of Git Bash
+*.stackdump

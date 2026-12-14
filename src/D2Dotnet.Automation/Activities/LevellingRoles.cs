@@ -1,0 +1,76 @@
+using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Activities;
+
+// Stage 69 (step 17) of docs/architecture.md: what the levelling borrowed from the SampleBot's QuestRunner through the
+// ILegacyLevelling seam, now the roles that do it, handed to the LevellingActivity together (as the ActQuestRoles are to
+// the quests' services).
+
+/// <summary>
+/// The roles the levelling takes its steps with: her and the game's reads, the travel, the level explored, the way into
+/// Tristram, the retreat and the portal it left, a new game and her points spent.
+/// </summary>
+public sealed class LevellingRoles
+{
+    /// <summary>The roles the levelling asks.</summary>
+    /// <param name="reader">Her as the memory has her (no safe point).</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="traveler">The travel, and the act's town.</param>
+    /// <param name="explorer">The level explored.</param>
+    /// <param name="quests">The way into Tristram, through the Cairn Stones' portal.</param>
+    /// <param name="retreat">The retreat to town, and the areas it keeps away from.</param>
+    /// <param name="portals">The portal left standing in town, forgotten when it leads back to the danger.</param>
+    /// <param name="newGames">A new game started.</param>
+    /// <param name="points">Her stat and skill points spent.</param>
+    public LevellingRoles(GameReader reader, HeartbeatPlayer player, ITraveler traveler, ILevelExplorer explorer, ILevellingQuests quests,
+        Retreat retreat, PortalTracker portals, INewGames newGames, IPointSpender points)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(explorer);
+        ArgumentNullException.ThrowIfNull(quests);
+        ArgumentNullException.ThrowIfNull(retreat);
+        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(newGames);
+        ArgumentNullException.ThrowIfNull(points);
+        (Reader, Player, Traveler, Explorer, Quests, Retreat, Portals, NewGames, Points) =
+            (reader, player, traveler, explorer, quests, retreat, portals, newGames, points);
+    }
+
+    /// <summary>Her as the memory has her (no safe point).</summary>
+    public GameReader Reader { get; }
+
+    /// <summary>Her, read anew (a safe point: the heartbeat's guards run).</summary>
+    public HeartbeatPlayer Player { get; }
+
+    /// <summary>The travel, and the act's town.</summary>
+    public ITraveler Traveler { get; }
+
+    /// <summary>The level explored.</summary>
+    public ILevelExplorer Explorer { get; }
+
+    /// <summary>The way into Tristram, through the Cairn Stones' portal.</summary>
+    public ILevellingQuests Quests { get; }
+
+    /// <summary>The retreat to town, and the areas it keeps away from.</summary>
+    public Retreat Retreat { get; }
+
+    /// <summary>The portal left standing in town.</summary>
+    public PortalTracker Portals { get; }
+
+    /// <summary>A new game started.</summary>
+    public INewGames NewGames { get; }
+
+    /// <summary>What the field is played for, told that a level is cleared while one is; null: nobody is told.</summary>
+    public FieldMode? Field { get; init; }
+
+    /// <summary>Her stat and skill points spent.</summary>
+    public IPointSpender Points { get; }
+}

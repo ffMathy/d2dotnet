@@ -1,0 +1,104 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// Stage 62 of docs/architecture.md: the fight is asynchronous. The tick awaits each tactic in its order and hands it the
+// fight's token; a tactic that awaits ends the tick before the next is asked, as one that acted did; a cancelled fight
+// ends at its first wait; the attack's hooks before the aim are awaited in turn, the first that casts ending them.
+public sealed partial class FightEngineTests
+{
+    [Fact]
+    public async Task The_tick_hands_the_fights_token_to_each_tactic_it_asks()
+    {
+        var f = new Fixture();
+        using var source = new CancellationTokenSource();
+        var first = new Awaiting(100, TacticResult.Pass);
+        var second = new Awaiting(200, TacticResult.Handled);
+        var (by, result) = await f.Engine([second, first]).TickAsync(f.Context(Foe(1, new Point(110, 100))), source.Token);
+        Assert.Same(second, by);
+        Assert.Equal(TacticVerdict.Handled, result.Verdict);
+        Assert.Equal([source.Token], first.Tokens);
+        Assert.Equal([source.Token], second.Tokens);
+    }
+
+    [Fact]
+    public async Task A_tactic_that_awaits_ends_the_tick_before_the_next_is_asked()
+    {
+        var f = new Fixture();
+        var asked = new List<string>();
+        var waits = new Awaiting(100, TacticResult.Handled) { Clock = f.Clock };
+        var next = new Stub("next", 200, asked, TacticResult.Handled);
+        var (by, _) = await f.Engine([waits, next]).TickAsync(f.Context(Foe(1, new Point(110, 100))));
+        Assert.Same(waits, by);
+        Assert.Empty(asked);
+        Assert.Equal(["Awaiting"], f.Clock.Waits);
+    }
+
+    [Fact]
+    public async Task A_cancelled_fight_ends_at_the_first_wait_of_its_tactics()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion));
+        var waits = new Awaiting(100, TacticResult.Handled) { Clock = f.Clock };
+        using var source = new CancellationTokenSource();
+        await source.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Engine([waits]).FightAsync(new UnitId(1), cancellationToken: source.Token));
+        Assert.Equal(["Awaiting"], f.Clock.Waits);
+        // (Ended at the wait: no closing line, as a stop inside the old loop's wait gave none.)
+        Assert.DoesNotContain(f.Lines.Lines, l => l.StartsWith("Zombie 1:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task The_hooks_before_the_aim_are_awaited_in_turn_and_the_first_that_casts_ends_them()
+    {
+        var asked = new List<string>();
+        var none = new Hook("none", false, asked);
+        var casts = new Hook("casts", true, asked);
+        var last = new Hook("last", true, asked);
+        Assert.True(await new AttackTacticsChain(none, casts, last).BeforeAttackAsync(new Fixture().Roles.Her));
+        Assert.Equal(["none", "casts"], asked);
+        asked.Clear();
+        Assert.False(await new AttackTacticsChain(none).BeforeAttackAsync(new Fixture().Roles.Her));
+        Assert.Equal(["none"], asked);
+    }
+
+    [Fact]
+    public async Task No_pack_opener_casts_nothing()
+    {
+        Assert.False(await new NoPackOpener().OpenOnPackAsync(new Fixture().Roles.Her, new Point(120, 100)));
+    }
+
+    /// <summary>A tactic that yields (and waits on the clock when it has one) before it answers, and notes its tokens.</summary>
+    private sealed class Awaiting(int order, TacticResult answer) : IFightTactic
+    {
+        public int Order => order;
+
+        public FakeClock? Clock { get; init; }
+
+        public List<CancellationToken> Tokens { get; } = [];
+
+        public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+        {
+            Tokens.Add(cancellationToken);
+            await Task.Yield();
+            if (Clock is not null)
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Awaiting", cancellationToken);
+            return answer;
+        }
+    }
+
+    /// <summary>A hook before the aim that yields, notes it was asked and answers as told.</summary>
+    private sealed class Hook(string name, bool casts, List<string> asked) : IAttackTactics
+    {
+        public bool Allows(SkillId skill, Monster? target) => true;
+
+        public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
+        {
+            await Task.Yield();
+            asked.Add(name);
+            return casts;
+        }
+    }
+}

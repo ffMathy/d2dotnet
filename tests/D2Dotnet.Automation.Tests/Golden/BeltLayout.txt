@@ -1,0 +1,30 @@
+RogueEncampment, nothing done: Healing Healing Mana Antidote
+RogueEncampment, all done: Healing Healing Mana Mana
+RogueEncampment, Andariel next: Healing Healing Mana Antidote
+RogueEncampment, Radament next: Healing Healing Mana Mana
+RogueEncampment, the Summoner next: Healing Healing Mana Mana
+RogueEncampment, Duriel next: Healing Healing Mana Mana
+LutGholein, nothing done: Healing Healing Mana Antidote
+LutGholein, all done: Healing Healing Mana Mana
+LutGholein, Andariel next: Healing Healing Mana Antidote
+LutGholein, Radament next: Healing Healing Mana Antidote
+LutGholein, the Summoner next: Healing Healing Mana Mana
+LutGholein, Duriel next: Healing Healing Mana Thawing
+KurastDocks, nothing done: Healing Healing Mana Mana
+KurastDocks, all done: Healing Healing Mana Mana
+KurastDocks, Andariel next: Healing Healing Mana Mana
+KurastDocks, Radament next: Healing Healing Mana Mana
+KurastDocks, the Summoner next: Healing Healing Mana Mana
+KurastDocks, Duriel next: Healing Healing Mana Mana
+PandemoniumFortress, nothing done: Healing Healing Mana Mana
+PandemoniumFortress, all done: Healing Healing Mana Mana
+PandemoniumFortress, Andariel next: Healing Healing Mana Mana
+PandemoniumFortress, Radament next: Healing Healing Mana Mana
+PandemoniumFortress, the Summoner next: Healing Healing Mana Mana
+PandemoniumFortress, Duriel next: Healing Healing Mana Mana
+Harrogath, nothing done: Healing Healing Mana Mana
+Harrogath, all done: Healing Healing Mana Mana
+Harrogath, Andariel next: Healing Healing Mana Mana
+Harrogath, Radament next: Healing Healing Mana Mana
+Harrogath, the Summoner next: Healing Healing Mana Mana
+Harrogath, Duriel next: Healing Healing Mana Mana

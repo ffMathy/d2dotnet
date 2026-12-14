@@ -1,0 +1,96 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Diagnostics;
+
+// Stage 69 (step 22) of docs/architecture.md: the SampleBot's hosted service moved here verbatim (its body was
+// Bot.Diagnostics.cs's until stage 65); it takes its services from the container and is started by GameWatchers.
+
+/// <summary>
+/// The watchdogs (moved from Bot.StartWatchdog and Bot.StartHeartbeatGapLog): a line with a screenshot when nothing was
+/// logged and she did not move for <see cref="Seconds"/>, and the heartbeat's gaps of section 7.1.
+/// </summary>
+public sealed class Watchdog(GameReader reader, IActivityReporter reporter, ActivityLog log, IGameClock clock, Heartbeat heartbeat, ProofTrail trail)
+    : GameWatcher
+{
+    /// <summary>How long nothing logged and no move is a hang.</summary>
+    public const int Seconds = 45;
+
+    private Timer? _watchdog;
+
+    /// <inheritdoc />
+    public override void Start()
+    {
+        StartWatchdog(Seconds);
+        StartHeartbeatGapLog();
+    }
+
+    /// <inheritdoc />
+    protected override void Dispose(bool disposing)
+    {
+        if (disposing)
+            _watchdog?.Dispose();
+        base.Dispose(disposing);
+    }
+
+    /// <summary>
+    /// Logs, with a screenshot, when nothing was logged for <paramref name="seconds"/>: the step the bot is in and the
+    /// main thread's place, so a hang shows where it is.
+    /// </summary>
+    private void StartWatchdog(int seconds)
+    {
+        Point? lastPosition = null;
+        // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+        _watchdog = DetachedStart.Run(() => new Timer(_ =>
+        {
+            // A long quiet walk is not a hang: only standing still with nothing logged is.
+            var position = reader.ReadMainPlayer()?.Position;
+            var moved = position is { } p && lastPosition is { } q && p.DistanceTo(q) > 3;
+            lastPosition = position;
+            if (moved || DateTime.UtcNow - reporter.LastLogAt < TimeSpan.FromSeconds(seconds))
+                return;
+            // (Nor is a new game's loading screen, or the menus before it: the game takes over a minute to make one.)
+            if (position is null || reader.ReadMenus().LoadingScreen)
+            {
+                reporter.LastLogAt = DateTime.UtcNow;
+                return;
+            }
+
+            trail.Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {reporter.Step}.");
+        }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
+    }
+
+    /// <summary>
+    /// The watchdog of section 7.1 of docs/architecture.md (stage 23): a thread that only reads, ten times a second, and
+    /// logs "No heartbeat for 1.2 s in Step "..."." when the bot's heartbeat (a read of the player, or a clock wait on the
+    /// bot's thread) went missing for over 500 ms while she was in play (in a game, alive, no load): a stretch in which
+    /// the stop key, a death or a potion to drink could not be noticed.
+    /// </summary>
+    private void StartHeartbeatGapLog()
+    {
+        var monitor = new HeartbeatGapMonitor(heartbeat);
+        var stopping = Stopping;
+        var thread = new Thread(() =>
+        {
+            while (!stopping.IsCancellationRequested)
+            {
+                clock.Sleep(TimeSpan.FromMilliseconds(100), "StartHeartbeatGapLog");
+                bool inPlay;
+                try
+                {
+                    inPlay = reader.ReadMainPlayer() is { } me && (me.GetStat(StatId.Life) ?? 0) > 0 && !reader.ReadMenus().LoadingScreen;
+                }
+                catch (Exception error) when (error is not AutomationInterruptedException)
+                {
+                    continue;
+                }
+
+                if (monitor.Observe(inPlay, reporter.Step) is { } line)
+                    log.Write(line);
+            }
+        }) { IsBackground = true, Name = "heartbeat gaps" };
+        // (Off the flow, stage 60: its waits never take the bot's safe point.)
+        DetachedStart.Run(thread.Start);
+    }
+}

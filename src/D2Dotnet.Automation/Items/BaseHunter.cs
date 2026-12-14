@@ -1,0 +1,433 @@
+using System.Globalization;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+// Stage 39 of docs/architecture.md: the SampleBot's look over the shops and the hunt for runeword bases (TownChores.cs:
+// InspectShops, ShopBudget, ShopGain, InspectFromGold, HuntBases, GearVendors and Describe), moved verbatim with their
+// comments. The state stage 37 gave the tasks (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt: once TownChores'
+// statics) is this service's now. The shops go through the ShopService, the plans through the
+// RunewordPlanner, what an item is worth through the GearEvaluator, the kinds the mercenary refused through the
+// MercenaryService; the travel, the acts reached and the game's seed were the bot's (ILegacyMercenary), the player, the
+// town, the dialog's close and Proof too (ILegacyTownServices), until stage 69 (step 14): now the Traveler, the
+// WaypointRegistry, the act's map and the TownServiceRoles, the same calls in the same order. The waits are the game's clock with their old names
+// and the times its TimeProvider (the system's in the bot, as DateTime.UtcNow was); the log lines go through
+// [LoggerMessage] in the same words.
+
+/// <summary>
+/// The town's shops looked over for gear clearly better for her or the mercenary and for runeword bases, and every
+/// reached town's shops hunted for the bases of the runewords her runes make.
+/// </summary>
+public sealed partial class BaseHunter
+{
+    /// <summary>The gold (carried and stashed) from which the shops are looked over for upgrades.</summary>
+    public const int InspectFromGold = 10_000;
+
+    /// <summary>What the worn set must gain from an item bought (about this much life's worth).</summary>
+    public const double ShopGain = 8;
+
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly GameDatabase _data;
+    private readonly ShopService _shops;
+    private readonly GearEvaluator _rules;
+    private readonly RunewordPlanner _runewords;
+    private readonly MercenaryService _mercenary;
+    private readonly TownServiceRoles _roles;
+    private readonly Lazy<ITraveler> _traveler;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly ILogger _logger;
+    private readonly ICharacterProfileProvider? _profiles;
+
+    /// <summary>The look over the shops and the hunt for bases.</summary>
+    /// <param name="reader">The inventory, the gold, the mercenary.</param>
+    /// <param name="clock">The waits and the time.</param>
+    /// <param name="data">The towns' acts.</param>
+    /// <param name="shops">The shops opened, their goods, the purchases.</param>
+    /// <param name="rules">What an item is worth to her and to the mercenary.</param>
+    /// <param name="runewords">The runeword plans and the bases' sockets.</param>
+    /// <param name="mercenary">The kinds the mercenary refused.</param>
+    /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
+    /// <param name="traveler">The travel between towns (made late: the travel's legs talk to NPCs and fight on the way).</param>
+    /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
+    /// <param name="logger">The log lines.</param>
+    /// <param name="profiles">Her build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
+    /// <param name="folder">Where the time of the next hunt is kept across restarts; none: for the run only.</param>
+    public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
+        MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
+        ILogger<BaseHunter>? logger = null,
+        ICharacterProfileProvider? profiles = null,
+        DataFolder? folder = null)
+    {
+        _folder = folder;
+        _seen = new ShopSocketRecord(folder);
+        _patience = new BaseHuntPatience(folder);
+        _profiles = profiles;
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(runewords);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        (_reader, _clock, _data, _shops, _rules, _runewords, _mercenary, _roles, _traveler, _waypoints) =
+            (reader, clock, data, shops, rules, runewords, mercenary, roles, traveler, waypoints);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>The plain item Charsi's imbue waits for; null: none is bought.</summary>
+    public IImbueBases? ImbueBases { get; init; }
+
+    /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
+    public uint? LookedOverIn { get; set; }
+
+    /// <summary>
+    /// No hunt before this, for the character and the difficulty she plays (each has its own gold, runes and shops; kept in
+    /// <c>next-base-hunt-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>: at each restart she went round all five towns again,
+    /// six minutes). A file that cannot be read or written costs a round more, no more than that.
+    /// </summary>
+    public DateTime NextHunt
+    {
+        get
+        {
+            var key = HuntKey();
+            if (!_nextHunts.TryGetValue(key, out var next))
+                _nextHunts[key] = next = KeptHunt(key);
+            return next;
+        }
+        set
+        {
+            var key = HuntKey();
+            _nextHunts[key] = value;
+            try
+            {
+                if (_folder is not null)
+                    DataFolder.WriteAllText(_folder.PathOf(key, ".txt"), value.ToString("O", CultureInfo.InvariantCulture));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
+        }
+    }
+
+    private StoreKey HuntKey(string file = "next-base-hunt") =>
+        StoreKey.ForCharacterDifficulty(file, _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
+
+    private DateTime KeptHunt(StoreKey key)
+    {
+        try
+        {
+            return _folder is not null && DataFolder.ReadAllLines(_folder.PathOf(key, ".txt")) is [var line, ..]
+                && DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var kept) ? kept : DateTime.MinValue;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return DateTime.MinValue;
+        }
+    }
+
+    private readonly DataFolder? _folder;
+    private readonly ShopSocketRecord _seen;
+    private readonly BaseHuntPatience _patience;
+    private uint? _seenIn;
+    private readonly Dictionary<StoreKey, DateTime> _nextHunts = [];
+
+    private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
+
+    // How many of the goods for one slot are asked the price of: the best, then the next ones down.
+    private const int AffordableTries = 3;
+
+    /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
+    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
+
+    /// <summary>
+    /// Whether the shops are looked over with this much gold (carried and stashed): from <see cref="InspectFromGold"/>, and
+    /// not while she saves up for something (<paramref name="savingUp"/>). Run 2629: 11,021 gold on the way to the 26,230
+    /// of her mercenary's resurrection, six minutes round every town's shops with 1,653 of it to spend.
+    /// </summary>
+    public static bool WorthALook(int gold, bool savingUp) => !savingUp && gold >= InspectFromGold;
+
+    /// <summary>
+    /// Whether every other town's shops are gone round for a runeword's base with this much gold: four minutes, worth it only
+    /// with 5,000 or more to spend. (Run 2649: five towns, with 2,665 of 17,770 to spend, and nothing bought.)
+    /// </summary>
+    public static bool WorthTheRound(int gold, bool savingUp) => WorthALook(gold, savingUp) && ShopBudget(gold) >= 5_000;
+
+    // Gold farmed for something, or a dead mercenary waiting for his gold (before the farming for it has begun).
+    private bool SavingUp() => _roles.Field.Farming || _mercenary.WaitsForGold();
+
+    /// <summary>
+    /// With 10,000 gold or more (at most every ten minutes): the smith's and the potion seller's goods (staves, wands
+    /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
+    /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
+    /// </summary>
+    public Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default) =>
+        InspectAsync(ui, now, GearVendors(), cancellationToken);
+
+    private async Task<bool> InspectAsync(GameUi ui, bool now, IEnumerable<MonsterId> vendors, CancellationToken cancellationToken)
+    {
+        var inventory = _reader.ReadInventory();
+        // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
+        // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
+        // takes a minute or more.
+        if (!now && LookedOverIn == _roles.Act.Act.Seed)
+            return false;
+        // Not while she saves up, but for the base of a runeword clearly better than what she has: a few thousand gold.
+        var (gold, forBasesOnly) = (inventory.Gold + inventory.StashGold.Sum(), false);
+        if (!WorthALook(gold, SavingUp()))
+        {
+            if (WantedBase() is not { } wanted || gold < wanted.Gold)
+                return false;
+            forBasesOnly = true;
+        }
+
+        LookedOverIn = _roles.Act.Act.Seed;
+        // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
+        // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
+        // mercenary took 106,496 of 157,000, and he died the same hour.)
+        var purseBefore = _shops.Purse();
+        var budget = ShopBudget(purseBefore);
+        bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
+        // What one item may cost: what is left of the budget, the repair reserve kept.
+        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - ShopService.RepairReserve);
+        Log(_logger, forBasesOnly ? $"Looking over the shops for a runeword's base only (of {purseBefore:N0} gold)."
+            : $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
+        var bought = false;
+        if (_seenIn != LookedOverIn)
+            _seen.ForgetGame();
+        _seenIn = LookedOverIn;
+        foreach (var vendor in vendors)
+        {
+            var open = vendor == ShopService.PotionVendor(_roles.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!open)
+                continue;
+            try
+            {
+                await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
+                var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var player = _roles.Player.Player();
+                var equipped = Equipped();
+                var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+                var wears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+                // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
+                // build's), clearly: 8 or more, about 8 life's worth. The best three for each slot: the best one she can afford.
+                var forHer = goods.Where(g => _rules.IsUpgrade(g, player, equipped, margin: ShopGain))
+                    .GroupBy(g => _rules.SlotOf(g)).SelectMany(s => s.OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).Take(AffordableTries))
+                    .OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).ToList();
+                // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
+                // at each visit, 11,500 gold in 40 minutes.)
+                double HisWorn(GearSlot slot) => wears.Where(w => mercenary is not null && _rules.MercenarySlotOf(w, mercenary.Class) == slot)
+                    .Select(w => _rules.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Min();
+                var forMercenary = mercenary is null
+                    ? []
+                    : goods.Where(g => _rules.IsMercenaryUpgrade(g, mercenary, wears)
+                                       && !_mercenary.IsRefusedKind(g.Class, mercenary.GetStat(StatId.Level) ?? 0)
+                                       && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5)
+                        .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).SelectMany(s => s.OrderByDescending(g => _rules.MercenaryScore(g) ?? 0).Take(AffordableTries));
+                // A base for the best runeword her runes make, unless one as good is carried already.
+                // (A plain one too, while Larzuk's reward waits or the cube's recipe is at hand.)
+                var carriedPlan = CarriedPlan();
+                var plain = goods.Where(RunewordPlanner.IsPlain).ToList();
+                var planned = _runewords.BestFor(plain);
+                foreach (var seen in plain.Where(g => _rules.SlotOf(g) != GearSlot.None))
+                {
+                    _seen.Saw(vendor, _rules.Difficulty, seen, _runewords.Sockets(seen) ?? 0);
+                    if (_runewords.Sockets(seen) is > 0 || planned.Exists(p => p.Base.Id == seen.Id))
+                        _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
+                }
+
+                _seen.Save();
+                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1), cancellationToken).ConfigureAwait(false);
+                if (forBasesOnly)
+                    continue;
+
+                // (For the imbue waiting at Charsi's, in a shop looked over anyway: no trip is made for it.)
+                if (ImbueBases?.Best(goods) is { } imbue && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                    && InventoryRoom.Fits(Carried(), imbue.Info?.InventoryWidth ?? 1, imbue.Info?.InventoryHeight ?? 1)
+                    && await _shops.BuyThisAsync(ui, imbue, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    bought = true;
+                    Log(_logger, $"From {vendor}'s shop: a plain {imbue.Info?.Name ?? imbue.Class.ToString()} for Charsi's imbue.");
+                }
+
+                bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var filled = new HashSet<(bool Hers, GearSlot? Slot)>();
+                foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
+                {
+                    var slot = forHer.Contains(item) ? (true, (GearSlot?)_rules.SlotOf(item)) : (false, _rules.MercenarySlotOf(item, mercenary!.Class));
+                    if (filled.Contains(slot))
+                        continue;
+                    if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
+                        || !InventoryRoom.Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
+                        break;
+                    if (await _shops.BuyThisAsync(ui, item, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
+                    {
+                        bought = true;
+                        filled.Add(slot);
+                        Log(_logger, forHer.Contains(item)
+                            ? $"From {vendor}'s shop: {item.Quality} {item.Class} for her (the set {_rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)})."
+                            : $"From {vendor}'s shop: {item.Quality} {item.Class} for the mercenary (score {_rules.MercenaryScore(item):F0}: {Describe(item)}).");
+                    }
+                }
+            }
+            finally
+            {
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        if (bought)
+            _roles.Proof.Proof("bought from the shops");
+
+        return bought;
+    }
+
+    // (Stage 47 of docs/architecture.md: the Lower Resist wand rule.) A curse her build wants from a weapon on the swap (the
+    // Amazon's Lower Resist, from Nightmare and level 30) that she owns no charges of: the shop's weapon with the most
+    // charges of it bought (the research: a Wand of Lower Resistance from Akara or Drognan), the repair reserve kept, past
+    // the look's budget (it is what her immunity fallback casts). Put on the swap by the visit's next step.
+    private async Task<bool> BuySwapCurseAsync(GameUi ui, MonsterId vendor, IReadOnlyList<Item> goods, MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        if (_profiles is not { } profiles)
+            return false;
+        var bought = false;
+        foreach (var curse in SwapCurses.Wanted(profiles.For(player), player, _rules.Difficulty))
+        {
+            var owned = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Stash
+                or ItemLocation.SharedStash);
+            if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
+                || _shops.Purse() < ShopService.RepairReserve * 2
+                || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
+                || !await _shops.BuyThisAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
+                continue;
+            bought = true;
+            Log(_logger, $"From {vendor}'s shop: a {weapon.Info?.Name ?? weapon.Class.ToString()} with {WeaponSkills.ChargesOf(weapon, curse)?.Charges} charges of "
+                         + $"{Combat.SkillWords.Of(curse)}, for her weapon swap.");
+        }
+
+        return bought;
+    }
+
+    /// <summary>
+    /// The runeword bases worth having (see <see cref="RunewordPlanner.Wanted"/>: clearly better than what she or the
+    /// mercenary wears, and than the best base carried) looked for in the shops of every other town she has reached, by
+    /// waypoint, at most every 30 minutes; then back to this town. Only the vendors who can have such a base are asked
+    /// (<see cref="ShopSupply"/>: nobody sells a Voulge in Nightmare, two a Broad Sword), and one seen with twenty of a kind
+    /// and never the sockets wanted is not asked for it again (<see cref="ShopSocketRecord"/>). True when something was
+    /// bought.
+    /// </summary>
+    public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        var gold = inventory.Gold + inventory.StashGold.Sum();
+        if (UtcNow < NextHunt)
+            return false;
+        var savingUp = SavingUp();
+        if (WantedBase() is { } wanted && gold < wanted.Gold)
+        {
+            AskForGold(wanted, gold);
+            return false;
+        }
+
+        if (!WorthALook(gold, savingUp) && WantedBase() is null)
+            return false;
+        NextHunt = UtcNow.AddMinutes(30);
+        var weighing = System.Diagnostics.Stopwatch.StartNew();
+        var home = _roles.Town;
+        var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
+            .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
+        var (all, round) = Round(shops.Select(s => s.Vendor), gold, savingUp);
+        if (all.Count == 0)
+            return false;
+        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
+                     + (round.Count == 0 ? "No shop of another town can have one she can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
+        if (round.Count == 0)
+            return false;
+        // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
+        var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
+        if (!_patience.Worth(rounds, asks, UtcNow))
+        {
+            Log(_logger, "All of them asked for before, for nothing: no round yet.");
+            return false;
+        }
+
+        var bought = false;
+        foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
+        {
+            await _traveler.Value.TravelToAsync(town.Key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
+        }
+
+        _patience.Made(rounds, asks, bought, UtcNow);
+        if (_roles.Town != home)
+            await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return bought;
+    }
+
+    /// <summary>
+    /// The runewords wanted for which a base could be anywhere, and what each of <paramref name="vendors"/> is asked for: the
+    /// kinds it sells in this difficulty that a runeword clearly better than the best base carried goes in. A plain base she
+    /// can have sockets put in is there for certain where the shop always has the kind: worth a look's gold; one that must
+    /// have its sockets already only a chance: worth the round's (<see cref="WorthTheRound"/>). One clearly better than what
+    /// she has is asked for as soon as her gold reaches its price (<see cref="BasePrices"/>).
+    /// </summary>
+    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold) =>
+        Round(vendors, gold, savingUp: false);
+
+    private (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold, bool savingUp)
+    {
+        var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
+        bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
+        var all = _runewords.Wanted().Where(Worth).ToList();
+        var asked = vendors.Distinct().ToList();
+        var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
+        all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
+        var round = new Dictionary<MonsterId, IReadOnlyList<string>>();
+        foreach (var vendor in asked)
+        {
+            var kinds = plans.Where(p => CanHave(vendor, p) && ((p.Route != SocketRoute.Socketed ? WorthALook(gold, savingUp) : WorthTheRound(gold, savingUp))
+                                                                || (p.Gain >= BasePrices.ClearlyBetter && gold >= NeededFor(p))))
+                .Select(Words).Distinct().Take(3).ToList();
+            if (kinds.Count > 0)
+                round[vendor] = kinds;
+        }
+
+        return (all, round);
+    }
+
+    // What the best base she carries would give.
+    private double CarriedPlan() => _runewords.BestFor(Carried().Where(RunewordPlanner.IsPlain)).Max(p => (double?)p.Gain) ?? 0;
+
+    // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
+    // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).
+    private IEnumerable<MonsterId> GearVendors() => GearVendorsIn(_roles.Town);
+
+    /// <summary>The town's vendors of weapons and armour (out of town, as the old switch's default: the smith and the potion seller).</summary>
+    public static IEnumerable<MonsterId> GearVendorsIn(AreaId town) =>
+        TownNpcs.Of(town)?.GearShops ?? new[] { ShopService.SmithIn(town), ShopService.PotionVendor(town) }.Distinct();
+
+    // An item's stats in a line, for the log.
+    private static string Describe(Item item) =>
+        string.Join(", ", item.Stats.Where(s => s.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity))
+            .Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"));
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private List<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

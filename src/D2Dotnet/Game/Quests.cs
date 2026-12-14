@@ -63,4 +63,12 @@ public static class QuestStatusExtensions
 {
     /// <summary>True when the quest log shows the quest as completed (<see cref="QuestStatus.UpdateQuestLogCompleted"/>).</summary>
     public static bool IsCompleted(this QuestStatus status) => (status & QuestStatus.UpdateQuestLogCompleted) != 0;
+
+    /// <summary>
+    /// True once the quest's goal is met: the quest log says completed, or it has moved on to the reward (granted or
+    /// pending), or the primary goal is completed. The game shows a kill in the log only after the quest giver's talk
+    /// (or a new game), so a quest whose goal is met may still have a reward to collect.
+    /// </summary>
+    public static bool IsGoalMet(this QuestStatus status) =>
+        status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending | QuestStatus.PrimaryGoalCompleted)) != 0;
 }

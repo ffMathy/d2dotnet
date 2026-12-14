@@ -91,6 +91,12 @@ wherever the cursor is and never misses. Never aim at a unit by screen position,
 hook is in; a new kind of target gets the same treatment. When such a click does nothing, the cause is the game's (where
 she stands, the unit's state), not the aim: find it, don't add screen searches.
 
+## Architecture and repository
+
+`docs/architecture.md` is the design; what every addition has to keep of it is in `.claude/rules/architecture.md`, and what
+may lie in the repository's root in `.claude/rules/repository.md`. They load with the files they are about; read them before
+planning a change to `src`.
+
 ## Commands
 
 - The .NET 10 SDK is at `~/.dotnet`: `export DOTNET_ROOT=~/.dotnet && ~/.dotnet/dotnet ...`.

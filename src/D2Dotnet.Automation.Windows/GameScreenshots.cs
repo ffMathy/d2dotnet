@@ -1,0 +1,244 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Screen;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Windows;
+
+// Moved verbatim from the SampleBot's Bot.Diagnostics.cs at stage 69 (step 3) of docs/architecture.md, with their
+// comments: Screenshot, Save (the capture and saving locks, the detached save chain, the overlay frame laid over the
+// picture), ScreenshotFolder (FolderIn), ScreenshotBudget (DefaultBudget), KeepWithinBudget and FlushScreenshots
+// (Flush). The capture is given to it (the game window's, GameScreen.Capture, in the bot), the overlay's frame is the
+// IScreenshotLayer's (D2Dotnet.Overlay's OverlayImageStore), and the lines go through ILogger in the same words.
+
+/// <summary>
+/// Pictures of the game window (<see cref="GameScreen.Capture(nint)"/>), saved as JPEG with the overlay laid over them,
+/// kept within <see cref="Budget"/> on disk.
+/// </summary>
+public sealed partial class GameScreenshots : IScreenshots, IDisposable
+{
+    /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
+    public const long DefaultBudget = 1L << 30;
+
+    /// <summary>With this many pictures waiting for their file, one of no key moment (no line of its own) is left out.</summary>
+    internal const int MostWaiting = 3;
+
+    /// <summary>With this many waiting, every picture is left out, a key moment's too: each holds some 10 to 30 MB.</summary>
+    internal const int MostWaitingKey = 12;
+
+    private readonly Func<Screenshot> _capture;
+    private readonly IScreenshotLayer? _layer;
+    private readonly ILogger _logger;
+    private readonly Lock _captureLock = new();
+    private readonly Lock _savingLock = new();
+    private Task _saving = Task.CompletedTask;
+    private Task _capturing = Task.CompletedTask;
+    private int _savedSinceCheck;
+    private int _waiting;
+
+    /// <summary>Pictures of <paramref name="window"/> (<see cref="GameScreen.Capture(nint)"/>), saved in <paramref name="folder"/>.</summary>
+    /// <param name="window">The game's window.</param>
+    /// <param name="folder">Where they go (<see cref="FolderIn"/> of the bot's data folder).</param>
+    /// <param name="layer">What is laid over each (the overlay's last frame), or null for nothing.</param>
+    /// <param name="logger">Where each one is, and why one was not saved; null for nowhere.</param>
+    public static GameScreenshots Of(GameWindow window, string folder, IScreenshotLayer? layer, ILogger<GameScreenshots>? logger)
+    {
+        ArgumentNullException.ThrowIfNull(window);
+        return new GameScreenshots(() => GameScreen.Capture(window.Handle), folder, layer, logger);
+    }
+
+    /// <summary>Pictures taken by <paramref name="capture"/>, saved in <paramref name="folder"/>.</summary>
+    /// <param name="capture">Takes the picture (it may throw an <see cref="IOException"/>, an <see cref="InvalidOperationException"/> or a <see cref="System.ComponentModel.Win32Exception"/>).</param>
+    /// <param name="folder">Where they go.</param>
+    /// <param name="layer">What is laid over each (the overlay's last frame), or null for nothing.</param>
+    /// <param name="logger">Where each one is, and why one was not saved.</param>
+    public GameScreenshots(Func<Screenshot> capture, string folder, IScreenshotLayer? layer = null, ILogger<GameScreenshots>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(capture);
+        ArgumentException.ThrowIfNullOrEmpty(folder);
+        (_capture, Folder, _layer) = (capture, folder, layer);
+        _logger = (ILogger?)logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>The screenshots' folder in the bot's data folder: its <c>screenshots</c> folder.</summary>
+    /// <param name="dataFolder">The bot's data folder (%LOCALAPPDATA%\D2Dotnet, or D2DOTNET_DATA).</param>
+    public static string FolderIn(string dataFolder) => Path.Combine(dataFolder, "screenshots");
+
+    /// <inheritdoc />
+    public string Folder { get; }
+
+    /// <summary>The most the screenshots may take on disk (<see cref="DefaultBudget"/> unless set).</summary>
+    public long Budget { get; init; } = DefaultBudget;
+
+    /// <summary>
+    /// Saves a picture of the game window to %LOCALAPPDATA%\D2Dotnet\screenshots, named after the time and
+    /// <paramref name="reason"/>, and logs where; for seeing afterwards what went wrong. Returns the path, or null when
+    /// the picture could not be taken.
+    /// </summary>
+    /// <param name="reason">Why, in a few words.</param>
+    public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true, wait: true);
+
+    /// <summary>The provider that made it disposed, however the run ended: <see cref="Flush"/>.</summary>
+    // (--screenshot exited with the JPEG still being written on the pool, its path logged and 0 returned.)
+    public void Dispose() => Flush();
+
+    /// <summary>Waits (up to 10 seconds) until the screenshots taken so far are on disk: before the bot exits.</summary>
+    public void Flush()
+    {
+        Task capturing, saving;
+        lock (_savingLock)
+            capturing = _capturing;
+        capturing.Wait(TimeSpan.FromSeconds(10)); // (each queues its file before it ends)
+        lock (_savingLock)
+            saving = _saving;
+        saving.Wait(TimeSpan.FromSeconds(10));
+    }
+
+    /// <summary>
+    /// Deletes the oldest screenshots until all of them take at most <see cref="Budget"/>, and the trail
+    /// folders left empty (a picture every 3 seconds as PNG once filled a 1 TB disk).
+    /// </summary>
+    public void KeepWithinBudget()
+    {
+        try
+        {
+            if (!Directory.Exists(Folder))
+                return;
+            var files = new DirectoryInfo(Folder).EnumerateFiles("*", SearchOption.AllDirectories)
+                .OrderByDescending(f => f.LastWriteTimeUtc).ToList();
+            long kept = 0;
+            foreach (var file in files)
+            {
+                if (kept + file.Length <= Budget)
+                {
+                    kept += file.Length;
+                    continue;
+                }
+
+                try
+                {
+                    file.Delete();
+                }
+                catch (IOException)
+                {
+                }
+            }
+
+            var trails = Path.Combine(Folder, "trail");
+            if (Directory.Exists(trails))
+            {
+                foreach (var empty in new DirectoryInfo(trails).GetDirectories().Where(d => !d.EnumerateFileSystemInfos().Any()))
+                    empty.Delete();
+            }
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            Log(_logger, $"Could not keep the screenshots within their budget: {e.Message}");
+        }
+    }
+
+    /// <inheritdoc />
+    // (The capture waits for the window's next frame, some 250 ms: taken on the caller's time at the start and the end of
+    // every fight with a boss, a unique or a summoner, and of each of the thirty flies round Hephasto, she stood that long
+    // among them each time: "the loop 253" in 300 such fights, 7 in the others.)
+    public string? Save(string folder, string prefix, string reason, bool log) => Save(folder, prefix, reason, log, wait: false);
+
+    private string? Save(string folder, string prefix, string reason, bool log, bool wait)
+    {
+        ArgumentNullException.ThrowIfNull(folder);
+        ArgumentNullException.ThrowIfNull(prefix);
+        ArgumentNullException.ThrowIfNull(reason);
+        // (No limit to the queue: on a machine busy building, the files fell three minutes behind and the pictures waiting
+        // for theirs took 9 GB of memory.)
+        if (!wait && Volatile.Read(ref _waiting) >= (log ? MostWaitingKey : MostWaiting))
+        {
+            if (log)
+                Log(_logger, $"No screenshot of \"{reason}\": {MostWaitingKey} are still waiting to be saved.");
+            return null;
+        }
+
+        try
+        {
+            Directory.CreateDirectory(folder);
+            var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
+            var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+            Interlocked.Increment(ref _waiting);
+            if (wait)
+                CaptureThenSave(path);
+            else
+            {
+                lock (_savingLock)
+                    _capturing = DetachedStart.Run(() => _capturing.ContinueWith(_ =>
+                    {
+                        try
+                        {
+                            CaptureThenSave(path);
+                        }
+                        catch (Exception e) when (e is IOException or InvalidOperationException or System.ComponentModel.Win32Exception)
+                        {
+                            Log(_logger, $"No screenshot: {e.Message}");
+                        }
+                    }, TaskScheduler.Default));
+            }
+
+            if (log)
+                Log(_logger, $"Screenshot: {path}");
+            return path;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            Log(_logger, $"No screenshot: {e.Message}");
+            return null;
+        }
+    }
+
+    // The picture taken now; the JPEG, the file and the budget's scan of the folder (1 to 2 seconds together) after those
+    // queued before it.
+    private void CaptureThenSave(string path)
+    {
+        Screenshot? taken = null;
+        try
+        {
+            lock (_captureLock)
+                taken = _capture();
+        }
+        finally
+        {
+            if (taken is null)
+                Interlocked.Decrement(ref _waiting);
+        }
+
+        var shot = taken;
+        // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
+        // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
+        var layer = _layer?.Layer;
+        lock (_savingLock)
+        {
+            // (Off the flow, stage 60: its callbacks never take the bot's safe point.)
+            _saving = DetachedStart.Run(() => _saving.ContinueWith(_ =>
+            {
+                try
+                {
+                    // The overlay drawn over it (the capture is of the game window alone).
+                    if (layer is { } frame)
+                        shot = shot.WithLayer(frame.Width, frame.Height, frame.Pixels);
+                    shot.SaveJpeg(path, quality: 80);
+                    if (Interlocked.Increment(ref _savedSinceCheck) % 20 == 0)
+                        KeepWithinBudget();
+                }
+                catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+                {
+                    Log(_logger, $"No screenshot saved at {path}: {e.Message}");
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _waiting);
+                }
+            }, TaskScheduler.Default));
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

@@ -1,0 +1,279 @@
+using System.Collections.Immutable;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: the carried upgrades worn, a
+// set's items worn together, the wand put on the weapon swap, whether something worn is broken. What they asked of the bot
+// is given to it: the reader, the game's tables, the keys (the hands swapped), the gear rules, the inventory panel, the
+// stash, the skills her weapon casts, the class's profile and the town's roles (her, the cursor's item stowed, the failures
+// and moments pictured). The visit's panels' clicks are passed in (the GameUi the town chores clicked through). The log
+// lines go through ILogger in the same words; the waits are the game clock's under the same names (TownChores.Wait's loop
+// the town's, awaited).
+
+/// <summary>Better gear worn out of the inventory and the stash, and a curse's wand put on the weapon swap.</summary>
+public sealed partial class GearWearer
+{
+    // The two ring slots on the inventory panel (playerinventory*layouthd, a right panel); the other worn slots are
+    // QuestWeapons.SlotRects.
+    private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
+
+    private readonly GameReader _reader;
+    private readonly GameDatabase _data;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly KeyBindingsCache _keys;
+    private readonly GearEvaluator _rules;
+    private readonly InventoryPanel _inventory;
+    private readonly StashService _stash;
+    private readonly WeaponSkills _weapons;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly TownServiceRoles _roles;
+    private readonly ILogger _logger;
+
+    /// <summary>Gear worn by clicks in <paramref name="inventory"/>.</summary>
+    /// <param name="reader">The inventory read.</param>
+    /// <param name="data">The game's tables (the sets' names, the weapons' charges).</param>
+    /// <param name="input">The key that swaps the hands.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="keys">The game's key bindings.</param>
+    /// <param name="rules">The gear rules: what is an upgrade, what slot it takes, what it replaces.</param>
+    /// <param name="inventory">The inventory panel (opened, and where an item is clicked).</param>
+    /// <param name="stash">The stash, for a set's items in it.</param>
+    /// <param name="weapons">The skills her weapon casts, read again once another is in her hands.</param>
+    /// <param name="profiles">The class's profile (the curses it wants from the weapon swap).</param>
+    /// <param name="roles">Her, the cursor's item stowed, the failures and moments pictured.</param>
+    /// <param name="logger">The log lines.</param>
+    public GearWearer(GameReader reader, GameDatabase data, IGameInput input, IGameClock clock, KeyBindingsCache keys, GearEvaluator rules,
+        InventoryPanel inventory, StashService stash, WeaponSkills weapons, ICharacterProfileProvider profiles, TownServiceRoles roles,
+        ILogger<GearWearer>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(inventory);
+        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(weapons);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(roles);
+        (_reader, _data, _input, _clock, _keys, _rules) = (reader, data, input, clock, keys, rules);
+        (_inventory, _stash, _weapons, _profiles, _roles) = (inventory, stash, weapons, profiles, roles);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>Told of what she takes off for something better, to be kept for a while; null: sold like any other.</summary>
+    public FormerGear? Former { get; init; }
+
+    // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
+    // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
+    // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
+    // other for the slot worn instead, a broken item scoring nothing.
+    /// <summary>True when something she wears is broken.</summary>
+    public bool WearsBroken() => Equipped().Any(i => i.IsBroken);
+
+    /// <summary>Wears the carried items that score better than what is worn: picks the item up, clicks its slot, and puts what comes off back in the inventory.</summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task WearUpgradesAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        for (var round = 0; round < 6; round++)
+        {
+            var player = _roles.Player.Player();
+            var equipped = Equipped();
+            var upgrade = Carried().Where(i => _rules.IsUpgrade(i, player, equipped)).MaxBy(i => _rules.Gain(i, player, equipped));
+            if (upgrade is null)
+            {
+                await WearPairAsync(ui, cancellationToken).ConfigureAwait(false);
+                return;
+            }
+
+            if (!await WearAsync(ui, upgrade, cancellationToken: cancellationToken).ConfigureAwait(false))
+                return;
+        }
+    }
+
+    /// <summary>
+    /// A one-handed weapon and a shield, carried or stashed, clearly better together than the two-handed weapon she holds
+    /// (<see cref="GearEvaluator.PairOfHands"/>): the weapon first, then the shield, in one go. The shield not worn: the old
+    /// weapon back. True when both are worn.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> WearPairAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _roles.Player.Player();
+        var equipped = Equipped();
+        var pair = _rules.PairOfHands(player, equipped, _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash));
+        if (pair.Count == 0)
+            return false;
+        var old = equipped.First(e => _rules.SlotOf(e) == GearSlot.Weapon && !WeaponSkills.IsOnSwap(e));
+        // (Room for it beside the pair: with none it would end on the ground, and the pair is not worth losing it.)
+        var others = Carried().Where(i => pair.All(p => p.Id != i.Id)).ToList();
+        if (InventoryPanel.FreePlace(others, old.Info?.InventoryWidth ?? 2, old.Info?.InventoryHeight ?? 4) is null)
+        {
+            Log(_logger, $"No room to put the {old.Class} down for the {pair[0].Class} and the {pair[1].Class}: it stays in hand.");
+            return false;
+        }
+
+        Log(_logger, $"The {pair[0].Class} and the {pair[1].Class} together are better than the {old.Class} (the set {_rules.GainOf(pair, player, equipped):+0;-0}).");
+        var stashed = pair.Where(i => i.Location == ItemLocation.Stash).ToList();
+        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear together", cancellationToken).ConfigureAwait(false))
+            return false;
+        Item? Carry(UnitId id) => Carried().FirstOrDefault(i => i.Id == id);
+        if (Carry(pair[0].Id) is not { } weapon || Carry(pair[1].Id) is null || !await WearAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        if (Carry(pair[1].Id) is { } shield && await WearAsync(ui, shield, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Proof("a weapon and a shield worn together");
+            return true;
+        }
+
+        Log(_logger, $"The {pair[1].Class} could not be worn: the {old.Class} in hand again.");
+        if (Carry(old.Id) is { } back)
+            await WearAsync(ui, back, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return false;
+    }
+
+    /// <summary>
+    /// Set items worth wearing together (their bonuses), though no one of them is alone: taken from the stash and worn,
+    /// all of the group. True when the group is worn.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> WearSetGroupAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _roles.Player.Player();
+        var inventory = _reader.ReadInventory();
+        var equipped = Equipped();
+        var owned = inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
+        var group = _rules.SetGroup(player, equipped, owned);
+        if (group.Count == 0)
+            return false;
+        var gain = _rules.GainOf(group, player, equipped) ?? 0;
+        Log(_logger, $"Set items worth wearing together (the set {gain:+0;-0} with them, with their set bonuses): {string.Join(", ", group.Select(i => _data.SetItems.Find(i.FileIndex)?.Name ?? i.Class.ToString()))}.");
+        var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
+        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear with the rest of its set", cancellationToken).ConfigureAwait(false))
+            return false;
+        foreach (var piece in group)
+        {
+            if (Carried().FirstOrDefault(i => i.Id == piece.Id) is not { } carried || !await WearAsync(ui, carried, cancellationToken: cancellationToken).ConfigureAwait(false))
+                return false;
+        }
+
+        _roles.Proof.Proof("set items worn together");
+        return true;
+    }
+
+    /// <summary>Wears the carried item: picks it up, clicks its slot, and puts what comes off back where it was. True when worn.</summary>
+    // (Stage 47: into a slot given, a quiver into the other hand, which the gear rules give no slot.)
+    internal async Task<bool> WearAsync(GameUi ui, Item upgrade, GearSlot? into = null, CancellationToken cancellationToken = default)
+    {
+        var player = _roles.Player.Player();
+        var equipped = Equipped();
+        var slot = into ?? _rules.SlotOf(upgrade);
+        var replaced = into is null ? _rules.Replaces(upgrade, player, equipped) : null;
+        var rect = slot == GearSlot.Ring ? RingRects[RingIndex(replaced, equipped)] : QuestWeapons.SlotRects[slot];
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        ui.ClickRightPanel(_inventory.CentreOf(upgrade));
+        if (!await WaitAsync(() => OnCursor()?.Id == upgrade.Id, 2, cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not pick up {upgrade.Class} to wear it.");
+            return false;
+        }
+
+        ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+        if (!await WaitAsync(() => Equipped().Any(e => e.Id == upgrade.Id), 2, cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not wear {upgrade.Class}; putting it back.");
+            ui.ClickRightPanel(_inventory.CentreOf(upgrade));
+            await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        // What came off is on the cursor: back into the inventory, where the upgrade was.
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Wear", cancellationToken).ConfigureAwait(false);
+        if (into is null)
+            Former?.Replaced(equipped.Where(e => !WeaponSkills.IsOnSwap(e) && Equipped().All(now => now.Id != e.Id)), upgrade);
+        if (OnCursor() is { } off)
+        {
+            ui.ClickRightPanel(_inventory.CentreOf(upgrade));
+            // (Bigger than the upgrade, it may not fit there: into any room there is, else the next click drops it.)
+            if (!await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false))
+                await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"Wearing {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
+        }
+        else
+        {
+            Log(_logger, $"Wearing {upgrade.Quality} {upgrade.Class}.");
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// A carried weapon with charges of a curse her build wants from the weapon swap (the Amazon's Wand of Lower Resistance)
+    /// put in the swap's weapon hand: the inventory opened, the hands swapped, the wand worn, the hands swapped back. True
+    /// when worn.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> WearOnSwapAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _roles.Player.Player();
+        var profile = _profiles.For(player);
+        foreach (var curse in SwapCurses.Wanted(profile, player, _rules.Difficulty))
+        {
+            if (SwapCurses.ToWear(_data, _reader.ReadInventory().Items, curse, i => _rules.CanWear(player, i)) is not { } wand)
+                continue;
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            _input.Press(_keys.Keys.SwapWeapons);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false);
+            var worn = await WearAsync(ui, wand, GearSlot.Weapon, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _input.Press(_keys.Keys.SwapWeapons);
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false);
+            _weapons.Forget();
+            if (!worn)
+                return false;
+            Log(_logger, $"The {wand.Info?.Name ?? wand.Class.ToString()} with {WeaponSkills.ChargesOf(wand, curse)?.Charges} charges of "
+                    + $"{SkillWords.Of(curse)} is on her weapon swap.");
+            _roles.Proof.Proof("a wand put on the weapon swap");
+            return true;
+        }
+
+        return false;
+    }
+
+    // Which ring slot holds the ring to replace: 0 (right hand) or 1 (left hand). The equipped item's position is taken
+    // as its body location (7 for the left hand), else the first slot.
+    private static int RingIndex(Item? replaced, IReadOnlyList<Item> equipped) =>
+        replaced is null ? (equipped.Count(e => e.Info?.Type == "ring") == 0 ? 0 : 1) : replaced.Position.X == 7 ? 1 : 0;
+
+    private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
+
+    private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) =>
+        TownWaits.WaitAsync(_clock, condition, seconds, "TownChores.Wait", cancellationToken);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

@@ -448,6 +448,46 @@ public sealed class TeleportPathTests
     }
 
     [Fact]
+    public void IsWalkable_OnceLookedUp_FollowsWhatIsLaidOpenedAndBlockedLater()
+    {
+        var grid = Walled();
+        Point open = new(3, 3), wall = new(20, 2);
+        Assert.True(grid.IsWalkable(open));
+        Assert.False(grid.IsWalkable(wall));
+
+        grid.Open(wall);
+        Assert.True(grid.IsWalkable(wall));
+        grid.Block(open, radius: 1);
+        Assert.False(grid.IsWalkable(open));
+        grid.ClearBlocks();
+        Assert.True(grid.IsWalkable(open));
+
+        grid.Overlay(new Rect(3, 3, 1, 1), [CollisionMap.BlockPlayer]);
+        Assert.False(grid.IsWalkable(open));
+        grid.Overlay(new Rect(3, 3, 1, 1), [0]);
+        Assert.True(grid.IsWalkable(open));
+    }
+
+    [Fact]
+    public void FindPath_DearerThanWanted_IsNull()
+    {
+        var grid = Walled();
+        Point from = new(10, 2), to = new(30, 2);
+        var length = grid.FindPath(from, to)!.Count;
+
+        Assert.Null(grid.FindPath(from, to, null, maxCost: 20));
+        Assert.NotNull(grid.FindPath(from, to, null, maxCost: length * 1.4143f));
+        // What a subtile costs besides its step is asked once, however often the search comes by.
+        var asked = new Dictionary<Point, int>();
+        grid.FindPath(from, to, p =>
+        {
+            asked[p] = asked.GetValueOrDefault(p) + 1;
+            return 0.5f;
+        });
+        Assert.All(asked.Values, n => Assert.Equal(1, n));
+    }
+
+    [Fact]
     public void FindPath_Straightened_StillGoesRoundTheWall()
     {
         var grid = Walled();

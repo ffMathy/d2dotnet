@@ -1,0 +1,4 @@
+RogueEncampment
+ColdPlains
+StonyField
+DarkWood

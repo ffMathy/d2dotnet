@@ -60,13 +60,13 @@ internal static class SyntheticGame
         "Weird\t1\twrd\t\t 2 \t1\tnotype"; // no final newline; a padded number
 
     public const string ItemTypes =
-        "ItemType\tCode\tEquiv1\tEquiv2\tThrowable\tBeltable\n" +
-        "None\tnone\t\t\t0\t0\n" +
-        "Expansion\t\t\t\t\t\n" + // divider
-        "Healing Potion\thpot\tpoti\t\t0\t1\n" +
-        "Not Used\t\t\t\t0\t0\n" + // a game row without a code
-        "Mana Potion\tmpot\tpoti\t\t0\t1\n" +
-        "Javelin\tjave\tmiss\tthro\t1\t0\n";
+        "ItemType\tCode\tEquiv1\tEquiv2\tThrowable\tBeltable\tMaxSockets1\tMaxSocketsLevelThreshold1\tMaxSockets2\tMaxSocketsLevelThreshold2\tMaxSockets3\n" +
+        "None\tnone\t\t\t0\t0\t0\t25\t0\t40\t0\n" +
+        "Expansion\t\t\t\t\t\t\t\t\t\t\n" + // divider
+        "Healing Potion\thpot\tpoti\t\t0\t1\t0\t25\t0\t40\t0\n" +
+        "Not Used\t\t\t\t0\t0\t0\t25\t0\t40\t0\n" + // a game row without a code
+        "Mana Potion\tmpot\tpoti\t\t0\t1\t0\t25\t0\t40\t0\n" +
+        "Javelin\tjave\tmiss\tthro\t1\t0\t2\t20\t3\t35\t4\n";
 
     public const string Skills =
         "skill\t*Id\tcharclass\tskilldesc\tleftskill\trightskill\n" +

@@ -1,0 +1,19 @@
+# Native APIs no project may import (DllImport or LibraryImport), checked at compile time by D2Dotnet.Analyzers'
+# BannedNativeImportAnalyzer (D2D0001). The bot plays the game in the background, unfocused, while the user keeps the
+# mouse and keyboard: all its input is window messages to the game and the input hook in the game (CLAUDE.md,
+# "Input: never the real mouse or keyboard"). The input hook names some of these only as strings to GetProcAddress,
+# to block the game's own calls, which is no import. tests/D2Dotnet.Tests/NoRealInputTests.cs checks the same list as text.
+# One API per line: Name;why. An A or W suffix is the same API.
+SetCursorPos;moves the real pointer (aim through the input hook instead)
+SetPhysicalCursorPos;moves the real pointer (aim through the input hook instead)
+SendInput;injects real input (send window messages to the game instead)
+mouse_event;injects real mouse input (send window messages to the game instead)
+keybd_event;injects real keyboard input (send window messages to the game instead)
+BlockInput;blocks the user's real input
+ClipCursor;traps the real pointer
+SetForegroundWindow;takes the focus from the user (the bot plays unfocused)
+AllowSetForegroundWindow;lets a window take the focus from the user (the bot plays unfocused)
+BringWindowToTop;takes the focus from the user (the bot plays unfocused)
+SwitchToThisWindow;takes the focus from the user (the bot plays unfocused)
+SetActiveWindow;takes the focus from the user (the bot plays unfocused)
+SetFocus;takes the keyboard focus from the user (the bot plays unfocused)

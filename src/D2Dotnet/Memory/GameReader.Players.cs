@@ -14,11 +14,11 @@ public sealed partial class GameReader
     /// Every player unit: players, the player's corpse and the shared stash units (the 128 lists of the player unit
     /// table, each linked at <c>+0x150</c>).
     /// </summary>
-    public IReadOnlyList<PlayerUnit> ReadPlayers() => ReadPlayers(ReadHover());
+    public IReadOnlyList<PlayerUnit> ReadPlayers() => Source is { } source ? source.Read<IReadOnlyList<PlayerUnit>>("Players") : Observed("Players", ReadPlayers(ReadHover()));
 
     /// <summary>The player this game client controls, or null when not in a game.</summary>
     public MainPlayer? ReadMainPlayer() =>
-        ReadPlayers(ReadHover()).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMainPlayer(unit) : null;
+        Source is { } source ? source.Read<MainPlayer?>("MainPlayer") : Observed("MainPlayer", ReadPlayers(ReadHover()).FirstOrDefault(p => p.IsMainPlayer) is { } unit ? ReadMainPlayer(unit) : null);
 
     internal IReadOnlyList<PlayerUnit> ReadPlayers(HoveredUnit? hover)
     {
@@ -43,7 +43,10 @@ public sealed partial class GameReader
                 var y = Process.ReadUInt16(path + 0x06);
 
                 var name = Process.ReadString(Process.ReadPointer(unit + 0x10));
-                var isMain = Process.ReadUInt16(inventory + (isExpansion ? (nuint)0x70 : 0x30)) > 0;
+                // The whole 8 bytes: in an expansion game the field at +0x70 is a pointer, and one at a 64 KiB boundary
+                // (0x2BCADD40000, seen in a new game after a death) has its low 16 bits 0, which d2go's 16-bit read took
+                // for "not the main player": no main player, so not in a game, while she stood in the Rogue Encampment.
+                var isMain = Process.ReadUInt64(inventory + (isExpansion ? (nuint)0x70 : 0x30)) > 0;
                 // The corpse flag: +0x1A5 since Reign of the Warlock (d2go +0x1A6), observed on a corpse in town.
                 var corpseFlag = Process.ReadByte(unit + 0x1A5);
 

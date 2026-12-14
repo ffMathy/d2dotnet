@@ -1,0 +1,103 @@
+using System.Collections.Frozen;
+
+/// <summary>
+/// The SampleBot's options, bound from the host's configuration section <see cref="Section"/>. The command line keeps its
+/// old names (the flags below, and the game's folder as the first word that is no flag); <see cref="Arguments"/> turns them
+/// into configuration, as <c>AddCommandLine</c> alone would take the word after a flag for its value (<c>--plan --trail</c>
+/// set Plan to "--trail"). D2_RUN and D2_HANG come in through <see cref="FromEnvironment"/>.
+/// </summary>
+internal sealed class BotOptions
+{
+    /// <summary>The configuration section the options are bound from.</summary>
+    public const string Section = "Bot";
+
+    /// <summary>Where the game is installed when the command line names no folder.</summary>
+    public const string DefaultInstallPath = @"C:\Program Files (x86)\Diablo II Resurrected";
+
+    /// <summary>The game's folder (the command line's first word that is no flag).</summary>
+    public string InstallPath { get; set; } = DefaultInstallPath;
+
+    /// <summary><c>--plan</c>: prints the quests the bot knows and their state, and sends no input.</summary>
+    public bool Plan { get; set; }
+
+    /// <summary><c>--spend-points</c>: spends the unspent stat and skill points by the class's build, and stops.</summary>
+    public bool SpendPoints { get; set; }
+
+    /// <summary><c>--new-game</c>: saves and exits, and starts a new game with the same character.</summary>
+    public bool NewGame { get; set; }
+
+    /// <summary><c>--screenshot</c>: saves a picture of the game window.</summary>
+    public bool Screenshot { get; set; }
+
+    /// <summary><c>--town</c>: goes to town and does the town chores.</summary>
+    public bool Town { get; set; }
+
+    /// <summary><c>--trail</c>: a screenshot every <see cref="TrailSeconds"/> and at each key moment.</summary>
+    public bool Trail { get; set; }
+
+    /// <summary>How often the trail takes a screenshot, in seconds.</summary>
+    public int TrailSeconds { get; set; } = 3;
+
+    /// <summary><c>--quest-log</c>: pictures the quest log, and stops.</summary>
+    public bool QuestLog { get; set; }
+
+    /// <summary><c>--record</c>: writes down what the bot reads and the input it sends, as JSON lines for replaying in tests.</summary>
+    public bool Record { get; set; }
+
+    /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
+    public string? Run { get; set; }
+
+    /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
+    public int? HangSeconds { get; set; }
+
+    private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["--plan"] = nameof(Plan),
+        ["--spend-points"] = nameof(SpendPoints),
+        ["--new-game"] = nameof(NewGame),
+        ["--screenshot"] = nameof(Screenshot),
+        ["--town"] = nameof(Town),
+        ["--trail"] = nameof(Trail),
+        ["--quest-log"] = nameof(QuestLog),
+        ["--record"] = nameof(Record),
+    }.ToFrozenDictionary(StringComparer.Ordinal);
+
+    private const string InstallSwitch = "--install";
+
+    /// <summary>The switch mappings of <c>AddCommandLine</c>: each flag to its key in <see cref="Section"/> (made anew: it takes a mutable one).</summary>
+    public static IDictionary<string, string> Switches =>
+        Flags.Append(new(InstallSwitch, nameof(InstallPath)))
+            .ToDictionary(f => f.Key, f => $"{Section}:{f.Value}", StringComparer.Ordinal);
+
+    /// <summary>
+    /// The command line as <c>AddCommandLine</c> takes it with <see cref="Switches"/>: each flag as <c>--flag=true</c>, the
+    /// first word that is no flag as <c>--install=&lt;folder&gt;</c>; any other word is left out.
+    /// </summary>
+    public static string[] Arguments(IEnumerable<string> args)
+    {
+        var arguments = new List<string>();
+        var install = false;
+        foreach (var arg in args)
+        {
+            if (Flags.ContainsKey(arg))
+                arguments.Add($"{arg}=true");
+            else if (!install && !arg.StartsWith("--", StringComparison.Ordinal))
+            {
+                arguments.Add($"{InstallSwitch}={arg}");
+                install = true;
+            }
+        }
+
+        return [.. arguments];
+    }
+
+    /// <summary>The environment's D2_RUN (a script, when not empty) and D2_HANG (seconds, when a whole number) as configuration.</summary>
+    public static IEnumerable<KeyValuePair<string, string?>> FromEnvironment(Func<string, string?> variable)
+    {
+        ArgumentNullException.ThrowIfNull(variable);
+        if (variable("D2_RUN") is { Length: > 0 } run)
+            yield return new($"{Section}:{nameof(Run)}", run);
+        if (variable("D2_HANG") is { Length: > 0 } hang && int.TryParse(hang, out var seconds))
+            yield return new($"{Section}:{nameof(HangSeconds)}", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+    }
+}

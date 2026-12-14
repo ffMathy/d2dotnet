@@ -1,0 +1,1106 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Build;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Extensions.DependencyInjection;
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Time.Testing;
+
+namespace D2Dotnet.Automation.Tests.Goals;
+
+/// <summary>
+/// Stage 52 of docs/architecture.md: the levelling, the funds and the farm runs, moved out of the SampleBot's QuestRunner,
+/// GoldFarmQuest and CountessRunesQuest. The level wanted (EscalatingLevelPolicy: the guide's boss level, raised every
+/// second beating by the boss, a level more every third hard try, the 60 s debounce, the 2% boss-progress rule, gold
+/// farming's flights not counted, the levelling's flights to the area memory); the guide (GuideLevellingPlan); the area
+/// memory; the levelling's areas (Act 1 Normal's Den, Tristram or the tower; the easier waypoint areas) and its loop; the
+/// funds requests and the selector putting gold farming first in place of the second ask; the gold farm's start and end
+/// and its round; the Countess runs' rounds and their target worked out every 5 minutes.
+/// </summary>
+public sealed class LevellingFundsFarmingTests
+{
+    private static readonly DateTimeOffset Noon = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
+
+    internal static MainPlayer Her(int level, AreaId area = AreaId.BloodMoor, Point? at = null) => new()
+    {
+        Class = CharacterClass.Sorceress,
+        IsMainPlayer = true,
+        Name = "Her",
+        Area = area,
+        Position = at ?? new Point(100, 100),
+        Stats = new StatList([new Stat(StatId.Level, level)]),
+        BaseStats = new StatList([new Stat(StatId.Level, level)]),
+    };
+
+    private static Monster Boss(MonsterId kind, Point at, int lifePercent = 100) => new()
+    {
+        Id = new UnitId(7),
+        Class = kind,
+        Position = at,
+        Type = MonsterType.Unique,
+        Stats = new StatList([new Stat(StatId.Life, (int)Math.Ceiling(Monster.FullLife * lifePercent / 100.0))]),
+    };
+
+    internal sealed class NoFiles : IGameFileProvider
+    {
+        public bool Exists(string path) => false;
+
+        public byte[]? ReadFile(string path) => null;
+
+        public IEnumerable<string> EnumerateFiles(string directory) => [];
+    }
+
+    internal sealed class MemoryStore : IAreaDifficultyStore
+    {
+        public List<(AreaId Area, int Level)> Kept { get; } = [];
+
+        public int Saves { get; private set; }
+
+        public IReadOnlyCollection<(AreaId Area, int Level)> Load() => Kept.ToList();
+
+        public void Save(IEnumerable<(AreaId Area, int Level)> tooHard)
+        {
+            Saves++;
+            Kept.Clear();
+            Kept.AddRange(tooHard);
+        }
+    }
+
+    // (Stage 69, step 17: the ILegacyLevelling seam is retired; the fake of it became fakes of the roles the levelling takes
+    // (the travel, the explore, the waypoints, the quests, a new game, the points), each step noted as before; the retreat
+    // and the portal tracker are the real ones, the retreat's trip home by portal noted.)
+    internal sealed class FakeLevelling : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, ILevellingQuests, IPointSpender,
+        ITownPortalTrips, ITownHealer
+    {
+        private readonly FakeGame _game = new() { Player = Her(10) };
+
+        public FakeLevelling()
+        {
+            Heart = FakeGame.Heart(() => Me);
+            Retreat = new Retreat(new RetreatOptions(), new FakeClock(), () => Me, new Lazy<ITownPortalTrips>(() => this),
+                new Lazy<ITraveler>(() => this), new Lazy<ITownHealer>(() => this));
+        }
+
+        public HeartbeatPlayer Heart { get; }
+
+        public Retreat Retreat { get; }
+
+        public PortalTracker Portals { get; } = new();
+
+        public GameReader Reader => _game.Reader;
+
+        /// <summary>The levelling's roles, over this fake.</summary>
+        public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this) { Field = Field };
+
+        public FieldMode Field { get; } = new();
+
+        public List<bool> ClearingWhileExploring { get; } = [];
+
+        public List<string> Log { get; } = [];
+
+        public GeneratedAct Act { get; set; } = new() { Act = ActId.Act1, Difficulty = Difficulty.Normal };
+
+        public GeneratedAct? KnownAct => Act;
+
+        public AreaId Town { get; set; } = AreaId.RogueEncampment;
+
+        public MainPlayer Me
+        {
+            get => _game.Player!;
+            set => _game.Player = value;
+        }
+
+        public List<Monster> Monsters => _game.Monsters;
+
+        public HashSet<QuestId> Done { get; } = [];
+
+        public HashSet<AreaId> Waypoints { get; } = [];
+
+        public HashSet<ActId> ActsBeenIn { get; } = [ActId.Act1];
+
+        // What each exploration does to her level (by area); a throw for an area too dangerous.
+        public Dictionary<AreaId, int> LevelAfterExploring { get; } = [];
+
+        public HashSet<AreaId> TooDangerous { get; } = [];
+
+        public Action? OnNewGame { get; set; }
+
+        /// <summary>Two retreats from <paramref name="area"/> in a row: the real retreat keeps away from it.</summary>
+        public async Task AvoidAsync(AreaId area)
+        {
+            var me = Me;
+            for (var i = 0; i < 2; i++)
+            {
+                Me = Me with { Area = area };
+                await Retreat.ToTownAsync("Driven out.");
+            }
+
+            Me = me;
+            Log.Clear();
+        }
+
+        public LevellingAreaSelector Selector(GameDatabase data, AreaDifficultyMemory memory) =>
+            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory);
+
+        public bool QuestDone(QuestId quest) => Done.Contains(quest);
+
+        public Task EnterTristramAsync(CancellationToken cancellationToken = default)
+        {
+            Log.Add("into Tristram");
+            Me = Me with { Area = AreaId.Tristram };
+            return Task.CompletedTask;
+        }
+
+        public Task SpendPointsAsync(CancellationToken cancellationToken = default)
+        {
+            Log.Add("points");
+            return Task.CompletedTask;
+        }
+
+        bool ITraveler.HasRouteToTown(AreaId from) => true;
+
+        Task ITraveler.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken)
+        {
+            Log.Add($"travel {area}{(fight ? "" : " (no fight)")}");
+            Me = Me with { Area = area };
+            return Task.CompletedTask;
+        }
+
+        Task ITraveler.GoToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The levelling asks no walk as a traveller.");
+
+        Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
+        {
+            ClearingWhileExploring.Add(Field.Clearing);
+            Log.Add($"explore {Me.Area}");
+            if (TooDangerous.Contains(Me.Area))
+                throw new TooDangerousException("Too dangerous here.");
+            if (LevelAfterExploring.TryGetValue(Me.Area, out var level))
+                Me = Me with { Stats = new StatList([new Stat(StatId.Level, level)]), BaseStats = new StatList([new Stat(StatId.Level, level)]) };
+            return Task.CompletedTask;
+        }
+
+        IReadOnlySet<AreaId> IWaypointRegistry.Known(MainPlayer player) => Waypoints;
+
+        bool IWaypointRegistry.Has(MainPlayer player, AreaId area) => Waypoints.Contains(area);
+
+        bool IWaypointRegistry.HasBeenInAct(ActId act, ActId current) => ActsBeenIn.Contains(act);
+
+        IReadOnlyList<AreaId> IWaypointRegistry.WaypointsOf(ActId act) => throw new NotSupportedException("The levelling asks no list of waypoints.");
+
+        void IWaypointRegistry.Remember(AreaId area) => throw new NotSupportedException("The levelling records no waypoint.");
+
+        bool IWaypointRegistry.Forget(AreaId area) => throw new NotSupportedException("The levelling forgets no waypoint.");
+
+        Task INewGames.NewGameAsync(Difficulty? difficulty, CancellationToken cancellationToken)
+        {
+            Assert.Null(difficulty);
+            Log.Add("new game");
+            Me = Me with { Area = Town };
+            OnNewGame?.Invoke();
+            return Task.CompletedTask;
+        }
+
+        Task<bool> INewGames.NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The levelling starts a new game on the same difficulty.");
+
+        Task<bool> INewGames.StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The levelling starts no game from the character selection.");
+
+        int ITownPortalTrips.ScrollsCarried() => 1;
+
+        Task<bool> ITownPortalTrips.TownPortalHomeAsync(string why, CancellationToken cancellationToken)
+        {
+            Log.Add($"retreat {why}");
+            Portals.Remember(Me.Area);
+            Me = Me with { Area = Town };
+            return Task.FromResult(true);
+        }
+
+        Task<bool> ITownPortalTrips.TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken) => Task.FromResult(false);
+
+        void ITownPortalTrips.ForgetPortal() => Portals.Forget();
+
+        Task ITownHealer.HealInTownAsync(int below, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    private sealed class FakeProgress : ILevellingProgress
+    {
+        public bool Levelling { get; set; }
+
+        public AreaId? LevellingIn { get; set; }
+    }
+
+    internal sealed class FakeAreas(params AreaId[] areas) : ILevellingAreaSelector
+    {
+        public IReadOnlyList<AreaId> Easier { get; set; } = [];
+
+        public IReadOnlyList<AreaId> Choose(ActivityContext context, int characterLevel) => areas;
+
+        public IReadOnlyList<AreaId> EasierThan(IReadOnlyList<AreaId> tooHard, int characterLevel) => Easier;
+    }
+
+    private sealed class QuestStep(QuestId quest, int minimum = 1, bool waitsForGuide = true) : IQuestActivity
+    {
+        public QuestId Quest { get; } = quest;
+
+        public bool WaitsForGuideLevel => waitsForGuide;
+
+        public string Title => Quest.ToString();
+
+        public string LogName => Quest.ToString();
+
+        public IReadOnlyList<MonsterId> RewardGivers => [];
+
+        public bool Done { get; set; }
+
+        public Action? OnIsDone { get; set; }
+
+        public bool IsDone(ActivityContext context)
+        {
+            OnIsDone?.Invoke();
+            return Done;
+        }
+
+        public D2Dotnet.Automation.Activities.Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
+
+        public int MinimumLevel(ActivityContext context) => minimum;
+
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
+
+        public void Run(ActivityContext context)
+        {
+        }
+    }
+
+    private sealed class FakeGoldFarm : IFundsActivity
+    {
+        public string Title => "Gold farming";
+
+        public string LogName => "GoldFarming";
+
+        public IReadOnlyList<MonsterId> RewardGivers => [];
+
+        public Func<bool> Done { get; set; } = () => true;
+
+        public bool IsDone(ActivityContext context) => Done();
+
+        public D2Dotnet.Automation.Activities.Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
+
+        public int MinimumLevel(ActivityContext context) => 1;
+
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            Run(context);
+            return Task.CompletedTask;
+        }
+
+        public void Run(ActivityContext context)
+        {
+        }
+    }
+
+    private static ActivityContext Context() => new(new ActivityReporter());
+
+    private sealed class PolicyRig
+    {
+        public FakeLevelling Bot { get; } = new();
+
+        public FakeProgress Progress { get; } = new();
+
+        public MemoryStore Store { get; } = new();
+
+        public FakeTimeProvider Time { get; } = new(Noon);
+
+        public ListLogger<EscalatingLevelPolicy> Logger { get; } = new();
+
+        public AreaDifficultyMemory Memory { get; }
+
+        public EscalatingLevelPolicy Policy { get; }
+
+        public PolicyRig()
+        {
+            Memory = new AreaDifficultyMemory(Store);
+            Policy = new EscalatingLevelPolicy(Bot, Bot.Reader, new GameDatabase(new NoFiles()), GuideLevellingPlan.Instance, Progress, Memory, Time, Logger);
+        }
+
+        // A flight, a minute and a second after the last (past the debounce).
+        public void DrivenOut(IActivity activity)
+        {
+            Policy.Record(activity, TryOutcome.DrivenOut);
+            Time.Advance(TimeSpan.FromSeconds(61));
+        }
+    }
+
+    // ---- The guide (LevellingGuide moved) ----
+
+    [Fact]
+    public void The_guide_names_each_act_boss_level_and_its_levelling_places()
+    {
+        var plan = GuideLevellingPlan.Instance;
+        Assert.Equal(13, plan.BossLevel(Difficulty.Normal, QuestId.Act1SistersToTheSlaughter));
+        Assert.Equal(26, plan.BossLevel(Difficulty.Normal, QuestId.Act5EveOfDestruction));
+        Assert.Equal(48, plan.BossLevel(Difficulty.Nightmare, QuestId.Act3TheGuardian));
+        Assert.Equal(85, plan.BossLevel(Difficulty.Hell, QuestId.Act5EveOfDestruction));
+        Assert.Equal(0, plan.BossLevel(Difficulty.Normal, QuestId.Act1DenOfEvil));
+        Assert.Equal(7, plan.Areas(Difficulty.Normal, ActId.Act2, 13).Count);
+        Assert.Empty(plan.Areas(Difficulty.Normal, ActId.Act2, 25));
+        Assert.Equal([AreaId.Travincal], plan.Areas(Difficulty.Normal, ActId.Act3, 20));
+        Assert.Equal([AreaId.PitLevel1, AreaId.PitLevel2], plan.Areas(Difficulty.Hell, ActId.Act1, 74));
+        Assert.Empty(plan.Areas(Difficulty.Normal, ActId.Act1, 10));
+    }
+
+    // ---- The area memory ----
+
+    [Fact]
+    public void An_area_is_too_hard_on_the_second_flight_at_a_level_and_kept()
+    {
+        var store = new MemoryStore();
+        store.Kept.Add((AreaId.RiverOfFlame, 30));
+        var memory = new AreaDifficultyMemory(store);
+        Assert.True(memory.IsTooHard(AreaId.RiverOfFlame, 30));
+        Assert.Equal(DrivenOutCount.FirstTime, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
+        Assert.False(memory.IsTooHard(AreaId.ChaosSanctuary, 34));
+        Assert.Equal(0, store.Saves);
+        Assert.Equal(DrivenOutCount.TooHard, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
+        Assert.True(memory.IsTooHard(AreaId.ChaosSanctuary, 34));
+        Assert.False(memory.IsTooHard(AreaId.ChaosSanctuary, 35));
+        Assert.Equal(1, store.Saves);
+        Assert.Contains((AreaId.ChaosSanctuary, 34), store.Kept);
+        Assert.Equal(DrivenOutCount.AlreadyTooHard, memory.DrivenOut(AreaId.ChaosSanctuary, 34));
+        Assert.Equal(1, store.Saves);
+    }
+
+    // ---- The level wanted (EscalatingLevelPolicy) ----
+
+    [Fact]
+    public void An_act_boss_waits_for_the_guide_level_the_way_on_and_other_quests_for_their_own()
+    {
+        var rig = new PolicyRig();
+        var context = Context();
+        Assert.Equal(13, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersToTheSlaughter), context));
+        // The boat east after Andariel shares her quest's id, without her level.
+        Assert.Equal(1, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersToTheSlaughter, waitsForGuide: false), context));
+        Assert.Equal(7, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersBurialGrounds, minimum: 7), context));
+        rig.Bot.Act = new GeneratedAct { Act = ActId.Act3, Difficulty = Difficulty.Nightmare };
+        Assert.Equal(48, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act3TheGuardian), context));
+    }
+
+    [Fact]
+    public void The_hard_tries_are_kept_across_a_restart_per_character_and_difficulty()
+    {
+        var folder = Directory.CreateTempSubdirectory("hard-tries").FullName;
+        try
+        {
+            var store = new HardTriesFileStore(new DataFolder(folder));
+            var den = new QuestStep(QuestId.Act1DenOfEvil);
+            EscalatingLevelPolicy Started(PolicyRig rig) => new(rig.Bot, rig.Bot.Reader, new GameDatabase(new NoFiles()), GuideLevellingPlan.Instance, rig.Progress, rig.Memory, rig.Time, rig.Logger, store);
+            for (var run = 0; run < 3; run++)
+            {
+                var rig = new PolicyRig();
+                rig.Bot.Me = Her(8) with { Name = "Testing" };
+                var policy = Started(rig);
+                Assert.Equal(1, policy.RequiredLevel(den, Context()));
+                policy.Record(den, TryOutcome.DrivenOut);
+            }
+
+            var last = new PolicyRig();
+            last.Bot.Me = Her(8) with { Name = "Testing" };
+            Assert.Equal(9, Started(last).RequiredLevel(den, Context()));
+            last.Bot.Me = Her(8) with { Name = "Another" };
+            Assert.Equal(1, Started(last).RequiredLevel(den, Context()));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Driven_out_counts_as_a_hard_try_only_while_the_tries_give_next_to_nothing()
+    {
+        var rig = new PolicyRig();
+        var den = new QuestStep(QuestId.Act1DenOfEvil);
+        void Ends(TryOutcome outcome, int experience)
+        {
+            rig.Bot.Me = Her(8) with
+            {
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience), new Stat(StatId.LastExp, 1000), new Stat(StatId.NextExp, 2000)]),
+            };
+            rig.Policy.Record(den, outcome);
+            rig.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        Ends(TryOutcome.DrivenOut, 1000);
+        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level
+        Ends(TryOutcome.DrivenOut, 1200);
+        Ends(TryOutcome.DrivenOut, 1230); // next to nothing: the second
+        Ends(TryOutcome.DrivenOut, 1260); // (a twentieth since 1200, the two together)
+        Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+        Ends(TryOutcome.Died, 1400); // a death, whatever it gave
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    [Fact]
+    public void Every_second_beating_by_the_boss_asks_a_level_more()
+    {
+        var rig = new PolicyRig();
+        var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
+        rig.Bot.Me = Her(14);
+        rig.Bot.Monsters.Add(Boss(MonsterId.Andariel, new Point(120, 100)));
+        rig.DrivenOut(andariel);
+        Assert.Equal(14, rig.Policy.RequiredLevel(andariel, Context()));
+        rig.DrivenOut(andariel);
+        // First tried at 14 (above the guide's 13), two beatings: 15.
+        Assert.Equal(15, rig.Policy.RequiredLevel(andariel, Context()));
+        Assert.Equal(
+        [
+            "Act1SistersToTheSlaughter: beaten by the boss 1 times.",
+            "Act1SistersToTheSlaughter: beaten by the boss 2 times; levelling to 15 first.",
+        ], rig.Logger.Lines);
+    }
+
+    [Fact]
+    public void One_fight_is_one_beating_within_a_minute()
+    {
+        var rig = new PolicyRig();
+        var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
+        rig.Bot.Monsters.Add(Boss(MonsterId.Andariel, new Point(120, 100)));
+        rig.Policy.Record(andariel, TryOutcome.DrivenOut);
+        rig.Time.Advance(TimeSpan.FromSeconds(30));
+        rig.Policy.Record(andariel, TryOutcome.DrivenOut);
+        Assert.Single(rig.Logger.Lines);
+    }
+
+    [Fact]
+    public void A_boss_worn_down_since_the_last_flight_is_progress_not_a_beating()
+    {
+        var rig = new PolicyRig();
+        var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
+        rig.Bot.Monsters.Add(Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 60));
+        rig.DrivenOut(andariel);
+        Assert.Equal(["Act1SistersToTheSlaughter: Andariel is down to 60% (from 100%): not counted as a beating."], rig.Logger.Lines);
+        // As hurt as she left him (within 2%): a beating.
+        rig.Bot.Monsters[0] = Boss(MonsterId.Andariel, new Point(120, 100), lifePercent: 59);
+        rig.DrivenOut(andariel);
+        Assert.Equal("Act1SistersToTheSlaughter: beaten by the boss 1 times.", rig.Logger.Lines[^1]);
+    }
+
+    [Fact]
+    public void Every_third_hard_try_asks_a_level_more_and_on_the_way_to_the_boss_too()
+    {
+        var rig = new PolicyRig();
+        rig.Bot.Me = Her(8);
+        var den = new QuestStep(QuestId.Act1DenOfEvil, minimum: 3);
+        for (var i = 0; i < 3; i++)
+            rig.DrivenOut(den);
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+        Assert.Equal(["Act1DenOfEvil: driven out 3 times; levelling to 9 first."], rig.Logger.Lines);
+
+        // No boss in sight on Andariel's quest: a hard try, like any other quest's.
+        var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
+        for (var i = 0; i < 6; i++)
+            rig.DrivenOut(andariel);
+        Assert.Equal(13, rig.Policy.RequiredLevel(andariel, Context()));
+        rig.Bot.Me = Her(14);
+        Assert.Equal(13, rig.Policy.RequiredLevel(andariel, Context()));
+        Assert.Contains("Act1SistersToTheSlaughter: driven out 6 times; levelling to 10 first.", rig.Logger.Lines);
+    }
+
+    [Fact]
+    public void Gold_farmings_flights_and_the_levellings_are_not_the_quests()
+    {
+        var rig = new PolicyRig();
+        var farm = new FakeGoldFarm();
+        for (var i = 0; i < 6; i++)
+            rig.DrivenOut(farm);
+        Assert.Empty(rig.Logger.Lines);
+
+        // Levelling: the area she was in drove her out; the second time at the level it is too hard until the next.
+        var den = new QuestStep(QuestId.Act1DenOfEvil, minimum: 3);
+        rig.Progress.Levelling = true;
+        rig.Bot.Me = Her(20, AreaId.OuterCloister);
+        rig.DrivenOut(den);
+        rig.DrivenOut(den);
+        Assert.Equal(
+        [
+            "Driven out (in OuterCloister) while levelling in OuterCloister, the first time at level 20.",
+            "Driven out (in OuterCloister) while levelling in OuterCloister: an easier area until level 21.",
+        ], rig.Logger.Lines);
+        Assert.True(rig.Memory.IsTooHard(AreaId.OuterCloister, 20));
+        rig.DrivenOut(den);
+        Assert.Equal(3, rig.Policy.RequiredLevel(den, Context()));
+
+        // Out of mana while levelling: a trip for potions, nothing against the area.
+        rig.Bot.Me = Her(20, AreaId.CatacombsLevel1);
+        rig.Policy.Record(den, TryOutcome.OutOfMana);
+        rig.Policy.Record(den, TryOutcome.OutOfMana);
+        Assert.Equal(2, rig.Logger.Lines.Count);
+
+        // In town while levelling: nothing counted at all.
+        rig.Bot.Me = Her(20, AreaId.RogueEncampment);
+        rig.DrivenOut(den);
+        Assert.Equal(2, rig.Logger.Lines.Count);
+    }
+
+    // ---- The levelling (LevellingActivity) ----
+
+    private static (FakeLevelling Bot, LevellingActivity Levelling, FakeAreas Areas, AreaDifficultyMemory Memory, ListLogger<LevellingActivity> Logger) Levelling(params AreaId[] areas)
+    {
+        var bot = new FakeLevelling { Me = Her(10, AreaId.RogueEncampment) };
+        var choose = new FakeAreas(areas);
+        var memory = new AreaDifficultyMemory(new MemoryStore());
+        var logger = new ListLogger<LevellingActivity>();
+        return (bot, new LevellingActivity(bot.Roles, choose, memory, logger), choose, memory, logger);
+    }
+
+    [Fact]
+    public async Task She_levels_in_the_best_area_not_explored_and_spends_her_points()
+    {
+        var (bot, levelling, _, _, logger) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
+        bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
+        bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
+        await levelling.LevelUpAsync(12);
+        Assert.True(levelling.Levelling);
+        Assert.Null(levelling.LevellingIn);
+        Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
+        Assert.Equal(["Level 10: levelling to 12 in BlackMarsh, TamoeHighland."], logger.Lines);
+        // (The areas are cleared: what is in reach is fought before the next hop; and only while they are.)
+        Assert.Equal([true, true], bot.ClearingWhileExploring);
+        Assert.False(bot.Field.Clearing);
+        Assert.True(levelling.IsDone(Context()));
+        levelling.ActivityStarting();
+        Assert.False(levelling.Levelling);
+    }
+
+    [Fact]
+    public void What_an_area_gave_is_told_in_experience_and_in_levels()
+    {
+        static MainPlayer At(int experience, params Stat[] more) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience), .. more]) };
+        Stat from = new(StatId.LastExp, 1000), to = new(StatId.NextExp, 3000);
+        Assert.Equal($"+{500:#,0} experience (25.0% of a level), 50% of the way to 59".Replace("25.0", $"{25.0:F1}"), LevellingActivity.Gained(At(1500, from, to), At(2000, from, to)));
+        Assert.Equal("+500 experience", LevellingActivity.Gained(At(1500), At(2000)));
+        Assert.Null(LevellingActivity.Gained(new MainPlayer(), At(2000)));
+        Assert.Null(LevellingActivity.Gained(At(1500), null));
+    }
+
+    [Fact]
+    public async Task Every_area_explored_a_new_game_brings_the_monsters_back()
+    {
+        var (bot, levelling, _, _, _) = Levelling(AreaId.TamoeHighland);
+        bot.Me = Her(10, AreaId.TamoeHighland);
+        // The first exploration gives no level; after the new game, the second does.
+        bot.LevelAfterExploring[AreaId.TamoeHighland] = 10;
+        bot.OnNewGame = () => bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
+        levelling.TargetLevel = 11;
+        Assert.False(levelling.IsDone(Context()));
+        await levelling.RunAsync(Context());
+        Assert.Equal(
+        [
+            "travel TamoeHighland", "explore TamoeHighland", "points", "travel RogueEncampment (no fight)", "new game",
+            "travel TamoeHighland", "explore TamoeHighland", "points",
+        ], bot.Log);
+        Assert.True(levelling.IsDone(Context()));
+    }
+
+    [Fact]
+    public async Task Too_dangerous_out_by_portal_and_the_next_area()
+    {
+        var (bot, levelling, _, _, _) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
+        bot.TooDangerous.Add(AreaId.TamoeHighland);
+        bot.LevelAfterExploring[AreaId.BlackMarsh] = 11;
+        await levelling.LevelUpAsync(11);
+        Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "retreat Too dangerous here", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
+        // The portal she came home by leads back to the danger: forgotten.
+        Assert.Null(bot.Portals.Area);
+    }
+
+    [Fact]
+    public async Task Areas_too_hard_at_her_level_give_way_to_easier_ones_elsewhere()
+    {
+        var (bot, levelling, areas, memory, logger) = Levelling(AreaId.RiverOfFlame);
+        memory.DrivenOut(AreaId.RiverOfFlame, 10);
+        memory.DrivenOut(AreaId.RiverOfFlame, 10);
+        areas.Easier = [AreaId.Travincal];
+        bot.LevelAfterExploring[AreaId.Travincal] = 11;
+        await levelling.LevelUpAsync(11);
+        Assert.Contains("Driven out of RiverOfFlame while levelling: levelling in Travincal instead.", logger.Lines);
+        Assert.Equal(["travel Travincal", "explore Travincal", "points"], bot.Log);
+    }
+
+    [Fact]
+    public async Task Tristram_is_entered_through_the_stones_and_avoided_areas_come_last()
+    {
+        var (bot, levelling, _, _, _) = Levelling(AreaId.TowerCellarLevel1, AreaId.Tristram);
+        await bot.AvoidAsync(AreaId.Tristram);
+        bot.LevelAfterExploring[AreaId.TowerCellarLevel1] = 11;
+        await levelling.LevelUpAsync(11);
+        Assert.Equal(["travel TowerCellarLevel1", "explore TowerCellarLevel1", "points"], bot.Log);
+
+        var (bot2, levelling2, _, _, _) = Levelling(AreaId.Tristram);
+        await bot2.AvoidAsync(AreaId.Tristram);
+        bot2.LevelAfterExploring[AreaId.Tristram] = 11;
+        await levelling2.LevelUpAsync(11);
+        Assert.Equal(["into Tristram", "explore Tristram", "points"], bot2.Log);
+    }
+
+    // ---- Where to level (LevellingAreaSelector) ----
+
+    [Fact]
+    public void Act_1_normal_levels_in_the_den_then_tristram_once_cain_is_free_else_the_tower()
+    {
+        var bot = new FakeLevelling();
+        var selector = bot.Selector(new GameDatabase(new NoFiles()), new AreaDifficultyMemory(new MemoryStore()));
+        Assert.Equal([AreaId.DenOfEvil], selector.Choose(Context(), 5));
+        Assert.Equal(5, selector.Choose(Context(), 6).Count);
+        Assert.Equal(AreaId.TowerCellarLevel5, selector.Choose(Context(), 14)[^1]);
+        bot.Done.Add(QuestId.Act1TheSearchForCain);
+        Assert.Equal([AreaId.Tristram], selector.Choose(Context(), 14));
+    }
+
+    [GoldenFact]
+    public void Easier_elsewhere_is_the_two_waypoint_areas_with_the_most_monster_level_below_the_too_hard_ones()
+    {
+        var data = GoldenGame.Install!.Data;
+        var bot = new FakeLevelling { Me = Her(34, AreaId.PandemoniumFortress) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
+            bot.Waypoints.Add(level.Id);
+        var memory = new AreaDifficultyMemory(new MemoryStore());
+        var selector = bot.Selector(data, memory);
+        int Monsters(AreaId a) => data.Levels.Find(a)!.MonsterLevelIn(Difficulty.Normal);
+        var easier = selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34);
+        Assert.Equal(2, easier.Count);
+        var below = Math.Min(Monsters(AreaId.ChaosSanctuary), Monsters(AreaId.RiverOfFlame));
+        Assert.All(easier, a => Assert.True(Monsters(a) < below && !a.IsTown()));
+        Assert.True(Monsters(easier[0]) <= Monsters(easier[1]));
+        // One of them too hard at her level: the next one down instead.
+        memory.DrivenOut(easier[1], 34);
+        memory.DrivenOut(easier[1], 34);
+        Assert.DoesNotContain(easier[1], selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34));
+    }
+
+    // ---- The funds requests and the selector ----
+
+    [Fact]
+    public void What_is_bought_is_not_farmed_for_any_more()
+    {
+        var funds = new FundsRequests(5_000);
+        funds.Request(26_230, "the mercenary's resurrection");
+        funds.Bought("a mercenary");
+        Assert.NotNull(funds.Open);
+        funds.Bought("the mercenary's resurrection");
+        Assert.Null(funds.Open);
+        Assert.Equal(5_000, funds.Target);
+
+        // Bought while it is farmed for: the farming goes on to the usual floor only.
+        funds.Request(26_230, "the mercenary's resurrection");
+        funds.BeginFarming();
+        funds.Bought("the mercenary's resurrection");
+        Assert.True(funds.Farming);
+        Assert.Equal(5_000, funds.Target);
+    }
+
+    [Fact]
+    public void A_request_opens_once_raises_the_target_and_ends_when_farmed()
+    {
+        var logger = new ListLogger<FundsRequests>();
+        var funds = new FundsRequests(5_000, logger);
+        Assert.Null(funds.Open);
+        Assert.Equal(5_000, funds.Target);
+        funds.Request(12_000, "a mercenary");
+        funds.Request(15_000, "the mercenary's resurrection");
+        Assert.Equal(new FundsRequest(15_000, "a mercenary"), funds.Open);
+        Assert.Equal([$"Gold farming first: a mercenary (to {12_000:N0})."], logger.Lines);
+        funds.BeginFarming();
+        Assert.True(funds.Farming);
+        Assert.Null(funds.Open);
+        // While farming: the target raised, nothing opened.
+        funds.Request(20_000, "something dearer");
+        Assert.Null(funds.Open);
+        Assert.Equal(20_000, funds.Target);
+        funds.Satisfied();
+        Assert.False(funds.Farming);
+        Assert.Equal(5_000, funds.Target);
+    }
+
+    [Fact]
+    public void A_request_made_by_a_later_check_puts_gold_farming_first_as_the_second_ask_did()
+    {
+        PriorityActivitySelector[] selectors = [new(), new(new FundsRequests())];
+        foreach (var selector in selectors)
+        {
+            var funds = new FundsRequests();
+            var farm = new FakeGoldFarm { Done = () => funds.Open is null };
+            var den = new QuestStep(QuestId.Act1DenOfEvil) { Done = true };
+            var izual = new QuestStep(QuestId.Act4TheFallenAngel) { OnIsDone = () => funds.Request(50_000, "the Leaf staff") };
+            var selectorWithFunds = selector == selectors[1] ? new PriorityActivitySelector(funds) : selector;
+            var choice = selectorWithFunds.Next([farm, den, izual], Context());
+            Assert.Same(farm, choice!.Activity);
+            Assert.Equal("the next quest not done: Gold farming", choice.Reason);
+        }
+
+        // No request: the first not done.
+        var none = new FundsRequests();
+        var quest = new QuestStep(QuestId.Act1DenOfEvil);
+        Assert.Same(quest, new PriorityActivitySelector(none).Next([new FakeGoldFarm(), quest], Context())!.Activity);
+        // A request that is not farmed (the gold is there): the first not done.
+        none.Request(100, "nothing");
+        Assert.Same(quest, new PriorityActivitySelector(none).Next([new FakeGoldFarm(), quest], Context())!.Activity);
+    }
+
+    // ---- Gold farming (GoldFarmRun) ----
+
+    // (Stage 69, step 17: the ILegacyFarming seam is retired; the fake of it became fakes of the roles the farm runs take,
+    // each step noted as before; the field's mode is the real one, noted as the reaches are set with it.)
+    private sealed class FakeFarming : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, IQuestLoot, ICarriedItems, ICountessTargets,
+        IBossFight, ITownVisits, IObjectReach, IPickupReach
+    {
+        private readonly FakeGame _game = new() { Player = Her(20, AreaId.RogueEncampment) };
+        private readonly FieldMode _field = new();
+        private int _pickupReach = 15;
+
+        public List<string> Log { get; } = [];
+
+        public GeneratedAct Act { get; set; } = new() { Act = ActId.Act1, Difficulty = Difficulty.Normal };
+
+        public GeneratedAct? KnownAct => Act;
+
+        public AreaId Town { get; set; } = AreaId.RogueEncampment;
+
+        public MainPlayer Me
+        {
+            get => _game.Player!;
+            set => _game.Player = value;
+        }
+
+        // (A hundred of it carried, the rest stashed: both count.)
+        public int GoldHeld
+        {
+            get => _game.Inventory.Gold + _game.Inventory.StashGold.Sum();
+            set => _game.Inventory = new Inventory { Gold = Math.Min(value, 100), StashGold = [value - Math.Min(value, 100)] };
+        }
+
+        public List<Monster> Monsters => _game.Monsters;
+
+        public HashSet<ActId> ActsBeenIn { get; } = [ActId.Act1];
+
+        public HashSet<ItemId> Items { get; } = [];
+
+        public CountessRunewordPlan? Target { get; set; }
+
+        public int TargetsWorkedOut { get; private set; }
+
+        public int ObjectReach { get; set; } = 12;
+
+        public int PickupReach
+        {
+            get => _pickupReach;
+            set
+            {
+                _pickupReach = value;
+                Log.Add($"{(_field.NoPotions ? "no potions" : "potions")}, chests within {ObjectReach}, drops within {value}");
+            }
+        }
+
+        private FarmRoles Roles => new(_game.Reader, this, this, this, this, this);
+
+        public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null) =>
+            new(Roles, FakeGame.Heart(() => Me), this, this, new FarmingMode(_field, this, this), data, funds, logger: logger);
+
+        public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
+            new(Roles, this, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
+
+        public bool HasItem(ItemId item) => Items.Contains(item);
+
+        public int KeysCarried() => throw new NotSupportedException("The farm runs ask no keys.");
+
+        public int TownPortals() => throw new NotSupportedException("The farm runs ask no town portals.");
+
+        public double LowestDurability() => throw new NotSupportedException("The farm runs ask no durability.");
+
+        public CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30)
+        {
+            TargetsWorkedOut++;
+            return Target;
+        }
+
+        bool ITraveler.HasRouteToTown(AreaId from) => throw new NotSupportedException("The farm runs ask no way home on foot.");
+
+        Task ITraveler.TravelToAsync(AreaId area, bool fight, CancellationToken cancellationToken)
+        {
+            Log.Add($"travel {area}");
+            return Task.CompletedTask;
+        }
+
+        Task ITraveler.GoToAsync(Point target, int arriveWithin, Func<bool>? until, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The farm runs ask no walk as a traveller.");
+
+        Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
+        {
+            Log.Add($"explore{(until?.Invoke() == true ? " (found)" : "")}");
+            return CutShort ? throw new InvalidOperationException("low life") : Task.CompletedTask;
+        }
+
+        void IQuestLoot.KeepQuestItem(ItemId item) => throw new NotSupportedException("The farm runs keep no quest item.");
+
+        /// <summary>The level left in the middle, as a low life does.</summary>
+        public bool CutShort { get; set; }
+
+        Task IQuestLoot.PickUpNearbyAsync(int range, CancellationToken cancellationToken)
+        {
+            Log.Add($"pick up {range}");
+            return Task.CompletedTask;
+        }
+
+        Task<bool> IBossFight.FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken)
+        {
+            Log.Add($"fight {name}");
+            return Task.FromResult(true);
+        }
+
+        Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken)
+        {
+            Assert.Same(TownVisitProfile.Full, profile);
+            Log.Add("town visit");
+            return Task.CompletedTask;
+        }
+
+        Task INewGames.NewGameAsync(Difficulty? difficulty, CancellationToken cancellationToken)
+        {
+            Assert.Null(difficulty);
+            Log.Add("new game");
+            return Task.CompletedTask;
+        }
+
+        Task<bool> INewGames.NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The farm runs start a new game on the same difficulty.");
+
+        Task<bool> INewGames.StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken) =>
+            throw new NotSupportedException("The farm runs start no game from the character selection.");
+
+        IReadOnlySet<AreaId> IWaypointRegistry.Known(MainPlayer player) => throw new NotSupportedException("The farm runs ask no waypoint.");
+
+        bool IWaypointRegistry.Has(MainPlayer player, AreaId area) => throw new NotSupportedException("The farm runs ask no waypoint.");
+
+        bool IWaypointRegistry.HasBeenInAct(ActId act, ActId current) => ActsBeenIn.Contains(act);
+
+        IReadOnlyList<AreaId> IWaypointRegistry.WaypointsOf(ActId act) => throw new NotSupportedException("The farm runs ask no waypoint.");
+
+        void IWaypointRegistry.Remember(AreaId area) => throw new NotSupportedException("The farm runs record no waypoint.");
+
+        bool IWaypointRegistry.Forget(AreaId area) => throw new NotSupportedException("The farm runs forget no waypoint.");
+    }
+
+    [Fact]
+    public void Gold_farming_starts_below_a_thousand_from_level_11_and_ends_at_the_target()
+    {
+        var bot = new FakeFarming { GoldHeld = 900, Me = Her(10) };
+        var funds = new FundsRequests();
+        var logger = new ListLogger<GoldFarmRun>();
+        var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, logger);
+        Assert.True(run.IsDone(Context()));
+        bot.Me = Her(11);
+        Assert.False(run.IsDone(Context()));
+        Assert.Equal($"Gold farming (to {5_000:N0})", run.Title);
+        bot.GoldHeld = 4_999;
+        Assert.False(run.IsDone(Context()));
+        bot.GoldHeld = 5_000;
+        Assert.True(run.IsDone(Context()));
+        Assert.Equal(["Gold: 900: farming gold until 5000.", "Gold: 5000: done farming."], logger.Lines);
+
+        // A purchase waiting: farmed to its price; one already affordable is dropped.
+        funds.Request(12_000, "a mercenary");
+        bot.GoldHeld = 8_000;
+        Assert.False(run.IsDone(Context()));
+        Assert.Equal($"Gold farming (to {12_000:N0})", run.Title);
+        bot.GoldHeld = 12_000;
+        Assert.True(run.IsDone(Context()));
+        Assert.Equal(5_000, funds.Target);
+        funds.Request(6_000, "a cheap thing");
+        Assert.True(run.IsDone(Context()));
+        Assert.Null(funds.Open);
+        Assert.False(funds.Farming);
+    }
+
+    [GoldenFact]
+    public async Task A_gold_farm_round_clears_a_spot_sells_in_town_and_starts_a_new_game()
+    {
+        var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
+        await run.RunAsync(Context());
+        // Two acts below the latest (Act 3): Act 1's Pit, both its levels.
+        Assert.Equal(
+        [
+            "no potions, chests within 30, drops within 25", "travel PitLevel1", "explore", "pick up 30", "travel PitLevel2", "explore", "pick up 30",
+            "travel RogueEncampment", "town visit", "new game", "potions, chests within 12, drops within 15",
+        ], bot.Log);
+    }
+
+    [GoldenFact]
+    public async Task A_gold_farm_round_ends_where_the_gold_is_there()
+    {
+        var bot = new FakeFarming { GoldHeld = 6_000, Me = Her(20) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
+        await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests()).RunAsync(Context());
+        Assert.Equal(["travel PitLevel1", "explore (found)", "pick up 30", "travel RogueEncampment", "town visit"], bot.Log[1..^1]);
+    }
+
+    [GoldenFact]
+    public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
+    {
+        // Level 61 on Nightmare with Act 4 reached: the tombs (monster level 49), every round there cut short for nothing.
+        var bot = new FakeFarming { GoldHeld = 0, Me = Her(61), Act = new GeneratedAct { Act = ActId.Act2, Difficulty = Difficulty.Nightmare } };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
+        async Task<string> CutShort()
+        {
+            bot.Log.Clear();
+            bot.CutShort = true;
+            await Assert.ThrowsAsync<InvalidOperationException>(() => run.RunAsync(Context()));
+            return bot.Log[1];
+        }
+
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        Assert.NotEqual("travel TalRashasTomb1", await CutShort());
+        // A round cut short that paid all the same is a good one.
+        bot.GoldHeld += 20_000;
+        var paying = await CutShort();
+        bot.GoldHeld += 20_000;
+        Assert.Equal(paying, await CutShort());
+        // A new level: the tombs tried again.
+        bot.Me = Her(62);
+        Assert.Equal("travel TalRashasTomb1", await CutShort());
+        // At 58 the tombs are no spot for her at all: the Sewers (43).
+        bot.Me = Her(58);
+        Assert.Equal("travel SewersLevel1Act2", await CutShort());
+    }
+
+    // ---- The Countess runs (BossRun) ----
+
+    private static CountessRunewordPlan Leaf() => new(
+        new RunewordPlan(new RunewordInfo("Leaf", "Leaf", true, [], [], [ItemId.TirRune, ItemId.RalRune], []), new Item { Class = ItemId.ShortStaff }, 40, false),
+        [ItemId.RalRune], 4);
+
+    [Fact]
+    public async Task The_countess_runs_three_in_a_row_then_twenty_minutes_of_the_game()
+    {
+        var bot = new FakeFarming { Me = Her(12), Target = Leaf() };
+        bot.Monsters.Add(new Monster { Id = new UnitId(3), Class = MonsterId.DarkStalker, Type = MonsterType.SuperUnique, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        var clock = new FakeClock();
+        var time = clock.Fake;
+        var state = new BossRunState();
+        var logger = new ListLogger<BossRun>();
+        BossRun Run() => bot.Countess(clock, state, logger);
+        var context = Context();
+
+        Assert.False(Run().IsDone(context));
+        Assert.Equal("Countess runes for Leaf", Run().Title);
+        for (var i = 0; i < 3; i++)
+        {
+            Assert.False(Run().IsDone(context));
+            await Run().RunAsync(context);
+        }
+
+        Assert.Equal(["CountessRunesQuest.Run", "CountessRunesQuest.Run", "CountessRunesQuest.Run"], clock.Waits);
+        Assert.Equal(3, bot.Log.Count(l => l == "new game"));
+        Assert.Equal(["travel TowerCellarLevel5", "explore (found)", "fight The Countess", "pick up 30", "new game"], bot.Log.Take(5));
+        Assert.Equal("Countess runes: 3 runs done; on with the game, three more in 20 minutes if still wanted.", logger.Lines[^1]);
+        Assert.Contains("run 1 of 3", logger.Lines[0], StringComparison.Ordinal);
+        // Twenty minutes of the game before the next three.
+        Assert.True(Run().IsDone(context));
+        time.Advance(TimeSpan.FromMinutes(21));
+        Assert.False(Run().IsDone(context));
+    }
+
+    [Fact]
+    public async Task The_countess_target_is_worked_out_every_five_minutes_and_none_means_done()
+    {
+        var bot = new FakeFarming { Me = Her(11) };
+        var clock = new FakeClock();
+        var time = clock.Fake;
+        var state = new BossRunState();
+        BossRun Run() => bot.Countess(clock, state);
+        Assert.True(Run().IsDone(Context()));
+        Assert.Equal(0, bot.TargetsWorkedOut); // below level 12
+        bot.Me = Her(12);
+        Assert.True(Run().IsDone(Context()));
+        Assert.True(Run().IsDone(Context()));
+        Assert.Equal(1, bot.TargetsWorkedOut);
+        time.Advance(TimeSpan.FromMinutes(5.1));
+        bot.Target = Leaf();
+        Assert.False(Run().IsDone(Context()));
+        Assert.Equal(2, bot.TargetsWorkedOut);
+
+        // Every rune owned by now: nothing run, the target worked out again next time.
+        bot.Items.Add(ItemId.RalRune);
+        var logger = new ListLogger<BossRun>();
+        await bot.Countess(clock, state, logger).RunAsync(Context());
+        Assert.Empty(bot.Log);
+        Assert.Equal(["Countess runes: the runes for Leaf are all owned now."], logger.Lines);
+        Assert.Equal(DateTimeOffset.MinValue, state.TargetAt);
+    }
+
+    // ---- Registered (stage 69, step 17) ----
+
+    [Fact]
+    public void The_funds_requests_and_the_area_memory_are_the_provider_s_one_a_process()
+    {
+        using var services = new ServiceCollection().AddSingleton<IAreaDifficultyStore>(new MemoryStore()).AddD2Automation().BuildServiceProvider();
+        var funds = services.GetRequiredService<FundsRequests>();
+        Assert.Same(funds, services.GetRequiredService<IFundsRequests>());
+        Assert.Same(funds, services.GetRequiredService<IGoldRequests>());
+        Assert.Equal(GoldFarmOptions.DefaultStopAt, funds.Target);
+        // Its farming is on the field's mode, which the repairs read.
+        funds.BeginFarming();
+        Assert.True(services.GetRequiredService<FieldMode>().Farming);
+        funds.Satisfied();
+        Assert.False(services.GetRequiredService<FieldMode>().Farming);
+        Assert.Same(services.GetRequiredService<AreaDifficultyMemory>(), services.GetRequiredService<AreaDifficultyMemory>());
+    }
+
+    private static readonly ActivityContext GoalContext = new(new ActivityReporter());
+
+    // (Stage 69: moved from GoalsTests.)
+    [Fact]
+    public void ReachLevel_levels_until_her_level_is_reached()
+    {
+        var bot = new FakeLevelling { Me = Her(12) };
+        var levelling = new LevellingActivity(bot.Roles, new FakeAreas(),
+            new AreaDifficultyMemory(new MemoryStore()));
+
+        var goal = D2Dotnet.Automation.Goals.Goals.ReachLevel(15, levelling);
+
+        var reach = Assert.Single(goal.Candidates(GoalContext));
+        Assert.Equal("Levelling to 15", reach.Title);
+        Assert.False(reach.IsDone(GoalContext));
+        Assert.False(goal.IsAchieved(GoalContext));
+        Assert.True(D2Dotnet.Automation.Goals.Goals.ReachLevel(12, levelling).IsAchieved(GoalContext));
+        Assert.Throws<ArgumentOutOfRangeException>(() => D2Dotnet.Automation.Goals.Goals.ReachLevel(0, levelling));
+    }
+}

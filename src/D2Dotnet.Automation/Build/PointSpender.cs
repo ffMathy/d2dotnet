@@ -1,0 +1,159 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Build;
+
+// Stage 69 (step 17) of docs/architecture.md, section 3.2: the SampleBot's CharacterBuild.SpendPointsAsync, NextStat,
+// StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: her
+// read at a safe point, the act's map (the difficulty), the profile she plays with, the gear's wish for Strength, the
+// equipped items over the reader, the skill table and whether Akara's respec was used. The panels' clicks are the caller's
+// (each made its own GameUi, as the bot's callers did).
+
+/// <summary>
+/// Spends her stat and skill points by the plan of the profile she plays with (<see cref="CharacterBuild"/>): stats by
+/// targets, the Strength her gear asks for, then the rest; skills by the plan's steps in order, each skill's
+/// prerequisites first.
+/// </summary>
+public sealed class PointSpender : IPointSpender
+{
+    private readonly GameReader _reader;
+    private readonly HeartbeatPlayer _player;
+    private readonly IActMap _act;
+    private readonly GameDatabase _data;
+    private readonly GearEvaluator _items;
+    private readonly IQuestProgressStore _progress;
+    private readonly Func<CharacterProfile> _profile;
+    private readonly GameUi _ui;
+
+    /// <summary>Points spent through <paramref name="ui"/>'s panels.</summary>
+    /// <param name="reader">What she wears (no safe point).</param>
+    /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
+    /// <param name="act">The act's map: the difficulty played.</param>
+    /// <param name="data">The skills: the level each needs and the skills it needs first.</param>
+    /// <param name="items">The Strength a clear upgrade she could not wear asked for.</param>
+    /// <param name="progress">Whether Akara's respec was used (the plan after it, then).</param>
+    /// <param name="profile">The profile she plays with.</param>
+    /// <param name="ui">The character screen's and the skill tree's clicks.</param>
+    public PointSpender(GameReader reader, HeartbeatPlayer player, IActMap act, GameDatabase data, GearEvaluator items,
+        IQuestProgressStore progress, Func<CharacterProfile> profile, GameUi ui)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(progress);
+        ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(ui);
+        (_reader, _player, _act, _data, _items, _progress, _profile, _ui) = (reader, player, act, data, items, progress, profile, ui);
+    }
+
+    /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
+    public async Task SpendPointsAsync(CancellationToken cancellationToken = default)
+    {
+        var player = _player.Player();
+        // (Stage 40: the plan of the profile she plays with in this game.)
+        if (_profile().Plan is not { } plan)
+            return;
+        // (Stage 44: the plan after the respec once it was used, the Hammerdin's hammers.)
+        var build = CharacterBuild.From(plan.Current(_act.Act.Difficulty, _progress.RespecUsed));
+        if ((player.GetStat(StatId.StatPoints) ?? 0) == 0 && (player.GetStat(StatId.SkillPoints) ?? 0) == 0)
+            return;
+
+        try
+        {
+            while ((_player.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
+            {
+                if (!await _ui.SpendStatPointAsync(NextStat(build, _player.Player()), cancellationToken: cancellationToken).ConfigureAwait(false))
+                    break;
+            }
+
+            while ((_player.Player().GetStat(StatId.SkillPoints) ?? 0) > 0)
+            {
+                if (NextSkill(build, _player.Player()) is not { } skill || !await _ui.SpendSkillPointAsync(skill, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    break;
+            }
+        }
+        finally
+        {
+            await _ui.ClosePanelsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The stat <paramref name="build"/> puts <paramref name="player"/>'s next point in.</summary>
+    public StatId NextStat(CharacterBuild build, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(player);
+        for (var i = 0; i < build.Stats.Count; i++)
+        {
+            var (stat, upTo) = build.Stats[i];
+            if (i < build.StatsFromLevel.Count && player.Level < build.StatsFromLevel[i])
+                continue;
+            var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(build.GearStrengthCap)) : upTo;
+            if ((player.BaseStats.GetValue(stat) ?? 0) < target)
+                return stat;
+        }
+
+        // Towards the Strength her gear of this stage of the game asks (in all, gear counted), one point there for each
+        // in the rest (Vitality) while below it.
+        if (build.StrengthGoal?.Invoke(_act.Act.Difficulty, player.Level) is { } goal && (player.GetStat(StatId.Strength) ?? 0) < goal
+            && (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= (player.BaseStats.GetValue(build.RestOfTheStats) ?? 0))
+            return StatId.Strength;
+
+        return build.RestOfTheStats;
+    }
+
+    /// <summary>
+    /// The Strength her gear asks for ("enough for gear"): the most any worn item needs, and what a clear upgrade she
+    /// could not wear for Strength alone asked for (<see cref="GearStrengthGoal.StrengthWanted"/>), at most
+    /// <paramref name="cap"/> (156 for her: a Monarch, for Spirit, the most a guide asks of her).
+    /// </summary>
+    public int StrengthFor(int cap = 156) =>
+        Math.Min(cap, Math.Max(_items.StrengthWanted,
+            _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).Select(i => i.Info?.RequiredStrength ?? 0).DefaultIfEmpty(0).Max()));
+
+    // The first plan step not reached yet that can take a point now (or a skill it needs first).
+    /// <summary>The skill <paramref name="build"/> puts <paramref name="player"/>'s next point in, or null when none can take it now.</summary>
+    public SkillId? NextSkill(CharacterBuild build, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(build);
+        ArgumentNullException.ThrowIfNull(player);
+        for (var i = 0; i < build.Skills.Count; i++)
+        {
+            var (skill, level) = build.Skills[i];
+            if (Level(player, skill) >= level)
+                continue;
+            if (Spendable(player, skill) is { } now)
+                return now;
+            // (A step the points are saved for: none spent past it until it can take them.)
+            if (i < build.SavePoints.Count && build.SavePoints[i])
+                return null;
+        }
+
+        return null;
+    }
+
+    // The skill itself when a point can go into it now, else the first skill it needs that can; null when none can.
+    private SkillId? Spendable(MainPlayer player, SkillId skill, int depth = 0)
+    {
+        if (depth > 5 || _data.Skills.Find(skill) is not { } info || player.Level < info.RequiredLevel)
+            return null;
+        foreach (var required in info.RequiredSkills)
+        {
+            if (Level(player, required) < 1)
+                return Spendable(player, required, depth + 1);
+        }
+
+        return skill;
+    }
+
+    // Hard points: a skill the character has at 0 points reads 0 (a new Sorceress's Fire Bolt).
+    private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+}

@@ -1,0 +1,387 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Steps.Panels;
+
+// Moved verbatim from the SampleBot's Shop (Shop.cs: Purse, OpenTrade, IsHireling, TradeOption, BuyThis, Buy, IsOpen,
+// AllGoods, OpenPotionShop) at stage 22 of docs/architecture.md: the reader, the panels' clicks, the NPC menu and the clock
+// given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
+// deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
+// dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for
+// the scrolls), so the rule stays with the town's services. What to buy and when is the Town's ShopService's and
+// RestockService's (stage 38; the SampleBot's Shop until then).
+// At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
+// passed to them); nothing else changed.
+
+/// <summary>
+/// A vendor's shop (vendorpanellayouthd.json, a left panel): opened through the NPC's Trade, its tabs, its goods and
+/// buying them with a right click.
+/// </summary>
+public sealed partial class VendorPanel
+{
+    private readonly GameReader _reader;
+    private readonly GameUi _ui;
+    private readonly NpcDialog _dialog;
+    private readonly IGameClock _clock;
+    private readonly HdLayout _layout;
+    private readonly ILogger _logger;
+
+    /// <summary>A shop, clicked through <paramref name="ui"/> and opened through <paramref name="dialog"/>.</summary>
+    /// <param name="reader">Reads the goods (a vendor's items) and the gold.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="dialog">The NPC's menu, where Trade is.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="layout">Where the tabs and the goods are.</param>
+    /// <param name="logger">Where what was bought is logged.</param>
+    public VendorPanel(GameReader reader, GameUi ui, NpcDialog dialog, IGameClock clock, HdLayout layout, ILogger<VendorPanel>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(ui);
+        ArgumentNullException.ThrowIfNull(dialog);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(layout);
+        (_reader, _ui, _dialog, _clock, _layout) = (reader, ui, dialog, clock, layout);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>When the last purchase was clicked, in whichever of the run's shop panels; one of its own unless given.</summary>
+    public PurchasePace Pace { get; init; } = new();
+
+    /// <summary>The text of the goods under the cursor, where the price is read; the game's unless a test gives its own.</summary>
+    public Func<string?>? ReadTooltip { get; init; }
+
+    private string? Tooltip() => ReadTooltip is { } read ? read() : _reader.ReadShopTooltip();
+
+    /// <summary>The panels' clicks this shop goes through.</summary>
+    public GameUi Ui => _ui;
+
+    /// <summary>
+    /// The gold she can spend: carried and stashed (the game pays a vendor, the smith's repairs included, from the stash
+    /// once what she carries runs out: no trip to the stash for it).
+    /// </summary>
+    public int Purse() => _reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
+
+    /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
+    public bool IsOpen() => _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
+
+    /// <summary>Waits until the shop just opened shows its goods: the panel up and as many read twice running; 400 ms at most.</summary>
+    /// <param name="why">The wait's name in the idle log.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task ShownAsync(string why, CancellationToken cancellationToken = default)
+    {
+        var last = -1;
+        return _clock.PollAsync(() =>
+        {
+            var goods = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Vendor);
+            var steady = goods > 0 && goods == last && _reader.ReadMenus().NpcShop;
+            last = goods;
+            return steady;
+        }, TimeSpan.FromMilliseconds(400), why, cancellationToken);
+    }
+
+    /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
+    /// <param name="npc">The vendor.</param>
+    /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> OpenTradeAsync(MonsterId npc, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(mercenaryDead);
+        return _dialog.ChooseOptionAsync(npc, IsOpen, settle: 1.5, option: TradeOption(npc, IsHireling(npc) && mercenaryDead()), cancellationToken);
+    }
+
+    /// <summary>True for a town's hireling (Kashya, Greiz, Asheara, Tyrael, Qual-Kehk).</summary>
+    public static bool IsHireling(MonsterId npc) => TownNpcs.NpcTown(npc) is { } town && TownNpcs.Of(town)?.Hireling == npc;
+
+    /// <summary>
+    /// The row of Trade in the NPC's menu: the second (under Talk), but lower for a town's hireling who trades
+    /// (Asheara), who hires out her mercenaries first (Talk, Hire, Trade: the second row opened her list of mercenaries,
+    /// and her shop was tried for 45 s at every visit to Kurast, never opened), and offers to resurrect a dead one above
+    /// that (Talk, Resurrect, Hire, Trade: run2611's base hunt in Kurast, its mercenary dead, picked Hire, then
+    /// Resurrect, for 28 s). With none hired, or one alive, the menu has no Resurrect row.
+    /// The Pandemonium Fortress's two (Jamella, Halbu) have no Talk row: Trade is their first. (The second opened Jamella's
+    /// Gamble at every visit, seen through and closed for 4 s, and Halbu's Cancel twice over, 8 s.)
+    /// </summary>
+    public static int TradeOption(MonsterId npc, bool mercenaryDead) =>
+        IsHireling(npc) ? (mercenaryDead ? 3 : 2) : npc is MonsterId.Jamella or MonsterId.Halbu ? 0 : 1;
+
+    /// <summary>Shows a tab of the open shop (a tab's goods are in memory only once it is shown).</summary>
+    /// <param name="tab">The tab, 0 the first (an item's <see cref="Item.Page"/>).</param>
+    /// <param name="why">The wait's name in the idle log.</param>
+    /// <param name="settle">How long the tab is given to show.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task ShowTabAsync(int tab, string why, TimeSpan settle, CancellationToken cancellationToken = default)
+    {
+        _ui.ClickLeftPanel(_layout.VendorTabs.CentreOf(tab));
+        await _clock.DelayAsync(settle, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The tab of the goods, then a right click on them (a vendor item's page is its tab: Akara's weapons on 1 and 2, the
+    // rest on 3).
+    private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken, bool tabShown = false)
+    {
+        if (!tabShown)
+            await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+        _ui.ClickLeftPanel(CentreOf(goods), right: true);
+    }
+
+    private (int X, int Y) CentreOf(Item goods) =>
+        _layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), goods.Info?.InventoryWidth ?? 1, goods.Info?.InventoryHeight ?? 1);
+
+    /// <summary>
+    /// What the vendor asks for goods, as the game shows it with the cursor over them; null when it shows none within a
+    /// second.
+    /// </summary>
+    /// <param name="goods">One of the open shop's.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int?> PriceOfAsync(Item goods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(goods);
+        await ShowTabAsync(goods.Page, "Shop.PriceOf", TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+        // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
+        // goods that read the same, if it names these.)
+        var before = Tooltip();
+        _ui.AimLeftPanel(CentreOf(goods));
+        var (renewed, deadline) = (Now().AddSeconds(0.4), Now().AddSeconds(1));
+        while (Now() < deadline)
+        {
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.PriceOf", cancellationToken).ConfigureAwait(false);
+            if (Tooltip() is { } text && GameReader.PriceIn(text) is { } price
+                && (text != before || Now() >= renewed && goods.Info?.Name is { } name && text.Contains(name, StringComparison.OrdinalIgnoreCase)))
+                return price;
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// How long to wait before the next purchase's click, so long after the last one's: the game sells nothing for a click
+    /// within half a second of the last purchase's, whichever goods it is on.
+    /// </summary>
+    // (Measured in run2664: clicks 133 and 434 ms after the last were refused, those 620 ms and more after it sold. With
+    // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
+    // waited for it, and she left with 1 of the 14 mana potions wanted.)
+    public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
+        sinceLast >= BetweenPurchases ? TimeSpan.Zero : BetweenPurchases - sinceLast;
+
+    private static readonly TimeSpan BetweenPurchases = TimeSpan.FromMilliseconds(600);
+
+    // Waits out the game's half second after the last purchase's click, whatever was bought and through which panel.
+    private async Task WaitToBuyAsync(string why, CancellationToken cancellationToken)
+    {
+        if (Pace.LastClick is { } last && PauseBeforeNextPurchase(Now() - last) is var pause && pause > TimeSpan.Zero)
+            await _clock.DelayAsync(pause, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Waits up to 1.5 s for the gold to go down from what it was.
+    private async Task WaitForPaymentAsync(int gold, string why, CancellationToken cancellationToken)
+    {
+        var deadline = Now().AddSeconds(1.5);
+        while (Now() < deadline && Purse() == gold)
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), why, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
+    /// <param name="goods">One of the open shop's.</param>
+    /// <param name="atMost">What it may cost, by the price the game shows (null: whatever it costs). Dearer, or no price to read: not bought.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (Bought first and the gold looked at after, 5 of 14 purchases cost more than the whole budget: run 2637, a breastplate
+    // for 25,975 with 4,522 to spend, and the mercenary's resurrection was out of reach.)
+    public async Task<bool> BuyThisAsync(Item goods, int? atMost = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(goods);
+        int? price = null;
+        if (atMost is { } most)
+        {
+            price = await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false);
+            if (price is null || price > most)
+            {
+                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : "shows no price", most);
+                return false;
+            }
+        }
+
+        await WaitToBuyAsync("Shop.BuyThis", cancellationToken).ConfigureAwait(false);
+        var gold = Purse();
+        await RightClickGoodsAsync(goods, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
+        Pace.LastClick = Now();
+        await WaitForPaymentAsync(gold, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
+        var bought = Purse() < gold;
+        if (bought)
+            LogBoughtThis(_logger, goods.Quality, goods.Class, gold - Purse());
+        if (bought && price is { } shown && gold - Purse() != shown)
+            LogPriceWrong(_logger, goods.Class, shown, gold - Purse());
+        return bought;
+    }
+
+    /// <summary>
+    /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it;
+    /// returns how many were bought, checked through the gold.
+    /// </summary>
+    /// <param name="item">What to buy.</param>
+    /// <param name="count">How many at most.</param>
+    /// <param name="keepGold">The gold not spent on it (kept for repairs); buying stops below it.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int> BuyAsync(ItemId item, int count, int keepGold, CancellationToken cancellationToken = default)
+    {
+        var (bought, started) = (0, Now());
+        int? tab = null;
+        // (Each purchase: from its click to the gold going down, and from the click before it.)
+        var paid = new List<string>();
+        for (var i = 0; i < count; i++)
+        {
+            // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
+            // broken shield).
+            if (Purse() < keepGold)
+                break;
+            if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
+                break;
+            await WaitToBuyAsync("Shop.Buy", cancellationToken).ConfigureAwait(false);
+            var gold = Purse();
+            // (The tab shown once, not again for each of nine potions.)
+            await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken, tabShown: tab == goods.Page).ConfigureAwait(false);
+            tab = goods.Page;
+            var clicked = Now();
+            var since = Pace.LastClick is { } before ? $"{(clicked - before).TotalMilliseconds:0} ms after the click before" : "the first click";
+            Pace.LastClick = clicked;
+            await WaitForPaymentAsync(gold, "Shop.Buy", cancellationToken).ConfigureAwait(false);
+            paid.Add($"{(Now() - clicked).TotalMilliseconds:0}");
+            if (Purse() == gold)
+            {
+                // Not enough gold, or the click missed.
+                var listed = _reader.ReadInventory().Items.Where(v => v.Location == ItemLocation.Vendor && v.Class == item).ToList();
+                LogNotTaken(_logger, item, count - bought, gold, goods.Id.Value, goods.Page, goods.Position, since,
+                    string.Join(", ", listed.Select(v => $"{v.Id.Value} on tab {v.Page} at {v.Position.X},{v.Position.Y}")), Tooltip()?.ReplaceLineEndings(" "));
+                break;
+            }
+            bought++;
+        }
+
+        if (bought > 0)
+            LogBought(_logger, bought, item, (Now() - started).TotalSeconds, string.Join(", ", paid));
+        return bought;
+    }
+
+    /// <summary>From how many on one click that fills is worth looking at the price first.</summary>
+    public const int FillFrom = 3;
+
+    /// <summary>
+    /// Buys a belt's worth of potions or a tome's of scrolls with one click (a right click with Shift held), when its price
+    /// leaves <paramref name="keepGold"/>; else, and for what that click did not bring, up to <paramref name="count"/> one by
+    /// one (<see cref="BuyAsync"/>). Returns how many were bought.
+    /// </summary>
+    /// <remarks>
+    /// The game buys until the belt takes no more (columns of the kind, then empty ones) or the tome is full, for goods the
+    /// vendor always has: SUNITNPC_BuyItem's <c>bMultibuy</c> in D2MOO, https://github.com/ThePhrozenKeep/D2MOO
+    /// (source/D2Game/src/UNIT/SUnitNpc.cpp), and https://classic.battle.net/diablo2exp/basics/controls.shtml.
+    /// </remarks>
+    /// <param name="item">What to buy.</param>
+    /// <param name="fills">How many the one click buys: the belt's free slots for it (<c>BeltFill.Slots</c>), the tome's room; 0: it is not used.</param>
+    /// <param name="count">How many are wanted.</param>
+    /// <param name="keepGold">The gold not spent on it.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int> BuyFillAsync(ItemId item, int fills, int count, int keepGold, CancellationToken cancellationToken = default)
+    {
+        var got = 0;
+        if (count >= FillFrom && fills >= count && Pace.FillsWork
+            && _reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is { } goods)
+        {
+            var started = Now();
+            if (await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) is { } price and > 0 && (long)price * fills <= Purse() - keepGold)
+            {
+                await WaitToBuyAsync("Shop.BuyFill", cancellationToken).ConfigureAwait(false);
+                var gold = Purse();
+                // (Its tab is shown: the price was read on it.)
+                _ui.ShiftRightClickLeftPanel(CentreOf(goods));
+                Pace.LastClick = Now();
+                await WaitForPaymentAsync(gold, "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
+                // Every one of them is paid for by itself: until the gold stands still.
+                for (var (before, deadline) = (gold, Now().AddSeconds(1.5)); Purse() != before && Now() < deadline;)
+                {
+                    before = Purse();
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
+                }
+
+                got = (gold - Purse()) / price;
+                Pace.FillsWork = got != 1;
+                LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
+            }
+        }
+
+        return got < count ? got + await BuyAsync(item, count - got, keepGold, cancellationToken).ConfigureAwait(false) : got;
+    }
+
+    /// <summary>
+    /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
+    /// </summary>
+    public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
+    {
+        var seen = new Dictionary<UnitId, Item>();
+        for (var tab = 0; tab < 4; tab++)
+        {
+            await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
+            // Until the tab's goods are read, as many twice running; 350 ms for a tab without any. (350 ms for each tab
+            // of each shop before: 1.4 s a vendor, ten of them in a hunt for bases.)
+            var (count, deadline) = (-1, Now().AddMilliseconds(300));
+            while (true)
+            {
+                var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+                foreach (var item in goods)
+                    seen[item.Id] = item;
+                var shown = goods.Count(i => i.Page == tab);
+                if (Now() >= deadline || shown > 0 && shown == count)
+                    break;
+                count = shown;
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
+            }
+        }
+
+        return [.. seen.Values];
+    }
+
+    /// <summary>
+    /// The shop of a potion seller opened for trade, not gamble: one showing no potions is Gamble (a menu whose rows are
+    /// not where <see cref="TradeOption"/> has them), closed, and the row beside it taken.
+    /// </summary>
+    /// <param name="vendor">The potion seller.</param>
+    /// <param name="mercenaryDead">Whether her mercenary is dead (for a hireling's menu).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> OpenPotionShopAsync(MonsterId vendor, Func<bool> mercenaryDead, CancellationToken cancellationToken = default)
+    {
+        if (!await OpenTradeAsync(vendor, mercenaryDead, cancellationToken).ConfigureAwait(false))
+            return false;
+        await ShownAsync("Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
+        if ((await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion))
+            return true;
+        await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
+        return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: OtherTradeOption(vendor), cancellationToken).ConfigureAwait(false)
+            && (await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion);
+    }
+
+    /// <summary>The row to try when <see cref="TradeOption"/>'s showed no potions: the first, or the second where that was the first.</summary>
+    internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
+
+    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
+    private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not bought: the {Quality} {Item} {Price}, with {Most:N0} to spend on it.")]
+    private static partial void LogNotBought(ILogger logger, ItemQuality quality, string item, string price, int most);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The shop showed {Shown} for the {Item} and took {Paid}.")]
+    private static partial void LogPriceWrong(ILogger logger, ItemId item, int shown, int paid);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} in {Seconds:F1} s (paid after {Paid} ms).")]
+    private static partial void LogBought(ILogger logger, int count, ItemId item, double seconds, string paid);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} with one click (room for {Fills}) for {Gold:N0} gold in {Seconds:F1} s.")]
+    private static partial void LogFilled(ILogger logger, int count, ItemId item, int fills, int gold, double seconds);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The shop took nothing for the {Item} ({Wanted} still wanted, {Gold:N0} gold): clicked {Id} on tab {Tab} at {At}, {Since}; listed: {Listed}; shown: \"{Shown}\".")]
+    private static partial void LogNotTaken(ILogger logger, ItemId item, int wanted, int gold, uint id, int tab, Point at, string since, string listed, string? shown);
+}

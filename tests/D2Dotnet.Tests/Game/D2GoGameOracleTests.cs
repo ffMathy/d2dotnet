@@ -29,10 +29,21 @@ public partial class D2GoGameOracleTests
     private static readonly Dictionary<string, Func<long, bool>> Members = new()
     {
         ["IsMerc"] = v => new Monster { Class = (MonsterId)v }.IsMercenary,
-        ["IsPet"] = v => new Monster { Class = (MonsterId)v }.IsPet,
+        // The Warlock's summons (Reign of the Warlock, monstats rows 742 to 744) are not in d2go. Nor are the Assassin's
+        // traps, which skills.txt's summon column makes summons of hers as much as a golem (Wake of Fire Sentry:
+        // wakeofdestruction; Charged Bolt, Lightning, Inferno and Death Sentry: their sentries): d2go misses them.
+        ["IsPet"] = v => (MonsterId)v is not (MonsterId.WarlockGoatman or MonsterId.WarlockTainted or MonsterId.WarlockDefiler
+                             or MonsterId.WakeOfDestruction or MonsterId.ChargedBoltSentry or MonsterId.LightningSentry
+                             or MonsterId.InfernoSentry or MonsterId.DeathSentry)
+                         && new Monster { Class = (MonsterId)v }.IsPet,
         ["IsGoodNPC"] = v => new Monster { Class = (MonsterId)v }.IsFriendlyNpc,
         ["IsMonsterRaiser"] = v => new Monster { Class = (MonsterId)v }.IsMonsterRaiser,
-        ["IsSkip"] = v => new Monster { Class = (MonsterId)v }.IsUntargetable,
+        // d2go skips the Water Watcher's limb and head always; D2Dotnet only while they are submerged (the sequence
+        // mode, 14: surfaced, they are fought), and the River Stalker's and Stygian Watcher's too, which d2go misses.
+        ["IsSkip"] = v => (MonsterId)v is MonsterId.RiverStalkerLimb or MonsterId.StygianWatcherLimb
+                              or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead
+            ? false
+            : new Monster { Class = (MonsterId)v, Mode = 14 }.IsUntargetable,
         ["IsShrine"] = v => v is >= byte.MinValue and <= byte.MaxValue && new GameObject { Shrine = (ShrineType)v }.IsShrine,
         ["IsWaypoint"] = v => new GameObject { Class = (ObjectId)v }.IsWaypoint,
         ["IsPortal"] = v => new GameObject { Class = (ObjectId)v }.IsPortal,
