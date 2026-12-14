@@ -21,6 +21,17 @@ public sealed partial class PanelsTests
     private static (int X, int Y) Right((int X, int Y) point) => (3840 - 1394 + point.X, LeftTop + point.Y);
 
     [Fact]
+    public void A_failed_recipe_s_items_stay_in_the_cube_for_the_next_try()
+    {
+        ItemId[] recipe = [ItemId.GreaterHealingPotion, ItemId.GreaterHealingPotion, ItemId.GreaterManaPotion, ItemId.Ruby];
+        Assert.Equal([ItemId.GreaterHealingPotion, ItemId.Ruby], D2Dotnet.Automation.Town.HoradricCube.Missing(recipe, [ItemId.GreaterManaPotion, ItemId.GreaterHealingPotion]));
+        Assert.Equal(recipe, D2Dotnet.Automation.Town.HoradricCube.Missing(recipe, []));
+        // Something else in it, or one too many: all out.
+        Assert.Null(D2Dotnet.Automation.Town.HoradricCube.Missing(recipe, [ItemId.HandAxe]));
+        Assert.Null(D2Dotnet.Automation.Town.HoradricCube.Missing(recipe, [ItemId.Ruby, ItemId.Ruby]));
+    }
+
+    [Fact]
     public void The_layout_holds_the_shop_s_the_waypoints_the_orifice_s_and_the_cube_s_numbers()
     {
         var layout = HdLayout.Default;

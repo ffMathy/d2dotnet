@@ -52,16 +52,20 @@ public sealed partial class HoradricCube : ITransmuter
         _roles.Panels.ClosePanels();
         var outputInfo = _data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
-        // (Not for one rune out of three: the inputs leave the room it takes.)
-        if (makeRoom)
+        // (Not for one rune out of three: the inputs leave the room it takes. Nor for a rejuvenation out of six potions: a
+        // full inventory had one of the recipe's own potions dropped for it, and the recipe failed for want of it.)
+        if (makeRoom && !inputs.Any(i => _data.Items.Find(i) is { } info && info.InventoryWidth >= outWidth && info.InventoryHeight >= outHeight))
             await _roles.Room.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
         if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("The Horadric Cube did not open.");
 
-        // Whatever is in it already (an axe, a failed recipe's leftovers) would spoil the recipe: out first.
-        if (await EmptyCubeAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+        // Whatever is in it already (an axe) would spoil the recipe: out first. Not what the recipe wants (a failed try's
+        // potions, 5 s each to take out and put back).
+        IReadOnlyList<Item> InCube() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).ToList();
+        var missing = Missing(inputs, InCube().Select(i => i.Class));
+        if (missing is null && await EmptyCubeAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
@@ -71,7 +75,9 @@ public sealed partial class HoradricCube : ITransmuter
 
         // Packed column by column, the biggest first.
         var cubeGrid = panel.EmptyGrid();
-        foreach (var input in inputs.OrderByDescending(Size))
+        foreach (var left in missing is null ? [] : InCube())
+            cubeGrid = cubeGrid.Occupy(left.Position.X, left.Position.Y, left.Info?.InventoryWidth ?? 1, left.Info?.InventoryHeight ?? 1);
+        foreach (var input in (missing ?? inputs).OrderByDescending(Size))
         {
             var item = Carried().FirstOrDefault(i => i.Class == input) ?? throw new NavigationStuckException($"No {input} in the inventory.");
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
@@ -111,6 +117,20 @@ public sealed partial class HoradricCube : ITransmuter
         await _roles.Loot.Value.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!_roles.Carried.HasItem(output))
             throw new NavigationStuckException($"No {output} after the transmute.");
+    }
+
+    /// <summary>
+    /// What of <paramref name="inputs"/> is still to go into a cube holding <paramref name="inCube"/>; null when something
+    /// in it is not the recipe's.
+    /// </summary>
+    /// <param name="inputs">The recipe's items.</param>
+    /// <param name="inCube">What is in the cube.</param>
+    public static IReadOnlyList<ItemId>? Missing(IEnumerable<ItemId> inputs, IEnumerable<ItemId> inCube)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(inCube);
+        var missing = inputs.ToList();
+        return inCube.All(missing.Remove) ? missing : null;
     }
 
     /// <summary>
