@@ -66,6 +66,12 @@ public sealed partial class FightEngineTests
         chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(85, 100) };
         Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(115, 100) }));
         Assert.False(chase.List.GivenUp(foe.Id));
+        // It wanders off far away, or she hops from it and it strays a step: no runaway either.
+        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(60, 100) };
+        Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(116, 100) }));
+        Assert.Equal(TacticResult.Pass, await chase.At(foe with { Position = new Point(118, 100) }));
+        Assert.False(chase.List.GivenUp(foe.Id));
+        chase.F.Roles.Her = chase.F.Roles.Her with { Position = new Point(85, 100) };
         // Running, seen so far off only: not run after at all.
         Assert.Equal(TacticResult.Pass, await chase.At(Foe(2, new Point(110, 100))));
         Assert.Equal(TacticVerdict.End, (await chase.At(Foe(2, new Point(114, 100)))).Verdict);

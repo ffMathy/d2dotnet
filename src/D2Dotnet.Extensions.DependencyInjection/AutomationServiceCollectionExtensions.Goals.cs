@@ -91,7 +91,10 @@ public static partial class AutomationServiceCollectionExtensions
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
             }, sp.Get<ILevellingAreaSelector>(),
-            sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time));
+            sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time)
+        {
+            Errands = () => sp.Get<QuestCatalog>().Rewards, Reporter = sp.Get<IActivityReporter>(),
+        });
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
         // What a quest's place is to her before she goes there: too dangerous, and she levels first.
         services.TryAddSingleton<IPlaceDanger>(sp => new PlaceDanger(sp.Get<IThreatAssessment>()));

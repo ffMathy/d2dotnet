@@ -1,4 +1,3 @@
-using D2Dotnet.Memory;
 using D2Dotnet;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;

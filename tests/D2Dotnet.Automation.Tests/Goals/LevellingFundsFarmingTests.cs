@@ -605,6 +605,44 @@ public sealed class LevellingFundsFarmingTests
         Assert.False(levelling.Levelling);
     }
 
+    // "The boots are kept for Charsi to imbue, but why isn't it imbued then?" (2026-12-14)
+    [Fact]
+    public async Task A_reward_that_can_be_used_is_taken_before_the_next_area()
+    {
+        var (bot, _, areas, memory, logger) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
+        var imbue = new Errand(bot);
+        var levelling = new LevellingActivity(bot.Roles, areas, memory, logger) { Errands = () => [imbue] };
+        bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
+        bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
+        await levelling.LevelUpAsync(12);
+        // (At first she has no boots for it.)
+        Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "imbue", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
+    }
+
+    private sealed class Errand(FakeLevelling bot) : IActivity
+    {
+        private bool _done;
+
+        public string Title => "Act 1: every reward";
+
+        public string LogName => "Act1Rewards";
+
+        public IReadOnlyList<MonsterId> RewardGivers => [];
+
+        public bool IsDone(ActivityContext context) => _done || !bot.Log.Contains("points");
+
+        public D2Dotnet.Automation.Activities.Readiness Readiness(ActivityContext context) => D2Dotnet.Automation.Activities.Readiness.Ready;
+
+        public int MinimumLevel(ActivityContext context) => 1;
+
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+        {
+            _done = true;
+            bot.Log.Add("imbue");
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public async Task Where_the_ordinary_monsters_are_too_low_only_the_elites_are_come_for_and_the_panel_says_so()
     {

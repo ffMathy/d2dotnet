@@ -78,6 +78,9 @@ public sealed class QuestCatalog
     /// <summary>Every quest and errand, in the order she does them.</summary>
     public IReadOnlyList<IActivity> All { get; }
 
+    /// <summary>The errands that take the quests' rewards, an act each, in order.</summary>
+    public IReadOnlyList<IActivity> Rewards => All.OfType<RewardsActivity>().ToList();
+
     /// <summary>The difficulty she plays now.</summary>
     public Difficulty Difficulty => _services.Difficulty;
 
