@@ -188,3 +188,14 @@ D2Dotnet.Automation.Goals.TryOutcome.Died = 2 -> D2Dotnet.Automation.Goals.TryOu
 const D2Dotnet.Automation.Activities.AreaDifficultyMemory.WorthAFlight = 0.05 -> double
 *REMOVED*D2Dotnet.Automation.Activities.AreaDifficultyMemory.DrivenOut(D2Dotnet.AreaId area, int level) -> D2Dotnet.Automation.Activities.DrivenOutCount
 *REMOVED*D2Dotnet.Automation.Activities.LevellingActivity.LevellingActivity(D2Dotnet.Automation.Activities.LevellingRoles! roles, D2Dotnet.Automation.Activities.ILevellingAreaSelector! areas, D2Dotnet.Automation.Activities.AreaDifficultyMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Activities.LevellingActivity!>? logger = null) -> void
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.AmbushPackSize.get -> int
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.AmbushPackSize.init -> void
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.AmbushRange.get -> int
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.AmbushRange.init -> void
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.IsAmbush(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! waiting, bool hitAndRun) -> bool
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalLookInterval.get -> System.TimeSpan
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalLookInterval.init -> void
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalLooks.get -> int
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalLooks.init -> void
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.get -> int
+*REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.init -> void

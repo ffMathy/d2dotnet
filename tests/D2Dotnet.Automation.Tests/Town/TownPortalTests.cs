@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Tests.Town;
 /// <summary>
 /// Stage 27 of docs/architecture.md: the town portals (Bot.Portals.cs moved verbatim into <see cref="TownPortalService"/>),
 /// the area of the portal left standing (<see cref="PortalTracker"/>, was Bot._portalArea, forgotten with every new game)
-/// and the arrival's rules (<see cref="ArrivalOptions"/>: the ambush on the way back, the step clear of the portal).
+/// and the arrival's rules (<see cref="ArrivalOptions"/>: the step clear of the portal).
 /// </summary>
 public sealed class TownPortalTests
 {
@@ -62,30 +62,8 @@ public sealed class TownPortalTests
         var options = new ArrivalOptions();
         // Bot.ActBosses as it was (Bot.Tables.cs, deleted at stage 69's step 5, the bot's tables now these defaults).
         Assert.True(options.AmbushBosses.SetEquals([MonsterId.Andariel, MonsterId.Duriel, MonsterId.Mephisto, MonsterId.Diablo, MonsterId.BaalCrab]));
-        Assert.Equal((10, 5, 4, 12), (options.AmbushRange, options.AmbushPackSize, options.PortalLooks, options.PortalReach));
-        Assert.Equal(TimeSpan.FromMilliseconds(250), options.PortalLookInterval);
         Assert.Equal((15, 8, 4, 30, 18, 8), (options.BossRange, options.PackRange, options.PackSize, options.ThreatRange, options.BossKeep, options.MonsterKeep));
         Assert.Equal((24, 40, 12), (options.MaxHop, options.MaxPath, options.WalkSteps));
-    }
-
-    [Theory]
-    [InlineData(5, MonsterType.Normal, true, true)]
-    [InlineData(4, MonsterType.Normal, true, false)]
-    [InlineData(1, MonsterType.SuperUnique, true, true)]
-    [InlineData(1, MonsterType.Unique, true, false)]
-    [InlineData(5, MonsterType.Normal, false, false)]
-    [InlineData(1, MonsterType.SuperUnique, false, false)]
-    [InlineData(0, MonsterType.Normal, true, false)]
-    public void An_ambush_is_five_or_a_boss_in_a_hit_and_run_level(int count, MonsterType type, bool hitAndRun, bool ambush)
-    {
-        var waiting = Enumerable.Range(0, count).Select(i => Monster(i, MonsterId.Zombie, type)).ToList();
-        Assert.Equal(ambush, new ArrivalOptions().IsAmbush(waiting, hitAndRun));
-    }
-
-    [Fact]
-    public void An_act_boss_alone_at_the_portal_is_an_ambush()
-    {
-        Assert.True(new ArrivalOptions().IsAmbush([Monster(1, MonsterId.Duriel, MonsterType.Normal)], hitAndRun: true));
     }
 
     [Theory]
@@ -191,16 +169,15 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public async Task A_pack_waiting_at_the_portal_in_a_lair_sends_her_straight_back_to_town()
+    public async Task A_pack_waiting_at_the_portal_is_stepped_clear_of_and_the_closed_portal_not_looked_for()
     {
         var (service, legacy, game) = Make();
+        legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.DurielsLair, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
-        Assert.False(await service.TakePortalBackAsync(AreaId.DurielsLair));
-        Assert.Contains("proof: a pack at the portal", legacy.Calls);
-        Assert.Contains("click Object 1", legacy.Calls);
-        Assert.Equal(AreaId.RogueEncampment, game.Player!.Area);
+        Assert.True(await service.TakePortalBackAsync(AreaId.DurielsLair));
+        Assert.Equal(["use TownPortal", "loading", "proof: away from the portal"], legacy.Calls);
     }
 
     [Fact]
@@ -294,6 +271,7 @@ public sealed class TownPortalTests
             "MainPlayer" => Player,
             "Objects" => (object)Objects.ToList(),
             "Monsters" => Monsters.ToList(),
+            "Missiles" => new List<Missile>(),
             "Inventory" => Inventory,
             "Menus" => default(OpenMenus),
             "IsInGame" or "PlayerInWorld" => Player is not null,

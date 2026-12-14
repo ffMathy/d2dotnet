@@ -157,26 +157,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         }
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        // Out among a pack that waits at the portal (it followed her to it: Baal's fifth wave, dead 3 s after coming
-        // back, her Teleport cast going nowhere): straight back through it, and the way on foot from the waypoint.
-        var arrived = Player();
-        var waiting = _roles.Monsters.Enemies(arrived.Position, _options.AmbushRange).ToList();
-        if (_options.IsAmbush(waiting, _retreat.Options.HitAndRunAreas.Contains(there)))
-        {
-            Log(_logger, $"Back through the portal into {waiting.Count} monsters waiting at it: to town again, and the way on foot.");
-            _roles.Proof.Proof("a pack at the portal");
-            // (The portal's object can lag the arrival: read again for up to a second.)
-            for (var look = 0; look < _options.PortalLooks && !_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < _options.PortalReach); look++)
-                await _clock.DelayAsync(_options.PortalLookInterval, "TakePortalBack", cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (await EnterTownPortalAsync(there, reach: _options.PortalReach, cancellationToken: cancellationToken).ConfigureAwait(false))
-            {
-                await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                return false;
-            }
-
-            Log(_logger, $"The portal did not take her back (portals: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode} owner '{o.Owner}'"))}): away from them instead.");
-        }
-
+        // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
+        // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
+        // the four times on record none stood there.)
         await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -406,7 +389,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public async Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
+        var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
         var pack = _roles.Monsters.Enemies(player.Position, _options.PackRange).ToList();
         if (!_options.NeedsClearing(bosses.Count, pack.Count))
             return;

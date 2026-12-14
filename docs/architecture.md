@@ -2390,7 +2390,9 @@ flowchart TB
     after entering, so stage 26's `ForgetPortalOnNewGame` went; `ArrivalOptions` holds the ambush rule (5 within 10, or a
     super unique or an act boss, `AmbushBosses` = the old `Bot.ActBosses`; the portal read again 4 x 250 ms within 12) and
     ClearOfPortalArrival's numbers (a boss within 15 or 4 within 8; 18 from a boss, 8 from the rest; a hop of 24, a path of
-    40, 12 steps on foot), with the two rules as `IsAmbush` and `NeedsClearing`. The hit-and-run levels and the avoided
+    40, 12 steps on foot), with the two rules as `IsAmbush` and `NeedsClearing`. (The ambush rule is gone since
+    2026-12-14: her own portal closes as she comes back by it, so there was never one to go back through; `AmbushBosses`
+    count as bosses beside the portal.) The hit-and-run levels and the avoided
     areas are the `Retreat`'s (stage 26). What the service still borrows from the bot is the seam
     `Migration.ILegacyTownPortal` (the player and the town, the act map's route length, UseObject, the click through
     memory with its recording, the loading screen and the wait for an area, DrinkIfNeeded, ClearCursor, ClosePanels, the
