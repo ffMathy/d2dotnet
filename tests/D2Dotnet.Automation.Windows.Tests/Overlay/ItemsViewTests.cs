@@ -66,7 +66,7 @@ public sealed class ItemsViewTests
     public void The_belt_fills_from_the_bottom_row_up_by_the_games_number_for_the_place()
     {
         // (As in the game's memory: 0 to 15 across, never a second number.)
-        var items = new ItemsPanelModel { BeltRows = 4, Belt = [.. Enumerable.Range(0, 16).Select(i => new ItemIcon(new ItemDescription { Name = $"{i}" }, null, i, 0, 1, 1))] };
+        var items = new ItemsPanelModel { BeltRows = 4, Belt = [.. Enumerable.Range(0, 16).Select(i => new ItemIcon(new ItemDescription { Name = $"{i}", Base = "Potion" }, null, i, 0, 1, 1))] };
         foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
         {
             using var renderer = OverlayLayoutTests.Renderer();
