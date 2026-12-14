@@ -319,7 +319,12 @@ public sealed partial class RestockService
             // (Not one of the colour kept for a base's sockets.)
             var gems = carried.Where(i => SocketBases?.KeepsGem(i.Class) != true).ToList();
             if ((gems.Find(i => i.IsChippedGem) ?? gems.Find(i => i.IsStandardGem)) is not { } gem)
+            {
+                if (made == 0)
+                    Log(_logger, $"No rejuvenation from the cube: no gem taken from the stash, with {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");
                 return;
+            }
+
             if (healing.Count < CubeRecipes.RejuvenationHealingPotions || mana.Count < CubeRecipes.RejuvenationManaPotions)
             {
                 Log(_logger, $"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");

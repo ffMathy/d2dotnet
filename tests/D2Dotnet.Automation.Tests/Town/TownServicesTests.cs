@@ -196,7 +196,7 @@ public sealed class TownServicesTests
         Assert.Equal(plain, plan.BeltLayout());
         game.Inventory = new Inventory { Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0) with { Location = ItemLocation.StackedStash }] };
         Assert.True(plan.WantsCubeRejuvenation());
-        Assert.Equal(kept, plan.BeltLayout()); // (its place kept free at this visit: no healing potion bought into it)
+        Assert.Equal(plain, plan.BeltLayout()); // (not before it is made: the potions bought for the cube would go into an empty column)
         game.Inventory = new Inventory { Items = [Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0)] };
         Assert.Equal(kept, plan.BeltLayout());
         Assert.False(InventoryRoom.FitsColumn(game.Inventory.Items[0], PotionType.Healing));

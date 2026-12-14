@@ -134,12 +134,13 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// (Stage 42: the columns are her profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>
-    /// <remarks>With a rejuvenation carried, or one to be made at this town visit, a column is theirs (<see cref="WithRejuvenations"/>).</remarks>
+    /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations"/>).</remarks>
     public PotionType[] BeltLayout()
     {
         var layout = LayoutOf(Profile().Belt, Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
-        return RejuvenationsCarried() > 0 || (_player.Player().Area.IsTown() && !_field.NoPotions && WantsCubeRejuvenation(toBuy: false))
-            ? WithRejuvenations(layout) : layout;
+        // (Not for one still to be made: the potions bought for the cube went into the empty column, and none was made. With the
+        // belt full they go to the inventory; the column is emptied once there is a rejuvenation for it.)
+        return RejuvenationsCarried() > 0 ? WithRejuvenations(layout) : layout;
     }
 
     /// <summary>
