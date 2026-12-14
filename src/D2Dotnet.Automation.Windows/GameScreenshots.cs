@@ -21,6 +21,12 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// <summary>The most the screenshots (trails and single ones) may take on disk: 1 GB, a rolling window.</summary>
     public const long DefaultBudget = 1L << 30;
 
+    /// <summary>With this many pictures waiting for their file, one of no key moment (no line of its own) is left out.</summary>
+    internal const int MostWaiting = 3;
+
+    /// <summary>With this many waiting, every picture is left out, a key moment's too: each holds some 10 to 30 MB.</summary>
+    internal const int MostWaitingKey = 12;
+
     private readonly Func<Screenshot> _capture;
     private readonly IScreenshotLayer? _layer;
     private readonly ILogger _logger;
@@ -29,6 +35,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     private Task _saving = Task.CompletedTask;
     private Task _capturing = Task.CompletedTask;
     private int _savedSinceCheck;
+    private int _waiting;
 
     /// <summary>Pictures of <paramref name="window"/> (<see cref="GameScreen.Capture(nint)"/>), saved in <paramref name="folder"/>.</summary>
     /// <param name="window">The game's window.</param>
@@ -142,11 +149,21 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
         ArgumentNullException.ThrowIfNull(folder);
         ArgumentNullException.ThrowIfNull(prefix);
         ArgumentNullException.ThrowIfNull(reason);
+        // (No limit to the queue: on a machine busy building, the files fell three minutes behind and the pictures waiting
+        // for theirs took 9 GB of memory.)
+        if (!wait && Volatile.Read(ref _waiting) >= (log ? MostWaitingKey : MostWaiting))
+        {
+            if (log)
+                Log(_logger, $"No screenshot of \"{reason}\": {MostWaitingKey} are still waiting to be saved.");
+            return null;
+        }
+
         try
         {
             Directory.CreateDirectory(folder);
             var name = string.Concat(reason.Select(c => char.IsLetterOrDigit(c) ? c : '-')).Trim('-');
             var path = Path.Combine(folder, name.Length == 0 ? $"{prefix}.jpg" : $"{prefix}-{name[..Math.Min(name.Length, 60)]}.jpg");
+            Interlocked.Increment(ref _waiting);
             if (wait)
                 CaptureThenSave(path);
             else
@@ -180,9 +197,19 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     // queued before it.
     private void CaptureThenSave(string path)
     {
-        Screenshot shot;
-        lock (_captureLock)
-            shot = _capture();
+        Screenshot? taken = null;
+        try
+        {
+            lock (_captureLock)
+                taken = _capture();
+        }
+        finally
+        {
+            if (taken is null)
+                Interlocked.Decrement(ref _waiting);
+        }
+
+        var shot = taken;
         // The overlay as it is now, not when the file is written: with the pictures queueing behind each other (5 to
         // 30 s on a busy machine), one of her dead read "Life 100%" and "Fighting Sand Raer".
         var layer = _layer?.Layer;
@@ -203,6 +230,10 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
                 catch (Exception e) when (e is IOException or UnauthorizedAccessException)
                 {
                     Log(_logger, $"No screenshot saved at {path}: {e.Message}");
+                }
+                finally
+                {
+                    Interlocked.Decrement(ref _waiting);
                 }
             }, TaskScheduler.Default));
         }

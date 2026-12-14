@@ -71,6 +71,27 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     [Fact]
+    public void Pictures_that_cannot_be_saved_as_fast_as_they_are_taken_are_left_out_the_plain_ones_first()
+    {
+        using var go = new ManualResetEventSlim();
+        var shots = new GameScreenshots(() =>
+        {
+            go.Wait(TimeSpan.FromSeconds(10));
+            return Black();
+        }, _folder);
+        int Taken(int tries, bool key) => Enumerable.Range(0, tries).Count(i => shots.Save(_folder, $"{key}{i}", "", log: key) is not null);
+
+        Assert.Equal(GameScreenshots.MostWaiting, Taken(50, key: false));
+        Assert.Equal(GameScreenshots.MostWaitingKey - GameScreenshots.MostWaiting, Taken(50, key: true));
+        go.Set();
+        shots.Flush();
+        Assert.Equal(GameScreenshots.MostWaitingKey, Directory.GetFiles(_folder).Length);
+        // (Room again once they are saved.)
+        Assert.NotNull(shots.Save(_folder, "after", "", log: false));
+        shots.Flush();
+    }
+
+    [Fact]
     public void Without_a_layer_the_picture_is_the_game_s_alone()
     {
         var shots = new GameScreenshots(Black, _folder, new FixedLayer(null));
