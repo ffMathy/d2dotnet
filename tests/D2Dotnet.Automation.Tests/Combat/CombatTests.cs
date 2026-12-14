@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Tests.Combat;
 /// next monster (<see cref="SummonersFirstSelector"/>) and the clear of an area (<see cref="AreaClearer"/>). The ones
 /// that ask monstats.txt (summoners, mana drain) are golden facts: they need the installed game's tables.
 /// </summary>
-public sealed class CombatTests
+public sealed partial class CombatTests
 {
     private static readonly Point Here = new(100, 100);
 
@@ -168,7 +168,7 @@ public sealed class CombatTests
         [
             Fire(1, new Point(102, 100), "firewall"), // a sorceress's own Fire Wall
             Fire(2, new Point(104, 100), "flamefront"),
-            Fire(3, new Point(130, 100), "flamefront"), // beyond 20
+            Fire(3, new Point(150, 100), "flamefront"), // beyond 45
         ]);
         Assert.Equal([new Point(104, 100)], f.Hazards.GroundFire());
         Assert.Contains($"Fire on the ground: flamefront at {new Point(104, 100)} (4 from her).", f.HazardLines.Lines);
@@ -188,7 +188,7 @@ public sealed class CombatTests
         Assert.True((await f.Hazards.StepOutOfFireAsync(f.Player)));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
-        Assert.Equal("out of the fire", f.Reporter.Step);
+        Assert.Equal("stepping out of the fire", f.Reporter.Step);
     }
 
     [Fact]
@@ -396,7 +396,7 @@ public sealed class CombatTests
             Monsters = new MonsterQueries(reader, data ?? new GameDatabase(new NoFiles()), Roles, new Lazy<IHurtCheck>(() => Roles));
             Blacklist = new TargetBlacklist(Clock);
             Threats = new ThreatTracker(Monsters, Blacklist, Roles.Heart, Roles, Roles, Clock, RangedPositioning.MissileHalfWidth);
-            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines);
+            Hazards = new HazardService(reader, Roles.Heart, Roles, Movement, Reporter, Clock, HazardLines) { Monsters = Monsters };
             Positioning = new RangedPositioning(Hazards, Roles.Heart, Roles);
             Roles.OnFight = (id, _) => World.Monsters.RemoveAll(m => m.Id == id);
         }
