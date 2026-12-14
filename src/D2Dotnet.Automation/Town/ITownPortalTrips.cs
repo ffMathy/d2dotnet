@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Town;
 // Stage 63: the trips are asynchronous (TownPortalHomeAsync, TakePortalBackAsync), as the portals' waits are.
 
 /// <summary>The town portal trips a journey takes: home by one, back through the one she came home by.</summary>
+/// <remarks>
+/// Default <see cref="TownPortalService"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownPortalTrips"/></example>
 public interface ITownPortalTrips
 {
     /// <summary>The town portal scrolls carried: the Tome of Town Portal's charges and loose scrolls.</summary>

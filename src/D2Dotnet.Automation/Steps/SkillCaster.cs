@@ -50,6 +50,11 @@ public readonly record struct SkillSelectTiming(TimeSpan Window, TimeSpan PressA
 }
 
 /// <summary>Selecting skills by their hotkeys, and casting them with the right mouse button.</summary>
+/// <remarks>
+/// Default <see cref="SkillCaster"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="ISkillCaster"/></example>
 public interface ISkillCaster
 {
     /// <summary>The virtual key that selects <paramref name="skill"/>, or null when no hotkey holds it or its hotkey has no key.</summary>

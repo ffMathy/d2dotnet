@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Activities;
 // ILevellingPlan: the level wanted before each act boss, and where the guides level by difficulty, act and level.
 
 /// <summary>The levels to reach before the act bosses, and where to level for a level.</summary>
+/// <remarks>
+/// Default <see cref="GuideLevellingPlan"/>: the levels and areas the guides give, by difficulty and act. Register
+/// one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingPlan"/></example>
 public interface ILevellingPlan
 {
     /// <summary>The level to reach before the act boss's quest (Andariel, Duriel, Mephisto, Diablo, Baal); 0 for another quest.</summary>

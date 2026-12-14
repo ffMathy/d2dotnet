@@ -6,6 +6,12 @@ namespace D2Dotnet.Automation.Steps;
 // D2Dotnet.Memory.IProcessMemoryWriter.
 
 /// <summary>How the bot aims, clicks and presses keys in the game.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>WindowMessageInput</c>: window messages to the game and the hook
+/// in it, never the real mouse or keyboard. Registered with the attached game; a look that sends nothing gets an
+/// input that refuses every send.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IGameInput"/></example>
 public interface IGameInput
 {
     /// <summary>Where the next click or key aims, in screen pixels.</summary>

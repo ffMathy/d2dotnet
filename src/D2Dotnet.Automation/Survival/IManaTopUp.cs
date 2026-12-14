@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Survival;
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>Her mana topped up before something that needs a lot of it.</summary>
+/// <remarks>
+/// Default <see cref="FieldUpkeep"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="IManaTopUp"/></example>
 public interface IManaTopUp
 {
     /// <summary>Mana up to <paramref name="percent"/>: potions drunk, else waited for; true when it got there.</summary>

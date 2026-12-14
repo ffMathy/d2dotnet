@@ -8,6 +8,12 @@ namespace D2Dotnet.Automation.Combat;
 // run the engine and its tactics.
 
 /// <summary>The fight of one monster.</summary>
+/// <remarks>
+/// Default <see cref="FightEngine"/>, whose loop asks its <see cref="IFightTactic"/>s and the
+/// <see cref="IAttackStrategy"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer takes
+/// it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IMonsterFight"/></example>
 public interface IMonsterFight
 {
     /// <summary>Attacks one monster until it dies, leaves, or <paramref name="seconds"/> pass.</summary>

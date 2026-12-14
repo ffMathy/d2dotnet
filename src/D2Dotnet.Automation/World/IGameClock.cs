@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.World;
 /// projects (BannedWaits.txt). Each wait also observes cancellation, and from stage 23 it can be a safe point that beats
 /// the heartbeat (<see cref="ClockOptions.BeatOnWait"/>, on a thread given one by <see cref="BeatOn"/>).
 /// </summary>
+/// <remarks>
+/// Default <see cref="GameClock"/>, as <see cref="ClockOptions"/> says (whether a wait is a safe point too).
+/// Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IGameClock"/></example>
 public interface IGameClock
 {
     /// <summary>Where the clock's times come from.</summary>

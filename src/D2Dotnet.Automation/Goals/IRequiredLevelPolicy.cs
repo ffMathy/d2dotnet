@@ -14,6 +14,11 @@ public enum TryOutcome
 }
 
 /// <summary>The level an activity needs now.</summary>
+/// <remarks>
+/// Default <see cref="EscalatingLevelPolicy"/>: the quest's and the guides' level, and more after each try that
+/// drove her out. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IRequiredLevelPolicy"/></example>
 public interface IRequiredLevelPolicy
 {
     /// <summary>The character level wanted before <paramref name="activity"/> is tried; below it, she levels first.</summary>

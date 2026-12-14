@@ -6,6 +6,11 @@ namespace D2Dotnet.Automation.Town;
 // Farming's FundsRequests implements it.
 
 /// <summary>Gold farming asked for, before a purchase.</summary>
+/// <remarks>
+/// Default <see cref="D2Dotnet.Automation.Farming.FundsRequests"/>. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IGoldRequests"/></example>
 public interface IGoldRequests
 {
     /// <summary>Asks for gold farming until <paramref name="gold"/> (at least the floor), for <paramref name="forWhat"/>.</summary>

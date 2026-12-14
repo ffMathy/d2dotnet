@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Interaction;
 // bot through ILegacyWalk.UseNearbyObjectsAsync (the ShrineUser's). A role, so the walk's tests note them rather than use them.
 
 /// <summary>Opens the chests and uses the shrines near her.</summary>
+/// <remarks>
+/// Default <see cref="ShrineUser"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="INearbyObjects"/></example>
 public interface INearbyObjects
 {
     /// <summary>Opens the chests and uses the shrines nearby (the shrines alone with <paramref name="shrinesOnly"/>).</summary>

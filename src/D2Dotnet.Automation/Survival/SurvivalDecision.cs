@@ -84,6 +84,12 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
 /// The survival decision at a check (docs/architecture.md, section 5.4): today's DrinkIfNeeded tree of the SampleBot,
 /// moved verbatim at stage 24. Pure: it reads only the context.
 /// </summary>
+/// <remarks>
+/// Default <see cref="DefaultSurvivalPolicy"/>, whose thresholds are <see cref="SurvivalOptions"/> (register
+/// options of your own to change only those). Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="ISurvivalPolicy"/></example>
 public interface ISurvivalPolicy
 {
     /// <summary>What to do now.</summary>

@@ -13,6 +13,12 @@ namespace D2Dotnet.Automation.Activities;
 // Stage 69 (step 17): the ILegacyLevelling seam is retired: the roles it forwarded to are the LevellingRoles.
 
 /// <summary>What the level policy reads of the levelling: whether it is under way, and where.</summary>
+/// <remarks>
+/// Default <see cref="LevellingActivity"/> itself. One of your own, registered before <c>AddD2Automation</c>,
+/// reaches what asks for the interface; the services that use more of the class keep the library's, unless that
+/// class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingProgress"/></example>
 public interface ILevellingProgress
 {
     /// <summary>

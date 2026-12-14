@@ -9,6 +9,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Survival;
 
 /// <summary>Life and mana filled up where nothing is near, before the next hop of a trip by teleport.</summary>
+/// <remarks>
+/// Default <see cref="HopRest"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer takes
+/// it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="IHopRest"/></example>
 public interface IHopRest
 {
     /// <summary>

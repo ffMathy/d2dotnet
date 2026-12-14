@@ -6,6 +6,11 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // down. A role, not a seam: it stays after stage 69.
 
 /// <summary>Opens and closes an NPC's dialog: walks up to the NPC and clicks them; Esc closes it.</summary>
+/// <remarks>
+/// Default <see cref="D2Dotnet.Automation.Interaction.NpcInteractor"/>. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="INpcDialogOpener"/></example>
 public interface INpcDialogOpener
 {
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>

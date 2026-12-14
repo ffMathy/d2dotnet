@@ -5,6 +5,10 @@ namespace D2Dotnet.Automation.Steps;
 // cannot name.
 
 /// <summary>Checks the aim at the game's window.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>GameWindowAim</c>, registered with the attached game.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IAimCalibration"/></example>
 public interface IAimCalibration
 {
     /// <summary>

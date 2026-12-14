@@ -7,6 +7,13 @@ namespace D2Dotnet.Automation.Navigation;
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The walk to a spot, a few subtiles at a time, fighting on the way when asked.</summary>
+/// <remarks>
+/// Default <see cref="Walker"/>, with its <see cref="IInterjection"/>s at each step and its
+/// <see cref="IStuckHandler"/>s at a stall. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IWalker"/></example>
 public interface IWalker
 {
     /// <summary>Walks along a path to <paramref name="target"/>, fighting on the way when asked.</summary>

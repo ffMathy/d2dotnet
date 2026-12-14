@@ -1,0 +1,29 @@
+# The Ancients
+
+*Rite of Passage, Act 5. Code: [`AncientsTactic`](xref:D2Dotnet.Automation.Quests.Act5.AncientsTactic), held by [`RiteOfPassage`](xref:D2Dotnet.Automation.Quests.Act5.RiteOfPassage).*
+
+## The problem
+
+Three bosses at once, on a summit where the rules differ: a town portal resets the fight, so there is no way out that keeps
+them hurt. All three must fall in one go.
+
+## How it is done
+
+1. **The altar.** She walks to it and touches it, unless an Ancient is already awake. *Awake* means alive, not just there:
+   on their pedestals they are in memory too, and a try that took that for a fight ended at once.
+2. **The speech** is closed each second until the first of them comes down, 20 seconds at most.
+3. **One at a time, the nearest first.** Each is a fight of the [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter)'s; then the nearest of the rest.
+4. **Until the quest log says so.** The fight ends when the goal is met, not when none is in sight. For a moment after the
+   altar none can be fought, so she keeps looking for 20 seconds before she gives up the try.
+
+## What is different here
+
+Arreat Summit is *not* one of the hit-and-run levels ([`RetreatOptions`](xref:D2Dotnet.Automation.Survival.RetreatOptions)), as a portal would bring the Ancients back whole. A
+retreat leaves the fight, and the next try begins at the altar.
+
+The level she should have is the [`ILevellingPlan`](xref:D2Dotnet.Automation.Activities.ILevellingPlan)'s, and the [`EscalatingLevelPolicy`](xref:D2Dotnet.Automation.Goals.EscalatingLevelPolicy) asks for more after a try that drove her
+out: here experience is the remedy, not a trick.
+
+## Who they are
+
+"An Ancient" is a test the quest passes along ([`BossContext`](xref:D2Dotnet.Automation.Combat.BossContext)), so the tactic has no list of its own.

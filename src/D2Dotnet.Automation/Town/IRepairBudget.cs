@@ -6,6 +6,12 @@ namespace D2Dotnet.Automation.Town;
 // implements it.
 
 /// <summary>Whether a trip to town for repairs could pay for them.</summary>
+/// <remarks>
+/// Default <see cref="RepairService"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IRepairBudget"/></example>
 public interface IRepairBudget
 {
     /// <summary>

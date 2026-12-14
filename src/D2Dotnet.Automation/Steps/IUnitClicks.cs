@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.Steps;
 // asks for it (her corpse's last try).
 
 /// <summary>Clicks units: a monster, a warp, a door, a chest, an NPC, an item, her corpse.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>UnitClicks</c>, over the <see cref="IUnitTargeter"/>, registered
+/// with the attached game.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IUnitClicks"/></example>
 public interface IUnitClicks
 {
     /// <summary>
@@ -35,6 +40,8 @@ public interface IUnitClicks
 /// Told of each unit made the game's hovered unit for a click, before the click (an input that writes down what it sends,
 /// the SampleBot's <c>--record</c>).
 /// </summary>
+/// <remarks>No default: <see cref="RecordedGameInput"/> is one, when the attached game records.</remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="ITargetObserver"/></example>
 public interface ITargetObserver
 {
     /// <summary>The unit <paramref name="id"/> of <paramref name="type"/> is about to be clicked through memory.</summary>

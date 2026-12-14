@@ -9,6 +9,12 @@ namespace D2Dotnet.Automation.Navigation;
 // and their tests a fake of it.
 
 /// <summary>The travel as the survival roles see it: the act's town, the way there on foot, and the journey.</summary>
+/// <remarks>
+/// Default <see cref="Traveler"/>, which asks its <see cref="ITravelLeg"/>s in order. One of your own, registered
+/// before <c>AddD2Automation</c>, reaches what asks for the interface; the services that use more of the class keep
+/// the library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="ITraveler"/></example>
 public interface ITraveler
 {
     /// <summary>The act's town.</summary>

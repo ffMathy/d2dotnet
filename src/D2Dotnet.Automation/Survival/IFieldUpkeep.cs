@@ -8,6 +8,12 @@ namespace D2Dotnet.Automation.Survival;
 // the mercenary, the potion drinker, the fight near her).
 
 /// <summary>The survival check on the way: a potion, or out to town or the game, when life or mana call for it.</summary>
+/// <remarks>
+/// Default <see cref="FieldUpkeep"/>, which asks the <see cref="ISurvivalPolicy"/> through the
+/// <see cref="SurvivalCheck"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what asks for
+/// the interface; the services that use more of the class keep the library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="IFieldUpkeep"/></example>
 public interface IFieldUpkeep
 {
     /// <summary>The survival check: a potion, or out to town or the game, when life or mana call for it.</summary>

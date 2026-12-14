@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// What she is doing and why, for the panel, the watchdog and the log (replaces the static Bot.Step, Why, Because,
 /// Reasons, Where and _lastLog of the SampleBot; docs/architecture.md, sections 5.7 and 8.1). Thread-safe.
 /// </summary>
+/// <remarks>
+/// Default <see cref="ActivityReporter"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IActivityReporter"/></example>
 public interface IActivityReporter
 {
     /// <summary>What she is doing now (the panel shows it; the watchdog names it when nothing moves).</summary>

@@ -10,6 +10,11 @@ namespace D2Dotnet.Automation.Quests;
 // quests' tests fake it (convention (d), as at step 15).
 
 /// <summary>The panels the act quests go through: the inventory, the panels closed, and the panel an object opens to take an item.</summary>
+/// <remarks>
+/// Default <see cref="QuestPanels"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IQuestPanels"/></example>
 public interface IQuestPanels
 {
     /// <summary>Opens the inventory panel.</summary>

@@ -7,6 +7,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// <see cref="ICorpseStore"/>, <see cref="ISocketCountStore"/>, <see cref="ILearnedClickStore"/>,
 /// <see cref="D2Dotnet.Memory.IGameOffsetsStore"/>...), so no learned data is lost; new values go here.
 /// </summary>
+/// <remarks>
+/// Default <see cref="JsonFileStore"/>. The library's own stores are typed and keep their own files, so nothing
+/// registers one: make it over the <see cref="DataFolder"/> for what your bot keeps.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IPersistentStore"/></example>
 public interface IPersistentStore
 {
     /// <summary>The value kept under <paramref name="key"/>, or the default of <typeparamref name="T"/> when there is none.</summary>

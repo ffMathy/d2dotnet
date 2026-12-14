@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Town;
 // takes the mercenary late (Lazy: his hire and gear go through the town's shops) and its tests a fake of it.
 
 /// <summary>Whether the mercenary beside her is of the kind her class keeps.</summary>
+/// <remarks>
+/// Default <see cref="MercenaryService"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IMercenaryKindCheck"/></example>
 public interface IMercenaryKindCheck
 {
     /// <summary>Out of town, with the mercenary beside her for a while: whether he is of the class's kind (cheap; called often).</summary>

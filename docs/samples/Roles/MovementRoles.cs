@@ -1,0 +1,126 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace D2Dotnet.Docs.Samples.Roles;
+
+internal static class MovementRoles
+{
+    #region IMovement
+    // Out of the fire: a blink when she has one and the mana for it, else a straight run.
+    public static Task<bool> DodgeAsync(IMovement movement, MainPlayer player, CancellationToken cancellationToken) =>
+        movement.EscapeAsync(new Point(player.Position.X + 8, player.Position.Y + 8), cancellationToken);
+    #endregion
+
+    #region IStraightWalk
+    public static Task<bool> StepAsideAsync(IStraightWalk walk, MainPlayer player, CancellationToken cancellationToken) =>
+        walk.MoveToAsync(new Point(player.Position.X + 4, player.Position.Y), cancellationToken);
+    #endregion
+
+    #region IAreaTransitionWaiter
+    public static Task<bool> ArrivedAsync(IAreaTransitionWaiter areas, CancellationToken cancellationToken) =>
+        areas.WaitForAreaAsync(AreaId.DurielsLair, seconds: 10, cancellationToken);
+    #endregion
+
+    #region ILevelExplorer
+    // Room by room until a superunique is in sight.
+    public static Task FindBossAsync(ILevelExplorer explorer, IGameState state, CancellationToken cancellationToken) =>
+        explorer.ExploreAsync(until: () => state.Monsters.Any(m => m.IsEnemy && m.Type == MonsterType.SuperUnique), cancellationToken);
+    #endregion
+
+    #region ITraveler
+    // By waypoint, portal, warps and seams, as its legs decide; what is in the way is fought.
+    public static Task ToTheCountessAsync(ITraveler traveler, CancellationToken cancellationToken) =>
+        traveler.TravelToAsync(AreaId.TowerCellarLevel5, cancellationToken: cancellationToken);
+    #endregion
+
+    #region IWalker
+    public static Task WalkUpAsync(IWalker walker, IPlayerGrid grid, Point spot, CancellationToken cancellationToken) =>
+        walker.WalkToAsync(grid.GridHere(), spot, arriveWithin: 3, fight: true, what: "the chest", cancellationToken: cancellationToken);
+    #endregion
+
+    #region IWaypointActivation
+    public static Task TakeWaypointAsync(IWaypointActivation waypoints, CancellationToken cancellationToken) =>
+        waypoints.ActivateWaypointHereAsync(cancellationToken);
+    #endregion
+}
+
+#region IMobility
+// Never teleports on less than half her mana. The list replaces the library's, so the other ways are named again.
+public sealed class ThriftyTeleport(TeleportMobility teleport) : IMobility
+{
+    public MobilityKind Kind => teleport.Kind;
+    public IReadOnlyList<SkillId> RequiredSkills => teleport.RequiredSkills;
+    public bool CanCrossHiddenWalls => teleport.CanCrossHiddenWalls;
+    public bool CanUse(MoveContext context) => context.Player.ManaPercent >= 50 && teleport.CanUse(context);
+    public bool Has(MainPlayer player) => teleport.Has(player);
+    public double Score(MoveContext context, Point to) => teleport.Score(context, to);
+    public Task<bool> MoveToAsync(MoveContext context, Point to, CancellationToken cancellationToken = default) =>
+        teleport.MoveToAsync(context, to, cancellationToken);
+
+    public static void Register(IServiceCollection services) => services.AddSingleton<IReadOnlyList<IMobility>>(sp =>
+        [new ThriftyTeleport(sp.GetRequiredService<TeleportMobility>()), sp.GetRequiredService<BladeWarpMobility>(),
+            sp.GetRequiredService<LeapMobility>(), sp.GetRequiredService<WalkMobility>()]);
+}
+#endregion
+
+#region IInterjection
+// Waits for the mercenary when he has fallen behind (one of the Walker's list: register a Walker to add it).
+public sealed class WaitForMercenary(IGameState state, IGameClock clock) : IInterjection
+{
+    public int Priority => 10;
+
+    public bool Wants(InterjectionContext context) =>
+        state.Monsters.FirstOrDefault(m => m.IsMercenary) is { } him && him.Position.DistanceTo(state.Player.Position) > 30;
+
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        await clock.UntilAsync(() => !Wants(context), TimeSpan.FromSeconds(3), "the mercenary to catch up", cancellationToken);
+}
+#endregion
+
+#region IStuckHandler
+// A hop out of the stall, when she can.
+public sealed class BlinkStuckHandler(IMovement movement) : IStuckHandler
+{
+    public int Order => 50;
+
+    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        movement.Can(MobilityKind.Blink) && await movement.EscapeAsync(context.Target, cancellationToken)
+            ? StuckResolution.Handled
+            : StuckResolution.NotMine;
+}
+#endregion
+
+#region ITravelLeg
+// A way of one's own between two areas: the Cow Level by the portal in the Rogue Encampment.
+public sealed class CowLevelLeg(IObjectUse objects, IGameState state) : ITravelLeg
+{
+    public int Order => 5;
+
+    public Task<bool> TryTravelAsync(TravelState travel, CancellationToken cancellationToken = default) =>
+        travel is { Here: AreaId.RogueEncampment, Area: AreaId.MooMooFarm }
+            ? objects.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => state.Player.Area == AreaId.MooMooFarm, cancellationToken: cancellationToken)
+            : Task.FromResult(false);
+}
+#endregion
+
+#region IWarpObstacleHandler
+// Monsters on the stairs: fought before the click.
+public sealed class GuardedWarp(INearbyFight fight) : IWarpObstacleHandler
+{
+    public int Order => 10;
+
+    public bool Applies(WarpContext context) => context.Attempt > 0;
+
+    public async Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default)
+    {
+        await fight.FightNearbyAsync(10, cancellationToken: cancellationToken);
+        return WarpObstacleOutcome.Cleared;
+    }
+}
+#endregion

@@ -66,6 +66,11 @@ public sealed class WarpContext
 }
 
 /// <summary>Something in the way of taking a warp: Lever, Cover, StandingOnWarp, PortalOverWarp.</summary>
+/// <remarks>
+/// The <see cref="WarpTraveler"/>'s defaults are the four above, a fixed list: to add one, register a
+/// <see cref="WarpTraveler"/> with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IWarpObstacleHandler"/></example>
 public interface IWarpObstacleHandler
 {
     /// <summary>When it is tried in an attempt: lower first.</summary>

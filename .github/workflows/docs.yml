@@ -1,0 +1,51 @@
+name: docs
+
+# The documentation site (docs/architecture.md, section 11): built for every push and pull request, so that a broken link
+# or sample is found before it is merged, and published to GitHub Pages from main. The repository's Pages must be set to
+# "GitHub Actions" (Settings, Pages, Source) once.
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Tools
+        run: dotnet tool restore
+
+      # The Windows package's API is read too, on Linux: docfx.json sets EnableWindowsTargeting.
+      - name: Site
+        run: dotnet docfx docs/docfx.json --warningsAsErrors
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/_site
+
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # One publication at a time; the one under way is left to end.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

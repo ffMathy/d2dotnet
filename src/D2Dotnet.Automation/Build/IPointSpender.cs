@@ -4,6 +4,12 @@ namespace D2Dotnet.Automation.Build;
 // steps 15 and 16); the levelling took it from the SampleBot's QuestRunner through ILegacyLevelling.
 
 /// <summary>Her unspent stat and skill points spent.</summary>
+/// <remarks>
+/// Default <see cref="PointSpender"/>: the points spent as the profile's
+/// <see cref="D2Dotnet.Automation.Characters.BuildPlan"/> asks, through the game's own panels. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IPointSpender"/></example>
 public interface IPointSpender
 {
     /// <summary>Spends every unspent stat and skill point by the plan of the profile she plays with (none without a plan).</summary>

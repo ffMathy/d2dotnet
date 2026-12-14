@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Activities;
 // answers it (Quests.LevellingQuests).
 
 /// <summary>What the levelling asks of the quests: whether one is done, and the way into Tristram.</summary>
+/// <remarks>
+/// Default <see cref="D2Dotnet.Automation.Quests.LevellingQuests"/>, over the
+/// <see cref="D2Dotnet.Automation.Quests.QuestCatalog"/>. Register one of your own before <c>AddD2Automation</c>,
+/// and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingQuests"/></example>
 public interface ILevellingQuests
 {
     /// <summary>

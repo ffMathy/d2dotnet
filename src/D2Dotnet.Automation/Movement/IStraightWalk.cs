@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Movement;
 // the WalkMobility's). A role, so their tests and the golden replay of the tactics note the walk rather than press keys.
 
 /// <summary>Runs straight at a spot (force move) for a moment.</summary>
+/// <remarks>
+/// Default <see cref="WalkMobility"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what asks
+/// for the interface; the services that use more of the class keep the library's, unless that class is registered
+/// too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IStraightWalk"/></example>
 public interface IStraightWalk
 {
     /// <summary>Runs straight at <paramref name="point"/>: true once there, or nearer; false when she did not move.</summary>

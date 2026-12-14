@@ -6,6 +6,11 @@ namespace D2Dotnet.Automation.Items;
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>An item handed to a reward giver's anvil.</summary>
+/// <remarks>
+/// Default <see cref="QuestWeapons"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IRewardAnvil"/></example>
 public interface IRewardAnvil
 {
     /// <summary>

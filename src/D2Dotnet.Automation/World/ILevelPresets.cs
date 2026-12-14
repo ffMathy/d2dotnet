@@ -7,6 +7,11 @@ namespace D2Dotnet.Automation.World;
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>Where the act's levels place objects and monsters.</summary>
+/// <remarks>
+/// Default <see cref="ActMapCache"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="ILevelPresets"/></example>
 public interface ILevelPresets
 {
     /// <summary>Where <paramref name="area"/> places an object of <paramref name="objectClass"/>, or null.</summary>

@@ -1257,8 +1257,12 @@ flowchart TB
   `GameAgent` from a script); *Explanation* (layers, safe points and interrupts, scopes and state, plus the existing
   `design.md`, `maps.md`, `memory.md`, and one article per encounter: Duriel, Mephisto's moat, the seals, the
   Ancients, the Baal waves); *Reference* (the generated API).
-- Every role interface carries `<summary>`, `<remarks>` naming its defaults, and an `<example>` with `<code>`.
-- `.github/workflows/docs.yml`: build and deploy jobs, `actions/setup-dotnet` with `global-json-file: global.json`,
+- Every role interface carries `<summary>`, `<remarks>` naming its defaults, and an `<example>` with `<code>`. The example
+  is `<code source="..." region="...">`: a region, named as the interface, of `docs/samples/Roles`.
+- **No sample is written twice, and all are compiled**: `docs/samples` is a project of the solution, whose regions the
+  articles include (`HowTo`) and the API reference shows (`Roles`). `maps.md`, `memory.md` and `design.md` are read on GitHub
+  too, so they hold their code, and `Library.cs` compiles the same. `DocsTests` checks all of it.
+- `.github/workflows/docs.yml`: build (every push and pull request) and deploy (`main` only) jobs, `actions/setup-dotnet` with `global-json-file: global.json`,
   `actions/upload-pages-artifact` and `actions/deploy-pages`, with Pages set to "GitHub Actions".
 - **README**, show first: the 15-line sample of section 4.1, then the mermaid diagram of section 10 (the same
   source renders on GitHub and in DocFX's modern template), then five highlight bullets, the main types with one
@@ -5562,6 +5566,25 @@ flowchart TB
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
     *Verify:* the workflow publishes to GitHub Pages; `--warningsAsErrors` green.
+    *Done.* No behaviour changed. DocFX 2.82.0 is a local tool (`.config/dotnet-tools.json`); locally
+    `dotnet docfx docs/docfx.json --warningsAsErrors --serve` builds the site and shows it. Getting started, six how-tos, the
+    layers, safe points and interrupts, scopes and state, and the five encounters are written from the code as it is; every
+    public interface of `D2Dotnet.Automation` names its default and shows an example. Departures, and why:
+    - *The samples are a project*, `docs/samples`, and not text in the articles and comments (section 11): one that no longer
+      compiles fails the solution's build. `DocsTests` (D2Dotnet.Automation.Windows.Tests) fails on an interface without its
+      remarks or example, a region that is missing or shown nowhere, code in an article that is not compiled, and a sample's
+      registration that does not resolve.
+    - *The how-tos register what exists.* The `Add...<T>` helpers and `AddGoal` of section 4 are not built: a boss tactic is
+      added by registering the `BossFighter` with one's list, a town task by an `ITownVisits` with a `TownRoutine` of one's own.
+    - *This document is not on the site*: it is the plan, with its history. `docs/explanation` says what came of it.
+    - *The csproj files no longer list `PublicAPI.*.txt`* as additional files: the analyzer's package adds them itself, and DocFX
+      warned of each twice. `PackageTests` checks that they are not listed, and that they exist.
+    - *The metadata is of the four packages of section 11*: `D2Dotnet.Overlay` and `D2Dotnet.Tools`, packages since stages 66 to
+      68, are named on the front page and have no API pages.
+    Deferred live check: the repository's Pages set once to "GitHub Actions" (Settings, Pages, Source), then, with the branch
+    on `main`, the `docs` workflow's deploy job green and the site open at its address; and Getting started's bot built as the
+    article says and run against the game: it enters a game, names its profile in the log and walks to its first quest
+    (screenshots), and End stops it.
 
 71. **README.** Rewritten show-first (section 11), with the mermaid diagram of section 10.
     *Verify:* the diagram renders on GitHub; every link resolves.

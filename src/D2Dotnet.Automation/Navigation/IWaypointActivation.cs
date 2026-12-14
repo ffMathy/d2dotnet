@@ -4,6 +4,12 @@ namespace D2Dotnet.Automation.Navigation;
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The waypoint where she stands taken.</summary>
+/// <remarks>
+/// Default <see cref="WaypointTraveler"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IWaypointActivation"/></example>
 public interface IWaypointActivation
 {
     /// <summary>The waypoint where she stands taken (activated), when there is one.</summary>

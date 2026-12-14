@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// The automation's events: published where they happen, handled by their subscribers at once, on the publisher's
 /// thread and in the order they subscribed (docs/architecture.md, section 5.7).
 /// </summary>
+/// <remarks>
+/// Default <see cref="AutomationEventBus"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IAutomationEvents"/></example>
 public interface IAutomationEvents
 {
     /// <summary>Hands <paramref name="e"/> to every handler of its type (and of its base types) subscribed now.</summary>

@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.World;
 /// wait (<see cref="GameStateGeneration"/>), so a read after a click or a pause is always fresh; between them the same
 /// part is read from the game's memory once. <see cref="Invalidate"/> moves it on by hand.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IGameState"/></example>
 public interface IGameState
 {
     /// <summary>The generation the cached parts belong to.</summary>

@@ -9,6 +9,11 @@ namespace D2Dotnet.Automation.World;
 // generates from.
 
 /// <summary>The walkable grid of the level she stands in, the game's own collision laid over it.</summary>
+/// <remarks>
+/// Default <see cref="PlayerGrid"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IPlayerGrid"/></example>
 public interface IPlayerGrid
 {
     /// <summary>The walkable grid of the level she stands in (her read afresh first).</summary>

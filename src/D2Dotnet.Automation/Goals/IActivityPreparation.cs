@@ -10,6 +10,11 @@ namespace D2Dotnet.Automation.Goals;
 // after the goal.
 
 /// <summary>What the goal runner does round each try: what comes before it, its proofs, and the ways out of it.</summary>
+/// <remarks>
+/// Default <see cref="ActivityPreparation"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IActivityPreparation"/></example>
 public interface IActivityPreparation
 {
     /// <summary>A run of a goal begins: the first look at the game (the aim, a start out of town) is taken again.</summary>

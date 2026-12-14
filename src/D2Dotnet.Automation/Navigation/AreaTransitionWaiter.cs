@@ -11,6 +11,11 @@ namespace D2Dotnet.Automation.Navigation;
 // clock with the same duration and name, a token passed down; nothing else changed.
 
 /// <summary>The waits between areas: out of one, into another, through the loading screen.</summary>
+/// <remarks>
+/// Default <see cref="AreaTransitionWaiter"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IAreaTransitionWaiter"/></example>
 public interface IAreaTransitionWaiter
 {
     /// <summary>

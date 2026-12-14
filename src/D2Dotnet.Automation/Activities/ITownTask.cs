@@ -22,6 +22,13 @@ public enum TownTaskResult
 }
 
 /// <summary>One task of a town visit (identify, repair, sell, stash the gold...). <see cref="TownRoutine"/> runs the profile's steps in order.</summary>
+/// <remarks>
+/// The defaults are <see cref="TownTasks"/>' list, named by <see cref="D2Dotnet.Automation.Town.TownTaskNames"/>.
+/// The list is fixed: a task of your own goes into a <see cref="TownRoutine"/> you make with it and a
+/// <see cref="D2Dotnet.Automation.Town.TownVisitProfile"/> that names it, behind an
+/// <see cref="D2Dotnet.Automation.Town.ITownVisits"/> of your own.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownTask"/></example>
 public interface ITownTask
 {
     /// <summary>The name a <see cref="TownVisitProfile"/>'s steps call it by (see <see cref="TownTaskNames"/>).</summary>

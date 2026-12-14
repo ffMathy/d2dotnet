@@ -13,6 +13,12 @@ namespace D2Dotnet.Automation.Activities;
 // AreaDifficultyMemory's.
 
 /// <summary>Where to level for a level.</summary>
+/// <remarks>
+/// Default <see cref="LevellingAreaSelector"/>: the guides' places (the <see cref="ILevellingPlan"/>'s), else the
+/// act's areas with the highest monster level she can take, else another act's by waypoint. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="ILevellingAreaSelector"/></example>
 public interface ILevellingAreaSelector
 {
     /// <summary>Where the guides send a character of <paramref name="characterLevel"/>, best last.</summary>

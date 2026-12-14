@@ -6,6 +6,11 @@ namespace D2Dotnet.Automation.Items;
 // keeper's panels and clicks; the InventoryKeeper implements it.
 
 /// <summary>The counts and checks over what she carries and wears.</summary>
+/// <remarks>
+/// Default <see cref="InventoryKeeper"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="ICarriedItems"/></example>
 public interface ICarriedItems
 {
     /// <summary>True when the player carries an item of the class (inventory, cursor or worn).</summary>

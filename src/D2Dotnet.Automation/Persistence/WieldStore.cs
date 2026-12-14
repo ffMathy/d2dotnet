@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.Persistence;
 // unit ids still hold) still puts the old weapon back.
 
 /// <summary>The weapon taken off for a quest weapon, remembered per character until it is worn again.</summary>
+/// <remarks>
+/// Default <see cref="WieldFileStore"/>, a file per character in the <see cref="DataFolder"/>. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IWieldStore"/></example>
 public interface IWieldStore
 {
     /// <summary>The unit id of the weapon <paramref name="character"/> took off, or null when none is remembered.</summary>

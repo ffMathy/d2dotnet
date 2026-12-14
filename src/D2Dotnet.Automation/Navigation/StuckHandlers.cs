@@ -66,6 +66,11 @@ public sealed class StuckContext
 /// One way out of a stall, tried in <see cref="Order"/>: DoorStuckHandler, HiddenWallStuckHandler (only with Teleport and
 /// the mana for it), MercenaryInWayStuckHandler (keeps its 800 ms on purpose), SidestepStuckHandler, GiveUpStuckHandler (Stuck).
 /// </summary>
+/// <remarks>
+/// The <see cref="Walker"/>'s defaults are the <see cref="StuckChain"/>'s. The list is fixed: to add one, register
+/// a <see cref="Walker"/> with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IStuckHandler"/></example>
 public interface IStuckHandler
 {
     /// <summary>When it is tried: lower first.</summary>

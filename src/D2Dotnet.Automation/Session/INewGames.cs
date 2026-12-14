@@ -6,6 +6,12 @@ namespace D2Dotnet.Automation.Session;
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>A new game started: from the game she is in, or from the character selection.</summary>
+/// <remarks>
+/// Default <see cref="GameSessionManager"/>, which runs the <see cref="IGameLifecycleHandler"/>s round each new
+/// game. One of your own, registered before <c>AddD2Automation</c>, reaches what asks for the interface; the
+/// services that use more of the class keep the library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="INewGames"/></example>
 public interface INewGames
 {
     /// <summary>Leaves the game and starts a new one, on <paramref name="difficulty"/> when given, else on the same.</summary>

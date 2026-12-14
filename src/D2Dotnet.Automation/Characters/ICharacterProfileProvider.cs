@@ -7,6 +7,12 @@ namespace D2Dotnet.Automation.Characters;
 // class (the attack's table, the build, the gear's weights) ask it instead of a table of their own.
 
 /// <summary>The profile of the character being played. Resolved once per game scope, after the class is read.</summary>
+/// <remarks>
+/// Default <see cref="CharacterProfileProvider"/>, over the profiles registered (<c>AddCharacterProfiles</c> and
+/// <c>AddCharacterProfile</c>); a class without one is played by <see cref="Profiles"/>' generic profile. To change
+/// a build, register a profile rather than a provider.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="ICharacterProfileProvider"/></example>
 public interface ICharacterProfileProvider
 {
     /// <summary>

@@ -8,6 +8,12 @@ namespace D2Dotnet.Automation.Items;
 // caller asks them today; an EquipTarget form waits for the profile (stage 40), whose needs replace NeedsOf.
 
 /// <summary>How good an item is for her: its slot, whether she can wear it, its worth and what it adds to her set.</summary>
+/// <remarks>
+/// Default <see cref="GearEvaluator"/>, by the needs of the class's profile. One of your own, registered before
+/// <c>AddD2Automation</c>, reaches what asks for the interface; the services that use more of the class keep the
+/// library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IItemEvaluator"/></example>
 public interface IItemEvaluator
 {
     /// <summary>The slot an item is worn in; <see cref="GearSlot.None"/> for potions, scrolls, gems, charms...</summary>

@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// character and difficulty. Kept across restarts: the count starts over at each, so a quest she is not strong enough for
 /// was tried on and on at the same level, never levelled for (The Fallen Angel in Nightmare, two nights of it at 58).
 /// </summary>
+/// <remarks>
+/// Default <see cref="HardTriesFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IHardTriesStore"/></example>
 public interface IHardTriesStore
 {
     /// <summary>The tries kept for <paramref name="character"/> on <paramref name="difficulty"/>; none when there is no file or it cannot be read.</summary>

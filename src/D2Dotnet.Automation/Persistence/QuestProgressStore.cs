@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal), and that Akara's
 /// respec of a difficulty was used (one per difficulty, whatever the character, as before).
 /// </summary>
+/// <remarks>
+/// Default <see cref="QuestProgressFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IQuestProgressStore"/></example>
 public interface IQuestProgressStore
 {
     /// <summary>True once <paramref name="character"/> opened the Cairn Stones on <paramref name="difficulty"/>.</summary>

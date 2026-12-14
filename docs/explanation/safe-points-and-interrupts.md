@@ -1,0 +1,66 @@
+# Safe points and interrupts
+
+The bot is one logical flow: one thing happens at a time, and only one place sends input. Yet she must drink, flee or notice
+a death in the middle of anything. Two ideas make that work: *safe points*, where the bot looks up, and *interrupts*, the
+exceptions thrown there.
+
+## Safe points
+
+At a safe point the [`IHeartbeat`](xref:D2Dotnet.Automation.World.IHeartbeat) beats: it reads her once and runs its guards in order.
+
+| Guard | Notices | Throws |
+| --- | --- | --- |
+| [`StopKeyGuard`](xref:D2Dotnet.Automation.World.StopKeyGuard) | End held down | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) |
+| [`DeathGuard`](xref:D2Dotnet.Automation.World.DeathGuard) | Her death | [`CharacterDiedException`](xref:D2Dotnet.Automation.World.CharacterDiedException) |
+| [`AreaArrivalGuard`](xref:D2Dotnet.Automation.World.AreaArrivalGuard) | A new area | nothing; publishes [`AreaEntered`](xref:D2Dotnet.Automation.Diagnostics.AreaEntered) |
+| [`StuckWatchdog`](xref:D2Dotnet.Automation.World.StuckWatchdog) | Five minutes within one small spot | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) |
+
+A beat happens
+
+- whenever she is read through [`HeartbeatPlayer`](xref:D2Dotnet.Automation.World.HeartbeatPlayer), which every step of a walk and every round of a fight does;
+- at every wait, when [`ClockOptions`](xref:D2Dotnet.Automation.World.ClockOptions)' `BeatOnWait` is on and the flow was given its heartbeat with `BeatOn`. A long wait is cut
+  into slices of 100 ms (`BeatEvery`), so a death during a ten second speech is noticed at once.
+
+This is why every wait goes through [`IGameClock`](xref:D2Dotnet.Automation.World.IGameClock) and gives its reason: `Thread.Sleep` is banned in the automation packages at
+compile time.
+
+## Her life
+
+Potions and retreats are not a guard's. The walk, the fight and the pick-up ask [`IFieldUpkeep`](xref:D2Dotnet.Automation.Survival.IFieldUpkeep), which reads a
+[`SurvivalContext`](xref:D2Dotnet.Automation.Survival.SurvivalContext) and asks the [`ISurvivalPolicy`](xref:D2Dotnet.Automation.Survival.ISurvivalPolicy): drink, wait for mana, retreat to town, or leave the game. The last two are
+interrupts.
+
+## Interrupts
+
+Everything that ends what she is doing derives from [`AutomationInterruptedException`](xref:D2Dotnet.Automation.World.AutomationInterruptedException). The [`GoalRunner`](xref:D2Dotnet.Automation.Goals.GoalRunner) catches it and hands it
+to the first handler that claims it:
+
+| Interrupt | Meaning | What the runner does |
+| --- | --- | --- |
+| [`LowLifeException`](xref:D2Dotnet.Automation.World.LowLifeException), [`TooDangerousException`](xref:D2Dotnet.Automation.Combat.TooDangerousException) | Too much for her here | Out of the game; again in a new one |
+| [`NeedTownException`](xref:D2Dotnet.Automation.World.NeedTownException) | An errand: selling, repairs, healing | To town by portal, and back |
+| [`CharacterDiedException`](xref:D2Dotnet.Automation.World.CharacterDiedException) | She died | Back to life, to her corpse, and again |
+| [`NavigationStuckException`](xref:D2Dotnet.Automation.World.NavigationStuckException) | No way through | Again from where she is; the third time in a row, a new game |
+| [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) | End, the game gone, too many tries | The run ends |
+
+An exception that is no interrupt is a bug: it is logged with a screenshot and the activity is tried again, and the fifth
+within ten minutes ends the run.
+
+A quest is tried up to 300 times: each try is experience. Thirty deaths end the run.
+
+## What this asks of your code
+
+- **Never swallow an interrupt.** A `catch (Exception)` round a step hides her death. A test fails the library's build on one.
+- **Begin anywhere.** An activity is started again after every interrupt, from town or from the middle of a level. Look at
+  the game to see what is left, rather than remember it.
+- **Wait through the clock**, with a reason.
+- **Give a long computation a beat** of its own ([`IHeartbeat`](xref:D2Dotnet.Automation.World.IHeartbeat)).
+
+Cancellation is something else: a cancelled `CancellationToken` means nobody wants the run any more. It ends in an
+`OperationCanceledException`, which no handler recovers from.
+
+## Why not a second thread
+
+A watcher thread that drinks at once sounds safer. But it would be a second sender of input: its key would fall between the
+aim and the click of the first. The watchers that do run beside the bot ([`Watchdog`](xref:D2Dotnet.Automation.Diagnostics.Watchdog), [`HangProbe`](xref:D2Dotnet.Automation.Diagnostics.HangProbe), [`IdleMonitor`](xref:D2Dotnet.Automation.Diagnostics.IdleMonitor)) only look
+and log; they show when a safe point was too long in coming.

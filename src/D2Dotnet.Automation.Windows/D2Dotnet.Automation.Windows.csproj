@@ -17,10 +17,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff. -->
+    <!-- The public surface is tracked (RS0016/RS0017): a new or removed public member shows in the diff.
+         The package adds the two PublicAPI files itself. -->
     <PackageReference Include="Microsoft.CodeAnalysis.PublicApiAnalyzers" Version="5.6.0" PrivateAssets="all" />
-    <AdditionalFiles Include="PublicAPI.Shipped.txt" />
-    <AdditionalFiles Include="PublicAPI.Unshipped.txt" />
   </ItemGroup>
 
   <ItemGroup>

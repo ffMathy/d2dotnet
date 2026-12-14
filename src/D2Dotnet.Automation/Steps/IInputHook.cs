@@ -9,6 +9,7 @@ namespace D2Dotnet.Automation.Steps;
 /// the game go through <see cref="D2Dotnet.Memory.IProcessMemoryWriter"/>, the hover through <see cref="IUnitTargeter"/>;
 /// the hook's counts of the game's reads and whether the aim is on (diagnostics) stay on the Windows type.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IInputHook"/></example>
 public interface IInputHook
 {
     /// <summary>The game sees the cursor at <paramref name="screen"/> (screen pixels) until the hook releases it.</summary>

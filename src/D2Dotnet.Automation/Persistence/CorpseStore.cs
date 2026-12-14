@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// lies anywhere is caught by the next one. One for the whole bot, whatever the character (as before; per character
 /// is a behaviour change of its own, docs/architecture.md section 8.2).
 /// </summary>
+/// <remarks>
+/// Default <see cref="CorpseFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your own
+/// before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ICorpseStore"/></example>
 public interface ICorpseStore
 {
     /// <summary>True while a corpse is marked as waiting to be picked up.</summary>

@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// Socket counts read at purchase or on the ground (a carried item's socket count does not always read), by the item's
 /// fingerprint (its unit id changes with every game), kept so a restart keeps its bases. Written through; thread-safe.
 /// </summary>
+/// <remarks>
+/// Default <see cref="SocketCountFileStore"/>, a text file in the <see cref="DataFolder"/>. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ISocketCountStore"/></example>
 public interface ISocketCountStore
 {
     /// <summary>The socket count kept for the item of <paramref name="fingerprint"/>.</summary>

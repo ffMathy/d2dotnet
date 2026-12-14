@@ -55,5 +55,7 @@
     <ProjectReference Include="../../src/D2Dotnet.Tools/D2Dotnet.Tools.csproj" />
     <!-- The overlay (stage 68): its scene, contributors and words. -->
     <ProjectReference Include="../../src/D2Dotnet.Overlay/D2Dotnet.Overlay.csproj" />
+    <!-- The documentation's samples (stage 70): their registrations resolved. -->
+    <ProjectReference Include="../../docs/samples/D2Dotnet.Docs.Samples.csproj" />
   </ItemGroup>
 </Project>

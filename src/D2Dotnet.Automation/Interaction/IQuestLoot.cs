@@ -6,6 +6,12 @@ namespace D2Dotnet.Automation.Interaction;
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The pick-up as the quests ask it: what lies within a range, and the quest items kept.</summary>
+/// <remarks>
+/// Default <see cref="LootCollector"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="IQuestLoot"/></example>
 public interface IQuestLoot
 {
     /// <summary>Keeps <paramref name="item"/> as a quest item: picked up wherever it lies, never sold or dropped.</summary>

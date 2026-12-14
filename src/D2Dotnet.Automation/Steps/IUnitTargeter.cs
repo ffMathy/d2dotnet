@@ -32,6 +32,12 @@ public readonly record struct UnitRef(UnitType Type, UnitId Id, Point Position, 
     (int X, int Y)? ClickPoint = null, (int X, int Y) SearchFrom = default);
 
 /// <summary>Clicks a unit: by writing it in as the game's hovered unit while the click goes, when the hook is in.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>MemoryUnitTargeter</c>: the unit written in as the game's hovered
+/// unit while the click goes, so the click lands on it wherever the cursor is. Only without the hook is it the
+/// <c>ScreenSearchTargeter</c>.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IUnitTargeter"/></example>
 public interface IUnitTargeter
 {
     /// <summary>

@@ -6,6 +6,10 @@ namespace D2Dotnet.Automation.Steps;
 // turn until the left skill reads Attack.
 
 /// <summary>The game's skill selections, opened from the skill buttons on the HUD.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>SkillSelection</c>, registered with the attached game.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="ISkillSelection"/></example>
 public interface ISkillSelection
 {
     /// <summary>

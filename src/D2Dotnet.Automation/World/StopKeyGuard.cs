@@ -1,6 +1,11 @@
 namespace D2Dotnet.Automation.World;
 
 /// <summary>Whether the player asks the automation to stop (the SampleBot: End held down).</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>EndKey</c> (End held down), registered with the attached game
+/// when no other is there.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IStopKey"/></example>
 public interface IStopKey
 {
     /// <summary>True while the stop is asked for.</summary>

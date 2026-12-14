@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// The waypoints a character was seen to have (activated or used), per difficulty: memory's list of them can miss
 /// some, and a town's is recorded on every visit, which says she has been in its act.
 /// </summary>
+/// <remarks>
+/// Default <see cref="WaypointFileStore"/>, a text file per character and difficulty in the
+/// <see cref="DataFolder"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IWaypointStore"/></example>
 public interface IWaypointStore
 {
     /// <summary>The waypoints kept for <paramref name="character"/> on <paramref name="difficulty"/>; none when there is no file or it cannot be read.</summary>

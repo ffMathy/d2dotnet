@@ -22,6 +22,11 @@ namespace D2Dotnet.Automation.Items;
 // quest items and the items left (the LootCollector's); the log's lines go through ILogger in the same words.
 
 /// <summary>A quest weapon worn for a moment and the one it replaced worn again (the clicks of the EquipmentService).</summary>
+/// <remarks>
+/// Default <see cref="QuestWeapons"/>. Quests wear a weapon through the <see cref="EquipmentService"/>, which puts
+/// the old one back. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IWeaponSwap"/></example>
 public interface IWeaponSwap
 {
     /// <summary>

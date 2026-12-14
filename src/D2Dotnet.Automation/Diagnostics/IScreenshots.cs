@@ -9,6 +9,11 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// Pictures of the game window, saved as JPEG with the overlay laid over them (<see cref="IScreenshotLayer"/>), kept
 /// within a budget on disk: for seeing afterwards what happened.
 /// </summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>GameScreenshots</c>, registered with the attached game
+/// (<c>AddAttachedGame</c>).
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IScreenshots"/></example>
 public interface IScreenshots
 {
     /// <summary>The folder the screenshots go in (the trails in its <c>trail</c> folder).</summary>
@@ -43,6 +48,10 @@ public interface IScreenshots
 /// What is laid over a screenshot: the game's own capture leaves the overlay out (stage 69: D2Dotnet.Overlay's
 /// OverlayImageStore implements it with the overlay's last frame).
 /// </summary>
+/// <remarks>
+/// No default: without one a picture is the game alone. The overlay (D2Dotnet.Overlay) registers its own.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IScreenshotLayer"/></example>
 public interface IScreenshotLayer
 {
     /// <summary>The layer now, or null when there is none.</summary>

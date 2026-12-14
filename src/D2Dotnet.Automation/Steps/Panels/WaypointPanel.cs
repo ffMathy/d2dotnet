@@ -18,6 +18,11 @@ namespace D2Dotnet.Automation.Steps.Panels;
 /// The waypoint menu once a waypoint is open: the destination chosen, and the menu closed when it did not take her
 /// (stage 32: what the waypoint traveller of the navigation clicks through).
 /// </summary>
+/// <remarks>
+/// Default <see cref="WaypointPanel"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IWaypointMenu"/></example>
 public interface IWaypointMenu
 {
     /// <summary>Shows the destination's act and clicks its row; false (no click) for an area with no waypoint.</summary>

@@ -90,6 +90,8 @@ src/D2Dotnet.Automation.Windows/
                               Win32 input: window messages, the input hook, memory targeting (opt-in package)
 src/D2Dotnet.Extensions.DependencyInjection/
                               AddD2Dotnet, AddD2Automation and the other registrations (opt-in package)
+src/D2Dotnet.Overlay/         the panel over the game: what she does and why (opt-in package)
+src/D2Dotnet.Tools/           the diagnostic commands the SampleBot offers (opt-in package)
 src/SampleBot/                the sample program: the composition root of the packages above
 tests/D2Dotnet.Tests/         library tests (files, data, maps, game, memory), oracles included
 tests/D2Dotnet.Automation.Tests/
@@ -99,6 +101,7 @@ tests/D2Dotnet.Automation.Windows.Tests/
 tests/SampleBot.Tests/        the SampleBot's own options, host, choices and goal
 tests/Fixtures.targets        downloads the pinned libd2 and d2go sources into .cache/ for the oracle tests
 analyzers/D2Dotnet.Analyzers/ bans real input (D2D0001) in every project
+docs/                         the documentation site (DocFX): the articles, and docs/samples, their compiled code
 docs/design.md                this file
 docs/architecture.md          the automation packages: layers, strategies, migration plan
 ```

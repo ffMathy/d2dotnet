@@ -15,6 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 /// way to it walkable) or <see cref="HammerPositioning"/> (the target on the hammers' spiral, in the open), by the
 /// profile's <see cref="Characters.CombatStyle.Kind"/>.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IPositioning"/></example>
 public interface IPositioning
 {
     /// <summary>True when she can hit <paramref name="target"/> from where she stands.</summary>

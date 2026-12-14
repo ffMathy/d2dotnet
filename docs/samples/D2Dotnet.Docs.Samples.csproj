@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The code samples of the documentation site (docs/architecture.md, section 11, stage 70). The articles and the API
+    reference (an interface's example) include the #regions of these files, so a sample that no longer compiles fails the
+    build. DocsTests (tests/D2Dotnet.Automation.Windows.Tests) resolves their registrations.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>D2Dotnet.Docs.Samples</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="D2Dotnet.Automation.Windows.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/D2Dotnet/D2Dotnet.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj" />
+    <ProjectReference Include="../../src/D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj" />
+  </ItemGroup>
+</Project>

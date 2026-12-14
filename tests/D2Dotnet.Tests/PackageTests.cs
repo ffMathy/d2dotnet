@@ -85,12 +85,12 @@ public class PackageTests
         Assert.Equal(
             packages.Split(',', StringSplitOptions.RemoveEmptyEntries).Order(StringComparer.Ordinal),
             references.Where(r => r != "Microsoft.CodeAnalysis.PublicApiAnalyzers").Order(StringComparer.Ordinal));
+        Assert.Empty(project.Descendants("AdditionalFiles"));
         Assert.DoesNotContain(references, r => r.StartsWith("Microsoft.Extensions.Hosting", StringComparison.Ordinal));
 
-        var additional = project.Descendants("AdditionalFiles").Select(e => (string?)e.Attribute("Include")).ToArray();
+        // (The analyzers' package adds the two files to the compilation itself: listed again, each is there twice.)
         foreach (var file in new[] { "PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt" })
         {
-            Assert.Contains(file, additional);
             Assert.StartsWith("#nullable enable", File.ReadAllText(Path.Combine(directory, file)), StringComparison.Ordinal);
         }
     }

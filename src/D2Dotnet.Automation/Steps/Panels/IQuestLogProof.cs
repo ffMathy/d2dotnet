@@ -4,6 +4,11 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>The quest log pictured.</summary>
+/// <remarks>
+/// Default <see cref="QuestLogProof"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IQuestLogProof"/></example>
 public interface IQuestLogProof
 {
     /// <summary>Opens the quest log, pictures it for the trail, and closes it.</summary>

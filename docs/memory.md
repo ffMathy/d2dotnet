@@ -7,8 +7,8 @@ model of `D2Dotnet.Game`. It is a redesign of [d2go](https://github.com/hectorgi
 about the game's memory (code patterns, fixed addresses, structure offsets, pointer chains, read sizes, the stat
 rescaling and its hand-written lists) is kept byte for byte; the API is .NET's own, and the behaviour d2go had by
 accident is fixed (see [Changes from d2go](#changes-from-d2go)). d2go's license is in
-[`src/D2Dotnet/Memory/LICENSE-d2go`](../src/D2Dotnet/Memory/LICENSE-d2go) and
-[THIRD-PARTY-NOTICES.md](../THIRD-PARTY-NOTICES.md).
+[`src/D2Dotnet/Memory/LICENSE-d2go`](https://github.com/ffMathy/d2dotnet/blob/main/src/D2Dotnet/Memory/LICENSE-d2go) and
+[THIRD-PARTY-NOTICES.md](https://github.com/ffMathy/d2dotnet/blob/main/THIRD-PARTY-NOTICES.md).
 
 **Windows only, for one game build.** Attaching to a game needs Windows and a running `d2r.exe`. The fixed addresses
 and structure offsets are those of the D2R build d2go `1072577` targets, updated for Reign of the Warlock where a

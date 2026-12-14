@@ -52,6 +52,12 @@ public sealed record PickupContext(MainPlayer Player, Inventory Inventory, Monst
 
 /// <summary>Pick it up off the ground? Pure: today's IsWanted (Bot.cs:3588-3662) without its side effect.
 /// NeedsRoom is returned, and the town-trip check decides on the selling trip.</summary>
+/// <remarks>
+/// Default <see cref="DefaultPickupPolicy"/>, over the <see cref="D2Dotnet.Automation.Items.IItemEvaluator"/> (what
+/// is worth it) and the <see cref="D2Dotnet.Automation.Town.IRestockPlan"/> (the potions she wants). Register one
+/// of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="IPickupPolicy"/></example>
 public interface IPickupPolicy
 {
     /// <summary>What to make of <paramref name="ground"/>.</summary>

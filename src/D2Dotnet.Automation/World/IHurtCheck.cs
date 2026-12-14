@@ -7,6 +7,11 @@ namespace D2Dotnet.Automation.World;
 // it through this role, the only way MonsterQueries knows about the fight; the SkillTableAttack implements it.
 
 /// <summary>Whether one of her attacks can hurt a monster (its immunities against her skills and her weapon).</summary>
+/// <remarks>
+/// Default <see cref="D2Dotnet.Automation.Combat.SkillTableAttack"/>: registered beside the
+/// <see cref="D2Dotnet.Automation.Combat.IAttackStrategy"/>, so a strategy of your own brings its own check.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IHurtCheck"/></example>
 public interface IHurtCheck
 {
     /// <summary>True when one of her attacks can hurt <paramref name="monster"/>.</summary>

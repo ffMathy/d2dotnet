@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Interaction;
 // the pick-up rather than run it.
 
 /// <summary>Picks up what is worth it near her.</summary>
+/// <remarks>
+/// Default <see cref="LootCollector"/>, which asks the <see cref="IPickupPolicy"/> about each item. One of your
+/// own, registered before <c>AddD2Automation</c>, reaches what asks for the interface; the services that use more
+/// of the class keep the library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="INearbyLoot"/></example>
 public interface INearbyLoot
 {
     /// <summary>Picks up what is worth it nearby.</summary>

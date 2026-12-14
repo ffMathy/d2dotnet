@@ -7,6 +7,12 @@ namespace D2Dotnet.Automation.Combat;
 // note the fight rather than run it.
 
 /// <summary>Fights the enemies near her.</summary>
+/// <remarks>
+/// Default <see cref="AreaClearer"/>, which asks the <see cref="ITargetSelector"/> whom to fight and the
+/// <see cref="IMonsterFight"/> to fight him. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="INearbyFight"/></example>
 public interface INearbyFight
 {
     /// <summary>Fights the monsters within <paramref name="range"/> until none is left (those <paramref name="worth"/> picks, when given).</summary>

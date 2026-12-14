@@ -12,6 +12,12 @@ namespace D2Dotnet.Automation.Goals;
 // the second ask found, since the gold farming is the first of the list. Without one it asks twice over as before.
 
 /// <summary>A desired end state that lists the activities that lead to it, in priority order.</summary>
+/// <remarks>
+/// The defaults are made by <see cref="Goals"/>; registered when nothing else is: every quest of the difficulty,
+/// with the <see cref="PlacedActivity"/>s in their places. Register one of your own before <c>AddD2Automation</c>,
+/// or run one with <see cref="GameAgent"/>'s <c>RunGoalAsync</c>.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IGoal"/></example>
 public interface IGoal
 {
     /// <summary>What she is after, as a player says it ("every quest up to Hell").</summary>
@@ -30,6 +36,12 @@ public interface IGoal
 public sealed record ActivityChoice(IActivity Activity, string Reason);
 
 /// <summary>Picks the next activity, with a reason.</summary>
+/// <remarks>
+/// Default <see cref="PriorityActivitySelector"/>: an <see cref="D2Dotnet.Automation.Farming.IFundsActivity"/>
+/// while gold is asked for, else the first candidate that is not done and is ready. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IActivitySelector"/></example>
 public interface IActivitySelector
 {
     /// <summary>The activity to run next among <paramref name="candidates"/> (in priority order), or null when none is left.</summary>

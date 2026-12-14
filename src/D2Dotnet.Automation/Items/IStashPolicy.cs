@@ -9,6 +9,11 @@ namespace D2Dotnet.Automation.Items;
 // one-call decision would rewrite them, a behaviour change of its own. TownContext is L4, above the L3 stash.
 
 /// <summary>What the stash asks of the item rules: what is a treasure, and of use to her or the mercenary.</summary>
+/// <remarks>
+/// Default <see cref="GearStashPolicy"/>, over the <see cref="GearEvaluator"/> and the <see cref="SellPolicy"/>.
+/// Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IStashPolicy"/></example>
 public interface IStashPolicy
 {
     /// <summary>A unique or set item (never sold or dropped).</summary>

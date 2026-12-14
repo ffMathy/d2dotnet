@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.Interaction;
 // it, and it walks) and their tests note the click rather than walk up to the object.
 
 /// <summary>Uses an object: walked up to, clicked, and what the click should do waited for.</summary>
+/// <remarks>
+/// Default <see cref="ObjectInteractor"/>: the object is targeted through the game's memory. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/InteractionRoles.cs" region="IObjectUse"/></example>
 public interface IObjectUse
 {
     /// <summary>

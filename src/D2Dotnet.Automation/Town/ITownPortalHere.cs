@@ -6,6 +6,12 @@ namespace D2Dotnet.Automation.Town;
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>Her town portal opened where she stands, and taken back from town.</summary>
+/// <remarks>
+/// Default <see cref="TownPortalService"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what
+/// asks for the interface; the services that use more of the class keep the library's, unless that class is
+/// registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownPortalHere"/></example>
 public interface ITownPortalHere
 {
     /// <summary>Opens a town portal where she stands; false when none opened.</summary>

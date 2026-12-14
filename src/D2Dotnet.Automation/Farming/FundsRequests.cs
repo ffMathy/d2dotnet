@@ -19,6 +19,11 @@ namespace D2Dotnet.Automation.Farming;
 public sealed record FundsRequest(int Gold, string ForWhat);
 
 /// <summary>A blackboard for "I need gold before this", which the gold farming reads.</summary>
+/// <remarks>
+/// Default <see cref="FundsRequests"/>, which is the <see cref="D2Dotnet.Automation.Town.IGoldRequests"/> too.
+/// Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IFundsRequests"/></example>
 public interface IFundsRequests
 {
     /// <summary>The request waiting for the farming to start, or null.</summary>
@@ -132,4 +137,9 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
 }
 
 /// <summary>An activity that answers <see cref="IFundsRequests"/>: the selector puts it first while one is open.</summary>
+/// <remarks>
+/// The default is <see cref="GoldFarmRun"/>, which a bot registers itself as a
+/// <see cref="D2Dotnet.Automation.Goals.PlacedActivity"/> (the library registers none).
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IFundsActivity"/></example>
 public interface IFundsActivity : IActivity;

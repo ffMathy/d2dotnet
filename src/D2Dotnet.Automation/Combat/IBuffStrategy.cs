@@ -31,6 +31,11 @@ public enum BuffMoment
 }
 
 /// <summary>Keeps the profile's buffs up (Frozen Armor, Holy Shield, Bone Armor, Battle Orders...) by watching their states.</summary>
+/// <remarks>
+/// Default <see cref="ProfileBuffs"/>: the profile's buffs, cast when their state is missing. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IBuffStrategy"/></example>
 public interface IBuffStrategy
 {
     /// <summary>True when a buff is missing that she can cast now.</summary>

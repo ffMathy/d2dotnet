@@ -26,6 +26,13 @@ public sealed record GameLifecycleContext(GameEntryKind Kind, Difficulty Difficu
 /// <see cref="BeforeLeavingAsync"/> and <see cref="AfterEnteringAsync"/>; a start from the character selection only
 /// <see cref="AfterEnteringAsync"/>.
 /// </summary>
+/// <remarks>
+/// The defaults open the new game's scope, forget what held for the old game only (her portal, the mercenary's and
+/// the runewords' notes), bind the skills to keys and pick up her corpse. They are registered as an
+/// <c>IReadOnlyList&lt;IGameLifecycleHandler&gt;</c>: a list of your own, registered before <c>AddD2Automation</c>,
+/// takes their place whole.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IGameLifecycleHandler"/></example>
 public interface IGameLifecycleHandler
 {
     /// <summary>When this handler runs among the others (lower first).</summary>

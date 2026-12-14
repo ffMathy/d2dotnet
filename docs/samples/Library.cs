@@ -1,0 +1,84 @@
+using D2Dotnet.Files;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Docs.Samples;
+
+// The samples of maps.md, memory.md and design.md, which are read on GitHub too and so hold their code themselves:
+// DocsSampleTests finds each of them here.
+internal static class Library
+{
+    public static void Maps()
+    {
+        using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
+
+        GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.Act2);
+
+        foreach (MapLevel level in act.Levels)
+        {
+            var name = game.Data.Localization.GetLevelName(level.Id);
+            Console.WriteLine($"{level.Id} {name}: {level.Rooms.Count} rooms at {level.Bounds}");
+        }
+
+        MapLevel canyon = act[AreaId.CanyonOfTheMagi];
+        foreach (LevelExit exit in canyon.Exits)
+        {
+            var good = exit.Destination == act.StaffTomb ? " (the true tomb)" : "";
+            Console.WriteLine($"exit to {exit.Destination} at {exit.Position}{good}");
+        }
+
+        CollisionMap collision = canyon.Collision!;
+        bool walkable = collision.IsWalkable(new Point(120, 80));
+
+        // World subtiles, as a running game reports positions, and paths across levels that touch.
+        MapLevel town = act[AreaId.LutGholein], desert = act[AreaId.RockyWaste];
+        var grid = new MapGrid(town, desert);
+        Point way = desert.ToWorld(desert.Exits[0].Position);
+        IReadOnlyList<Point>? path = grid.FindPath(town.ToWorld(new Point(100, 100)), way);
+    }
+
+    public static MapGenerator MapsOf(GameInstall game)
+    {
+        var maps = new MapGenerator(game.Data);
+        return maps;
+    }
+
+    public static void Memory()
+    {
+        using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
+        using var process = GameProcess.Attach();                // the first process that loaded d2r.exe (Windows)
+        var reader = new GameReader(process, game.Data);          // scans the game code for the offsets
+
+        GameSnapshot snapshot = reader.ReadSnapshot();
+        if (snapshot.Player is { } player)
+        {
+            Console.WriteLine($"{player.Name} ({player.Class}, level {player.Level}) in {player.Area} at {player.Position}");
+            Console.WriteLine($"life {player.LifePercent}%, {snapshot.Enemies.Count()} enemies, nearest first");
+            var potion = snapshot.Inventory.Belt.FindPotion(PotionType.Healing);
+            var teleport = snapshot.KeyBindings.FindSkill(SkillId.Teleport);
+        }
+
+        // Focused reads, when a whole snapshot is not needed:
+        IReadOnlyList<Monster> monsters = reader.ReadMonsters();
+        bool inGame = reader.IsInGame();
+
+        if (reader.ReadMapContext() is { } context)
+        {
+            GeneratedAct act = game.Maps.Generate(context);    // the act the player is in
+            MapLevel here = act[context.Area];
+            bool walkable = here.Collision!.IsWalkable(new Point(120, 80));
+        }
+    }
+
+    public static void Design()
+    {
+        using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
+        var act = game.Maps.Generate(seed: 0x1234, Difficulty.Hell, ActId.Act2);
+        var name = game.Data.Localization[act.Levels[0].Id];
+
+        using var process = GameProcess.Attach();          // Windows, running D2R
+        var reader = new GameReader(process, game.Data);
+        GameSnapshot snapshot = reader.ReadSnapshot();
+    }
+}

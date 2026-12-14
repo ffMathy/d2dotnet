@@ -15,6 +15,7 @@ namespace D2Dotnet.Automation.Combat;
 /// not resisted, cast in a burst at the target held as the hovered unit; the staff without one. The Sorceress's Meteor
 /// rules are its <see cref="SorceressMeteorTactics"/>.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackStrategy"/></example>
 public interface IAttackStrategy
 {
     /// <summary>The skills it needs to attack at all (none: without one it attacks with the right skill or the staff).</summary>
@@ -50,7 +51,12 @@ public interface IAttackStrategy
 }
 
 /// <summary>Opens on a pack at a spot before she lands there (a Meteor where a teleport lands).</summary>
-/// <remarks>Default <see cref="NoPackOpener"/>. Sorceress: <see cref="SorceressMeteorTactics"/>'s Meteor.</remarks>
+/// <remarks>
+/// Default <see cref="SorceressMeteorTactics"/>: a Meteor at the spot, for who has it. <see cref="NoPackOpener"/>
+/// opens on none. One of your own, registered before <c>AddD2Automation</c>, reaches what asks for the interface;
+/// the services that use more of the class keep the library's, unless that class is registered too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IPackOpener"/></example>
 public interface IPackOpener
 {
     /// <summary>Opens on the pack at <paramref name="at"/>; false when nothing was cast.</summary>
@@ -73,6 +79,7 @@ public sealed class NoPackOpener : IPackOpener
 /// choice (the skill taken out of the usable ones, before the pack's and the weak target's picks), where a decorator
 /// cannot reach.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackTactics"/></example>
 public interface IAttackTactics
 {
     /// <summary>False when <paramref name="skill"/> is held back at <paramref name="target"/> (it is not chosen).</summary>

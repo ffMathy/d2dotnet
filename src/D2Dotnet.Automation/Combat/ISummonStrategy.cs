@@ -19,6 +19,11 @@ namespace D2Dotnet.Automation.Combat;
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>Keeps the profile's summons up and tells them apart.</summary>
+/// <remarks>
+/// Default <see cref="ProfileSummons"/>: the profile's summons, cast again while too few stand. Register one of
+/// your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="ISummonStrategy"/></example>
 public interface ISummonStrategy
 {
     /// <summary>True when a summon is missing that she can cast now, at <paramref name="moment"/>.</summary>

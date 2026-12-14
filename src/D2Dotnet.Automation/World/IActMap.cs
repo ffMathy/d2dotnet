@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.World;
 // from; the ActMapCache implements it.
 
 /// <summary>The generated map of the act she is in.</summary>
+/// <remarks>
+/// Default <see cref="ActMapCache"/>: the act generated from the game's seed, once an act. Register one of your own
+/// before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IActMap"/></example>
 public interface IActMap
 {
     /// <summary>The generated map of the act the player is in, generated again when the act or the game changes.</summary>

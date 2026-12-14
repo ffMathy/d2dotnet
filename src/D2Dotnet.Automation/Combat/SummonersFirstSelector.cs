@@ -9,6 +9,12 @@ namespace D2Dotnet.Automation.Combat;
 // interface takes her and the grid, not a FightContext (stage 35's) as section 5.4's Next(FightContext, ...) does.
 
 /// <summary>Which monster to fight next.</summary>
+/// <remarks>
+/// Default <see cref="SummonersFirstSelector"/>: a summoner she has a line to, then who drains her mana, then who
+/// she has a line to, the nearest first. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="ITargetSelector"/></example>
 public interface ITargetSelector
 {
     /// <summary>The monster of <paramref name="candidates"/> to fight next, or null when there is none.</summary>

@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// restarts: a restart of the bot sent her back through Act 4's four areas, an hour of flights, before the levelling
 /// went to Act 3 again.
 /// </summary>
+/// <remarks>
+/// Default <see cref="AreaDifficultyFileStore"/>, a text file in the <see cref="DataFolder"/>. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IAreaDifficultyStore"/></example>
 public interface IAreaDifficultyStore
 {
     /// <summary>The areas kept, with the level of each; none when there is no file or it cannot be read.</summary>

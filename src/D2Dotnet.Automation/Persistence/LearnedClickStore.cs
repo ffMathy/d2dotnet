@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Persistence;
 /// original game's pixels from its spot), and how far above each NPC's feet their dialog's Trade row is (pixels at a
 /// height of 720). Written through on each change; thread-safe.
 /// </summary>
+/// <remarks>
+/// Default <see cref="LearnedClickFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your
+/// own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ILearnedClickStore"/></example>
 public interface ILearnedClickStore
 {
     /// <summary>The point learned for a kind of unit ("Object:64", "Warp:14", "Item", "Corpse").</summary>

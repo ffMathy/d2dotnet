@@ -47,6 +47,12 @@ public sealed class BossContext
 }
 
 /// <summary>How to fight one boss. Several per boss; the highest <see cref="Priority"/> whose <see cref="CanUse"/> holds wins.</summary>
+/// <remarks>
+/// The <see cref="BossFighter"/>'s defaults: <see cref="PortalFirstBossTactic"/> (10, in the act bosses' levels)
+/// and <see cref="PlainBossTactic"/> (0). The acts' encounters have their own, held by their quests (the moat, the
+/// seals, the Ancients, Baal's waves). The list is fixed: to add one, register a <see cref="BossFighter"/> with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IBossTactic"/></example>
 public interface IBossTactic
 {
     /// <summary>Higher is asked first.</summary>

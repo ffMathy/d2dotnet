@@ -7,6 +7,8 @@ namespace D2Dotnet.Automation.Steps;
 /// on: each step there opens the window as it is then, with an input of its own to it. Implemented by
 /// D2Dotnet.Automation.Windows over the attached game.
 /// </summary>
+/// <remarks>The default is D2Dotnet.Automation.Windows', registered with the attached game.</remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IGameEntryWindows"/></example>
 public interface IGameEntryWindows
 {
     /// <summary>Whether the game is only looked at (no hook, every send refused): nothing is entered then.</summary>

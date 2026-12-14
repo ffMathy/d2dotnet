@@ -6,6 +6,11 @@ namespace D2Dotnet.Automation.World;
 /// The reactions that run at a safe point (docs/architecture.md, sections 5.1 and 7.1): what <c>Bot.Player()</c> did
 /// besides the read, each a <see cref="IHeartbeatGuard"/>, run in their <see cref="IHeartbeatGuard.Order"/>.
 /// </summary>
+/// <remarks>
+/// Default <see cref="Heartbeat"/>; a clock wait beats the <see cref="WaitHeartbeat"/> over it. The guards are a
+/// fixed list: to add one, register a <see cref="Heartbeat"/> with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IHeartbeat"/></example>
 public interface IHeartbeat
 {
     /// <summary>Runs every guard in order. May throw an <see cref="AutomationInterruptedException"/>.</summary>
@@ -22,6 +27,7 @@ public interface IHeartbeat
 /// <see cref="CharacterDiedException"/>), <see cref="AreaArrivalGuard"/> (publishes <c>AreaEntered</c>) and
 /// <see cref="StuckWatchdog"/> (five minutes within 10 by 10 tiles: a stop; gaps over 30 s ignored).
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IHeartbeatGuard"/></example>
 public interface IHeartbeatGuard
 {
     /// <summary>Where the guard runs among the others: lower first.</summary>

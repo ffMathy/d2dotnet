@@ -5,6 +5,12 @@ namespace D2Dotnet.Automation.Survival;
 // move potions.
 
 /// <summary>Refills the belt from the inventory when it is quiet.</summary>
+/// <remarks>
+/// Default <see cref="BeltRefiller"/>. One of your own, registered before <c>AddD2Automation</c>, reaches what asks
+/// for the interface; the services that use more of the class keep the library's, unless that class is registered
+/// too.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="IBeltRefill"/></example>
 public interface IBeltRefill
 {
     /// <summary>Refills the belt from the inventory when no monster is near.</summary>

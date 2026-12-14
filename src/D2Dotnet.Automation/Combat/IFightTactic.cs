@@ -18,6 +18,7 @@ namespace D2Dotnet.Automation.Combat;
 /// <c>ArmsLengthAttacker</c> (1350), <c>ClearLine</c> (1400), <c>NoDamageReposition</c> (1500), <c>CasterMeleeGiveUp</c>
 /// (1600), and last the attack on the target, <c>AttackTarget</c> (1700).
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IFightTactic"/></example>
 public interface IFightTactic
 {
     /// <summary>Lower runs first.</summary>

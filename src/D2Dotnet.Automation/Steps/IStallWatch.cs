@@ -7,6 +7,10 @@ namespace D2Dotnet.Automation.Steps;
 // and the window), registered by AddWindowsGameInput.
 
 /// <summary>What the game makes of the bot's input while a walk stalls (a step that does not move her).</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>StallDiagnostics</c>, registered with the attached game.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IStallWatch"/></example>
 public interface IStallWatch
 {
     /// <summary>

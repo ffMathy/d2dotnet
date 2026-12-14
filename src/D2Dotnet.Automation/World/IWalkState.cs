@@ -6,6 +6,13 @@ namespace D2Dotnet.Automation.World;
 // way ThreatTracker knows about the walk; Navigation.WalkState implements it over the three.
 
 /// <summary>What she is doing on her feet: travelling, retreating to town, and the walk under way.</summary>
+/// <remarks>
+/// Default <see cref="D2Dotnet.Automation.Navigation.WalkState"/>, over the
+/// <see cref="D2Dotnet.Automation.Navigation.Traveler"/>, the <see cref="D2Dotnet.Automation.Survival.Retreat"/>
+/// and the <see cref="D2Dotnet.Automation.Navigation.Walker"/>. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/WorldRoles.cs" region="IWalkState"/></example>
 public interface IWalkState
 {
     /// <summary>True while she travels (the Traveler's flag): only what is worth its experience is fought.</summary>

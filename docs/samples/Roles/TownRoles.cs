@@ -1,0 +1,91 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Docs.Samples.Roles;
+
+internal static class TownRoles
+{
+    #region IGoldRequests
+    // A purchase she cannot pay: the gold farming is asked for it, and told when it was bought.
+    public static void AskFor(IGoldRequests gold) => gold.Request(50_000, "a Monarch for Spirit");
+    #endregion
+
+    #region IMercenaryKindCheck
+    public static void OnArrival(IMercenaryKindCheck mercenary) => mercenary.CheckMercenaryKind();
+    #endregion
+
+    #region INpcMenu
+    // The second row of Cain's menu, until the panel the caller waits for is there.
+    public static Task<bool> PickAsync(INpcMenu menu, Func<bool> open, CancellationToken cancellationToken) =>
+        menu.ChooseOptionByKeysAsync(MonsterId.DeckardCain5, open, settle: 1, option: 1, cancellationToken);
+    #endregion
+
+    #region IRepairBudget
+    public static bool WorthTheTrip(IRepairBudget budget, double lowestDurability) =>
+        lowestDurability < 0.2 && budget.RepairsAffordable();
+    #endregion
+
+    #region IRestockPlan
+    public static string ShoppingList(IRestockPlan plan)
+    {
+        var (belt, spare) = plan.PotionsWanted();
+        return $"{belt} potions for the belt, {spare} to carry, {plan.Antidotes()} antidotes, at least {plan.MinKeys} keys";
+    }
+    #endregion
+
+    #region ITownHealer
+    public static Task HealAsync(ITownHealer healer, CancellationToken cancellationToken) =>
+        healer.HealInTownAsync(below: 80, cancellationToken);
+    #endregion
+
+    #region ITownPortalHere
+    // The way out first, then the fight; from town the same portal takes her back.
+    public static async Task WithAWayOutAsync(ITownPortalHere portal, Func<Task> fight, CancellationToken cancellationToken)
+    {
+        await portal.OpenPortalHereAsync(cancellationToken);
+        await fight();
+    }
+    #endregion
+
+    #region ITownPortalTrips
+    public static async Task<bool> HomeByPortalAsync(ITownPortalTrips portals, CancellationToken cancellationToken) =>
+        portals.ScrollsCarried() > 0 && await portals.TownPortalHomeAsync("no room for more loot", cancellationToken);
+    #endregion
+
+    #region ITownVisits
+    public static Task SellAsync(ITownVisits visits, CancellationToken cancellationToken) =>
+        visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
+    #endregion
+
+    #region ITransmuter
+    public static Task MakeTheStaffAsync(ITransmuter cube, CancellationToken cancellationToken) =>
+        cube.TransmuteAsync([ItemId.StaffOfKings, ItemId.AmuletOfTheViper], ItemId.HoradricStaff, cancellationToken: cancellationToken);
+    #endregion
+
+    #region IVisitedTown
+    public static async Task CloseAsync(IVisitedTown town, CancellationToken cancellationToken)
+    {
+        if (town.InTown)
+            await town.EndVisitAsync(cancellationToken);
+    }
+    #endregion
+}
+
+#region ITownTask
+// Greets Kashya. A visit's profile names the task ("SayHello") in a step.
+public sealed class SayHello(INpcTalk npcs) : ITownTask
+{
+    public string Name => "SayHello";
+
+    public bool ShouldRun(TownContext context, out string reason)
+    {
+        reason = "Kashya likes to be greeted";
+        return context.Profile.Name == "full";
+    }
+
+    public async Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default) =>
+        await npcs.TalkToAsync(MonsterId.Kashya, cancellationToken: cancellationToken) ? TownTaskResult.Done : TownTaskResult.Skipped;
+}
+#endregion

@@ -66,6 +66,11 @@ public sealed class TravelState
 /// ActivatePassingWaypoint, TownPortalHome, PortalBack, WaypointShortcut, Route (warps and seams), then the fallbacks
 /// (red portal, portal home, waypoint home, new game once).
 /// </summary>
+/// <remarks>
+/// The <see cref="Traveler"/>'s defaults are the legs above, a fixed list: to add one, register a
+/// <see cref="Traveler"/> with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="ITravelLeg"/></example>
 public interface ITravelLeg
 {
     /// <summary>When it is tried in a hop: lower first.</summary>

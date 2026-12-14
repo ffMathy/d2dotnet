@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Town;
 // late (Lazy: it talks to an NPC, whose walk and travel come back to them) and their tests a fake of it.
 
 /// <summary>Heals her in town.</summary>
+/// <remarks>
+/// Default <see cref="TownHealer"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownHealer"/></example>
 public interface ITownHealer
 {
     /// <summary>In town, talks to the healer when life or mana is below <paramref name="below"/> percent.</summary>

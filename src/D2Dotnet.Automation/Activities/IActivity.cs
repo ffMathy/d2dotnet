@@ -55,6 +55,14 @@ public sealed class ActivityContext
 }
 
 /// <summary>A unit of work the goal runner can choose: a quest, a town routine, levelling, a farm run.</summary>
+/// <remarks>
+/// The defaults are the quests and errands of the <see cref="D2Dotnet.Automation.Quests.QuestCatalog"/>, the
+/// <see cref="LevellingActivity"/>, and the farming runs (<see cref="D2Dotnet.Automation.Farming.BossRun"/>,
+/// <see cref="D2Dotnet.Automation.Farming.GoldFarmRun"/>) a bot registers itself. One of your own joins the goal as
+/// a <see cref="D2Dotnet.Automation.Goals.PlacedActivity"/>, or is run alone by <see cref="GameAgent"/>'s
+/// <c>RunAsync</c>.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IActivity"/></example>
 public interface IActivity
 {
     /// <summary>What it is, as a player says it ("Sisters' Burial Grounds"), for the panel and the log.</summary>

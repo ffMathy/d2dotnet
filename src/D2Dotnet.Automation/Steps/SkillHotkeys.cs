@@ -15,6 +15,11 @@ namespace D2Dotnet.Automation.Steps;
 // At stage 60 EnsureBound became EnsureBoundAsync (its wait after each write awaited on the clock).
 
 /// <summary>Binds skills to the game's skill hotkeys by writing its key binding table.</summary>
+/// <remarks>
+/// Default <see cref="SkillHotkeys"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="ISkillHotkeys"/></example>
 public interface ISkillHotkeys
 {
     /// <summary>

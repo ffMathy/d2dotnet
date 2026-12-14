@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Items;
 // implements it.
 
 /// <summary>The runeword her Countess runs are for.</summary>
+/// <remarks>
+/// Default <see cref="RunewordPlanner"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="ICountessTargets"/></example>
 public interface ICountessTargets
 {
     /// <summary>

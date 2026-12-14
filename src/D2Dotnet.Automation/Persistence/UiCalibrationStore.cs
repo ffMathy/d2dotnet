@@ -7,6 +7,11 @@ namespace D2Dotnet.Automation.Persistence;
 public readonly record struct UiCalibration(int ScaleIndex, int InsideX, int InsideY);
 
 /// <summary>The interface's calibration of each window size, kept between runs.</summary>
+/// <remarks>
+/// Default <see cref="UiCalibrationFileStore"/>, a file in the <see cref="DataFolder"/>. Register one of your own
+/// before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="IUiCalibrationStore"/></example>
 public interface IUiCalibrationStore
 {
     /// <summary>

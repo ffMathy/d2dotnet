@@ -13,6 +13,11 @@ namespace D2Dotnet.Automation.Movement;
 /// Moves to a spot with the best usable mobility; replaces the copies of "teleport, else walk". <see cref="EscapeAsync"/> is
 /// the dodge form: a blink if possible, else a straight run.
 /// </summary>
+/// <remarks>
+/// Default <see cref="DefaultMovement"/>, over the registered <see cref="IMobility"/> list: replace the list to
+/// change how she moves, this to change how one is chosen.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IMovement"/></example>
 public interface IMovement
 {
     /// <summary>True when a mobility of <paramref name="kind"/> can be used now.</summary>

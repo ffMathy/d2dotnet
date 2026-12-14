@@ -7,6 +7,11 @@ namespace D2Dotnet.Automation.Items;
 // ICursorClearer is, so the pick-up's tests note it rather than drop items; the InventoryKeeper implements it.
 
 /// <summary>Room made in the inventory: carried items dropped until an item of a size fits.</summary>
+/// <remarks>
+/// Default <see cref="InventoryKeeper"/>. Register one of your own before <c>AddD2Automation</c>, and every
+/// consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/ItemRoles.cs" region="IRoomMaker"/></example>
 public interface IRoomMaker
 {
     /// <summary>Drops carried items at her feet until an item of <paramref name="width"/> by <paramref name="height"/> fits.</summary>

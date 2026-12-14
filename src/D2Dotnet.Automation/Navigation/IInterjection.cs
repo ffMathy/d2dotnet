@@ -11,6 +11,7 @@ namespace D2Dotnet.Automation.Navigation;
 /// River of Flame fix, then the fight on the way), <see cref="LootInterjection"/> (200), <see cref="ShrineAndChestInterjection"/>
 /// (300) and <see cref="BeltRefillInterjection"/> (400, when not travelling by teleport).
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IInterjection"/></example>
 public interface IInterjection
 {
     /// <summary>Lower runs first.</summary>

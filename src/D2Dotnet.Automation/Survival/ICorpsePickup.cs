@@ -5,6 +5,11 @@ namespace D2Dotnet.Automation.Survival;
 // (Lazy: the pickup tells the recovery when the corpse is picked up) and its tests a fake of it.
 
 /// <summary>Picks up her corpse.</summary>
+/// <remarks>
+/// Default <see cref="CorpsePickup"/>. Register one of your own before <c>AddD2Automation</c>, and every consumer
+/// takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SurvivalRoles.cs" region="ICorpsePickup"/></example>
 public interface ICorpsePickup
 {
     /// <summary>Picks up her corpse when one lies near (in town after a new game).</summary>

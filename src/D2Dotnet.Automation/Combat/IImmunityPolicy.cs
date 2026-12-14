@@ -49,6 +49,12 @@ public sealed record ImmunityPlan(ImmunityAction Action, SkillId? Skill = null, 
 }
 
 /// <summary>What to do with a monster she cannot hurt.</summary>
+/// <remarks>
+/// Default <see cref="ProfileImmunityPolicy"/>: the profile's
+/// <see cref="D2Dotnet.Automation.Characters.ImmunityFallback"/> (another skill, a curse, the mercenary, or left
+/// alone). Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IImmunityPolicy"/></example>
 public interface IImmunityPolicy
 {
     /// <summary>The plan for <paramref name="target"/>, which none of her attacks hurts, at this tick of <paramref name="context"/>.</summary>

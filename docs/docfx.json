@@ -1,0 +1,47 @@
+{
+  "$schema": "https://raw.githubusercontent.com/dotnet/docfx/main/schemas/docfx.schema.json",
+  "metadata": [
+    {
+      "src": [
+        {
+          "src": "../src",
+          "files": [
+            "D2Dotnet/D2Dotnet.csproj",
+            "D2Dotnet.Automation/D2Dotnet.Automation.csproj",
+            "D2Dotnet.Extensions.DependencyInjection/D2Dotnet.Extensions.DependencyInjection.csproj",
+            "D2Dotnet.Automation.Windows/D2Dotnet.Automation.Windows.csproj"
+          ]
+        }
+      ],
+      "dest": "api",
+      "namespaceLayout": "nested",
+      "properties": {
+        "EnableWindowsTargeting": "true"
+      }
+    }
+  ],
+  "build": {
+    "content": [
+      { "files": [ "api/**.yml" ] },
+      {
+        "files": [ "**.md", "**/toc.yml" ],
+        "exclude": [ "_site/**", "api/**", "architecture.md", "samples/**" ]
+      }
+    ],
+    "resource": [
+      { "files": [ "images/**" ] }
+    ],
+    "output": "_site",
+    "template": [ "default", "modern" ],
+    "globalMetadata": {
+      "_appName": "D2Dotnet",
+      "_appTitle": "D2Dotnet",
+      "_enableSearch": true,
+      "_gitContribute": {
+        "repo": "https://github.com/ffMathy/d2dotnet",
+        "branch": "main"
+      }
+    },
+    "xref": [ "https://learn.microsoft.com/en-us/dotnet/.xrefmap.json" ]
+  }
+}

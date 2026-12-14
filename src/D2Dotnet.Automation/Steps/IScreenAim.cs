@@ -8,6 +8,11 @@ namespace D2Dotnet.Automation.Steps;
 // hook answers the game's cursor reads with it; the real pointer never moves).
 
 /// <summary>Where on the screen a point of the world is, and the next click or key aimed there.</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>GameWindowAim</c>, registered with the attached game. A unit is
+/// clicked through <see cref="IUnitClicks"/> or <see cref="IUnitTargeter"/>, not by this aim.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IScreenAim"/></example>
 public interface IScreenAim
 {
     /// <summary>

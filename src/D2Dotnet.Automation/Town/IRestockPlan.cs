@@ -9,6 +9,12 @@ namespace D2Dotnet.Automation.Town;
 // and UsesMana since stage 42).
 
 /// <summary>What to buy: potions for the belt and spares, keys, antidotes and thawings before a boss that needs them.</summary>
+/// <remarks>
+/// Default <see cref="ProfileRestockPlan"/>, by the profile's
+/// <see cref="D2Dotnet.Automation.Characters.BeltLayout"/> and the act ahead. Register one of your own before
+/// <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IRestockPlan"/></example>
 public interface IRestockPlan
 {
     /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>

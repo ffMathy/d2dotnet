@@ -37,6 +37,7 @@ public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = fals
 /// <see cref="WalkMobility"/> always; <see cref="TeleportMobility"/> whenever she has Teleport and the mana for it. A
 /// class without Teleport moves on foot with no class code.
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IMobility"/></example>
 public interface IMobility
 {
     /// <summary>What kind of move it makes.</summary>

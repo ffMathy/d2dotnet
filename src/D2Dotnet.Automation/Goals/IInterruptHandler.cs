@@ -51,6 +51,13 @@ public sealed class GoalRunState
 public sealed record InterruptContext(IActivity Activity, ActivityContext Context, GoalRunState State);
 
 /// <summary>Recovers from one kind of interrupt.</summary>
+/// <remarks>
+/// The <see cref="GoalRunner"/>'s defaults, in the order they are asked: <see cref="DangerInterruptHandler"/>,
+/// <see cref="NeedTownInterruptHandler"/>, <see cref="DiedInterruptHandler"/>, <see cref="StuckInterruptHandler"/>
+/// and <see cref="StoppedInterruptHandler"/>. The list is fixed: to add one, register a <see cref="GoalRunner"/>
+/// with it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IInterruptHandler"/></example>
 public interface IInterruptHandler
 {
     /// <summary>True when this handler is the one for <paramref name="interrupt"/>.</summary>
