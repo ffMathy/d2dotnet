@@ -976,6 +976,97 @@ D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
 D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
 D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
 const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double
+D2Dotnet.Automation.Combat.ThreatAssessment
+D2Dotnet.Automation.Combat.ThreatAssessment.Assess(D2Dotnet.Game.MainPlayer! her, D2Dotnet.Point spot, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! monsters, D2Dotnet.Automation.World.ThreatStay stay) -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.Combat.ThreatAssessment.ThreatAssessment(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Data.MonsterStrength! strength, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, System.Func<D2Dotnet.Game.MainPlayer!, double>? healing = null, D2Dotnet.Automation.Combat.ThreatOptions? options = null) -> void
+D2Dotnet.Automation.Combat.ThreatOptions
+D2Dotnet.Automation.Combat.ThreatOptions.<Clone>$() -> D2Dotnet.Automation.Combat.ThreatOptions!
+D2Dotnet.Automation.Combat.ThreatOptions.AttackSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.AttackSeconds.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.Danger.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.Danger.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.Deadly.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.Deadly.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.Equals(D2Dotnet.Automation.Combat.ThreatOptions? other) -> bool
+D2Dotnet.Automation.Combat.ThreatOptions.Flinch.get -> (double Share, double Seconds)
+D2Dotnet.Automation.Combat.ThreatOptions.Flinch.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.LongestFight.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.LongestFight.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.Mods.get -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.MonsterMod, double>!
+D2Dotnet.Automation.Combat.ThreatOptions.Mods.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.Nuisance.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.Nuisance.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.PassingSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.PassingSeconds.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.PerKillSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.PerKillSeconds.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.RestingSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.RestingSeconds.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.RoundHer.get -> int
+D2Dotnet.Automation.Combat.ThreatOptions.RoundHer.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.ShockBolts.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.ShockBolts.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.ThreatOptions() -> void
+D2Dotnet.Automation.Combat.ThreatOptions.WorkingSeconds.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.WorkingSeconds.init -> void
+D2Dotnet.Automation.World.IThreatAssessment
+D2Dotnet.Automation.World.IThreatAssessment.Assess(D2Dotnet.Game.MainPlayer! her, D2Dotnet.Point spot, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! monsters, D2Dotnet.Automation.World.ThreatStay stay) -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatGrade.Danger = 2 -> D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatGrade.Deadly = 3 -> D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatGrade.Harmless = 0 -> D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatGrade.Nuisance = 1 -> D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatReport
+D2Dotnet.Automation.World.ThreatReport.<Clone>$() -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.World.ThreatReport.Deconstruct(out D2Dotnet.Automation.World.ThreatGrade Grade, out double LifeShare, out double LifePerSecond, out double Seconds, out string! Reason) -> void
+D2Dotnet.Automation.World.ThreatReport.Equals(D2Dotnet.Automation.World.ThreatReport? other) -> bool
+D2Dotnet.Automation.World.ThreatReport.Grade.get -> D2Dotnet.Automation.World.ThreatGrade
+D2Dotnet.Automation.World.ThreatReport.Grade.init -> void
+D2Dotnet.Automation.World.ThreatReport.IsDanger.get -> bool
+D2Dotnet.Automation.World.ThreatReport.LifePerSecond.get -> double
+D2Dotnet.Automation.World.ThreatReport.LifePerSecond.init -> void
+D2Dotnet.Automation.World.ThreatReport.LifeShare.get -> double
+D2Dotnet.Automation.World.ThreatReport.LifeShare.init -> void
+D2Dotnet.Automation.World.ThreatReport.Reason.get -> string!
+D2Dotnet.Automation.World.ThreatReport.Reason.init -> void
+D2Dotnet.Automation.World.ThreatReport.Seconds.get -> double
+D2Dotnet.Automation.World.ThreatReport.Seconds.init -> void
+D2Dotnet.Automation.World.ThreatReport.ThreatReport(D2Dotnet.Automation.World.ThreatGrade Grade, double LifeShare, double LifePerSecond, double Seconds, string! Reason) -> void
+D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.World.ThreatStay.Fighting = 3 -> D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.World.ThreatStay.Passing = 0 -> D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.World.ThreatStay.Resting = 2 -> D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.World.ThreatStay.Working = 1 -> D2Dotnet.Automation.World.ThreatStay
+override D2Dotnet.Automation.Combat.ThreatOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Combat.ThreatOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Combat.ThreatOptions.ToString() -> string!
+override D2Dotnet.Automation.World.ThreatReport.Equals(object? obj) -> bool
+override D2Dotnet.Automation.World.ThreatReport.GetHashCode() -> int
+override D2Dotnet.Automation.World.ThreatReport.ToString() -> string!
+static D2Dotnet.Automation.Combat.ThreatOptions.operator !=(D2Dotnet.Automation.Combat.ThreatOptions? left, D2Dotnet.Automation.Combat.ThreatOptions? right) -> bool
+static D2Dotnet.Automation.Combat.ThreatOptions.operator ==(D2Dotnet.Automation.Combat.ThreatOptions? left, D2Dotnet.Automation.Combat.ThreatOptions? right) -> bool
+static D2Dotnet.Automation.World.ThreatReport.None.get -> D2Dotnet.Automation.World.ThreatReport!
+static D2Dotnet.Automation.World.ThreatReport.operator !=(D2Dotnet.Automation.World.ThreatReport? left, D2Dotnet.Automation.World.ThreatReport? right) -> bool
+static D2Dotnet.Automation.World.ThreatReport.operator ==(D2Dotnet.Automation.World.ThreatReport? left, D2Dotnet.Automation.World.ThreatReport? right) -> bool
+D2Dotnet.Automation.Combat.ThreatOptions.AreaPack.get -> int
+D2Dotnet.Automation.Combat.ThreatOptions.AreaPack.init -> void
+D2Dotnet.Automation.Combat.ThreatAssessment.AssessArea(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId area) -> D2Dotnet.Automation.World.AreaThreat!
+D2Dotnet.Automation.World.AreaThreat
+D2Dotnet.Automation.World.AreaThreat.<Clone>$() -> D2Dotnet.Automation.World.AreaThreat!
+D2Dotnet.Automation.World.AreaThreat.AreaThreat(D2Dotnet.Automation.World.ThreatReport! Packs, D2Dotnet.Automation.World.ThreatReport! Encounter) -> void
+D2Dotnet.Automation.World.AreaThreat.Deconstruct(out D2Dotnet.Automation.World.ThreatReport! Packs, out D2Dotnet.Automation.World.ThreatReport! Encounter) -> void
+D2Dotnet.Automation.World.AreaThreat.Encounter.get -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.World.AreaThreat.Encounter.init -> void
+D2Dotnet.Automation.World.AreaThreat.Equals(D2Dotnet.Automation.World.AreaThreat? other) -> bool
+D2Dotnet.Automation.World.AreaThreat.Packs.get -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.World.AreaThreat.Packs.init -> void
+D2Dotnet.Automation.World.AreaThreat.Worst.get -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.World.IThreatAssessment.AssessArea(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId area) -> D2Dotnet.Automation.World.AreaThreat!
+override D2Dotnet.Automation.World.AreaThreat.Equals(object? obj) -> bool
+override D2Dotnet.Automation.World.AreaThreat.GetHashCode() -> int
+override D2Dotnet.Automation.World.AreaThreat.ToString() -> string!
+static D2Dotnet.Automation.World.AreaThreat.operator !=(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
+static D2Dotnet.Automation.World.AreaThreat.operator ==(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
 D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World.ResistancePierce?
 D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
@@ -986,3 +1077,9 @@ const D2Dotnet.Automation.World.ResistancePierce.Immune = 100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Lowest = -100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Sundered = 95 -> int
 const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1.17 -> double
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
