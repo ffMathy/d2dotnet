@@ -439,6 +439,14 @@ Also in L1, as concrete classes: `IWorldGrid` (live collision over the generated
 (`MonsterToFight`/`Oncoming`), `TargetBlacklist`, `MonsterQueries` (`Enemies`, `DrainsMana`, `GivesExperience`,
 `IsImmune`, `IsDeadly`, `IsSummoner`).
 
+**What monsters are to her** has one home: `IThreatAssessment` (the interface here, the default `ThreatAssessment` in
+Combat). It grades the monsters round a spot, or an area's before she goes there (`AssessArea`: its packs, and apart from them the worst that stands
+there for certain, `CertainMonsters`, with its guards and curses): harmless, nuisance,
+danger, deadly, with the reason in a player's words, by the share of *her* life they take in the time she means to be
+there (`ThreatStay`: passing, working, resting, fighting): their blows, hit chance, elements and reach from the game's
+tables (`MonsterStrength`, by difficulty and area level, with the champion and unique bonuses) against her defence,
+block, resistances, absorb and potions. The same pack is deadly at level 12 and nothing at 65, by the same numbers.
+
 ### 5.2 L2 Steps
 
 ```csharp

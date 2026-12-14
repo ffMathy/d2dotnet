@@ -71,6 +71,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         (_data, _plan, _memory) = (data, plan, memory);
     }
 
+    /// <summary>Whether an area is safe enough for her as she is (null: not known, and then only the act she is in is levelled in).</summary>
+    public Func<AreaId, bool>? Safe { get; init; }
+
     // The wilderness each act levels in, nearest the town first.
     /// <summary>
     /// Where the levelling guides send a character of the level (Maxroll, d2db: Normal), best last: the Den of Evil to
@@ -106,7 +109,24 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             .Where(a => a != AreaId.ThroneOfDestruction || _quests.QuestDone(QuestId.Act5EveOfDestruction))
             .Where(PalaceOpen)
             .ToList();
-        return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
+        var here = guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
+        return Safe is null ? here : Elsewhere(here, characterLevel) is { Count: > 0 } better ? better : here;
+    }
+
+    // Waypoint areas of any act she has reached whose monsters are above the best of those here, by two levels or more, and safe
+    // for her: the two highest. (Left in Act 3 by a round of the shops, level 65 cleared its temples, level 54, for 50,000 to
+    // 100,000 experience a minute; Act 4's City of the Damned had given 190,000. 14 December 2026.)
+    private List<AreaId> Elsewhere(List<AreaId> here, int characterLevel)
+    {
+        var difficulty = _act.Act.Difficulty;
+        int Monsters(AreaId a) => _data.Levels.Find(a)?.MonsterLevelIn(difficulty) ?? 0;
+        var best = here.Select(Monsters).DefaultIfEmpty(0).Max();
+        var player = _player.Player();
+        return _data.Levels
+            .Where(l => _waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id) && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id)
+                        && Monsters(l.Id) is var level && level >= best + 2 && level <= characterLevel + 1
+                        && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id) && Safe!(l.Id))
+            .OrderBy(l => Monsters(l.Id)).Select(l => l.Id).TakeLast(2).ToList();
     }
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for

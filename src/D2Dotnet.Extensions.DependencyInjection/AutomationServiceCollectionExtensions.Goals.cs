@@ -77,15 +77,20 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ILevellingPlan>(GuideLevellingPlan.Instance);
         services.TryAddSingleton<ILevellingQuests>(sp => new LevellingQuests(sp.Get<QuestCatalog>(), sp.Get<ActivityContext>()));
         services.TryAddSingleton(sp => new LevellingAreaSelector(sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<HeartbeatPlayer>(), sp.Get<IWaypointRegistry>(),
-            sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>()));
+            sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>())
+        {
+            Safe = area => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<IPlaceDanger>().TooDangerous(her, area, sp.Get<IActMap>().Act.Difficulty) is null,
+        });
         services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
             sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) { Field = sp.Get<FieldMode>() }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time));
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
-        services.TryAddSingleton<IRequiredLevelPolicy>(sp => new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
+        // What a quest's place is to her before she goes there: too dangerous, and she levels first.
+        services.TryAddSingleton<IPlaceDanger>(sp => new PlaceDanger(sp.Get<IThreatAssessment>()));
+        services.TryAddSingleton<IRequiredLevelPolicy>(sp => new SafePlacePolicy(new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
             sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(),
-            store: sp.Get<IHardTriesStore>()));
+            store: sp.Get<IHardTriesStore>()), sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>()));
 
         // What comes before each try, its proofs and the ways out of it.
         services.TryAddSingleton(sp =>

@@ -50,6 +50,11 @@ public sealed class PlaceDanger : IPlaceDanger
         _taken = taken;
     }
 
+    /// <summary>By what <paramref name="threats"/> makes of a place: the worse of its packs and of who stands there for certain, with their guards and curses.</summary>
+    public PlaceDanger(IThreatAssessment threats)
+        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.Grade == ThreatGrade.Deadly ? Math.Max(TooMuch, worst.LifeShare) : worst.LifeShare) =>
+        ArgumentNullException.ThrowIfNull(threats);
+
     /// <inheritdoc/>
     public PlaceVerdict? TooDangerous(MainPlayer her, AreaId place, Difficulty difficulty)
     {
@@ -60,7 +65,8 @@ public sealed class PlaceDanger : IPlaceDanger
         if (share < TooMuch)
             return null;
 
-        // Each resistance raised by itself: the one that makes the place safe with the least more of it.
+        // Each resistance raised by itself: the one that makes the place safe with the least more of it; with none enough alone,
+        // the one that takes the most off it at its cap, as long as all four there would make it safe.
         (Element Element, int Has, int Wanted)? lacking = null;
         foreach (var (element, stat, raised) in Resistances)
         {
@@ -73,6 +79,17 @@ public sealed class PlaceDanger : IPlaceDanger
                 if (lacking is not { } least || wanted - shown < least.Wanted - least.Has)
                     lacking = (element, shown, wanted);
                 break;
+            }
+        }
+
+        if (lacking is null)
+        {
+            var raises = Resistances.Select(r => (r.Element, r.Stat, Total: healed.GetStat(r.Stat) ?? 0, Shown: GearValue.ShownResist(healed.GetStat(r.Stat) ?? 0, healed.GetStat(r.Raised) ?? 0, difficulty)))
+                .Where(r => r.Shown < Cap).ToList();
+            if (raises.Count > 0 && _taken(raises.Aggregate(healed, (all, r) => With(all, r.Stat, r.Total + Cap - r.Shown)), place) < TooMuch)
+            {
+                var most = raises.MinBy(r => _taken(With(healed, r.Stat, r.Total + Cap - r.Shown), place));
+                lacking = (most.Element, most.Shown, Cap);
             }
         }
 

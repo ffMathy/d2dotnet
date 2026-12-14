@@ -55,6 +55,13 @@ internal static class WorldRoles
     public static Point? StashIn(ILevelPresets presets, AreaId town) => presets.PresetPosition(town, ObjectId.Bank);
     #endregion
 
+    #region IThreatAssessment
+    // Whether the monsters within 15 of her let her stand there and read the map.
+    public static bool CanStandHere(IThreatAssessment threats, IGameState state) =>
+        threats.Assess(state.Player, state.Player.Position,
+            [.. state.Monsters.Where(m => m.IsEnemy && m.Position.DistanceTo(state.Player.Position) < 15)], ThreatStay.Resting).Grade == ThreatGrade.Harmless;
+    #endregion
+
     #region IWalkState
     public static string WhereTo(IWalkState walk, ISpotDescriber describer) =>
         walk.Retreating ? "running for town"

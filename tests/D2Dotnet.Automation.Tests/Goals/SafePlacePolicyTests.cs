@@ -1,13 +1,15 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Goals;
+using D2Dotnet.Automation.Tests.Combat;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>A quest waits while the place it is fought in is too dangerous for her as she is, by numbers and for any class.</summary>
-public sealed class SafePlacePolicyTests
+public sealed class SafePlacePolicyTests(ITestOutputHelper output)
 {
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
@@ -68,6 +70,37 @@ public sealed class SafePlacePolicyTests
         var baal = new GoalFakes.StepActivity("Baal", QuestId.Act5EveOfDestruction);
         Assert.Equal(66, policy.RequiredLevel(baal, Context));
         Assert.Equal("Baal waits: the monsters there take 80% of her life in one fight", policy.Why(baal));
+    }
+
+    [Fact]
+    public void Where_only_all_of_them_would_do_the_one_that_helps_most_is_named()
+    {
+        // Fire and cold alike: neither alone brings it under, both do; cold takes the more off.
+        var (policy, _) = Policy(() => Her(65, cold: 0, fire: 35), (her, _) =>
+            0.2 + (0.6 * (75 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 75) + (0.45 * (75 - Math.Min(75, (her.GetStat(StatId.FireResist) ?? 0) - 40)) / 40));
+        var diablo = new GoalFakes.StepActivity("Diablo", QuestId.Act4TerrorsEnd);
+        Assert.Equal(66, policy.RequiredLevel(diablo, Context));
+        Assert.Equal("Diablo waits: cold resistance 0, 75 wanted", policy.Why(diablo));
+    }
+
+    // By the game's own tables, as she was at the two deaths there: the Sanctuary waits, the Durance does not.
+    [GoldenFact]
+    public void The_chaos_sanctuary_waits_for_her_and_the_durance_does_not()
+    {
+        var her = ThreatAssessmentTests.Sorceress65(AreaId.KurastDocks);
+        her = her with
+        {
+            Stats = new StatList([.. her.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist)),
+                new Stat(StatId.FireResist, 63 + 40), new Stat(StatId.ColdResist, -9 + 40), new Stat(StatId.LightningResist, 26 + 40), new Stat(StatId.PoisonResist, 21 + 40)]),
+        };
+        var threats = ThreatAssessmentTests.Threat(Difficulty.Nightmare);
+        var danger = new PlaceDanger(threats);
+        foreach (var area in (AreaId[])[AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.Travincal, AreaId.OuterSteppes, AreaId.PlainsOfDespair, AreaId.CityOfTheDamned,
+            AreaId.RiverOfFlame, AreaId.ChaosSanctuary, AreaId.BloodyFoothills, AreaId.FrigidHighlands, AreaId.FrozenRiver, AreaId.HallsOfVaught, AreaId.ThroneOfDestruction])
+            output.WriteLine($"{area}: {danger.TooDangerous(her, area, Difficulty.Nightmare)?.ToString() ?? "safe"}; packs {threats.AssessArea(her, area).Packs.Reason}; encounter {threats.AssessArea(her, area).Encounter.Reason}");
+        Assert.NotNull(danger.TooDangerous(her, AreaId.ChaosSanctuary, Difficulty.Nightmare));
+        Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel1, Difficulty.Nightmare));
+        Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel2, Difficulty.Nightmare));
     }
 
     private sealed class Level(int level) : IRequiredLevelPolicy
