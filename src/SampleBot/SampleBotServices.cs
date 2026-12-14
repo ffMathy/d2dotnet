@@ -37,12 +37,12 @@ internal static class SampleBotServices
         .AddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>(),
             new Dictionary<MonsterId, int> { [MonsterId.Akara] = 166 }))
         // Broke: gold farmed before anything else. Countess runs (three at a time) for a runeword worth having whose missing
-        // runes she drops often, right after Akara's respec.
+        // runes she drops often, right after Akara's respec; a base from the shops of the difficulty below.
         .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
             sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<ITownVisits>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>() }))
-        .AddSingleton(new BossRunState())
+        .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyBases>(), a => a is RespecActivity)).AddSingleton(new BossRunState())
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IBossFight>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()), a => a is RespecActivity))

@@ -56,9 +56,9 @@ public static class BeltNeeds
         return columns.Where(c => Held(c.Kind) > Planned(c.Kind)).OrderBy(c => c.Count).ThenBy(c => c.Column).Select(c => (int?)c.Column).FirstOrDefault();
     }
 
-    // (Rejuvenations stand in the healing columns.)
     private static PotionType KindOf(Item potion) =>
         potion.IsManaPotion ? PotionType.Mana
+        : potion.IsRejuvenationPotion ? PotionType.Rejuvenation
         : potion.IsAntidotePotion ? PotionType.Antidote
         : potion.IsThawingPotion ? PotionType.Thawing
         : PotionType.Healing;

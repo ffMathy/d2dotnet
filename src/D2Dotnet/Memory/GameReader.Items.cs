@@ -293,7 +293,7 @@ public sealed partial class GameReader
                 {
                     // A stack in the gems, materials or runes tab (Reign of the Warlock): one unit, its count at item
                     // data +0x9C (an Emerald stack of 2 read 2, the single ones 1), listed once per item it holds.
-                    var count = Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(unitData[0x9C..]), 1, 999);
+                    var count = StackCount(unitData);
                     for (var n = 0; n < count; n++)
                         items.Add(item);
                 }
@@ -317,6 +317,10 @@ public sealed partial class GameReader
             SharedStashPages = pages,
         };
     }
+
+    // (An emptied stack keeps its unit and reads 0: read as one, a chipped skull taken from the stash was still there for her,
+    // and every visit to town she bought six potions for the cube, clicked the empty slot and sold them again.)
+    internal static int StackCount(ReadOnlySpan<byte> unitData) => Math.Clamp(BinaryPrimitives.ReadInt32LittleEndian(unitData[0x9C..]), 0, 999);
 
     /// <summary>
     /// For finding fields: the raw bytes of an item unit (0x100), its unit data (0x100) and its stat block (0x100), by

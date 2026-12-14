@@ -351,4 +351,20 @@ public sealed partial class HeartbeatTests
         Assert.Empty(differing);
         Assert.True(stops > 0, "no case reached the five minutes");
     }
+
+    // What a death costs, for the log: her experience just before it and once back to life.
+    [Fact]
+    public void The_death_guard_keeps_her_experience_from_before_the_death()
+    {
+        var guard = new DeathGuard(new AutomationEventBus());
+        var (state, _, _) = NewState(Alive());
+        void Beat(int life, int experience) => guard.Check(new HeartbeatContext(state, DateTimeOffset.UtcNow,
+            new MainPlayer { Area = AreaId.BloodMoor, Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.Experience, experience)]) }));
+        Beat(10, 900);
+        Beat(10, 1_000);
+        Assert.Throws<CharacterDiedException>(() => Beat(0, 950));
+        Beat(10, 950);
+        Beat(10, 990);
+        Assert.Equal((990u, 1_000u, 950u), guard.Experience);
+    }
 }

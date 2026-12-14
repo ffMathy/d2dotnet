@@ -12,6 +12,7 @@ using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Navigation;
 using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -115,6 +116,8 @@ public sealed class LevellingFundsFarmingTests
 
         public List<bool> ClearingWhileExploring { get; } = [];
 
+        public Action? OnExplore { get; set; }
+
         public List<string> Log { get; } = [];
 
         public GeneratedAct Act { get; set; } = new() { Act = ActId.Act1, Difficulty = Difficulty.Normal };
@@ -159,7 +162,12 @@ public sealed class LevellingFundsFarmingTests
         }
 
         public LevellingAreaSelector Selector(GameDatabase data, AreaDifficultyMemory memory) =>
-            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory);
+            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory)
+            {
+                Safe = Safe, Experience = new MonsterExperience(data), KindsOf = (area, difficulty) => new MonsterStrength(data).MonstersOf(area, difficulty),
+            };
+
+        public Func<AreaId, bool>? Safe { get; set; }
 
         public bool QuestDone(QuestId quest) => Done.Contains(quest);
 
@@ -190,6 +198,7 @@ public sealed class LevellingFundsFarmingTests
 
         Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
         {
+            OnExplore?.Invoke();
             ClearingWhileExploring.Add(Field.Clearing);
             Log.Add($"explore {Me.Area}");
             if (TooDangerous.Contains(Me.Area))
@@ -635,6 +644,29 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public async Task Where_the_ordinary_monsters_are_too_low_only_the_elites_are_come_for_and_the_panel_says_so()
+    {
+        // (An area whose monsters are too low and one whose are not, for whoever levels: the area's level against hers decides.)
+        var bot = new FakeLevelling { Me = Her(10, AreaId.RogueEncampment) };
+        bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
+        bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
+        var reporter = new ActivityReporter();
+        var roles = new LevellingRoles(bot.Reader, bot.Heart, bot, bot, bot, bot.Retreat, bot.Portals, bot, bot)
+        {
+            Field = bot.Field, Reporter = reporter,
+            TooLow = (area, _) => area == AreaId.TamoeHighland ? [MonsterId.Zombie, MonsterId.Skeleton] : [],
+            Engagement = new Engagement(new Combat.EngagementTests.Says(() => ThreatGrade.Harmless), new MoveWorld().Queries(hurts: true), bot.Field, new WalkErrands()),
+        };
+        var seen = new List<(bool Only, string Why)>();
+        bot.OnExplore = () => seen.Add((bot.Field.OnlyWorth is not null, reporter.Why));
+        await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory(new MemoryStore())).LevelUpAsync(12);
+        Assert.Equal([true, false], seen.Select(s => s.Only));
+        Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses", seen[0].Why);
+        Assert.Equal("", seen[1].Why);
+        Assert.Null(bot.Field.OnlyWorth);
+    }
+
+    [Fact]
     public void What_an_area_gave_is_told_in_experience_and_in_levels()
     {
         static MainPlayer At(int experience, params Stat[] more) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience), .. more]) };
@@ -658,7 +690,7 @@ public sealed class LevellingFundsFarmingTests
         await levelling.RunAsync(Context());
         Assert.Equal(
         [
-            "travel TamoeHighland", "explore TamoeHighland", "points", "travel RogueEncampment (no fight)", "new game",
+            "travel TamoeHighland", "explore TamoeHighland", "points", "new game",
             "travel TamoeHighland", "explore TamoeHighland", "points",
         ], bot.Log);
         Assert.True(levelling.IsDone(Context()));
@@ -741,48 +773,84 @@ public sealed class LevellingFundsFarmingTests
         Assert.DoesNotContain(easier[1], selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34));
     }
 
+    [GoldenFact]
+    public void Another_act_s_higher_monsters_are_levelled_on_where_they_are_safe_for_her()
+    {
+        var data = GoldenGame.Install!.Data;
+        var bot = new FakeLevelling { Me = Her(65, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare } };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
+            bot.Waypoints.Add(level.Id);
+        var memory = new AreaDifficultyMemory(new MemoryStore());
+        bot.Safe = a => a is AreaId.CityOfTheDamned or AreaId.OuterSteppes;
+        Assert.Equal(AreaId.CityOfTheDamned, bot.Selector(data, memory).Choose(Context(), 65)[^1]);
+        Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
+        // (By what a kill gives her there: more than three times a kill in the act she is in.)
+        var gives = bot.Selector(data, memory);
+        Assert.NotEmpty(gives.TooLowIn(AreaId.DisusedReliquary, 65));
+        Assert.Empty(gives.TooLowIn(AreaId.DisusedReliquary, 60));
+        Assert.Empty(gives.TooLowIn(AreaId.CityOfTheDamned, 65));
+        Assert.True(gives.ExperienceOf(AreaId.CityOfTheDamned, 65) > 3 * gives.ExperienceOf(AreaId.DisusedReliquary, 65));
+        // Nothing of it safe: the act she is in.
+        bot.Safe = _ => false;
+        Assert.DoesNotContain(bot.Selector(data, memory).Choose(Context(), 65), a => data.Levels.Find(a)!.Act == ActId.Act4);
+    }
+
     // ---- The funds requests and the selector ----
 
     [Fact]
     public void What_is_bought_is_not_farmed_for_any_more()
     {
-        var funds = new FundsRequests(5_000);
+        var funds = new FundsRequests();
         funds.Request(26_230, "the mercenary's resurrection");
         funds.Bought("a mercenary");
         Assert.NotNull(funds.Open);
         funds.Bought("the mercenary's resurrection");
         Assert.Null(funds.Open);
-        Assert.Equal(5_000, funds.Target);
 
-        // Bought while it is farmed for: the farming goes on to the usual floor only.
+        // Bought while it is farmed for: the farming is over.
         funds.Request(26_230, "the mercenary's resurrection");
         funds.BeginFarming();
         funds.Bought("the mercenary's resurrection");
-        Assert.True(funds.Farming);
-        Assert.Equal(5_000, funds.Target);
+        Assert.False(funds.Farming);
+        Assert.Equal((null, 0), (funds.Goal, funds.Target));
     }
 
+    [Theory]
+    [InlineData(50_000, 20_000, 3, 10_650_000, 110_000)] // the user's example
+    [InlineData(50_000, 20_000, 1, 10_650_000, 50_000)]
+    [InlineData(50_000, 20_000, 3, 80_000, 80_000)] // no more than purse and stash hold
+    [InlineData(50_000, 20_000, 3, 30_000, 50_000)] // and never less than the thing costs
+    [InlineData(50_000, 50_000, 3, 10_650_000, 50_000)]
+    [InlineData(50_000, 343_098, 3, 10_650_000, 343_098)] // nothing missing, nothing farmed
+    public void The_goal_is_what_she_has_and_what_is_missing_three_times(int needed, int had, double times, long holds, int target) =>
+        Assert.Equal(target, FundsGoal.For("a base", needed, had, times, holds).Target);
+
     [Fact]
-    public void A_request_opens_once_raises_the_target_and_ends_when_farmed()
+    public void A_goal_is_fixed_as_its_farming_starts_and_stands_for_one_named_purchase()
     {
         var logger = new ListLogger<FundsRequests>();
-        var funds = new FundsRequests(5_000, logger);
-        Assert.Null(funds.Open);
-        Assert.Equal(5_000, funds.Target);
+        var gold = 20_000;
+        var funds = new FundsRequests(0, logger) { Held = () => (gold, 10_000_000) };
+        Assert.Equal((null, 0), (funds.Open, funds.Target));
         funds.Request(12_000, "a mercenary");
-        funds.Request(15_000, "the mercenary's resurrection");
-        Assert.Equal(new FundsRequest(15_000, "a mercenary"), funds.Open);
-        Assert.Equal([$"Gold farming first: a mercenary (to {12_000:N0})."], logger.Lines);
+        funds.Request(50_000, "a Monarch for Spirit");
+        funds.Request(15_000, "a mercenary");
+        Assert.Equal(new FundsRequest(50_000, "a Monarch for Spirit"), funds.Open);
         funds.BeginFarming();
         Assert.True(funds.Farming);
         Assert.Null(funds.Open);
-        // While farming: the target raised, nothing opened.
-        funds.Request(20_000, "something dearer");
+        Assert.Equal(new FundsGoal("a Monarch for Spirit", 50_000, 20_000, 110_000), funds.Goal);
+        Assert.Equal($"Gold for a Monarch for Spirit: {20_000:N0} of {110_000:N0} ({50_000:N0} needed).", logger.Lines[^1]);
+        // It does not grow as she earns, nor by what is asked for meanwhile.
+        gold = 60_000;
+        funds.Request(55_000, "a Monarch for Spirit");
+        funds.Request(200_000, "something dearer");
+        Assert.Equal(110_000, funds.Target);
         Assert.Null(funds.Open);
-        Assert.Equal(20_000, funds.Target);
         funds.Satisfied();
         Assert.False(funds.Farming);
-        Assert.Equal(5_000, funds.Target);
+        Assert.Equal((null, null, 0), (funds.Open, funds.Goal, funds.Target));
     }
 
     [Fact]
@@ -959,30 +1027,33 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void Gold_farming_starts_below_a_thousand_from_level_11_and_ends_at_the_target()
+    public void Gold_is_farmed_for_repairs_when_broke_and_for_a_named_purchase_only()
     {
         var bot = new FakeFarming { GoldHeld = 900, Me = Her(10) };
-        var funds = new FundsRequests();
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
         var logger = new ListLogger<GoldFarmRun>();
         var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, logger);
         Assert.True(run.IsDone(Context()));
         bot.Me = Her(11);
         Assert.False(run.IsDone(Context()));
-        Assert.Equal($"Gold farming (to {5_000:N0})", run.Title);
-        bot.GoldHeld = 4_999;
+        Assert.Equal($"Gold for repairs and potions: {900:N0} of {13_200:N0} ({5_000:N0} needed)", run.Title);
+        bot.GoldHeld = 13_199;
         Assert.False(run.IsDone(Context()));
-        bot.GoldHeld = 5_000;
+        bot.GoldHeld = 13_200;
         Assert.True(run.IsDone(Context()));
-        Assert.Equal(["Gold: 900: farming gold until 5000.", "Gold: 5000: done farming."], logger.Lines);
+        Assert.Equal(["Gold: 13200: done farming."], logger.Lines);
 
-        // A purchase waiting: farmed to its price; one already affordable is dropped.
+        // With nothing to buy, none is farmed, however little more she has than nothing.
+        bot.GoldHeld = 1_000;
+        Assert.True(run.IsDone(Context()));
+
+        // A purchase waiting: farmed for; one already affordable is dropped.
         funds.Request(12_000, "a mercenary");
         bot.GoldHeld = 8_000;
         Assert.False(run.IsDone(Context()));
-        Assert.Equal($"Gold farming (to {12_000:N0})", run.Title);
-        bot.GoldHeld = 12_000;
+        Assert.Equal($"Gold for a mercenary: {8_000:N0} of {20_000:N0} ({12_000:N0} needed)", run.Title);
+        bot.GoldHeld = 20_000;
         Assert.True(run.IsDone(Context()));
-        Assert.Equal(5_000, funds.Target);
         funds.Request(6_000, "a cheap thing");
         Assert.True(run.IsDone(Context()));
         Assert.Null(funds.Open);
@@ -995,6 +1066,7 @@ public sealed class LevellingFundsFarmingTests
         var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
+        Assert.False(run.IsDone(Context()));
         await run.RunAsync(Context());
         // Two acts below the latest (Act 3): Act 1's Pit, both its levels.
         Assert.Equal(
@@ -1051,6 +1123,8 @@ public sealed class LevellingFundsFarmingTests
         var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var hunt = new GoldHunt(clock);
+        var funds = new FundsRequests();
+        funds.Request(20_000, "a Monarch for Spirit");
         bot.OnExplore = () =>
         {
             Assert.NotNull(bot.Field.OnlyWorth);
@@ -1059,7 +1133,7 @@ public sealed class LevellingFundsFarmingTests
             bot.GoldHeld += 1_000;
         };
         var log = new ListLogger<GoldFarmRun>();
-        await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), log, hunt).RunAsync(Context());
+        await bot.GoldFarm(GoldenGame.Install!.Data, funds, log, hunt).RunAsync(Context());
         Assert.Null(bot.Field.OnlyWorth);
         Assert.False(hunt.On);
         Assert.StartsWith($"Gold hunt in PitLevel1: {2_000:N0} gold in {2.0:F1} minutes, {1_000:N0} a minute: 0 champions, 0 uniques and 2 chests taken,", log.Lines[^1]);
@@ -1139,12 +1213,12 @@ public sealed class LevellingFundsFarmingTests
         var funds = services.GetRequiredService<FundsRequests>();
         Assert.Same(funds, services.GetRequiredService<IFundsRequests>());
         Assert.Same(funds, services.GetRequiredService<IGoldRequests>());
-        Assert.Equal(GoldFarmOptions.DefaultStopAt, funds.Target);
+        Assert.Equal(0, funds.Target);
+        Assert.NotNull(funds.Held);
         // Its farming is on the field's mode, which the repairs read.
-        funds.BeginFarming();
-        Assert.True(services.GetRequiredService<FieldMode>().Farming);
-        funds.Satisfied();
-        Assert.False(services.GetRequiredService<FieldMode>().Farming);
+        // (Asked for straight: the gold she has is read from a game, and there is none here.)
+        Assert.Same(funds, services.GetRequiredService<IFundsGoal>());
+        Assert.Same(services.GetRequiredService<FieldMode>(), funds.FieldMode);
         Assert.Same(services.GetRequiredService<AreaDifficultyMemory>(), services.GetRequiredService<AreaDifficultyMemory>());
     }
 

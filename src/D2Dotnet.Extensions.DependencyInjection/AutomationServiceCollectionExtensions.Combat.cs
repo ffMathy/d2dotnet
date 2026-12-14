@@ -60,6 +60,7 @@ public static partial class AutomationServiceCollectionExtensions
         });
         // What monsters are to her, by the game's tables and her own stats, and which of them are worth stopping for.
         services.TryAddSingleton(sp => new MonsterStrength(sp.Get<GameDatabase>()));
+        services.TryAddSingleton(sp => new MonsterExperience(sp.Get<GameDatabase>()));
         services.TryAddSingleton<ThreatOptions>();
         services.TryAddSingleton<GoldHuntOptions>();
         services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>()));
@@ -101,12 +102,13 @@ public static partial class AutomationServiceCollectionExtensions
         // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
-            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>() });
+            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>() });
+        services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
-            sp.Log<CrowdBlast>()) { Shots = sp.Get<ShotsInFlight>() });
+            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>() });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each
@@ -187,7 +189,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>() },
-            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Strength = sp.Get<MonsterStrength>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()),
@@ -197,7 +199,7 @@ public static partial class AutomationServiceCollectionExtensions
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()),
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()), profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()),
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Motion = sp.Get<MonsterMotionTracker>(), Clock = clock },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles),
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()), profiles, ForCombatKinds.RangedKinds),
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),

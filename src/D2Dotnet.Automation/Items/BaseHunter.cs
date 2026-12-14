@@ -91,6 +91,9 @@ public sealed partial class BaseHunter
     /// <summary>The plain item Charsi's imbue waits for; null: none is bought.</summary>
     public IImbueBases? ImbueBases { get; init; }
 
+    /// <summary>What each vendor was seen with.</summary>
+    public ShopSocketRecord Goods => _seen;
+
     /// <summary>The crafts of the cube a shop's magic item may be the last ingredient of; null: none is bought.</summary>
     public CraftPlanner? Crafts { get; init; }
 
@@ -258,6 +261,8 @@ public sealed partial class BaseHunter
                         _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
                 }
 
+                foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
+                    _seen.SawMagic(vendor, _rules.Difficulty, magic);
                 _seen.Save();
                 bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
                 if (forBasesOnly)
@@ -343,7 +348,7 @@ public sealed partial class BaseHunter
     /// <summary>
     /// The runeword bases worth having (see <see cref="RunewordPlanner.Wanted"/>: clearly better than what she or the
     /// mercenary wears, and than the best base carried) looked for in the shops of every other town she has reached, by
-    /// waypoint, at most every 30 minutes; then back to this town. Only the vendors who can have such a base are asked
+    /// waypoint, at most every 30 minutes, sooner for one not asked for before; then back to this town. Only the vendors who can have such a base are asked
     /// (<see cref="ShopSupply"/>: nobody sells a Voulge in Nightmare, two a Broad Sword), and one seen with twenty of a kind
     /// and never the sockets wanted is not asked for it again (<see cref="ShopSocketRecord"/>). True when something was
     /// bought.
@@ -352,8 +357,6 @@ public sealed partial class BaseHunter
     {
         var inventory = _reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
-        if (UtcNow < NextHunt)
-            return false;
         var savingUp = SavingUp();
         if (WantedBase() is { } wanted && gold < wanted.Gold)
         {
@@ -363,7 +366,6 @@ public sealed partial class BaseHunter
 
         if (!WorthALook(gold, savingUp) && WantedBase() is null)
             return false;
-        NextHunt = UtcNow.AddMinutes(30);
         var weighing = System.Diagnostics.Stopwatch.StartNew();
         var home = _roles.Town;
         var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
@@ -371,12 +373,17 @@ public sealed partial class BaseHunter
         var (all, round) = Round(shops.Select(s => s.Vendor), gold, savingUp);
         if (all.Count == 0)
             return false;
+        // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
+        var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
+        // (Not due yet, but something wanted that no shop was asked for: now. The half hour ran before the list was looked at, so
+        // what she wants since she lost her staff waited for it, 2026-12-14.)
+        if (UtcNow < NextHunt && !_patience.AsksNew(rounds, asks))
+            return false;
+        NextHunt = UtcNow.AddMinutes(30);
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
                      + (round.Count == 0 ? "No shop of another town can have one she can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
         if (round.Count == 0)
             return false;
-        // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
-        var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
         if (!_patience.Worth(rounds, asks, UtcNow))
         {
             Log(_logger, "All of them asked for before, for nothing: no round yet.");
@@ -411,7 +418,7 @@ public sealed partial class BaseHunter
         var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
         bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
         var all = _runewords.Wanted().Where(Worth).ToList();
-        var asked = vendors.Distinct().ToList();
+        var asked = vendors.Distinct().Where(v => _seen.SellsPlain(v, difficulty)).ToList();
         var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
         all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
         var round = new Dictionary<MonsterId, IReadOnlyList<string>>();

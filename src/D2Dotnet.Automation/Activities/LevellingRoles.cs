@@ -1,9 +1,11 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Activities;
@@ -73,4 +75,16 @@ public sealed class LevellingRoles
 
     /// <summary>Her stat and skill points spent.</summary>
     public IPointSpender Points { get; }
+
+    /// <summary>The ordinary monsters of an area too low to give her experience at a level, none where one is not (<see cref="LevellingAreaSelector.TooLowIn"/>); null: all are fought.</summary>
+    public Func<AreaId, int, IReadOnlyList<MonsterId>>? TooLow { get; init; }
+
+    /// <summary>The most packs with a leader a game puts in an area (<see cref="Data.LevelInfo.MostLeaderPacksIn"/>): with so many dead she goes on to the next; null: every room is seen.</summary>
+    public Func<AreaId, int>? MostLeaderPacks { get; init; }
+
+    /// <summary>What she stops for where the ordinary monsters are too low; null: all are fought.</summary>
+    public Engagement? Engagement { get; init; }
+
+    /// <summary>Where the reason is told that she passes them by (the panel); null: only the log has it.</summary>
+    public Diagnostics.IActivityReporter? Reporter { get; init; }
 }

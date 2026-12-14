@@ -1,10 +1,12 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
@@ -67,7 +69,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IRestockPlan>(sp => new ProfileRestockPlan(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(),
             sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>()) { SocketBases = sp.Get<ISocketBases>() });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(),
-            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), Stash = sp.Get<StashService>() });
+            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), Stash = sp.Late<StashService>() });
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined
         // in the cube with the stash full.
         services.TryAddSingleton(sp => new HoradricCube(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<CubePanel>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
@@ -103,6 +105,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) { ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
+        services.TryAddSingleton(sp => new LowerDifficultyBases(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(),
+            sp.Get<RunewordPlanner>(), sp.Get<BaseHunter>(), sp.Get<TownServiceRoles>(), sp.Get<ITraveler>(), sp.Get<IWaypointRegistry>(),
+            sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()));
         services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<StashService>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()) { Cube = sp.Get<ITransmuter>() });
         services.TryAddSingleton(sp => new ItemCrafter(sp.Get<CraftPlanner>(), sp.Get<IWishList>(), sp.Get<IItemTransmuter>(), sp.Get<StashService>(), sp.Get<GameReader>(),
@@ -114,7 +119,18 @@ public static partial class AutomationServiceCollectionExtensions
         // with.
         services.TryAddSingleton(sp => new GearWearer(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(),
             sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<StashService>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
-            sp.Log<GearWearer>()) { Former = sp.Get<FormerGear>(), Mover = sp.Get<ItemMover>(), Outfits = sp.Get<OutfitPlanner>(), Reporter = sp.Get<IActivityReporter>() });
+            sp.Log<GearWearer>())
+            {
+                Former = sp.Get<FormerGear>(),
+                Mover = sp.Get<ItemMover>(),
+                Outfits = sp.Get<OutfitPlanner>(),
+                Reporter = sp.Get<IActivityReporter>(),
+                SellLoot = async (ui, cancellationToken) =>
+                {
+                    await sp.Get<TownSeller>().SellAsync(ui, cancellationToken).ConfigureAwait(false);
+                    await sp.Get<TownServiceRoles>().Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                },
+            });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),

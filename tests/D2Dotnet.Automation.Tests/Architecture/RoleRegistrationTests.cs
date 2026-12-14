@@ -63,6 +63,7 @@ public sealed class RoleRegistrationTests
         [typeof(IVisitedTown)] = "private to TownTasks: the visit under way, nothing but its routine asks it",
         [typeof(IPersistentStore)] = "the files under the stores, made by each store over the DataFolder",
         [typeof(ITargetObserver)] = "optional: the input itself, when it records (--record)",
+        [typeof(D2Dotnet.Automation.Goals.IWaitReason)] = "asked of the level policy that has it",
         // The host's.
         [typeof(IGameInput)] = "the host's: the attached game's input (the library's own are none, and wrappers of one)",
     };

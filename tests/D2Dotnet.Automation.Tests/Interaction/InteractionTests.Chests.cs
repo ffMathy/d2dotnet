@@ -19,6 +19,21 @@ public sealed partial class InteractionTests
         };
     }
 
+    // (While some monsters alone are come for, for their experience.)
+    [Fact]
+    public async Task Only_a_sparkling_chest_is_opened_where_the_plain_ones_are_left()
+    {
+        var f = new Fixture();
+        f.Rules.Field.LeavesPlainChests = true;
+        Opens(f);
+        f.Scene.Objects.Add(Chest());
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Empty(f.Navigation.Calls);
+        f.Scene.Objects[0] = Chest() with { Class = ObjectId.SparklyChest };
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Single(f.Navigation.Calls);
+    }
+
     private static GameObject Chest() => new() { Id = new UnitId(130), Class = ObjectId.LargeChestRight, Position = new Point(102, 100), IsSelectable = true };
 
     [Fact]
@@ -37,7 +52,7 @@ public sealed partial class InteractionTests
     {
         var f = new Fixture();
         Opens(f);
-        f.Scene.Objects.Add(Chest());
+        f.Scene.Objects.Add(Chest() with { Class = ObjectId.JungleStashObject1 });
         var opened = (DateTimeOffset?)null;
         f.Clock.OnWait = () =>
         {
@@ -46,11 +61,11 @@ public sealed partial class InteractionTests
             var since = f.Clock.Time.GetUtcNow() - (opened ??= f.Clock.Time.GetUtcNow());
             f.Scene.Inventory = new Inventory
             {
-                Items = [.. new[] { (At: 500, Id: ItemId.Gold), (At: 620, Id: ItemId.ChippedRuby) }.Where(d => since.TotalMilliseconds >= d.At)
+                Items = [.. new[] { (At: 270, Id: ItemId.Gold), (At: 390, Id: ItemId.ChippedRuby) }.Where(d => since.TotalMilliseconds >= d.At)
                     .Select(d => Ground(d.Id, "gold", 1, 1))],
             };
         };
         await f.Shrines.UseNearbyObjectsAsync();
-        Assert.Contains(f.ShrineLines.Lines, l => l.StartsWith("The LargeChestRight dropped Gold, ChippedRuby, all there ", StringComparison.Ordinal));
+        Assert.Contains(f.ShrineLines.Lines, l => l.StartsWith("The JungleStashObject1 dropped Gold, ChippedRuby, all there ", StringComparison.Ordinal));
     }
 }

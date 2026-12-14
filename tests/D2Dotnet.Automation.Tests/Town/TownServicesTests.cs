@@ -86,8 +86,8 @@ public sealed class TownServicesTests
         var needs = BeltNeeds.Of(new Belt { Equipped = ItemId.Belt }, TwoAndTwo);
         Assert.Equal((6, 6), (needs[PotionType.Healing], needs[PotionType.Mana]));
 
-        // A healing column of one, a rejuvenation's of one, a mana column of two in the first place: 2 + 2 healing, 1 mana, and
-        // the empty column is the mana column still missing.
+        // A healing column of one, a rejuvenation's of one, a mana column of two in the first place: 2 healing, 2 rejuvenations,
+        // 1 mana, and the empty column is the mana column still missing.
         var begun = new Belt
         {
             Equipped = ItemId.Belt,
@@ -97,10 +97,11 @@ public sealed class TownServicesTests
                 InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1), InBelt(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 3),
             ],
         };
-        needs = BeltNeeds.Of(begun, TwoAndTwo);
-        Assert.Equal((4, 4), (needs[PotionType.Healing], needs[PotionType.Mana]));
+        var layout = ProfileRestockPlan.WithRejuvenations(TwoAndTwo);
+        needs = BeltNeeds.Of(begun, layout);
+        Assert.Equal((2, 2, 4), (needs[PotionType.Healing], needs[PotionType.Rejuvenation], needs[PotionType.Mana]));
         Assert.Equal(begun.Rows * 4 - begun.Items.Count, needs.Values.Sum());
-        Assert.Null(BeltNeeds.ColumnToFree(begun, TwoAndTwo));
+        Assert.Null(BeltNeeds.ColumnToFree(begun, layout));
     }
 
     [Fact]
@@ -177,20 +178,44 @@ public sealed class TownServicesTests
         Assert.True(plan.WantsCubeRejuvenation());
         game.Inventory = new Inventory
         {
-            Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0), .. Enumerable.Range(0, 3).Select(i => Carried(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 1 + i, 0))],
+            Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0), .. Enumerable.Range(0, 4).Select(i => Carried(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 1 + i, 0))],
         };
-        Assert.Equal(3, plan.RejuvenationsCarried());
+        Assert.Equal(4, plan.RejuvenationsCarried());
         Assert.False(plan.WantsCubeRejuvenation());
         game.Inventory = new Inventory { Items = [Carried(ItemId.Key, "key", 0, 0)] };
         Assert.False(plan.WantsCubeRejuvenation());
     }
 
     [Fact]
+    public void A_gem_in_the_stash_s_stacks_makes_a_rejuvenation_too_and_it_has_a_column_of_the_belt()
+    {
+        var (plan, game, legacy) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
+        legacy.Carried.Add(ItemId.HoradricCube);
+        PotionType[] plain = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
+        PotionType[] kept = [PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Mana];
+        Assert.Equal(plain, plan.BeltLayout());
+        game.Inventory = new Inventory { Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0) with { Location = ItemLocation.StackedStash }] };
+        Assert.True(plan.WantsCubeRejuvenation());
+        Assert.Equal(plain, plan.BeltLayout()); // (not before it is made: the potions bought for the cube would go into an empty column)
+        game.Inventory = new Inventory { Items = [Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0)] };
+        Assert.Equal(kept, plan.BeltLayout());
+        Assert.False(InventoryRoom.FitsColumn(game.Inventory.Items[0], PotionType.Healing));
+        // With antidotes in the last column a healing one goes as well; one column of each is left alone.
+        Assert.Equal([PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Antidote],
+            ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Antidote]));
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana],
+            ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
+        // The carried gem before a stacked one, a chipped one before a standard one.
+        Item[] gems = [Carried(ItemId.Ruby, "gem2", 0, 0), Carried(ItemId.ChippedRuby, "gem0", 1, 0) with { Location = ItemLocation.StackedStash }, Carried(ItemId.ChippedTopaz, "gem0", 2, 0)];
+        Assert.Equal([ItemId.ChippedTopaz, ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems, null).Select(g => g.Class));
+    }
+
+    [Fact]
     public void The_plan_s_numbers_are_the_shop_s_with_no_potion_beside_the_belt()
     {
         IRestockPlan plan = Plan(CharacterClass.Sorceress, AreaId.KurastDocks).Plan;
-        Assert.Equal((0, 0, 0, 6, 3), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
-        Assert.Equal((0, 0, 0, 6, 3, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
+        Assert.Equal((0, 0, 0, 6, 4), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
+        Assert.Equal((0, 0, 0, 6, 4, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
             ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, ShopService.RepairReserve, InventoryRoom.LootRoom));
         Assert.Equal(12_000, GoldService.CarryFloat);
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));

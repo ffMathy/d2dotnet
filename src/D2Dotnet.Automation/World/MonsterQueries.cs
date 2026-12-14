@@ -19,6 +19,7 @@ public sealed class MonsterQueries
     private readonly GameDatabase _data;
     private readonly IActMap _acts;
     private readonly Lazy<IHurtCheck> _hurt;
+    private readonly MonsterExperience _experience;
 
     /// <summary>Reads through <paramref name="reader"/>, with the tables of <paramref name="data"/>.</summary>
     /// <param name="reader">The monsters in sight.</param>
@@ -32,6 +33,7 @@ public sealed class MonsterQueries
         ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(hurt);
         (_reader, _data, _acts, _hurt) = (reader, data, acts, hurt);
+        _experience = new MonsterExperience(data);
     }
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>
@@ -69,16 +71,28 @@ public sealed class MonsterQueries
         return player.RightSkill != SkillId.AttackSkill;
     }
 
-    /// <summary>True when the monster's level (its area's, +2 for a champion, +3 for a unique) is worth fighting for.</summary>
-    public bool GivesExperience(MainPlayer player, Monster monster)
+    /// <summary>
+    /// The least a kill has to be worth beside one of her own level (<see cref="MonsterExperience.Worth"/>) to be fought for: an
+    /// ordinary monster eight levels below her gives 0.43 of that, one nine below 0.24 and one ten below 0.05.
+    /// </summary>
+    public const double WorthFightingFor = 0.4;
+
+    /// <summary>
+    /// What a kill of <paramref name="monster"/> is worth to her in experience beside one of her own level: 1 for that; null where
+    /// the area's level is not known.
+    /// </summary>
+    public double? ExperienceWorth(MainPlayer player, Monster monster)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monster);
-        if (_data.Levels.Find(player.Area)?.MonsterLevelIn(_acts.Act.Difficulty) is not { } level || level <= 0)
-            return true;
-        level += monster.Type switch { MonsterType.Champion => 2, MonsterType.Unique or MonsterType.SuperUnique => 3, _ => 0 };
-        return level >= player.Level - LowExperienceGap;
+        var difficulty = _acts.Act.Difficulty;
+        if (_data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) is not { } level || level <= 0)
+            return null;
+        return MonsterExperience.Worth(monster.Type, _data.Monsters.Find(monster.Class) is null ? level : _experience.LevelOf(monster.Class, MonsterType.Normal, difficulty, level), player.Level);
     }
+
+    /// <summary>True when a kill of <paramref name="monster"/> still gives her experience worth fighting for (<see cref="WorthFightingFor"/>).</summary>
+    public bool GivesExperience(MainPlayer player, Monster monster) => ExperienceWorth(player, monster) is not { } worth || worth >= WorthFightingFor;
 
     /// <summary>True when hitting the monster lets loose lightning: Lightning Enchanted, or a scarab beetle.</summary>
     // (Moved to D2Dotnet.Game.MonsterTraits.ShocksWhenHit, stage 11.)

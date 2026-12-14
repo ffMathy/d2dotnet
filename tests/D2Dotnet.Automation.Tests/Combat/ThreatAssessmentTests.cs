@@ -69,6 +69,40 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
+    public void One_that_blows_up_as_it_dies_is_a_danger_to_stand_by_for_any_class()
+    {
+        // (The Durance of Hate, 14 December 2026: 97% to 39% and 81% to 10% of a Sorceress's 812 life.)
+        var threat = Threat(Difficulty.Nightmare);
+        foreach (var her in new[] { Sorceress65(AreaId.DuranceOfHateLevel2), Barbarian65(AreaId.DuranceOfHateLevel2) })
+        {
+            var (undead, living) = (threat.Assess(her, Here, Pack(1, 3, MonsterId.UndeadStygianDoll), ThreatStay.Working), threat.Assess(her, Here, Pack(1, 3, MonsterId.StygianDoll), ThreatStay.Working));
+            Say(undead);
+            Assert.False(living.IsDanger, living.Reason);
+            if (her.Class == CharacterClass.Sorceress)
+                Assert.True(undead.IsDanger, undead.Reason);
+        }
+    }
+
+    // (Read every 20 ms, Durance of Hate, 14 December 2026: a doll ran up to her at 18 to 19.5 subtiles a second, and each that
+    // died at 5 or nearer took 137 to 196 life, two together 370.)
+    [GoldenFact]
+    public void A_doll_comes_and_blows_up_as_it_was_seen_to()
+    {
+        var might = new MonsterStrength(Golden.GoldenGame.Install!.Data).Of(MonsterId.UndeadStygianDoll, Difficulty.Nightmare, 55, MonsterType.Normal)!;
+        Monster Doll(uint mode, int percent) => new() { Class = MonsterId.UndeadStygianDoll, Mode = mode, Stats = new StatList([new Stat(StatId.VelocityPercent, percent)]) };
+        Assert.InRange(might.PaceOf(Doll(2, 125)), 18, 20);
+        Assert.InRange(might.PaceOf(Doll(1, 75)), 18, 20); // (standing yet: it will hurry)
+        Assert.InRange(might.PaceOf(Doll(2, 60)), 8, 10);  // (chilled)
+        Assert.InRange(might.Life * MonsterStrength.BlastOfLife, 137, 196);
+        var her = Sorceress65(AreaId.DuranceOfHateLevel2);
+        var threat = Threat(Difficulty.Nightmare);
+        var (two, four) = (threat.Assess(her, Here, Pack(2, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing), threat.Assess(her, Here, Pack(4, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing));
+        Say(four);
+        Assert.InRange(two.LifeShare, 0.35, 0.65);
+        Assert.Equal(ThreatGrade.Deadly, four.Grade);
+    }
+
+    [GoldenFact]
     public void Less_life_makes_the_same_pack_worse()
     {
         var threat = Threat(Difficulty.Nightmare);
@@ -117,7 +151,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void The_chaos_sanctuary_is_too_dangerous_for_her_and_the_durance_is_not()
+    public void The_chaos_sanctuary_and_the_durance_are_too_dangerous_for_her_and_the_tombs_are_not()
     {
         // (2026-12-14: killed three times in and before the Nightmare Chaos Sanctuary at level 65, twice beside a seal boss and
         // his guards: fire 63 and cold -9 on her screen, 14 and -58 under their Lower Resist.)
@@ -125,12 +159,18 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         var sanctuary = Area(sorceress, AreaId.ChaosSanctuary);
         Assert.Equal(ThreatGrade.Deadly, sanctuary.Encounter.Grade);
         Assert.Contains("cursed", sanctuary.Packs.Reason, StringComparison.Ordinal);
-        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.TalRashasTomb1 })
+        // (The Durance for its dolls alone, which run at 19.5 a second and blow up for a sixth of their own life: 124 to 204 of
+        // hers each, 21 of the 52 killed near her; two deaths in it and on the way to it within an hour, 2026-12-14.)
+        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2 })
         {
             var threat = Area(sorceress, durance);
-            Assert.True(threat.Worst.Grade < ThreatGrade.Deadly, threat.Worst.Reason);
+            Assert.Equal(ThreatGrade.Deadly, threat.Packs.Grade);
+            Assert.Contains("Doll", threat.Packs.Reason, StringComparison.Ordinal);
             Assert.Same(ThreatReport.None, threat.Encounter);
         }
+
+        var tomb = Area(sorceress, AreaId.TalRashasTomb1);
+        Assert.True(tomb.Worst.Grade < ThreatGrade.Deadly, tomb.Worst.Reason);
     }
 
     [GoldenFact]

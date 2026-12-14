@@ -18,6 +18,9 @@ public sealed class ChaosSanctuaryProgress
     /// <summary>How many times she went to town for her mercenary.</summary>
     public int MercenaryTrips { get; set; }
 
+    /// <summary>How many times she went to town to be healed before a seal.</summary>
+    public int HealingTrips { get; set; }
+
     /// <summary>A new game: the Sanctuary is shut again.</summary>
     public void ForgetGame()
     {
@@ -25,5 +28,6 @@ public sealed class ChaosSanctuaryProgress
         Dead.Clear();
         Alive.Clear();
         MercenaryTrips = 0;
+        HealingTrips = 0;
     }
 }

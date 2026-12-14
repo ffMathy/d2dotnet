@@ -27,6 +27,11 @@ public sealed class BaseHuntPatience(DataFolder? folder = null)
     public bool Worth(StoreKey her, IEnumerable<string> asks, DateTime now) =>
         Of(her) is not { } rounds || asks.Except(rounds.Asked, StringComparer.Ordinal).Any() || now >= rounds.Last + First * Math.Pow(2, Math.Min(rounds.Empty - 1, MostDoublings));
 
+    /// <summary>Whether <paramref name="asks"/> holds something none of the rounds on record asked for (false with none on record).</summary>
+    /// <param name="her">Her character and difficulty.</param>
+    /// <param name="asks">What each vendor would be asked for.</param>
+    public bool AsksNew(StoreKey her, IEnumerable<string> asks) => Of(her) is { } rounds && asks.Except(rounds.Asked, StringComparer.Ordinal).Any();
+
     /// <summary>A round made: forgotten when it bought something, else one more for nothing.</summary>
     /// <param name="her">Her character and difficulty.</param>
     /// <param name="asks">What each vendor was asked for.</param>

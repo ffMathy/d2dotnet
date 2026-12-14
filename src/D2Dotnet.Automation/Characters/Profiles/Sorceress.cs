@@ -133,8 +133,7 @@ public static partial class Profiles
                 // (An Orb throws a bolt a frame all round it: five on one target is what the DPS tables count; to be read
                 // from the life it takes live.)
                 HitsPerCast = new Dictionary<SkillId, double> { [SkillId.FrozenOrb] = 5 }.ToFrozenDictionary(),
-            }),
+            }) { MobilityManaReserve = [SkillId.FrozenOrb, SkillId.FireBall] },
         ],
-        MobilityManaReserve = [SkillId.FrozenOrb, SkillId.FireBall],
     };
 }

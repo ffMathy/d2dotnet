@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -28,13 +29,45 @@ public sealed class OutOfThePack : IFightTactic
     public const int PackByBoss = 3;
 
     // Between two hops: time for a few shots at what comes after her; with her life below Hurt, less.
-    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), BetweenHurt = TimeSpan.FromSeconds(1);
+    // From one that blows up as it dies at once again: whoever kills it beside her, she is hit. (Durance of Hate, 14 December
+    // 2026: the next two dolls came a second after a hop from others: 97% to 39% at 17:09:48, 81% to 10% at 17:10:48.)
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), BetweenHurt = TimeSpan.FromSeconds(1), BetweenBlasts = TimeSpan.FromMilliseconds(300);
     private const int Hurt = 60;
 
     /// <summary>How far she hops at most, and how far from every enemy the landing is at least.</summary>
     public const int Reach = 24, Clear = 13;
 
     private const int MostHops = 25;
+
+    // One that blows up is shot while it is still far enough off, by when the shot lands, for the blast to miss her: a
+    // running one closes what it runs in ShotTakes (the cast, 250 ms, and the flight). (Read
+    // every 20 ms, Durance of Hate 1, 14 December 2026, 18:36:40: two dolls 8.6 and 9.9 off as the fight began, 5 and 6.4 as
+    // she clicked the Fire Ball, 2.2 and 5 as it hit: 791 life to 421.)
+    private const double ShotTakes = 0.35;
+
+    // From one still running up, the landing leaves time for the next shot: never a hop after a hop and no shot between.
+    private const int ClearOfARunner = 19;
+
+    // Walking or running, by the game's monster modes.
+    private static bool Comes(Monster monster) => monster.Mode is 2 or 15;
+
+    private bool BlowsUpOnHer(Monster monster, double off) => BlowsUpOnHer(_monsters, Strength, monster, off, ShotTakes);
+
+    /// <summary>
+    /// True for one that blows up as it dies, <paramref name="off"/> away, whose blast can reach her within
+    /// <paramref name="seconds"/>: what it runs in them counted.
+    /// </summary>
+    internal static bool BlowsUpOnHer(MonsterQueries monsters, MonsterStrength? strength, Monster monster, double off, double seconds) => monsters.ExplodesOnDeath(monster)
+        && off <= MonsterStrength.BlastReach + 1 + (Comes(monster) ? (strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) ?? 0) * seconds : 0);
+
+    // Clear of one that blows up with a shot's time to spare; else out of its blast; else at least farther from it than here.
+    // (With nothing 19 clear she stood and shot: a doll 6.7 off, dead at 2.8 from her. Durance of Hate 1, 2026-12-14, 19:20:41.)
+    private Point? ClearOfBlasts(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached, Func<Point, int?>? known, bool beside) =>
+        (beside ? null : Landing(grid, at, enemies, reached, known, ClearOfARunner))
+        ?? Landing(grid, at, enemies, reached, known)
+        ?? Landing(grid, at, enemies, reached, null, Math.Max((int)MonsterStrength.BlastReach + 1, (int)Math.Ceiling(enemies.Min(e => e.DistanceTo(at))) + Farther));
+
+    private const int Farther = 4;
 
     // The will-o'-wisps: their lightning reaches her wherever she hops to.
     private static bool IsWisp(MonsterId kind) => kind.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')
@@ -69,6 +102,9 @@ public sealed class OutOfThePack : IFightTactic
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>How fast the tables say each comes (null: one that blows up is got away from only when it is near already).</summary>
+    public MonsterStrength? Strength { get; init; }
+
     /// <inheritdoc/>
     public int Order => 550;
 
@@ -78,16 +114,27 @@ public sealed class OutOfThePack : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
         var now = _time.GetUtcNow().UtcDateTime;
-        if (context.Session.PackHops >= MostHops || now - _last < (player.LifePercent < Hurt ? BetweenHurt : Between)
-            || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
-            && close.Any(_monsters.ExplodesOnDeath) is var blast && !blast && pack < PackByBoss)
+        if (context.Session.PackHops >= MostHops || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
+            && close.Any(_monsters.ExplodesOnDeath) is var beside
+            && (beside || _monsters.Enemies(player.Position, Reach).Any(m => BlowsUpOnHer(m, m.Position.DistanceTo(player.Position)))) is var blast && !blast && pack < PackByBoss
+            || now - _last < (blast ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
-        if (!boss && !blast && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
-            || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p),
-                _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
+        // (So many that none of her attacks hurts: they are never thinned out, so out at once, her life full or not. Nightmare's
+        // Doom Knights at the Chaos Sanctuary's door, 2026-12-14: 100% life to 59% within 3 s beside them.)
+        var unhurt = close.Count(m => _monsters.IsImmune(player, m)) >= PackByBoss;
+        if (!boss && !blast && !unhurt && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+            || Where() is not { } to)
             return TacticResult.Pass;
+        Point? Where()
+        {
+            var enemies = near.Select(m => m.Position).ToList();
+            Func<Point, bool>? reached = _casts is null ? null : p => _casts.Reaches(player.Position, p);
+            Func<Point, int?>? known = _walked is null ? null : p => _walked.Since(player.Area, p);
+            return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside) : Landing(context.Grid, player.Position, enemies, reached, known);
+        }
+
         _last = now;
         context.Session.PackHops++;
         _reporter.Step = $"hopping {(blast ? "clear of one that blows up as it dies" : $"out of {pack} monsters round her")}";
@@ -101,14 +148,15 @@ public sealed class OutOfThePack : IFightTactic
     /// The walkable landing within a hop of <paramref name="at"/> that is the farthest from every one of
     /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not, and before all one on ground
     /// she has been over, what she came to first before the rest (the ground ahead only looks empty, and what she was driven
-    /// onto a moment ago is no way back); null when none is <see cref="Clear"/> from them all.
+    /// onto a moment ago is no way back); null when none is <paramref name="clear"/> from them all.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where she stands.</param>
     /// <param name="enemies">Where they stand.</param>
     /// <param name="reached">Whether a cast reaches a landing (any, when null).</param>
     /// <param name="known">How early she came there first, lower the earlier; null: never (not asked, when null).</param>
-    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null)
+    /// <param name="clear">How far from them all it is at the least.</param>
+    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null, int clear = Clear)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
@@ -118,7 +166,7 @@ public sealed class OutOfThePack : IFightTactic
         var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + 2 * x, at.Y + 2 * y)))
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
             .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
-            .Where(l => l.Off >= Clear).OrderByDescending(l => l.Off).ToList();
+            .Where(l => l.Off >= clear).OrderByDescending(l => l.Off).ToList();
         if (known is not null && landings.Select(l => (Landing: l, Since: known(l.At))).Where(l => l.Since is not null).OrderBy(l => l.Since).Select(l => l.Landing).ToList() is { Count: > 0 } back)
             landings = back;
         landings = landings.Take(40).ToList();

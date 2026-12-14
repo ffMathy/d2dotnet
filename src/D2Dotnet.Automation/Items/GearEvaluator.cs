@@ -97,7 +97,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (A reset of a later difficulty is not weighed for before that difficulty: BuildPlan.ForGear.)
         GearEvaluator? gear = null;
         return gear = new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.ForGear(gear?.Difficulty ?? Difficulty.Normal).Skills.Select(s => (s.Skill, s.Level))] : null,
-            strength, c => profiles.For(c) is { Phases.Count: > 0 } phased ? phased.Phases[^1].Skills.Attacks : profiles.For(c).Skills.Attacks, profiles);
+            strength, c => profiles.For(c).AttacksForGear(gear?.Difficulty ?? Difficulty.Normal), profiles);
     }
 
     /// <summary>The Strength her gear asks for: what a clear upgrade kept out by Strength alone asked.</summary>

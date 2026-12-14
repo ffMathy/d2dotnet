@@ -47,11 +47,12 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void A_belt_column_holds_its_kind_and_healing_takes_rejuvenations()
+    public void A_belt_column_holds_its_kind_rejuvenations_one_of_their_own()
     {
         Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion), PotionType.Healing));
         Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion), PotionType.Healing));
-        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Healing));
+        Assert.True(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Rejuvenation));
+        Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Healing));
         Assert.False(InventoryRoom.FitsColumn(Potion(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion), PotionType.Mana));
     }
 
@@ -791,7 +792,7 @@ public sealed partial class InteractionTests
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement };
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 
         public ActivityReporter? Reporter { get; }

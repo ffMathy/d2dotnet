@@ -52,11 +52,16 @@ public sealed class DeathGuard : IHeartbeatGuard
         return player.Area != AreaId.None && (player.GetStat(StatId.Life) ?? 0) == 0;
     }
 
+    /// <summary>Her experience when she was last seen alive, and at the last death: just before it, and once she was back to life.</summary>
+    public (uint Now, uint BeforeDeath, uint AfterDeath) Experience { get; private set; }
+
     /// <inheritdoc />
     public void Check(HeartbeatContext context)
     {
         var player = context.Player;
         var dead = IsDead(player); // a dead character has no life stat left, or 0
+        if (!dead && player.Experience > 0)
+            Experience = _reported ? (player.Experience, Experience.Now, player.Experience) : Experience with { Now = player.Experience };
         if (!dead)
             _reported = false;
         if (!_suspended && dead)

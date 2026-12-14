@@ -89,4 +89,16 @@ public sealed class LevellingWorthTests
         Assert.NotEmpty(easier);
         Assert.DoesNotContain(AreaId.DuranceOfHateLevel3, easier);
     }
+
+    [Fact]
+    public void Where_the_monsters_are_judged_no_flight_closes_a_place_and_a_death_does()
+    {
+        var memory = new AreaDifficultyMemory(new LevellingFundsFarmingTests.MemoryStore()) { DangerIsJudged = true };
+        for (var flight = 0; flight < 3; flight++)
+            Assert.Equal(DrivenOutCount.Judged, memory.DrivenOut(AreaId.DuranceOfHateLevel2, 66));
+        Assert.False(memory.IsTooHard(AreaId.DuranceOfHateLevel2, 66));
+        Assert.Equal(DrivenOutCount.TooHard, memory.DrivenOut(AreaId.DuranceOfHateLevel2, 66, died: true));
+        Assert.True(memory.IsTooHard(AreaId.DuranceOfHateLevel2, 66));
+        Assert.False(memory.IsTooHard(AreaId.DuranceOfHateLevel2, 67));
+    }
 }

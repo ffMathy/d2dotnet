@@ -26,13 +26,17 @@ public sealed class MercenaryBossFight
     /// <summary>How far from the boss she stays: nearer than <see cref="Close"/> she steps off, beyond <see cref="Far"/> she comes up.</summary>
     public const int Close = 9, Far = 18;
 
+    // How near she comes to guards that nothing of hers hurts: they are not at her before she has seen them come.
+    private const int KeptOff = Close + 4;
+
     /// <summary>How near her what she can hurt is fought first.</summary>
     public const int Guards = 20;
 
     // Out of sight for less than Following, the mercenary is on his way: he comes after her a moment later than her hop.
     // (One read without him was his death, and cost one of the two trips to town for him.)
     // No life off the boss for this long: the mercenary does not get him down (his life comes back as fast).
-    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5),
+        OffAgain = TimeSpan.FromSeconds(1);
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -131,6 +135,19 @@ public sealed class MercenaryBossFight
                     Log($"{name}: {boss.LifePercent}% life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from it, she {me.Position.DistanceTo(boss.Position):0}.");
                 }
 
+                // On her are those she cannot hurt, the boss's own guard among them: nothing thins them out, so off at once to
+                // the ground farthest from them all. (The Infector of Souls's Venom Lords, Nightmare, 2026-12-14, 14:08:55: she
+                // stood among ten of them for the second it took, dead from 75%; only how near the boss was had been looked at.)
+                if (OnHer(me, about, Close)
+                    && now - stepped > OffAgain
+                    && OutOfThePack.Landing(_grid.GridHere(), me.Position, [.. about.Where(m => m.IsEnemy && m.LifePercent > 0).Select(m => m.Position)]) is { } clear)
+                {
+                    stepped = now;
+                    Log($"{name}: those about him are on her (life {me.LifePercent}%): off them, {clear.DistanceTo(me.Position):0} away.");
+                    await _walker.WalkToAsync(_grid.GridHere(), clear, arriveWithin: 3, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    continue;
+                }
+
                 // What she can hurt about her: hers to fight, so that he is left to the boss.
                 var guards = about.Where(m => m.IsEnemy && !isBoss(m) && m.Position.DistanceTo(me.Position) <= Guards
                                               && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m)).ToList();
@@ -152,11 +169,13 @@ public sealed class MercenaryBossFight
                     return false;
                 }
 
+                // (Back near him only as far as his guards let her: straight in among them again she was off once more a second later.)
                 var off = me.Position.DistanceTo(boss.Position);
-                if (off > Far)
+                if (off > Far && !OnHer(me, about, KeptOff))
                 {
                     await _walker.WalkToAsync(_grid.GridHere(), boss.Position, arriveWithin: Far - 4, fight: true,
-                        until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2
+                            || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
                 else if (off < Close && now - stepped > TimeSpan.FromSeconds(2) && Aside(_grid.GridHere(), me.Position, boss.Position) is { } aside)
                 {
@@ -172,6 +191,10 @@ public sealed class MercenaryBossFight
             _reporter.Step = outer;
         }
     }
+
+    // So many within this of her that nothing she has hurts.
+    private bool OnHer(MainPlayer me, IReadOnlyList<Monster> about, int within) =>
+        about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.Position.DistanceTo(me.Position) <= within && _monsters.IsImmune(me, m)) >= OutOfThePack.PackByBoss;
 
     /// <summary>The open ground nearest her, out of the boss's reach and in his sight (the mercenary keeps by her); null when none.</summary>
     /// <param name="grid">The level's grid.</param>

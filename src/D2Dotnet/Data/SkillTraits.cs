@@ -63,6 +63,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public TimeSpan AtItsSpot { get; init; }
 
+    /// <summary>
+    /// True when the game casts it only where no wall or shut door lies between the caster and the spot (skills.txt's
+    /// <c>LineOfSight</c>: a Meteor, a Blizzard, a Fire Wall; not a Fire Ball, which flies until it hits).
+    /// </summary>
+    public bool NeedsLine { get; init; }
+
     /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
     public StatId? Resistance => Element switch
     {
@@ -118,6 +124,7 @@ public sealed partial class SkillTraits
         var id = skills.FindColumn("*Id", "Id");
         var name = skills.GetRequiredColumnIndex("skill");
         var element = skills.GetColumnIndex("EType");
+        var line = skills.GetColumnIndex("LineOfSight");
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergyColumns = SynergyColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergies = new List<(SkillId Skill, string[] Names)>();
@@ -135,6 +142,7 @@ public sealed partial class SkillTraits
             _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area)
             {
                 AtItsSpot = TimeSpan.FromMilliseconds(40 * rows.Where(m => m.Velocity == 0 && m.SubMissiles.Count > 0 && m.Range >= 10).Select(m => m.Range).DefaultIfEmpty(0).Max()),
+                NeedsLine = line >= 0 && skills.GetInt32(row, line) > 0,
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
             });

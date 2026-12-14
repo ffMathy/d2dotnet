@@ -183,7 +183,7 @@ public sealed class Walker : IWalker
     private int PackAt(IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
     {
         var me = Player();
-        var there = Enemies(me.Position, sight).Where(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)).ToList();
+        var there = Enemies(me.Position, sight).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)).ToList();
         if (!PassingBy)
             return there.Count >= most ? there.Count : 0;
         // (Those that cannot be hurt hurt her all the same.)
@@ -225,6 +225,9 @@ public sealed class Walker : IWalker
     /// where she was going: cursed, 39% life and out of the game 3 s later.)
     /// </summary>
     public static int PackWithin(bool tripEnds) => tripEnds ? 16 : 8;
+
+    // Act IV's trapped souls: in the walls, they come after nobody (the monsters she cannot hurt that walk do, and count where she lands).
+    private static bool InTheWall(Monster monster) => monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2;
 
     // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
     private const int MostRoundPacks = 8;
@@ -412,7 +415,7 @@ public sealed class Walker : IWalker
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
-                hopper?.NotePart("the route shown");
+                hopper?.NotePart("the round before it over");
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
@@ -428,7 +431,10 @@ public sealed class Walker : IWalker
                 // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
                 // (After champions and chests they run at each landing: an item, a chest and a leader are what she hops for.)
                 if (fight && (!TeleportTravel(Player()) || Engagement is { Purpose: FieldPurpose.Prizes }))
+                {
+                    using var aside = hopper?.Aside("pick-ups, chests and fights on the way");
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+                }
 
                 hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
@@ -544,7 +550,8 @@ public sealed class Walker : IWalker
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
                     // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
                     // three packs, and died there three times in two hours.)
-                    if (!ends && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    // (Clearing too, round those none of her attacks hurts: they count where she lands, and are not fought.)
+                    if ((!ends || Enemies(Player().Position, sight).Any(m => _monsters.IsImmune(Player(), m) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
@@ -640,10 +647,12 @@ public sealed class Walker : IWalker
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
                     await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
+                hopper?.NotePart("a door on the way");
                 Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
+                    hopper?.NotePart("steps on foot");
                 }
                 else
                 {
@@ -651,6 +660,7 @@ public sealed class Walker : IWalker
                     // giving up: the StuckChain's handlers, as the else-ifs here were.)
                     ++session.Failures;
                     await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("a step that failed");
                 }
             }
         }

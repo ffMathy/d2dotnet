@@ -48,6 +48,11 @@ public sealed class SummonersFirstSelector : ITargetSelector
     // One this near is fought, whatever falls on it.
     internal const int CloseBy = 6;
 
+    // One that blows up as it dies goes first from here on: it runs at her, and takes half her life whoever kills it beside her.
+    // (Two undead Stygian Dolls came while she went for a Dark Lord 25 off: 81% to 10%, Durance of Hate, 14 December 2026.
+    // monstats2.txt's deathDmg: a share of its own life at what stands round it.)
+    internal const int BlastComing = 20;
+
     /// <inheritdoc/>
     public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
     {
@@ -55,9 +60,12 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
         // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
-        bool Waits(Monster m) => Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, m) == true;
+        // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
+        bool Waits(Monster m) => !(_monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing) && Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, m) == true;
         return candidates
             .OrderBy(m => Waits(m) ? 1 : 0)
+            .ThenBy(m => _monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing
+                && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
             // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
             // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
             // her. One that comes into reach later ends another's fight: SummonerPriority.)

@@ -181,16 +181,19 @@ public sealed class TownPortalTests
     }
 
     [Theory]
-    [InlineData(true, 5, false)]
-    [InlineData(true, 4, true)]
-    [InlineData(false, 5, true)]
-    public async Task A_portal_with_a_pack_round_it_is_not_taken_back_to_in_a_level_being_cleared(bool clearing, int pack, bool remembered)
+    [InlineData(true, false, 5, MonsterId.Zombie, false)]
+    [InlineData(true, false, 4, MonsterId.Zombie, true)]
+    [InlineData(false, false, 5, MonsterId.Zombie, true)]
+    [InlineData(false, true, 5, MonsterId.Zombie, false)]
+    [InlineData(false, true, 5, MonsterId.Diablo, true)]
+    public async Task A_portal_with_a_pack_round_it_is_not_taken_back_to_in_a_level_being_cleared_or_a_waypoint_away(bool clearing, bool waypointNear, int pack, MonsterId who, bool remembered)
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
         game.Clearing = clearing;
+        game.WaypointNear = waypointNear;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
-        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
         Assert.True(await service.TownPortalHomeAsync("Life is low."));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
@@ -302,7 +305,7 @@ public sealed class TownPortalTests
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
-            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing };
+            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
@@ -322,6 +325,8 @@ public sealed class TownPortalTests
         public int? TomeKey { get; set; }
 
         public bool Clearing { get; set; }
+
+        public bool WaypointNear { get; set; }
 
         public GameReader Reader { get; }
 

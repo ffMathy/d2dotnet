@@ -50,6 +50,43 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
     }
 
+    // (Durance of Hate, 14 December 2026, 17:10:47: she went for a Dark Lord 25 off while two dolls ran at her.)
+    [GoldenFact]
+    public async Task One_that_blows_up_as_it_dies_is_shot_on_its_way_before_anything_else_and_hopped_from_at_once_again()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Monster lord = Foe(1, new Point(104, 112), kind: MonsterId.DarkLord), doll = Foe(2, new Point(116, 100), kind: MonsterId.UndeadStygianDoll),
+            far = Foe(3, new Point(130, 100), kind: MonsterId.UndeadStygianDoll);
+        f.World.Monsters.AddRange([lord, doll, far]);
+        var (selector, priority) = (new SummonersFirstSelector(f.Monsters), new SummonerPriority(f.Monsters, f.Blacklist));
+        Assert.Equal(doll, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, doll, far]));
+        Assert.Equal(lord, selector.Next(f.Roles.Her, f.Context(lord).Grid, [lord, far]));
+        Assert.Equal(TacticVerdict.End, (await priority.TryAsync(f.Context(lord))).Verdict);
+        // Once for each: passed by for what she is there for, the fight goes on.
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(lord)));
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(doll)));
+
+        // The next one at her a second after a hop: another.
+        f.World.Monsters.Clear();
+        f.World.Monsters.Add(doll with { Position = new Point(105, 100) });
+        f.Movement.Kind = MobilityKind.Blink;
+        var hop = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines);
+        Assert.Equal(TacticVerdict.End, (await hop.TryAsync(f.Context(doll))).Verdict);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(TacticVerdict.End, (await hop.TryAsync(f.Context(doll))).Verdict);
+    }
+
+    // (The Great Marsh, 14 December 2026: 18 of 36 Meteors aimed at a spot were never cast, half a second each.)
+    [GoldenFact]
+    public void A_blast_is_aimed_only_where_no_wall_lies_on_the_way_for_the_spells_the_game_refuses_there()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data, Walled(Enumerable.Range(90, 21).Select(y => new Point(105, y))));
+        var line = new SpotLine(() => f.Data.SkillTraits, f.Roles);
+        Point her = new(100, 100), behind = new(112, 100), beside = new(100, 112);
+        Assert.All(new[] { SkillId.Meteor, SkillId.Blizzard, SkillId.FireWall }, s => Assert.Equal((false, true), (line.Open(s, her, behind), line.Open(s, her, beside))));
+        Assert.True(line.Open(SkillId.FireBall, her, behind));
+    }
+
     // The eggs lie nearer than the maggot that laid them, and nearer still than its young.
     [GoldenFact]
     public async Task A_sand_maggot_is_fought_before_its_eggs_and_the_eggs_before_the_young()
@@ -189,6 +226,27 @@ public sealed partial class FightEngineTests
         Assert.False(await Come(4, MonsterType.Unique)); // a boss about: she steps away instead
         motion.ForgetGame();
         Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at her feet as they die
+        // Nor with one such near, whoever the others are: the cast would hold her there.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange([.. Enumerable.Range(1, 4).Select(i => Foe((uint)i, new Point(100, 98 + i))), Foe(9, new Point(95, 100), kind: MonsterId.UndeadStygianDoll)]);
+        motion.Read(f.World.Monsters);
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        f.World.Monsters.RemoveAt(4);
+        Assert.True(await blast.BeforeAttackAsync(f.Roles.Her));
+    }
+
+    // (Run 2707, 14 December 2026: 279 as the round began, 299 at the click, 270 after it, the Meteor on its way and "not cast" told.)
+    [GoldenFact]
+    public async Task The_mana_she_regained_since_she_was_last_read_does_not_hide_a_cast()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var before = Fiery(f, mana: 279);
+        f.Roles.Her = Fiery(f, mana: 320);
+        var (blast, input, _) = BlastOf(f);
+        Assert.True(await blast.CastAsync(before, SkillId.Meteor, new Point(112, 100), "at them"));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Equal("Meteor at them.", f.Lines.Lines[^1]);
     }
 
     [GoldenFact]

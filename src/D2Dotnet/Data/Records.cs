@@ -32,6 +32,17 @@ public sealed record LevelInfo(AreaId Id, string Name, string NameKey, ActId Act
         _ => LeaderPacks.Normal,
     };
 
+    /// <summary>The most such packs a game puts in the area, in Normal, Nightmare and Hell (<c>MonUMax</c>).</summary>
+    public (int Normal, int Nightmare, int Hell) MostLeaderPacks { get; init; }
+
+    /// <summary>The most packs with a leader in the difficulty (see <see cref="MostLeaderPacks"/>).</summary>
+    public int MostLeaderPacksIn(Difficulty difficulty) => difficulty switch
+    {
+        Difficulty.Nightmare => MostLeaderPacks.Nightmare,
+        Difficulty.Hell => MostLeaderPacks.Hell,
+        _ => MostLeaderPacks.Normal,
+    };
+
     /// <summary>The level of the area's monsters in the difficulty (see <see cref="MonsterLevels"/>).</summary>
     public int MonsterLevelIn(Difficulty difficulty) => difficulty switch
     {

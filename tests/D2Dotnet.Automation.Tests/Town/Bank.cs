@@ -108,9 +108,12 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     public void RightClickStandingStill() => throw new InvalidOperationException("No cast is for these panels.");
 
+    // (Closed: the stash. The bag stays open for the clicks of a swap, whose key no test's game reads.)
+    public bool BagStaysOpen { get; init; }
+
     // (The inventory's key opens it; any other, and that one again, closes what is open.)
     public void PressKey(int virtualKey) =>
-        Game.Menus = virtualKey == Game.Keys.Inventory.VirtualKey() && !Game.Menus.Inventory ? Game.Menus with { Inventory = true } : default;
+        Game.Menus = virtualKey == Game.Keys.Inventory.VirtualKey() && !Game.Menus.Inventory ? Game.Menus with { Inventory = true } : new OpenMenus { Inventory = BagStaysOpen };
 
     public void ShiftPressKey(int virtualKey) => throw new InvalidOperationException("No Shift key is for these panels.");
 
@@ -171,13 +174,41 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             Cell(Layout.StashGrid, at, ItemLocation.SharedStash, (byte)(_shown.Page + 1));
     }
 
+    public int Refusals { get; private set; }
+
+    // A weapon held, clicked on her hand: the one there comes onto the cursor, and her shield into the bag for a two-handed
+    // one; with no room for it there the game does nothing.
+    private void Wear(Item held)
+    {
+        var items = Game.Inventory.Items;
+        var shield = held.Info!.IsTwoHanded ? items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.Class == ItemId.LargeShield) : null;
+        var place = shield is null ? null : InventoryPanel.FreePlace(items, 2, 3);
+        if (shield is not null && place is null)
+        {
+            Refusals++;
+            return;
+        }
+
+        Game.Inventory = new Inventory
+        {
+            Items = [.. items.Select(i => i.Id == held.Id ? i with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }
+                : i.Id == shield?.Id ? i with { Location = ItemLocation.Inventory, Position = new Point(place!.Value.X, place.Value.Y) }
+                : i.Location == ItemLocation.Equipped && i.Class == ItemId.Dagger ? i with { Location = ItemLocation.Cursor } : i)],
+        };
+    }
+
     // A click on a grid: the item held put down with its middle there, else the one under the pointer picked up.
     private void Cell(PanelGrid grid, (int X, int Y) at, ItemLocation location, byte page)
     {
         var cells = (X: (double)(at.X - grid.X) / grid.Cell, Y: (double)(at.Y - grid.Y) / grid.Cell);
-        if (cells.X < 0 || cells.Y < 0 || cells.X >= grid.Columns || cells.Y >= grid.Rows)
-            return;
         var items = Game.Inventory.Items;
+        if (cells.X < 0 || cells.Y < 0 || cells.X >= grid.Columns || cells.Y >= grid.Rows)
+        {
+            if (location == ItemLocation.Inventory && items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } worn)
+                Wear(worn);
+            return;
+        }
+
         Item moved, now;
         if (items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } held)
         {

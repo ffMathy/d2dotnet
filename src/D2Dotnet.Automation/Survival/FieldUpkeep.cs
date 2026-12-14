@@ -111,7 +111,12 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         {
             var player = _player();
             await DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (Threats.Disturbed(_monsters, player, 15))
+            var near = _monsters.Enemies(player.Position, 15).ToList();
+            // (Monsters none of her attacks hurts do not go away: no waiting beside them. The Chaos Sanctuary's door, 2026-12-14
+            // 12:05:37: 4 s stood for mana five steps from fifteen Doom Knights, immune to fire in Nightmare, not a shot fired;
+            // the mercenary dead, then she at 33%.)
+            var stays = StaysForMana(near, m => _monsters.IsImmune(player, m));
+            if (stays && Threats.Disturbed(_monsters, player, 15))
                 await _clearer().FightNearbyAsync(15, Threats is null ? null : static _ => true, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
@@ -123,11 +128,22 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
                 }
             }
 
+            if (!stays)
+            {
+                Log(_logger, $"Mana {player.ManaPercent}%, not waited for: {near.Count} monsters near that she cannot hurt ({string.Join(", ", near.Select(m => m.Class).Distinct())}).");
+                return false;
+            }
+
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TopUpMana", cancellationToken).ConfigureAwait(false);
         }
 
         return (_player().ManaPercent ?? 100) >= percent;
     }
+
+    /// <summary>Whether she stays where she is for her mana: not beside monsters that none of her attacks hurts.</summary>
+    /// <param name="near">The monsters near her.</param>
+    /// <param name="immune">Whether none of her attacks hurts one.</param>
+    public static bool StaysForMana(IReadOnlyList<Monster> near, Func<Monster, bool> immune) => !near.Any(immune);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

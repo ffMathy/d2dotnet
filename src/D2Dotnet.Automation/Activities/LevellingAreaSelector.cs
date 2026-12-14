@@ -71,6 +71,15 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         (_data, _plan, _memory) = (data, plan, memory);
     }
 
+    /// <summary>Whether an area is safe enough for her as she is (null: not known, and then only the act she is in is levelled in).</summary>
+    public Func<AreaId, bool>? Safe { get; init; }
+
+    /// <summary>What a kill gives her (null: the areas are told apart by their monsters' level alone).</summary>
+    public MonsterExperience? Experience { get; init; }
+
+    /// <summary>The kinds of monsters an area is filled with on a difficulty.</summary>
+    public Func<AreaId, Difficulty, IEnumerable<MonsterId>>? KindsOf { get; init; }
+
     // The wilderness each act levels in, nearest the town first.
     /// <summary>
     /// Where the levelling guides send a character of the level (Maxroll, d2db: Normal), best last: the Den of Evil to
@@ -106,7 +115,70 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             .Where(a => a != AreaId.ThroneOfDestruction || _quests.QuestDone(QuestId.Act5EveOfDestruction))
             .Where(PalaceOpen)
             .ToList();
-        return guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
+        var here = guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
+        return Safe is null || Experience is null ? here : MostExperience(here, characterLevel) is { Count: > 0 } better ? better : here;
+    }
+
+    /// <summary>
+    /// What <paramref name="area"/> gives her when she has been all through it (<see cref="MonsterExperience"/>): its packs with a
+    /// leader (levels.txt, <see cref="LevelInfo.LeaderPacksIn"/>), and its ordinary monsters where those are fought at all
+    /// (<see cref="TooLowIn"/>); 0 without the tables.
+    /// </summary>
+    public double ExperienceOf(AreaId area, int characterLevel)
+    {
+        if (Experience is not { } tables || _data.Levels.Find(area) is not { } level)
+            return 0;
+        var difficulty = _act.Act.Difficulty;
+        double Average(MonsterType type) => KindsOf?.Invoke(area, difficulty)
+            .Select(kind => tables.Of(kind, type, difficulty, level.MonsterLevelIn(difficulty), characterLevel)).DefaultIfEmpty(0).Average() ?? 0;
+        return (level.LeaderPacksIn(difficulty) * PackOfALeader * Average(MonsterType.Unique))
+            + (TooLowIn(area, characterLevel).Count > 0 ? 0 : OrdinaryOnes * Average(MonsterType.Normal));
+    }
+
+    // A leader and those by it, five kills alike; and the ordinary ones she fights in an area, about (22 to 110 a trip in run 2702
+    // and 2705). By the ordinary ones alone the Great Marsh passed for two thirds of the Durance of Hate at level 66; measured at
+    // each kill there, 14 December 2026: an ordinary one 252 to 874 against 454 to 590, one of a leader's 2,184 against 19,211.
+    private const double PackOfALeader = 5, OrdinaryOnes = 60;
+
+    /// <summary>
+    /// The ordinary monsters of <paramref name="area"/> when none of them gives her experience worth fighting for
+    /// (<see cref="World.MonsterQueries.WorthFightingFor"/>): there only its champions, uniques and bosses are. Empty where one does,
+    /// and without the tables.
+    /// </summary>
+    public IReadOnlyList<MonsterId> TooLowIn(AreaId area, int characterLevel)
+    {
+        if (Experience is not { } tables || _data.Levels.Find(area) is not { } level)
+            return [];
+        var difficulty = _act.Act.Difficulty;
+        var kinds = KindsOf?.Invoke(area, difficulty).Distinct().ToList() ?? [];
+        return kinds.Any(kind => MonsterExperience.Worth(MonsterType.Normal, tables.LevelOf(kind, MonsterType.Normal, difficulty, level.MonsterLevelIn(difficulty)), characterLevel)
+            >= World.MonsterQueries.WorthFightingFor) ? [] : kinds;
+    }
+
+    // Those of the act's and of every waypoint area of the acts she has reached that are safe for her, the four whose monsters
+    // give her the most, best last; none that give less than half the best. (Level 65 cleared Act 3's temples, level 54, for
+    // 50,000 to 100,000 experience a minute: eleven levels below her a monster gives a twentieth. Act 4's City of the Damned,
+    // level 57, had given 190,000. 14 December 2026.)
+    private List<AreaId> MostExperience(List<AreaId> here, int characterLevel)
+    {
+        var difficulty = _act.Act.Difficulty;
+        var player = _player.Player();
+        // (The best first, and whether one is safe asked only of those still in question: that is a fight worked out for each
+        // kind of monster there, 14 s for all the waypoints' places. 14 December 2026.)
+        var worth = new List<(AreaId Id, double Gives)>();
+        foreach (var place in _data.Levels
+            .Where(l => here.Contains(l.Id) || (_waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id)))
+            .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id))
+            .Select(l => (l.Id, Gives: ExperienceOf(l.Id, characterLevel)))
+            .Reverse().OrderByDescending(l => l.Gives))
+        {
+            if (worth.Count == 4 || (worth.Count > 0 && place.Gives < worth[0].Gives / 2))
+                break;
+            if (Safe!(place.Id))
+                worth.Add(place);
+        }
+
+        return Enumerable.Reverse(worth).Select(l => l.Id).ToList();
     }
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
@@ -117,9 +189,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         !Palace.Contains(area) || _waypoints.Has(_player.Player(), AreaId.PalaceCellarLevel1)
         || _quests.QuestDone(QuestId.Act2TaintedSun);
 
-    // Areas left out of levelling: a portal leads to Tristram; Andariel's and Mephisto's lairs and the Den of Evil are quest
+    // Areas left out of levelling: a portal leads to Tristram and to the cows; Andariel's and Mephisto's lairs and the Den of Evil are quest
     // places. (At 60 she levelled on the Council's side of Mephisto's: he is there again in every game.)
-    private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DuranceOfHateLevel3, AreaId.DenOfEvil]).ToFrozenSet();
+    private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.MooMooFarm, AreaId.CatacombsLevel4, AreaId.DuranceOfHateLevel3, AreaId.DenOfEvil]).ToFrozenSet();
 
     /// <summary>
     /// The act's areas to level in, best last: reachable on foot from town, with monsters at most a level above the
@@ -146,9 +218,8 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
                         && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
             .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .ToList();
+            .Reverse().OrderByDescending(l => l.Monsters).Where(l => Safe?.Invoke(l.Id) != false).Take(2)
+            .Reverse().ToList();
         var best = here.Count > 0 ? here[^1].Monsters : 0;
         if (elsewhere.Count > 0 && elsewhere[^1].Monsters > best + 3 && best < characterLevel - MonsterQueries.LowExperienceGap)
             return elsewhere.Select(l => l.Id).ToList();
@@ -170,9 +241,8 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
                         && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel))
             .Select(l => (l.Id, Monsters: Monsters(l.Id)))
             .Where(l => l.Monsters > 0 && l.Monsters < below)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .Select(l => l.Id)
+            .Reverse().OrderByDescending(l => l.Monsters).Where(l => Safe?.Invoke(l.Id) != false).Take(2)
+            .Reverse().Select(l => l.Id)
             .ToList();
     }
 }

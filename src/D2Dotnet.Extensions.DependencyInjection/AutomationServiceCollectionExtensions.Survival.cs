@@ -33,7 +33,8 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The survival check: the policy's decision, acted on, over the context read at each check.
         services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<IActMap>(),
-            sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>()));
+            sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
+            { HeldUp = sp.Get<HeldUpWatch>() });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>() });
 
@@ -80,7 +81,9 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
                 sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Late<INearbyFight>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
-                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>() },
+                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
+                    WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
+                        && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
             sp.Log<TownPortalService>()));
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
@@ -88,7 +91,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Her corpse: the marker on disk, the gear remembered, the check after a pickup; the pickup itself; a death: back to
         // life, a new game for the corpse, the corpse picked up.
         services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
-            sp.Log<CorpseRecovery>()));
+            sp.Log<CorpseRecovery>()) { Deaths = sp.Get<DeathGuard>() });
         services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<IWalker>(), sp.Get<IStraightWalk>(),
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
         services.TryAddRole<ICorpsePickup, CorpsePickup>();

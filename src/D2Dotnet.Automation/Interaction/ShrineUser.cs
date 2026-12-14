@@ -89,7 +89,15 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     public void ForgetGame() => _usedObjects.Clear();
 
     // How long after the lid the first item may take to fall, and how long after one no other means that was all.
-    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(900), DropOver = TimeSpan.FromMilliseconds(150);
+    // (Of 48 that gave something in run 2660 to 2706 the last lay there after 37 to 56 ms, a hidden stash's after 238 to 270.)
+    // (Read again by kind, 290 drops of 14 December 2026: out of a chest, a stash or a body 36 to 56 ms after it opened, every
+    // one of 270; out of the jungle's hidden ones 52 to 512. Each chest that held nothing had her standing the whole 400.)
+    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(120), HiddenDropBegins = TimeSpan.FromMilliseconds(400), DropOver = TimeSpan.FromMilliseconds(150);
+
+    private static bool IsHidden(ObjectId chest) => chest.ToString().Contains("StashObject", StringComparison.Ordinal);
+
+    /// <summary>What she is in the field for (null: every chest is opened); see <see cref="FieldMode.LeavesPlainChests"/>.</summary>
+    public FieldMode? Field { get; init; }
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
@@ -153,7 +161,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
                         && (o.Shrine is { } shrine
                             ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
-                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach * (o.IsSuperChest && Hunt is { On: true } ? SuperChestReach : 1)
+                            : chests && (o.IsSuperChest || o.IsChest && Field is not { LeavesPlainChests: true }) && player.Position.DistanceTo(o.Position) <= ObjectReach * (o.IsSuperChest && Hunt is { On: true } ? SuperChestReach : 1)
                               && (hasKey || (o.InteractType & InteractType.Locked) == 0)
                               && (Engagement is null || !Beset(player, o.Position, 15))))
             // An experience shrine before anything else.
@@ -178,7 +186,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             Hunt?.Opened();
             var (open, last) = (Now(), (DateTime?)null);
             var dropped = new List<Item>();
-            while (last is { } since ? Now() - since < DropOver : Now() - open < DropBegins)
+            while (last is { } since ? Now() - since < DropOver : Now() - open < (IsHidden(target.Class) ? HiddenDropBegins : DropBegins))
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
                 var more = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(target.Position) <= 8 && groundBefore.Add(i.Id)).ToList();

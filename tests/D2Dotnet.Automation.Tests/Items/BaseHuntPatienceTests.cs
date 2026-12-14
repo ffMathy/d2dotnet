@@ -51,5 +51,15 @@ public sealed class BaseHuntPatienceTests : IDisposable
         Assert.False(Rounds().Worth(Her, other, Start.AddMinutes(31 + 59)));
     }
 
+    // (The half hour between two looks does not hold back what no shop was asked for yet.)
+    [Fact]
+    public void Only_what_no_round_asked_for_is_new()
+    {
+        Assert.False(Rounds().AsksNew(Her, Sword));
+        Rounds().Made(Her, Sword, bought: false, Start);
+        Assert.False(Rounds().AsksNew(Her, Sword));
+        Assert.True(Rounds().AsksNew(Her, Both));
+    }
+
     private BaseHuntPatience Rounds() => new(new DataFolder(_folder));
 }

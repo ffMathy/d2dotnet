@@ -175,6 +175,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
                 case DrivenOutCount.FirstTime:
                     Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}, the first time at level {leveller.Level}.");
                     return;
+                case DrivenOutCount.Judged:
+                    Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}: still safe enough by what its monsters can do, and what it gives decides.");
+                    return;
                 case DrivenOutCount.WorthIt:
                     Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}: it gave enough all the same, not counted.");
                     return;

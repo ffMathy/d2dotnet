@@ -73,6 +73,10 @@ public sealed record ThreatOptions
     /// </summary>
     public int AreaPack { get; init; } = 8;
 
+    /// <summary>How many of those that blow up as they die do so beside someone who fights from afar.</summary>
+    // (21 of the 56 undead Stygian Dolls that died within 20 of her, Durance of Hate, 14 December 2026, never more than two at once.)
+    public double BlastsTaken { get; init; } = 0.38;
+
     /// <summary>
     /// The share of the blows aimed round her that she takes herself: her mercenary has some, she moves, they wait for each
     /// other. (Measured: three to eight in the Nightmare tombs took 11 to 93 life a second of her in run 2697 where every blow
@@ -168,6 +172,9 @@ public sealed class ThreatAssessment : IThreatAssessment
         // (In a fight they die one by one: each strikes for half of it, about.)
         var share = stay == ThreatStay.Fighting && foes.Count > 1 ? 0.5 + 0.5 / foes.Count : 1;
         var lost = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives)) * share;
+        // (Each of those that blow up does so once; in a fight from afar most are shot before they are at her, and the others
+        // come one after the other.)
+        lost += near.Sum(f => f.Blast) * (stay == ThreatStay.Fighting && FromAfar(her) ? _options.BlastsTaken : 1);
         // A long stay is eased by what she drinks meanwhile; a short one is over before a potion works.
         if (stay is ThreatStay.Fighting or ThreatStay.Resting)
             lost = Math.Max(lost * 0.3, lost - _healing(her) * seconds);
@@ -241,7 +248,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         if (_strength.Of(monster.Class, difficulty, areaLevel, monster.Type) is not { } powers)
             // (One the tables do not have, a mod's: a twentieth of her life a second once at her.)
             return new Foe(monster, distance / 6, false, target.MaxLife / 20.0, 0, target.MaxLife / 20.0, drains, 3);
-        double perSecond = 0, flinches = 0, hardest = 0;
+        double perSecond = 0, flinches = 0, hardest = 0, blast = 0;
         foreach (var blow in powers.Blows)
         {
             var chance = blow.IsSpell ? 0.8 : target.HitChance(blow.AttackRating, powers.Level);
@@ -252,11 +259,16 @@ public sealed class ThreatAssessment : IThreatAssessment
                 flinches += chance;
         }
 
+        // (One that blows up as it dies gives a part of its life to whoever stands by, however it dies: monstats2.txt's deathDmg.)
+        if (_monsters.ExplodesOnDeath(monster))
+            blast = target.Takes(new MonsterBlow(powers.Life * MonsterStrength.BlastOfLife, 0, []));
+        hardest = Math.Max(hardest, blast);
+
         var shoots = powers.Reach > MonsterStrength.SwingReach;
         var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length) * _options.TakesHerself
             * (fighter is not null && !shoots && FromAfar(fighter) ? _options.CaughtByMelee : 1);
         (perSecond, flinches) = (perSecond * each, flinches * each);
-        var speed = Math.Max(1, powers.Speed * SubtilesPerVelocity * fast);
+        var speed = Math.Max(1, powers.PaceOf(monster, fast));
         var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
         if (powers.Speed <= 0 && distance > powers.Reach)
             arrives = double.PositiveInfinity;
@@ -268,11 +280,11 @@ public sealed class ThreatAssessment : IThreatAssessment
                 perSecond += _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) / _options.AttackSeconds;
         }
 
-        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill);
+        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill) { Blast = blast };
     }
 
-    // The tables' velocity in subtiles a second (a character's run of 9: 9 a second), and a shot's flight.
-    private const double SubtilesPerVelocity = 1.0, ShotSpeed = 20;
+    // A shot's flight, in subtiles a second.
+    private const double ShotSpeed = 20;
 
     /// <summary>How long she needs to kill the monster with her best attack, in seconds.</summary>
     private double KillSeconds(MainPlayer her, Monster monster, MonsterMight powers)
@@ -288,7 +300,11 @@ public sealed class ThreatAssessment : IThreatAssessment
         return Math.Min(_options.LongestFight, _options.PerKillSeconds + Math.Ceiling(life / best) * _options.AttackSeconds);
     }
 
-    private sealed record Foe(Monster Monster, double Arrives, bool Shoots, double PerSecond, double Flinches, double HardestBlow, bool DrainsMana, double KillSeconds);
+    private sealed record Foe(Monster Monster, double Arrives, bool Shoots, double PerSecond, double Flinches, double HardestBlow, bool DrainsMana, double KillSeconds)
+    {
+        // What it takes off her as it blows up beside her.
+        public double Blast { get; init; }
+    }
 
     // Her, as a blow meets her.
     private sealed class Target

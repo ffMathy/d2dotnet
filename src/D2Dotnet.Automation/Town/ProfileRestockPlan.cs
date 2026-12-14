@@ -37,7 +37,9 @@ public sealed class ProfileRestockPlan : IRestockPlan
     public const int MinKeys = 6;
 
     /// <summary>The rejuvenation potions to carry (no vendor sells them: made in the Horadric Cube).</summary>
-    public const int Rejuvenations = 3;
+    // (A belt column of them: they heal at once, which is what keeps her alive where a potion over time gives a fifth of what
+    // she loses; three were made at most, and waited in the inventory for a place the healing potions had taken.)
+    public const int Rejuvenations = 4;
 
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
     public const int LootRoom = InventoryRoom.LootRoom;
@@ -132,7 +134,30 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// (Stage 42: the columns are her profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>
-    public PotionType[] BeltLayout() => LayoutOf(Profile().Belt, Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
+    /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations"/>).</remarks>
+    public PotionType[] BeltLayout()
+    {
+        var layout = LayoutOf(Profile().Belt, Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
+        // (Not for one still to be made: the potions bought for the cube went into the empty column, and none was made. With the
+        // belt full they go to the inventory; the column is emptied once there is a rejuvenation for it.)
+        return RejuvenationsCarried() > 0 ? WithRejuvenations(layout) : layout;
+    }
+
+    /// <summary>
+    /// The layout with a column for rejuvenation potions: the last one of the kind holding the most, of healing when as many
+    /// hold healing as mana (a rejuvenation heals; nothing else gives a caster her mana). As it is when no kind has two.
+    /// </summary>
+    /// <param name="layout">The four columns.</param>
+    public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout)
+    {
+        ArgumentNullException.ThrowIfNull(layout);
+        var columns = layout.ToArray();
+        int healing = columns.Count(t => t == PotionType.Healing), mana = columns.Count(t => t == PotionType.Mana);
+        if (columns.Contains(PotionType.Rejuvenation) || Math.Max(healing, mana) < 2)
+            return columns;
+        columns[Array.LastIndexOf(columns, healing >= mana ? PotionType.Healing : PotionType.Mana)] = PotionType.Rejuvenation;
+        return columns;
+    }
 
     /// <summary>
     /// The belt's four columns of <paramref name="belt"/>, with <paramref name="special"/> (antidotes, thawing potions)
@@ -180,12 +205,23 @@ public sealed class ProfileRestockPlan : IRestockPlan
     public Items.ISocketBases? SocketBases { get; init; }
 
     /// <summary>
-    /// A rejuvenation to make: the cube and a chipped or standard gem carried or on the stash's gems tab, fewer than Rejuvenations, room to work.
+    /// A rejuvenation to make: the cube carried, a chipped or standard gem carried or in the stash's stacks, fewer than
+    /// Rejuvenations, room to work.
     /// (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
     /// </summary>
     public bool WantsCubeRejuvenation(bool toBuy = true) =>
         _carried.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
-        && _reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Inventory or ItemLocation.StackedStash && (i.IsChippedGem || i.IsStandardGem) && SocketBases?.KeepsGem(i.Class) != true) && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
+        && RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count > 0 && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
+
+    /// <summary>
+    /// The gems a rejuvenation can be made with: the chipped and standard ones carried, then those in the stash's stacks (she
+    /// had nineteen there, and made none for want of a gem); the chipped ones first, and none kept for a base's sockets.
+    /// </summary>
+    /// <param name="items">What she owns.</param>
+    /// <param name="sockets">The gems kept for the cube's socket recipes; null: none is.</param>
+    public static IReadOnlyList<Item> RejuvenationGems(IEnumerable<Item> items, Items.ISocketBases? sockets) =>
+        items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.StackedStash && (i.IsChippedGem || i.IsStandardGem) && sockets?.KeepsGem(i.Class) != true)
+            .OrderBy(i => i.Location != ItemLocation.Inventory).ThenBy(i => !i.IsChippedGem).ToList();
 
     private bool BossAhead(QuestId quest, bool inItsAct) =>
         inItsAct && !_reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();

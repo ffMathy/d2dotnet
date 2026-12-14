@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -116,6 +117,15 @@ public sealed class CrowdBlast : IAttackTactics
     /// <inheritdoc/>
     public bool Allows(SkillId skill, Monster? target) => true;
 
+    /// <summary>How fast the tables say each comes: no blast is cast with one about to blow up at her (null: only those near already).</summary>
+    public MonsterStrength? Strength { get; init; }
+
+    // What a hop takes after the cast.
+    private const double HopTakes = 0.3;
+
+    /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
+    public SpotLine? Line { get; init; }
+
     /// <inheritdoc/>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
@@ -124,6 +134,11 @@ public sealed class CrowdBlast : IAttackTactics
         if (Blast(player) is not { } skill)
             return false;
         var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95 && Shots?.Enough(player, m) != true).ToList();
+        // (The cast holds her where she stands: one that blows up as it dies is there before she could hop. Durance of Hate 1,
+        // 2026-12-14: a Meteor begun with a doll 11 off, which it ran in half a second.)
+        if (_monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
+            .Any(m => OutOfThePack.BlowsUpOnHer(_monsters, Strength, m, m.Position.DistanceTo(player.Position), player.CastingFrames / 25.0 + HopTakes)))
+            return false;
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
@@ -133,10 +148,12 @@ public sealed class CrowdBlast : IAttackTactics
             && !closing.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, player.Position, $"at her own feet: {Kinds(closing)} closing in on her", cancellationToken).ConfigureAwait(false);
 
+        bool Lands(Point at) => at.DistanceTo(player.Position) <= _options.Reach && Line?.Open(skill, player.Position, at) != false;
         var his = _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
             .MinBy(m => m.Position.DistanceTo(player.Position));
         if (his is { } mercenary
             && _motion.StillFor(mercenary) is var still && still > _options.MercenaryStill
+            && Lands(mercenary.Position)
             && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
 
@@ -149,7 +166,7 @@ public sealed class CrowdBlast : IAttackTactics
         // anything else is shot at (the SummonersFirstSelector passes over those seen to meanwhile). Not with another at her.
         var standing = Standing(near).ToList();
         if (standing.Count > 0 && !_monsters.Enemies(player.Position, _options.Dangerous).Any()
-            && _forecast.Best(standing.Where(m => !_cooldowns.SeenTo(m.Position)), ahead, _options.Radius, fronts, at => at.DistanceTo(player.Position) <= _options.Reach) is { } place)
+            && _forecast.Best(standing.Where(m => !_cooldowns.SeenTo(m.Position)), ahead, _options.Radius, fronts, Lands) is { } place)
         {
             if (!await CastAsync(player, skill, place.At, $"at {Kinds(place.Hit)} standing there ({standing.Count(m => _cooldowns.SeenTo(m.Position))} of {standing.Count} that stand about have one on its way)", cancellationToken).ConfigureAwait(false))
                 return false;
@@ -162,7 +179,7 @@ public sealed class CrowdBlast : IAttackTactics
             return false;
         // (Those the one still falling will hit are not aimed at again.)
         var open = near.Where(m => _forecast.PositionIn(m, ahead, fronts) is { } there && !_cooldowns.FallingOn(skill, there, _options.Radius + 1));
-        if (_forecast.Best(open, ahead, _options.Radius, fronts, at => at.DistanceTo(player.Position) <= _options.Reach) is not { } spot
+        if (_forecast.Best(open, ahead, _options.Radius, fronts, Lands) is not { } spot
             // (Coming down on herself it takes a crowd, as above: the cast holds her there while they come.)
             || spot.Hit.Count < (spot.At.DistanceTo(player.Position) <= _options.Radius ? _options.Crowd : _options.Ahead)
             || spot.At.DistanceTo(player.Position) <= _options.Near && spot.Hit.Any(_monsters.ExplodesOnDeath))
@@ -226,20 +243,29 @@ public sealed class CrowdBlast : IAttackTactics
     {
         ArgumentNullException.ThrowIfNull(player);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, skill, cancellationToken).ConfigureAwait(false);
+        // (Against the most mana she had meanwhile, not what she had as the round began: what she regains, the mercenary's
+        // Meditation with it, hid the cost.)
         // Clicked on until her mana says it went (a click during the cast before is lost), half a second at the most.
-        var (before, cost, deadline) = (player.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
+        var (before, cost, deadline) = (_player.Player().GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
         var went = false;
+        // (What she was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
+        var seen = new List<string>();
         while (!went && _clock.Time.GetUtcNow() < deadline)
         {
             _aim.Aim(_player.Player().Position, at, 0);
             _input.RightClickStandingStill();
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CrowdBlast", cancellationToken).ConfigureAwait(false);
-            went = before - (_player.Player().GetStat(StatId.Mana) ?? 0) >= cost / 2;
+            var her = _player.Player();
+            var mana = her.GetStat(StatId.Mana) ?? 0;
+            before = Math.Max(before, mana);
+            // (A quarter of it: a potion and the mercenary's Meditation gave back 18 of 26 between two looks.)
+            went = before - mana >= cost / 4;
+            seen.Add($"{her.Mode}/{her.RightSkill}/{her.GetStat(StatId.Mana)}{(her.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 
         if (went)
             _cooldowns.Cast(skill, at);
-        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall.");
+        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall ({at.DistanceTo(_player.Player().Position):F0} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}, mana {before} at the most and it costs {cost}; what she was at, the spell in her hand and her mana at each click: {string.Join(", ", seen)}; hers coming down there: {_reader.ReadMissiles().Count(m => m.Position.DistanceTo(at) <= 2)}).");
         return went;
     }
 

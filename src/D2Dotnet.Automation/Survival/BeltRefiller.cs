@@ -147,7 +147,7 @@ public sealed partial class BeltRefiller : IBeltRefill
         {
             var wanted = inventory.Belt.Rows * layout.Count(t => t == type) - inventory.Belt.Items.Count(i => InventoryRoom.FitsColumn(i, type));
             order.AddRange(potions.Where(p => InventoryRoom.FitsColumn(p, type) && !order.Contains(p))
-                .OrderBy(p => p.IsRejuvenationPotion).Take(Math.Max(0, wanted)));
+                .Take(Math.Max(0, wanted)));
         }
 
         order = order.Take(room).ToList();

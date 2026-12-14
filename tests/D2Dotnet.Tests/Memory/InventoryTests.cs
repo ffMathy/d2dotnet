@@ -333,6 +333,18 @@ public sealed class InventoryTests
     }
 
     [Theory]
+    [InlineData(0, 0)] // an emptied stack keeps its unit: none
+    [InlineData(1, 1)]
+    [InlineData(15, 15)]
+    [InlineData(-1, 0)]
+    public void A_stack_in_the_stash_holds_what_its_count_says(int count, int items)
+    {
+        var data = new byte[0xA0];
+        BitConverter.GetBytes(count).CopyTo(data, 0x9C);
+        Assert.Equal(items, GameReader.StackCount(data));
+    }
+
+    [Theory]
     [InlineData(3, "...")]
     [InlineData(3, "......")] // three pages, then gems, materials and runes
     [InlineData(3, "###...")]

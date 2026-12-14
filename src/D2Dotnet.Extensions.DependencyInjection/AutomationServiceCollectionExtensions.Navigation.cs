@@ -102,6 +102,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The journeys from level to level and act to act, by the first leg of a hop that takes her on.
         services.TryAddSingleton(sp => new Traveler(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), [
+            new HeldUpLeg(sp.Get<HeldUpWatch>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<HeldUpLeg>()),
             new CrossActLeg(sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Get<WaypointTraveler>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<CrossActLeg>()),
             new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IWalker>(), sp.Get<IAreaTransitionWaiter>()),
             new ActivatePassingWaypointLeg(sp.Get<IWaypointActivation>()),
@@ -162,7 +163,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IPickupReach, LootCollector>();
         // The chests and shrines near her.
         services.TryAddSingleton(sp => new ShrineUser(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IActMap>(), sp.Get<IObjectUse>(),
-            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
+            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>() });
         services.TryAddRole<INearbyObjects, ShrineUser>();
         services.TryAddRole<IObjectReach, ShrineUser>();
         return services;

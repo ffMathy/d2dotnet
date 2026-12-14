@@ -11,9 +11,6 @@ public sealed partial class BaseHunter
     // How long the base wanted stands before it is weighed again (half a second, at every visit and every look at her gold).
     private static readonly TimeSpan WantedStands = TimeSpan.FromMinutes(5);
 
-    // Over what the base needs: the visit's potions and repairs come out of the farmed gold first.
-    private const int AndSome = 2_000;
-
     private ((RunewordPlan Plan, int Gold)? Base, DateTime At, Difficulty Difficulty)? _wanted;
 
     // What one of a kind was asked for in a shop when her gold did not reach: a better guess than the tables'.
@@ -73,7 +70,7 @@ public sealed partial class BaseHunter
         Log(_logger, $"A {Words(wanted.Plan)} would do much for her ({wanted.Plan.Gain:+0}, worth up to {BasePrices.Worth(wanted.Plan.Gain):N0} gold), "
                      + $"but a shop can ask {PriceAtMost(wanted.Plan):N0} for it and {ShopService.RepairReserve:N0} stay for repairs: she has {gold:N0} of {wanted.Gold:N0}.");
         _askedFor = $"a {Words(wanted.Plan)}";
-        Funds?.Request(wanted.Gold + AndSome, _askedFor);
+        Funds?.Request(wanted.Gold, _askedFor);
     }
 
     // The best bases of the open shop tried in turn, each for what its runeword is worth at most. One her gold does not reach

@@ -136,7 +136,7 @@ public sealed partial class GoalRunner
                 var wanted = _levels.RequiredLevel(activity, context);
                 if (_preparation.Level() < wanted)
                 {
-                    using (_reporter.Because($"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}: levelling first"))
+                    using (_reporter.Because(((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first"))
                         await _preparation.LevelUpAsync(wanted, cancellationToken).ConfigureAwait(false);
                     continue;
                 }

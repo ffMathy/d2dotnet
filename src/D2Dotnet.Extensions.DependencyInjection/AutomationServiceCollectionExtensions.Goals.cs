@@ -77,18 +77,30 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ILevellingPlan>(GuideLevellingPlan.Instance);
         services.TryAddSingleton<ILevellingQuests>(sp => new LevellingQuests(sp.Get<QuestCatalog>(), sp.Get<ActivityContext>()));
         services.TryAddSingleton(sp => new LevellingAreaSelector(sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<HeartbeatPlayer>(), sp.Get<IWaypointRegistry>(),
-            sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>()));
+            sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>())
+        {
+            Safe = area => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<IPlaceDanger>().TooDangerous(her, area, sp.Get<IActMap>().Act.Difficulty) is null,
+            Experience = sp.Get<MonsterExperience>(),
+            KindsOf = (area, difficulty) => sp.Get<MonsterStrength>().MonstersOf(area, difficulty),
+        });
         services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
-            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) { Field = sp.Get<FieldMode>() }, sp.Get<ILevellingAreaSelector>(),
+            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
+            {
+                Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(),
+                TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
+                MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
+            }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time)
         {
             Errands = () => sp.Get<QuestCatalog>().Rewards, Reporter = sp.Get<IActivityReporter>(),
         });
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
-        services.TryAddSingleton<IRequiredLevelPolicy>(sp => new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
+        // What a quest's place is to her before she goes there: too dangerous, and she levels first.
+        services.TryAddSingleton<IPlaceDanger>(sp => new PlaceDanger(sp.Get<IThreatAssessment>()));
+        services.TryAddSingleton<IRequiredLevelPolicy>(sp => new SafePlacePolicy(new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
             sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(),
-            store: sp.Get<IHardTriesStore>()));
+            store: sp.Get<IHardTriesStore>()), sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>()));
 
         // What comes before each try, its proofs and the ways out of it.
         services.TryAddSingleton(sp =>
@@ -150,7 +162,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The library's easy methods (stage 59) over the catalogue, run by the same runner, so a script's activity gets the
         // town chores before it and the same interrupt handlers.
         services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(), sp.Get<ITownVisits>(),
-            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()));
+            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
         return services;
     }
 

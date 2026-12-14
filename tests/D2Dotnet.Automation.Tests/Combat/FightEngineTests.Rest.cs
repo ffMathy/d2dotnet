@@ -205,6 +205,31 @@ public sealed partial class FightEngineTests
         Assert.Empty(f.Fight.Walks);
     }
 
+    /// <summary>One on its way to her is let come; one that stands is walked to, whatever it is.</summary>
+    [Theory]
+    [InlineData(MonsterId.UndeadStygianDoll)]
+    [InlineData(MonsterId.Zombie)]
+    public async Task One_that_comes_by_itself_is_not_walked_to(MonsterId kind)
+    {
+        var f = new Fixture();
+        var motion = new MonsterMotionTracker(f.Clock.Time);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Motion = motion, Clock = f.Clock };
+        motion.Read([Foe(1, new Point(136, 100), kind: kind)]);
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
+        var target = Foe(1, new Point(126, 100), kind: kind);
+        motion.Read([target]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Empty(f.Fight.Walks);
+        for (var i = 0; i < 3; i++)
+        {
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
+            motion.Read([target]);
+        }
+
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Single(f.Fight.Walks);
+    }
+
     // ---- Kite ----
 
     [GoldenFact]
@@ -280,6 +305,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(["attack 2"], attack.Attacks);
         // An attack that passes over them: not this rule's.
         Assert.Equal(TacticResult.Pass, (await new ClearLine(f.Monsters, Positioning(f), new KeptAttack(), f.Fight, f.Reporter, f.Clock).TryAsync(context)));
+    }
+
+    [GoldenFact]
+    public async Task One_she_cannot_hurt_is_never_swung_at_in_the_line_or_at_arm_s_length()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = new KeptAttack { StopsAtFirst = true };
+        var target = Foe(1, new Point(112, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100))]);
+        f.Roles.Unhurt.Add(new UnitId(2));
+        var context = f.Context(target);
+        context.Session.Repositions = 4;
+        Assert.Equal(TacticVerdict.End, (await new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock).TryAsync(context)).Verdict);
+        Assert.Equal(TacticResult.Pass, await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(context));
+        Assert.Empty(attack.Attacks);
     }
 
     // ---- NoDamageReposition ----
@@ -594,6 +634,42 @@ public sealed partial class FightEngineTests
         started = f.Now;
         Assert.False(await ByMercenary(f).FightAsync(boss));
         Assert.InRange((f.Now - started).TotalSeconds, 2.9, 4);
+    }
+
+    // The Infector of Souls's Venom Lords, immune like him: she stood among ten of them, 11 from him, and died of it.
+    [Fact]
+    public async Task She_gets_off_the_boss_s_guards_when_nothing_of_hers_hurts_them_either()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(88, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(3, new Point(90, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        for (var i = 0u; i < 4; i++)
+        {
+            f.World.Monsters.Add(Foe(10 + i, new Point(98, 97 + (int)(2 * i)), life: 32_768));
+            f.Roles.Unhurt.Add(new UnitId(10 + i));
+        }
+
+        var walks = new Lands(f.Roles);
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, walks, CharacterProfileProvider.Default, f.Reporter, f.Clock);
+        f.Clock.OnWait = () => f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
+        Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Infector of Souls"));
+        // (Then back towards him, as near as his guards let her.)
+        var off = walks.To[0];
+        Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(off) >= OutOfThePack.Clear));
+    }
+
+    // She is where she was to go at once.
+    private sealed class Lands(Roles roles) : IWalker
+    {
+        public List<Point> To { get; } = [];
+
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default)
+        {
+            To.Add(target);
+            roles.Her = roles.Her with { Position = target };
+            return Task.CompletedTask;
+        }
     }
 
     [Fact]

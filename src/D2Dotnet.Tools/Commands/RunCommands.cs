@@ -289,6 +289,22 @@ public sealed class QuestCommand : AgentScriptCommand
             : null;
 }
 
+/// <summary><c>d2dotnet run level &lt;N&gt;</c>: levelling, where she levels best, until she is of that level; no quest.</summary>
+public sealed class LevelCommand : AgentScriptCommand
+{
+    /// <inheritdoc />
+    public override string Name => "run level";
+
+    /// <inheritdoc />
+    public override string Usage => "<1-99>: levels until that level, where she levels best, and nothing else";
+
+    /// <inheritdoc />
+    protected override async Task<bool?> RunScriptAsync(GameAgent agent, IReadOnlyList<string> rest, CancellationToken cancellationToken) =>
+        rest.Count == 1 && int.TryParse(rest[0], out var level) && level is >= 1 and <= 99 && agent.Levelling is { } levelling
+            ? await agent.RunGoalAsync(Goals.ReachLevel(level, levelling), cancellationToken).ConfigureAwait(false)
+            : null;
+}
+
 /// <summary><c>d2dotnet run travel &lt;AreaId&gt;</c> (was D2_RUN="travel ...").</summary>
 public sealed class TravelCommand : AgentScriptCommand
 {
@@ -398,12 +414,14 @@ public static class GameCommands
         new GotoCommand(),
         new PortalTimingCommand(),
         new SelfBlastCommand(),
+        new CharacterScreenCommand(),
         new VisitCommand(),
         new HomeCommand(),
         new ChoresCommand(),
         // The scripts over the agent (was D2_RUN, AgentScript of stage 59).
         new ActCommand(),
         new QuestCommand(),
+        new LevelCommand(),
         new TravelCommand(),
         new TalkCommand(),
         new KillCommand(),

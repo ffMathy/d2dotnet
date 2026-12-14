@@ -43,6 +43,7 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
                     continue;
                 var test = GoldenServices.At(moment);
                 var bot = test;
+                test.Get<SurvivalCheck>().ChecksAtBeats = false; // (the step's own check, not the heartbeat's before it)
                 if (mode == Mode.Falling)
                 {
                     // Seen at 90% a moment before (what that check did is not looked at).

@@ -142,7 +142,7 @@ public sealed class GameCommandsTests
     public void The_scripts_run_as_the_bot_s_run_and_the_probes_at_once()
     {
         Assert.All(GameCommands.All(), c => Assert.Equal(c is AgentScriptCommand, c.IsRun));
-        Assert.Equal(["run act", "run quest", "run travel", "run talk", "run kill", "run town", "run runeword", "run game"],
+        Assert.Equal(["run act", "run quest", "run level", "run travel", "run talk", "run kill", "run town", "run runeword", "run game"],
             GameCommands.All().Where(c => c.IsRun).Select(c => c.Name));
     }
 

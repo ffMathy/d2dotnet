@@ -48,6 +48,12 @@ public sealed class Approach : IFightTactic
     /// <inheritdoc/>
     public int Order => 1200;
 
+    /// <summary>Which come at her by themselves: those are let come (null: each is walked to).</summary>
+    public MonsterMotionTracker? Motion { get; init; }
+
+    /// <summary>The moment one that comes is waited for (with <see cref="Motion"/>).</summary>
+    public IGameClock? Clock { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private const int CastRange = RangedPositioning.CastRange;
@@ -64,6 +70,15 @@ public sealed class Approach : IFightTactic
         if (player.Position.DistanceTo(monster.Position) > CastRange
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
+            // One on its way to her is in range in a moment: every step towards it is taken off the time she has to shoot it.
+            // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
+            if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
+            {
+                _reporter.Step = $"letting {name} {id.Value} come into range";
+                await Clock.DelayAsync(TimeSpan.FromMilliseconds(40), "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
+                return TacticResult.Handled;
+            }
+
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;

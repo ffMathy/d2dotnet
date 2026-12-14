@@ -33,10 +33,14 @@ public sealed partial class CombatTests
             var f = new Fixture(GoldenGame.Install!.Data);
             f.Roles.Her = With(f.Player, characterClass, SkillId.Meteor);
             f.World.Missiles.Add(Named(missile, new Point(101, 100)));
+            f.Reporter.Step = "walking on";
+            string? told = null;
+            f.Movement.OnEscape = () => told = f.Reporter.Step;
             Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
             var to = Assert.Single(f.Movement.Escapes);
             Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
-            Assert.StartsWith("stepping out of ", f.Reporter.Step, StringComparison.Ordinal);
+            Assert.StartsWith("stepping out of ", told, StringComparison.Ordinal);
+            Assert.Equal("walking on", f.Reporter.Step);
         }
     }
 

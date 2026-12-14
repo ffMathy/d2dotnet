@@ -133,6 +133,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     {
         _unreachableItems.Clear();
         _pickTries.Clear();
+        _left.Clear();
+    }
+
+    // What was left lying, and what she had and was then: not weighed again until that changes, or a minute later. (Weighing
+    // one asks the runewords, the outfits and the gear; with a dozen drops about, each look at the ground took 100 to 736 ms,
+    // Durance of Hate 2, 14 December 2026, 18:27.)
+    private readonly Dictionary<UnitId, (int As, DateTime At)> _left = [];
+    private static readonly TimeSpan LeftFor = TimeSpan.FromMinutes(1);
+
+    // (Her belt is left out: no gear is weighed by it. Gold and potions, which are, are asked about each time.)
+    private static int AsSheIs(MainPlayer player, Inventory inventory, Monster? mercenary)
+    {
+        var stamp = new HashCode();
+        foreach (var i in inventory.Items.Where(i => i.Location is not (ItemLocation.Ground or ItemLocation.Vendor or ItemLocation.Belt)))
+            stamp.Add((i.Id, i.Location, i.IsIdentified));
+        stamp.Add((player.GetStat(StatId.Level), mercenary?.Id));
+        return stamp.ToHashCode();
     }
 
     /// <summary>
@@ -145,7 +162,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(inventory);
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var lasting = item.Class != ItemId.Gold && !item.IsPotion;
+        var asSheIs = lasting ? AsSheIs(player, inventory, mercenary) : 0;
+        if (lasting && _left.TryGetValue(item.Id, out var left) && left.As == asSheIs && Now() - left.At < LeftFor)
+            return false;
         var decision = _policy.Decide(item, new PickupContext(player, inventory, mercenary));
+        if (lasting && decision.Verdict == PickupVerdict.Leave)
+            _left[item.Id] = (asSheIs, Now());
         return decision.Verdict switch
         {
             PickupVerdict.Take => true,
@@ -202,24 +225,28 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (!_walk.Retreating && Beset(player, player.Position))
                 return;
             var inventory = _reader.ReadInventory();
-            // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
-            // ask can take a selling trip, awaited.)
-            var wanted = new List<Item>();
+            // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
+            // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what she has had
+            // changed, 150 to 370 ms each time at the council's drops.)
+            var looked = Now();
+            Item? item = null;
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)))
-                if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
-                    wanted.Add(i);
-            // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
-            // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
-            // and home by portal.) A quest's item is fetched all the same.
-            if (!_walk.Retreating)
-                wanted.RemoveAll(i => !QuestItems.Contains(i.Class) && !i.IsQuestItem
-                    && Beset(player, i.Position));
-            var item = wanted
-                // Quest items first (loot picked up before Khalim's Flail took its room).
-                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
-                .ThenBy(i => player.Position.DistanceTo(i.Position))
-                .FirstOrDefault();
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range))
+                         .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
+            {
+                // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
+                // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
+                // and home by portal.) A quest's item is fetched all the same.
+                if ((QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
+                    && (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position)))
+                {
+                    item = i;
+                    break;
+                }
+            }
+
+            if ((Now() - looked).TotalMilliseconds is > 100 and var took)
+                Log($"Slow: weighing what lies on the ground took {took:F0} ms.");
             if (item is null)
                 return;
 

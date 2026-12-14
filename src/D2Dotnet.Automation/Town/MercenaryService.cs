@@ -375,7 +375,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             // Too little gold for any mercenary: gold farmed for one (she fought Act 4 alone for hours at 2,835).
             mercenaryWantsGold = true;
-            _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForHire);
+            _funds.Request(Math.Max(3_000, ResurrectionCostAtMost()), ForHire);
             return mercenaryWantsGold;
         }
         // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
@@ -386,7 +386,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             State.MercenaryDead = true;
             if (GoldForHim() is var both && total >= ResurrectionCostAtMost())
                 Log(_logger, $"The mercenary waits: of her {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for her own weapon or armour first.");
-            _funds.Request(Math.Max(12_000, GoldForHim() + 1_000), ForResurrection);
+            _funds.Request(GoldForHim(), ForResurrection);
             return true;
         }
 
@@ -435,8 +435,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     var purse = _reader.ReadInventory();
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
                     _roles.Proof.Failure($"Could not resurrect the mercenary at {here} (gold {purse.Gold}): not hiring a new one over it.");
-                    // (Farmed to the most it can cost and some: it costs far more than the usual 5,000.)
-                    _funds.Request(Math.Max(12_000, GoldForHim() + 1_000), ForResurrection);
+                    _funds.Request(GoldForHim(), ForResurrection);
                     NoHireUntil = UtcNow.AddMinutes(10);
                     return mercenaryWantsGold;
                 }
@@ -486,7 +485,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             {
                 _roles.Proof.Failure($"Could not hire a mercenary at {hirer} (gold {_reader.ReadInventory().Gold}).");
                 NoHireUntil = UtcNow.AddMinutes(20);
-                _funds.Request(Math.Max(12_000, ResurrectionCostAtMost() + 1_000), ForHire);
+                _funds.Request(Math.Max(3_000, ResurrectionCostAtMost()), ForHire);
             }
         }
         finally

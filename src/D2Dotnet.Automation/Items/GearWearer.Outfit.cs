@@ -24,14 +24,12 @@ public sealed partial class GearWearer
             return;
         var old = items.Where(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i) && _rules.SlotOf(i) != GearSlot.None && !best.Holds(i.Id)).ToList();
         // (A two-handed weapon puts the shield down as well: with no room for it the game takes neither, "Could not wear
-        // Claymore", 2026-12-14.)
+        // Claymore", 2026-12-14: the bag is cleared for it, as for any other.)
+        _group = best.Pieces.Select(p => p.Id).ToHashSet();
         var shield = old.Find(o => _rules.SlotOf(o) == GearSlot.Shield);
         if (shield is not null && on.TrueForAll(p => _rules.SlotOf(p) != GearSlot.Shield) && best.OffHandWeapon is null
-            && !HasRoomFor(shield, [.. Carried().Where(i => !best.Holds(i.Id))]))
-        {
-            Log(_logger, $"No room to put the {outfits.NameOf(shield)} down for the {outfits.NameOf(on[0])}: it stays on.");
+            && !await MakeRoomAsync(ui, on, [shield], () => Fits([.. Carried().Where(i => !best.Holds(i.Id))], [shield]), cancellationToken).ConfigureAwait(false))
             return;
-        }
 
         Log(_logger, $"Better worn together: {outfits.Difference(worn, best)} (the outfit {best.Worth - worn.Worth:+0;-0}).");
         using var why = Reporter?.Because(outfits.Difference(worn, best));
@@ -53,10 +51,6 @@ public sealed partial class GearWearer
         }
 
         _roles.Proof.Proof(on.Count > 1 ? "a better outfit worn" : $"the {outfits.NameOf(on[0])} worn");
-
-        // (With the bag laid out for it first, where that can be done: WearAsync.)
-        bool HasRoomFor(Item item, IReadOnlyList<Item> others) => ItemGrid.SizeOf(item) is var (width, height)
-            && (Mover is null ? InventoryPanel.FreePlace(others, width, height) is not null : Packing.ItemPacking.RoomInBag(others, width, height) is not null);
 
         bool Charm(Item item) => item.Location == ItemLocation.Inventory && _rules.SlotOf(item) == GearSlot.None;
     }

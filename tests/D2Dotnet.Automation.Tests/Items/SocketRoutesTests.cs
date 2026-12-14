@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Golden;
@@ -228,6 +229,62 @@ public sealed class SocketRoutesTests
             if (Directory.Exists(folder))
                 Directory.Delete(folder, recursive: true);
         }
+    }
+
+    // Nightmare's shops had nothing but magic gear for her at level 65 (217 of 217), and were gone round for a Broad Sword again and again.
+    [Fact]
+    public void A_vendor_whose_gear_is_all_magic_is_asked_for_no_base()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-shops", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var record = new ShopSocketRecord(new DataFolder(folder));
+            for (var n = 0u; n < ShopSocketRecord.EnoughMagic; n++)
+            {
+                Assert.True(record.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+                record.SawMagic(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId(n), Class = ItemId.BroadSword });
+                record.SawMagic(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(1000 + n), Class = ItemId.BroadSword });
+            }
+
+            record.Saw(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(2000), Class = ItemId.BroadSword }, sockets: 0);
+            record.Save();
+            foreach (var kept in new[] { record, new ShopSocketRecord(new DataFolder(folder)) })
+            {
+                Assert.False(kept.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+                Assert.True(kept.SellsPlain(MonsterId.Fara, Difficulty.Normal));
+                Assert.True(kept.SellsPlain(MonsterId.Charsi, Difficulty.Nightmare)); // (one plain piece among them)
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    // ---- The shops of the difficulty below ----
+
+    [GoldenFact]
+    public void In_Normal_a_sword_with_its_sockets_is_bought_first_then_plain_ones_for_Larzuk_and_the_cube()
+    {
+        var spirit = Data.Runewords.First(r => r.Name == "Spirit");
+        var target = new BaseTripTarget(spirit, new Dictionary<ItemId, double> { [ItemId.BroadSword] = 300, [ItemId.LongSword] = 290 });
+        Item Sword(string code, uint id, int sockets = 0, ItemQuality quality = ItemQuality.Normal) => Plain(code, id) with
+        {
+            Quality = quality, IsSocketed = sockets > 0, Stats = new StatList(sockets > 0 ? [new Stat(StatId.NumSockets, sockets)] : []),
+        };
+        Item[] goods = [Sword("lsd", 1), Sword("bsd", 2), Sword("bsd", 3), Sword("bsd", 4, 3), Sword("lsd", 5, 4), Sword("bsd", 6, quality: ItemQuality.Magic)];
+        uint[] Bought(IEnumerable<Item> of, int level, bool larzuk, int gems) =>
+            [.. LowerDifficultyBases.Choose(Data, target, of, level, new SocketWays(larzuk, gems > 0 ? new Dictionary<ItemId, int> { [ItemId.PerfectAmethyst] = gems } : [])).Select(i => i.Id.Value)];
+        Assert.Equal([5u], Bought(goods, 28, larzuk: true, gems: 2));
+        var without = goods.Where(g => g.Id.Value != 5).ToArray();
+        Assert.Equal([2u], Bought(without, 28, larzuk: true, gems: 0));
+        Assert.Equal([2u, 3u, 1u], Bought(without, 28, larzuk: true, gems: 2));
+        // Act 1's item level gives a sword three sockets at most, and with no way to sockets a plain one is no use.
+        Assert.Empty(Bought(without, 12, larzuk: true, gems: 2));
+        Assert.Empty(Bought(without, 28, larzuk: false, gems: 0));
+        Assert.Equal((12, 28, 36, 70), (LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act1, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act3, 65),
+            LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act4, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Nightmare, ActId.Act1, 65)));
     }
 
     // ---- Fixture ----

@@ -66,6 +66,9 @@ public sealed class GameAgent
     /// <summary>Every quest and errand the agent knows, in order.</summary>
     public QuestCatalog Catalog { get; }
 
+    /// <summary>The levelling to a level by itself (<see cref="Goals.Goals.ReachLevel"/>); null: none.</summary>
+    public Activities.LevellingActivity? Levelling { get; init; }
+
     /// <summary>Pure reads: no side effects.</summary>
     public AgentState State { get; }
 

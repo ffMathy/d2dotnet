@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Farming;
 // beside the request (Request's guard reads it, as it read _farming), not in GoldFarmRun, which is made anew each time.
 
 /// <summary>A purchase waiting for gold.</summary>
-/// <param name="Gold">The gold to farm to.</param>
+/// <param name="Gold">What it costs.</param>
 /// <param name="ForWhat">What it is for, as a player says it ("a mercenary").</param>
 public sealed record FundsRequest(int Gold, string ForWhat);
 
@@ -29,13 +29,13 @@ public interface IFundsRequests
     /// <summary>The request waiting for the farming to start, or null.</summary>
     FundsRequest? Open { get; }
 
-    /// <summary>The gold farmed to: the floor, or more for a dearer purchase.</summary>
+    /// <summary>The gold farmed to, fixed as the farming starts; before it, what the open request costs.</summary>
     int Target { get; }
 
     /// <summary>True while gold is being farmed (until <see cref="Target"/> is reached).</summary>
     bool Farming { get; }
 
-    /// <summary>Asks for gold farming until <paramref name="gold"/> (at least the floor), for <paramref name="forWhat"/>.</summary>
+    /// <summary>Asks for gold farming for <paramref name="forWhat"/>, which costs <paramref name="gold"/>.</summary>
     void Request(int gold, string forWhat);
 
     /// <summary>The farming starts: the open request is taken up.</summary>
@@ -44,36 +44,70 @@ public interface IFundsRequests
     /// <summary>The open request is dropped: the gold is there already.</summary>
     void Withdraw();
 
-    /// <summary>The farming reached its target: done, the target back to the floor.</summary>
+    /// <summary>The farming reached its target: done, nothing farmed for any more.</summary>
     void Satisfied();
+}
+
+/// <summary>The gold farmed for one purchase, fixed as its farming starts.</summary>
+/// <param name="ForWhat">What is bought with it, as a player says it ("the mercenary's resurrection").</param>
+/// <param name="Needed">What it costs.</param>
+/// <param name="Had">The gold she had as the farming started.</param>
+/// <param name="Target">The gold farmed to.</param>
+public sealed record FundsGoal(string ForWhat, int Needed, int Had, int Target)
+{
+    /// <summary>
+    /// The goal for <paramref name="needed"/> gold with <paramref name="had"/>: what is missing, <paramref name="timesMissing"/>
+    /// times over (the repairs and potions on the way come out of it, and the next small thing), at most what purse and stash
+    /// hold; what she has when nothing is missing. (The user's rule, 14 December 2026: 20,000 of 50,000 farms to 110,000.)
+    /// </summary>
+    public static FundsGoal For(string forWhat, int needed, int had, double timesMissing, long holds) =>
+        new(forWhat, needed, had, needed <= had ? had : (int)Math.Max(needed, Math.Min(had + (timesMissing * ((double)needed - had)), Math.Min(holds, int.MaxValue))));
+}
+
+/// <summary>What gold is being farmed for, for the panel.</summary>
+/// <remarks>Default <see cref="FundsRequests"/>.</remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IFundsGoal"/></example>
+public interface IFundsGoal
+{
+    /// <summary>The purchase farmed for, or null while none is.</summary>
+    FundsGoal? Goal { get; }
 }
 
 // (Stage 69, step 14: also the town's IGoldRequests, which the mercenary's hire asks for gold farming through; the same
 // Request.)
-/// <summary>The default <see cref="IFundsRequests"/>.</summary>
-public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
+/// <summary>The default <see cref="IFundsRequests"/>: gold only for something named that she is to buy.</summary>
+public sealed partial class FundsRequests : IFundsRequests, IGoldRequests, IFundsGoal
 {
     private readonly int _floor;
     private readonly ILogger _logger;
 
-    // Something to buy is waiting for gold (the Leaf staff, the mercenary's resurrection): farming until _target.
-    private bool _requested;
-    private string _forWhat = "";
+    // The purchase waiting for gold (the mercenary's resurrection, a runeword's base).
+    private FundsRequest? _open;
 
-    /// <summary>Requests farmed at least to <paramref name="floor"/>.</summary>
+    /// <summary>The purchases waiting for gold.</summary>
+    /// <param name="floor">The least that is ever asked for; no request is smaller.</param>
+    /// <param name="logger">The log lines.</param>
     public FundsRequests(int floor = GoldFarmOptions.DefaultStopAt, ILogger<FundsRequests>? logger = null)
     {
         _floor = floor;
-        Target = floor;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <inheritdoc/>
-    public FundsRequest? Open => _requested ? new FundsRequest(Target, _forWhat) : null;
+    /// <summary>The gold she has (carried and stashed) and the most purse and stash hold at her level; null: exactly the price is farmed to.</summary>
+    public Func<(int Gold, long Holds)>? Held { get; init; }
 
-    // The gold farmed to: StopAt, or more for a dearer purchase (a resurrection took 11,000).
+    /// <summary>How many times what is missing is farmed.</summary>
+    public double TimesMissing { get; init; } = 3;
+
     /// <inheritdoc/>
-    public int Target { get; private set; }
+    public FundsRequest? Open => Farming ? null : _open;
+
+    /// <inheritdoc/>
+    public FundsGoal? Goal { get; private set; }
+
+    /// <inheritdoc/>
+    // (The price while it waits; the goal, fixed, while it is farmed for; 0 with nothing to buy.)
+    public int Target => Goal?.Target ?? _open?.Gold ?? 0;
 
     /// <inheritdoc/>
     public bool Farming
@@ -90,17 +124,20 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
     /// <summary>The field's mode, whose farming flag follows <see cref="Farming"/> (null: none kept).</summary>
     public FieldMode? FieldMode { get; init; }
 
-    /// <summary>
-    /// Asks for gold farming until <paramref name="gold"/> (at least the floor): a purchase waiting for the gold.
-    /// </summary>
+    /// <summary>Asks for gold farming for <paramref name="forWhat"/>, which costs <paramref name="gold"/>.</summary>
+    /// <remarks>Gold farmed for one thing is not farmed for a second at once: the second is asked for again at its next look.</remarks>
     public void Request(int gold, string forWhat)
     {
-        Target = Math.Max(Target, gold);
-        if (_requested || Farming)
+        if (Farming)
             return;
-        _requested = true;
-        _forWhat = forWhat;
-        Log(_logger, $"Gold farming first: {forWhat} (to {Target:N0}).");
+        gold = Math.Max(_floor, gold);
+        var news = _open?.ForWhat != forWhat;
+        // (The dearest of those waiting, and of one purchase what it is known to cost now.)
+        if (news && _open is { } waiting && waiting.Gold >= gold)
+            return;
+        _open = new FundsRequest(gold, forWhat);
+        if (news)
+            Log(_logger, $"Gold farming first: {forWhat} ({gold:N0} needed).");
     }
 
     /// <inheritdoc/>
@@ -108,28 +145,31 @@ public sealed partial class FundsRequests : IFundsRequests, IGoldRequests
     // and then farmed for all the same.)
     public void Bought(string forWhat)
     {
-        if (!(_requested || Farming) || _forWhat != forWhat)
+        if ((Goal?.ForWhat ?? _open?.ForWhat) != forWhat)
             return;
-        _requested = false;
-        Target = _floor;
+        Satisfied();
         Log(_logger, $"No gold farming for {forWhat} any more: bought.");
     }
 
     /// <inheritdoc/>
     public void BeginFarming()
     {
+        if (_open is not { } open)
+            return;
+        var (had, holds) = Held?.Invoke() ?? (0, open.Gold);
+        Goal = FundsGoal.For(open.ForWhat, open.Gold, had, TimesMissing, holds);
         Farming = true;
-        _requested = false;
+        Log(_logger, $"Gold for {Goal.ForWhat}: {had:N0} of {Goal.Target:N0} ({Goal.Needed:N0} needed).");
     }
 
     /// <inheritdoc/>
-    public void Withdraw() => _requested = false;
+    public void Withdraw() => _open = null;
 
     /// <inheritdoc/>
     public void Satisfied()
     {
         Farming = false;
-        Target = _floor;
+        (Goal, _open) = (null, null);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

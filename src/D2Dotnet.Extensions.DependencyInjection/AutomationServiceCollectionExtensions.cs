@@ -70,8 +70,9 @@ public static partial class AutomationServiceCollectionExtensions
         // registered, each wait moving the generation on; a safe point of the heartbeat when the options say so (stage 23,
         // off by default).
         services.TryAddSingleton(new ClockOptions());
+        services.TryAddSingleton(sp => new HeldUpWatch(sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new GameClock(sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<GameClock>>(),
-            sp.GetRequiredService<GameStateGeneration>(), sp.GetRequiredService<ClockOptions>()));
+            sp.GetRequiredService<GameStateGeneration>(), sp.GetRequiredService<ClockOptions>()) { HeldUp = sp.GetRequiredService<HeldUpWatch>() });
         services.TryAddSingleton<IGameClock>(sp => sp.GetRequiredService<GameClock>());
 
         // Persistence: the files of what the bot learns, in %LOCALAPPDATA%\D2Dotnet (or D2DOTNET_DATA).
@@ -102,17 +103,20 @@ public static partial class AutomationServiceCollectionExtensions
         // a process, as the bot's were.
         services.TryAddSingleton<FieldMode>();
 
-        // The purchases waiting for gold (stage 69, step 17: was hand-built by Bot), farmed to the gold farming's usual target
-        // at least, the farming flag kept on the field's mode.
-        services.TryAddSingleton(sp => new FundsRequests(GoldFarmOptions.DefaultStopAt, sp.GetService<ILogger<FundsRequests>>())
+        // The purchases waiting for gold (stage 69, step 17: was hand-built by Bot), the farming flag kept on the field's mode.
+        // She carries 10,000 a level; each tab of the stash, hers and the shared, holds 2,500,000 (Blizzard's forums, D2R).
+        services.TryAddSingleton(sp => new FundsRequests(0, sp.GetService<ILogger<FundsRequests>>())
         {
             FieldMode = sp.GetRequiredService<FieldMode>(),
+            Held = () => sp.GetRequiredService<GameReader>() is var reader && reader.ReadInventory() is var bag
+                ? (bag.Gold + bag.StashGold.Sum(), (reader.ReadMainPlayer()?.MaxGold ?? 0) + (bag.StashGold.Count * 2_500_000L)) : default,
         });
         services.TryAddSingleton<IFundsRequests>(sp => sp.GetRequiredService<FundsRequests>());
         services.TryAddSingleton<IGoldRequests>(sp => sp.GetRequiredService<FundsRequests>());
+        services.TryAddSingleton<IFundsGoal>(sp => sp.GetRequiredService<FundsRequests>());
 
         // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
-        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()));
+        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()) { DangerIsJudged = true });
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
         // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).
@@ -222,7 +226,7 @@ public static partial class AutomationServiceCollectionExtensions
         // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
         // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
-        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()));
+        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()) { Monsters = sp.Late<MonsterQueries>() });
         services.TryAddSingleton(sp =>
         {
             var player = sp.GetRequiredService<HeartbeatPlayer>();
@@ -304,7 +308,11 @@ public static partial class AutomationServiceCollectionExtensions
         var arrival = services.GetRequiredService<AreaArrivalGuard>();
         var stuck = services.GetRequiredService<StuckWatchdog>();
         var stop = services.GetRequiredService<StopKeyGuard>();
-        var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>()], state);
+        var input = new Lazy<InstrumentedGameInput?>(() => services.GetService<IGameInput>() as InstrumentedGameInput);
+        // (Her potions and her flight at every wait: the survival check needs the game's tables, which a host that only reads the
+        // game does not register.)
+        IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true)];
+        var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>(), .. survival], state);
         if (services.GetService<IScreenshots>() is not null)
         {
             var trail = services.GetRequiredService<ProofTrail>();

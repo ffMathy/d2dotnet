@@ -19,7 +19,11 @@ public sealed partial class StashService
     /// (not worn by her or the mercenary, not a charm, which works carried), and the runes and gems, put in the stash instead
     /// of being sold or dropped.
     /// </summary>
-    public Task StoreTreasuresAsync(CancellationToken cancellationToken = default) => StoreAsync(bases: false, cancellationToken);
+    public Task StoreTreasuresAsync(CancellationToken cancellationToken = default) => StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken);
+
+    // The same, but the items of `but` (a swap's) left carried, and what `also` says put away too; for those nothing in the stash
+    // makes way.
+    internal Task StoreAsync(IReadOnlySet<UnitId> but, Func<Item, bool>? also, CancellationToken cancellationToken = default) => StoreAsync(bases: false, but, also, cancellationToken);
 
     /// <summary>
     /// The bag cleared once the runewords are made: <see cref="StoreTreasuresAsync"/>, and the bases no runeword was made in
@@ -27,11 +31,11 @@ public sealed partial class StashService
     /// </summary>
     public async Task<bool> ClearBagAsync(CancellationToken cancellationToken = default)
     {
-        await StoreAsync(bases: true, cancellationToken).ConfigureAwait(false);
+        await StoreAsync(bases: true, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
         return _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && ToSell.Contains(i.Id));
     }
 
-    private async Task StoreAsync(bool bases, CancellationToken cancellationToken)
+    private async Task StoreAsync(bool bases, IReadOnlySet<UnitId> but, Func<Item, bool>? also, CancellationToken cancellationToken)
     {
         var inventory = _reader.ReadInventory();
         var player = _roles.Player.Player();
@@ -54,6 +58,8 @@ public sealed partial class StashService
                 && !i.IsQuestItem && !_items.IsCharm(i) && !IsForNow(i) && !_items.IsWorthRepairing(i, player, equipped)
                 && !StaysWithHer(i)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
+            .Concat(inventory.Items.Where(i => also is not null && i.Location == ItemLocation.Inventory && !ToSell.Contains(i.Id) && also(i) && !_items.IsCharm(i)))
+            .DistinctBy(i => i.Id).Where(i => !but.Contains(i.Id))
             .OrderByDescending(Cells).ToList();
         // Runes and gems: stashed, not carried (eleven runes filled the inventory, and the free block for a big find was made
         // by dropping them); the crafter and the cube take out what they need. Without the stacking tabs the two gems for the

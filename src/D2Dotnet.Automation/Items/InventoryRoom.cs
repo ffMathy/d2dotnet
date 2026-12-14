@@ -31,10 +31,10 @@ public static class InventoryRoom
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
 
-    /// <summary>True when the potion goes in a column of <paramref name="type"/> (rejuvenations count as healing).</summary>
+    /// <summary>True when the potion goes in a column of <paramref name="type"/> (a rejuvenation has a column of its own).</summary>
     public static bool FitsColumn(Item potion, PotionType type)
     {
         ArgumentNullException.ThrowIfNull(potion);
-        return potion.IsPotionOf(type) || (type == PotionType.Healing && potion.IsRejuvenationPotion);
+        return potion.IsPotionOf(type);
     }
 }

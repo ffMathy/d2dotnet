@@ -261,7 +261,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // each time; back where it was quiet at 09:21, the fight went on.)
     private void Leave(AreaId area, int beset, Point? cameOutAt)
     {
-        if (_roles.Clearing() && beset >= Crowd)
+        // (The Chaos Sanctuary, 2026-12-14 12:03:01: fled from ten at 61%, healed, back through the portal among the same ten, at
+        // 38% three seconds later and out of the game, all of it to do again. Its waypoint is a level away.)
+        if ((_roles.Clearing() || _roles.WaypointNear(area)) && beset >= Crowd)
         {
             _tracker.Forget();
             Log(_logger, $"{beset} monsters round her portal in {area}: not back through it, but over the ground she has cleared.");
@@ -272,7 +274,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    private int BesetAt(Point portal) => _roles.Monsters.Enemies(portal, ClearToOpen).Count();
+    // (None with an act boss there: he is worn down through the portal, and walks after her anyway.)
+    private int BesetAt(Point portal) => _roles.Monsters.Enemies(portal, ClearToOpen).ToList() is var near && near.Exists(m => _options.AmbushBosses.Contains(m.Class)) ? 0 : near.Count;
 
     // So many round a portal are a pack.
     private const int Crowd = 5;

@@ -249,6 +249,9 @@ public sealed class TownVisitProfile
         new(TownTaskNames.ReplaceBroken),
         new(TownTaskNames.RefillBelt),
         new(TownTaskNames.TopUpPotions),
+        // (The potions bought for the cube's rejuvenations are in the inventory then: made, and into their column.)
+        new(TownTaskNames.CubeRejuvenations),
+        new(TownTaskNames.RefillBelt),
     ]) { WithCorpseInTown = Full };
 
     /// <summary>

@@ -20,6 +20,9 @@ public enum DrivenOutCount
 
     /// <summary>Not counted: the trip gave a good part of a level all the same.</summary>
     WorthIt,
+
+    /// <summary>Not counted: what the place is to her is judged by what its monsters can do (<see cref="AreaDifficultyMemory.DangerIsJudged"/>).</summary>
+    Judged,
 }
 
 /// <summary>
@@ -48,6 +51,16 @@ public sealed class AreaDifficultyMemory
 
     // The most a trip is charged for what comes after it: a quest or an errand in between is not its price.
     private static readonly TimeSpan MostAfter = TimeSpan.FromMinutes(5);
+
+    /// <summary>
+    /// True when the levelling's places are chosen by what their monsters can do to her (<c>IPlaceDanger</c> over
+    /// <c>IThreatAssessment</c>): then no flight closes one, as that is the one judgement of danger, and what the flights cost
+    /// is in the experience a minute (<see cref="RateOf"/>). Only a death does, the first one, until she gains a level: it shows
+    /// that the judgement missed something there.
+    /// </summary>
+    // (Durance of Hate 2 gave 200,000 a minute, four times any other place, and was closed at level 66 for two flights from the
+    // Stygian Dolls' blasts, which are dodged and counted since. 14 December 2026.)
+    public bool DangerIsJudged { get; init; }
 
     /// <summary>A trip to level in <paramref name="area"/> begins (the last one's price is known now).</summary>
     public void TripBegins(AreaId area, DateTime now)
@@ -99,11 +112,13 @@ public sealed class AreaDifficultyMemory
     // flight, after trips of 2 million and more, a third of a level in 3 minutes.)
     public DrivenOutCount DrivenOut(AreaId area, int level, bool died = false)
     {
+        if (DangerIsJudged && !died)
+            return DrivenOutCount.Judged;
         if (!died && _last is { Ended: not null } trip && trip.Area == area && trip.LevelShare >= WorthAFlight)
             return DrivenOutCount.WorthIt;
         // (The second time at the level: once is a trip to town to heal, not an area too hard. On the first each,
         // she went from the Throne of Destruction down to the Glacial Trail at level 42, levelling for next to nothing.)
-        if (_drivenOutOnce.Add((area, level)))
+        if (_drivenOutOnce.Add((area, level)) && !DangerIsJudged)
             return DrivenOutCount.FirstTime;
         if (!_tooHardToLevel.Add((area, level)))
             return DrivenOutCount.AlreadyTooHard;

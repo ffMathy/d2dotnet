@@ -49,6 +49,10 @@ public sealed class DiabloSealsTactic : IBossTactic
     // Back to town for her mercenary twice a game at most: a third time he is not to be had (no gold).
     private const int MostMercenaryTrips = 2;
 
+    // Below this life no seal that calls a boss is opened: to town to be healed first, so many times a game at most. (At 40%
+    // with no healing potion left she opened the Infector of Souls's and was dead five seconds after, 2026-12-14, 14:08:56.)
+    private const int LifeForASeal = 70, MostHealingTrips = 6;
+
     private readonly QuestServices _services;
 
     private ChaosSanctuaryProgress Progress => _services.Acts.Sanctuary;
@@ -157,6 +161,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                     Progress.Open.Add(seal);
                     await bot.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run", ct).ConfigureAwait(false);
                     await FightSealBossesAsync(ct).ConfigureAwait(false);
+                    if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
+                        HealedFor(side);
                 })
                 .RunAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -177,6 +183,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     private async Task ReadyForAsync(Side side, CancellationToken cancellationToken)
     {
         var bot = _services;
+        HealedFor(side);
         await bot.TopUpManaAsync(70, cancellationToken).ConfigureAwait(false);
         if (!bot.Profile.Immunity.Mercenary || !ImmuneToHer(side.Boss))
             return;
@@ -192,6 +199,15 @@ public sealed class DiabloSealsTactic : IBossTactic
 
         Progress.MercenaryTrips++;
         throw new NeedTownException($"Only her mercenary can hurt {side.Name}, and he is not with her: to town for him.");
+    }
+
+    // Hurt, she is healed in town before the seal that calls him; the portal at the entrance stands for it.
+    private void HealedFor(Side side)
+    {
+        if (_services.Player().LifePercent is not (< LifeForASeal and var life) || Progress.HealingTrips >= MostHealingTrips)
+            return;
+        Progress.HealingTrips++;
+        throw new NeedTownException($"{life}% life, too little for {side.Name}: healed in town before his seal is opened.");
     }
 
     // Whether none of her attacks hurts the super unique of this row, by the game's tables (he is not there yet).

@@ -1,0 +1,47 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Movement;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Navigation;
+
+/// <summary>A way into a level is a landing: what stands round it is judged before she goes to it, and fought from where she is.</summary>
+public sealed class GuardedWayInTests
+{
+    // (The council by the stairs to the Durance of Hate, 2026-12-14, 19:22:39.)
+    [Theory]
+    [InlineData(0, ThreatGrade.Danger, 0)] // no more than a danger: taken as before
+    [InlineData(2, ThreatGrade.Harmless, 2)] // dead after two fights
+    [InlineData(99, ThreatGrade.Deadly, 4)] // still there: the caller takes another place
+    public async Task What_guards_it_is_fought_from_where_she_stands_first(int deadlyFor, ThreatGrade left, int fights)
+    {
+        var (world, errands) = (new MoveWorld(), new WalkErrands());
+        var fought = 0;
+        errands.OnFight = _ => fought++;
+        var judge = new Judge(() => fought < deadlyFor ? ThreatGrade.Deadly : left);
+        var around = new AroundClearer(errands, world.Heart, new Lazy<IFieldUpkeep>(world), world.Monsters, new Lazy<INearbyFight>(errands))
+        {
+            Engagement = new Engagement(judge, world.Monsters, new FieldMode(), errands),
+        };
+        var stairs = new Point(world.At.X + 20, world.At.Y);
+        Assert.Equal(left, (await around.ClearWayInAsync(stairs)).Grade);
+        Assert.Equal(fights, fought);
+        Assert.All(judge.Asked, a => Assert.Equal((stairs, ThreatStay.Passing), a));
+    }
+
+    private sealed class Judge(Func<ThreatGrade> grade) : IThreatAssessment
+    {
+        public List<(Point, ThreatStay)> Asked { get; } = [];
+
+        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay)
+        {
+            Asked.Add((spot, stay));
+            return new ThreatReport(grade(), 1, 1, 1, "the council");
+        }
+
+        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+    }
+}

@@ -47,6 +47,7 @@ public sealed class WishTimeTests(ITestOutputHelper output)
     private double Once(CharacterClass? characterClass)
     {
         var (bot, full) = FullStash(characterClass);
+        bot.Get<D2Dotnet.Automation.Survival.SurvivalCheck>().ChecksAtBeats = false; // (it reads the belt: not what is counted here)
         var wishes = bot.Get<IWishList>();
         (double Ms, int Reads) Timed(Action act)
         {

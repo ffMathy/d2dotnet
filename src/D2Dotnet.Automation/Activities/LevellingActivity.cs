@@ -127,7 +127,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
     {
-        Log(_logger, $"Level {_roles.Player.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_roles.Player.Player().Level))}.");
+        if (_roles.Reporter is { } reporter)
+            reporter.Step = "choosing where to level";
+        IReadOnlyList<AreaId> told = [];
         while (_roles.Player.Player().Level < level)
         {
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
@@ -135,6 +137,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
             // brings them back (quicker than clearing easier ones, which give next to nothing).
             var ready = Choose(characterLevel);
+            if (!ready.SequenceEqual(told))
+                Log(_logger, $"Level {characterLevel}: levelling to {level} in {string.Join(", ", ready)}.");
+            told = ready;
             if (ready.Where(a => !_memory.IsTooHard(a, characterLevel)).ToList() is { Count: > 0 } easier)
                 ready = easier;
             else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)
@@ -150,9 +155,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             fresh = WorthGoingTo(fresh, ready);
             if (fresh.Count == 0)
             {
-                // The monsters of every levelling area are dead in this game: a new one brings them back.
-                if (_roles.Player.Player().Area != _roles.Traveler.Town)
-                    await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where she
+                // stands: it begins in town anyway. (The way to town first, its loading screen of 7 s with it, was 9 of the 70 s
+                // of a round, 20 rounds in half an hour. 14 December 2026.)
                 await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _explored.Clear();
                 continue;
@@ -171,7 +176,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 // (For the monsters in it: they are fought, not hopped past.)
                 if (_roles.Field is { } field)
                     field.Clearing = true;
-                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
+                using var why = OnlyThoseWorthIt(area);
+                var gone = why is null ? null : PacksGone(area);
+                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {
@@ -184,7 +191,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             finally
             {
                 if (_roles.Field is { } field)
-                    field.Clearing = false;
+                    (field.Clearing, field.OnlyWorth, field.LeavesPlainChests) = (false, null, false);
                 var after = _roles.Reader.ReadMainPlayer();
                 var (experience, share) = GainOf(before, after);
                 _memory.TripEnds(experience, share, Now());
@@ -198,6 +205,40 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    // Where every ordinary monster is too low to give her experience they are passed by, unless they are a danger to her or in
+    // her way: the champions, the uniques with their minions and the bosses stand two and three levels higher and give three and
+    // five times as much. (Maxroll's "Experience" page; the user, 14 December 2026: "If the monsters in the safe region chosen
+    // are not high enough level, it should skip them and only aim for the champions or bosses that give additional XP.")
+    private IDisposable? OnlyThoseWorthIt(AreaId area)
+    {
+        if (_roles is not { Field: { } field, Engagement: { } engagement, TooLow: { } tooLow } || tooLow(area, _roles.Player.Player().Level) is not { Count: > 0 } kinds)
+            return null;
+        (field.OnlyWorth, field.LeavesPlainChests) = (engagement.WorthExperience(_roles.Player.Player), true);
+        var names = kinds.Select(k => k.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')).Distinct().ToList();
+        var why = $"skipping the {(names.Count <= 2 ? string.Join(" and the ", names) : $"{names[0]}, the {names[1]} and the others")} of {area}: too low to give experience; after the champions, uniques and bosses";
+        Log(_logger, $"Levelling: {why}.");
+        return _roles.Reporter?.Because(why);
+    }
+
+    // Nearly all the experience of such an area is its packs' with a leader (one of them 19,211 in the Durance of Hate at level
+    // 66, an ordinary monster 454): once as many are dead as a game puts there at the most, a new game brings more than the
+    // rooms left do. (2 of the 3.5 minutes of a trip came after the last one, run 2709, 18:41:17 on 14 December 2026.)
+    private Func<bool>? PacksGone(AreaId area)
+    {
+        if (_roles.MostLeaderPacks?.Invoke(area) is not { } most || most <= 0)
+            return null;
+        var (found, told) = (new LeaderPacksFound(), false);
+        return () =>
+        {
+            found.See(_roles.Reader.ReadMonsters());
+            if (found.Count < most || !found.AllDead)
+                return false;
+            if (!told)
+                Log(_logger, $"All {found.Count} packs of {area} with a champion or a unique are dead, as many as there ever are: on to the next.");
+            return told = true;
+        };
     }
 
     // (Each once at a time: one that could not be done is done, for this run, by its own count.)

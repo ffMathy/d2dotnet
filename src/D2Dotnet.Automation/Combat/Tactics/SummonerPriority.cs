@@ -12,6 +12,8 @@ public sealed class SummonerPriority : IFightTactic
     private readonly MonsterQueries _monsters;
     private readonly TargetBlacklist _blacklist;
 
+    private UnitId? _leftFor;
+
     /// <summary>Asks <paramref name="monsters"/> for the summoners near her.</summary>
     /// <param name="monsters">The enemies near her, the summoners, the immune and the monster in the way.</param>
     /// <param name="blacklist">The summoners given up on.</param>
@@ -47,7 +49,8 @@ public sealed class SummonerPriority : IFightTactic
         // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
         // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
         var rank = _monsters.MakerRank(monster);
-        if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+        var blows = _monsters.ExplodesOnDeath(monster);
+        if (!(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
             && nearSummoners.Any(m => _monsters.MakerRank(m) > rank && Blasts?.SeenTo(m.Position) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
@@ -56,8 +59,17 @@ public sealed class SummonerPriority : IFightTactic
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
             return TacticResult.End("left for a summoner");
 
+        // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes her.
+        if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows
+            && _monsters.Enemies(player.Position, SummonersFirstSelector.BlastComing).Where(m => _monsters.ExplodesOnDeath(m) && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth))
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is { } doll && doll.Id != _leftFor)
+        {
+            _leftFor = doll.Id; // (once for each: what the fight is for may pass it by)
+            return TacticResult.End("left for one that blows up as it dies, before it is at her");
+        }
+
         // One a blast of hers falls on is left for the others until it is down, when one of them has none on its way and can be shot.
-        if (Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
+        if (!blows && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange).Any(m => m.Id != monster.Id && !Blasts.SeenTo(m.Position) && !_blacklist.GivenUp(m.Id)
                 && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)))
             return TacticResult.End("left for the others: a blast is on its way down on it");

@@ -39,6 +39,32 @@ public sealed class AroundClearer
     /// <summary>What the monsters close by are to her (null: any is fought). With it, the way in is taken beside those that are no danger.</summary>
     public Engagement? Engagement { get; init; }
 
+    /// <summary>
+    /// What stands round a way into a level (<paramref name="spot"/>) fought from where she is before she goes to it, when it would
+    /// be deadly to her in the moment she needs there; what is left of it then (<see cref="ThreatGrade.Deadly"/>: not to be
+    /// entered). Nothing on a retreat: the way out is taken whatever stands there.
+    /// </summary>
+    /// <param name="spot">Where the way in is.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (A way in is a landing too. Travincal, Nightmare, 2026-12-14, 19:22:39: the stairs clicked with the council round them, 220%
+    // of her life by the assessment's own word, and she died between the click and the stairs.)
+    public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default)
+    {
+        if (Engagement is not { } engagement || _walk.Retreating)
+            return ThreatReport.None;
+        for (var fights = 0; ; fights++)
+        {
+            var me = _player.Player();
+            var there = engagement.At(me, spot, RoundWayIn, ThreatStay.Passing);
+            if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
+                return there;
+            await _fight.Value.FightNearbyAsync(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn), cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    // What is at her within the moment a click, the last steps and the load's start take; how often and from how far it is fought.
+    private const int RoundWayIn = 12, MostFights = 4, FightsFrom = 35;
+
     /// <summary>A potion when needed, and the monsters within 8 fought within 10 (nothing on a retreat).</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it

@@ -141,13 +141,13 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
-    public void Only_one_former_weapon_is_kept_the_better_and_none_that_was_clearly_worse()
+    public void Only_one_former_weapon_is_kept_the_better()
     {
         var (staff, dagger) = (Staff(), Dagger(skills: 4));
         var former = new Bank(staff, dagger).Get<FormerGear>();
         var wand = Of("wnd", 30, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic };
         former.Replaced([wand], dagger);
-        Assert.False(former.Holds(wand));
+        Assert.True(former.Holds(wand));
         former.Replaced([staff], dagger);
         var better = Of("cst", 31, new Stat(StatId.AllSkills, 6)) with { Quality = ItemQuality.Magic };
         former.Replaced([better], dagger);
@@ -156,6 +156,32 @@ public sealed class StashAndSaleTests
         // Worn again, it is former gear no more.
         former.Replaced([dagger], better);
         Assert.False(former.Holds(better));
+    }
+
+    /// <summary>Her two-handed Spirit made, two helms in the bag and no place for her shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_bag_is_cleared_before_a_two_handed_sword_takes_off_her_weapon_and_her_shield(bool stashFull)
+    {
+        var sword = Of("clm", 80, new Stat(StatId.AllSkills, 8)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
+        var shield = Of("lrg", 81, new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
+        var helms = Enumerable.Range(0, 8).Select(i => Of("skp", 90 + (uint)i) with { Quality = i < 4 ? ItemQuality.Normal : ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(1 + i / 2 * 2, i % 2 * 2) }).ToList();
+        IEnumerable<Item> stash = stashFull ? [.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)] : [];
+        var bank = new Bank([sword, shield, Dagger(skills: 0), Worn("crn"), .. helms, .. stash]) { BagStaysOpen = true };
+        bank.Game.Menus = new OpenMenus { Inventory = true };
+        var before = bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet();
+
+        await bank.Get<GearWearer>().WearUpgradesAsync(bank.Get<GameUi>());
+
+        Assert.Equal(stashFull ? ItemLocation.Inventory : ItemLocation.Equipped, bank.Where(sword.Id));
+        Assert.Equal(stashFull ? ItemLocation.Equipped : ItemLocation.Inventory, bank.Where(shield.Id));
+        // Nothing half done, dropped or left in hand; the loot was for the vendor before it was for the stash.
+        Assert.Equal(before, bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet());
+        Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Location == ItemLocation.Cursor);
+        Assert.True(bank.DialogsAsked > 0);
+        Assert.Equal(!stashFull, bank.Get<FormerGear>().Holds(shield));
+        Assert.Equal(0, bank.Refusals);
     }
 
     // ---- The items ----
