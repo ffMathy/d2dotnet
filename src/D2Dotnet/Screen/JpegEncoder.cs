@@ -1,4 +1,6 @@
 using System.Collections.Immutable;
+using System.Runtime.Intrinsics;
+
 namespace D2Dotnet.Screen;
 
 /// <summary>
@@ -174,29 +176,13 @@ internal static class JpegEncoder
     private static int EncodeBlock(BitWriter bits, float[] block, byte[] quantization, int lastDc,
         (ushort Code, byte Length)[] dc, (ushort Code, byte Length)[] ac, int[] coefficients)
     {
-        Span<float> rows = stackalloc float[64];
-        for (var y = 0; y < 8; y++)
-        {
-            for (var u = 0; u < 8; u++)
-            {
-                var sum = 0f;
-                for (var x = 0; x < 8; x++)
-                    sum += Basis[u * 8 + x] * block[y * 8 + x];
-                rows[y * 8 + u] = sum;
-            }
-        }
-
-        for (var v = 0; v < 8; v++)
-        {
-            for (var u = 0; u < 8; u++)
-            {
-                var sum = 0f;
-                for (var y = 0; y < 8; y++)
-                    sum += Basis[v * 8 + y] * rows[y * 8 + u];
-                var natural = v * 8 + u;
-                coefficients[natural] = (int)MathF.Round(sum / quantization[natural]);
-            }
-        }
+        // The transform in eight lanes at a time, once down the columns and once along the rows (transposed between).
+        Span<float> half = stackalloc float[64];
+        Span<float> whole = stackalloc float[64];
+        Transform(block, half);
+        Transform(half, whole);
+        for (var natural = 0; natural < 64; natural++)
+            coefficients[natural] = (int)MathF.Round(whole[natural] / quantization[natural]);
 
         var dcValue = coefficients[0];
         var diff = dcValue - lastDc;
@@ -233,18 +219,23 @@ internal static class JpegEncoder
         return dcValue;
     }
 
-    private static int Category(int value)
+    // The one-dimensional DCT of each of the block's columns, written transposed.
+    private static void Transform(ReadOnlySpan<float> block, Span<float> transposed)
     {
-        var magnitude = Math.Abs(value);
-        var category = 0;
-        while (magnitude > 0)
+        var basis = Basis.AsSpan();
+        Span<float> lane = stackalloc float[8];
+        for (var v = 0; v < 8; v++)
         {
-            category++;
-            magnitude >>= 1;
+            var sum = Vector256<float>.Zero;
+            for (var y = 0; y < 8; y++)
+                sum += Vector256.Create(block.Slice(y * 8, 8)) * basis[v * 8 + y];
+            sum.CopyTo(lane);
+            for (var x = 0; x < 8; x++)
+                transposed[x * 8 + v] = lane[x];
         }
-
-        return category;
     }
+
+    private static int Category(int value) => 32 - int.LeadingZeroCount(Math.Abs(value));
 
     // The value's low bits as T.81 writes them: negative values one less (so their leading bit is 0).
     private static int Magnitude(int value, int category) => (value < 0 ? value - 1 : value) & ((1 << category) - 1);
@@ -256,12 +247,11 @@ internal static class JpegEncoder
 
         public void Write(int value, int length)
         {
-            for (var i = length - 1; i >= 0; i--)
-            {
-                _buffer = (_buffer << 1) | (uint)((value >> i) & 1);
-                if (++_count == 8)
-                    Emit();
-            }
+            // (At most 7 bits left over and 16 new ones.)
+            _buffer = (_buffer << length) | ((uint)value & ((1u << length) - 1));
+            _count += length;
+            while (_count >= 8)
+                Emit();
         }
 
         // The last byte padded with ones.
@@ -273,12 +263,11 @@ internal static class JpegEncoder
 
         private void Emit()
         {
-            var b = (byte)_buffer;
+            _count -= 8;
+            var b = (byte)(_buffer >> _count);
             output.WriteByte(b);
             if (b == 0xFF)
                 output.WriteByte(0); // stuffed
-            _buffer = 0;
-            _count = 0;
         }
     }
 }
