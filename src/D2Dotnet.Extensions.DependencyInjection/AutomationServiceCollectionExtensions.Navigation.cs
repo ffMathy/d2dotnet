@@ -163,7 +163,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IPickupReach, LootCollector>();
         // The chests and shrines near her.
         services.TryAddSingleton(sp => new ShrineUser(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IActMap>(), sp.Get<IObjectUse>(),
-            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
+            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>() });
         services.TryAddRole<INearbyObjects, ShrineUser>();
         services.TryAddRole<IObjectReach, ShrineUser>();
         return services;

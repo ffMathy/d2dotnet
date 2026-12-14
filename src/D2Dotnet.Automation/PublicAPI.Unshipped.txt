@@ -1679,3 +1679,10 @@ D2Dotnet.Automation.Combat.OutOfThePack.Strength.get -> D2Dotnet.Data.MonsterStr
 D2Dotnet.Automation.Combat.OutOfThePack.Strength.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.MostLeaderPacks.get -> System.Func<D2Dotnet.AreaId, int>?
 D2Dotnet.Automation.Activities.LevellingRoles.MostLeaderPacks.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.BlastsTaken.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.BlastsTaken.init -> void
+D2Dotnet.Automation.Interaction.ShrineUser.Field.get -> D2Dotnet.Automation.Survival.FieldMode?
+D2Dotnet.Automation.Interaction.ShrineUser.Field.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.Aside(string! part) -> System.IDisposable!
+D2Dotnet.Automation.Survival.FieldMode.LeavesPlainChests.get -> bool
+D2Dotnet.Automation.Survival.FieldMode.LeavesPlainChests.set -> void

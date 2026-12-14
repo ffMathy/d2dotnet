@@ -180,7 +180,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             finally
             {
                 if (_roles.Field is { } field)
-                    (field.Clearing, field.OnlyWorth) = (false, null);
+                    (field.Clearing, field.OnlyWorth, field.LeavesPlainChests) = (false, null, false);
                 var after = _roles.Reader.ReadMainPlayer();
                 var (experience, share) = GainOf(before, after);
                 _memory.TripEnds(experience, share, Now());
@@ -204,7 +204,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     {
         if (_roles is not { Field: { } field, Engagement: { } engagement, TooLow: { } tooLow } || tooLow(area, _roles.Player.Player().Level) is not { Count: > 0 } kinds)
             return null;
-        field.OnlyWorth = engagement.WorthExperience(_roles.Player.Player);
+        (field.OnlyWorth, field.LeavesPlainChests) = (engagement.WorthExperience(_roles.Player.Player), true);
         var names = kinds.Select(k => k.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')).Distinct().ToList();
         var why = $"skipping the {(names.Count <= 2 ? string.Join(" and the ", names) : $"{names[0]}, the {names[1]} and the others")} of {area}: too low to give experience; after the champions, uniques and bosses";
         Log(_logger, $"Levelling: {why}.");

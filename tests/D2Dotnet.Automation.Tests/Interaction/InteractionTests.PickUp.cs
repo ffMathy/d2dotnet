@@ -80,6 +80,25 @@ public sealed partial class InteractionTests
         Assert.Equal(2, weighed);
     }
 
+    // (All that lay at the council's drops was weighed again after each of nine pick-ups, 150 to 370 ms each time.)
+    [Fact]
+    public async Task What_lies_farther_off_is_not_weighed_before_the_nearest_wanted_is_picked_up()
+    {
+        var f = new Fixture();
+        var weighed = new List<ItemId>();
+        f.Rules.Worth = (item, _, _, _, _, _) =>
+        {
+            weighed.Add(item.Class);
+            return true;
+        };
+        Item Lying(ItemId id, string code, uint unit, int x) => Ground(id, code, 1, 1) with { Id = new UnitId(unit), Position = new Point(x, 100) };
+        f.Scene.Inventory = new Inventory { Items = [Lying(ItemId.Axe, "axe", 93, 110), Lying(ItemId.Cap, "cap", 94, 102)] };
+        using var once = new CancellationTokenSource();
+        f.Clock.OnWait = once.Cancel;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => f.Loot.PickUpNearbyAsync(cancellationToken: once.Token));
+        Assert.Equal([ItemId.Cap], weighed);
+    }
+
     private static Fixture PickUp(out DateTimeOffset castOver, int casting)
     {
         var f = new Fixture();

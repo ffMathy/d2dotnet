@@ -225,27 +225,28 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (!_walk.Retreating && Beset(player, player.Position))
                 return;
             var inventory = _reader.ReadInventory();
-            // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
-            // ask can take a selling trip, awaited.)
-            var wanted = new List<Item>();
+            // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
+            // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what she has had
+            // changed, 150 to 370 ms each time at the council's drops.)
             var looked = Now();
+            Item? item = null;
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)))
-                if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
-                    wanted.Add(i);
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range))
+                         .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
+            {
+                // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
+                // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
+                // and home by portal.) A quest's item is fetched all the same.
+                if ((QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
+                    && (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position)))
+                {
+                    item = i;
+                    break;
+                }
+            }
+
             if ((Now() - looked).TotalMilliseconds is > 100 and var took)
                 Log($"Slow: weighing what lies on the ground took {took:F0} ms.");
-            // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
-            // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
-            // and home by portal.) A quest's item is fetched all the same.
-            if (!_walk.Retreating)
-                wanted.RemoveAll(i => !QuestItems.Contains(i.Class) && !i.IsQuestItem
-                    && Beset(player, i.Position));
-            var item = wanted
-                // Quest items first (loot picked up before Khalim's Flail took its room).
-                .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
-                .ThenBy(i => player.Position.DistanceTo(i.Position))
-                .FirstOrDefault();
             if (item is null)
                 return;
 

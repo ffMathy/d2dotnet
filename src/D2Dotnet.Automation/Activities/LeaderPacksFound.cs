@@ -29,7 +29,7 @@ internal sealed class LeaderPacksFound
             if (monster.Type != MonsterType.Minion && !_theirs.ContainsKey(monster.Id)
                 && !(monster.Type == MonsterType.Champion && _packs.Any(p => p.Type == MonsterType.Champion && p.Kind == monster.Class && p.At.DistanceTo(monster.Position) <= Together)))
                 _packs.Add((monster.Class, monster.Type, monster.Position));
-            _theirs[monster.Id] = monster.LifePercent is not > 0 || monster.Mode is 0 or 12;
+            _theirs[monster.Id] = monster.LifePercent is 0 || monster.Mode is 0 or 12;
         }
     }
 }

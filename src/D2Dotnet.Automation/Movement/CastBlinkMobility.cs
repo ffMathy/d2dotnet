@@ -37,10 +37,7 @@ public abstract partial class CastBlinkMobility : IMobility
     private readonly CastTiming _timing;
     private readonly ILogger _logger;
 
-    private DateTime? _lastHopEnd;
     private DateTime _lastCastStart = DateTime.MinValue;
-    private double _hopGapMs, _failedHopMs;
-    private int _failedHops;
 
     /// <summary>The blink cast through <paramref name="caster"/>, the click through <paramref name="input"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
@@ -264,11 +261,41 @@ public abstract partial class CastBlinkMobility : IMobility
     }
 
     // What the time between two hops of a trip went to, by what she did then; what she stopped for (a fight, a rest) apart.
-    private readonly Dictionary<string, double> _gapParts = [], _gapNow = [];
-    private DateTime? _partSince;
-    private double _stoppedMs;
-    private bool _stopped;
-    private int _stops;
+    private sealed class Trip
+    {
+        public readonly Dictionary<string, double> GapParts = [], GapNow = [];
+        public DateTime? LastHopEnd, PartSince;
+        public double HopGapMs, FailedHopMs, StoppedMs;
+        public int FailedHops, Stops;
+        public bool Stopped;
+    }
+
+    private Trip _trip = new();
+
+    /// <summary>
+    /// What is done in the middle of a trip and may hop itself (a pick-up, a chest, a trip to town to sell): its hops are its
+    /// own, and all of it is <paramref name="part"/> of the trip it was done on.
+    /// </summary>
+    public IDisposable Aside(string part) => new AsideOf(this, part);
+
+    private sealed class AsideOf : IDisposable
+    {
+        private readonly CastBlinkMobility _blink;
+        private readonly Trip _outer;
+        private readonly string _part;
+
+        public AsideOf(CastBlinkMobility blink, string part)
+        {
+            (_blink, _outer, _part) = (blink, blink._trip, part);
+            blink._trip = new();
+        }
+
+        public void Dispose()
+        {
+            _blink._trip = _outer;
+            _blink.NotePart(_part);
+        }
+    }
 
     /// <summary>
     /// What she did since the last hop landed, or since the last such note, on a trip: <paramref name="part"/> of the time
@@ -276,11 +303,11 @@ public abstract partial class CastBlinkMobility : IMobility
     /// </summary>
     public void NotePart(string part, bool stop = false)
     {
-        if (_lastHopEnd is not { } end)
+        if (_trip.LastHopEnd is not { } end)
             return;
         var now = Now();
-        _gapNow[part] = _gapNow.GetValueOrDefault(part) + (now - (_partSince ?? end)).TotalMilliseconds;
-        (_partSince, _stopped) = (now, _stopped | stop);
+        _trip.GapNow[part] = _trip.GapNow.GetValueOrDefault(part) + (now - (_trip.PartSince ?? end)).TotalMilliseconds;
+        (_trip.PartSince, _trip.Stopped) = (now, _trip.Stopped | stop);
     }
 
     /// <summary>
@@ -305,30 +332,30 @@ public abstract partial class CastBlinkMobility : IMobility
             await _clock.DelayAsync(ready - Now(), "TimedTeleport", cancellationToken).ConfigureAwait(false);
         NotePart("the last cast's end");
         var start = Now();
-        if (_lastHopEnd is { } end)
+        if (_trip.LastHopEnd is { } end)
         {
-            if (_stopped)
-                (_stoppedMs, _stops) = (_stoppedMs + (start - end).TotalMilliseconds, _stops + 1);
+            if (_trip.Stopped)
+                (_trip.StoppedMs, _trip.Stops) = (_trip.StoppedMs + (start - end).TotalMilliseconds, _trip.Stops + 1);
             else
-                _hopGapMs += (start - end).TotalMilliseconds;
+                _trip.HopGapMs += (start - end).TotalMilliseconds;
             // (Only now: what comes after a trip's last hop is no pause between two.)
-            foreach (var (part, spent) in _gapNow)
-                _gapParts[part] = _gapParts.GetValueOrDefault(part) + spent;
+            foreach (var (part, spent) in _trip.GapNow)
+                _trip.GapParts[part] = _trip.GapParts.GetValueOrDefault(part) + spent;
         }
 
-        _gapNow.Clear();
-        _stopped = false;
+        _trip.GapNow.Clear();
+        _trip.Stopped = false;
         var moved = await CastToAsync(to, quick: true, raw: raw, cancellationToken: cancellationToken).ConfigureAwait(false);
         var took = (Now() - start).TotalMilliseconds;
         if (moved)
         {
             ms.Value += took;
-            (_lastHopEnd, _partSince) = (Now(), null);
+            (_trip.LastHopEnd, _trip.PartSince) = (Now(), null);
         }
         else
         {
-            _failedHopMs += took;
-            _failedHops++;
+            _trip.FailedHopMs += took;
+            _trip.FailedHops++;
         }
 
         return moved;
@@ -344,15 +371,10 @@ public abstract partial class CastBlinkMobility : IMobility
     public void EndTrip(Point target, int hops, double teleportMs)
     {
         Log(_logger, $"{Moved} {(hops == 1 ? "once" : $"{hops} times")} on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
-            + $"between hops {(hops - 1 > _stops ? _hopGapMs / (hops - 1 - _stops) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s)"
-            + (_stops > 0 ? $", {_stops} stops of {_stoppedMs / 1000:F1} s" : "")
-            + (_gapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));
-        _gapParts.Clear();
-        _gapNow.Clear();
-        (_stoppedMs, _stops, _stopped, _partSince) = (0, 0, false, null);
-        _hopGapMs = _failedHopMs = 0;
-        _failedHops = 0;
-        _lastHopEnd = null;
+            + $"between hops {(hops - 1 > _trip.Stops ? _trip.HopGapMs / (hops - 1 - _trip.Stops) / 1000 : 0):F2} s, {_trip.FailedHops} casts that did not move her ({_trip.FailedHopMs / 1000:F1} s)"
+            + (_trip.Stops > 0 ? $", {_trip.Stops} stops of {_trip.StoppedMs / 1000:F1} s" : "")
+            + (_trip.GapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));
+        _trip = new();
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

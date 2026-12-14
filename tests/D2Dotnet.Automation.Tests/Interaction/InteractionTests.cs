@@ -792,7 +792,7 @@ public sealed partial class InteractionTests
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement };
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 
         public ActivityReporter? Reporter { get; }

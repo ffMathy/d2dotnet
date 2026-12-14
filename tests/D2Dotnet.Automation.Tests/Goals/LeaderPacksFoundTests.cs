@@ -9,7 +9,7 @@ public sealed class LeaderPacksFoundTests
     private static Monster One(uint id, MonsterType type, int x, int life, MonsterId kind = MonsterId.Mauler) => new()
     {
         Id = new UnitId(id), Class = kind, Type = type, Position = new Point(x, 100), Mode = life > 0 ? 1u : 12u,
-        Stats = new StatList([new Stat(StatId.Life, life * 128 / 100)]),
+        Stats = new StatList([new Stat(StatId.Life, life * 32768 / 100)]),
     };
 
     [Fact]

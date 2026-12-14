@@ -415,7 +415,7 @@ public sealed class Walker : IWalker
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
-                hopper?.NotePart("the route shown");
+                hopper?.NotePart("the round before it over");
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
@@ -431,7 +431,10 @@ public sealed class Walker : IWalker
                 // run here in that order: OncomingThreat, Loot, ShrineAndChest, BeltRefill.)
                 // (After champions and chests they run at each landing: an item, a chest and a leader are what she hops for.)
                 if (fight && (!TeleportTravel(Player()) || Engagement is { Purpose: FieldPurpose.Prizes }))
+                {
+                    using var aside = hopper?.Aside("pick-ups, chests and fights on the way");
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
+                }
 
                 hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
@@ -640,10 +643,12 @@ public sealed class Walker : IWalker
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
                     await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
+                hopper?.NotePart("a door on the way");
                 Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
+                    hopper?.NotePart("steps on foot");
                 }
                 else
                 {
@@ -651,6 +656,7 @@ public sealed class Walker : IWalker
                     // giving up: the StuckChain's handlers, as the else-ifs here were.)
                     ++session.Failures;
                     await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("a step that failed");
                 }
             }
         }

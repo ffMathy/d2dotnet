@@ -32,6 +32,11 @@ public sealed class FieldMode
     /// </summary>
     public Func<Monster, bool>? OnlyWorth { get; set; }
 
+    /// <summary>True while she is after the experience of some monsters alone: only the sparkling chests are opened on the way.</summary>
+    // (A plain one takes 1.2 s, and 450 of 14 December 2026 gave nothing a time in three and else gold, potions and arrows for
+    // the most part: less than the 2,400 experience of those 1.2 s, at 120,000 a minute, is worth to her.)
+    public bool LeavesPlainChests { get; set; }
+
     /// <summary>
     /// True while something is looked for in a level that is not its monsters (a boss, a quest's object): they are passed by
     /// unless they are a danger to her.

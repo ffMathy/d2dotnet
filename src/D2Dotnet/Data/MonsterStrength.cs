@@ -17,7 +17,7 @@ public sealed record MonsterBlow(double Physical, double AttackRating, Immutable
 /// <summary>What a monster is in a difficulty, at a level: its life, its speed and its blows.</summary>
 /// <param name="Level">Its level.</param>
 /// <param name="Life">Its middle life, in points.</param>
-/// <param name="Speed">How fast it comes, by the tables' velocity (a character runs at 9).</param>
+/// <param name="Speed">How fast it comes, by the tables' velocity, the faster of its walk and its run (see <see cref="PaceOf"/>).</param>
 /// <param name="Reach">How far its blows reach, in subtiles (a swing's few, a shot's many).</param>
 /// <param name="BlowsPerSecond">How often it strikes, with its pause between two.</param>
 /// <param name="Blows">Its blows, one of them at each strike.</param>
@@ -26,6 +26,34 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
 {
     /// <summary>What its Lower Resist takes off her fire, cold, lightning and poison resistance, in points; 0 when it casts none.</summary>
     public int LowersResistances { get; init; }
+
+    /// <summary>The tables' velocity of its walk (<c>Velocity</c>; <see cref="Speed"/> is its run's where that is faster).</summary>
+    public int Walks { get; init; }
+
+    /// <summary>What its way of fighting adds to its pace as it goes for someone, in the game's percent (a doll's 50).</summary>
+    public int Hurries { get; init; }
+
+    // The percent of a velocity a monster that does not hurry is at, and the subtiles a second one of the tables' velocity
+    // makes then (as a missile's does, ShotLead: 1.17). (Read in the running game, 14 December 2026, half a second of walk at a
+    // time: Dark Lords of 8 went 8 to 9.7 at 75, Council Members of 6 7.5 at 75 and 15 to 20 at 175, a mercenary 8 at 75
+    // and 15 at 135, undead Stygian Dolls of 10 18 to 19.5.)
+    private const double UsualPercent = 75, SubtilesPerVelocity = 1.17;
+
+    /// <summary>
+    /// How fast <paramref name="monster"/> goes, in subtiles a second: the tables' velocity at the percent the game has it at
+    /// now (<see cref="StatId.VelocityPercent"/>: what its way of fighting, its modifiers and a chill make of it); before it has
+    /// set out, what its kind hurries at.
+    /// </summary>
+    /// <param name="monster">It, as read; one only thought of has no percent.</param>
+    /// <param name="fast">What its leader makes of its pace, where it is not read from the game.</param>
+    public double PaceOf(Monster monster, double fast = 1)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        const uint walking = 2, running = 15;
+        return monster.Mode is walking or running && monster.GetStat(StatId.VelocityPercent) is > 0 and var percent
+            ? (monster.Mode == walking ? Walks : Speed) * SubtilesPerVelocity * percent / UsualPercent
+            : Speed * SubtilesPerVelocity * (UsualPercent + Hurries) / UsualPercent * fast;
+    }
 
     /// <summary>What its Amplify Damage or Decrepify takes off her physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
@@ -64,6 +92,19 @@ public sealed class MonsterStrength
 
     /// <summary>How far a swing reaches, in subtiles (a monster's width and an arm).</summary>
     public const int SwingReach = 3;
+
+    /// <summary>How near one that blows up as it dies must be for its blast to hit, in subtiles.</summary>
+    public const double BlastReach = 5;
+
+    /// <summary>The part of its life the blast of one that blows up takes off whoever stands within <see cref="BlastReach"/>.</summary>
+    // (Durance of Hate, 14 December 2026, her life and each doll read every 20 ms: 17 undead Stygian Dolls of 762 to 1,231 life
+    // took 137 to 196 each, 165 in the middle, all at 5 or nearer; 26 that died at 5.4 to 15.6 took nothing. It was taken for
+    // all its life.)
+    public const double BlastOfLife = 0.175;
+
+    // What a way of fighting (monstats.txt's AI) adds to the pace: the fetishes set out at 50 more (D2MOO, AiThink.cpp,
+    // AITHINK_Fn030_Fetish).
+    private static int HurryOf(string ai) => ai.Equals("Fetish", StringComparison.OrdinalIgnoreCase) ? 50 : 0;
 
     // The frames a swing or a cast takes beside the pause between two (aidel): A1 of the common kinds, 13 to 18.
     private const double BlowFrames = 16;
@@ -234,6 +275,8 @@ public sealed class MonsterStrength
                 blows.ToImmutable(),
                 _levels.GetInt32(_levels.FindRow("Level", level) ?? level, "L-DM" + suffix))
             {
+                Walks = _monsters.GetInt32(row, "Velocity"),
+                Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
                 LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)
                     ? Math.Abs(_skills.GetInt32(curse, "Param5")) : 0).DefaultIfEmpty(0).Max(),

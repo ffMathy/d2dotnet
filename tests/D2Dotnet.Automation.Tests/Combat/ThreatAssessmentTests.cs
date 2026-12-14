@@ -83,6 +83,25 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         }
     }
 
+    // (Read every 20 ms, Durance of Hate, 14 December 2026: a doll ran up to her at 18 to 19.5 subtiles a second, and each that
+    // died at 5 or nearer took 137 to 196 life, two together 370.)
+    [GoldenFact]
+    public void A_doll_comes_and_blows_up_as_it_was_seen_to()
+    {
+        var might = new MonsterStrength(Golden.GoldenGame.Install!.Data).Of(MonsterId.UndeadStygianDoll, Difficulty.Nightmare, 55, MonsterType.Normal)!;
+        Monster Doll(uint mode, int percent) => new() { Class = MonsterId.UndeadStygianDoll, Mode = mode, Stats = new StatList([new Stat(StatId.VelocityPercent, percent)]) };
+        Assert.InRange(might.PaceOf(Doll(2, 125)), 18, 20);
+        Assert.InRange(might.PaceOf(Doll(1, 75)), 18, 20); // (standing yet: it will hurry)
+        Assert.InRange(might.PaceOf(Doll(2, 60)), 8, 10);  // (chilled)
+        Assert.InRange(might.Life * MonsterStrength.BlastOfLife, 137, 196);
+        var her = Sorceress65(AreaId.DuranceOfHateLevel2);
+        var threat = Threat(Difficulty.Nightmare);
+        var (two, four) = (threat.Assess(her, Here, Pack(2, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing), threat.Assess(her, Here, Pack(4, 3, MonsterId.UndeadStygianDoll), ThreatStay.Passing));
+        Say(four);
+        Assert.InRange(two.LifeShare, 0.35, 0.65);
+        Assert.Equal(ThreatGrade.Deadly, four.Grade);
+    }
+
     [GoldenFact]
     public void Less_life_makes_the_same_pack_worse()
     {

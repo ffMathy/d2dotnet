@@ -39,11 +39,11 @@ public sealed class OutOfThePack : IFightTactic
 
     private const int MostHops = 25;
 
-    // One that blows up is shot while it is still far enough off, by when the shot lands, for the blast to miss her: at
-    // BlastReach it did not, and a running one closes what it runs in ShotTakes (the cast, 250 ms, and the flight). (Read
+    // One that blows up is shot while it is still far enough off, by when the shot lands, for the blast to miss her: a
+    // running one closes what it runs in ShotTakes (the cast, 250 ms, and the flight). (Read
     // every 20 ms, Durance of Hate 1, 14 December 2026, 18:36:40: two dolls 8.6 and 9.9 off as the fight began, 5 and 6.4 as
-    // she clicked the Fire Ball, 2.2 and 5 as it hit: 791 life to 421. They ran 19 a second: monstats' 10, doubled.)
-    private const double BlastReach = 6, ShotTakes = 0.35, RunPerVelocity = 1.9;
+    // she clicked the Fire Ball, 2.2 and 5 as it hit: 791 life to 421.)
+    private const double ShotTakes = 0.35;
 
     // From one still running up, the landing leaves time for the next shot: never a hop after a hop and no shot between.
     private const int ClearOfARunner = 19;
@@ -52,7 +52,7 @@ public sealed class OutOfThePack : IFightTactic
     private static bool Comes(Monster monster) => monster.Mode is 2 or 15;
 
     private bool BlowsUpOnHer(Monster monster, double off) => _monsters.ExplodesOnDeath(monster)
-        && off <= BlastReach + (Comes(monster) ? (Strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.Speed ?? 0) * RunPerVelocity * ShotTakes : 0);
+        && off <= MonsterStrength.BlastReach + 1 + (Comes(monster) ? (Strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) ?? 0) * ShotTakes : 0);
 
     // The will-o'-wisps: their lightning reaches her wherever she hops to.
     private static bool IsWisp(MonsterId kind) => kind.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')

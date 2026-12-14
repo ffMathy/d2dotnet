@@ -70,7 +70,7 @@ public sealed class ShotsInFlight
     private (Monster Target, SkillId Skill, Point At, int Mana, Point From)? _aimed;
 
     // Those that should die of what is on its way: their life then, the share of it expected, and whether she has left them for another.
-    private readonly Dictionary<UnitId, (Monster Then, double Share, DateTimeOffset Since, bool Left)> _doomed = [];
+    private readonly Dictionary<UnitId, (Monster Then, double Share, DateTimeOffset Since, bool Left, string Of)> _doomed = [];
     private int _counted, _died;
 
     /// <summary>The shots, read from the game.</summary>
@@ -240,7 +240,20 @@ public sealed class ShotsInFlight
         if (_doomed.TryGetValue(monster.Id, out var known))
             _doomed[monster.Id] = known with { Left = known.Left || forAnother };
         else if (_on.LifeLeft(player, monster) is > 0 and var life)
-            _doomed[monster.Id] = (monster, Expected(player, monster) / life, _time.GetUtcNow(), forAnother);
+            _doomed[monster.Id] = (monster, Expected(player, monster) / life, _time.GetUtcNow(), forAnother, WhatComes(player, monster, life));
+    }
+
+    // What the count is made of, in shares of the life left: where it is too high, the line says which part was.
+    private string WhatComes(MainPlayer player, Monster monster, double life)
+    {
+        var now = _time.GetUtcNow();
+        var at = _shots.Where(s => s.Over > now && s.Spray is null).ToLookup(s => s.Target == monster.Id);
+        var beside = at[false].Where(s => s.Radius > 0 && s.At.DistanceTo(monster.Position) <= s.Radius).ToList();
+        var parts = at[true].GroupBy(s => s.Skill).Select(g => $"{g.Count()} {g.Key} at it {g.Sum(s => _on.DamageTo(player, s.Skill, monster)) / life:P0}")
+            .Concat(beside.GroupBy(s => s.Skill).Select(g => $"{g.Count()} {g.Key} beside it {g.Sum(s => _on.DamageTo(player, s.Skill, monster)) / life:P0}"))
+            .Concat(monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.CloseBy ? []
+                : _blasts.Falling(monster.Position).Select(b => $"a {b.Skill} coming down {_on.DamageTo(player, b.Skill, monster) * b.Left / life:P0}"));
+        return string.Join(", ", parts);
     }
 
     // How good the count is: those that were to die, and did or did not.
@@ -249,7 +262,7 @@ public sealed class ShotsInFlight
         if (_doomed.Count == 0)
             return;
         var about = _reader.ReadMonsters().ToDictionary(m => m.Id);
-        foreach (var (id, (then, share, since, left)) in _doomed.ToList())
+        foreach (var (id, (then, share, since, left, of)) in _doomed.ToList())
         {
             var alive = about.TryGetValue(id, out var monster) && monster.LifePercent > 0;
             if (alive && Enough(player, monster!))
@@ -257,7 +270,8 @@ public sealed class ShotsInFlight
             _doomed.Remove(id);
             _counted++;
             if (alive)
-                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way, {monster!.LifePercent}% now.");
+                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way, {monster!.LifePercent}% now, "
+                    + $"{(now - since).TotalSeconds:F1} s later and {monster.Position.DistanceTo(then.Position)} from where it was ({of}).");
             else
             {
                 _died++;
