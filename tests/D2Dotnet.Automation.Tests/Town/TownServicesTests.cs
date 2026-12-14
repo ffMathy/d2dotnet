@@ -380,6 +380,23 @@ public sealed class TownServicesTests
         Assert.Equal(95, CubeUpgrades.StashFreeCells(items));
     }
 
+    [Fact]
+    public void Runes_are_combined_for_room_only_where_that_makes_room()
+    {
+        // (A page of a hundred single cells, all but ten taken.)
+        List<Item> Page(ItemLocation location, int page, ItemId item) =>
+            [.. Enumerable.Range(0, 90).Select(i => Stashed(item, "rune", 1, 1, location) with { Id = new UnitId((uint)(1000 * (page + 1) + i)), Page = (byte)page, Position = new Point(i % 10, i / 10) })];
+        Inventory Of(int shared, params IEnumerable<Item>[] items) => new() { Items = [.. items.SelectMany(i => i)], SharedStashPages = shared };
+
+        Assert.True(CubeUpgrades.IsCrowded(Of(0, Page(ItemLocation.Stash, 0, ItemId.ElRune))));
+        // A shared page is room; so is nothing made by runes that take no cell.
+        Assert.False(CubeUpgrades.IsCrowded(Of(1, Page(ItemLocation.Stash, 0, ItemId.ElRune))));
+        Assert.Equal(110, CubeUpgrades.FreeCells(Of(1, Page(ItemLocation.Stash, 0, ItemId.ElRune))));
+        Assert.False(CubeUpgrades.IsCrowded(Of(0, Page(ItemLocation.Stash, 0, ItemId.Ring), [Stashed(ItemId.ElRune, "rune", 1, 1, ItemLocation.StackedStash)])));
+        // Two pages with ten cells free each are room enough.
+        Assert.False(CubeUpgrades.IsCrowded(Of(1, Page(ItemLocation.Stash, 0, ItemId.Ring), Page(ItemLocation.SharedStash, 1, ItemId.ElRune))));
+    }
+
     // ---- StashService ----
 
     [Fact]

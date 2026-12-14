@@ -68,6 +68,24 @@ public sealed partial class CubeUpgrades
     public static int StashFreeCells(IEnumerable<Item> items) =>
         100 - items.Where(i => i.Location == ItemLocation.Stash).Sum(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1));
 
+    /// <summary>The free cells of all the stash's pages, her own and the shared ones.</summary>
+    /// <param name="inventory">All she has.</param>
+    public static int FreeCells(Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return StashFreeCells(inventory.Items) + Enumerable.Range(1, inventory.SharedStashPages)
+            .Sum(page => ItemGrid.Stash([.. inventory.Items.Where(i => i.Location == ItemLocation.SharedStash && i.Page == page)]).FreeCells);
+    }
+
+    /// <summary>
+    /// Whether combining runes and gems makes room she lacks: fewer than <see cref="FullBelow"/> cells free on all the pages
+    /// together, and a rune or a gem on one of them. (Those on the stash's own tabs for them take no cell: 17 seconds at the
+    /// cube with 272 cells free on the shared pages and no rune on any page; run 2712, 20:49:49 on 14 December 2026.)
+    /// </summary>
+    /// <param name="inventory">All she has.</param>
+    public static bool IsCrowded(Inventory inventory) => FreeCells(inventory) < FullBelow
+        && inventory.Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Recipes.Any(r => r.Main == i.Class));
+
     /// <summary>
     /// The next recipe the runes and gems owned (by kind, carried and stashed) make, with <see cref="Reserve"/> of the
     /// main input left over; the gem a rune wants may be the last of its kind.
@@ -106,8 +124,9 @@ public sealed partial class CubeUpgrades
     {
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
-        var free = StashFreeCells(_reader.ReadInventory().Items);
-        var full = free < FullBelow;
+        var inventory = _reader.ReadInventory();
+        var free = FreeCells(inventory);
+        var full = IsCrowded(inventory);
         if (full)
             Log(_logger, $"The stash is full ({free} cells free): runes and gems combined in the cube.");
         else if (SocketBases is null)
@@ -163,7 +182,7 @@ public sealed partial class CubeUpgrades
         if (made > 0)
         {
             _roles.Proof.Proof("runes and gems combined");
-            Log(_logger, $"Combined runes and gems in the cube {made} times: the stash now has {StashFreeCells(_reader.ReadInventory().Items)} cells free.");
+            Log(_logger, $"Combined runes and gems in the cube {made} times: the stash now has {FreeCells(_reader.ReadInventory())} cells free.");
         }
     }
 

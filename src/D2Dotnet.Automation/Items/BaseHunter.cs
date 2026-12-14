@@ -184,7 +184,14 @@ public sealed partial class BaseHunter
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
     /// </summary>
     public Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default) =>
-        InspectAsync(ui, now, GearVendors(), cancellationToken);
+        InspectAsync(ui, now, NearestFirst(GearVendors()), cancellationToken);
+
+    // (Whoever stands by her first, not after a walk to another and back; those out of sight in the town's order.)
+    private List<MonsterId> NearestFirst(IEnumerable<MonsterId> vendors)
+    {
+        var (her, seen) = (_roles.Player.Player().Position, _reader.ReadMonsters());
+        return [.. vendors.OrderBy(v => seen.Where(m => m.Class == v).Select(m => m.Position.DistanceTo(her)).DefaultIfEmpty(double.MaxValue).Min())];
+    }
 
     private async Task<bool> InspectAsync(GameUi ui, bool now, IEnumerable<MonsterId> vendors, CancellationToken cancellationToken)
     {
