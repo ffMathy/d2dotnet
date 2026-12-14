@@ -130,6 +130,7 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<PortalTracker>(),
         sp.Get<MercenaryService>(),
         sp.Get<RunewordPlanner>(),
+        sp.Get<OutfitPlanner>(),
         sp.Get<SellPolicy>(),
         sp.Get<WishList>(),
         new OldGameForgotten(sp),

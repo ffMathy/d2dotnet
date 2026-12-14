@@ -185,10 +185,12 @@ public sealed partial class CombatTests
         var f = new Fixture();
         Assert.False((await f.Hazards.StepOutOfFireAsync(f.Player)));
         f.World.Missiles.Add(Fire(1, new Point(101, 100), "flamefront"));
+        string? told = null;
+        f.Movement.OnEscape = () => told = f.Reporter.Step;
         Assert.True((await f.Hazards.StepOutOfFireAsync(f.Player)));
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
-        Assert.Equal("stepping out of the fire", f.Reporter.Step);
+        Assert.Equal("stepping out of the fire", told);
     }
 
     [Fact]
@@ -434,6 +436,8 @@ public sealed partial class CombatTests
     {
         public List<Point> Escapes { get; } = [];
 
+        public Action? OnEscape { get; set; }
+
         public IReadOnlyList<SkillId> RequiredSkills => [SkillId.Teleport];
 
         public bool Can(MobilityKind kind) => true;
@@ -451,6 +455,7 @@ public sealed partial class CombatTests
         public bool Escape(Point to)
         {
             Escapes.Add(to);
+            OnEscape?.Invoke();
             return true;
         }
 

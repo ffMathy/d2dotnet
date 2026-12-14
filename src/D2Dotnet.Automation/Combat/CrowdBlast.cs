@@ -228,20 +228,28 @@ public sealed class CrowdBlast : IAttackTactics
     {
         ArgumentNullException.ThrowIfNull(player);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, skill, cancellationToken).ConfigureAwait(false);
+        // (Against the most mana she had meanwhile, not what she had as the round began: what she regains, the mercenary's
+        // Meditation with it, hid the cost.)
         // Clicked on until her mana says it went (a click during the cast before is lost), half a second at the most.
-        var (before, cost, deadline) = (player.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
+        var (before, cost, deadline) = (_player.Player().GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
         var went = false;
+        // (What she was at while it was clicked, for one that does not go: 30 of 130 did not in run 2705, with the line open in 2706.)
+        var seen = new List<string>();
         while (!went && _clock.Time.GetUtcNow() < deadline)
         {
             _aim.Aim(_player.Player().Position, at, 0);
             _input.RightClickStandingStill();
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CrowdBlast", cancellationToken).ConfigureAwait(false);
-            went = before - (_player.Player().GetStat(StatId.Mana) ?? 0) >= cost / 2;
+            var her = _player.Player();
+            var mana = her.GetStat(StatId.Mana) ?? 0;
+            before = Math.Max(before, mana);
+            went = before - mana >= cost / 2;
+            seen.Add($"{her.Mode}/{her.RightSkill}/{her.GetStat(StatId.Mana)}{(her.States.Contains(StateId.Cooldown) ? "/cooling" : "")}");
         }
 
         if (went)
             _cooldowns.Cast(skill, at);
-        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall ({at.DistanceTo(_player.Player().Position)} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}).");
+        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall ({at.DistanceTo(_player.Player().Position):F0} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}, mana {before} at the most and it costs {cost}; what she was at, the spell in her hand and her mana at each click: {string.Join(", ", seen)}; hers coming down there: {_reader.ReadMissiles().Count(m => m.Position.DistanceTo(at) <= 2)}).");
         return went;
     }
 

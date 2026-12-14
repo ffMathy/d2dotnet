@@ -228,6 +228,19 @@ public sealed partial class FightEngineTests
         Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at her feet as they die
     }
 
+    // (Run 2707, 14 December 2026: 279 as the round began, 299 at the click, 270 after it, the Meteor on its way and "not cast" told.)
+    [GoldenFact]
+    public async Task The_mana_she_regained_since_she_was_last_read_does_not_hide_a_cast()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var before = Fiery(f, mana: 279);
+        f.Roles.Her = Fiery(f, mana: 320);
+        var (blast, input, _) = BlastOf(f);
+        Assert.True(await blast.CastAsync(before, SkillId.Meteor, new Point(112, 100), "at them"));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Equal("Meteor at them.", f.Lines.Lines[^1]);
+    }
+
     [GoldenFact]
     public async Task More_than_three_round_a_mercenary_who_stood_for_two_seconds_bring_a_Meteor_down_on_him()
     {

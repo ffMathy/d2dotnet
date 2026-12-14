@@ -166,6 +166,6 @@ public sealed partial class RunewordPlanner : ISocketBases
         var makeable = Makeable(owned);
         return kinds.DistinctBy(k => k.Id).Where(k => k.MaxSockets > 0)
             .SelectMany(k => Enumerable.Range(0, rules.Caps(k, least).DefaultIfEmpty(0).Max() + 1).Select(n => Planned(k, n)))
-            .Select(b => BestFor(b, owned, worn, makeable)).OfType<RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
+            .Select(b => BestFor(b, owned, worn, makeable)).OfType<RunewordPlan>().Where(p => !PassesOver(p, owned, worn)).OrderByDescending(p => p.Gain).ToList();
     }
 }

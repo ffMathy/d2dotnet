@@ -59,7 +59,7 @@ The class is only known after entering a game. `GoalHost` therefore works in thi
    `ValidateOnBuild = true` in the SampleBot catch a singleton that captures the scoped context.
 5. `GoalRunner` runs on over the games. On entering a new one the `IGameLifecycleHandler`s run by their order:
    `GameScopeOnEntry` disposes the old scope and opens the new game's, and `PortalTracker`, `MercenaryService`,
-   `RunewordPlanner`, `SellPolicy` and `OldGameForgotten` (for every other role that keeps unit ids or spots of a map)
+   `RunewordPlanner`, `OutfitPlanner`, `SellPolicy` and `OldGameForgotten` (for every other role that keeps unit ids or spots of a map)
    clear what held for the old game only. `RoleRegistrationTests` fails on a role that keeps unit ids and is not cleared.
 
 Microsoft's DI scopes are flat, so no nested scopes are used. Character state that must outlive a game lives in a

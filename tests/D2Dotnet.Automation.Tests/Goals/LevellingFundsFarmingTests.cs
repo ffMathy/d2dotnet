@@ -1085,6 +1085,8 @@ public sealed class LevellingFundsFarmingTests
         var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var hunt = new GoldHunt(clock);
+        var funds = new FundsRequests();
+        funds.Request(20_000, "a Monarch for Spirit");
         bot.OnExplore = () =>
         {
             Assert.NotNull(bot.Field.OnlyWorth);
@@ -1093,7 +1095,7 @@ public sealed class LevellingFundsFarmingTests
             bot.GoldHeld += 1_000;
         };
         var log = new ListLogger<GoldFarmRun>();
-        await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), log, hunt).RunAsync(Context());
+        await bot.GoldFarm(GoldenGame.Install!.Data, funds, log, hunt).RunAsync(Context());
         Assert.Null(bot.Field.OnlyWorth);
         Assert.False(hunt.On);
         Assert.StartsWith($"Gold hunt in PitLevel1: {2_000:N0} gold in {2.0:F1} minutes, {1_000:N0} a minute: 0 champions, 0 uniques and 2 chests taken,", log.Lines[^1]);

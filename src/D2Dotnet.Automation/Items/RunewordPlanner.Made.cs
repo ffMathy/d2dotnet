@@ -22,9 +22,9 @@ public sealed partial class RunewordPlanner
     // In the bag or on any page of the stash. (A broken one is repaired, not made again; an ethereal one cannot be.)
     private static bool LiesReady(Item item) => item.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube;
 
-    private List<MadeRuneword> MadeFor(IEnumerable<Item> items, Func<Item, GearSlot> slotOf) =>
+    private List<MadeRuneword> MadeFor(IEnumerable<Item> items, Func<Item, GearSlot> slotOf, Func<Item, bool> takesBoth) =>
         [.. items.Where(i => i.IsRuneword && !(i.IsEthereal && KeepPolicy.IsBroken(i)))
-            .Select(i => _data.RunewordCatalog.MadeIn(i) is { } made ? new MadeRuneword(made, slotOf(i), i.Info?.IsTwoHanded == true) : null)
+            .Select(i => _data.RunewordCatalog.MadeIn(i) is { } made ? new MadeRuneword(made, slotOf(i), takesBoth(i)) : null)
             .OfType<MadeRuneword>().Where(m => m.Slot != GearSlot.None)];
 
     // Whether she wants the runeword in the base: not when she has it for that slot already, but when the one she has takes both
@@ -34,7 +34,7 @@ public sealed partial class RunewordPlanner
         var made = worn.Hers.Where(m => m.Runeword == runeword && m.Slot == _gear.SlotOf(socketed)).ToList();
         if (made.Count == 0)
             return (true, false);
-        var frees = socketed.Info?.IsTwoHanded != true && made.TrueForAll(m => m.TwoHanded);
+        var frees = !_gear.TakesBoth(worn.Player, socketed) && made.TrueForAll(m => m.TwoHanded);
         return (frees, frees);
     }
 

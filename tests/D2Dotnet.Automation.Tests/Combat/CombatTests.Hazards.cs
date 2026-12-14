@@ -1,6 +1,7 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Combat;
@@ -32,10 +33,14 @@ public sealed partial class CombatTests
             var f = new Fixture(GoldenGame.Install!.Data);
             f.Roles.Her = With(f.Player, characterClass, SkillId.Meteor);
             f.World.Missiles.Add(Named(missile, new Point(101, 100)));
+            f.Reporter.Step = "walking on";
+            string? told = null;
+            f.Movement.OnEscape = () => told = f.Reporter.Step;
             Assert.True(await f.Hazards.StepOutOfFireAsync(f.Player));
             var to = Assert.Single(f.Movement.Escapes);
             Assert.True(to.DistanceTo(new Point(101, 100)) >= 5);
-            Assert.StartsWith("stepping out of ", f.Reporter.Step, StringComparison.Ordinal);
+            Assert.StartsWith("stepping out of ", told, StringComparison.Ordinal);
+            Assert.Equal("walking on", f.Reporter.Step);
         }
     }
 
@@ -77,6 +82,34 @@ public sealed partial class CombatTests
         Assert.NotEmpty(f.Hazards.GroundFire());
         f.Roles.Her = With(f.Player, CharacterClass.Sorceress, SkillId.Inferno);
         Assert.Empty(f.Hazards.GroundFire());
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Necromancer, SkillId.RaiseSkeletalMage, "necromage4", 14)]
+    [InlineData(CharacterClass.Assassin, SkillId.LightningSentry, "sentrylightninghit", 0)]
+    [InlineData(CharacterClass.Sorceress, SkillId.Lightning, "lightningbolt", 30)]
+    public async Task What_her_own_mages_and_traps_shoot_is_not_dodged_and_a_demon_s_bolt_is(CharacterClass characterClass, SkillId skill, string missile, int speed)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = With(f.Player, characterClass, skill);
+        f.World.Missiles.Add(Named(missile, new Point(102, 100)) with { Element = "ltng", Velocity = speed });
+        Assert.False(await f.Hazards.DodgeLightningAsync(f.Roles.Her));
+        Assert.Empty(f.Movement.Escapes);
+        f.World.Missiles.Add(Named("lightunique", new Point(103, 100)) with { Element = "ltng", Velocity = 12 });
+        Assert.True(await f.Hazards.DodgeLightningAsync(f.Roles.Her));
+    }
+
+    [GoldenFact]
+    public void An_arrow_tells_the_Rogue_s_kind_only_when_no_one_else_near_shoots_the_same()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var table = GoldenGame.Install!.Data.MissileHazards;
+        var arrow = Named("coldarrow", Here);
+        var archer = Foe(1, new Point(110, 100), kind: table.MonstersOf("coldarrow").First());
+        var barbarian = With(f.Player, CharacterClass.Barbarian, SkillId.WarCry);
+        Assert.True(MercenaryService.MayBeHis(arrow, barbarian, table, []));
+        Assert.False(MercenaryService.MayBeHis(arrow, barbarian, table, [archer]));
+        Assert.False(MercenaryService.MayBeHis(arrow, With(f.Player, CharacterClass.Amazon, SkillId.ColdArrow), table, []));
     }
 
     [GoldenFact]

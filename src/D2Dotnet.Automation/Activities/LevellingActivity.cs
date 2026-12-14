@@ -117,13 +117,18 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
     {
-        Log(_logger, $"Level {_roles.Player.Player().Level}: levelling to {level} in {string.Join(", ", Choose(_roles.Player.Player().Level))}.");
+        if (_roles.Reporter is { } reporter)
+            reporter.Step = "choosing where to level";
+        IReadOnlyList<AreaId> told = [];
         while (_roles.Player.Player().Level < level)
         {
             var characterLevel = _roles.Player.Player().Level;
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
             // brings them back (quicker than clearing easier ones, which give next to nothing).
             var ready = Choose(characterLevel);
+            if (!ready.SequenceEqual(told))
+                Log(_logger, $"Level {characterLevel}: levelling to {level} in {string.Join(", ", ready)}.");
+            told = ready;
             if (ready.Where(a => !_memory.IsTooHard(a, characterLevel)).ToList() is { Count: > 0 } easier)
                 ready = easier;
             else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)

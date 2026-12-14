@@ -99,6 +99,10 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         foreach (var area in (AreaId[])[AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.Travincal, AreaId.OuterSteppes, AreaId.PlainsOfDespair, AreaId.CityOfTheDamned,
             AreaId.RiverOfFlame, AreaId.ChaosSanctuary, AreaId.BloodyFoothills, AreaId.FrigidHighlands, AreaId.FrozenRiver, AreaId.HallsOfVaught, AreaId.ThroneOfDestruction])
             output.WriteLine($"{area}: {danger.TooDangerous(her, area, Difficulty.Nightmare)?.ToString() ?? "safe"}; packs {threats.AssessArea(her, area).Packs.Reason}; encounter {threats.AssessArea(her, area).Encounter.Reason}");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (var i = 0; i < 10; i++)
+            threats.AssessArea(her, AreaId.ChaosSanctuary);
+        output.WriteLine($"one place's assessment: {watch.ElapsedMilliseconds / 10.0} ms");
         Assert.NotNull(danger.TooDangerous(her, AreaId.ChaosSanctuary, Difficulty.Nightmare));
         Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel1, Difficulty.Nightmare));
         Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel2, Difficulty.Nightmare));

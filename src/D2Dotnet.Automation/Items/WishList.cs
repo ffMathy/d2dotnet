@@ -81,6 +81,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     /// </summary>
     public Func<Item, bool>? GivenUp { get; init; }
 
+    /// <summary>The best outfit of all she has: what is part of it, now or soon, is wanted. Null: not asked.</summary>
+    public IOutfits? Outfits { get; init; }
+
     /// <inheritdoc/>
     public IReadOnlyDictionary<UnitId, Wish> Reasons => _reasons;
 
@@ -194,6 +197,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return null;
         if (LaterWish(item, now) is { } later)
             return later;
+        // (A fine shield waits for its sword.)
+        if (item.IsIdentified && Outfits?.Keeps(item) == true)
+            return new Wish(WishKind.LaterGear, "part of the best she will wear together, in a few levels or with another piece beside it");
         if (_of.Former.Holds(item))
             return new Wish(WishKind.FormerGear, $"worn before: kept until she has gained {FormerGear.LevelsOfProof} levels without it");
         return KeepPolicy.IsTreasure(item)
@@ -282,6 +288,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             var owned = now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.Id != item.Id).Append(item).ToList();
             if (gear.PairOfHands(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
                 return new Wish(WishKind.Gear, "a weapon and a shield, better together than what she holds");
+            if (item.IsIdentified && Outfits?.Best().Holds(item.Id) == true)
+                return new Wish(WishKind.Gear, "part of the best she can wear together");
             if (item.Quality == ItemQuality.Set && gear.SetGroup(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
                 return new Wish(WishKind.Gear, "better than what she wears together with the rest of its set");
         }

@@ -158,6 +158,8 @@ public sealed class HazardService
         if (WayOut(_grid.GridHere(), player.Position, fire, (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList()) is not { } to)
             return false;
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
+        // (The step she was at comes back when she is out: in town the panel still told "stepping out of the fire".)
+        var before = _reporter.Step;
         _reporter.Step = $"stepping out of {under.Words.The}";
         _stepsOut.Add((player.Position, Now()));
         _stepping = true;
@@ -170,6 +172,7 @@ public sealed class HazardService
         finally
         {
             _stepping = false;
+            _reporter.Step = before;
         }
 
         var after = _player.Player();
@@ -261,7 +264,7 @@ public sealed class HazardService
         {
             if (missile.Position.DistanceTo(player.Position) > 6)
                 break; // (nearest first)
-            if (missile.IsLightning && _hazards.Hurts(missile, player))
+            if (_hazards.Strikes(missile, player))
                 bolts.Add(missile);
         }
 

@@ -89,7 +89,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     public void ForgetGame() => _usedObjects.Clear();
 
     // How long after the lid the first item may take to fall, and how long after one no other means that was all.
-    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(900), DropOver = TimeSpan.FromMilliseconds(150);
+    // (Of 48 that gave something in run 2660 to 2706 the last lay there after 37 to 56 ms, a hidden stash's after 238 to 270.)
+    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(400), DropOver = TimeSpan.FromMilliseconds(150);
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 

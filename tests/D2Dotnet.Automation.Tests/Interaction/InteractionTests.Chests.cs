@@ -46,7 +46,7 @@ public sealed partial class InteractionTests
             var since = f.Clock.Time.GetUtcNow() - (opened ??= f.Clock.Time.GetUtcNow());
             f.Scene.Inventory = new Inventory
             {
-                Items = [.. new[] { (At: 500, Id: ItemId.Gold), (At: 620, Id: ItemId.ChippedRuby) }.Where(d => since.TotalMilliseconds >= d.At)
+                Items = [.. new[] { (At: 270, Id: ItemId.Gold), (At: 390, Id: ItemId.ChippedRuby) }.Where(d => since.TotalMilliseconds >= d.At)
                     .Select(d => Ground(d.Id, "gold", 1, 1))],
             };
         };

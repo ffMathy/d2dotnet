@@ -153,12 +153,22 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     {
         var difficulty = _act.Act.Difficulty;
         var player = _player.Player();
-        var worth = _data.Levels
+        // (The best first, and whether one is safe asked only of those still in question: that is a fight worked out for each
+        // kind of monster there, 14 s for all the waypoints' places. 14 December 2026.)
+        var worth = new List<(AreaId Id, double Gives)>();
+        foreach (var place in _data.Levels
             .Where(l => here.Contains(l.Id) || (_waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id)))
-            .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id) && Safe!(l.Id))
+            .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id))
             .Select(l => (l.Id, Gives: ExperienceOf(l.Id, characterLevel)))
-            .OrderBy(l => l.Gives).TakeLast(4).ToList();
-        return worth.Where(l => l.Gives >= worth[^1].Gives / 2).Select(l => l.Id).ToList();
+            .Reverse().OrderByDescending(l => l.Gives))
+        {
+            if (worth.Count == 4 || (worth.Count > 0 && place.Gives < worth[0].Gives / 2))
+                break;
+            if (Safe!(place.Id))
+                worth.Add(place);
+        }
+
+        return Enumerable.Reverse(worth).Select(l => l.Id).ToList();
     }
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
@@ -197,10 +207,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             .Where(l => l.Act != _act.Act.Act && l.Act is { } act && _waypoints.HasBeenInAct(act, _act.Act.Act) && _waypoints.Has(player, l.Id)
                         && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
             .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
-            .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && Safe?.Invoke(l.Id) != false)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .ToList();
+            .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
+            .Reverse().OrderByDescending(l => l.Monsters).Where(l => Safe?.Invoke(l.Id) != false).Take(2)
+            .Reverse().ToList();
         var best = here.Count > 0 ? here[^1].Monsters : 0;
         if (elsewhere.Count > 0 && elsewhere[^1].Monsters > best + 3 && best < characterLevel - MonsterQueries.LowExperienceGap)
             return elsewhere.Select(l => l.Id).ToList();
@@ -219,13 +228,11 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         var player = _player.Player();
         return _data.Levels
             .Where(l => _waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id) && !l.Id.IsTown()
-                        && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel)
-                        && Safe?.Invoke(l.Id) != false)
+                        && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel))
             .Select(l => (l.Id, Monsters: Monsters(l.Id)))
             .Where(l => l.Monsters > 0 && l.Monsters < below)
-            .OrderBy(l => l.Monsters)
-            .TakeLast(2)
-            .Select(l => l.Id)
+            .Reverse().OrderByDescending(l => l.Monsters).Where(l => Safe?.Invoke(l.Id) != false).Take(2)
+            .Reverse().Select(l => l.Id)
             .ToList();
     }
 }

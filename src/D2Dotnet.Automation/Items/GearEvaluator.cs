@@ -26,7 +26,7 @@ namespace D2Dotnet.Automation.Items;
 /// What the bot thinks of items: which slot an item is for, whether the character can wear it, how good it is for the
 /// class, and what to pick up and keep.
 /// </summary>
-public sealed class GearEvaluator : IItemEvaluator
+public sealed partial class GearEvaluator : IItemEvaluator
 {
     /// <summary>The gold (carried and stashed) from which gold on the ground is left lying, unless it lies at her feet (<see cref="GoldAtHand"/>).</summary>
     public const int GoldEnough = 100_000;
@@ -34,10 +34,11 @@ public sealed class GearEvaluator : IItemEvaluator
     /// <summary>Gold this near is always taken, as long as her purse holds it: no detour (a chest's, opened for what it holds).</summary>
     public const int GoldAtHand = 10;
 
-    // itemtypes.txt codes, the most specific first where one is a kind of another.
+    // itemtypes.txt codes, the most specific first where one is a kind of another. (Any shield, "shld": "shie" is the plain
+    // ones only, and a Paladin's Targe and a Necromancer's Preserved Head were for no place of the body.)
     private static readonly ImmutableArray<(string Type, GearSlot Slot)> SlotTypes =
     [
-        ("helm", GearSlot.Head), ("circ", GearSlot.Head), ("tors", GearSlot.Torso), ("shie", GearSlot.Shield), ("glov", GearSlot.Gloves),
+        ("helm", GearSlot.Head), ("circ", GearSlot.Head), ("tors", GearSlot.Torso), ("shld", GearSlot.Shield), ("grim", GearSlot.Shield), ("glov", GearSlot.Gloves),
         ("boot", GearSlot.Feet), ("belt", GearSlot.Belt), ("amul", GearSlot.Neck), ("ring", GearSlot.Ring), ("weap", GearSlot.Weapon),
     ];
 
@@ -137,8 +138,8 @@ public sealed class GearEvaluator : IItemEvaluator
         return item.Info is { } info
                && IsForClass(item, player.Class)
                && player.Level >= RequiredLevel(item, info)
-               && (player.BaseStats.GetValue(StatId.Strength) ?? 0) >= info.RequiredStrength
-               && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= info.RequiredDexterity;
+               && (player.BaseStats.GetValue(StatId.Strength) ?? 0) >= RequiredStrength(item)
+               && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= RequiredDexterity(item);
     }
 
     // (A unique asks for far more than its base: one picked up above her level passed for wearable, and was clicked on and put
@@ -174,6 +175,9 @@ public sealed class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(item);
         return item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && IsRunewordBase?.Invoke(item) == true;
     }
+
+    /// <summary>What each resistance is worth to her where she is going (see <see cref="ResistNeeds"/>); null: the same for all.</summary>
+    public Func<MainPlayer, ResistWorth>? ResistWorthOf { get; set; }
 
     /// <summary>The difficulty played (its resistance penalty makes resistances worth more).</summary>
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
@@ -319,7 +323,7 @@ public sealed class GearEvaluator : IItemEvaluator
     }
 
     // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
-    private GearNeeds MercenaryNeeds()
+    internal GearNeeds MercenaryNeeds()
     {
         if (_mercenaryNeeds is { } known && known.Difficulty == Difficulty)
             return known;
@@ -345,12 +349,14 @@ public sealed class GearEvaluator : IItemEvaluator
 
     // Her own needs, worked out anew when she has spent a point, gained life or changed difficulty. (Asked for every item
     // weighed: the player read last is told by her lists first.)
-    private GearNeeds Needs(MainPlayer player)
+    internal GearNeeds Needs(MainPlayer player)
     {
-        if (_hers is { } hers && hers.Difficulty == Difficulty && ReferenceEquals(hers.Skills, player.Skills) && ReferenceEquals(hers.Stats, player.BaseStats) && hers.Needs.Class == player.Class)
+        var resist = ResistWorthOf?.Invoke(player) ?? ResistWorth.Usual;
+        if (_hers is { } hers && hers.Difficulty == Difficulty && hers.Needs.Resist == resist && ReferenceEquals(hers.Skills, player.Skills) && ReferenceEquals(hers.Stats, player.BaseStats) && hers.Needs.Class == player.Class)
             return hers.Needs;
         var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Level > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
-        var needs = _hers is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class ? before.Needs : NeedsOf(player);
+        var needs = _hers is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class && before.Needs.Resist == resist
+            ? before.Needs : NeedsOf(player) with { Resist = resist };
         _hers = new Hers(player.Skills, player.BaseStats, Difficulty, key, needs);
         return needs;
     }
@@ -390,7 +396,7 @@ public sealed class GearEvaluator : IItemEvaluator
     public const int BeltRow = 35;
 
     // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read).
-    private double Extra(Item item)
+    internal double Extra(Item item)
     {
         var extra = 0.0;
         // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only.)
@@ -434,7 +440,7 @@ public sealed class GearEvaluator : IItemEvaluator
         var value = items.Sum(Extra);
         if (SetBonus(items) is { } bonus)
             items.Add(bonus);
-        return GearValue.Of(items, needs, i => known is not null && known.TryGetValue(i, out var own) ? own : GearValue.WithoutResistances(i, needs)) + value;
+        return GearValue.Of(items, needs, i => known is not null && known.TryGetValue(i, out var own) ? own : GearValue.WithoutTotals(i, needs)) + value;
     }
 
     /// <summary>The bonuses of the set items among the items, as one made-up item (null for none).</summary>
@@ -461,9 +467,9 @@ public sealed class GearEvaluator : IItemEvaluator
             var slot = SlotOf(item);
             if (slot == GearSlot.None)
                 return null;
-            if (slot == GearSlot.Weapon && item.Info?.IsTwoHanded == true)
+            if (slot == GearSlot.Weapon && TakesBoth(player, item))
                 after.RemoveAll(e => SlotOf(e) == GearSlot.Shield);
-            if (slot == GearSlot.Shield && after.Any(e => SlotOf(e) == GearSlot.Weapon && e.Info?.IsTwoHanded == true))
+            if (slot == GearSlot.Shield && after.Any(e => SlotOf(e) == GearSlot.Weapon && TakesBoth(player, e)))
                 return null;
             if (Replaces(item, player, after) is { } replaced)
                 after.Remove(replaced);
@@ -495,12 +501,14 @@ public sealed class GearEvaluator : IItemEvaluator
         {
             var own = new Dictionary<Item, double>(ReferenceEqualityComparer.Instance);
             foreach (var item in equipped)
-                own[item] = GearValue.WithoutResistances(item, needs);
+                own[item] = GearValue.WithoutTotals(item, needs);
             _now = now = new WornNow([.. equipped], needs, ValueOf(equipped, needs, own), own);
         }
 
         return now;
     }
+
+    internal bool TakesBoth(MainPlayer player, Item weapon) => _profiles.For(player).Hands.TakesBoth(_data, player, weapon);
 
     private sealed record WornNow(Item[] Worn, GearNeeds Needs, double Value, Dictionary<Item, double> Own);
 
@@ -687,8 +695,10 @@ public sealed class GearEvaluator : IItemEvaluator
     public double? MercenaryScore(Item item) =>
         Score(item ?? throw new ArgumentNullException(nameof(item)), MercenaryNeeds()) is { } score
             // An aura he carries (Insight's Meditation: mana back for her, fast): a lot, by its level.
-            ? score + item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15
+            ? score + AurasWorth(item)
             : null;
+
+    internal static double AurasWorth(Item item) => item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15;
 
     /// <summary>
     /// True when the mercenary can use and wear the item (identified) and it scores better than what it wears in that
@@ -722,7 +732,7 @@ public sealed class GearEvaluator : IItemEvaluator
 
         if (slot == GearSlot.None || !CanWear(player, item) || Gain(item, player, equipped) is not { } gain)
             return false;
-        if (slot == GearSlot.Shield && equipped.Any(e => SlotOf(e) == GearSlot.Weapon && e.Info?.IsTwoHanded == true))
+        if (slot == GearSlot.Shield && equipped.Any(e => SlotOf(e) == GearSlot.Weapon && TakesBoth(player, e)))
             return false;
         var worn = equipped.Where(e => SlotOf(e) == slot).ToList();
         // Anything wearable beats an empty slot (a belt adds potion rows even with no magic on it).

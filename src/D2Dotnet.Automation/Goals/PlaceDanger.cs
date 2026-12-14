@@ -64,6 +64,38 @@ public sealed class PlaceDanger : IPlaceDanger
         ArgumentNullException.ThrowIfNull(her);
         // (As she goes there: healed.)
         var healed = With(her, StatId.Life, her.GetStat(StatId.MaxLife) ?? 0);
+        // (The same her is not judged twice: the places to level in are chosen at the start of every game. What she drinks of is
+        // filled up before she goes, so it is as before.)
+        var now = AsSheIs(healed);
+        lock (_known)
+        {
+            if (now != _knownOf)
+                _known.Clear();
+            _knownOf = now;
+            if (_known.TryGetValue((place, difficulty), out var known))
+                return known;
+        }
+
+        var verdict = Judge(healed, place, difficulty);
+        lock (_known)
+        {
+            if (now == _knownOf)
+                _known[(place, difficulty)] = verdict;
+        }
+
+        return verdict;
+    }
+
+    private readonly Dictionary<(AreaId, Difficulty), PlaceVerdict?> _known = [];
+    private string _knownOf = "";
+
+    // What of her the verdict hangs on: her level, her points and her stats, but for those that come and go as she plays.
+    private static string AsSheIs(MainPlayer her) =>
+        $"{her.Class} {her.Level}: {string.Join(' ', her.Stats.Where(s => s.Id is not (StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold or StatId.StashGold)).Select(s => $"{s.Id}={s.Value}").Order(StringComparer.Ordinal))}"
+        + $"; {string.Join(' ', her.Skills.Select(s => $"{s.Key}={s.Value.Level}").Order(StringComparer.Ordinal))}";
+
+    private PlaceVerdict? Judge(MainPlayer healed, AreaId place, Difficulty difficulty)
+    {
         var share = _taken(healed, place);
         if (share < TooMuch)
             return null;
@@ -75,14 +107,20 @@ public sealed class PlaceDanger : IPlaceDanger
         {
             var total = healed.GetStat(stat) ?? 0;
             var shown = GearValue.ShownResist(total, healed.GetStat(raised) ?? 0, difficulty);
-            for (var wanted = Math.Max(0, shown / Step * Step + Step); wanted <= Cap; wanted += Step)
+            bool Enough(int wanted) => _taken(With(healed, stat, total + wanted - shown), place) < TooMuch;
+            // (Its cap first, then the steps between halved: each more of it takes less of her. Every step tried, the levelling's
+            // look at the places took 14 s of standing in town. 14 December 2026.)
+            var (from, to) = (Math.Max(0, (shown / Step) + 1), Cap / Step);
+            if (from > to || !Enough(Cap))
+                continue;
+            while (from < to)
             {
-                if (_taken(With(healed, stat, total + wanted - shown), place) >= TooMuch)
-                    continue;
-                if (lacking is not { } least || wanted - shown < least.Wanted - least.Has)
-                    lacking = (element, shown, wanted);
-                break;
+                var middle = (from + to) / 2;
+                (from, to) = Enough(middle * Step) ? (from, middle) : (middle + 1, to);
             }
+
+            if (lacking is not { } least || (to * Step) - shown < least.Wanted - least.Has)
+                lacking = (element, shown, to * Step);
         }
 
         if (lacking is null)
