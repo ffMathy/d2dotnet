@@ -60,7 +60,7 @@ public sealed record CharacterPanelModel
     public IReadOnlyList<string> Facts =>
     [
         $"Level {Level} {Class} · {Gold:N0} gold",
-        $"{(Difficulty is { } d ? $"{d} · " : "")}{(Act is { } a ? $"{a} · " : "")}{Area}",
+        $"{(Difficulty is { } d ? $"{d} · " : "")}{(Act is { } a ? $"{a} · " : "")}{(Area == AreaId.None ? "loading" : Area.ToString())}",
     ];
 
     /// <summary>The four attributes in the character screen's order: Strength, Dexterity, Vitality, Energy.</summary>
@@ -78,13 +78,15 @@ public sealed record CharacterPanelModel
 
     /// <summary>
     /// The panel of <paramref name="me"/>, carrying <paramref name="inventory"/>, in the act <paramref name="act"/>, with
-    /// <paramref name="skills"/> (already ordered by tree).
+    /// <paramref name="skills"/> (already ordered by tree), in a game of <paramref name="difficulty"/>.
     /// </summary>
-    public static CharacterPanelModel Of(MainPlayer me, Inventory inventory, ActId? act, IReadOnlyList<SkillLine> skills)
+    public static CharacterPanelModel Of(MainPlayer me, Inventory inventory, ActId? act, IReadOnlyList<SkillLine> skills, Difficulty? difficulty = null)
     {
         ArgumentNullException.ThrowIfNull(me);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(skills);
+        // (The stat itself is before the penalty and the cap: "Fire 145" on Nightmare was the 75 of her character screen.)
+        int Resist(StatId stat, StatId cap) => GearValue.ShownResist(me.GetStat(stat) ?? 0, me.GetStat(cap) ?? 0, difficulty ?? D2Dotnet.Difficulty.Normal);
         StatLine Line(StatId stat) => new(me.GetStat(stat) ?? 0, me.BaseStats.GetValue(stat) ?? 0);
         return new CharacterPanelModel
         {
@@ -99,8 +101,9 @@ public sealed record CharacterPanelModel
             Energy = Line(StatId.Energy),
             UnspentStats = me.GetStat(StatId.StatPoints) ?? 0,
             UnspentSkills = me.GetStat(StatId.SkillPoints) ?? 0,
-            Resists = new Resistances(me.GetStat(StatId.FireResist) ?? 0, me.GetStat(StatId.ColdResist) ?? 0,
-                me.GetStat(StatId.LightningResist) ?? 0, me.GetStat(StatId.PoisonResist) ?? 0),
+            Resists = new Resistances(Resist(StatId.FireResist, StatId.MaxFireResist), Resist(StatId.ColdResist, StatId.MaxColdResist),
+                Resist(StatId.LightningResist, StatId.MaxLightningResist), Resist(StatId.PoisonResist, StatId.MaxPoisonResist)),
+            Difficulty = difficulty,
             Skills = skills,
         };
     }
@@ -115,7 +118,7 @@ public readonly record struct StatLine(int Total, int Base)
     public int Added => Math.Max(0, Total - Base);
 }
 
-/// <summary>Her resistances, in percent (below 0 on Nightmare and Hell when too low).</summary>
+/// <summary>Her resistances as her character screen has them, in percent (below 0 on Nightmare and Hell when too low).</summary>
 public readonly record struct Resistances(int Fire, int Cold, int Lightning, int Poison);
 
 /// <summary>A skill with points on the skill card.</summary>

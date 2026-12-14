@@ -53,11 +53,13 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         scene.Why = _reporter.Why;
         scene.Rewards = _rewards;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
-        scene.Character = _character.Get(context.Now, last =>
+        // (While an area loads the level read is still the one left: the line without it, until she is there.)
+        var loading = context.State.Menus.LoadingScreen;
+        var character = _character.Get(context.Now, last =>
         {
             try
             {
-                return me is null ? null : CharacterPanelModel.Of(me, context.State.Inventory, _data?.Levels.Find(me.Area)?.Act, Skills(me)) with { Difficulty = _difficulty?.Invoke() };
+                return me is null ? null : CharacterPanelModel.Of(me, context.State.Inventory, _data?.Levels.Find(me.Area)?.Act, Skills(me), _difficulty?.Invoke());
             }
             catch (Exception error) when (error is not AutomationInterruptedException)
             {
@@ -65,6 +67,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
                 return last;
             }
         });
+        scene.Character = loading && character is not null ? character with { Area = AreaId.None, Act = null } : character;
     }
 
     /// <summary>

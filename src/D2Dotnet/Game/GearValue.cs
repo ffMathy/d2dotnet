@@ -68,6 +68,16 @@ public static class GearValue
         _ => 0,
     };
 
+    /// <summary>The most any resistance can be raised to.</summary>
+    public const int HighestResistCap = 95;
+
+    /// <summary>
+    /// The resistance the character screen shows: the stat <paramref name="total"/> less the difficulty's penalty, at most
+    /// the cap of 75 and what items add to it (<paramref name="capRaised"/>), 95 at most.
+    /// </summary>
+    public static int ShownResist(int total, int capRaised, Difficulty difficulty) =>
+        Math.Min(total - ResistPenalty(difficulty), Math.Min(ResistCap + capRaised, HighestResistCap));
+
     /// <summary>The value of a set of worn items together (resistances capped over the whole set).</summary>
     public static double Of(IEnumerable<Item> worn, GearNeeds needs)
     {

@@ -241,6 +241,10 @@ public sealed class OverlayTests
         Assert.Equal(["Level 54 Sorceress · 10 gold", "Act3 · KurastDocks"], model.Facts);
         Assert.Equal("Nightmare · Act3 · KurastDocks", (model with { Difficulty = Difficulty.Nightmare }).Facts[1]);
         Assert.NotEqual(model, model with { Difficulty = Difficulty.Hell });
+        Assert.Equal("loading", (model with { Area = AreaId.None, Act = null }).Facts[1]);
+        // (What her character screen shows: the penalty off, then the cap of 75 and what items raise it by.)
+        Assert.Equal((75, 41, -20, 80), (GearValue.ShownResist(145, 0, Difficulty.Nightmare), GearValue.ShownResist(81, 0, Difficulty.Nightmare),
+            GearValue.ShownResist(80, 0, Difficulty.Hell), GearValue.ShownResist(200, 5, Difficulty.Hell)));
         Assert.Equal(new StatLine(75, 60), model.Strength);
         Assert.Equal(15, model.Strength.Added);
         Assert.Equal(5, model.UnspentStats);
