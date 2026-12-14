@@ -53,6 +53,9 @@ public sealed class ThreatTracker
     /// <summary>How far a monster coming at her along the way is fought from, in subtiles (further than FightRange).</summary>
     public const int OncomingRange = 25;
 
+    /// <summary>Which monsters are worth stopping for now, made anew at each look (null: those worth their experience).</summary>
+    public Func<MainPlayer, Func<Monster, bool>>? Worth { get; init; }
+
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>
@@ -100,8 +103,10 @@ public sealed class ThreatTracker
     {
         var me = _player.Player();
         var grid = _grid.KnownGrid;
-        return _monsters.Enemies(me.Position, FightRange).Any(m => !_monsters.IsImmune(me, m) && (!_walk.Travelling || _monsters.GivesExperience(me, m))
+        // (What is to be passed by ends no step: each would end where it began.)
+        var worth = Worth?.Invoke(me);
+        return _monsters.Enemies(me.Position, FightRange).Any(m => !_monsters.IsImmune(me, m) && (worth?.Invoke(m) ?? (!_walk.Travelling || _monsters.GivesExperience(me, m)))
             && (grid is null || grid.IsLineClear(me.Position, m.Position, _missileHalfWidth)))
-            || (_walk.CurrentWalk is var walk && Oncoming(me.Position, walk?.Target ?? default, walk?.Path).Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
+            || (_walk.CurrentWalk is var walk && Oncoming(me.Position, walk?.Target ?? default, walk?.Path).Any(m => worth?.Invoke(m) != false && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
     }
 }

@@ -42,12 +42,18 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SceneDescriber(sp.Get<GameReader>(), sp.Get<MonsterQueries>()));
         // The monsters that threaten her walk.
         services.TryAddSingleton(sp => new ThreatTracker(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(),
-            sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth));
-        // What monsters, and an area's, are to her, by the game's tables and her own stats.
+            sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth)
+        {
+            Worth = her => sp.Get<Engagement>().Choice(her, ThreatTracker.FightRange),
+        });
+        // What monsters are to her, by the game's tables and her own stats, and which of them are worth stopping for.
         services.TryAddSingleton(sp => new MonsterStrength(sp.Get<GameDatabase>()));
         services.TryAddSingleton<ThreatOptions>();
+        services.TryAddSingleton<GoldHuntOptions>();
+        services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>()));
         services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
             sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>()));
+        services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>()));
         // The fire on the ground and the lightning; where she stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
@@ -58,7 +64,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The clear of the enemies near her, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()));
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the

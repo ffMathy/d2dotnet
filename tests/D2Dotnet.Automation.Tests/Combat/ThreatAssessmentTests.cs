@@ -221,7 +221,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         public IEnumerable<string> EnumerateFiles(string directory) => [];
     }
 
-    private sealed class Acts(Difficulty difficulty) : IActMap
+    internal sealed class Acts(Difficulty difficulty) : IActMap
     {
         public GeneratedAct Act => new() { Difficulty = difficulty, Levels = [new MapLevel { Id = AreaId.BloodMoor }] };
 

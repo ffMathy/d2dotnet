@@ -1,0 +1,216 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Survival;
+
+/// <summary>What the time of a hunt for gold goes to.</summary>
+public enum HuntWork
+{
+    /// <summary>The way between the rooms and to the levels: what is none of the others.</summary>
+    Walking,
+
+    /// <summary>Fights.</summary>
+    Fighting,
+
+    /// <summary>Items and gold picked up.</summary>
+    PickingUp,
+
+    /// <summary>Chests gone to and opened.</summary>
+    Chests,
+
+    /// <summary>Home to sell, and the new game.</summary>
+    Town,
+}
+
+/// <summary>The numbers of a <see cref="GoldHunt"/>.</summary>
+/// <remarks>
+/// (Runs 2600 to 2697, Nightmare: 184 magic items sold for 2,281 each in the middle, 18 rare ones for 4,444; a pick-up took
+/// 4.3 s and a trip home 42 s for four items, 56 of 60 trips made for a magic one, lately one a trip. So a magic one pays
+/// while the bag has room for it, and not once it costs a trip of its own.)
+/// </remarks>
+public sealed record GoldHuntOptions
+{
+    /// <summary>How long into the hunt magic items are still picked up to sell (the user's rule: not all hunt long).</summary>
+    public TimeSpan MagicFor { get; init; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>The bag counts as nearly full when an item this wide and <see cref="RoomHeight"/> high finds no place in it.</summary>
+    public int RoomWidth { get; init; } = 2;
+
+    /// <summary>See <see cref="RoomWidth"/>.</summary>
+    public int RoomHeight { get; init; } = 3;
+}
+
+/// <summary>
+/// A hunt for gold as it goes: how long it has been on, what was taken and passed by, what the time went to, and whether
+/// magic items are still worth their pick-up.
+/// </summary>
+public sealed class GoldHunt
+{
+    private readonly TimeProvider _time;
+    private readonly Stack<HuntWork> _works = new();
+    private readonly Dictionary<HuntWork, TimeSpan> _spent = [];
+    private readonly HashSet<UnitId> _seen = [];
+    private readonly HashSet<UnitId> _killed = [];
+    private DateTimeOffset _since;
+    private TimeSpan _before;
+    private DateTimeOffset _roundAt;
+
+    /// <summary>A hunt on <paramref name="clock"/>'s time.</summary>
+    public GoldHunt(IGameClock clock, GoldHuntOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(clock);
+        _time = clock.Time;
+        Options = options ?? new GoldHuntOptions();
+    }
+
+    /// <summary>The numbers it goes by.</summary>
+    public GoldHuntOptions Options { get; }
+
+    /// <summary>True during a round of a hunt.</summary>
+    public bool On { get; private set; }
+
+    /// <summary>The champions killed this round.</summary>
+    public int Champions { get; private set; }
+
+    /// <summary>The uniques and super uniques killed this round.</summary>
+    public int Uniques { get; private set; }
+
+    /// <summary>The others killed this round.</summary>
+    public int Others { get; private set; }
+
+    /// <summary>The chests opened this round.</summary>
+    public int Chests { get; private set; }
+
+    /// <summary>The normal monsters and minions seen this round and left alone.</summary>
+    public int Passed => _passedBefore + _seen.Count(m => !_killed.Contains(m));
+
+    // Those of the games before this one in the round (a death, a game left): a unit id is another unit in the next.
+    private int _passedBefore;
+
+    /// <summary>Another game was entered: its unit ids are other monsters; the tally goes on.</summary>
+    public void ForgetGame()
+    {
+        _passedBefore = Passed;
+        _seen.Clear();
+        _killed.Clear();
+    }
+
+    /// <summary>True once it was said this hunt that magic items are left lying (said once).</summary>
+    public bool SaidNoMagic { get; set; }
+
+    /// <summary>How long the hunt has been on, all its rounds together.</summary>
+    public TimeSpan Lasted => _before + (On ? _time.GetUtcNow() - _roundAt : TimeSpan.Zero);
+
+    /// <summary>A round begins: its tally from nought; the hunt's time goes on from the rounds before it.</summary>
+    public void BeginRound()
+    {
+        (On, Champions, Uniques, Others, Chests) = (true, 0, 0, 0, 0);
+        _passedBefore = 0;
+        _works.Clear();
+        _spent.Clear();
+        _seen.Clear();
+        _killed.Clear();
+        _since = _roundAt = _time.GetUtcNow();
+    }
+
+    /// <summary>The round is over; the tally stays to be read.</summary>
+    public void EndRound()
+    {
+        if (!On)
+            return;
+        Count();
+        _before += _time.GetUtcNow() - _roundAt;
+        On = false;
+    }
+
+    /// <summary>The hunt is over (the gold is there): the next one starts anew.</summary>
+    public void Done() => (_before, SaidNoMagic) = (TimeSpan.Zero, false);
+
+    /// <summary>The time from now until the returned is disposed of goes to <paramref name="work"/> (what is done within it apart).</summary>
+    public IDisposable Doing(HuntWork work)
+    {
+        Count();
+        _works.Push(work);
+        return new Work(this);
+    }
+
+    /// <summary>A monster she fought is dead.</summary>
+    public void Killed(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        if (!On || !_killed.Add(monster.Id))
+            return;
+        if (monster.Type == MonsterType.Champion)
+            Champions++;
+        else if (monster.Type is MonsterType.Unique or MonsterType.SuperUnique)
+            Uniques++;
+        else
+            Others++;
+    }
+
+    /// <summary>A chest she opened.</summary>
+    public void Opened()
+    {
+        if (On)
+            Chests++;
+    }
+
+    /// <summary>The monsters round her at a step of the way.</summary>
+    public void Seen(IEnumerable<Monster> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        if (On)
+            _seen.UnionWith(monsters.Where(m => m.Type is MonsterType.Normal or MonsterType.Minion).Select(m => m.Id));
+    }
+
+    /// <summary>
+    /// Why magic items are left lying now, in a player's words; null while they are still taken: outside a hunt, and in its
+    /// first part (<see cref="GoldHuntOptions.MagicFor"/>) while the bag has room.
+    /// </summary>
+    /// <param name="roomFor">Whether an item so wide and high still fits in the bag.</param>
+    public string? WhyNoMagic(Func<int, int, bool> roomFor)
+    {
+        ArgumentNullException.ThrowIfNull(roomFor);
+        return !On ? null
+            : Lasted >= Options.MagicFor ? $"{Options.MagicFor.TotalMinutes:0} minutes into the hunt"
+            : !roomFor(Options.RoomWidth, Options.RoomHeight) ? "the bag is nearly full"
+            : null;
+    }
+
+    /// <summary>The round in one line: the gold a minute, what was taken and passed by, and what the time went to.</summary>
+    /// <param name="earned">The gold it brought.</param>
+    public string Summary(int earned)
+    {
+        var minutes = _spent.Values.Aggregate(TimeSpan.Zero, (a, b) => a + b).TotalMinutes;
+        string Spent(HuntWork work) => $"{_spent.GetValueOrDefault(work).TotalSeconds:F0} s";
+        return $"{earned:N0} gold in {minutes:F1} minutes, {(minutes > 0 ? earned / minutes : 0):N0} a minute: {Champions} champions, {Uniques} uniques and {Chests} chests taken, "
+               + $"{Others} others killed and {Passed} passed by; {Spent(HuntWork.Fighting)} fighting, {Spent(HuntWork.PickingUp)} picking up, {Spent(HuntWork.Chests)} at chests, "
+               + $"{Spent(HuntWork.Town)} in town, {Spent(HuntWork.Walking)} on the way.";
+    }
+
+    private void Count()
+    {
+        var now = _time.GetUtcNow();
+        if (On)
+        {
+            var work = _works.Count > 0 ? _works.Peek() : HuntWork.Walking;
+            _spent[work] = _spent.GetValueOrDefault(work) + (now - _since);
+        }
+
+        _since = now;
+    }
+
+    private sealed class Work(GoldHunt hunt) : IDisposable
+    {
+        private bool _over;
+
+        public void Dispose()
+        {
+            if (_over)
+                return;
+            _over = true;
+            hunt.Count();
+            hunt._works.TryPop(out _);
+        }
+    }
+}

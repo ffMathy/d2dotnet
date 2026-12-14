@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Survival;
 
 // Stage 69 (step 5) of docs/architecture.md: the field's mode, which the SampleBot kept on its Bot (NoPotions, set by the
@@ -21,6 +23,20 @@ public sealed class FieldMode
     /// fought before the next hop, and the mana is for them.
     /// </summary>
     public bool Clearing { get; set; }
+
+    /// <summary>
+    /// What a monster has to be worth stopping for, while a level is gone through for some of them alone: for gold the
+    /// champions, uniques and chests (<c>Engagement.IsPrize</c>), for experience those that still give it
+    /// (<c>Engagement.WorthExperience</c>). All others are passed by unless they are a danger to her. Null: no such choice.
+    /// It comes before <see cref="Clearing"/>.
+    /// </summary>
+    public Func<Monster, bool>? OnlyWorth { get; set; }
+
+    /// <summary>
+    /// True while something is looked for in a level that is not its monsters (a boss, a quest's object): they are passed by
+    /// unless they are a danger to her.
+    /// </summary>
+    public bool Searching { get; set; }
 
     /// <summary>
     /// True while a level is crossed for something in it (the seals of the Chaos Sanctuary), <see cref="Clearing"/> for what

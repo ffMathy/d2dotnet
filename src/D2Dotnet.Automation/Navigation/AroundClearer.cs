@@ -36,6 +36,9 @@ public sealed class AroundClearer
         (_walk, _player, _upkeep, _monsters, _fight) = (walk, player, upkeep, monsters, fight);
     }
 
+    /// <summary>What the monsters close by are to her (null: any is fought). With it, the way in is taken beside those that are no danger.</summary>
+    public Engagement? Engagement { get; init; }
+
     /// <summary>A potion when needed, and the monsters within 8 fought within 10 (nothing on a retreat).</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
@@ -46,7 +49,7 @@ public sealed class AroundClearer
             return;
         var me = _player.Player();
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (_monsters.Enemies(me.Position, 8).Any())
+        if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
             await _fight.Value.FightNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

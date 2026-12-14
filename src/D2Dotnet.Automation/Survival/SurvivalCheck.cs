@@ -42,6 +42,9 @@ public sealed partial class SurvivalCheck
     private DateTime _bigBlowLogged = DateTime.MinValue;
     private DateTime _lastStatesLog = DateTime.MinValue;
 
+    /// <summary>What the monsters near are to her (null: any near ends a wait for mana).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>A check deciding through <paramref name="policy"/> and drinking through <paramref name="drinker"/>.</summary>
     /// <param name="policy">The decision.</param>
     /// <param name="drinker">The potions, and when each kind was last drunk.</param>
@@ -209,7 +212,7 @@ public sealed partial class SurvivalCheck
         var deadline = Now().AddSeconds(25);
         LogWaitForMana(_logger, decision.Reason ?? $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.");
         while (Now() < deadline && _player() is var now && (now.ManaPercent ?? 100) < 50
-               && (now.LifePercent ?? 100) >= c.Life && !_monsters.Enemies(now.Position, 20).Any())
+               && (now.LifePercent ?? 100) >= c.Life && !Threats.Disturbed(_monsters, now, 20))
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded", cancellationToken: cancellationToken).ConfigureAwait(false);
         _drinker.Drank(Now());
     }

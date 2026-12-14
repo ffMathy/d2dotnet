@@ -300,10 +300,10 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void AddOverlay_registers_the_six_contributors_and_the_host()
+    public void AddOverlay_registers_the_seven_contributors_and_the_host()
     {
         var services = new ServiceCollection().AddOverlay();
-        Assert.Equal(6, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
+        Assert.Equal(7, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayHost));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayImageStore));
     }

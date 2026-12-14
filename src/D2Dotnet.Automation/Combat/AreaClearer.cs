@@ -48,6 +48,22 @@ public sealed class AreaClearer : INearbyFight
         (_monsters, _blacklist, _selector, _player, _grid, _walk, _fight, _reporter) = (monsters, blacklist, selector, player, grid, walk, fight, reporter);
     }
 
+    /// <summary>
+    /// What the monsters are to her and which she came for (null: every monster near is fought, and a lightning-enchanted
+    /// one is too much for her under a level).
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
+    /// <summary>The hunt for gold its fights are told to (null: none).</summary>
+    public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
+
+    // One her own hits make deadly: the lightning-enchanted whose bolts would kill her before it is dead.
+    // (A level told it before, 13: a Barbarian of 12 with a full life fled what a Sorceress of 13 died of.)
+    private bool TooDeadly(MainPlayer her, Monster monster) =>
+        _monsters.IsDeadly(monster) && (Engagement is { } e
+            ? e.Of(her, her.Position, [monster], ThreatStay.Fighting).Grade == ThreatGrade.Deadly
+            : her.Level < MonsterQueries.DeadlyBelowLevel);
+
     private string Step
     {
         get => _reporter.Step;
@@ -61,15 +77,19 @@ public sealed class AreaClearer : INearbyFight
     /// </summary>
     public async Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default)
     {
+        using var fighting = Hunt?.Doing(D2Dotnet.Automation.Survival.HuntWork.Fighting);
         var skipped = new HashSet<UnitId>();
         var raisers = new Dictionary<UnitId, int>(); // the fights with each that raises the others
         var outer = Step;
+        // (After champions and chests alone, a fight nobody chose the monsters of is with those.)
+        if (worth is null && Engagement is { Purpose: FieldPurpose.Prizes } prizes)
+            worth = prizes.Choosing(_player.Player, ThreatTracker.FightRange, TimeProvider.System);
         while (true)
         {
             Step = $"{outer} (looking for a fight)";
-            if (!_walk.Retreating && _player.Player() is { Level: < MonsterQueries.DeadlyBelowLevel } me
-                && _monsters.Enemies(me.Position, 25).FirstOrDefault(_monsters.IsDeadly) is { } deadly)
-                throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous below level {MonsterQueries.DeadlyBelowLevel}.");
+            if (!_walk.Retreating && _player.Player() is var me
+                && _monsters.Enemies(me.Position, 25).FirstOrDefault(m => TooDeadly(me, m)) is { } deadly)
+                throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous {(Engagement is null ? $"below level {MonsterQueries.DeadlyBelowLevel}" : $"for her at level {me.Level}")}.");
             var player = _player.Player();
             var grid = _grid.GridHere();
             var enemies = _monsters.Enemies(player.Position, range + MonsterQueries.SummonerReach)
@@ -93,6 +113,8 @@ public sealed class AreaClearer : INearbyFight
             }
 
             await _fight.FightAsync(target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (Hunt is { On: true } hunt && !_monsters.Enemies(_player.Player().Position, 80).Any(m => m.Id == target.Id))
+                hunt.Killed(target);
             // One that raises the others stays the first to fight: a hop out of the pack ended her fight with an Unraveler,
             // it was not picked again, and every other fight was left for it at once, ten of them in a second. After three
             // it is let be for a while, by the fights with the others too.
