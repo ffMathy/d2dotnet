@@ -17,9 +17,6 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     /// <summary>How many levels on a piece is still kept for.</summary>
     public const int LevelsAhead = 5;
 
-    // The points a level gives, for the Strength and Dexterity she can have by then.
-    private const int PointsALevel = 5;
-
     // What a piece already worn is worth more than its like: no swapping for nothing (the old rule's margin of 1).
     private const double Worn = 1;
 
@@ -147,7 +144,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     /// <summary>The best outfit for her of <paramref name="items"/> (all she owns: worn, carried, stashed, charms among them).</summary>
     /// <param name="player">Her.</param>
     /// <param name="items">The items; those not hers to wear are passed over.</param>
-    /// <param name="levelsAhead">As she will be so many levels on, the points of those levels in what the gear asks.</param>
+    /// <param name="levelsAhead">As she will be so many levels on, the points of those levels, and those she has not spent, in what the gear asks.</param>
     public Outfit Best(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead = 0)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -159,7 +156,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
                 return before;
         }
 
-        var best = Solve(Hers(player, items, levelsAhead));
+        var best = Solve(Hers(player, items, levelsAhead, levelsAhead == 0 ? 0 : GearEvaluator.PointsToCome(player, levelsAhead)));
         lock (_lock)
         {
             if (_asked.Count >= QuestionsKept)
@@ -181,6 +178,48 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     private const int QuestionsKept = 4;
 
     private readonly List<(Question Of, Outfit? Best)> _asked = [];
+
+    /// <inheritdoc/>
+    public WaitingOutfit? Waiting()
+    {
+        var (player, items) = Now();
+        return Waiting(player, items);
+    }
+
+    /// <summary>The outfit of <paramref name="items"/> a few of her points short of being worn, when those points are best spent on it (see <see cref="IOutfits.Waiting"/>).</summary>
+    public WaitingOutfit? Waiting(MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(items);
+        var now = Best(player, items);
+        var price = _gear.PointWorth(player);
+        WaitingOutfit? best = null;
+        // (The most points first: when they win nothing, fewer do not. Then whether fewer win nearly as much.)
+        for (var levels = LevelsAhead; levels >= 0; levels--)
+        {
+            if (GearEvaluator.PointsToCome(player, levels) is not (> 0 and var points))
+                break;
+            var then = Solve(Hers(player, items, 0, points));
+            if (then.Worth - now.Worth < WorthWaiting)
+                break;
+            if (then.Lacks.Count == 0)
+                continue;
+            var (strength, dexterity) = (then.Lacks.Sum(l => l.Short.Strength), then.Lacks.Sum(l => l.Short.Dexterity));
+            var gain = then.Worth - now.Worth - (strength + dexterity) * price;
+            if (gain >= WorthWaiting && gain > (best is null ? 0 : best.Gain - (best.Strength + best.Dexterity) * price))
+                best = new WaitingOutfit(then, strength, dexterity, then.Worth - now.Worth)
+                {
+                    For = string.Join(" and ", then.Lacks.Select(l => l.For).DistinctBy(i => i.Id).Select(PossessiveOf)), Why = Difference(now, then),
+                };
+        }
+
+        return best;
+
+        string PossessiveOf(Item item) => _data.RunewordCatalog.MadeIn(item) is { } made ? $"the {item.Info?.Name?.Trim() ?? item.Class.ToString()}'s {made.Name}" : $"the {NameOf(item)}";
+    }
+
+    // Points are not got back: an outfit is worth them when it adds this much beyond what they give in Vitality.
+    private const double WorthWaiting = RunewordPlanner.WorthMaking;
 
     /// <summary>What <paramref name="pieces"/> add for her to what can be made of <paramref name="items"/>.</summary>
     public OutfitGain Adds(IReadOnlyList<Item> pieces, MainPlayer player, IReadOnlyList<Item> items)

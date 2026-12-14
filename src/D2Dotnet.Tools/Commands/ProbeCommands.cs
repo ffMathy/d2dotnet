@@ -121,14 +121,20 @@ public sealed class GearProbe : LiveProbeCommand
                 ItemQuality.Unique => data.UniqueItems.Find(item.FileIndex) is { } unique ? $" \"{unique.Name}\"" : "",
                 _ => "",
             };
-            output.WriteLine($"{item.Location} {item.Position}: {item.Quality} {item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {gear.Score(item, gearPlayer.Class):F0}"
-                             + (gain is { } g ? $", the set {g:+0;-0} with it{(gear.IsUpgrade(item, gearPlayer, worn) ? " (an upgrade)" : "")}" : "")
+            output.WriteLine($"{item.Location} {item.Position}: {item.Quality} {(item.IsEthereal ? "ethereal " : "")}{item.Class}{named}{(item.IsIdentified ? "" : " (unidentified)")}, score {gear.Score(item, gearPlayer.Class):F0}"
+                             + (gain is { } g ? $", the set {g:+0;-0} with it{(game.Outfits.Best().Holds(item.Id) ? " (in her best outfit)" : "")}" : "")
                              + (arguments.Flag("stats")
                                  ? $" | {string.Join(", ", item.Stats.Where(st => st.Id is not (StatId.Durability or StatId.MaxDurability or StatId.Quantity)).Select(st => st.Layer == 0 ? $"{st.Id}={st.Value}" : $"{st.Id}[{st.Layer}]={st.Value}"))}"
                                  : ""));
         }
 
         {
+            // Her own points, the best of it all together, and one that waits for points.
+            var her = game.Player();
+            output.WriteLine($"Level {her.Level}, {her.BaseStats.GetValue(StatId.Strength)} strength and {her.BaseStats.GetValue(StatId.Dexterity)} dexterity of her own.");
+            output.WriteLine($"Best together: {string.Join(", ", game.Outfits.Best().Pieces.Select(p => $"{p.Class} ({p.Location})"))}.");
+            if (game.Outfits.Waiting() is { } waiting)
+                output.WriteLine($"{waiting.Lacks} short of {waiting.For} (the outfit {waiting.Gain:+0;-0}: {waiting.Why}).");
             // The set items she owns, set by set: what each set's pieces together would add with their bonuses.
             var gearPlayer = game.Player();
             var worn = reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();

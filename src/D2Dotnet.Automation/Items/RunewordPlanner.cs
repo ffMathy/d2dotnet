@@ -277,6 +277,9 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         public IReadOnlyList<MadeRuneword> Hers { get; init; } = [];
 
         public IReadOnlyList<MadeRuneword> His { get; init; } = [];
+
+        // What gives her Strength and Dexterity: what she wears, and her charms.
+        public IReadOnlyList<Item> Gives { get; init; } = [];
     }
 
     // Her runes and what is worn, read again after a fifth of a second (as the outfits are): the wish list asks about every item
@@ -301,13 +304,15 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var player = _player();
         var (mercenary, wears) = ReadMercenary(player, inventory);
         var equipped = Outfits?.Best(player, inventory.Items).Pieces.ToList() ?? inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        IReadOnlyList<Item> gives = [.. equipped, .. inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char"))];
         var hands = _gear.HoldsTwoHanded(equipped)
             ? inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.IsIdentified && !KeepPolicy.IsBroken(i)
-                && _gear.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield && i.Info?.IsTwoHanded != true && _gear.CanWear(player, i)).ToList()
+                && _gear.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield && i.Info?.IsTwoHanded != true && _gear.CanWear(player, i, gives)).ToList()
             : [];
         return new Worn(player, equipped, mercenary, wears, hands)
         {
-            Hers = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
+            Hers = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i, gives))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
+            Gives = gives,
             His = mercenary is null ? [] : MadeFor(wears.Concat(inventory.Items.Where(i => LiesReady(i) && GearEvaluator.MercenaryCanWear(mercenary, i))),
                 i => _gear.MercenarySlotOf(i, mercenary.Class), i => i.Info?.IsTwoHanded == true),
         };
@@ -346,22 +351,26 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             // run for an Io for another in a Bone Visage, +50.)
             his = his && !worn.His.Any(m => m.Runeword == runeword && m.Slot == _gear.MercenarySlotOf(socketed, mercenary!.Class));
             var (hers, frees) = WantedByHer(runeword, socketed, worn);
-            hers = hers && (_gear.CanWear(player, socketed) || GearStrengthGoal.WithinReach(player, socketed));
+            // (What she lacks for it costs what the points would be worth to her elsewhere. 2026-12-14: Strength within 40 was all
+            // that was asked, and the runes of her Spirit went into a Battle Sword she had not the Dexterity for.)
+            var lacks = hers ? InReach(socketed, worn) : null;
+            hers = lacks is not null;
+            var cost = (lacks?.Total ?? 0) * _gear.PointWorth(player);
             if (!his && !hers)
                 continue;
             var made = Made(runeword, socketed);
             // (A runeword asks for the highest level of its base and its runes: a Spirit's Amn is level 25.)
             var level = _data.RunewordCatalog.RequiredLevel(runeword, @base);
             // (An upgrade as any item is: a shield is none while a two-handed staff is worn; Ancients' Pledge came first.)
-            if (hers && player.Level >= level && _gear.IsUpgrade(made, player, equipped, margin: WorthMaking) && _gear.Gain(made, player, equipped) is { } gain
-                && gain > (best?.Gain ?? WorthMaking))
-                best = new RunewordPlan(runeword, @base, gain, ForMercenary: false) { FreesHand = frees };
+            if (hers && player.Level >= level && (cost > 0 ? _gear.Better(made, player, equipped, WorthMaking) : _gear.IsUpgrade(made, player, equipped, margin: WorthMaking))
+                && _gear.Gain(made, player, equipped) is { } gain && gain - cost > (best?.Gain ?? WorthMaking))
+                best = new RunewordPlan(runeword, @base, gain - cost, ForMercenary: false) { FreesHand = frees };
             // (Or with what she has for the other hand, the two in place of her staff.)
             else if (hers && player.Level >= level && hands.Count > 0 && Paired(made, @base.Id, player, equipped, hands) is { } pair && pair.Gain > (best?.Gain ?? WorthMaking))
                 best = new RunewordPlan(runeword, @base, pair.Gain, ForMercenary: false) { Partner = pair.Partner, FreesHand = frees };
             // (And with a shield of hers or one her runes make, where it frees a hand: that hand is worth as much.)
-            if (hers && player.Level >= level && BesideOne(made, runeword, owned, worn) is { } besides && besides.Gain > (best?.Gain ?? WorthMaking))
-                best = new RunewordPlan(runeword, @base, besides.Gain, ForMercenary: false) { Beside = besides.Shield, FreesHand = frees };
+            if (hers && player.Level >= level && BesideOne(made, runeword, owned, worn) is { } besides && besides.Gain - cost > (best?.Gain ?? WorthMaking))
+                best = new RunewordPlan(runeword, @base, besides.Gain - cost, ForMercenary: false) { Beside = besides.Shield, FreesHand = frees };
             if (his && mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
             {
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
@@ -398,7 +407,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public IReadOnlyList<RunewordPlan> Wanted()
     {
         var (owned, worn) = Look();
-        var key = WantedKey(owned);
+        var key = WantedKey(owned, worn);
         if (key == _wantedKey && UtcNow - _wantedAt < WantedFor)
             return _wanted;
         var level = KindsLevel(worn);
@@ -421,14 +430,19 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         return _wanted;
     }
 
+    // What she lacks for a base, no more than the points of two levels: null when she cannot hold it by then.
+    private PointsShort? InReach(Item @base, Worn worn) =>
+        _gear.ShortOf(worn.Player, @base, worn.Gives) is { } lacks && lacks.Total <= GearEvaluator.PointsToCome(worn.Player, GearEvaluator.LevelsForABase) ? lacks : null;
+
     // Whether she or the mercenary could hold it at all.
     private bool IsOfUse(Item @base, Worn worn) =>
-        _gear.CanWear(worn.Player, @base) || GearStrengthGoal.WithinReach(worn.Player, @base) || (worn.Mercenary is { } him && GearEvaluator.MercenaryCanWear(him, @base));
+        InReach(@base, worn) is not null || (worn.Mercenary is { } him && GearEvaluator.MercenaryCanWear(him, @base));
 
     // How long what is wanted is kept while the runes owned stay the same.
     private static readonly TimeSpan WantedFor = TimeSpan.FromMinutes(10);
 
-    private static string WantedKey(Dictionary<ItemId, int> owned) => string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
+    // (And while her level and her points stay what they were: they say what she can hold.)
+    private static string WantedKey(Dictionary<ItemId, int> owned, Worn worn) => $"{worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} " + string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
 
     /// <summary>
     /// The chance that one Countess run drops the rune, at the difficulty: her "Countess Rune" treasure class (three

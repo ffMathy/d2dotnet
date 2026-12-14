@@ -108,7 +108,8 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var game = sp.Get<CurrentGame>();
             return new PointSpender(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(),
-                sp.Get<IQuestProgressStore>(), () => game.Profile, sp.Get<RunPanels>().Ui);
+                sp.Get<IQuestProgressStore>(), () => game.Profile, sp.Get<RunPanels>().Ui)
+                { Outfits = sp.Get<IOutfits>(), Logger = sp.Log<PointSpender>() };
         });
         services.TryAddRole<IPointSpender, PointSpender>();
         return services;

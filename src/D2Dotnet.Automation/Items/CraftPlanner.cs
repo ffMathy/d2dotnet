@@ -168,7 +168,7 @@ public sealed partial class CraftPlanner
             Id = Made, Class = kind.Id, Info = kind, Quality = ItemQuality.Magic, IsIdentified = true,
             Stats = new StatList(kind.MaxDefense > 0 ? [new Stat(StatId.Defense, (kind.MinDefense + kind.MaxDefense) / 2)] : []),
         };
-        var hers = _gear.SlotOf(plain) != GearSlot.None && _gear.CanWear(worn.Player, plain);
+        var hers = _gear.SlotOf(plain) != GearSlot.None && _gear.CanWear(worn.Player, plain, [.. worn.Items.Where(i => i.Location == ItemLocation.Equipped)]);
         var his = worn.Mercenary is { } him && _gear.MercenarySlotOf(plain, him.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(him, plain) ? him : null;
         if (!hers && his is null)
             return null;

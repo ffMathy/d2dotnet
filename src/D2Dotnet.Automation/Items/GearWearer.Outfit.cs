@@ -22,20 +22,32 @@ public sealed partial class GearWearer
         var on = best.Pieces.Where(p => p.Location != ItemLocation.Equipped).ToList();
         if (on.Count == 0)
             return;
+        // (What lies in the stash needs a place in the bag first. 2026-12-14: she came to town because the bag was full, so that
+        // neither the sword nor the shield found one, and the outfit was told, and left, at every visit: run 2712, three times.)
+        _group = best.Pieces.Select(p => p.Id).ToHashSet();
+        var stashed = on.Where(i => i.Location != ItemLocation.Inventory).ToList();
+        if (stashed.Count > 0 && !await MakeRoomAsync(ui, stashed, [], () => FitAll(Carried(), stashed), cancellationToken).ConfigureAwait(false))
+        {
+            (best, stashed) = (carried, []);
+            _group = best.Pieces.Select(p => p.Id).ToHashSet();
+            on = best.Pieces.Where(p => p.Location != ItemLocation.Equipped).ToList();
+            if (on.Count == 0)
+                return;
+        }
+
         var old = items.Where(i => i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i) && _rules.SlotOf(i) != GearSlot.None && !best.Holds(i.Id)).ToList();
         // (A two-handed weapon puts the shield down as well: with no room for it the game takes neither, "Could not wear
         // Claymore", 2026-12-14: the bag is cleared for it, as for any other.)
-        _group = best.Pieces.Select(p => p.Id).ToHashSet();
         var shield = old.Find(o => _rules.SlotOf(o) == GearSlot.Shield);
         if (shield is not null && on.TrueForAll(p => _rules.SlotOf(p) != GearSlot.Shield) && best.OffHandWeapon is null
             && !await MakeRoomAsync(ui, on, [shield], () => Fits([.. Carried().Where(i => !best.Holds(i.Id))], [shield]), cancellationToken).ConfigureAwait(false))
             return;
+        // (Told once it is in her bag: what stays in the stash is not worn.)
+        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear", cancellationToken).ConfigureAwait(false))
+            return;
 
         Log(_logger, $"Better worn together: {outfits.Difference(worn, best)} (the outfit {best.Worth - worn.Worth:+0;-0}).");
         using var why = Reporter?.Because(outfits.Difference(worn, best));
-        var stashed = on.Where(i => i.Location != ItemLocation.Inventory).ToList();
-        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear", cancellationToken).ConfigureAwait(false))
-            return;
         var claw = best.OffHandWeapon;
         foreach (var piece in on)
         {

@@ -370,18 +370,31 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             .Where(t => t.Stat == StatId.Dexterity && t.FromLevel <= her.Level + LevelsAhead).Select(t => t.UpTo)
             .Append(her.BaseStats.GetValue(StatId.Dexterity) ?? 0).Max();
 
+    // Whether she can have what the item asks by then: the points that may go to gear for Strength and Dexterity together (as
+    // many as the outfits count on), and the Dexterity her build gives her anyway.
+    private bool InReach(Item item, Now now)
+    {
+        var (strength, dexterity) = (now.Her.BaseStats.GetValue(StatId.Strength) ?? 0, now.Her.BaseStats.GetValue(StatId.Dexterity) ?? 0);
+        return Math.Max(0, GearEvaluator.RequiredStrength(item) - strength) + Math.Max(0, GearEvaluator.RequiredDexterity(item) - Math.Max(dexterity, DexterityAhead(now.Her)))
+            <= GearEvaluator.PointsToCome(now.Her, OutfitPlanner.LevelsAhead);
+    }
+
+    // (The mercenary: every hireling gains one or more of Strength and Dexterity each level, hireling.txt's 8 to 15 eighths.)
     // What an item she (or the mercenary) cannot wear yet adds once worn, and whose it is; null: nothing, or not soon.
     private (double Gain, bool ForMercenary)? LaterWorth(Item item, Now now)
     {
         var gear = _of.Gear;
         if (!item.IsIdentified || item.IsQuestItem || item.Info is not { } info || gear.RequiredLevel(item) is not { } level || KeepPolicy.IsBroken(item))
             return null;
-        if (gear.SlotOf(item) != GearSlot.None && gear.IsForClass(item, now.Her.Class) && !gear.CanWear(now.Her, item) && level <= now.Her.Level + LevelsAhead
-            && GearStrengthGoal.WithinReach(now.Her, item) && info.RequiredDexterity <= DexterityAhead(now.Her)
+        if (gear.SlotOf(item) != GearSlot.None && gear.IsForClass(item, now.Her.Class) && !gear.CanWear(now.Her, item, now.Worn) && level <= now.Her.Level + LevelsAhead
+            && InReach(item, now)
             && gear.Gain(item, now.Her, now.Worn) is { } gain && gain >= WorthWaitingFor)
             return (gain, false);
         if (now.Mercenary is not { } him || gear.MercenarySlotOf(item, him.Class) is var slot && slot == GearSlot.None || GearEvaluator.MercenaryCanWear(him, item)
-            || info.RequiredLevel > (him.GetStat(StatId.Level) ?? 0) + LevelsAhead || gear.MercenaryScore(item) is not { } score)
+            || info.RequiredLevel > (him.GetStat(StatId.Level) ?? 0) + LevelsAhead
+            || GearEvaluator.RequiredStrength(item) > (him.GetStat(StatId.Strength) ?? int.MaxValue - LevelsAhead) + LevelsAhead
+            || GearEvaluator.RequiredDexterity(item) > (him.GetStat(StatId.Dexterity) ?? int.MaxValue - LevelsAhead) + LevelsAhead
+            || gear.MercenaryScore(item) is not { } score)
             return null;
         var worn = now.Wears.Where(w => gear.MercenarySlotOf(w, him.Class) == slot).Select(w => gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
         return score - worn >= WorthWaitingFor ? (score - worn, true) : null;
@@ -410,6 +423,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 open.Add(new OpenWish(WishKind.Rune, $"{rune.Rune.ToString().Replace("Rune", "", StringComparison.Ordinal)} rune", $"for {Whose(countess.Plan)}", rune.Missing));
         }
 
+        if (Outfits?.Waiting() is { } waiting)
+            open.Add(new OpenWish(WishKind.LaterGear, waiting.Lacks, $"to wear {waiting.For}"));
         if ((_of.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade) & QuestStatus.RewardPending) != 0 && _of.Imbue.ForCharsi() is null)
             open.Add(new OpenWish(WishKind.Imbue, "a plain helm, gloves, belt or boots", "for Charsi to imbue"));
         // (The best craft that lacks something: one at a time, as the runewords' bases.)

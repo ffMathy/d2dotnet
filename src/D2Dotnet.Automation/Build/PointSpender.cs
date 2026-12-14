@@ -6,6 +6,8 @@ using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Build;
 
@@ -20,7 +22,7 @@ namespace D2Dotnet.Automation.Build;
 /// targets, the Strength her gear asks for, then the rest; skills by the plan's steps in order, each skill's
 /// prerequisites first.
 /// </summary>
-public sealed class PointSpender : IPointSpender
+public sealed partial class PointSpender : IPointSpender
 {
     private readonly GameReader _reader;
     private readonly HeartbeatPlayer _player;
@@ -54,6 +56,17 @@ public sealed class PointSpender : IPointSpender
         (_reader, _player, _act, _data, _items, _progress, _profile, _ui) = (reader, player, act, data, items, progress, profile, ui);
     }
 
+    /// <summary>
+    /// The outfits of what she has: one that waits for a few points gets them before anything else, when it is worth more than
+    /// they would be in Vitality. Null: none is asked about.
+    /// </summary>
+    // (The guides: "enough into Strength and Dexterity to equip your gear", the rest Vitality: Maxroll's Blizzard Sorceress and
+    // Gamer Guides' "Stat Points", read 2026-12-14.)
+    public IOutfits? Outfits { get; init; }
+
+    /// <summary>Told what points are spent on gear.</summary>
+    public ILogger<PointSpender>? Logger { get; init; }
+
     /// <summary>Spends every unspent stat and skill point by the build of the player's class.</summary>
     public async Task SpendPointsAsync(CancellationToken cancellationToken = default)
     {
@@ -68,9 +81,11 @@ public sealed class PointSpender : IPointSpender
 
         try
         {
+            // (Asked once: what waits is the same for all the points of a visit.)
+            var gear = GearGoal(_player.Player());
             while ((_player.Player().GetStat(StatId.StatPoints) ?? 0) > 0)
             {
-                if (!await _ui.SpendStatPointAsync(NextStat(build, _player.Player()), cancellationToken: cancellationToken).ConfigureAwait(false))
+                if (!await _ui.SpendStatPointAsync(NextStat(build, _player.Player(), gear), cancellationToken: cancellationToken).ConfigureAwait(false))
                     break;
             }
 
@@ -91,6 +106,25 @@ public sealed class PointSpender : IPointSpender
     {
         ArgumentNullException.ThrowIfNull(build);
         ArgumentNullException.ThrowIfNull(player);
+        return NextStat(build, player, GearGoal(player));
+    }
+
+    // The Strength and Dexterity of her own that the outfit waiting asks; none waiting: none.
+    private (int Strength, int Dexterity) GearGoal(MainPlayer player)
+    {
+        if (Outfits?.Waiting() is not { } waiting)
+            return default;
+        if ((player.GetStat(StatId.StatPoints) ?? 0) > 0)
+            Log(Logger ?? (ILogger)NullLogger.Instance, $"{waiting.Lacks} short of {waiting.For} (the outfit {waiting.Gain:+0;-0}: {waiting.Why}): the next points go there.");
+        return ((player.BaseStats.GetValue(StatId.Strength) ?? 0) + waiting.Strength, (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) + waiting.Dexterity);
+    }
+
+    private StatId NextStat(CharacterBuild build, MainPlayer player, (int Strength, int Dexterity) gear)
+    {
+        if ((player.BaseStats.GetValue(StatId.Strength) ?? 0) < gear.Strength)
+            return StatId.Strength;
+        if ((player.BaseStats.GetValue(StatId.Dexterity) ?? 0) < gear.Dexterity)
+            return StatId.Dexterity;
         for (var i = 0; i < build.Stats.Count; i++)
         {
             var (stat, upTo) = build.Stats[i];
@@ -117,7 +151,7 @@ public sealed class PointSpender : IPointSpender
     /// </summary>
     public int StrengthFor(int cap = 156) =>
         Math.Min(cap, Math.Max(_items.StrengthWanted,
-            _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).Select(i => i.Info?.RequiredStrength ?? 0).DefaultIfEmpty(0).Max()));
+            _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).Select(GearEvaluator.RequiredStrength).DefaultIfEmpty(0).Max()));
 
     // The first plan step not reached yet that can take a point now (or a skill it needs first).
     /// <summary>The skill <paramref name="build"/> puts <paramref name="player"/>'s next point in, or null when none can take it now.</summary>
@@ -156,4 +190,7 @@ public sealed class PointSpender : IPointSpender
 
     // Hard points: a skill the character has at 0 points reads 0 (a new Sorceress's Fire Bolt).
     private static int Level(MainPlayer player, SkillId skill) => player.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
 }
