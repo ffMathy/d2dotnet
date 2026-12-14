@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
@@ -65,6 +66,12 @@ public sealed record SurvivalContext
     /// </summary>
     public bool? UsesMana { get; init; }
 
+    /// <summary>
+    /// How her build fights (her profile's); null: not known, the class's built-in profile decides. One that fights from
+    /// afar is not to stand in a ring of monsters, one that fights hand to hand is there by choice.
+    /// </summary>
+    public CombatKind? Fights { get; init; }
+
     /// <summary>Her states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 
@@ -94,7 +101,7 @@ public sealed record SurvivalContext
     /// <summary>The town portals she can open (scrolls and the tome's charges).</summary>
     public int TownPortals { get; init; }
 
-    /// <summary>The enemies within 30 of her, nearest first.</summary>
+    /// <summary>The enemies within 45 of her, as far as a monster shoots from, nearest first.</summary>
     public IReadOnlyList<Monster> Enemies { get; init; } = [];
 
     /// <summary>Her belt.</summary>

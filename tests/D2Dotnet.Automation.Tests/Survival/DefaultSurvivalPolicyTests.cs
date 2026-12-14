@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -95,6 +96,7 @@ public sealed class DefaultSurvivalPolicyTests
         // The Burning Souls of the Plains of Despair: life falling, none within 15.
         var hit = Context(life: 12, enemies: [Foe(30)]) with { LifeSeen = [new LifeReading(Now.AddSeconds(-1), 40), new LifeReading(Now, 12)] };
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hit).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(40)] }).Action);
         // Not falling, or nothing in reach of a shot: the potions' turn.
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(Context(life: 12, enemies: [Foe(30)], belt: BeltOf(Potion(PotionType.Healing, 0)))).Action);
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(60)], Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
@@ -310,13 +312,25 @@ public sealed class DefaultSurvivalPolicyTests
     [Fact]
     public void A_caster_hemmed_in_past_Normal_leaves_while_there_is_time()
     {
-        var hemmed = Context(life: 60) with { Difficulty = Difficulty.Nightmare, UsesMana = true, Enemies = [.. Enumerable.Range(0, 6).Select(_ => Foe(3))] };
+        var hemmed = Context(life: 60) with { Difficulty = Difficulty.Nightmare, Enemies = [.. Enumerable.Range(0, 6).Select(_ => Foe(3))] };
         Assert.Equal(new SurvivalDecision(SurvivalAction.LeaveGame, "Hemmed in: life is at 60% with 6 monsters about."), Policy.Evaluate(hemmed));
         // Five, Normal, a fighter, or life in hand: the fight goes on.
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Enemies = [.. hemmed.Enemies.Skip(1)] }).Action);
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Difficulty = Difficulty.Normal }).Action);
-        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { UsesMana = false }).Action);
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Fights = CombatKind.Melee }).Action);
+        // (A Paladin lives on mana, and stands in the pack he fights.)
+        Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { UsesMana = true, Fights = CombatKind.Melee, Class = CharacterClass.Paladin }).Action);
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hemmed with { Life = 80 }).Action);
+
+        // A rejuvenation heals at once: drunk before she leaves, whatever the life (not twice within 3 s).
+        var rejuvenation = hemmed with { Belt = BeltOf(Potion(PotionType.Rejuvenation, 3)) };
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(rejuvenation).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(rejuvenation with { Timers = new() { LastRejuvenation = Now.AddSeconds(-2) } }).Action);
+
+        // Her portal a few steps off in a boss's level: into it, so that the boss stays hurt; too far, out of the game.
+        var lair = hemmed with { InHitAndRunLevel = true, OwnPortalDistance = 10 };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { OwnPortalDistance = 30 }).Action);
     }
 
     [Fact]

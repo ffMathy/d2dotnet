@@ -1,7 +1,3 @@
-using System.Reflection;
-using System.Runtime.CompilerServices;
-using D2Dotnet.Automation.Characters;
-using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
@@ -12,11 +8,9 @@ using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
-using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Tests.Town;
 
@@ -122,15 +116,9 @@ public sealed class StashAndSaleTests
                 BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
             };
             Game.Inventory = new Inventory { Items = items };
-            var services = new ServiceCollection();
-            services.AddSingleton(new ActivityLog(new ActivityReporter(), new AutomationEventBus(), TextWriter.Null));
-            services.AddSingleton(Game.Reader).AddSingleton(Data).AddSingleton((MapGenerator)RuntimeHelpers.GetUninitializedObject(typeof(MapGenerator)));
-            services.AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this).AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this)
-                .AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this).AddSingleton<IActMap>(this).AddSingleton(FakeGame.Heart(() => Game.Player!));
-            services.AddSingleton(Stand<IScreenAim>()).AddSingleton(Stand<IAimCalibration>()).AddSingleton(Stand<IUnitTargeter>()).AddSingleton(Stand<IUnitClicks>())
-                .AddSingleton(Stand<ISkillSelection>()).AddSingleton(Stand<IStopKey>()).AddSingleton(Stand<IStallWatch>()).AddSingleton(Stand<IScreenshots>());
-            services.AddD2Automation();
-            _provider = services.BuildServiceProvider();
+            _provider = TestHost.Over(Game, services => services.AddSingleton(Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
+                .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
+                .AddSingleton<IActMap>(this));
         }
 
         public FakeGame Game { get; } = new();
@@ -248,16 +236,5 @@ public sealed class StashAndSaleTests
                 return;
             Game.Inventory = new Inventory { Items = [.. items.Where(i => i.Id != moved.Id), now] };
         }
-
-        private static T Stand<T>()
-            where T : class => DispatchProxy.Create<T, Nothing>();
-    }
-
-    /// <summary>A host's service nothing here asks anything of.</summary>
-    public class Nothing : DispatchProxy
-    {
-        /// <inheritdoc />
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod!.ReturnType is { IsValueType: true } type && type != typeof(void) ? Activator.CreateInstance(type) : null;
     }
 }

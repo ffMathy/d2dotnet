@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -114,10 +115,11 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             }
 
             // Hemmed in, six or more on her and her life going: the next two seconds take the rest, and their blows break
-            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.)
-            if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && (c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
-                return CanRejuvenate() && life < 50
-                    ? Rejuvenate($"hemmed in by {about.Count} monsters")
+            // off a cast that would get her out. (Nightmare's Plains of Despair: 69% with twelve on her, dead 3 s later.) A rejuvenation first: it heals at once. With her portal a few steps off in a boss's level, into
+            // it, as above. For a build that fights from afar only: the others stand in the pack they fight.
+            if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
+                return CanRejuvenate() ? Rejuvenate($"hemmed in by {about.Count} monsters")
+                    : c.InHitAndRunLevel && c.OwnPortalDistance <= 15 ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
                     : new SurvivalDecision(SurvivalAction.LeaveGame, $"Hemmed in: life is at {life}% with {about.Count} monsters about.");
 
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
@@ -283,8 +285,13 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     private static bool CanHitAndRun(SurvivalContext c) =>
         c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
 
+    // A build that keeps away from the monsters it fights (the kinds the fight's keeping away is for).
+    private static bool FightsFromAfar(SurvivalContext c) =>
+        ForCombatKinds.RangedKinds.Contains(c.Fights ?? CharacterProfileProvider.Default.For(c.Class).Style.Kind);
+
     // How far off what shoots at her may be, and how much life (percent) lost in two seconds says that something does.
-    private const int ShotFrom = 45;
+    // (The context's enemies are read that far out: the SurvivalContextReader.)
+    internal const int ShotFrom = 45;
     private const int ShotAtFallBy = 10;
 
     // How many that near, and below which life, are too many to fight or hop out of.

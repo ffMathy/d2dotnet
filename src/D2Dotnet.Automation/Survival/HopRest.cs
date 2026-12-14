@@ -18,7 +18,8 @@ public interface IHopRest
 {
     /// <summary>
     /// Waits for life and mana enough to hop on, drinking for it, while no monster is near; true when she waited (what is
-    /// round her is to be looked at again before the hop), false at once when there is nothing to wait for.
+    /// round her is to be looked at again before the hop: she is filled up, a monster came near or she is elsewhere), false
+    /// when there is nothing to wait for: at once, or once she is still short after the wait, and hops on as she is.
     /// </summary>
     /// <param name="hop">The blink she travels by.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -40,6 +41,9 @@ public sealed partial class HopRest : IHopRest
     /// <summary>The life (percent) below which she heals before she hops on.</summary>
     public const int LifeToHopOn = 65;
 
+    // How long life or mana is given to rise before it is taken not to (a point of mana comes back in about a second at the least; a potion's filling shows after 1.5 s at most).
+    private static readonly TimeSpan Still = TimeSpan.FromSeconds(1.5), PotionShows = TimeSpan.FromSeconds(2);
+
     // No monster nearer than this while she rests.
     private const int ClearOf = 25;
 
@@ -53,6 +57,11 @@ public sealed partial class HopRest : IHopRest
     private readonly FieldMode _field;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
+
+    // The life and the mana (points) at which a rest found them not to rise, with no potion for them: no rest is
+    // taken for them again until they are above it, or there is a potion (the same 20 s stood out before every hop).
+    private double _lifeStill = -1;
+    private double _manaStill = -1;
 
     /// <summary>The rest before a hop.</summary>
     /// <param name="player">Her, read anew.</param>
@@ -90,7 +99,9 @@ public sealed partial class HopRest : IHopRest
     /// <param name="mana">Her mana, in points.</param>
     /// <param name="hopCost">What a hop costs, in points.</param>
     /// <param name="reserve">The mana no hop is cast with: kept for the fight.</param>
-    public static bool Wanted(int life, double mana, double hopCost, double reserve) => life < LifeToHopOn || mana < reserve + 3 * hopCost;
+    /// <param name="most">Her mana when full, in points: no more than that is waited for.</param>
+    public static bool Wanted(int life, double mana, double hopCost, double reserve, double most = double.PositiveInfinity) =>
+        life < LifeToHopOn || mana < Math.Min(reserve + 3 * hopCost, most);
 
     /// <inheritdoc/>
     public Task CheckAsync(CancellationToken cancellationToken = default) => _upkeep.DrinkIfNeededAsync(_player(), cancellationToken);
@@ -99,15 +110,16 @@ public sealed partial class HopRest : IHopRest
     public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)
     {
         var me = _player();
-        if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || !Short(me, hop) || Near(me))
+        if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || !ToWaitFor(me, hop) || Near(me))
             return false;
-        var started = _clock.Time.GetUtcNow().UtcDateTime;
+        var started = Now();
         var deadline = started.AddSeconds(20);
-        while (Short(me, hop) && !Near(me) && _clock.Time.GetUtcNow().UtcDateTime is var now && now < deadline)
+        var (lifeRose, manaRose) = (started, started);
+        var came = false;
+        while (ToWaitFor(me, hop) && Now() is var now && now < deadline)
         {
             await _upkeep.DrinkIfNeededAsync(me, cancellationToken).ConfigureAwait(false);
-            if ((me.GetStat(StatId.Mana) ?? 0) is var mana && Wanted(100, mana, _mana.ManaCostOf(me, hop), _mana.MobilityReserveOf(me)) && now - _drinker.LastMana >= TimeSpan.FromSeconds(3)
-                && _reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is { } potion)
+            if (ManaShort(me, hop) && now - _drinker.LastMana >= TimeSpan.FromSeconds(3) && _reader.ReadInventory().Belt.FindPotion(PotionType.Mana) is { } potion)
             {
                 _drinker.ManaAsked(now);
                 _drinker.DrinkFromBelt(potion);
@@ -117,16 +129,54 @@ public sealed partial class HopRest : IHopRest
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
             var before = me;
             me = _player();
-            if (me.Area != before.Area)
+            came = me.Area != before.Area || Near(me);
+            if (came)
                 break;
+
+            // What does not rise, with no potion for it, is not waited for: life comes back by a potion alone, without gear
+            // for it.
+            now = Now();
+            if (LifeOf(me) > LifeOf(before) || PotionFor(PotionType.Healing, _drinker.LastHealing))
+                lifeRose = now;
+            if (ManaOf(me) > ManaOf(before) || PotionFor(PotionType.Mana, _drinker.LastMana))
+                manaRose = now;
+            if (now - lifeRose >= Still)
+                _lifeStill = LifeOf(me);
+            if (now - manaRose >= Still)
+                _manaStill = ManaOf(me);
         }
 
-        Log(_logger, $"Filled up before the next hop: life {me.LifePercent}%, mana {me.ManaPercent}%, in {(_clock.Time.GetUtcNow().UtcDateTime - started).TotalSeconds:F1} s.");
-        // (Still short after it, with nothing to drink: on all the same.)
-        return !Short(me, hop);
+        var filled = !LifeShort(me) && !ManaShort(me, hop);
+        Log(_logger, $"{(filled ? "Filled up" : came ? "Broke off filling up" : "Nothing more to fill up with")} before the next hop: life {me.LifePercent}%, mana {me.ManaPercent}%, in {(Now() - started).TotalSeconds:F1} s.");
+        // (Still short with the wait at its end, or nothing to drink: on all the same.)
+        return filled || came;
     }
 
-    private bool Short(MainPlayer me, SkillId hop) => Wanted(me.LifePercent ?? 100, me.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(me, hop), _mana.MobilityReserveOf(me));
+    // What there is a point in waiting for: short of it, and not found to stay where it is.
+    private bool ToWaitFor(MainPlayer me, SkillId hop)
+    {
+        if (LifeOf(me) > _lifeStill || PotionFor(PotionType.Healing, _drinker.LastHealing))
+            _lifeStill = -1;
+        if (ManaOf(me) > _manaStill || PotionFor(PotionType.Mana, _drinker.LastMana))
+            _manaStill = -1;
+        return (LifeShort(me) && _lifeStill < 0) || (ManaShort(me, hop) && _manaStill < 0);
+    }
+
+    // One to drink, or one just drunk whose filling may not show yet.
+    private bool PotionFor(PotionType type, DateTime drunk) =>
+        Now() - drunk < PotionShows || _reader.ReadInventory() is var inventory
+            && (inventory.Belt.FindPotion(type) is not null || inventory.Items.Any(i => i.Location == ItemLocation.Inventory && i.IsPotionOf(type)));
+
+    private static double LifeOf(MainPlayer me) => me.GetStat(StatId.Life) ?? 0;
+
+    private static double ManaOf(MainPlayer me) => me.GetStat(StatId.Mana) ?? 0;
+
+    private static bool LifeShort(MainPlayer me) => Wanted(me.LifePercent ?? 100, double.PositiveInfinity, 0, 0);
+
+    private bool ManaShort(MainPlayer me, SkillId hop) =>
+        Wanted(100, ManaOf(me), _mana.ManaCostOf(me, hop), _mana.MobilityReserveOf(me), me.GetStat(StatId.MaxMana) ?? double.PositiveInfinity);
+
+    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     private bool Near(MainPlayer me) => _monsters.Enemies(me.Position, ClearOf).Any();
 

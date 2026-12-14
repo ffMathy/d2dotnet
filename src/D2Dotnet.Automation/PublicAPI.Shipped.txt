@@ -4353,7 +4353,7 @@ static D2Dotnet.Automation.Steps.VirtualKeys.Press(this D2Dotnet.Automation.Step
 static D2Dotnet.Automation.Steps.VirtualKeys.VirtualKey(this D2Dotnet.Game.KeyBinding binding) -> int?
 static D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.ActBosses.get -> System.Collections.Frozen.FrozenSet<D2Dotnet.MonsterId>!
 static D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DangerousCurses.get -> System.Collections.Frozen.FrozenSet<D2Dotnet.StateId>!
-static D2Dotnet.Automation.Survival.HopRest.Wanted(int life, double mana, double hopCost, double reserve) -> bool
+static D2Dotnet.Automation.Survival.HopRest.Wanted(int life, double mana, double hopCost, double reserve, double most = Infinity) -> bool
 static D2Dotnet.Automation.Survival.LifeByDifficulty.operator !=(D2Dotnet.Automation.Survival.LifeByDifficulty? left, D2Dotnet.Automation.Survival.LifeByDifficulty? right) -> bool
 static D2Dotnet.Automation.Survival.LifeByDifficulty.operator ==(D2Dotnet.Automation.Survival.LifeByDifficulty? left, D2Dotnet.Automation.Survival.LifeByDifficulty? right) -> bool
 static D2Dotnet.Automation.Survival.LifeReading.operator !=(D2Dotnet.Automation.Survival.LifeReading left, D2Dotnet.Automation.Survival.LifeReading right) -> bool
