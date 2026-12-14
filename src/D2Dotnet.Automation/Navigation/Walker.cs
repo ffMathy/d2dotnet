@@ -544,7 +544,7 @@ public sealed class Walker : IWalker
                     // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
                     // three packs, and died there three times in two hours.)
                     // (Clearing too, round those none of her attacks hurts: they count where she lands, and are not fought.)
-                    if ((!ends || pack.Any(m => _monsters.IsImmune(Player(), m))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    if ((!ends || Enemies(Player().Position, sight).Any(m => _monsters.IsImmune(Player(), m) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;

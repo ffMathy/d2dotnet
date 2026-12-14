@@ -1489,3 +1489,10 @@ D2Dotnet.Automation.World.MonsterQueries.ExperienceWorth(D2Dotnet.Game.MainPlaye
 const D2Dotnet.Automation.World.MonsterQueries.WorthFightingFor = 0.4 -> double
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
 D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.TooLowIn(D2Dotnet.AreaId area, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
+D2Dotnet.Automation.Activities.LevellingRoles.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Activities.LevellingRoles.Engagement.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Activities.LevellingRoles.Reporter.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.TooLow.get -> System.Func<D2Dotnet.AreaId, int, System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!>?
+D2Dotnet.Automation.Activities.LevellingRoles.TooLow.init -> void

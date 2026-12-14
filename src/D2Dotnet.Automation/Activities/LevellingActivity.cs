@@ -160,6 +160,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 // (For the monsters in it: they are fought, not hopped past.)
                 if (_roles.Field is { } field)
                     field.Clearing = true;
+                using var why = OnlyThoseWorthIt(area);
                 await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
@@ -173,7 +174,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             finally
             {
                 if (_roles.Field is { } field)
-                    field.Clearing = false;
+                    (field.Clearing, field.OnlyWorth) = (false, null);
                 var after = _roles.Reader.ReadMainPlayer();
                 var (experience, share) = GainOf(before, after);
                 _memory.TripEnds(experience, share, Now());
@@ -187,6 +188,21 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    // Where every ordinary monster is too low to give her experience they are passed by, unless they are a danger to her or in
+    // her way: the champions, the uniques with their minions and the bosses stand two and three levels higher and give three and
+    // five times as much. (Maxroll's "Experience" page; the user, 14 December 2026: "If the monsters in the safe region chosen
+    // are not high enough level, it should skip them and only aim for the champions or bosses that give additional XP.")
+    private IDisposable? OnlyThoseWorthIt(AreaId area)
+    {
+        if (_roles is not { Field: { } field, Engagement: { } engagement, TooLow: { } tooLow } || tooLow(area, _roles.Player.Player().Level) is not { Count: > 0 } kinds)
+            return null;
+        field.OnlyWorth = engagement.WorthExperience(_roles.Player.Player);
+        var names = kinds.Select(k => k.ToString().TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9')).Distinct().ToList();
+        var why = $"skipping the {(names.Count <= 2 ? string.Join(" and the ", names) : $"{names[0]}, the {names[1]} and the others")} of {area}: too low to give experience; after the champions, uniques and bosses";
+        Log(_logger, $"Levelling: {why}.");
+        return _roles.Reporter?.Because(why);
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;

@@ -115,6 +115,8 @@ public sealed class LevellingFundsFarmingTests
 
         public List<bool> ClearingWhileExploring { get; } = [];
 
+        public Action? OnExplore { get; set; }
+
         public List<string> Log { get; } = [];
 
         public GeneratedAct Act { get; set; } = new() { Act = ActId.Act1, Difficulty = Difficulty.Normal };
@@ -195,6 +197,7 @@ public sealed class LevellingFundsFarmingTests
 
         Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
         {
+            OnExplore?.Invoke();
             ClearingWhileExploring.Add(Field.Clearing);
             Log.Add($"explore {Me.Area}");
             if (TooDangerous.Contains(Me.Area))
@@ -602,6 +605,29 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public async Task Where_the_ordinary_monsters_are_too_low_only_the_elites_are_come_for_and_the_panel_says_so()
+    {
+        // (An area whose monsters are too low and one whose are not, for whoever levels: the area's level against hers decides.)
+        var bot = new FakeLevelling { Me = Her(10, AreaId.RogueEncampment) };
+        bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
+        bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
+        var reporter = new ActivityReporter();
+        var roles = new LevellingRoles(bot.Reader, bot.Heart, bot, bot, bot, bot.Retreat, bot.Portals, bot, bot)
+        {
+            Field = bot.Field, Reporter = reporter,
+            TooLow = (area, _) => area == AreaId.TamoeHighland ? [MonsterId.Zombie, MonsterId.Skeleton] : [],
+            Engagement = new Engagement(new Combat.EngagementTests.Says(() => ThreatGrade.Harmless), new MoveWorld().Queries(hurts: true), bot.Field, new WalkErrands()),
+        };
+        var seen = new List<(bool Only, string Why)>();
+        bot.OnExplore = () => seen.Add((bot.Field.OnlyWorth is not null, reporter.Why));
+        await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory(new MemoryStore())).LevelUpAsync(12);
+        Assert.Equal([true, false], seen.Select(s => s.Only));
+        Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses", seen[0].Why);
+        Assert.Equal("", seen[1].Why);
+        Assert.Null(bot.Field.OnlyWorth);
+    }
+
+    [Fact]
     public void What_an_area_gave_is_told_in_experience_and_in_levels()
     {
         static MainPlayer At(int experience, params Stat[] more) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience), .. more]) };
@@ -722,6 +748,9 @@ public sealed class LevellingFundsFarmingTests
         Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
         // (By what a kill gives her there: more than three times a kill in the act she is in.)
         var gives = bot.Selector(data, memory);
+        Assert.NotEmpty(gives.TooLowIn(AreaId.DisusedReliquary, 65));
+        Assert.Empty(gives.TooLowIn(AreaId.DisusedReliquary, 60));
+        Assert.Empty(gives.TooLowIn(AreaId.CityOfTheDamned, 65));
         Assert.True(gives.ExperienceOf(AreaId.CityOfTheDamned, 65) > 3 * gives.ExperienceOf(AreaId.DisusedReliquary, 65));
         // Nothing of it safe: the act she is in.
         bot.Safe = _ => false;

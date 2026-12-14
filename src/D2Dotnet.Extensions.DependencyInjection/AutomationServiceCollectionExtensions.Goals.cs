@@ -85,7 +85,11 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
-            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) { Field = sp.Get<FieldMode>() }, sp.Get<ILevellingAreaSelector>(),
+            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
+            {
+                Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(),
+                TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
+            }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time));
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
         // What a quest's place is to her before she goes there: too dangerous, and she levels first.

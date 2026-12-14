@@ -130,6 +130,21 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         return KindsOf?.Invoke(area, difficulty).Select(kind => tables.Of(kind, MonsterType.Normal, difficulty, level.MonsterLevelIn(difficulty), characterLevel)).DefaultIfEmpty(0).Average() ?? 0;
     }
 
+    /// <summary>
+    /// The ordinary monsters of <paramref name="area"/> when none of them gives her experience worth fighting for
+    /// (<see cref="World.MonsterQueries.WorthFightingFor"/>): there only its champions, uniques and bosses are. Empty where one does,
+    /// and without the tables.
+    /// </summary>
+    public IReadOnlyList<MonsterId> TooLowIn(AreaId area, int characterLevel)
+    {
+        if (Experience is not { } tables || _data.Levels.Find(area) is not { } level)
+            return [];
+        var difficulty = _act.Act.Difficulty;
+        var kinds = KindsOf?.Invoke(area, difficulty).Distinct().ToList() ?? [];
+        return kinds.Any(kind => MonsterExperience.Worth(MonsterType.Normal, tables.LevelOf(kind, MonsterType.Normal, difficulty, level.MonsterLevelIn(difficulty)), characterLevel)
+            >= World.MonsterQueries.WorthFightingFor) ? [] : kinds;
+    }
+
     // Those of the act's and of every waypoint area of the acts she has reached that are safe for her, the four whose monsters
     // give her the most, best last; none that give less than half the best. (Level 65 cleared Act 3's temples, level 54, for
     // 50,000 to 100,000 experience a minute: eleven levels below her a monster gives a twentieth. Act 4's City of the Damned,
