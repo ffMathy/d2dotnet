@@ -354,6 +354,27 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public async Task An_item_a_monster_stands_over_waits_though_none_is_near_her()
+    {
+        var f = new Fixture();
+        // (12 off her: past the 10 round her, 2 from the gold.)
+        f.Movement.Enemy = true;
+        f.Movement.EnemyAway = 12;
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(110, 100) }] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Empty(f.Navigation.Calls);
+        Assert.Empty(f.Loot.Ignored);
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Position = new Point(101, 100) }] };
+        f.Navigation.OnClick = _ =>
+        {
+            f.Scene.Inventory = new Inventory();
+            return true;
+        };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Single(f.Navigation.Calls);
+    }
+
+    [Fact]
     public async Task An_item_that_stays_is_tried_three_times_then_left_for_good_and_a_quest_item_never()
     {
         var f = new Fixture();

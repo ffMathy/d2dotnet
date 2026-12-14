@@ -193,6 +193,12 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)))
                 if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
                     wanted.Add(i);
+            // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
+            // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
+            // and home by portal.) A quest's item is fetched all the same.
+            if (!_walk.Retreating)
+                wanted.RemoveAll(i => !QuestItems.Contains(i.Class) && !i.IsQuestItem
+                    && _monsters.Enemies(i.Position, 10).Any(m => !_monsters.IsImmune(player, m)));
             var item = wanted
                 // Quest items first (loot picked up before Khalim's Flail took its room).
                 .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)

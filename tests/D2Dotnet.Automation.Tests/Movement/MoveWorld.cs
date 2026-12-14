@@ -75,6 +75,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
 
     public bool Enemy { get; set; }
 
+    /// <summary>How far off that Zombie stands.</summary>
+    public int EnemyAway { get; set; } = 1;
+
     public Point Aimed { get; private set; }
 
     /// <summary>Her mode (1: standing still); none: the fake game's.</summary>
@@ -237,7 +240,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
             "Monsters" => (object)(world.Enemy
                 ? new List<Monster> { new()
                 {
-                    Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(world.At.X + 1, world.At.Y),
+                    Id = new UnitId(7), Class = MonsterId.Zombie, Position = new Point(world.At.X + world.EnemyAway, world.At.Y),
                     Stats = new StatList([new Stat(StatId.Life, 100)]),
                 } }
                 : new List<Monster>()),
