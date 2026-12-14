@@ -25,7 +25,19 @@ public static partial class AutomationServiceCollectionExtensions
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
         var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
-        return her => reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+        // (Read once a second at most: an area is weighed pack by pack, and an act's areas one after another. Read for each, the
+        // 740 packs of Act 3 had her stand 5 s by the stash, her inventory some 7 ms to read: run 2707.)
+        var time = sp.Get<IGameClock>().Time;
+        Tuple<DateTimeOffset, CharacterClass, double>? known = null;
+        return her =>
+        {
+            var now = time.GetUtcNow();
+            if (Volatile.Read(ref known) is { } before && before.Item2 == her.Class && now - before.Item1 < TimeSpan.FromSeconds(1))
+                return before.Item3;
+            var best = reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+            Volatile.Write(ref known, Tuple.Create(now, her.Class, best));
+            return best;
+        };
     }
 
     private static IServiceCollection AddCombat(this IServiceCollection services)

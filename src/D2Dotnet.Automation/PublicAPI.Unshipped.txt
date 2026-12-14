@@ -1460,6 +1460,8 @@ D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.get -> System.Func<D2Dotne
 D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.set -> void
 D2Dotnet.Automation.Items.ResistNeeds
 D2Dotnet.Automation.Items.ResistNeeds.For(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.ResistWorth
+D2Dotnet.Automation.Items.ResistNeeds.Scheduler.get -> System.Threading.Tasks.TaskScheduler!
+D2Dotnet.Automation.Items.ResistNeeds.Scheduler.init -> void
 D2Dotnet.Automation.Items.ResistNeeds.ResistNeeds(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IThreatAssessment! threats, D2Dotnet.Automation.World.IActMap! acts, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ResistNeeds!>? logger = null) -> void
 D2Dotnet.Automation.Items.WishList.Outfits.get -> D2Dotnet.Automation.Items.IOutfits?
 D2Dotnet.Automation.Items.WishList.Outfits.init -> void
