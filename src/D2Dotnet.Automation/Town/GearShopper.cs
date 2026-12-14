@@ -94,14 +94,22 @@ public sealed partial class GearShopper
             {
                 var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
                                             && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
-                    .MaxBy(g => _rules.Score(g, player.Class) ?? 0);
-                if (best is null)
+                    .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
+                if (best.Count == 0)
                 {
                     Log(_logger, $"{smith} sells nothing she can wear for the empty {slot} slot.");
                     continue;
                 }
 
-                bought |= await _shops.BuyThisAsync(ui, best, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (The best she can afford: a plain one for an empty slot is cheap.)
+                var atMost = Math.Max(5000, BaseHunter.ShopBudget(_shops.Purse()));
+                foreach (var one in best)
+                {
+                    if (!await _shops.BuyThisAsync(ui, one, atMost, cancellationToken: cancellationToken).ConfigureAwait(false))
+                        continue;
+                    bought = true;
+                    break;
+                }
             }
         }
         finally

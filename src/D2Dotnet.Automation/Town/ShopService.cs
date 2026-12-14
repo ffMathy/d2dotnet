@@ -65,7 +65,11 @@ public sealed class ShopService : INpcMenu
     public Task<bool> ChooseOptionByKeysAsync(MonsterId npc, Func<bool> done, double settle, int option, CancellationToken cancellationToken = default) => _dialog.ChooseOptionByKeysAsync(npc, done, settle, option, cancellationToken: cancellationToken);
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public Task<bool> BuyThisAsync(GameUi ui, Item goods, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyThisAsync(goods, cancellationToken: cancellationToken);
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="goods">One of the open shop's.</param>
+    /// <param name="atMost">What it may cost, by the price the game shows; dearer, it is not bought (null: whatever it costs).</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task<bool> BuyThisAsync(GameUi ui, Item goods, int? atMost = null, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyThisAsync(goods, atMost, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it

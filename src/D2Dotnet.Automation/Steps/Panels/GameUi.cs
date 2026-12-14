@@ -171,16 +171,22 @@ public sealed partial class GameUi
     /// </summary>
     public void ClickLeftPanel((int X, int Y) point, bool right = false)
     {
+        AimLeftPanel(point);
+        if (right)
+            _input.RightClick();
+        else
+            _input.LeftClick();
+    }
+
+    /// <summary>The cursor over a point of a left panel, without a click (as <see cref="ClickLeftPanel"/> has the point).</summary>
+    public void AimLeftPanel((int X, int Y) point)
+    {
         LoadCalibration();
         var (left, top, width, height) = _window.ClientArea();
         var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
         var x = left + width * _layout.LeftAnchor.X + (_layout.LeftPanel.X + point.X) * s;
         var y = top + height * _layout.LeftAnchor.Y + (_layout.LeftPanel.Y + point.Y) * s;
         _input.AimAt(((int)Math.Round(x), (int)Math.Round(y)));
-        if (right)
-            _input.RightClick();
-        else
-            _input.LeftClick();
     }
 
     /// <summary>Clicks a point of a right panel (the inventory, the skill tree), in reference pixels from its corner.</summary>

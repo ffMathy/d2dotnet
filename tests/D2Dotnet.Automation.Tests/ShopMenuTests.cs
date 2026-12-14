@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Tests;
 
@@ -19,4 +20,13 @@ public sealed class ShopMenuTests
     [InlineData(MonsterId.Jamella, true, 1)]
     public void Trade_is_under_Talk_or_under_the_hireling_rows(MonsterId npc, bool mercenaryDead, int row) =>
         Assert.Equal(row, VendorPanel.TradeOption(npc, mercenaryDead));
+
+    [Theory]
+    [InlineData("\uf7321Unidentified\n\uf7320War Scythe\nCost: 27179", 27179)] // (as read from the game's shop)
+    [InlineData("Cruel Scimitar\nCost: 495", 495)]
+    [InlineData("Breast Plate\nCost: 25,975\nDefense: 68", 25975)]
+    [InlineData("Mana Cost: 12\nCost: 80", 80)]
+    [InlineData("Breast Plate\nSell value: 1200", null)]
+    [InlineData(null, null)]
+    public void The_price_is_the_one_the_shop_shows(string? shown, int? price) => Assert.Equal(price, GameReader.PriceIn(shown));
 }

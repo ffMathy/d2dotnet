@@ -99,8 +99,36 @@ public sealed partial class VendorPanel
     private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken)
     {
         await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
-        int width = goods.Info?.InventoryWidth ?? 1, height = goods.Info?.InventoryHeight ?? 1;
-        _ui.ClickLeftPanel(_layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), width, height), right: true);
+        _ui.ClickLeftPanel(CentreOf(goods), right: true);
+    }
+
+    private (int X, int Y) CentreOf(Item goods) =>
+        _layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), goods.Info?.InventoryWidth ?? 1, goods.Info?.InventoryHeight ?? 1);
+
+    /// <summary>
+    /// What the vendor asks for goods, as the game shows it with the cursor over them; null when it shows none within a
+    /// second.
+    /// </summary>
+    /// <param name="goods">One of the open shop's.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int?> PriceOfAsync(Item goods, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(goods);
+        await ShowTabAsync(goods.Page, "Shop.PriceOf", TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+        // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
+        // goods that read the same, if it names these.)
+        var before = _reader.ReadShopTooltip();
+        _ui.AimLeftPanel(CentreOf(goods));
+        var (renewed, deadline) = (Now().AddSeconds(0.4), Now().AddSeconds(1));
+        while (Now() < deadline)
+        {
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.PriceOf", cancellationToken).ConfigureAwait(false);
+            if (_reader.ReadShopTooltip() is { } text && GameReader.PriceIn(text) is { } price
+                && (text != before || Now() >= renewed && goods.Info?.Name is { } name && text.Contains(name, StringComparison.OrdinalIgnoreCase)))
+                return price;
+        }
+
+        return null;
     }
 
     // Waits up to 1.5 s for the gold to go down from what it was.
@@ -112,15 +140,33 @@ public sealed partial class VendorPanel
     }
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
-    public async Task<bool> BuyThisAsync(Item goods, CancellationToken cancellationToken = default)
+    /// <param name="goods">One of the open shop's.</param>
+    /// <param name="atMost">What it may cost, by the price the game shows (null: whatever it costs). Dearer, or no price to read: not bought.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (Bought first and the gold looked at after, 5 of 14 purchases cost more than the whole budget: run 2637, a breastplate
+    // for 25,975 with 4,522 to spend, and the mercenary's resurrection was out of reach.)
+    public async Task<bool> BuyThisAsync(Item goods, int? atMost = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goods);
+        int? price = null;
+        if (atMost is { } most)
+        {
+            price = await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false);
+            if (price is null || price > most)
+            {
+                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : "shows no price", most);
+                return false;
+            }
+        }
+
         var gold = Purse();
         await RightClickGoodsAsync(goods, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
         await WaitForPaymentAsync(gold, "Shop.BuyThis", cancellationToken).ConfigureAwait(false);
         var bought = Purse() < gold;
         if (bought)
             LogBoughtThis(_logger, goods.Quality, goods.Class, gold - Purse());
+        if (bought && price is { } shown && gold - Purse() != shown)
+            LogPriceWrong(_logger, goods.Class, shown, gold - Purse());
         return bought;
     }
 
@@ -196,6 +242,12 @@ public sealed partial class VendorPanel
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Not bought: the {Quality} {Item} {Price}, with {Most:N0} to spend on it.")]
+    private static partial void LogNotBought(ILogger logger, ItemQuality quality, string item, string price, int most);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The shop showed {Shown} for the {Item} and took {Paid}.")]
+    private static partial void LogPriceWrong(ILogger logger, ItemId item, int shown, int paid);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item}.")]
     private static partial void LogBought(ILogger logger, int count, ItemId item);

@@ -89,6 +89,9 @@ public sealed partial class BaseHunter
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
+    // How many of the goods for one slot are asked the price of: the best, then the next ones down.
+    private const int AffordableTries = 3;
+
     /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
     public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
 
@@ -122,6 +125,8 @@ public sealed partial class BaseHunter
         var purseBefore = _shops.Purse();
         var budget = ShopBudget(purseBefore);
         bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
+        // What one item may cost: what is left of the budget, the repair reserve kept.
+        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - ShopService.RepairReserve);
         Log(_logger, $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
         foreach (var vendor in GearVendors())
@@ -138,9 +143,9 @@ public sealed partial class BaseHunter
                 var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
                 var wears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
                 // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
-                // build's), clearly: 8 or more, about 8 life's worth. The best for each slot.
+                // build's), clearly: 8 or more, about 8 life's worth. The best three for each slot: the best one she can afford.
                 var forHer = goods.Where(g => _rules.IsUpgrade(g, player, equipped, margin: ShopGain))
-                    .GroupBy(g => _rules.SlotOf(g)).Select(s => s.MaxBy(g => _rules.Gain(g, player, equipped) ?? 0)!)
+                    .GroupBy(g => _rules.SlotOf(g)).SelectMany(s => s.OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).Take(AffordableTries))
                     .OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).ToList();
                 // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
                 // at each visit, 11,500 gold in 40 minutes.)
@@ -151,7 +156,7 @@ public sealed partial class BaseHunter
                     : goods.Where(g => _rules.IsMercenaryUpgrade(g, mercenary, wears)
                                        && !_mercenary.IsRefusedKind(g.Class, mercenary.GetStat(StatId.Level) ?? 0)
                                        && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5)
-                        .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).Select(s => s.MaxBy(g => _rules.MercenaryScore(g) ?? 0)!);
+                        .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).SelectMany(s => s.OrderByDescending(g => _rules.MercenaryScore(g) ?? 0).Take(AffordableTries));
                 // A base for the best runeword her runes make, unless one as good is carried already.
                 var carriedPlan = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
                     .Max(p => (double?)p.Gain) ?? 0;
@@ -162,7 +167,7 @@ public sealed partial class BaseHunter
                     _runewords.RememberSockets(basePlan.Base);
                     if (BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
                         && InventoryRoom.Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
-                        && await _shops.BuyThisAsync(ui, basePlan.Base, cancellationToken: cancellationToken).ConfigureAwait(false))
+                        && await _shops.BuyThisAsync(ui, basePlan.Base, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         bought = true;
                         Log(_logger, $"From {vendor}'s shop: a base for {basePlan}.");
@@ -170,14 +175,19 @@ public sealed partial class BaseHunter
                 }
 
                 bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var filled = new HashSet<(bool Hers, GearSlot? Slot)>();
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
+                    var slot = forHer.Contains(item) ? (true, (GearSlot?)_rules.SlotOf(item)) : (false, _rules.MercenarySlotOf(item, mercenary!.Class));
+                    if (filled.Contains(slot))
+                        continue;
                     if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
                         || !InventoryRoom.Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
                         break;
-                    if (await _shops.BuyThisAsync(ui, item, cancellationToken: cancellationToken).ConfigureAwait(false))
+                    if (await _shops.BuyThisAsync(ui, item, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
                     {
                         bought = true;
+                        filled.Add(slot);
                         Log(_logger, forHer.Contains(item)
                             ? $"From {vendor}'s shop: {item.Quality} {item.Class} for her (the set {_rules.Gain(item, player, equipped):+0;-0} with it: {Describe(item)})."
                             : $"From {vendor}'s shop: {item.Quality} {item.Class} for the mercenary (score {_rules.MercenaryScore(item):F0}: {Describe(item)}).");

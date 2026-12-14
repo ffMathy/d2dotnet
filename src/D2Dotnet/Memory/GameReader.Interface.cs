@@ -226,6 +226,50 @@ public sealed partial class GameReader
         return Observed("Widgets", Freeze(widgets));
     }
 
+    /// <summary>
+    /// The text the open shop last showed over one of its goods, the price its last line ("War Scythe\nCost: 27179"); null
+    /// when no shop's panel is there or it has shown none. It stays after the cursor has left the goods.
+    /// </summary>
+    // (Found 2026-12-14 from the text itself: the grid of the panel VendorPanelLayout holds it at +0x558, its length at
+    // +0x568; a widget's children are at +0x58, their count at +0x60, as the panel manager's are.)
+    public string? ReadShopTooltip()
+    {
+        if (Source is not null)
+            return null;
+        unchecked
+        {
+            nuint Child(nuint widget, Func<string, bool> named)
+            {
+                var (list, count) = (Process.ReadPointer(widget + 0x58), Process.ReadUInt32(widget + 0x60));
+                for (var i = 0u; i < count && count <= MaxListLength; i++)
+                {
+                    var child = Process.ReadPointer(list + (i * 8));
+                    if (child != 0 && ReadWidgetContainer(child, full: false) is { } w && named(w.Widget.Name))
+                        return child;
+                }
+
+                return 0;
+            }
+
+            var manager = Process.ReadPointer(Module(Offsets.PanelManager));
+            if (manager == 0 || Child(manager, n => n.StartsWith("VendorPanelLayout", StringComparison.Ordinal)) is not (var panel and not 0)
+                || Child(panel, n => n == "grid") is not (var grid and not 0))
+                return null;
+            var (text, length) = (Process.ReadPointer(grid + 0x558), Process.ReadUInt32(grid + 0x568));
+            return text == 0 || length is 0 or > 2000 ? null : Process.ReadString(text, (int)length);
+        }
+    }
+
+    /// <summary>The price in a text the shop shows (the number on its "Cost: " line); null when it has none.</summary>
+    public static int? PriceIn(string? tooltip)
+    {
+        const string Cost = "Cost: ";
+        if (tooltip is null || tooltip.LastIndexOf(Cost, StringComparison.Ordinal) is not (var at and >= 0))
+            return null;
+        var digits = string.Concat(tooltip[(at + Cost.Length)..].TakeWhile(c => char.IsDigit(c) || c is '.' or ',').Where(char.IsDigit));
+        return int.TryParse(digits, out var price) ? price : null;
+    }
+
     /// <summary>True when the widget <paramref name="name"/> is active and visible.</summary>
     public bool IsWidgetShown(string name) => IsShown(ReadWidgets(), name);
 
