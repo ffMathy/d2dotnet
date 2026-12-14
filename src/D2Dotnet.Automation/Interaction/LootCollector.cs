@@ -133,6 +133,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     {
         _unreachableItems.Clear();
         _pickTries.Clear();
+        _left.Clear();
+    }
+
+    // What was left lying, and what she had and was then: not weighed again until that changes, or a minute later. (Weighing
+    // one asks the runewords, the outfits and the gear; with a dozen drops about, each look at the ground took 100 to 736 ms,
+    // Durance of Hate 2, 14 December 2026, 18:27.)
+    private readonly Dictionary<UnitId, (int As, DateTime At)> _left = [];
+    private static readonly TimeSpan LeftFor = TimeSpan.FromMinutes(1);
+
+    // (Her belt is left out: no gear is weighed by it. Gold and potions, which are, are asked about each time.)
+    private static int AsSheIs(MainPlayer player, Inventory inventory, Monster? mercenary)
+    {
+        var stamp = new HashCode();
+        foreach (var i in inventory.Items.Where(i => i.Location is not (ItemLocation.Ground or ItemLocation.Vendor or ItemLocation.Belt)))
+            stamp.Add((i.Id, i.Location, i.IsIdentified));
+        stamp.Add((player.GetStat(StatId.Level), mercenary?.Id));
+        return stamp.ToHashCode();
     }
 
     /// <summary>
@@ -145,7 +162,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(inventory);
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
+        var lasting = item.Class != ItemId.Gold && !item.IsPotion;
+        var asSheIs = lasting ? AsSheIs(player, inventory, mercenary) : 0;
+        if (lasting && _left.TryGetValue(item.Id, out var left) && left.As == asSheIs && Now() - left.At < LeftFor)
+            return false;
         var decision = _policy.Decide(item, new PickupContext(player, inventory, mercenary));
+        if (lasting && decision.Verdict == PickupVerdict.Leave)
+            _left[item.Id] = (asSheIs, Now());
         return decision.Verdict switch
         {
             PickupVerdict.Take => true,

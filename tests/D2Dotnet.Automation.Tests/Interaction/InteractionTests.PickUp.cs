@@ -59,6 +59,27 @@ public sealed partial class InteractionTests
         Assert.Equal(1, clicks);
     }
 
+    // (Each look at the ground weighed every item lying there anew: 100 to 736 ms, Durance of Hate 2, 14 December 2026, 18:27.)
+    [Fact]
+    public async Task What_is_left_lying_is_not_weighed_again_until_what_she_has_changes()
+    {
+        var f = new Fixture();
+        var weighed = 0;
+        f.Rules.Worth = (_, _, _, _, _, _) =>
+        {
+            weighed++;
+            return false;
+        };
+        var axe = Ground(ItemId.Axe, "axe", 2, 3) with { Id = new UnitId(93), Position = new Point(101, 100) };
+        f.Scene.Inventory = new Inventory { Items = [axe] };
+        await f.Loot.PickUpNearbyAsync();
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(1, weighed);
+        f.Scene.Inventory = new Inventory { Items = [axe, new Item { Id = new UnitId(94), Class = ItemId.Cap, Location = ItemLocation.Inventory }] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(2, weighed);
+    }
+
     private static Fixture PickUp(out DateTimeOffset castOver, int casting)
     {
         var f = new Fixture();
