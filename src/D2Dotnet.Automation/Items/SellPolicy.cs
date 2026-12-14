@@ -50,7 +50,9 @@ public sealed class SellPolicy : IGameLifecycleHandler
                && !IsGoodCharm(item, player)
                && !_gear.IsBase(item)
                // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
-               && Keeps?.Invoke(item) != true;
+               && Keeps?.Invoke(item) != true
+               // (And whatever is on the wish list: the mercenary's, what she wears a few levels on, half of a better pair.)
+               && Wishes?.For(item) is null;
     }
 
     /// <summary>
@@ -74,6 +76,9 @@ public sealed class SellPolicy : IGameLifecycleHandler
     /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
     /// </summary>
     public Func<Item, bool>? Keeps { get; set; }
+
+    /// <summary>What she wants now: never sold. Null: the rules above alone.</summary>
+    public IWishList? Wishes { get; init; }
 
     /// <summary>True for an item wanted as a runeword's base.</summary>
     public bool IsBase(Item item) => _gear.IsBase(item);
@@ -104,7 +109,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
     public bool IsCharm(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.TypeCode is { } type && _data.IsItemType(type, "char");
+        return CharmRules.IsCharm(_data, item);
     }
 
     /// <summary>
@@ -114,6 +119,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
     public bool IsGoodCharm(Item item, MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return IsCharm(item) && _gear.Score(item, player.Class) >= 5;
+        ArgumentNullException.ThrowIfNull(item);
+        return CharmRules.IsGood(_data, _gear, item, player.Class);
     }
 }
