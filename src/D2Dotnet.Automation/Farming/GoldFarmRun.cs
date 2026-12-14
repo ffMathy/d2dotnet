@@ -166,7 +166,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
         return !_funds.Farming;
     }
 
-    /// <summary>One round: the spot cleared, the loot sold in town, a new game.</summary>
+    /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
     public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         CountLastRound();
@@ -179,8 +179,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
             foreach (var area in spot)
             {
                 await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _roles.Explorer.ExploreAsync(until: null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Explorer.ExploreAsync(until: Enough, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (What she farms for is paid for: no further. Looked at after the round only, she cleared two more levels of
+                // the Sewers with 43,000 of the 26,230 wanted, and left the game on low life there.)
+                if (Enough())
+                    break;
             }
 
             _lastRound = _lastRound is { } round ? round with { Cleared = true } : null;
@@ -188,13 +192,17 @@ public sealed partial class GoldFarmRun : IFundsActivity
             // Loot sold in town, and the monsters back with a new game.
             await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _town.VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!Enough())
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             _mode.Set(false);
         }
     }
+
+    // True once her gold is what is farmed for.
+    private bool Enough() => Gold() >= _funds.Target;
 
     // Her gold, carried and stashed.
     private int Gold()

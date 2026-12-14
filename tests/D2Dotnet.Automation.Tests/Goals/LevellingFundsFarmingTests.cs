@@ -882,6 +882,15 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [GoldenFact]
+    public async Task A_gold_farm_round_ends_where_the_gold_is_there()
+    {
+        var bot = new FakeFarming { GoldHeld = 6_000, Me = Her(20) };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
+        await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests()).RunAsync(Context());
+        Assert.Equal(["travel PitLevel1", "explore (found)", "pick up 30", "travel RogueEncampment", "town visit"], bot.Log[1..^1]);
+    }
+
+    [GoldenFact]
     public async Task A_farming_spot_that_does_not_pay_gives_way_to_an_easier_one_until_she_levels()
     {
         // Level 61 on Nightmare with Act 4 reached: the tombs (monster level 49), every round there cut short for nothing.
