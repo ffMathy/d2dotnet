@@ -53,6 +53,13 @@ public sealed partial class WantedGuard
     }
 
     /// <summary>
+    /// A healing or mana potion in her bag: dropped for a find's room though it is wanted, by the cube too. (With the cube's
+    /// gems in the stash three potions always were, and no find of 2 by 3 had room any more.) A rejuvenation, which no shop
+    /// sells, is none.
+    /// </summary>
+    internal static bool IsSparePotion(Item item) => item.IsHealingPotion || item.IsManaPotion;
+
+    /// <summary>
     /// Drops the item held on the cursor at <paramref name="feet"/>. The choice is made before it is picked up
     /// (<see cref="MayDrop"/>): held, with no room for it anywhere, the next click on the ground would drop it all the same.
     /// </summary>
@@ -68,7 +75,7 @@ public sealed partial class WantedGuard
     private bool May(Item item, string deed, bool forQuestItem)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (_wishes.For(item) is not { } wish || (forQuestItem && GivesWay(item)))
+        if (_wishes.For(item) is not { } wish || (forQuestItem && GivesWay(item)) || (deed == "dropped" && IsSparePotion(item)))
             return true;
         Log(_logger, $"The {NameOf(item)} is not {deed}: wanted, {wish.Reason}.");
         return false;

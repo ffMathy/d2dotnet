@@ -22,6 +22,12 @@
 buys asks it, and `WantedGuard` stands before the two clicks an item is lost by (the shop's and the ground's), refusing one
 that is wanted. A test fails when another file clicks there.
 
+**Bag and stash.** `Items/Packing` is pure: `GridPacker` puts an item where the most of what she finds still fits after it,
+tried over the same runs of finds in the sizes she really finds (`find-sizes.csv`), and finds the fewest moves that make room,
+each into cells free at that moment. `ItemMover` clicks them. `StashService` fills every page of the stash before it lays one
+out anew, and lays every page out anew before what neither the wish list nor `IOutfits.Keeps` wants makes way for a better find. A town visit
+leaves her with charms, the cube, the tomes and keys, the potions of the restock plan and what a quest's reward waits for.
+
 **Crafted items, the Horadric Cube's orange ones** (14 December 2026, the user's wish): for whoever plays and the mercenary.
 - *The tables* (`D2Dotnet.Data.CraftRecipes`, `AffixTables`): the recipes of cubemain.txt, and what they roll from
   magicprefix.txt and magicsuffix.txt: item level half hers and half the base's, one to four affixes by it, three of a side at

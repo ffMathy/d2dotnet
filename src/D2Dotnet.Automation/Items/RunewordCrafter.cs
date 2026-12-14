@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Items;
 // a base the rune did not go into is the planner's (Refuse). The panels' close, the cursor, Failure and Proof were
 // the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). The log lines go through [LoggerMessage] in the same words.
 
-/// <summary>In town: the runewords her runes make in the bases she carries, made (the runes put in, in order).</summary>
+/// <summary>In town: the runewords her runes make in the bases she has, carried or stashed, made (the runes put in, in order).</summary>
 public sealed partial class RunewordCrafter
 {
     private readonly GameReader _reader;
@@ -53,7 +53,7 @@ public sealed partial class RunewordCrafter
     }
 
     /// <summary>
-    /// In town: every carried base whose best runeword is worth making gets it: the runes taken from the stash, put in
+    /// In town: every base of hers, carried or on any page of the stash, whose best runeword is worth making gets it: the runes taken from the stash, put in
     /// in order (a rune picked up and put on the base), then worn by the usual upgrade checks. True when one was made.
     /// </summary>
     public async Task<bool> MakeAllAsync(CancellationToken cancellationToken = default)
@@ -61,13 +61,25 @@ public sealed partial class RunewordCrafter
         var made = false;
         for (var round = 0; round < 4; round++)
         {
-            var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+            // (Those in the stash too, on any of its pages: a base waits there for its runes.)
+            var carried = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash).ToList();
             // (A plain one for Larzuk's reward waits for him.)
             var plan = _planner.BestFor(carried.Where(RunewordPlanner.IsPlain))
-                .Where(p => p.Route == SocketRoute.Socketed || (p.Route == SocketRoute.Cube && Cube is not null && carried.Count(i => i.Class == p.Base.Class) == 1))
+                .Where(p => p.Route == SocketRoute.Socketed || (p.Route == SocketRoute.Cube && Cube is not null && !carried.Exists(i => i.Location == ItemLocation.Inventory && i.Class == p.Base.Class && i.Id != p.Base.Id)))
                 .MaxBy(p => p.Gain * p.Chance);
             if (plan is null)
                 return made;
+            if (plan.Base.Location != ItemLocation.Inventory)
+            {
+                if (!await _stash.TakeAsync([plan.Base], $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
+                {
+                    _roles.Proof.Failure($"Runeword: no room in her bag for the {WantedGuard.NameOf(plan.Base)} out of the stash: {plan.Runeword.Name} waits.");
+                    return made;
+                }
+
+                plan = plan with { Base = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == plan.Base.Id) ?? plan.Base };
+            }
+
             if (plan.Route == SocketRoute.Cube)
             {
                 if (!await SocketInCubeAsync(plan, cancellationToken).ConfigureAwait(false))

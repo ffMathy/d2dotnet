@@ -35,7 +35,6 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
         };
         Game.Inventory = new Inventory { Items = items };
-        Game.Keys = new KeyBindings { Inventory = new KeyBinding(new Key((byte)InventoryKey, 0), default) };
         _provider = TestHost.Over(Game, services => services.AddSingleton(GoldenGame.Install!.Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
             .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
             .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)));
@@ -109,10 +108,9 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     public void RightClickStandingStill() => throw new InvalidOperationException("No cast is for these panels.");
 
-    private const ushort InventoryKey = 0x49;
-
-    // (The inventory's key opens it; Escape closes whatever is open.)
-    public void PressKey(int virtualKey) => Game.Menus = virtualKey == InventoryKey ? Game.Menus with { Inventory = true } : default;
+    // (The inventory's key opens it; any other, and that one again, closes what is open.)
+    public void PressKey(int virtualKey) =>
+        Game.Menus = virtualKey == Game.Keys.Inventory.VirtualKey() && !Game.Menus.Inventory ? Game.Menus with { Inventory = true } : default;
 
     public void ShiftPressKey(int virtualKey) => throw new InvalidOperationException("No Shift key is for these panels.");
 
@@ -166,7 +164,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
         if (at == Layout.SharedPageLeft)
             _shown.Page = Math.Max(0, _shown.Page - 1);
         else if (at == Layout.SharedPageRight)
-            _shown.Page = Math.Min(StashPanel.SharedPages - 1, _shown.Page + 1);
+            _shown.Page = Math.Min(Game.Inventory.SharedStashPages - 1, _shown.Page + 1);
         else if (_shown.Tab == StashPanel.PersonalTab)
             Cell(Layout.StashGrid, at, ItemLocation.Stash, 0);
         else if (_shown.Tab == StashPanel.SharedTab)
@@ -195,6 +193,10 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             (moved, now) = (under, under with { Location = ItemLocation.Cursor });
         else
             return;
-        Game.Inventory = new Inventory { Items = [.. items.Where(i => i.Id != moved.Id), now] };
+        // (On another item, it would be swapped for it: no click here may be so.)
+        if (now.Location != ItemLocation.Cursor && new ItemGrid(grid.Columns, grid.Rows, items.Where(i => i.Location == location && i.Page == page))
+                is var taken && !taken.FitsAt(now.Position.X, now.Position.Y, now.Info!.InventoryWidth, now.Info.InventoryHeight))
+            throw new InvalidOperationException($"{now.Class} put on another item at {now.Position}.");
+        Game.Inventory = Game.Inventory with { Items = [.. items.Where(i => i.Id != moved.Id), now] };
     }
 }

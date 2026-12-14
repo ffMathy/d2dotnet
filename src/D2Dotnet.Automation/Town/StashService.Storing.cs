@@ -1,0 +1,288 @@
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Items.Packing;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using LibraryStashPanel = D2Dotnet.Automation.Steps.Panels.StashPanel;
+
+namespace D2Dotnet.Automation.Town;
+
+// What goes into the stash, and where: the personal tab, then every page of the shared one, each item where it leaves the most
+// room (Items.Packing). With none free, what lies on a page is moved for it; only when no page can be laid out for it does the
+// worst of the personal tab make way.
+
+public sealed partial class StashService
+{
+    private string? _roomSaid;
+
+    /// <summary>
+    /// The carried unique and set items, gear for later and what she has just replaced (<see cref="Former"/>), of no use now
+    /// (not worn by her or the mercenary, not a charm, which works carried), and the runes and gems, put in the stash instead
+    /// of being sold or dropped.
+    /// </summary>
+    public Task StoreTreasuresAsync(CancellationToken cancellationToken = default) => StoreAsync(bases: false, cancellationToken);
+
+    /// <summary>
+    /// The bag cleared once the runewords are made: <see cref="StoreTreasuresAsync"/>, and the bases no runeword was made in
+    /// yet too (the crafter takes them out again). True when something came out of the stash to be sold, a better one in its place.
+    /// </summary>
+    public async Task<bool> ClearBagAsync(CancellationToken cancellationToken = default)
+    {
+        await StoreAsync(bases: true, cancellationToken).ConfigureAwait(false);
+        return _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && ToSell.Contains(i.Id));
+    }
+
+    private async Task StoreAsync(bool bases, CancellationToken cancellationToken)
+    {
+        var inventory = _reader.ReadInventory();
+        var player = _roles.Player.Player();
+        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var mercenary = Mercenary();
+        var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var best = Outfits?.Best();
+        // (Ammunition and the like stay with her; what beats one piece she wears, but is in no best outfit, does not.)
+        bool IsForNow(Item item) => best?.Holds(item.Id) ?? _items.IsUpgrade(item, player, equipped);
+        bool StaysWithHer(Item item) => Wishes?.For(item) switch
+        {
+            { Kind: WishKind.Gear } => best is null || !_items.IsUpgrade(item, player, equipped),
+            // (For a mercenary she has; what waits for the next one waits in the stash: a runeword was carried for him, hired or not.)
+            { Kind: WishKind.MercenaryGear } => mercenary is not null,
+            _ => false,
+        };
+        bool IsBase(Item item) => bases && Wishes?.For(item) is { Kind: WishKind.Base } && StaysCarried?.Invoke(item) != true;
+        // (The biggest first: the small ones fill what is left.)
+        var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && !ToSell.Contains(i.Id) && (IsHerKeep(i) || IsBase(i)) && i.IsIdentified
+                && !i.IsQuestItem && !_items.IsCharm(i) && !IsForNow(i) && !_items.IsWorthRepairing(i, player, equipped)
+                && !StaysWithHer(i)
+                && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
+            .OrderByDescending(Cells).ToList();
+        // Runes and gems: stashed, not carried (eleven runes filled the inventory, and the free block for a big find was made
+        // by dropping them); the crafter and the cube take out what they need. Without the stacking tabs the two gems for the
+        // cube's rejuvenations stay with her.
+        var stacks = _panel.Stash.Slots.Count > 0;
+        var stack = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordCatalog.IsRune(i)).ToList();
+        var gems = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && CubeRecipes.IsGem(i.Class)).ToList();
+        var forRejuvenations = stacks ? [] : gems.Where(g => (g.IsChippedGem || g.IsStandardGem) && SocketBases?.KeepsGem(g.Class) != true).Take(2).ToList();
+        stack.AddRange(gems.Where(g => !forRejuvenations.Contains(g)));
+        // Runes and gems left in the personal tab (stashed before the gems and runes tabs were used): moved to them.
+        var loose = stacks
+            ? inventory.Items.Where(i => i.Location == ItemLocation.Stash && LibraryStashPanel.StackTab(i) is not null && _panel.SlotCentre(i) is not null).ToList()
+            : [];
+        if (!stacks)
+            idle.AddRange(stack);
+        if (idle.Count == 0 && (!stacks || stack.Count + loose.Count == 0))
+            return;
+        if (!await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        SayRoom();
+        if (stacks)
+            await StoreStackedAsync(stack, loose, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The page shown: 0 the personal tab; -1 not known.)
+        var shown = stacks && stack.Count + loose.Count > 0 ? -1 : 0;
+        foreach (var item in idle)
+            shown = await StoreOneAsync(item, player, shown, cancellationToken).ConfigureAwait(false);
+
+        _roles.Proof.Proof("stashed");
+        _roles.Panels.ClosePanels();
+        await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // One item into the stash; the page shown after it.
+    private async Task<int> StoreOneAsync(Item item, MainPlayer player, int shown, CancellationToken cancellationToken)
+    {
+        // (Runes are looked for in her own stash: no page others put their own on.)
+        var shared = LibraryStashPanel.StackTab(item) is null;
+        if (RoomFor(item, shared) is not { } room)
+        {
+            // (No treasure makes way for what she wore before, for a base or for gear she cannot wear yet.)
+            if (!_items.IsTreasure(item) && !IsWantedGear(item))
+            {
+                if (Former?.Holds(item) == true)
+                {
+                    Log(_logger, $"The stash has no room for the {item.Info?.Name ?? item.Class.ToString()} she wore before: let go.");
+                    Former.Forget(item);
+                }
+
+                return shown;
+            }
+
+            // The stash full, every page: what is worth less to her and to the mercenary taken out to be sold, so the better one
+            // goes in its place.
+            if (!await SwapOutWorseAsync(item, player, cancellationToken).ConfigureAwait(false))
+            {
+                // The one worth least is the one sold, stashed or carried. (The mark of one taken out to be sold is gone
+                // with a new game: a Unique BreastPlate worth nothing was carried on from then, six cells.)
+                // (What others of the account put on the shared pages is not hers to judge or to sell.)
+                var others = OnPage(0).Where(s => _items.IsTreasure(s) && IsUnwanted(s)).Select(s => Worth(s, player)).ToList();
+                var least = IsUnwanted(item) && (others.Count == 0 || WorthLeast(Worth(item, player), others));
+                if (least)
+                    ToSell.Add(item.Id);
+                _roles.Proof.Failure($"The stash has no room for the {WantedGuard.NameOf(item)}{(least ? ", worth no more than anything in it: to be sold." : ": carried on.")}");
+                // (The tab shown now is not known: the stash may have been opened anew for the swap.)
+                return -1;
+            }
+
+            shown = 0;
+            if (RoomFor(item, shared) is not { } freed)
+            {
+                _roles.Proof.Failure($"Swapped out, but still no room for the {WantedGuard.NameOf(item)}: carried on.");
+                return shown;
+            }
+
+            room = freed;
+        }
+
+        if (shown != room.Page)
+            await ShowPageAsync(room.Page, cancellationToken).ConfigureAwait(false);
+        shown = room.Page;
+        if (room.Moves.Count > 0)
+        {
+            Log(_logger, $"{room.Moves.Count} of the things {PageName(room.Page)} moved, for room for the {WantedGuard.NameOf(item)}.");
+            if (Mover is null || !await Mover.OnPageAsync(_ui, room.Moves, cancellationToken).ConfigureAwait(false))
+                return -1;
+        }
+
+        var (width, height) = ItemGrid.SizeOf(item);
+        var now = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
+        _ui.ClickRightPanel(_inventory.CentreOf(now));
+        if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"Could not pick up the {item.Quality} {item.Class} to stash it.");
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            return shown;
+        }
+
+        _ui.ClickLeftPanel(_panel.CentreOfCells(room.Place, width, height));
+        if (await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash), 2, cancellationToken).ConfigureAwait(false))
+            Log(_logger, $"Stashed the {item.Quality} {item.Class}{(room.Page > 0 ? $" on page {room.Page} of the shared tab" : "")}: {(Wishes?.For(item) is { Kind: not WishKind.Treasure } wish ? wish.Reason : "of no use now")}.");
+        else
+        {
+            _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        return shown;
+    }
+
+    // The first page, the personal tab before the shared ones, with a place free for the item; else the first where one is
+    // made by moving what lies there. Null: the stash is full for it, every page.
+    private (int Page, IReadOnlyList<ItemMove> Moves, (int X, int Y) Place)? RoomFor(Item item, bool shared)
+    {
+        var (width, height) = ItemGrid.SizeOf(item);
+        var inventory = _reader.ReadInventory();
+        var pages = Enumerable.Range(0, shared ? inventory.SharedStashPages + 1 : 1).Select(p => (Page: p, Items: OnPage(p, inventory))).ToList();
+        foreach (var (page, items) in pages)
+        {
+            if (ItemPacking.PlaceOnPage(items, width, height) is { } place)
+                return (page, [], place);
+        }
+
+        foreach (var (page, items) in Mover is null ? [] : pages)
+        {
+            if (ItemPacking.RoomOnPage(items, width, height) is { } room)
+                return (page, room.Moves, room.Place);
+        }
+
+        return null;
+    }
+
+    private List<Item> OnPage(int page, Inventory? inventory = null) =>
+        [.. (inventory ?? _reader.ReadInventory()).Items.Where(i => page == 0 ? i.Location == ItemLocation.Stash : i.Location == ItemLocation.SharedStash && i.Page == page)];
+
+    private Task ShowPageAsync(int page, CancellationToken cancellationToken) =>
+        ShowAsync(page == 0 ? LibraryStashPanel.PersonalTab : LibraryStashPanel.SharedTab, page, cancellationToken);
+
+    private static string PageName(int page) => page == 0 ? "in her own stash" : $"on page {page} of the shared stash";
+
+    private static int Cells(Item item) => ItemGrid.SizeOf(item) is var (width, height) ? width * height : 1;
+
+    // The pages read and the free cells of each, when they have changed.
+    private void SayRoom()
+    {
+        var inventory = _reader.ReadInventory();
+        int Free(int page) => ItemGrid.Stash(OnPage(page, inventory)).FreeCells;
+        var line = $"Room in the stash: {Free(0)} cells in her own, and on the {inventory.SharedStashPages} shared pages "
+            + string.Join(", ", Enumerable.Range(1, inventory.SharedStashPages).Select(Free)) + ".";
+        if (line == _roomSaid)
+            return;
+        _roomSaid = line;
+        Log(_logger, line);
+    }
+
+    // What she keeps is for the wish list to say, and with it IOutfits.Keeps: a good shield waits for its sword, whatever she
+    // holds now. Anything wanted goes before anything that is not.
+    // (A runeword some mercenary to come may wear is no more than a treasure: nothing makes way for it.)
+    private bool IsWantedGear(Item item) => Wishes?.For(item) switch
+    {
+        { Kind: WishKind.Gear or WishKind.LaterGear } => true,
+        { Kind: WishKind.MercenaryGear } => Mercenary() is not null,
+        _ => false,
+    };
+
+    private bool IsUnwanted(Item item) => Wishes?.For(item) is null or { Kind: WishKind.Treasure };
+
+    // Among the treasures nobody wants, which is let go first: the more of what one is worth to her and to a mercenary; a
+    // broken one as the smith gives it back (broken it scores nothing, and was the one sold whatever it is), but an ethereal
+    // one, which no smith repairs.
+    private double Worth(Item item, MainPlayer player)
+    {
+        if (IsWantedGear(item))
+            return double.PositiveInfinity;
+        var whole = KeepPolicy.IsBroken(item) && !item.IsEthereal ? GearEvaluator.Repaired(item) : item;
+        return Math.Max(_items.Score(whole, player.Class) ?? 0, _items.MercenaryScore(whole) ?? 0);
+    }
+
+    /// <summary>
+    /// With every page full: the stashed treasures worth least for the cells they take, together worth less than the new one,
+    /// taken into the inventory and marked to be sold, so that it fits in their place. True when it does.
+    /// </summary>
+    private async Task<bool> SwapOutWorseAsync(Item better, MainPlayer player, CancellationToken cancellationToken)
+    {
+        if (GivingWay(better, OnPage(0), player) is not { Count: > 0 } worse)
+            return false;
+        Log(_logger, $"The {string.Join(" and the ", worse.Select(WantedGuard.NameOf))} make{(worse.Count == 1 ? "s" : "")} room for the {WantedGuard.NameOf(better)}, "
+            + $"which is worth more to her ({(IsWantedGear(better) ? Wishes!.For(better)!.Reason : $"{Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}")}): taken out to be sold.");
+        var taken = await TakeAsync(worse, "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (What did come out is sold, with the others still in the stash too.)
+        var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
+        ToSell.UnionWith(worse.Select(w => w.Id).Where(carried.Contains));
+        await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return taken;
+    }
+
+    // Of the treasures no plan of hers wants, the worst for their cells first, until the better one fits; those it does not
+    // take after all left. Null when they would be worth as much as it is.
+    private IReadOnlyList<Item>? GivingWay(Item better, IReadOnlyList<Item> stored, MainPlayer player)
+    {
+        var (width, height) = ItemGrid.SizeOf(better);
+        var worth = Worth(better, player);
+        var free = ItemGrid.Stash(stored).FreeCells;
+        bool Fits(IReadOnlyList<Item> without) => free + without.Sum(Cells) >= width * height
+            && stored.Where(s => !without.Contains(s)).ToList() is var left
+            && (Mover is null ? ItemPacking.PlaceOnPage(left, width, height) is not null : ItemPacking.RoomOnPage(left, width, height) is not null);
+        var worse = stored.Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth
+                // (Not what is of use now, or soon.)
+                && IsUnwanted(i))
+            .OrderBy(i => Worth(i, player) / Cells(i)).ToList();
+        // (One alone, the worst that will do, before several.)
+        if (worse.OrderBy(i => Worth(i, player)).FirstOrDefault(i => Fits([i])) is { } one)
+            return [one];
+        var going = new List<Item>();
+        foreach (var item in worse)
+        {
+            going.Add(item);
+            if (going.Sum(i => Worth(i, player)) >= worth)
+                return null;
+            if (!Fits(going))
+                continue;
+            foreach (var needless in going.OrderByDescending(i => Worth(i, player)).ToList())
+            {
+                if (Fits(going.Where(g => g != needless).ToList()))
+                    going.Remove(needless);
+            }
+
+            return going;
+        }
+
+        return null;
+    }
+}

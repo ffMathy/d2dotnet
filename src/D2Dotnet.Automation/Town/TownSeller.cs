@@ -77,8 +77,7 @@ public sealed partial class TownSeller
 
     /// <summary>
     /// Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor: picks each up and
-    /// drops it on the shop. Only while total gold is below <see cref="SellPolicy.SellingBelowGold"/>, unless the
-    /// inventory is nearly full.
+    /// drops it on the shop.
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -86,10 +85,6 @@ public sealed partial class TownSeller
     public async Task SellAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        var player = _roles.Player.Player();
-        var inventory = _reader.ReadInventory();
-        var total = inventory.Gold + inventory.StashGold.Sum();
-        var equipped = Equipped();
         // (What is kept, and how much of it, is the wish list's: the spare potions and thawing potions of the plan, a stack of
         // keys, the gems for the cube, the best base for each runeword, gear for her and the mercenary. All else is sold: the
         // loot, the loose scrolls beside their tome, a runeword neither can use, a treasure a better one replaced in the stash.)
@@ -100,12 +95,9 @@ public sealed partial class TownSeller
             Log(_logger, $"Carried, not sold: the {kept.Quality} {kept.Class}: {(_wishes.For(kept) is { } wish ? wish.Reason : "not identified yet")}.");
         foreach (var item in toSell.Where(i => i.IsRuneword))
             Log(_logger, $"The runeword {item.Class} is of no use to her (she wears better, or cannot wear it) or the mercenary: sold.");
-        // What is no loot (clutter, loose scrolls, a treasure swapped out) goes whatever the gold.
-        var clutter = toSell.Any(i => !_selling.IsToSell(i, player, equipped));
-        // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
-        // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
-        // block was free at the selling, and the potions bought after it filled it.)
-        if (toSell.Count == 0 || (total >= SellPolicy.SellingBelowGold && InventoryRoom.FreeCellsOf(Carried()) > 8 && InventoryRoom.HasReserve(Carried()) && !toSell.Any(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1) >= 4) && !clutter))
+        // (Whatever gold she has: her bag holds nothing but what she needs when she leaves the town. A normal Plate Mail was
+        // carried for hours, and her armour could not come off for Charsi's imbue, nor a big item be picked up.)
+        if (toSell.Count == 0)
             return;
 
         var vendor = BuyerIn(_roles.Town);

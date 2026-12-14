@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Game;
+using D2Dotnet.Memory;
 
 namespace D2Dotnet.Tests.Memory;
 
@@ -314,4 +315,14 @@ public sealed class InventoryTests
         Assert.Equal([new Stat(StatId.Defense, 25)], b);
         Assert.Equal(b, f);
     }
+
+    [Theory]
+    [InlineData(3, "...")]
+    [InlineData(3, "......")] // three pages, then gems, materials and runes
+    [InlineData(3, "###...")]
+    [InlineData(5, "........")] // five pages, whatever lies on them
+    [InlineData(5, "....#.")] // a magic item on the fifth: no tab that stacks
+    [InlineData(5, "#..#")]
+    public void SharedPages_AreCountedFromTheStashUnits(int pages, string units) =>
+        Assert.Equal(pages, GameReader.SharedPagesOf([.. units.Select(u => u == '#')]));
 }
