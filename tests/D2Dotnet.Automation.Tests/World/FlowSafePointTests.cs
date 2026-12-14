@@ -144,6 +144,40 @@ public sealed class FlowSafePointTests
         Assert.Equal(0, heartbeat.Beats);
     }
 
+    /// <summary>
+    /// The thread that began the flow ends while the flow goes on (under an async Main it is a pool thread). The threads
+    /// started after it, one of which would be given its id, neither beat its heartbeat nor show their waits as its.
+    /// (The hover writer was given it: it beat the bot's heartbeat, and hid what the bot waited for.)
+    /// </summary>
+    [Fact]
+    public void AThreadStartedAfterTheBotsEnded_NeverTakesItsSafePoint()
+    {
+        var clock = BeatingClock(everyMs: 1);
+        var heartbeat = new ThreadsHeartbeat();
+        var bot = 0;
+        IDisposable? scope = null;
+        OnBotThread(() => (bot, scope) = (Environment.CurrentManagedThreadId, clock.BeatOn(heartbeat)));
+
+        var shown = 0;
+        for (var round = 0; round < 20; round++)
+        {
+            GC.Collect();
+            GC.WaitForPendingFinalizers(); // (an ended thread's id is free once the thread is collected)
+            var threads = Enumerable.Range(0, 8).Select(_ => new Thread(() =>
+            {
+                clock.Sleep(TimeSpan.FromMilliseconds(5), "Other");
+            })).ToList();
+            threads.ForEach(t => t.Start());
+            while (threads.Any(t => t.IsAlive))
+                if (clock.WaitOn(bot) is not null)
+                    shown++;
+        }
+
+        Assert.Equal(0, heartbeat.Beats);
+        Assert.Equal(0, shown);
+        scope!.Dispose();
+    }
+
     [Fact]
     public void TheFlowsSafePoint_EndsWithItsScope()
     {

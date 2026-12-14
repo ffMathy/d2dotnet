@@ -79,18 +79,30 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
                 (spot, since) = (me.Position, Now());
             else if (stillFor is { } still && Now() - since > TimeSpan.FromSeconds(still))
                 return;
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "WaitWhileIn", cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(Poll, "WaitWhileIn", cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // How often a load is looked at: she moves on as soon as it is over, not up to a fifth of a second later.
+    private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(25);
+
+    // Without a loading screen seen, this long in the area before it counts: the screen may come a moment after the area.
+    private static readonly TimeSpan Steady = TimeSpan.FromMilliseconds(150);
+
+    // The most waited for the level's units round her, and for a loading screen to come up at all.
+    private static readonly TimeSpan UnitsAtMost = TimeSpan.FromMilliseconds(300);
+
+    // The last arrival waited out, so a second wait for the same load is none.
+    private (AreaId Area, DateTime At)? _arrived;
 
     /// <inheritdoc />
     public async Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default)
     {
         var deadline = Now().AddSeconds(seconds);
-        var (phases, loading) = (new PhaseTimes(_clock.Time), false);
+        var (phases, loading, there) = (new PhaseTimes(_clock.Time), false, (DateTime?)null);
         while (Now() < deadline)
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "WaitForArea", cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(Poll, "WaitForArea", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMenus().LoadingScreen)
             {
                 if (!loading)
@@ -100,26 +112,64 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
                 continue;
             }
 
-            if (_reader.ReadMainPlayer() is { } p && p.Area == area)
+            if (_reader.ReadMainPlayer()?.Area != area)
             {
-                phases.Ended(loading ? "the loading screen" : "no loading screen seen,");
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "WaitForArea", cancellationToken).ConfigureAwait(false); // the level's units load
-                phases.Ended("its units");
-                NavigationLog.Line(_logger, $"Into {area}: {phases}.");
-                return true;
+                there = null;
+                continue;
             }
+
+            there ??= Now();
+            if (!loading && Now() - there < Steady)
+                continue;
+            phases.Ended(loading ? "the loading screen" : "no loading screen seen,");
+            await WaitForUnitsAsync("WaitForArea", cancellationToken).ConfigureAwait(false);
+            phases.Ended("its units");
+            NavigationLog.Line(_logger, $"Into {area}: {phases}.");
+            _arrived = (area, Now());
+            return true;
         }
 
         return false;
     }
 
-    // Waits for the loading screen between areas to go.
+    // Waits for the loading screen between areas to go: not at all for a load WaitForAreaAsync has just waited out (300 ms
+    // stood after every waypoint to another act).
     /// <inheritdoc />
     public async Task WaitWhileLoadingAsync(CancellationToken cancellationToken = default)
     {
-        var deadline = Now().AddSeconds(15);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
-        while (Now() < deadline && _reader.ReadMenus().LoadingScreen)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
+        if (_arrived is { } arrived && Now() - arrived.At < TimeSpan.FromSeconds(1)
+            && !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer()?.Area == arrived.Area)
+            return;
+        var (start, deadline, loading, there) = (Now(), Now().AddSeconds(15), false, (DateTime?)null);
+        while (Now() < deadline)
+        {
+            await _clock.DelayAsync(Poll, "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
+            if (_reader.ReadMenus().LoadingScreen)
+            {
+                loading = true;
+                continue;
+            }
+
+            if (loading)
+                return;
+            // No loading screen: over once one had time to come up, sooner with her and the level's units there.
+            there = _reader.ReadMainPlayer() is { Area: not AreaId.None } ? there ?? Now() : null;
+            if (Now() - start >= UnitsAtMost || (there is { } since && Now() - since >= Steady && UnitsThere()))
+                return;
+        }
     }
+
+    // Until the level's units are read round her (300 ms were stood here whatever was there).
+    private async Task WaitForUnitsAsync(string why, CancellationToken cancellationToken)
+    {
+        var until = Now() + UnitsAtMost;
+        while (!UnitsThere() && Now() < until)
+            await _clock.DelayAsync(Poll, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    // An object or a monster (a townsperson) of the level she is in: close to her, so none left over from the last one.
+    private bool UnitsThere() =>
+        _reader.ReadMainPlayer() is { } me
+        && (_reader.ReadObjects().Any(o => o.Position.DistanceTo(me.Position) < 80)
+            || _reader.ReadMonsters().Any(m => m.Position.DistanceTo(me.Position) < 80));
 }
