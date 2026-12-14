@@ -57,6 +57,21 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
+    public void The_parts_of_the_answer_make_up_the_whole_for_any_class()
+    {
+        foreach (var her in new[] { Sorceress65(AreaId.DuranceOfHateLevel1), Barbarian65(AreaId.DuranceOfHateLevel1) })
+        {
+            var report = Threat(Difficulty.Nightmare).Assess(her, Here, Pack(8, 6, MonsterId.UndeadStygianDoll, MonsterId.NightLord), ThreatStay.Fighting);
+            var parts = Assert.IsType<ThreatParts>(report.Parts);
+            Say(report);
+            output.WriteLine(parts + " " + string.Join(", ", parts.PerSecond));
+            Assert.Equal(report.LifePerSecond, parts.PerSecond.Values.Sum(), 6);
+            Assert.InRange(parts.AtOnce, 1, 8);
+            Assert.True(parts.HitsPerSecond > 0 && parts.Blasts > 0);
+        }
+    }
+
+    [GoldenFact]
     public void A_barbarian_behind_his_armour_stands_what_a_sorceress_flees()
     {
         var threat = Threat(Difficulty.Nightmare);

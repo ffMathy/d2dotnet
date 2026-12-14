@@ -1,0 +1,99 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using Microsoft.Extensions.Logging;
+using Xunit;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+/// <summary>What a pack was said to take beside what it took: every fall of her life counted, whatever came back meanwhile.</summary>
+public class PackLedgerTests
+{
+    private static readonly DateTimeOffset Start = new(2026, 12, 14, 22, 0, 0, TimeSpan.Zero);
+
+    private readonly Lines _lines = new();
+    private readonly PackLedger _ledger;
+    private DateTimeOffset _now = Start;
+
+    public PackLedgerTests() => _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines);
+
+    [Fact]
+    public void Each_fall_of_her_life_counts_and_what_a_potion_gives_back_is_not_taken_off()
+    {
+        Beat(1000, Monsters(3, striking: 1));
+        Beat(800, Monsters(3, striking: 1));
+        Beat(950, Monsters(3, striking: 1));
+        Beat(700, Monsters(2, striking: 1));
+        Beat(698, [.. Monsters(1, striking: 0), Monsters(3, striking: 0)[2] with { Mode = 12, Stats = StatList.Empty }]);
+        for (var i = 0; i < 20; i++)
+            Beat(698, []);
+
+        var line = Assert.Single(_lines.Logged);
+        Assert.Contains("over: met 3, killed 1, most near 3, still near 0", line, StringComparison.Ordinal);
+        Assert.Contains("Said: 500 life (50%)", line, StringComparison.Ordinal);
+        Assert.Contains("Was: 452 life (45% of 1000)", line, StringComparison.Ordinal);
+        Assert.Contains("blows 2, hardest 250, trickled 2, from 1000 to lowest 698", line, StringComparison.Ordinal);
+        Assert.Contains("by who struck: Zombie 452", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_blow_that_kills_her_belongs_to_the_pack_and_is_told_once()
+    {
+        Beat(1000, Monsters(8, striking: 8));
+        Beat(0, Monsters(8, striking: 8));
+        Beat(0, Monsters(8, striking: 8));
+        var line = Assert.Single(_lines.Logged);
+        Assert.Contains("she died", line, StringComparison.Ordinal);
+        Assert.Contains("Was: 1000 life", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_fall_with_nobody_striking_is_laid_to_nobody_and_a_jump_is_a_hop()
+    {
+        Beat(1000, Monsters(1, striking: 0));
+        Beat(900, Monsters(1, striking: 0), x: 110);
+        Beat(900, [], x: 110, area: AreaId.ColdPlains);
+        var line = Assert.Single(_lines.Logged);
+        Assert.Contains("nobody seen striking 100", line, StringComparison.Ordinal);
+        Assert.Contains("hops 1,", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void In_town_and_with_nobody_near_there_is_nothing_to_tell()
+    {
+        Beat(1000, Monsters(5, striking: 5), area: AreaId.RogueEncampment);
+        Beat(500, [], area: AreaId.BloodMoor);
+        Beat(100, [], area: AreaId.BloodMoor);
+        Assert.Empty(_lines.Logged);
+    }
+
+    private void Beat(int life, IReadOnlyList<Monster> monsters, int x = 100, AreaId area = AreaId.BloodMoor)
+    {
+        _now += TimeSpan.FromMilliseconds(100);
+        _ledger.Note(_now, new MainPlayer { Area = area, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 1000)]) }, () => monsters);
+    }
+
+    private static Monster[] Monsters(int count, int striking) =>
+        [.. Enumerable.Range(0, count).Select(i => new Monster
+        {
+            Id = new UnitId((uint)i + 1), Class = MonsterId.Zombie, Position = new Point(103, 100), Mode = i < striking ? 4u : 1u, Stats = new StatList([new Stat(StatId.Life, 100)]),
+        })];
+
+    private sealed class Says : IThreatAssessment
+    {
+        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => new(ThreatGrade.Danger, 0.5, 50, 10, "a pack");
+
+        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+    }
+
+    private sealed class Lines : ILogger<PackLedger>
+    {
+        public List<string> Logged { get; } = [];
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) => Logged.Add(formatter(state, exception));
+    }
+}

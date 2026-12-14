@@ -174,10 +174,15 @@ public sealed class ThreatAssessment : IThreatAssessment
         var lost = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives)) * share;
         // (Each of those that blow up does so once; in a fight from afar most are shot before they are at her, and the others
         // come one after the other.)
-        lost += near.Sum(f => f.Blast) * (stay == ThreatStay.Fighting && FromAfar(her) ? _options.BlastsTaken : 1);
+        var blasts = near.Sum(f => f.Blast) * (stay == ThreatStay.Fighting && FromAfar(her) ? _options.BlastsTaken : 1);
+        lost += blasts;
+        var healed = 0.0;
         // A long stay is eased by what she drinks meanwhile; a short one is over before a potion works.
         if (stay is ThreatStay.Fighting or ThreatStay.Resting)
-            lost = Math.Max(lost * 0.3, lost - _healing(her) * seconds);
+        {
+            var eased = Math.Max(lost * 0.3, lost - _healing(her) * seconds);
+            (healed, lost) = (lost - eased, eased);
+        }
 
         var life = Math.Max(1, target.Life);
         var most = near.Count > 0 ? near.Max(f => f.HardestBlow) : 0;
@@ -199,7 +204,11 @@ public sealed class ThreatAssessment : IThreatAssessment
             + (worst is null ? "" : $", most of it from {worst.Monster.Class}{(worst.Monster.Type is MonsterType.Normal or MonsterType.Minion ? "" : $", a {worst.Monster.Type.ToString().ToLowerInvariant()}")}")
             + (held > 0.2 ? ", their blows holding her there" : "") + (drained ? ", her mana burned" : "")
             + (target.Cursed ? ", cursed" : "")
-            + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")));
+            + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")))
+        {
+            Parts = new ThreatParts(near.Count, near.Sum(f => f.Hits), stay == ThreatStay.Fighting ? foes.Sum(f => f.KillSeconds) : 0, held, share, blasts, healed,
+                near.SelectMany(f => f.Made).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),
+        };
     }
 
     /// <inheritdoc/>
@@ -248,12 +257,16 @@ public sealed class ThreatAssessment : IThreatAssessment
         if (_strength.Of(monster.Class, difficulty, areaLevel, monster.Type) is not { } powers)
             // (One the tables do not have, a mod's: a twentieth of her life a second once at her.)
             return new Foe(monster, distance / 6, false, target.MaxLife / 20.0, 0, target.MaxLife / 20.0, drains, 3);
-        double perSecond = 0, flinches = 0, hardest = 0, blast = 0;
+        double perSecond = 0, flinches = 0, hardest = 0, blast = 0, hits = 0;
+        var made = new List<(string Of, double PerSecond)>();
         foreach (var blow in powers.Blows)
         {
             var chance = blow.IsSpell ? 0.8 : target.HitChance(blow.AttackRating, powers.Level);
             var damage = target.Takes(blow) * pack;
             perSecond += chance * damage;
+            hits += chance;
+            foreach (var (of, points) in target.Parts(blow))
+                made.Add((of, chance * points * pack));
             hardest = Math.Max(hardest, damage);
             if (damage >= target.MaxLife * _options.Flinch.Share)
                 flinches += chance;
@@ -267,7 +280,8 @@ public sealed class ThreatAssessment : IThreatAssessment
         var shoots = powers.Reach > MonsterStrength.SwingReach;
         var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length) * _options.TakesHerself
             * (fighter is not null && !shoots && FromAfar(fighter) ? _options.CaughtByMelee : 1);
-        (perSecond, flinches) = (perSecond * each, flinches * each);
+        (perSecond, flinches, hits) = (perSecond * each, flinches * each, hits * each);
+        made = [.. made.Select(m => (m.Of, m.PerSecond * each))];
         var speed = Math.Max(1, powers.PaceOf(monster, fast));
         var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
         if (powers.Speed <= 0 && distance > powers.Reach)
@@ -277,10 +291,14 @@ public sealed class ThreatAssessment : IThreatAssessment
         {
             kill = KillSeconds(fighter, monster, powers);
             if (_monsters.IsDeadly(monster))
-                perSecond += _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) / _options.AttackSeconds;
+            {
+                var shocks = _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) / _options.AttackSeconds;
+                perSecond += shocks;
+                made.Add((nameof(Element.Lightning), shocks));
+            }
         }
 
-        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill) { Blast = blast };
+        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill) { Blast = blast, Hits = hits, Made = made };
     }
 
     // A shot's flight, in subtiles a second.
@@ -304,6 +322,11 @@ public sealed class ThreatAssessment : IThreatAssessment
     {
         // What it takes off her as it blows up beside her.
         public double Blast { get; init; }
+
+        // Its blows that hit her a second, and what it takes a second by what it is made of.
+        public double Hits { get; init; }
+
+        public IReadOnlyList<(string Of, double PerSecond)> Made { get; init; } = [];
     }
 
     // Her, as a blow meets her.
@@ -339,9 +362,12 @@ public sealed class ThreatAssessment : IThreatAssessment
         public double HitChance(double rating, int level) =>
             Math.Clamp(2 * rating / (rating + _defense) * level / (level + Level), 0.05, 0.95) * (1 - _block);
 
-        public double Takes(MonsterBlow blow)
+        public double Takes(MonsterBlow blow) => Parts(blow).Sum(p => p.Points);
+
+        // What a blow takes of her by what it is made of.
+        public IEnumerable<(string Of, double Points)> Parts(MonsterBlow blow)
         {
-            var physical = Math.Max(0, blow.Physical * (1 - (Math.Clamp(Stat(StatId.DamageReduced), 0, 50) - _amplified) / 100.0) - Stat(StatId.NormalDamageReduction));
+            yield return ("Physical", Math.Max(0, blow.Physical * (1 - (Math.Clamp(Stat(StatId.DamageReduced), 0, 50) - _amplified) / 100.0) - Stat(StatId.NormalDamageReduction)));
             foreach (var (element, damage) in blow.Elemental)
             {
                 var (resist, raised, absorbed) = element switch
@@ -355,11 +381,9 @@ public sealed class ThreatAssessment : IThreatAssessment
                 var shown = element == Element.Magic ? Math.Min(75, Stat(resist)) : GearValue.ShownResist(Stat(resist), Stat(raised), _difficulty) - _cursed;
                 var through = damage * (1 - Math.Clamp(shown, -100, 95) / 100.0);
                 // (What is absorbed heals as much as it stops.)
-                physical += Math.Max(0, through * (1 - 2 * (absorbed is { } a ? Math.Clamp(Stat(a), 0, 40) : 0) / 100.0)
-                    - (element == Element.Poison ? 0 : Stat(StatId.MagicDamageReduction)));
+                yield return (element.ToString(), Math.Max(0, through * (1 - 2 * (absorbed is { } a ? Math.Clamp(Stat(a), 0, 40) : 0) / 100.0)
+                    - (element == Element.Poison ? 0 : Stat(StatId.MagicDamageReduction))));
             }
-
-            return physical;
         }
     }
 }

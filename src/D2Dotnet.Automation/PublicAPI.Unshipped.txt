@@ -1840,3 +1840,38 @@ static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! 
 D2Dotnet.Automation.World.ThreatTracker.CanReach(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool
 static D2Dotnet.Automation.World.ThreatTracker.InReach(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point to, float missileHalfWidth) -> bool
 static D2Dotnet.Automation.Navigation.LevelExplorer.SpotToFightFrom(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point monster) -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.PackLedger
+D2Dotnet.Automation.Combat.PackLedger.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.Combat.PackLedger.Note(System.DateTimeOffset now, D2Dotnet.Game.MainPlayer! her, System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!>! monsters) -> void
+D2Dotnet.Automation.Combat.PackLedger.Order.get -> int
+D2Dotnet.Automation.Combat.PackLedger.PackLedger(System.Lazy<D2Dotnet.Automation.World.IThreatAssessment!>! threats, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.PackLedger!>? logger = null) -> void
+D2Dotnet.Automation.World.ThreatParts
+D2Dotnet.Automation.World.ThreatParts.<Clone>$() -> D2Dotnet.Automation.World.ThreatParts!
+D2Dotnet.Automation.World.ThreatParts.AtOnce.get -> int
+D2Dotnet.Automation.World.ThreatParts.AtOnce.init -> void
+D2Dotnet.Automation.World.ThreatParts.Blasts.get -> double
+D2Dotnet.Automation.World.ThreatParts.Blasts.init -> void
+D2Dotnet.Automation.World.ThreatParts.Deconstruct(out int AtOnce, out double HitsPerSecond, out double KillSeconds, out double Held, out double Striking, out double Blasts, out double Healed, out System.Collections.Generic.IReadOnlyDictionary<string!, double>! PerSecond) -> void
+D2Dotnet.Automation.World.ThreatParts.Equals(D2Dotnet.Automation.World.ThreatParts? other) -> bool
+D2Dotnet.Automation.World.ThreatParts.Healed.get -> double
+D2Dotnet.Automation.World.ThreatParts.Healed.init -> void
+D2Dotnet.Automation.World.ThreatParts.Held.get -> double
+D2Dotnet.Automation.World.ThreatParts.Held.init -> void
+D2Dotnet.Automation.World.ThreatParts.HitsPerSecond.get -> double
+D2Dotnet.Automation.World.ThreatParts.HitsPerSecond.init -> void
+D2Dotnet.Automation.World.ThreatParts.KillSeconds.get -> double
+D2Dotnet.Automation.World.ThreatParts.KillSeconds.init -> void
+D2Dotnet.Automation.World.ThreatParts.PerSecond.get -> System.Collections.Generic.IReadOnlyDictionary<string!, double>!
+D2Dotnet.Automation.World.ThreatParts.PerSecond.init -> void
+D2Dotnet.Automation.World.ThreatParts.Striking.get -> double
+D2Dotnet.Automation.World.ThreatParts.Striking.init -> void
+D2Dotnet.Automation.World.ThreatParts.ThreatParts(int AtOnce, double HitsPerSecond, double KillSeconds, double Held, double Striking, double Blasts, double Healed, System.Collections.Generic.IReadOnlyDictionary<string!, double>! PerSecond) -> void
+D2Dotnet.Automation.World.ThreatReport.Parts.get -> D2Dotnet.Automation.World.ThreatParts?
+D2Dotnet.Automation.World.ThreatReport.Parts.init -> void
+override D2Dotnet.Automation.World.ThreatParts.Equals(object? obj) -> bool
+override D2Dotnet.Automation.World.ThreatParts.GetHashCode() -> int
+override D2Dotnet.Automation.World.ThreatParts.ToString() -> string!
+static D2Dotnet.Automation.World.ThreatParts.operator !=(D2Dotnet.Automation.World.ThreatParts? left, D2Dotnet.Automation.World.ThreatParts? right) -> bool
+static D2Dotnet.Automation.World.ThreatParts.operator ==(D2Dotnet.Automation.World.ThreatParts? left, D2Dotnet.Automation.World.ThreatParts? right) -> bool
+static readonly D2Dotnet.Automation.Combat.PackLedger.Quiet -> System.TimeSpan
+static readonly D2Dotnet.Automation.Combat.PackLedger.StruckWithin -> System.TimeSpan
