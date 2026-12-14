@@ -99,6 +99,9 @@ public sealed partial class HopRest : IHopRest
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>In a level being cleared, done before each hop: her portal brought along (<see cref="Town.TownPortalService.BringPortalAlongAsync"/>).</summary>
+    public Func<CancellationToken, Task>? BeforeHopInClearing { get; init; }
+
     /// <summary>
     /// True when she is to fill up before she hops on: less life than <see cref="LifeToHopOn"/>, or mana for this hop but
     /// not for two more out of where it lands.
@@ -117,6 +120,8 @@ public sealed partial class HopRest : IHopRest
     /// <inheritdoc/>
     public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)
     {
+        if (BeforeHopInClearing is { } before && _field.Clearing)
+            await before(cancellationToken).ConfigureAwait(false);
         if (_onAsSheIs)
         {
             _onAsSheIs = false;
@@ -151,18 +156,18 @@ public sealed partial class HopRest : IHopRest
             }
 
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
-            var before = me;
+            var last = me;
             me = _player();
-            came = me.Area != before.Area || Near(me);
+            came = me.Area != last.Area || Near(me);
             if (came)
                 break;
 
             // What does not rise, with no potion for it, is not waited for: life comes back by a potion alone, without gear
             // for it.
             now = Now();
-            if (LifeOf(me) > LifeOf(before) || PotionFor(PotionType.Healing, _drinker.LastHealing))
+            if (LifeOf(me) > LifeOf(last) || PotionFor(PotionType.Healing, _drinker.LastHealing))
                 lifeRose = now;
-            if (ManaOf(me) > ManaOf(before) || PotionFor(PotionType.Mana, _drinker.LastMana))
+            if (ManaOf(me) > ManaOf(last) || PotionFor(PotionType.Mana, _drinker.LastMana))
                 manaRose = now;
             if (now - lifeRose >= Still)
                 _lifeStill = LifeOf(me);

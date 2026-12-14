@@ -353,8 +353,32 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     public async Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default)
     {
         var player = Player();
-        if (OwnPortalHere(player, 60) is not null)
-            return true;
+        return OwnPortalHere(player, 60) is not null || await OpenHereAsync(player, TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// In a hit-and-run level, with nothing near and her own portal more than a teleport behind, another opened where she
+    /// stands (the old one closes): the way out, and the way back to where she had got to, come along with her.
+    /// </summary>
+    // (2026-12-14, 08:54:30: 200 steps and 13 kills into the Chaos Sanctuary, at 46% and cursed, her portal still stood at the
+    // entrance: out of the game, and everything killed was back.)
+    public async Task BringPortalAlongAsync(CancellationToken cancellationToken = default)
+    {
+        var player = Player();
+        if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
+            || _roles.Monsters.Enemies(player.Position, ClearToOpen).Any() || ScrollsCarried() <= ScrollsKept)
+            return;
+        if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
+            _bringNotBefore = Now().AddSeconds(10);
+    }
+
+    // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
+    private const int BroughtWithin = 35, ClearToOpen = 15, ScrollsKept = 3;
+
+    private DateTime _bringNotBefore;
+
+    private async Task<bool> OpenHereAsync(MainPlayer player, TimeSpan wait, CancellationToken cancellationToken)
+    {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
@@ -369,7 +393,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _roles.Panels.ClosePanels();
         }
 
-        var deadline = Now().AddSeconds(3);
+        var deadline = Now() + wait;
         while (Now() < deadline && OwnPortalHere(Player(), 12) is null)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
         var opened = OwnPortalHere(Player(), 12) is not null;

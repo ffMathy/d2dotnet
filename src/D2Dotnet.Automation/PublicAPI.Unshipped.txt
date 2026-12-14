@@ -219,3 +219,6 @@ D2Dotnet.Automation.Survival.SurvivalContext.OwnPortalOneHopOff.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.Reaches.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>!
 D2Dotnet.Automation.Town.TownPortalRoles.Reaches.init -> void
 D2Dotnet.Automation.Town.TownPortalService.OwnPortalOneHopOff(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.GameObject?
+D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.init -> void
+D2Dotnet.Automation.Town.TownPortalService.BringPortalAlongAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

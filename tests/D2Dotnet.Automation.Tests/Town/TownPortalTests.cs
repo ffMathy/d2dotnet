@@ -205,6 +205,33 @@ public sealed class TownPortalTests
     }
 
     [Fact]
+    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_a_teleport_behind()
+    {
+        async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls)
+        {
+            var (service, _, game) = Make();
+            game.Player = FakeGame.Alive(area);
+            game.TomeKey = 5;
+            game.Inventory = new Inventory
+            {
+                Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, scrolls)]) }],
+            };
+            var at = game.Player.Position;
+            game.Objects.Add(Portal(1, new Point(at.X - behind, at.Y), game.Player.Name));
+            if (monster)
+                game.Monsters = [Monster(1, MonsterId.Zombie, MonsterType.Normal) with { Position = new Point(at.X + 10, at.Y) }];
+            await service.BringPortalAlongAsync();
+            return game.Objects.Single().Id == new UnitId(99);
+        }
+
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: false, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: true, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: false, scrolls: 3));
+        Assert.False(await BroughtAsync(AreaId.BlackMarsh, 60, monster: false, scrolls: 10));
+    }
+
+    [Fact]
     public async Task No_scroll_and_no_portal_standing_is_no_way_home()
     {
         var (service, legacy, game) = Make();
@@ -245,7 +272,7 @@ public sealed class TownPortalTests
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
             new Lazy<IWalker>(() => new PortalInSight(game)));
-        var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new NoCaster(), inventory, ui, reporter, new PortalTracker(),
+        var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
     }
@@ -260,6 +287,8 @@ public sealed class TownPortalTests
         public List<Monster> Monsters { get; set; } = [];
 
         public Inventory Inventory { get; set; } = new();
+
+        public int? TomeKey { get; set; }
 
         public GameReader Reader { get; }
 
@@ -475,15 +504,21 @@ public sealed class TownPortalTests
         public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed class NoCaster : ISkillCaster
+    // (The tome's key, when the game has one: her portal opens beside her, her old one closed, a scroll less.)
+    private sealed class TomeCaster(Game game) : ISkillCaster
     {
-        public int? KeyFor(SkillId skill) => null;
+        public int? KeyFor(SkillId skill) => game.TomeKey;
 
         public Task<RightSkillSelection> SelectRightAsync(MainPlayer player, SkillId skill, SkillSelectTiming timing, string why,
             CancellationToken cancellationToken = default) => Task.FromResult(RightSkillSelection.NoKey);
 
         public Task<bool> PressOrCastAsync(MainPlayer player, SkillId skill, int key, Action aim, string why,
-            CancellationToken cancellationToken = default) => Task.FromResult(false);
+            CancellationToken cancellationToken = default)
+        {
+            game.Objects.RemoveAll(o => o.Owner == player.Name);
+            game.Objects.Add(Portal(99, new Point(player.Position.X + 2, player.Position.Y), player.Name));
+            return Task.FromResult(true);
+        }
     }
 
     private sealed class Area : IClientArea
