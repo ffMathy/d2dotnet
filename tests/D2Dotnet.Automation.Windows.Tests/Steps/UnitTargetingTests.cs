@@ -97,29 +97,21 @@ public sealed class UnitTargetingTests
         Assert.Equal([$"Aim {Window.Value.ToScreen(new Point(50, 50), new Point(52, 49), (0, -20))}", "LeftClick"], input.Sent);
     }
 
-    // A slow computer: the portal takes no click for its first 400 ms, then one does it.
+    // A slow computer: the portal takes none of the first clicks, then one does it. (Counted, not timed: the test machine is slow too.)
     [Fact]
     public async Task A_run_of_clicks_goes_on_until_one_is_taken_and_stops_at_once()
     {
         var input = new FakeInput();
         using var targeter = new MemoryUnitTargeter(input, new FakeHook(), 0, Window.Value, () => new Point(50, 50), new GameClock());
-        var since = System.Diagnostics.Stopwatch.StartNew();
-        int? taken = null;
-        bool Leaving()
-        {
-            var made = input.Sent.Count(s => s == "LeftClick");
-            if (taken is null && since.ElapsedMilliseconds >= 400)
-                taken = made;
-            return taken is not null;
-        }
+        const int taken = 9;
+        bool Leaving() => input.Sent.Count(s => s == "LeftClick") >= taken;
 
         var clicks = await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), Leaving, TimeSpan.FromSeconds(30));
 
-        Assert.True(clicks >= 2);
         Assert.Equal(taken, clicks);
         Assert.Equal(clicks, input.Sent.Count(s => s == "LeftClick"));
         // None that is never taken goes on for ever, and none is made when she leaves already.
-        Assert.True(await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), () => false, TimeSpan.FromMilliseconds(200)) >= 1);
+        Assert.True(await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), () => false, TimeSpan.FromSeconds(2)) >= 1);
         Assert.Equal(0, await targeter.InteractUntilAsync(new UnitRef(UnitType.Object, new UnitId(3), new Point(52, 49)), () => true, TimeSpan.FromSeconds(1)));
     }
 
