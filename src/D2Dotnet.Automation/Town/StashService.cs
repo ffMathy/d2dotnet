@@ -183,7 +183,11 @@ public sealed partial class StashService
     /// The carried unique and set items, and what she has just replaced (<see cref="Former"/>), of no use now (not worn by her or the mercenary, not a charm, which works
     /// carried) put in the stash instead of being sold or dropped.
     /// </summary>
-    public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
+    public Task StoreTreasuresAsync(CancellationToken cancellationToken = default) => StoreAsync(new HashSet<UnitId>(), also: null, cancellationToken);
+
+    // The same, but the items of `but` (a swap's) left carried, and what `also` says put away too; for those nothing in the stash
+    // makes way.
+    internal async Task StoreAsync(IReadOnlySet<UnitId> but, Func<Item, bool>? also, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         var player = _roles.Player.Player();
@@ -193,7 +197,8 @@ public sealed partial class StashService
         var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && IsHerKeep(i) && i.IsIdentified
                 && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped) && !_items.IsWorthRepairing(i, player, equipped)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
-            .ToList();
+            .Concat(inventory.Items.Where(i => also is not null && i.Location == ItemLocation.Inventory && also(i) && !_items.IsCharm(i)))
+            .DistinctBy(i => i.Id).Where(i => !but.Contains(i.Id)).ToList();
         // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the
         // free block for a big find was made by dropping them).
         var runes = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordCatalog.IsRune(i)).ToList();
@@ -231,11 +236,10 @@ public sealed partial class StashService
             if (found is not { } place)
             {
                 page = 0;
-                // (No treasure makes way for what she wore before.)
-                if (!_items.IsTreasure(item) && Former?.Holds(item) == true)
+                // (No treasure makes way for what she wore before, or for what is put away for a swap. It is needed: carried on, not sold.)
+                if (!_items.IsTreasure(item))
                 {
-                    Log(_logger, $"The stash has no room for the {item.Info?.Name ?? item.Class.ToString()} she wore before: let go.");
-                    Former.Forget(item);
+                    Log(_logger, $"The stash has no room for the {item.Info?.Name ?? item.Class.ToString()}: carried on.");
                     continue;
                 }
 

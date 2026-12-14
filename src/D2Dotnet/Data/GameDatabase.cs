@@ -451,7 +451,7 @@ public sealed partial class GameDatabase
             int levelReq = t.GetColumnIndex("levelreq"), strReq = t.GetColumnIndex("reqstr"), dexReq = t.GetColumnIndex("reqdex");
             int minDam = t.GetColumnIndex("mindam"), maxDam = t.GetColumnIndex("maxdam");
             int twoMinDam = t.GetColumnIndex("2handmindam"), twoMaxDam = t.GetColumnIndex("2handmaxdam"), twoHanded = t.GetColumnIndex("2handed");
-            int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets"), maxStack = t.GetColumnIndex("maxstack");
+            int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets"), maxStack = t.GetColumnIndex("maxstack"), cost = t.GetColumnIndex("cost");
             foreach (var r in GameRows(t))
             {
                 records.Add(new ItemInfo(
@@ -470,6 +470,7 @@ public sealed partial class GameDatabase
                     IsQuest = Optional(t, r, quest) > 0,
                     MaxSockets = Optional(t, r, sockets),
                     MaxStack = Optional(t, r, maxStack),
+                    Cost = Optional(t, r, cost),
                 });
             }
         }

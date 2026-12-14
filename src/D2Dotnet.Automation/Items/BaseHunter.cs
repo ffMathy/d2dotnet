@@ -186,8 +186,17 @@ public sealed partial class BaseHunter
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
         // Once a game, at its start (the shops' goods are new each game), in this town only: a look over every shop
         // takes a minute or more.
-        if ((!now && LookedOverIn == _roles.Act.Act.Seed) || !WorthALook(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
+        if (!now && LookedOverIn == _roles.Act.Act.Seed)
             return false;
+        // Not while she saves up, but for the base of a runeword clearly better than what she has: a few thousand gold.
+        var (gold, forBasesOnly) = (inventory.Gold + inventory.StashGold.Sum(), false);
+        if (!WorthALook(gold, SavingUp()))
+        {
+            if (WantedBase() is not { } wanted || gold < wanted.Gold)
+                return false;
+            forBasesOnly = true;
+        }
+
         LookedOverIn = _roles.Act.Act.Seed;
         // The visit's budget counted, not carried: the game pays from the stash too, so no trips there to carry only the
         // budget (four a visit, 25 s each); buying stops once it is spent. (Unbounded, a magic Gothic Plate for the
@@ -197,7 +206,8 @@ public sealed partial class BaseHunter
         bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
         // What one item may cost: what is left of the budget, the repair reserve kept.
         int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - ShopService.RepairReserve);
-        Log(_logger, $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
+        Log(_logger, forBasesOnly ? $"Looking over the shops for a runeword's base only (of {purseBefore:N0} gold)."
+            : $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
         if (_seenIn != LookedOverIn)
             _seen.ForgetGame();
@@ -245,19 +255,9 @@ public sealed partial class BaseHunter
                 foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
                     _seen.SawMagic(vendor, _rules.Difficulty, magic);
                 _seen.Save();
-                var basePlan = planned
-                    .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
-                if (basePlan is not null)
-                {
-                    _runewords.RememberSockets(basePlan.Base);
-                    if (BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
-                        && InventoryRoom.Fits(Carried(), basePlan.Base.Info?.InventoryWidth ?? 1, basePlan.Base.Info?.InventoryHeight ?? 1)
-                        && await _shops.BuyThisAsync(ui, basePlan.Base, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
-                    {
-                        bought = true;
-                        Log(_logger, $"From {vendor}'s shop: a base for {basePlan}.");
-                    }
-                }
+                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1), cancellationToken).ConfigureAwait(false);
+                if (forBasesOnly)
+                    continue;
 
                 // (For the imbue waiting at Charsi's, in a shop looked over anyway: no trip is made for it.)
                 if (ImbueBases?.Best(goods) is { } imbue && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
@@ -338,13 +338,20 @@ public sealed partial class BaseHunter
     {
         var inventory = _reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
-        if (!WorthALook(gold, SavingUp()))
+        var savingUp = SavingUp();
+        if (WantedBase() is { } wanted && gold < wanted.Gold)
+        {
+            AskForGold(wanted, gold);
+            return false;
+        }
+
+        if (!WorthALook(gold, savingUp) && WantedBase() is null)
             return false;
         var weighing = System.Diagnostics.Stopwatch.StartNew();
         var home = _roles.Town;
         var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
             .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
-        var (all, round) = Round(shops.Select(s => s.Vendor), gold);
+        var (all, round) = Round(shops.Select(s => s.Vendor), gold, savingUp);
         if (all.Count == 0)
             return false;
         // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
@@ -381,9 +388,13 @@ public sealed partial class BaseHunter
     /// The runewords wanted for which a base could be anywhere, and what each of <paramref name="vendors"/> is asked for: the
     /// kinds it sells in this difficulty that a runeword clearly better than the best base carried goes in. A plain base she
     /// can have sockets put in is there for certain where the shop always has the kind: worth a look's gold; one that must
-    /// have its sockets already only a chance: worth the round's (<see cref="WorthTheRound"/>).
+    /// have its sockets already only a chance: worth the round's (<see cref="WorthTheRound"/>). One clearly better than what
+    /// she has is asked for as soon as her gold reaches its price (<see cref="BasePrices"/>).
     /// </summary>
-    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold)
+    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold) =>
+        Round(vendors, gold, savingUp: false);
+
+    private (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold, bool savingUp)
     {
         var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
         bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
@@ -394,11 +405,9 @@ public sealed partial class BaseHunter
         var round = new Dictionary<MonsterId, IReadOnlyList<string>>();
         foreach (var vendor in asked)
         {
-            var sold = _data.ShopSupply.SoldBy(vendor, difficulty).Select(k => k.Id).ToHashSet();
-            var kinds = plans.Where(p => sold.Contains(p.Base.Class) && (p.Route != SocketRoute.Socketed
-                    ? WorthALook(gold, savingUp: false) && _data.ShopSupply.AlwaysSells(vendor, difficulty, p.Base.Class)
-                    : WorthTheRound(gold, savingUp: false) && _seen.MayHave(vendor, difficulty, p.Base.Class, p.Runeword.Runes.Count)))
-                .Select(p => $"{p.Base.Info?.Name ?? p.Base.Class.ToString()} for {p.Runeword.Name}").Distinct().Take(3).ToList();
+            var kinds = plans.Where(p => CanHave(vendor, p) && ((p.Route != SocketRoute.Socketed ? WorthALook(gold, savingUp) : WorthTheRound(gold, savingUp))
+                                                                || (p.Gain >= BasePrices.ClearlyBetter && gold >= NeededFor(p))))
+                .Select(Words).Distinct().Take(3).ToList();
             if (kinds.Count > 0)
                 round[vendor] = kinds;
         }

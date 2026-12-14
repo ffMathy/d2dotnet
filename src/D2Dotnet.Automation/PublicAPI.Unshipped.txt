@@ -848,3 +848,30 @@ static D2Dotnet.Automation.Survival.FieldUpkeep.StaysForMana(System.Collections.
 D2Dotnet.Automation.Items.BaseHuntPatience.AsksNew(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IEnumerable<string!>! asks) -> bool
 override D2Dotnet.Automation.Items.BaseTripTarget.Equals(object? obj) -> bool
 static readonly D2Dotnet.Automation.Items.LowerDifficultyBases.Between -> System.TimeSpan
+D2Dotnet.Automation.Combat.MercenaryRescue
+D2Dotnet.Automation.Combat.MercenaryRescue.MercenaryRescue(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
+D2Dotnet.Automation.Combat.MercenaryRescue.Order.get -> int
+D2Dotnet.Automation.Combat.MercenaryRescue.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Items.BaseHunter.Funds.get -> D2Dotnet.Automation.Town.IGoldRequests?
+D2Dotnet.Automation.Items.BaseHunter.Funds.init -> void
+D2Dotnet.Automation.Items.BaseHunter.GoldKept() -> int
+D2Dotnet.Automation.Items.BasePrices
+D2Dotnet.Automation.Town.MercenaryDeathRecord.BroughtBack(string! character, D2Dotnet.Difficulty difficulty, System.DateTime at) -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.Died(string! character, D2Dotnet.Difficulty difficulty, System.DateTime at) -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.LastLife(string! character, D2Dotnet.Difficulty difficulty) -> (System.DateTime Back, System.DateTime? Died)?
+D2Dotnet.Automation.Town.MercenaryService.GoldKept.get -> System.Func<int>?
+D2Dotnet.Automation.Town.MercenaryService.GoldKept.init -> void
+D2Dotnet.Automation.Town.MercenaryService.WorthBringingBack(int gold) -> bool
+D2Dotnet.Automation.Town.MercenaryState.MercenaryDiedAt.get -> System.DateTime?
+D2Dotnet.Automation.Town.MercenaryState.MercenaryDiedAt.set -> void
+const D2Dotnet.Automation.Combat.MercenaryRescue.Below = 50 -> int
+const D2Dotnet.Automation.Combat.MercenaryRescue.Pack = 4 -> int
+const D2Dotnet.Automation.Combat.MercenaryRescue.Round = 8 -> int
+const D2Dotnet.Automation.Items.BasePrices.ClearlyBetter = 30 -> double
+const D2Dotnet.Automation.Items.BasePrices.GoldPerPoint = 100 -> int
+static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
+static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
+D2Dotnet.Automation.Items.GearWearer.SellLoot.get -> System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Items.GearWearer.SellLoot.init -> void
+static D2Dotnet.Automation.Items.GearWearer.ComesOff(D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Game.Item! upgrade, D2Dotnet.Game.Item? replaced, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+static D2Dotnet.Automation.Items.GearWearer.HasRoom(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! incoming) -> bool

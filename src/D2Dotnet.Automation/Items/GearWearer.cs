@@ -98,12 +98,14 @@ public sealed partial class GearWearer
             if (upgrade is null)
             {
                 await WearPairAsync(ui, cancellationToken).ConfigureAwait(false);
-                return;
+                break;
             }
 
             if (!await WearAsync(ui, upgrade, cancellationToken: cancellationToken).ConfigureAwait(false))
-                return;
+                break;
         }
+
+        await TakeBackAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -123,12 +125,14 @@ public sealed partial class GearWearer
             return false;
         var old = equipped.First(e => _rules.SlotOf(e) == GearSlot.Weapon && !WeaponSkills.IsOnSwap(e));
         // (Room for it beside the pair: with none it would end on the ground, and the pair is not worth losing it.)
-        var others = Carried().Where(i => pair.All(p => p.Id != i.Id)).ToList();
-        if (InventoryPanel.FreePlace(others, old.Info?.InventoryWidth ?? 2, old.Info?.InventoryHeight ?? 4) is null)
+        bool Room()
         {
-            Log(_logger, $"No room to put the {old.Class} down for the {pair[0].Class} and the {pair[1].Class}: it stays in hand.");
-            return false;
+            var others = Carried().Where(i => pair.All(p => p.Id != i.Id)).ToList();
+            return HasRoom(others, [pair[1], old]) && (pair.All(p => p.Location == ItemLocation.Inventory) || HasRoom(others, pair));
         }
+
+        if (!await MakeRoomAsync(ui, pair, [old], Room, cancellationToken).ConfigureAwait(false))
+            return false;
 
         Log(_logger, $"The {pair[0].Class} and the {pair[1].Class} together are better than the {old.Class} (the set {_rules.GainOf(pair, player, equipped):+0;-0}).");
         var stashed = pair.Where(i => i.Location == ItemLocation.Stash).ToList();
@@ -170,6 +174,7 @@ public sealed partial class GearWearer
         var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
         if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear with the rest of its set", cancellationToken).ConfigureAwait(false))
             return false;
+        _group = group.Select(i => i.Id).ToHashSet();
         foreach (var piece in group)
         {
             if (Carried().FirstOrDefault(i => i.Id == piece.Id) is not { } carried || !await WearAsync(ui, carried, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -188,6 +193,15 @@ public sealed partial class GearWearer
         var equipped = Equipped();
         var slot = into ?? _rules.SlotOf(upgrade);
         var replaced = into is null ? _rules.Replaces(upgrade, player, equipped) : null;
+        if (into is null)
+        {
+            var comesOff = ComesOff(_rules, upgrade, replaced, equipped);
+            if (!await MakeRoomAsync(ui, [upgrade], comesOff, () => HasRoom(Carried().Where(i => i.Id != upgrade.Id), comesOff), cancellationToken).ConfigureAwait(false)
+                || Carried().FirstOrDefault(i => i.Id == upgrade.Id) is not { } still)
+                return false;
+            upgrade = still;
+        }
+
         var rect = slot == GearSlot.Ring ? RingRects[RingIndex(replaced, equipped)] : QuestWeapons.SlotRects[slot];
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         ui.ClickRightPanel(_inventory.CentreOf(upgrade));

@@ -95,9 +95,10 @@ public sealed partial class MercenaryTender
     }
 
     /// <summary>
-    /// The mercenary kept alive: below half his life, a healing potion from her belt (Shift and the belt key give it to
-    /// him), a rejuvenation below a quarter; at most one every 2.5 s, and not her last two healing potions unless he is
-    /// below a quarter. His death is logged with a screenshot. (Nothing healed him before: he died again and again in
+    /// The mercenary kept alive: below three quarters of his life, a healing potion from her belt (Shift and the belt key
+    /// give it to him), one after another as each has worked; below half one every 2.5 s, and a rejuvenation when a pack is
+    /// round him or he is below a quarter, unless it is her last and her own life is in question; not her last two healing
+    /// potions unless he is below a quarter. His death is logged with a screenshot. (Nothing healed him before: he died again and again in
     /// the Chaos Sanctuary under Amplify Damage and Decrepify, and every new one cost gold.)
     /// </summary>
     /// <param name="player">Her, as just read.</param>
@@ -113,7 +114,7 @@ public sealed partial class MercenaryTender
         {
             Log(_logger, $"The mercenary died in {player.Area} (his life was {seen.Life}% a moment before; {_monsters.Enemies(player.Position, 15).Count()} monsters near her). {LastMoments()}.");
             _lives.Clear();
-            _mercenaryState.MercenaryDead = true;
+            (_mercenaryState.MercenaryDead, _mercenaryState.MercenaryDiedAt) = (true, Now());
             _proof("the mercenary died");
         }
 
@@ -138,16 +139,17 @@ public sealed partial class MercenaryTender
             _mercenaryFed = null;
         }
 
-        if (mercenary is null || life is 0 or >= 50 || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
-            || Now() < _mercenaryFeedingPausedUntil || Now() - _mercenaryFedAt < TimeSpan.FromSeconds(2.5))
+        if (mercenary is null || life is 0 or >= HealBelow || player.Area.IsTown() || !_mercenaryReadsLife.Contains(mercenary.Id)
+            || Now() < _mercenaryFeedingPausedUntil || Now() - _mercenaryFedAt < (life < 50 ? Between : Works))
             return;
         var belt = _reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
-        // (A rejuvenation of those beyond the two kept for her own life: in the Chaos Sanctuary he drank both she had within 14
-        // seconds, and she left the game at 38% with none a minute later.)
-        var potion = life < 25
-            ? (belt.Items.Count(i => i.IsRejuvenationPotion) > DefaultSurvivalPolicy.KeptForHerLife ? belt.FindPotion(PotionType.Rejuvenation) : null) ?? belt.FindPotion(PotionType.Healing)
-            : healing > 2 ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null;
+        var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
+        var rejuvenation = life < 25 || pack >= Pack ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
+        // (Her last one is hers while she is hurt herself.)
+        if (player.LifePercent < 70 && belt.Items.Count(i => i.IsRejuvenationPotion) < 2)
+            rejuvenation = null;
+        var potion = rejuvenation ?? (life < 25 ? belt.FindPotion(PotionType.Healing) : null) ?? (healing > 2 ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
             return;
         _input.ShiftPressKey(key);
@@ -155,6 +157,13 @@ public sealed partial class MercenaryTender
         _mercenaryFed = (mercenary.Id, life, Now());
         Log(_logger, $"The mercenary's life is {life}%: gave him a {potion.Class} from belt column {potion.Position.X + 1}.");
     }
+
+    // A healing potion works slowly (misc.txt: a Greater one 180 life over 7.7 s, some 2% of his a second), a rejuvenation at
+    // once. Among 11 to 15 Doom Knights he lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) he died three times
+    // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which he lived to drink up. So they are given
+    // early, when they can still tell, and from half his life down, in a pack, only what heals at once.
+    private const int HealBelow = 75, Pack = 4, PackWithin = 8;
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 

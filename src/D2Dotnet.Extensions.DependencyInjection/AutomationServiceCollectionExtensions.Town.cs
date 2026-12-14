@@ -95,11 +95,11 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MercenaryService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())
-            { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) });
+            { Deaths = new MercenaryDeathRecord(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()), GoldKept = () => sp.Get<BaseHunter>().GoldKept() });
         services.TryAddRole<IMercenaryKindCheck, MercenaryService>();
         services.TryAddSingleton(sp => new BaseHunter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(), sp.Get<GearEvaluator>(),
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) { ImbueBases = sp.Get<IImbueBases>() });
+            sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) { ImbueBases = sp.Get<IImbueBases>(), Funds = sp.Get<IGoldRequests>() });
         services.TryAddSingleton(sp => new LowerDifficultyBases(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(),
             sp.Get<RunewordPlanner>(), sp.Get<BaseHunter>(), sp.Get<TownServiceRoles>(), sp.Get<ITraveler>(), sp.Get<IWaypointRegistry>(),
             sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()));
@@ -112,7 +112,15 @@ public static partial class AutomationServiceCollectionExtensions
         // with.
         services.TryAddSingleton(sp => new GearWearer(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(),
             sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<StashService>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
-            sp.Log<GearWearer>()) { Former = sp.Get<FormerGear>() });
+            sp.Log<GearWearer>())
+            {
+                Former = sp.Get<FormerGear>(),
+                SellLoot = async (ui, cancellationToken) =>
+                {
+                    await sp.Get<TownSeller>().SellAsync(ui, cancellationToken).ConfigureAwait(false);
+                    await sp.Get<TownServiceRoles>().Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                },
+            });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),

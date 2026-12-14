@@ -9,8 +9,9 @@ namespace D2Dotnet.Automation.Items;
 /// The weapon, shield and runewords she wore and has just replaced: not sold but kept in the stash, one for each slot (the
 /// better one), until she has gained two levels with what took their place. The weighing may be wrong, or be put right, and
 /// what is kept is then worn again like any upgrade. (14 December 2026: her Leaf staff was sold the moment a dagger and a
-/// shield were weighed better; her monsters took 1.4 times the attacks from then on.) What was worth less than half of what
-/// replaced it needs no such proof.
+/// shield were weighed better; her monsters took 1.4 times the attacks from then on.) A
+/// runeword armour or helm worth less than half of what replaced it needs no such proof; a weapon or a shield always does (her
+/// two-rune wand was sold 17 seconds after the Spirit that was only a stopgap went on).
 /// </summary>
 /// <remarks>
 /// Remembered per character across restarts (<c>former-gear-&lt;character&gt;.txt</c>), by what tells an item apart across
@@ -56,7 +57,8 @@ public sealed partial class FormerGear
         {
             var slot = _gear.SlotOf(item);
             if (KeepPolicy.IsTreasure(item) || item.IsQuestItem || KeepPolicy.IsBroken(item) || !(item.IsRuneword || slot is GearSlot.Weapon or GearSlot.Shield)
-                || _gear.Score(item, player.Class) is not { } worth || worth < WorthKeeping * (_gear.Score(on, player.Class) ?? 0))
+                || _gear.Score(item, player.Class) is not { } worth
+                || (slot is not (GearSlot.Weapon or GearSlot.Shield) && worth < WorthKeeping * (_gear.Score(on, player.Class) ?? 0)))
                 continue;
             var kept = Of(player);
             if (kept.Exists(k => !k.Over && k.Slot == slot && k.Worth > worth))

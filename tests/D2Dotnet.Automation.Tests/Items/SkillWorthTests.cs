@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Tests.Golden;
@@ -8,6 +9,8 @@ using D2Dotnet.Automation.World;
 using Microsoft.Extensions.DependencyInjection;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using D2Dotnet.Automation.Navigation;
 
 namespace D2Dotnet.Automation.Tests.Items;
 
@@ -109,13 +112,68 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.False(Gear().CanWear(At(unique.RequiredLevel), item with { Stats = new StatList([new Stat(StatId.LevelRequire, 5)]) }));
     }
 
+    /// <summary>12:23 on 14 December 2026: 27,000 gold, a Spirit worth +239, and no round of the shops, with not a word of it.</summary>
+    [GoldenFact]
+    public void A_base_costs_what_its_kind_costs_and_her_gold_is_asked_for_when_it_does_not_reach()
+    {
+        // (Prices paid in the runs' logs: 1,762 for a Gnarled Staff, 1,760 for a Spetum, 2,990 for a Full Helm; 5,000 for a staff with skills.)
+        Assert.InRange(BasePrices.AtMost(Data.FindItem("cst")!), 5_000, 7_000);
+        Assert.InRange(BasePrices.AtMost(Data.FindItem("spt")!), 1_760, 6_000);
+        Assert.InRange(BasePrices.AtMost(Data.FindItem("bsd")!), 1_029, 4_000);
+        Assert.Equal((800, 23_900), (BasePrices.Worth(8), BasePrices.Worth(239)));
+
+        using var host = Host(out _, out _);
+        var hunter = host.GetRequiredService<BaseHunter>();
+        MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Akara, MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
+        Assert.Contains(hunter.Round(vendors, gold: 27_000).Asked.Values.SelectMany(k => k), k => k.EndsWith("for Spirit", StringComparison.Ordinal) || k.EndsWith("for Leaf", StringComparison.Ordinal));
+        Assert.Empty(hunter.Round(vendors, gold: 5_000).Asked);
+    }
+
+    [GoldenFact]
+    public async Task Gold_is_farmed_for_a_base_she_cannot_pay()
+    {
+        using var host = Host(out var game, out _, s => s.AddSingleton<IActMap>(new LutGholein()).AddSingleton<IWaypointRegistry>(new Acts()));
+        game.Inventory = game.Inventory with { Gold = 1_500 };
+        var (hunter, funds) = (host.GetRequiredService<BaseHunter>(), host.GetRequiredService<IFundsRequests>());
+        var kept = hunter.GoldKept();
+        Assert.InRange(kept, 6_000, 20_000);
+        Assert.False(await hunter.HuntBasesAsync(null!));
+        Assert.Matches("^a .+ for .+$", funds.Open?.ForWhat);
+        Assert.InRange(funds.Target, kept, kept + 3_000);
+    }
+
+    private sealed class LutGholein : IActMap
+    {
+        public GeneratedAct Act => new() { Difficulty = Difficulty.Nightmare, Act = ActId.Act2, Levels = [new MapLevel { Id = AreaId.LutGholein }] };
+
+        public GeneratedAct? KnownAct => Act;
+    }
+
+    /// <summary>The first four acts reached.</summary>
+    private sealed class Acts : IWaypointRegistry
+    {
+        public IReadOnlySet<AreaId> Known(MainPlayer player) => new HashSet<AreaId>();
+
+        public bool Has(MainPlayer player, AreaId area) => true;
+
+        public bool HasBeenInAct(ActId act, ActId current) => act <= ActId.Act4;
+
+        public IReadOnlyList<AreaId> WaypointsOf(ActId act) => [];
+
+        public void Remember(AreaId area)
+        {
+        }
+
+        public bool Forget(AreaId area) => false;
+    }
+
     private static IEnumerable<ItemInfo> Sold =>
         TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)).DistinctBy(k => k.Id);
 
     private static int PointsOf(SkillId skill) => Her().Skills.TryGetValue(skill, out var points) ? points.Level : 0;
 
     // Her in town at 10:44, the dagger and shield on, with the runes she had and a mercenary of hers.
-    private static ServiceProvider Host(out FakeGame game, out FakeClock clock)
+    private static ServiceProvider Host(out FakeGame game, out FakeClock clock, Action<IServiceCollection>? mine = null)
     {
         uint id = 5000;
         (ItemId Rune, int Count)[] runes = [(ItemId.TalRune, 16), (ItemId.RalRune, 15), (ItemId.ThulRune, 15), (ItemId.EthRune, 13), (ItemId.OrtRune, 10), (ItemId.NefRune, 7), (ItemId.ElRune, 6),
@@ -135,7 +193,11 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
             Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 63), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 120)]),
         });
         var now = clock = new FakeClock();
-        var host = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameClock>(now));
+        var host = TestHost.Over(game, s =>
+        {
+            s.AddSingleton(Data).AddSingleton<IGameClock>(now);
+            mine?.Invoke(s);
+        });
         host.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         return host;
     }

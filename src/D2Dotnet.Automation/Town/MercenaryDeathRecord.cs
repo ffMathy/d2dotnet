@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Game;
 
@@ -36,6 +37,51 @@ public sealed class MercenaryDeathRecord(DataFolder? folder = null)
         {
         }
     }
+
+    /// <summary>
+    /// When he was last brought back and when he died after it (<c>mercenary-life-…</c>); null when not known. A life of a
+    /// few minutes is no bargain at what the next one costs (<see cref="MercenaryService.WorthBringingBack"/>).
+    /// </summary>
+    public (DateTime Back, DateTime? Died)? LastLife(string character, Difficulty difficulty)
+    {
+        try
+        {
+            if (folder is null || DataFolder.ReadAllLines(LifeOf(folder, character, difficulty)) is not [var back, .. var rest] || Time(back) is not { } from)
+                return null;
+            return (from, rest is [var died, ..] ? Time(died) : null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        static DateTime? Time(string line) => DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var at) ? at : null;
+    }
+
+    /// <summary>He was brought back at <paramref name="at"/>.</summary>
+    public void BroughtBack(string character, Difficulty difficulty, DateTime at) => KeepLife(character, difficulty, [at.ToString("O", CultureInfo.InvariantCulture)]);
+
+    /// <summary>He died at <paramref name="at"/>: kept once for each time he was brought back.</summary>
+    public void Died(string character, Difficulty difficulty, DateTime at)
+    {
+        if (LastLife(character, difficulty) is { Died: null } life && at > life.Back)
+            KeepLife(character, difficulty, [life.Back.ToString("O", CultureInfo.InvariantCulture), at.ToString("O", CultureInfo.InvariantCulture)]);
+    }
+
+    private void KeepLife(string character, Difficulty difficulty, string[] lines)
+    {
+        try
+        {
+            if (folder is not null)
+                DataFolder.WriteAllLines(LifeOf(folder, character, difficulty), lines);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static string LifeOf(DataFolder folder, string character, Difficulty difficulty) =>
+        folder.PathOf(StoreKey.ForCharacterDifficulty("mercenary-life", character, difficulty), ".txt");
 
     private static string PathOf(DataFolder folder, string character, Difficulty difficulty) =>
         folder.PathOf(StoreKey.ForCharacterDifficulty("mercenary-dead", character, difficulty), ".txt");

@@ -344,6 +344,27 @@ public sealed partial class FightEngineTests
         Assert.Equal(hops, f.Movement.Blinks.Count);
     }
 
+    /// <summary>The Chaos Sanctuary, 12:24:46: one monster near her, eleven Doom Knights round her mercenary, and he was left to them.</summary>
+    [GoldenTheory]
+    [InlineData(40, 5, true)]
+    [InlineData(80, 5, false)]
+    [InlineData(40, 2, false)]
+    public async Task Her_mercenary_dying_in_a_pack_is_teleported_out_with_her(int life, int pack, bool hops)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        f.World.Monsters.AddRange(Enumerable.Range(0, pack).Select(n => Foe((uint)n + 1, new Point(114, 98 + n), kind: MonsterId.DoomKnight)));
+        f.World.Monsters.Add(new Monster { Id = new UnitId(90), Class = MonsterId.Guard, Position = new Point(112, 100), Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * life / 100)]) });
+        f.Movement.Kind = MobilityKind.Blink;
+        var tactic = new MercenaryRescue(f.Reader, f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines);
+        var context = f.Context(f.World.Monsters[0]);
+        Assert.Equal(hops ? TacticVerdict.End : TacticVerdict.Pass, (await tactic.TryAsync(context)).Verdict);
+        if (!hops)
+            return;
+        var move = Assert.Single(f.Movement.Blinks).Item1;
+        Assert.All(f.World.Monsters.Where(m => !m.IsMercenary), m => Assert.True(move.DistanceTo(m.Position) >= OutOfThePack.Clear));
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
+    }
+
     // One undead Stygian Doll near her is enough: it blows up as it dies. A living one is not.
     [GoldenTheory]
     [InlineData(MonsterId.UndeadStygianDoll, true)]

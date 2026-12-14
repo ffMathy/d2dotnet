@@ -114,7 +114,7 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
-    public async Task What_she_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
+    public async Task What_she_wore_before_is_sold_two_levels_later_and_carried_on_while_the_stash_has_no_room()
     {
         var (staff, dagger) = (Staff(), Dagger(skills: 4));
         var bank = new Bank(staff with { Location = ItemLocation.Stash }, dagger);
@@ -131,18 +131,18 @@ public sealed class StashAndSaleTests
         full.Get<FormerGear>().Replaced([staff], dagger);
         await full.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Inventory, full.Where(CarriedItem));
-        Assert.False(full.Get<FormerGear>().Holds(staff));
+        Assert.True(full.Get<FormerGear>().Holds(staff));
         Assert.Empty(full.Get<StashService>().ToSell);
     }
 
     [GoldenFact]
-    public void Only_one_former_weapon_is_kept_the_better_and_none_that_was_clearly_worse()
+    public void Only_one_former_weapon_is_kept_the_better()
     {
         var (staff, dagger) = (Staff(), Dagger(skills: 4));
         var former = new Bank(staff, dagger).Get<FormerGear>();
         var wand = Of("wnd", 30, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic };
         former.Replaced([wand], dagger);
-        Assert.False(former.Holds(wand));
+        Assert.True(former.Holds(wand));
         former.Replaced([staff], dagger);
         var better = Of("cst", 31, new Stat(StatId.AllSkills, 6)) with { Quality = ItemQuality.Magic };
         former.Replaced([better], dagger);
@@ -151,6 +151,31 @@ public sealed class StashAndSaleTests
         // Worn again, it is former gear no more.
         former.Replaced([dagger], better);
         Assert.False(former.Holds(better));
+    }
+
+    /// <summary>Her two-handed Spirit made, two helms in the bag and no place for her shield: the game refused the swap (14 December 2026, 13:11:09).</summary>
+    [GoldenTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_bag_is_cleared_before_a_two_handed_sword_takes_off_her_weapon_and_her_shield(bool stashFull)
+    {
+        var sword = Of("clm", 80, new Stat(StatId.AllSkills, 8)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
+        var shield = Of("lrg", 81, new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
+        var helms = Enumerable.Range(0, 8).Select(i => Of("skp", 90 + (uint)i) with { Location = ItemLocation.Inventory, Position = new Point(1 + i / 2 * 2, i % 2 * 2) }).ToList();
+        IEnumerable<Item> stash = stashFull ? [.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)] : [];
+        var bank = new Bank([sword, shield, Dagger(skills: 0), .. helms, .. stash]);
+        var before = bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet();
+
+        await bank.Get<GearWearer>().WearUpgradesAsync(bank.Get<GameUi>());
+
+        Assert.Equal(stashFull ? ItemLocation.Inventory : ItemLocation.Equipped, bank.Where(sword.Id));
+        Assert.Equal(stashFull ? ItemLocation.Equipped : ItemLocation.Inventory, bank.Where(shield.Id));
+        // Nothing half done, dropped or left in hand; the loot was for the vendor before it was for the stash.
+        Assert.Equal(before, bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet());
+        Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Location == ItemLocation.Cursor);
+        Assert.True(bank.DialogsAsked > 0);
+        Assert.Equal(!stashFull, bank.Get<FormerGear>().Holds(shield));
+        Assert.Equal(0, bank.Refusals);
     }
 
     // ---- The items ----
@@ -299,13 +324,41 @@ public sealed class StashAndSaleTests
                 Cell(Layout.StashGrid, at, ItemLocation.SharedStash, (byte)(_shown.Page + 1));
         }
 
+        public int Refusals { get; private set; }
+
+        // A weapon held, clicked on her hand: the one there comes onto the cursor, and her shield into the bag for a two-handed
+        // one; with no room for it there the game does nothing.
+        private void Wear(Item held)
+        {
+            var items = Game.Inventory.Items;
+            var shield = held.Info!.IsTwoHanded ? items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.Class == ItemId.LargeShield) : null;
+            var place = shield is null ? null : InventoryPanel.FreePlace(items, 2, 3);
+            if (shield is not null && place is null)
+            {
+                Refusals++;
+                return;
+            }
+
+            Game.Inventory = new Inventory
+            {
+                Items = [.. items.Select(i => i.Id == held.Id ? i with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }
+                    : i.Id == shield?.Id ? i with { Location = ItemLocation.Inventory, Position = new Point(place!.Value.X, place.Value.Y) }
+                    : i.Location == ItemLocation.Equipped ? i with { Location = ItemLocation.Cursor } : i)],
+            };
+        }
+
         // A click on a grid: the item held put down with its middle there, else the one under the pointer picked up.
         private void Cell(PanelGrid grid, (int X, int Y) at, ItemLocation location, byte page)
         {
             var cells = (X: (double)(at.X - grid.X) / grid.Cell, Y: (double)(at.Y - grid.Y) / grid.Cell);
-            if (cells.X < 0 || cells.Y < 0 || cells.X >= grid.Columns || cells.Y >= grid.Rows)
-                return;
             var items = Game.Inventory.Items;
+            if (cells.X < 0 || cells.Y < 0 || cells.X >= grid.Columns || cells.Y >= grid.Rows)
+            {
+                if (location == ItemLocation.Inventory && items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } worn)
+                    Wear(worn);
+                return;
+            }
+
             Item moved, now;
             if (items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } held)
             {
