@@ -94,6 +94,12 @@ public sealed partial class TeleportPlanner
         return down <= 385 || aside > Math.Min(PanelHalfWidth, halfWidth + 30);
     }
 
+    // So too from a step to any side: she lands a step off, and a hop planned on the panel's very edge was then out of the
+    // cast's reach, and the whole path looked for again.
+    private bool CanTeleportBySurely(int dx, int dy, double halfWidth) =>
+        CanTeleportBy(dx, dy, halfWidth) && CanTeleportBy(dx - 1, dy, halfWidth) && CanTeleportBy(dx + 1, dy, halfWidth)
+        && CanTeleportBy(dx, dy - 1, halfWidth) && CanTeleportBy(dx, dy + 1, halfWidth);
+
     /// <summary>
     /// True when a cast at <paramref name="to"/> from <paramref name="from"/> lands there in this window. (One off the screen
     /// or over the bottom panel is aimed closer, half as far: a hop of 24 away from Hephasto landed 13 off, in his reach.)
@@ -147,7 +153,7 @@ public sealed partial class TeleportPlanner
             IReadOnlyList<Point>? found;
             var watch = _clock.Time.GetTimestamp();
             // (Bot's Timed block: logged when it took over 100 ms, where the character idles.)
-            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBy(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
+            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
             var tookMs = _clock.Time.GetElapsedTime(watch).TotalMilliseconds;
             if (tookMs > 100)
                 Log(_logger, $"Slow: finding the teleport path to {target} took {tookMs:F0} ms.");

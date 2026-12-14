@@ -78,6 +78,7 @@ public sealed class SurvivalContextReader
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,
             OwnPortalDistance = hitAndRun && _portals.OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
+            OwnPortalOneHopOff = hitAndRun && _portals.OwnPortalOneHopOff(player) is not null,
             TownPortals = inventory.TownPortalCharges(),
             Enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)],
             Belt = inventory.Belt,

@@ -357,6 +357,20 @@ public sealed class DefaultSurvivalPolicyTests
         var lair = hemmed with { InHitAndRunLevel = true, OwnPortalDistance = 10 };
         Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair).Action);
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(lair with { OwnPortalDistance = 30 }).Action);
+        // One teleport off: as good as beside her.
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalDistance = 30, OwnPortalOneHopOff = true }).Action);
+    }
+
+    [Fact]
+    public void Low_with_her_portal_one_teleport_off_she_takes_it_while_a_quarter_of_her_life_is_left()
+    {
+        var low = Context(life: 35, enemies: Pack(3), area: AreaId.ChaosSanctuary) with
+        {
+            Difficulty = Difficulty.Nightmare, InHitAndRunLevel = true, OwnPortalDistance = 30, OwnPortalOneHopOff = true,
+        };
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(low).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(low with { OwnPortalOneHopOff = false }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(low with { Life = 20, LifeSeen = [new LifeReading(Now, 20)] }).Action);
     }
 
     [Fact]

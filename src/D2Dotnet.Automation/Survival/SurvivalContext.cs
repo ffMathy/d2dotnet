@@ -98,6 +98,9 @@ public sealed record SurvivalContext
     /// </summary>
     public double? OwnPortalDistance { get; init; }
 
+    /// <summary>True when one teleport takes her to her own standing portal, and she can cast it; read only in a hit-and-run level.</summary>
+    public bool OwnPortalOneHopOff { get; init; }
+
     /// <summary>The town portals she can open (scrolls and the tome's charges).</summary>
     public int TownPortals { get; init; }
 

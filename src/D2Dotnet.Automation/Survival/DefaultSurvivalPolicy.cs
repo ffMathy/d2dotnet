@@ -114,7 +114,10 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
                 // Her portal standing in a boss's level: into it (the boss stays hurt), not out of the game (he heals).
                 // Only with her own portal a few steps off: a new one takes two seconds to open, too long this low (at
                 // 24% among nine in Andariel's level, she was at 3% before it stood).
-                if (c.InHitAndRunLevel && c.OwnPortalDistance <= 15)
+                // (One teleport from it counts as beside it while a quarter of her life is left: 0.4 s. In the Chaos
+                // Sanctuary five flights of runs 2670 to 2673 left the game with her portal standing at the entrance, and each brought
+                // everything killed there back.)
+                if (PortalAtHand(c))
                     return new SurvivalDecision(SurvivalAction.Retreat, $"Life is at {life}% with {about.Count} monsters about; to town through a portal (the boss stays hurt).");
                 return new SurvivalDecision(SurvivalAction.LeaveGame,
                     $"Life is at {life}% with {about.Count} monsters about{(cursedClose ? ", cursed" : "")}{(bossClose ? ", a boss close" : "")}{(beltDry ? ", the belt dry" : "")}.");
@@ -126,7 +129,7 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
             // For a build that fights from afar only: the others stand in the pack they fight.
             if (life < HemmedInBelow && c.Difficulty is (Difficulty.Nightmare or Difficulty.Hell) && FightsFromAfar(c) && c.EnemiesWithin(HemmedInWithin).Count() >= HemmedInBy)
                 return CanRejuvenate() ? Rejuvenate($"hemmed in by {about.Count} monsters")
-                    : c.InHitAndRunLevel && c.OwnPortalDistance <= 15 ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
+                    : PortalAtHand(c) ? new SurvivalDecision(SurvivalAction.Retreat, $"Hemmed in: life is at {life}% with {about.Count} monsters about; to town through her portal (the boss stays hurt).")
                     : new SurvivalDecision(SurvivalAction.LeaveGame, $"Hemmed in: life is at {life}% with {about.Count} monsters about.");
 
             // Falling fast (a lightning enchanted monster's bolts, a pack's blows): the next second would be too late.
@@ -298,6 +301,13 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     // out of the game (a new game gives the boss his life back: Mephisto had been down to 20%).
     private static bool CanHitAndRun(SurvivalContext c) =>
         c.InHitAndRunLevel && (c.OwnPortalDistance <= 400 || c.TownPortals > 0);
+
+    // Her own portal beside her in a hit-and-run level, or one teleport off with the life for that teleport left.
+    private static bool PortalAtHand(SurvivalContext c) =>
+        c.InHitAndRunLevel && (c.OwnPortalDistance <= 15 || c.OwnPortalOneHopOff && c.Life >= LifeForOneHop);
+
+    // A teleport and the click on the portal take about a second (leaving the game takes none).
+    private const int LifeForOneHop = 25;
 
     // A build that keeps away from the monsters it fights (the kinds the fight's keeping away is for).
     private static bool FightsFromAfar(SurvivalContext c) =>

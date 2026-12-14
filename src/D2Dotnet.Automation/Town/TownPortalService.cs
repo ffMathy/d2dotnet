@@ -178,12 +178,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // Her own portal standing near (opened on meeting an act boss): into it, no cast under the blows. Farther off a
         // new one here is quicker (26 steps to the old one under Mephisto's lightning, and she died on the way).
         var here = Player();
-        if (OwnPortalHere(here, 12) is { } standing)
+        // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
+        if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing)
         {
             _reporter.Step = "into her standing town portal";
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
-                await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (await EnterTownPortalAsync(here.Area, reach: 45, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _tracker.Remember(here.Area);
@@ -334,6 +335,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         return _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && o.Owner == player.Name && player.Position.DistanceTo(o.Position) <= reach)
             .MinBy(o => player.Position.DistanceTo(o.Position));
     }
+
+    /// <summary>Her own town portal in this level where one teleport from where she stands lands, if one stands and she can cast it.</summary>
+    /// <param name="player">Her.</param>
+    public GameObject? OwnPortalOneHopOff(MainPlayer player) =>
+        OwnPortalHere(player, OneHop) is { } portal && _roles.Reaches(player.Position, portal.Position)
+            && _roles.Teleport.Value.CanUse(new MoveContext(player) { Fleeing = true }) ? portal : null;
+
+    // No teleport goes farther.
+    private const int OneHop = 40;
 
     /// <summary>
     /// Opens a town portal where she stands and leaves it standing (not taken): a way out ready for a boss fight, to walk

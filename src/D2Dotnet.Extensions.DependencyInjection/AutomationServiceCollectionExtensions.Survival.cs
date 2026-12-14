@@ -67,7 +67,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<IActivityReporter>(), sp.Get<PortalTracker>(), sp.Get<ArrivalOptions>(), sp.Get<Retreat>(), sp.Get<IMovement>(),
             new TownPortalRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IUnitClicks>(), sp.Late<IFieldUpkeep>(), sp.Get<ICursorClearer>(),
                 sp.Get<PanelCloser>(), sp.Get<MonsterQueries>(), sp.Late<INearbyFight>(), sp.Get<IPlayerGrid>(), sp.Get<HazardService>(), sp.Late<TeleportMobility>(),
-                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()),
+                sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to) },
             sp.Log<TownPortalService>()));
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();

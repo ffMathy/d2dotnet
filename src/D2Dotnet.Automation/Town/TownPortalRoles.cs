@@ -102,4 +102,7 @@ public sealed class TownPortalRoles
 
     /// <summary>The failures and the moments, pictured.</summary>
     public ProofTrail Proof { get; }
+
+    /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
+    public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 }

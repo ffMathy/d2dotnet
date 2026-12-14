@@ -214,3 +214,8 @@ D2Dotnet.Automation.Navigation.WalkSession.OnFoot(int steps) -> void
 static D2Dotnet.Automation.Navigation.Walker.PackWithin(bool tripEnds) -> int
 static D2Dotnet.Automation.Navigation.Walker.TripEnds(D2Dotnet.Point landing, D2Dotnet.Point target, int hop) -> bool
 D2Dotnet.Automation.World.WalkedGround.Since(D2Dotnet.AreaId area, D2Dotnet.Point spot) -> int?
+D2Dotnet.Automation.Survival.SurvivalContext.OwnPortalOneHopOff.get -> bool
+D2Dotnet.Automation.Survival.SurvivalContext.OwnPortalOneHopOff.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.Reaches.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>!
+D2Dotnet.Automation.Town.TownPortalRoles.Reaches.init -> void
+D2Dotnet.Automation.Town.TownPortalService.OwnPortalOneHopOff(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.GameObject?
