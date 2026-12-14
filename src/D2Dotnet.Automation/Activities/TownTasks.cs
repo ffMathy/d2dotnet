@@ -149,9 +149,11 @@ public sealed class TownTasks : ITownVisits
             new ChoresTask(this, Names.LogMakeableRunewords, Do(_ => roles.Runewords.LogMakeable())),
             new ChoresTask(this, Names.Identify, Do((v, cancellationToken) => roles.Identifier.IdentifyAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken))),
-            // (Khalim's Will still in hand once the orb is smashed: her own weapon back; stage 69, step 15: the library's QuestWeapons.)
-            new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => roles.QuestWeapons.WearOldWeaponAsync(cancellationToken: cancellationToken)), _ => KhalimsWillProgress.OrbSmashed(roles.Quests),
-                "the Compelling Orb is smashed: Khalim's Will is done with", "the Compelling Orb still stands"),
+            // (Khalim's Will still in hand once the orb is smashed: her own weapon back, the one remembered, after the forge as
+            // after the orb; stage 69, step 15: the library's QuestWeapons.)
+            new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => roles.Quests.Equipment!.PutBackAsync(cancellationToken: cancellationToken)),
+                _ => roles.Quests.Equipment is { } equipment && (equipment.HasOldWeapon || KhalimsWillProgress.OrbSmashed(roles.Quests)),
+                "a quest's weapon may still be in her hand: her own again", "no weapon of hers was taken off for a quest"),
             new RepairTask(this, roles.Repairs),
             new ChoresTask(this, Names.WearUpgrades, Do((v, cancellationToken) => roles.Wearer.WearUpgradesAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.WearSetGroup, Changes((v, cancellationToken) => roles.Wearer.WearSetGroupAsync(v.Ui, cancellationToken: cancellationToken))),

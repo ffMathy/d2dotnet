@@ -119,7 +119,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TownTasks(
             new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<StashService>(), sp.Get<CubeUpgrades>(),
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
-                sp.Get<IWeaponSwap>(), sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
+                sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
                 sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()),
             sp.Get<Func<GameUi>>(), sp.Get<IActivityReporter>(), sp.Get<TownVisitState>()));
         services.TryAddRole<ITownVisits, TownTasks>();

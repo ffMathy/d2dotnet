@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
@@ -89,6 +90,9 @@ public sealed class ActivityPreparationRoles
 
     /// <summary>The panels' clicks, the preparation's own.</summary>
     public required GameUi Ui { get; init; }
+
+    /// <summary>Her own weapon, taken off for a quest's: worn again before anything else is begun.</summary>
+    public required EquipmentService Equipment { get; init; }
 
     /// <summary>The town visit.</summary>
     public required ITownVisits Visits { get; init; }
@@ -294,6 +298,10 @@ public sealed partial class ActivityPreparation : IActivityPreparation
             Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act))
                 .SelectMany(a => _roles.Waypoints.WaypointsOf(a)).Where(w => !_roles.Waypoints.Has(Player(), w))) + ".");
         }
+        // Her own weapon first: whatever comes next is walked and fought with it (a quest that wants Khalim's Will or the
+        // hammer takes it up again at the orb or the forge).
+        if (_roles.Equipment.HasOldWeapon)
+            await _roles.Equipment.PutBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);

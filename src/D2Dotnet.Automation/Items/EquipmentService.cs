@@ -48,22 +48,55 @@ public sealed partial class EquipmentService
     {
         var character = CharacterName;
         if (await _weapons.WearInHandAsync(item, cancellationToken).ConfigureAwait(false) is { } old)
+        {
             _store.RememberOldWeapon(character, old);
-        return new WieldScope(this, item, _store.OldWeapon(character));
+            _otherGame = false;
+        }
+
+        return new WieldScope(this, item, Remembered(character));
+    }
+
+    /// <summary>True while a weapon taken off for a quest is remembered: not seen in her hand again yet.</summary>
+    public bool HasOldWeapon => Remembered(CharacterName) is not null;
+
+    /// <summary>A new game: the unit id remembered is another item's there. The best weapon she carries is worn instead.</summary>
+    public void ForgetGame() => _otherGame = true;
+
+    // (Forgotten at the next ask, not on entering the game, where nothing is read of her yet.)
+    private bool _otherGame;
+
+    private UnitId? Remembered(string character)
+    {
+        if (_otherGame)
+            _store.ForgetOldWeapon(character);
+        _otherGame = false;
+        return _store.OldWeapon(character);
     }
 
     /// <summary>
-    /// The weapon remembered (or her best one) worn again instead of <paramref name="instead"/>, and forgotten: what a
-    /// <see cref="WieldScope"/> does when disposed, and what a town chore does after a quest interrupted while the quest
-    /// weapon was in hand. Nothing happens when <paramref name="instead"/> is not worn.
+    /// The weapon remembered (or her best one) worn again instead of <paramref name="instead"/>, or of another quest's weapon:
+    /// what a <see cref="WieldScope"/> does when disposed, what the goal runner's preparation does before anything else is
+    /// begun, and what a town chore does. The weapon is forgotten only once one of hers is in hand.
     /// </summary>
-    public async Task PutBackAsync(ItemId instead, CancellationToken cancellationToken = default)
+    /// <returns>True when a weapon of hers is in hand.</returns>
+    // (Forgotten whether worn or not: the clicks failed at the Compelling Orb, and no later try knew which weapon it was.)
+    public async Task<bool> PutBackAsync(ItemId instead = ItemId.KhalimsWill, CancellationToken cancellationToken = default)
     {
         var character = CharacterName;
-        var old = _store.OldWeapon(character);
-        await _weapons.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false);
-        _store.ForgetOldWeapon(character);
-        Log(_logger, $"The weapon {(old is { } id ? $"{id} " : "")}worn again instead of {instead}.");
+        var old = Remembered(character);
+        if (!await _weapons.WearOldWeaponAsync(instead, old, cancellationToken).ConfigureAwait(false))
+        {
+            Log(_logger, $"Her weapon {(old is { } kept ? $"{kept} " : "")}is not in hand again yet: kept in mind.");
+            return false;
+        }
+
+        if (old is { } id)
+        {
+            _store.ForgetOldWeapon(character);
+            Log(_logger, $"The weapon {id} is in her hand again.");
+        }
+
+        return true;
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "{Line}")]

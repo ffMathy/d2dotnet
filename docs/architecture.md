@@ -5752,6 +5752,13 @@ levels 59 to 61, each cause read in the log before it was changed:
   "Act3HellGate", "Act1Respec": their own hard tries, and no boss level of the quest's. The parts of one quest (Khalim's, the
   staff's) are no errands: their tries count together as before. The golden list says so of each errand ("not waiting for the
   guide's level"), and nothing else in it changed.
+- *Her own weapon back after a quest's* (`IWeaponSwap.WearOldWeaponAsync` says whether it is, `EquipmentService`). Run 2617: the
+  clicks at the Compelling Orb failed, the weapon was forgotten all the same, a Cloudy Sphere picked up went into her empty
+  hand, and "another weapon in hand" let her walk the Durance of Hate with it for two and a half minutes, her staff in the
+  inventory. The weapon is now forgotten only once one of hers is in hand; while it is remembered and carried it is worn
+  whatever is in hand; the goal runner's preparation wears it before anything else is begun, in the field too; the town's
+  chore asks the `EquipmentService`, so it is the one remembered, after the forge as after the orb; and a new game forgets it
+  (its unit id is another item's there). The will or the hammer is left lying only once its quest is done.
 
 ### 12.3 Order and parallel work
 

@@ -64,6 +64,25 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
+    public async Task Her_own_weapon_is_worn_again_before_anything_else_is_begun_in_the_field_too()
+    {
+        // (The will still in hand after the orb: the walk to Mephisto began in Travincal with it.)
+        var rig = new Rig(AreaId.LutGholein);
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+        rig.Bot.MoveTo(AreaId.RockyWaste);
+        rig.Bot.Carry(ItemId.GnarledStaff, new UnitId(9));
+        rig.Bot.Wear(new UnitId(10), ItemId.KhalimsWill);
+        rig.Bot.Store.RememberOldWeapon("Her", new UnitId(9));
+        rig.Bot.Calls.Clear();
+
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+
+        Assert.Equal("WearOldWeapon KhalimsWill 9", rig.Bot.Calls[0]);
+        Assert.Equal(ItemId.GnarledStaff, rig.Bot.Worn());
+        Assert.Null(rig.Bot.Store.OldWeapon("Her"));
+    }
+
+    [Fact]
     public async Task A_quick_return_makes_the_quick_visit_once()
     {
         var rig = new Rig(AreaId.LutGholein);
@@ -351,6 +370,7 @@ public sealed class ActivityPreparationTests
                 Inventory = new InventoryPanel(Bot.Reader, this, () => keys, Bot.Clock, HdLayout.Default),
                 Ui = new GameUi(Bot.Reader, Bot.Database, this, this, Bot.Player, () => keys, Bot.Clock, this,
                     message => throw new InvalidOperationException(message), HdLayout.Default),
+                Equipment = Bot.Services(Log.Logger, equipment: true).Equipment!,
                 Visits = this,
                 LeaveBelow = () => 50,
                 FieldMode = Field,

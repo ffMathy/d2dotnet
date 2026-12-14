@@ -110,6 +110,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Loot = sp.Get<IQuestLoot>(),
                 Inventory = sp.Get<InventoryPanel>(),
                 Ui = sp.Get<RunPanels>().Ui,
+                Equipment = sp.Get<EquipmentService>(),
                 Visits = sp.Get<ITownVisits>(),
                 LeaveBelow = () => upkeep.LeaveBelow,
                 FieldMode = sp.Get<FieldMode>(),

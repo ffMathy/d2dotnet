@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
@@ -39,6 +40,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<NavigationMemory>().ForgetGame();
         services.GetRequiredService<ChaosSanctuaryProgress>().ForgetGame();
         services.GetRequiredService<WalkedGround>().ForgetGame();
+        services.GetRequiredService<EquipmentService>().ForgetGame();
         return default;
     }
 }
