@@ -28,8 +28,11 @@ namespace D2Dotnet.Automation.Items;
 /// </summary>
 public sealed class GearEvaluator : IItemEvaluator
 {
-    /// <summary>The gold (carried and stashed) from which gold on the ground is left lying.</summary>
+    /// <summary>The gold (carried and stashed) from which gold on the ground is left lying, unless it lies at her feet (<see cref="GoldAtHand"/>).</summary>
     public const int GoldEnough = 100_000;
+
+    /// <summary>Gold this near is always taken, as long as her purse holds it: no detour (a chest's, opened for what it holds).</summary>
+    public const int GoldAtHand = 10;
 
     // itemtypes.txt codes, the most specific first where one is a kind of another.
     private static readonly ImmutableArray<(string Type, GearSlot Slot)> SlotTypes =
@@ -615,7 +618,9 @@ public sealed class GearEvaluator : IItemEvaluator
         // Gold only while she has less than 100,000 in all (each pile picked up is a detour; past that it buys nothing she
         // lacks).
         if (item.Class == ItemId.Gold)
-            return totalGold < GoldEnough;
+            // (The purse holds 10,000 a level: full, the game leaves it lying.)
+            return (player.GetStat(StatId.Gold) ?? 0) < 10_000 * Math.Max(1, player.GetStat(StatId.Level) ?? 1)
+                && (totalGold < GoldEnough || player.Position.DistanceTo(item.Position) <= GoldAtHand);
         // (Keys always: locked chests hold the better loot.)
         // (Every gem, as the keep rules keep every gem: the Hellforge gives two flawless and a perfect one.)
         if (KeepPolicy.IsSupply(item) || CubeRecipes.IsGem(item.Class) || item.IsQuestItem || KeepPolicy.IsTreasure(item) || KeepPolicy.IsRune(item) || item.Class == ItemId.Key)
