@@ -134,6 +134,18 @@ public sealed partial class VendorPanel
         return null;
     }
 
+    /// <summary>
+    /// How long to wait before the next purchase's click, so long after the last one's: the game sells nothing for a click
+    /// within half a second of the last purchase's, whichever goods it is on.
+    /// </summary>
+    // (Measured in run2664: clicks 133 and 434 ms after the last were refused, those 620 ms and more after it sold. With
+    // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
+    // waited for it, and she left with 1 of the 14 mana potions wanted.)
+    public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
+        sinceLast >= BetweenPurchases ? TimeSpan.Zero : BetweenPurchases - sinceLast;
+
+    private static readonly TimeSpan BetweenPurchases = TimeSpan.FromMilliseconds(600);
+
     // Waits up to 1.5 s for the gold to go down from what it was.
     private async Task WaitForPaymentAsync(int gold, string why, CancellationToken cancellationToken)
     {
@@ -185,6 +197,9 @@ public sealed partial class VendorPanel
     {
         var (bought, started) = (0, Now());
         int? tab = null;
+        // (Each purchase: from its click to the gold going down, and from the click before it.)
+        DateTimeOffset? last = null;
+        var paid = new List<string>();
         for (var i = 0; i < count; i++)
         {
             // Gold kept for repairs (potions bought at every visit of a long Act 4 struggle left her 17 gold, and a
@@ -193,18 +208,30 @@ public sealed partial class VendorPanel
                 break;
             if (_reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is not { } goods)
                 break;
+            if (last is { } lastClick && PauseBeforeNextPurchase(Now() - lastClick) is var pause && pause > TimeSpan.Zero)
+                await _clock.DelayAsync(pause, "Shop.Buy", cancellationToken).ConfigureAwait(false);
             var gold = Purse();
             // (The tab shown once, not again for each of nine potions.)
             await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken, tabShown: tab == goods.Page).ConfigureAwait(false);
             tab = goods.Page;
+            var clicked = Now();
+            var since = last is { } before ? $"{(clicked - before).TotalMilliseconds:0} ms after the click before" : "the first click";
+            last = clicked;
             await WaitForPaymentAsync(gold, "Shop.Buy", cancellationToken).ConfigureAwait(false);
+            paid.Add($"{(Now() - clicked).TotalMilliseconds:0}");
             if (Purse() == gold)
-                break; // not enough gold, or the click missed
+            {
+                // Not enough gold, or the click missed.
+                var listed = _reader.ReadInventory().Items.Where(v => v.Location == ItemLocation.Vendor && v.Class == item).ToList();
+                LogNotTaken(_logger, item, count - bought, gold, goods.Id.Value, goods.Page, goods.Position, since,
+                    string.Join(", ", listed.Select(v => $"{v.Id.Value} on tab {v.Page} at {v.Position.X},{v.Position.Y}")), _reader.ReadShopTooltip()?.ReplaceLineEndings(" "));
+                break;
+            }
             bought++;
         }
 
         if (bought > 0)
-            LogBought(_logger, bought, item, (Now() - started).TotalSeconds);
+            LogBought(_logger, bought, item, (Now() - started).TotalSeconds, string.Join(", ", paid));
         return bought;
     }
 
@@ -270,6 +297,9 @@ public sealed partial class VendorPanel
     [LoggerMessage(Level = LogLevel.Warning, Message = "The shop showed {Shown} for the {Item} and took {Paid}.")]
     private static partial void LogPriceWrong(ILogger logger, ItemId item, int shown, int paid);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} in {Seconds:F1} s.")]
-    private static partial void LogBought(ILogger logger, int count, ItemId item, double seconds);
+    [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} in {Seconds:F1} s (paid after {Paid} ms).")]
+    private static partial void LogBought(ILogger logger, int count, ItemId item, double seconds, string paid);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The shop took nothing for the {Item} ({Wanted} still wanted, {Gold:N0} gold): clicked {Id} on tab {Tab} at {At}, {Since}; listed: {Listed}; shown: \"{Shown}\".")]
+    private static partial void LogNotTaken(ILogger logger, ItemId item, int wanted, int gold, uint id, int tab, Point at, string since, string listed, string? shown);
 }

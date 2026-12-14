@@ -321,6 +321,21 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public async Task The_quest_s_own_item_is_fetched_from_far_off_other_loot_is_not()
+    {
+        var f = new Fixture();
+        var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(70), Position = new Point(130, 100) };
+        var hammer = Ground(ItemId.HellforgeHammer, "hamm", 2, 3) with { Id = new UnitId(71), Position = new Point(140, 110) };
+        f.Scene.Inventory = new Inventory { Items = [gold, hammer] };
+        await f.Loot.PickUpNearbyAsync(); // (neither is in the 15 of the pick-up, and no quest wants the hammer)
+        Assert.Empty(f.Navigation.Calls);
+        f.Loot.KeepQuestItem(ItemId.HellforgeHammer);
+        // (The walk there, which nothing moves her on here.)
+        var walk = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Loot.PickUpNearbyAsync());
+        Assert.EndsWith($"on the way to {new Point(140, 110)}.", walk.Message);
+    }
+
+    [Fact]
     public async Task Nothing_is_picked_up_with_a_monster_close_that_she_can_hurt()
     {
         var f = new Fixture();

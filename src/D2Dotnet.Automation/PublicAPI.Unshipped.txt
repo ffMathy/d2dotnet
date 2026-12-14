@@ -100,3 +100,5 @@ D2Dotnet.Automation.Survival.SurvivalContext.Fights.get -> D2Dotnet.Automation.C
 D2Dotnet.Automation.Survival.SurvivalContext.Fights.init -> void
 D2Dotnet.Automation.AgentTown.PortalBackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after) -> string?
+static D2Dotnet.Automation.Items.QuestWeapons.NeedsHerWeapon(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Item!>! items, D2Dotnet.ItemId instead, System.Func<D2Dotnet.Game.Item!, D2Dotnet.Automation.Items.GearSlot>! slotOf) -> bool
+static D2Dotnet.Automation.Steps.Panels.VendorPanel.PauseBeforeNextPurchase(System.TimeSpan sinceLast) -> System.TimeSpan

@@ -66,13 +66,14 @@ public sealed class Act4QuestsTests
             "TravelTo RiverOfFlame", "WalkTo (1300, 1300) within 8", "FightBoss Hephasto", "FightNearby 30", "PickUpNearby 30",
             "Proof got the Hellforge Hammer", "WalkTo (1300, 1300) within 6", "FightNearby 20", "UseObject HellForge",
             "WearInHand HellforgeHammer", "UseObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
-            "PickUpNearby 20",
+            "FightNearby 20", "PickUpNearby 30", "Proof the forge's reward",
         ], bot.Calls);
         Assert.Equal(
         [
             "Hell's Forge: Mephisto's Soulstone from Cain.", "Hell's Forge: to the Hellforge in the River of Flame.",
-            "Hell's Forge: the soulstone is smashed.",
+            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.",
         ], log.Lines);
+        Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.Null(bot.Store.OldWeapon("Her"));
         Assert.Equal(["HellForgeQuest.Run"], bot.Clock.Waits);
@@ -91,6 +92,44 @@ public sealed class Act4QuestsTests
         Assert.DoesNotContain(bot.Calls, c => c.StartsWith("TalkTo", StringComparison.Ordinal));
         Assert.Equal("TravelTo RiverOfFlame", bot.Calls[2]);
         Assert.Equal("Hell's Forge: to the Hellforge in the River of Flame.", log.Lines[0]);
+    }
+
+    [Fact]
+    public async Task The_forge_s_reward_is_waited_for_until_the_souls_have_risen()
+    {
+        var (bot, services, log) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        // (The quest log is done with the strike; the rune falls later, here at the third look.)
+        var strike = bot.OnUse!;
+        bot.OnUse = used =>
+        {
+            strike(used);
+            bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.LemRune).ToList());
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits[^1] == "HellForgeQuest.Reward" && bot.Clock.Waits.Count(w => w == "HellForgeQuest.Reward") == 3)
+                bot.DropOnGround(ItemId.LemRune, Forge);
+        };
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(3, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Reward"));
+        Assert.Contains(log.Lines, l => l.StartsWith("Hell's Forge: the forge gave its rune after", StringComparison.Ordinal));
+        Assert.True(bot.HasItem(ItemId.LemRune));
+    }
+
+    [Fact]
+    public void Her_own_weapon_is_worn_again_when_the_forge_took_the_hammer()
+    {
+        static Item Worn(ItemId item, int hand) => new() { Class = item, Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
+        static GearSlot SlotOf(Item item) => item.Class == ItemId.Buckler ? GearSlot.Shield : GearSlot.Weapon;
+
+        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.HellforgeHammer, 4)], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsHerWeapon([], ItemId.HellforgeHammer, SlotOf));
+        Assert.True(QuestWeapons.NeedsHerWeapon([Worn(ItemId.Buckler, 5), Worn(ItemId.ShortSword, 11)], ItemId.HellforgeHammer, SlotOf));
+        Assert.False(QuestWeapons.NeedsHerWeapon([Worn(ItemId.GnarledStaff, 4)], ItemId.HellforgeHammer, SlotOf));
     }
 
     [Fact]
@@ -274,7 +313,10 @@ public sealed class Act4QuestsTests
             if (bot.HasItem(ItemId.MephistosSoulstone))
                 bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.MephistosSoulstone).ToList());
             else if (smashes && bot.Worn() == ItemId.HellforgeHammer)
+            {
                 bot.SetQuest(QuestId.Act4HellForge, QuestStatus.RewardPending);
+                bot.DropOnGround(ItemId.LemRune, Forge);
+            }
         };
     }
 

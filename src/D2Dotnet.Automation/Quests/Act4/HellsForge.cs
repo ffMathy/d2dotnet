@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act4;
@@ -79,9 +80,26 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
             .RunAsync(cancellationToken).ConfigureAwait(false);
 
         bot.Proof(IsDone(q.Context) ? "the soulstone smashed" : "the soulstone not smashed");
-        await bot.PickUpNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
             throw new NavigationStuckException("The Hellforge did not take the strike.");
         q.Log("Hell's Forge: the soulstone is smashed.");
+
+        // The reward, once a difficulty: a rune and four gems, thrown out by the forge only when the stone's souls have
+        // risen, seconds after the quest log says it is done. (Nightmare's was left lying: she was off 2 s after the strike.)
+        var smashed = Services.Clock.Time.GetUtcNow();
+        while (!RewardLies(forge) && Services.Clock.Time.GetUtcNow() - smashed < RewardWait)
+            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "HellForgeQuest.Reward", cancellationToken).ConfigureAwait(false);
+        if (RewardLies(forge))
+            q.Log($"Hell's Forge: the forge gave its rune after {(Services.Clock.Time.GetUtcNow() - smashed).TotalSeconds:0.0} s.");
+        else
+            q.Log($"Hell's Forge: no rune from the forge in {RewardWait.TotalSeconds:0} s.");
+        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        bot.Proof("the forge's reward");
     }
+
+    private static readonly TimeSpan RewardWait = TimeSpan.FromSeconds(20);
+
+    private bool RewardLies(Point forge) =>
+        Services.ReadItems().Any(i => i.Location == ItemLocation.Ground && RunewordCatalog.IsRune(i) && i.Position.DistanceTo(forge) <= 30);
 }

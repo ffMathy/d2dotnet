@@ -164,7 +164,15 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // forwarded it.)
     Task INearbyLoot.PickUpNearbyAsync(CancellationToken cancellationToken) => PickUpNearbyAsync(cancellationToken: cancellationToken);
 
-    /// <summary>Picks up the potions, gold and quest items on the ground within <paramref name="range"/>, nearest first.</summary>
+    // The quest's own items, wherever one lies in what the game has loaded round her. (Hephasto fell to a Meteor on the
+    // mercenary's pack 25 off, his hammer past the 15 of the pick-up on the way: she went on to the forge, where he "was not
+    // seen", and off to level for the quest.)
+    private const int QuestItemReach = 60;
+
+    /// <summary>
+    /// Picks up the potions and gold on the ground within <paramref name="range"/>, and the quest's items within 60,
+    /// nearest first.
+    /// </summary>
     public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
     {
         // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
@@ -181,7 +189,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
             // ask can take a selling trip, awaited.)
             var wanted = new List<Item>();
-            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= range))
+            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)))
                 if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
                     wanted.Add(i);
             var item = wanted

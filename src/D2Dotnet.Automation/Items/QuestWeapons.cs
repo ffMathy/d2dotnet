@@ -38,7 +38,7 @@ public interface IWeaponSwap
     /// <summary>
     /// <paramref name="old"/> (or, when it is not carried, the best weapon she carries) worn again instead of
     /// <paramref name="instead"/>, which goes to the inventory, or is dropped and left when it has no room. Nothing
-    /// happens when <paramref name="instead"/> is not worn.
+    /// happens when she has another weapon in hand.
     /// </summary>
     Task WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default);
 }
@@ -222,7 +222,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     public async Task WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        if (!inventory.Items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped))
+        if (!NeedsHerWeapon(inventory.Items, instead, _items.SlotOf))
             return;
         // (Not remembered after a restart: the best weapon she carries.)
         var player = _player.Player();
@@ -264,6 +264,20 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 
         var worn = _reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
         Log(_logger, worn ? $"Wearing her {weapon.Class} again instead of {instead}." : $"Could not wear her {weapon.Class} again.");
+    }
+
+    /// <summary>
+    /// Whether her own weapon is to be worn again: <paramref name="instead"/> is worn, or her hands hold no weapon at all.
+    /// </summary>
+    // (The forge takes the hammer with the stone: nothing was "worn instead", so her staff stayed in the inventory and she
+    // went on into the Chaos Sanctuary with bare hands.)
+    public static bool NeedsHerWeapon(IReadOnlyCollection<Item> items, ItemId instead, Func<Item, GearSlot> slotOf)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        ArgumentNullException.ThrowIfNull(slotOf);
+        // (The body's locations 4 and 5 are the hands; 11 and 12 the other weapon set's.)
+        var hands = items.Where(i => i.Location == ItemLocation.Equipped && i.Position.X is 4 or 5).ToList();
+        return items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped) || !hands.Exists(i => slotOf(i) == GearSlot.Weapon);
     }
 
     /// <summary>A quest weapon (Khalim's Will, the Hellforge Hammer) from the inventory into the weapon slot; what was there goes where it was, remembered.</summary>

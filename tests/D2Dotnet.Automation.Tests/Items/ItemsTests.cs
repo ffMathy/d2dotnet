@@ -25,6 +25,19 @@ public sealed class ItemsTests
 {
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
+    [Theory]
+    [InlineData(ItemId.ChippedRuby)]
+    [InlineData(ItemId.Ruby)]
+    [InlineData(ItemId.FlawlessRuby)]
+    [InlineData(ItemId.PerfectRuby)]
+    [InlineData(ItemId.PerfectSkull)]
+    public void Every_gem_kept_is_picked_up_too(ItemId gem)
+    {
+        var gear = new GearEvaluator(Data, _ => null);
+        Assert.True(KeepPolicy.IsKept(Plain(gem)));
+        Assert.True(gear.IsWorthPickingUp(Plain(gem), Her(CharacterClass.Sorceress, level: 59, strength: 55), [], 200_000));
+    }
+
     // ---- KeepPolicy ----
 
     [Fact]

@@ -164,6 +164,16 @@ public sealed partial class PanelsTests
         Assert.Equal(row, VendorPanel.TradeOption(npc, mercenaryDead));
     }
 
+    [Theory]
+    [InlineData(133, 467)]
+    [InlineData(434, 166)]
+    [InlineData(600, 0)]
+    [InlineData(1540, 0)]
+    public void A_purchase_s_click_waits_until_the_game_sells_again(int sinceLast, int pause)
+    {
+        Assert.Equal(TimeSpan.FromMilliseconds(pause), VendorPanel.PauseBeforeNextPurchase(TimeSpan.FromMilliseconds(sinceLast)));
+    }
+
     [Fact]
     public void The_shop_waypoint_and_cube_geometry_is_the_library_s()
     {

@@ -440,7 +440,8 @@ public sealed class GearEvaluator : IItemEvaluator
         if (item.Class == ItemId.Gold)
             return totalGold < GoldEnough;
         // (Keys always: locked chests hold the better loot.)
-        if (KeepPolicy.IsSupply(item) || item.IsQuestItem || KeepPolicy.IsTreasure(item) || KeepPolicy.IsRune(item) || item.Class == ItemId.Key)
+        // (Every gem, as the keep rules keep every gem: the Hellforge gives two flawless and a perfect one.)
+        if (KeepPolicy.IsSupply(item) || CubeRecipes.IsGem(item.Class) || item.IsQuestItem || KeepPolicy.IsTreasure(item) || KeepPolicy.IsRune(item) || item.Class == ItemId.Key)
             return true;
         // A base for a runeword her runes make (a 2-socket body armour for Stealth while she has Tal and Eth).
         if (IsBase(item))
