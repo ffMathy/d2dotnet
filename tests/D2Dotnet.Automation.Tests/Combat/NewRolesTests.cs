@@ -167,7 +167,7 @@ public sealed class NewRolesTests
         Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
         // Bound after her attacks, before Teleport and the tome.
-        Assert.Equal([SkillId.FrozenArmor, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(3));
+        Assert.Equal([SkillId.FrozenArmor, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(4));
     }
 
     // ---- ProfileSummons ----
