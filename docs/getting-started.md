@@ -10,8 +10,13 @@ fills its belt.
 - The [.NET 10 SDK](https://dotnet.microsoft.com/download).
 - The repository: the packages are previews, and not on nuget.org yet.
 
-> [!NOTE]
-> The automation reads and writes the game's memory and plays offline, single player games only. Do not use it online.
+> [!CAUTION]
+> Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in
+> single player, where no other player can be hurt or cheated.
+>
+> The bot checks: it only plays a character whose save file is on this computer (an online one's is on Battle.net's servers),
+> and says why it stops otherwise. That is no protection: attaching already puts the input hook into the game that runs,
+> so never start it with the game signed in to an online character.
 
 ## The project
 

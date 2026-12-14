@@ -18,6 +18,11 @@
     </ItemGroup>
 
     <ItemGroup>
+      <!-- What help flag prints. -->
+      <EmbeddedResource Include="README.md" LogicalName="README.md" />
+    </ItemGroup>
+
+    <ItemGroup>
       <!-- A test-only grant: its tests reach its options, host and choices. Not a bridge between products. -->
       <InternalsVisibleTo Include="SampleBot.Tests" />
     </ItemGroup>

@@ -3,6 +3,8 @@
 Diablo II: Resurrected for .NET: its files, its maps, a snapshot of the running game, and automation that plays it offline, in
 the background, without touching your mouse or keyboard.
 
+**Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.**
+
 | Package | What it gives you |
 | --- | --- |
 | `D2Dotnet` | The game's files and tables, the map generator, and a snapshot of a running game. No dependencies. |
@@ -17,7 +19,7 @@ GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.A
 Console.WriteLine($"Tal Rasha's true tomb is {act.StaffTomb}.");
 ```
 
-The automation packages are previews, for offline, single player games only. You need your own install of the game: no game
+The automation packages are previews. You need your own install of the game: no game
 data is in the packages. Not affiliated with Blizzard Entertainment.
 
 The [documentation](https://ffmathy.github.io/d2dotnet/) starts with a whole bot; the code is on

@@ -63,6 +63,11 @@ internal static class Library
         IReadOnlyList<Monster> monsters = reader.ReadMonsters();
         bool inGame = reader.IsInGame();
 
+        Inventory inventory = reader.ReadInventory();
+        foreach (Item item in inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
+            Console.WriteLine($"{item.Class} ({item.Quality}) at {item.Position}");
+        Console.WriteLine($"{inventory.StashGold.Sum()} gold in the stash and its shared tabs.");
+
         if (reader.ReadMapContext() is { } context)
         {
             GeneratedAct act = game.Maps.Generate(context);    // the act the player is in
