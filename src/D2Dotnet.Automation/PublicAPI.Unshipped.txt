@@ -1532,3 +1532,8 @@ D2Dotnet.Automation.Combat.ShotsInFlight.Motion.get -> D2Dotnet.Automation.Comba
 D2Dotnet.Automation.Combat.ShotsInFlight.Motion.init -> void
 D2Dotnet.Automation.Combat.SkillCooldowns.Falling(D2Dotnet.Point at, (double X, double Y)? velocity = null) -> System.Collections.Generic.IEnumerable<(D2Dotnet.SkillId Skill, double Left)>!
 D2Dotnet.Automation.Combat.SkillOnTarget.SwingOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> double
+D2Dotnet.Automation.Activities.LevellingActivity.Errands.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!>?
+D2Dotnet.Automation.Activities.LevellingActivity.Errands.init -> void
+D2Dotnet.Automation.Activities.LevellingActivity.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
+D2Dotnet.Automation.Quests.QuestCatalog.Rewards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
