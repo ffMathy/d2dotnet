@@ -119,7 +119,7 @@ public sealed partial class CraftPlanner
         var worn = Worn(items);
         var key = $"{worn.Player.Name} {worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} {_gear.Difficulty} "
                   + $"{worn.Mercenary?.Class} {worn.Mercenary?.GetStat(StatId.Level)} "
-                  + string.Join(',', _outfits.Best(worn.Player, items).Pieces.Concat(items.Where(i => i.Location == ItemLocation.Mercenary)).Select(i => i.Id.Value).Order());
+                  + string.Join(',', worn.Items.Select(i => i.Id.Value).Order());
         if (key != _weighedFor)
             _weighed.Clear();
         _weighedFor = key;
@@ -309,10 +309,20 @@ public sealed partial class CraftPlanner
                - SocketRules.Recipes.Where(r => _runewords.KeepsGem(r.Gem)).Sum(r => (r.First == rune ? 1 : 0) + (r.Second == rune ? 1 : 0));
     }
 
-    // Who a craft may be for, and all there is to wear.
+    // Who a craft may be for, and what it is weighed against: the pieces of the two best outfits, and the charms.
     private sealed record Wearers(MainPlayer Player, Monster? Mercenary, IReadOnlyList<Item> Items);
 
-    private Wearers Worn(IReadOnlyList<Item> items) => new(_player(), _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0), items);
+    // (Not all she has: each roll is a question of its own, and 1.3 ms each with a full stash, thousands of them, would be
+    // many town visits at a tenth of a second each. 0.2 ms with the best pieces alone.)
+    private Wearers Worn(IReadOnlyList<Item> items)
+    {
+        var player = _player();
+        var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+        IEnumerable<Item> pieces = _outfits.Best(player, items).Pieces;
+        if (mercenary is not null)
+            pieces = pieces.Concat(_outfits.BestForMercenary(mercenary, player, items).Pieces);
+        return new Wearers(player, mercenary, [.. pieces.Concat(items.Where(i => i.Location == ItemLocation.Inventory && CharmRules.IsCharm(_data, i))).DistinctBy(i => i.Id)]);
+    }
 
     private string Words(CraftRecipe recipe) =>
         $"a magic {(_data.FindItem(recipe.Base)?.Name ?? _data.CraftRecipes.Bases(recipe).FirstOrDefault()?.Name ?? recipe.Base)}, a jewel, {NameOf(recipe.Rune)} and {NameOf(recipe.Gem)}";

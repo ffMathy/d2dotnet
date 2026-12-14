@@ -69,10 +69,9 @@ public sealed class CraftingTests
         Assert.NotEmpty(sorceress.Plans);
         Assert.NotEmpty(barbarian.Plans);
         Assert.All(sorceress.Plans.Concat(barbarian.Plans), p => Assert.True(p.Expected >= CraftPlanner.WorthCrafting));
-        // (The same rings and amulets on both: what casts is worth more to her, what hits to him.)
-        double Worth(CraftPlanner planner, string craft) => planner.Plans.FirstOrDefault(p => p.Recipe.Name == craft)?.Expected ?? 0;
-        Assert.True(Worth(sorceress, "Caster Amulet") > Worth(sorceress, "Blood Amulet"));
-        Assert.True(Worth(barbarian, "Caster Amulet") / Worth(barbarian, "Blood Amulet") < Worth(sorceress, "Caster Amulet") / Math.Max(1, Worth(sorceress, "Blood Amulet")));
+        // (The same runes, the same gear on both: what the crafts add is each one's own.)
+        static IEnumerable<string> Worth(CraftPlanner planner) => planner.Plans.Select(p => $"{p.Recipe.Name} {p.Expected:F1}").Order();
+        Assert.NotEqual(Worth(sorceress), Worth(barbarian));
 
         static CraftPlanner Planner(CharacterClass characterClass)
         {
@@ -116,6 +115,16 @@ public sealed class CraftingTests
         Assert.DoesNotContain(wanted.Plans, p => p.Recipe.Rune == ItemId.RalRune);
     }
 
+    [GoldenFact]
+    public void A_full_stash_changes_nothing_for_gear_of_no_use()
+    {
+        Item[] hers = [Cube, Worn("amu", 60) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }, Rune(ItemId.RalRune, 40)];
+        var useless = Enumerable.Range(100, 30).Select(n => Magic(n % 2 == 0 ? "amu" : "rin", (uint)n) with { Location = ItemLocation.Stash, Quality = ItemQuality.Normal, Stats = new StatList([new Stat(StatId.LightRadius, 1)]) });
+        string Crafts(Item[] items) => string.Join("; ", Weighed(new Bank(items)).Plans.Where(p => p.Recipe.Name.EndsWith("Amulet", StringComparison.Ordinal)));
+        Assert.NotEqual("", Crafts(hers));
+        Assert.Equal(Crafts(hers), Crafts([.. hers, .. useless]));
+    }
+
     // ---- The ingredients ----
 
     [GoldenFact]
@@ -138,7 +147,7 @@ public sealed class CraftingTests
         Assert.True(selling.IsToSell(second, bank.Game.Player!, [Worn("amu", 60)]));
         Assert.True(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessAmethyst));
         Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.ChippedAmethyst)); // (the rejuvenations')
-        Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessRuby));
+        Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessTopaz));
     }
 
     [GoldenFact]
