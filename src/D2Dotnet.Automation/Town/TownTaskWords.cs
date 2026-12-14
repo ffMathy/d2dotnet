@@ -32,6 +32,7 @@ public static class TownTaskWords
         TownTaskNames.WearOnSwap => "putting a wand in her second set of hands",
         TownTaskNames.HuntBases => "looking for a runeword's base in the shops of every town",
         TownTaskNames.MakeRunewords => "making a runeword",
+        TownTaskNames.CraftItems => "crafting better gear in the Horadric Cube",
         TownTaskNames.BuyPotions => "buying potions and scrolls",
         TownTaskNames.BuyKeys => "buying keys",
         TownTaskNames.IdentifyLeftovers => "identifying and selling the last of her finds",

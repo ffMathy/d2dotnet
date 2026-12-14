@@ -175,7 +175,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
         // again). A trip to town to sell only once the inventory is really full.
         // (A runeword's base too: a plain 4-socket polearm for the mercenary's Insight was left lying for want of room.)
-        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique || _items.IsBase(item)
+        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted || _items.IsBase(item)
             // (A quest item, a rune, gear for the mercenary: not left for want of room either. Keys, scrolls and the low gems are.)
             || (!WantedGuard.GivesWay(item) && Wishes?.For(item) is not null);
         if (!fits && valuable && InventoryRoom.Fits(inventory.Items, width, height))

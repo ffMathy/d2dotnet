@@ -23,7 +23,11 @@ namespace D2Dotnet.Automation.Items;
 /// <param name="Field">Gold farming's no-potion rule.</param>
 /// <param name="Player">Her, read anew.</param>
 public sealed record WishSources(GameReader Reader, GameDatabase Data, GearEvaluator Gear, RunewordPlanner Runewords, IImbueBases Imbue, FormerGear Former,
-    ICharacterProfileProvider Profiles, Lazy<IRestockPlan> Plan, FieldMode Field, Func<MainPlayer> Player);
+    ICharacterProfileProvider Profiles, Lazy<IRestockPlan> Plan, FieldMode Field, Func<MainPlayer> Player)
+{
+    /// <summary>The crafts worth making in the Horadric Cube; null: none is made.</summary>
+    public CraftPlanner? Crafts { get; init; }
+}
 
 /// <summary>
 /// The wish list over her plans: nothing is decided here that a plan decides, it is only asked in one place. Her quest items,
@@ -233,6 +237,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         // (A fine shield waits for its sword.)
         if (item.IsIdentified && Outfits?.Keeps(item) == true)
             return new Wish(WishKind.LaterGear, "part of the best she will wear together, in a few levels or with another piece beside it");
+        if (_of.Crafts?.For(item, now.Items) is { } craft)
+            return new Wish(WishKind.Craft, $"for crafting {craft.Words}");
         if (_of.Former.Holds(item))
             return new Wish(WishKind.FormerGear, $"worn before: kept until she has gained {FormerGear.LevelsOfProof} levels without it");
         return KeepPolicy.IsTreasure(item)
@@ -282,6 +288,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     {
         if (_of.Runewords.KeepsGem(gem.Class))
             return new Wish(WishKind.Gem, "for sockets from the Horadric Cube");
+        if (_of.Crafts?.KeepsGem(gem.Class) == true && _of.Crafts.For(gem, now.Items) is { } craft)
+            return new Wish(WishKind.Gem, $"for crafting {craft.Words}");
         if (!gem.IsChippedGem && !gem.IsStandardGem)
             return new Wish(WishKind.Gem, "for the Horadric Cube");
         return GemsStack?.Invoke() == true
@@ -388,6 +396,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         var now = Fresh();
         var plans = _of.Runewords.Wanted();
         // (The runeword worth most to her, and to him: one base each is looked for at a time.)
+        _of.Crafts?.Refresh();
         _aimed = [.. plans.Where(p => !p.ForMercenary).Take(1).Concat(plans.Where(p => p.ForMercenary).Take(1))];
         var open = new List<OpenWish>();
         _ownBases = _of.Runewords.BestFor(now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
@@ -403,6 +412,19 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
 
         if ((_of.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade) & QuestStatus.RewardPending) != 0 && _of.Imbue.ForCharsi() is null)
             open.Add(new OpenWish(WishKind.Imbue, "a plain helm, gloves, belt or boots", "for Charsi to imbue"));
+        // (The best craft that lacks something: one at a time, as the runewords' bases.)
+        if (_of.Crafts is { } crafts && crafts.Missing(now.Items).FirstOrDefault() is { Plan: { } next } lacks)
+        {
+            foreach (var (missing, what) in new[]
+                     {
+                         (lacks.Base, $"a magic {next.Kinds[0].Name}"), (lacks.Jewel, "a jewel"), (lacks.Gem, $"a {_of.Data.Items.Find(next.Recipe.Gem)?.Name}"),
+                     })
+            {
+                if (missing)
+                    open.Add(new OpenWish(WishKind.Craft, what, $"for crafting {next.Words}"));
+            }
+        }
+
         var plan2 = _of.Plan.Value;
         var keys = now.Carried.Where(i => i.Class == ItemId.Key).Sum(k => k.GetStat(StatId.Quantity) ?? 1);
         if (keys < plan2.MinKeys)

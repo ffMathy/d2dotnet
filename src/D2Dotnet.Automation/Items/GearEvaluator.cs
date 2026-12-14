@@ -655,7 +655,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (with 100,000 gold she took no magic item at all, and her empty gloves, belt and boots stayed empty).
         if (!item.IsIdentified && SlotOf(item) != GearSlot.None && CanWear(player, item))
             return true;
-        if (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
+        if (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted)
             return totalGold < SellPolicy.SellingBelowGold || IsUpgrade(item, player, equipped) || forMercenary
                    || (mercenary is not null && !item.IsIdentified && MercenarySlotOf(item, mercenary.Class) != GearSlot.None);
         return IsUpgrade(item, player, equipped) || forMercenary;

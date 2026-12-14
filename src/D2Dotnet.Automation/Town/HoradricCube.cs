@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Town;
 // as before.
 
 /// <summary>The Horadric Cube: a recipe transmuted, and the cube emptied of what was left in it.</summary>
-public sealed partial class HoradricCube : ITransmuter
+public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -48,7 +48,6 @@ public sealed partial class HoradricCube : ITransmuter
     public async Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, bool makeRoom = true, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
-        var panel = _panel;
         _roles.Panels.ClosePanels();
         var outputInfo = _data.Items.Find(output);
         int outWidth = outputInfo?.InventoryWidth ?? 2, outHeight = outputInfo?.InventoryHeight ?? 3;
@@ -56,6 +55,30 @@ public sealed partial class HoradricCube : ITransmuter
         // full inventory had one of the recipe's own potions dropped for it, and the recipe failed for want of it.)
         if (makeRoom && !inputs.Any(i => _data.Items.Find(i) is { } info && info.InventoryWidth >= outWidth && info.InventoryHeight >= outHeight))
             await _roles.Room.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await TransmuteAsync([.. inputs.Select(i => new Input(i.ToString(), item => item.Class == i, Size(i)))], output.ToString(), i => i.Class == output, (outWidth, outHeight),
+            cancellationToken).ConfigureAwait(false);
+        if (!_roles.Carried.HasItem(output))
+            throw new NavigationStuckException($"No {output} after the transmute.");
+    }
+
+    /// <inheritdoc/>
+    // (No room to make: what comes out is as big as the base that went in.)
+    public async Task<Item> TransmuteItemsAsync(IReadOnlyList<Item> inputs, string output, Func<Item, bool> isOutput, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(inputs);
+        ArgumentNullException.ThrowIfNull(isOutput);
+        _roles.Panels.ClosePanels();
+        var made = await TransmuteAsync([.. inputs.Select(i => new Input(i.Info?.Name ?? i.Class.ToString(), item => item.Id == i.Id, Size(i.Class)))], output, isOutput, null,
+            cancellationToken).ConfigureAwait(false);
+        return Carried().FirstOrDefault(i => i.Id == made.Id) ?? throw new NavigationStuckException($"No {output} carried after the transmute.");
+    }
+
+    // One of a recipe's inputs: its name, which carried item it is, and its size in cells.
+    private sealed record Input(string Name, Func<Item, bool> Is, int Size);
+
+    private async Task<Item> TransmuteAsync(IReadOnlyList<Input> inputs, string output, Func<Item, bool> isOutput, (int Width, int Height)? size, CancellationToken cancellationToken)
+    {
+        var panel = _panel;
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var cube = Carried().FirstOrDefault(i => i.Class == ItemId.HoradricCube) ?? throw new NavigationStuckException("No Horadric Cube in the inventory.");
         if (!await panel.OpenAsync(cube, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -64,7 +87,7 @@ public sealed partial class HoradricCube : ITransmuter
         // Whatever is in it already (an axe) would spoil the recipe: out first. Not what the recipe wants (a failed try's
         // potions, 5 s each to take out and put back).
         IReadOnlyList<Item> InCube() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).ToList();
-        var missing = Missing(inputs, InCube().Select(i => i.Class));
+        var missing = Missing(inputs, InCube(), (input, item) => input.Is(item));
         if (missing is null && await EmptyCubeAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -77,11 +100,11 @@ public sealed partial class HoradricCube : ITransmuter
         var cubeGrid = panel.EmptyGrid();
         foreach (var left in missing is null ? [] : InCube())
             cubeGrid = cubeGrid.Occupy(left.Position.X, left.Position.Y, left.Info?.InventoryWidth ?? 1, left.Info?.InventoryHeight ?? 1);
-        foreach (var input in (missing ?? inputs).OrderByDescending(Size))
+        foreach (var input in (missing ?? inputs).OrderByDescending(i => i.Size))
         {
-            var item = Carried().FirstOrDefault(i => i.Class == input) ?? throw new NavigationStuckException($"No {input} in the inventory.");
+            var item = Carried().FirstOrDefault(input.Is) ?? throw new NavigationStuckException($"No {input.Name} in the inventory.");
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-            var cell = cubeGrid.FreePlace(width, height) ?? throw new NavigationStuckException($"No room in the cube for {input}.");
+            var cell = cubeGrid.FreePlace(width, height) ?? throw new NavigationStuckException($"No room in the cube for {input.Name}.");
             cubeGrid = cubeGrid.Occupy(cell.X, cell.Y, width, height);
             await panel.PickUpFromInventoryAsync(item, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
             // Only that item into the cube: something else on the cursor (a click that missed) is put back instead.
@@ -89,7 +112,7 @@ public sealed partial class HoradricCube : ITransmuter
             {
                 _roles.Panels.ClosePanels();
                 await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                throw new NavigationStuckException($"The {input} for the cube was not picked up.");
+                throw new NavigationStuckException($"The {input.Name} for the cube was not picked up.");
             }
 
             await panel.ClickCellsAsync(cell, width, height, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -99,7 +122,7 @@ public sealed partial class HoradricCube : ITransmuter
 
         // What came out (where the game put it: a rejuvenation lands in the bottom right cell), into the first free
         // place of the inventory.
-        var made = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube && i.Class == output);
+        var made = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cube && isOutput(i));
         if (made is null)
         {
             var left = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Class);
@@ -108,6 +131,7 @@ public sealed partial class HoradricCube : ITransmuter
         }
 
         Log(_logger, $"The cube made a {output} (at {made.Position.X},{made.Position.Y} in it).");
+        var (outWidth, outHeight) = size ?? (made.Info?.InventoryWidth ?? 1, made.Info?.InventoryHeight ?? 1);
         await panel.ClickCellsAsync((made.Position.X, made.Position.Y), outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (InventoryPanel.FreePlace(Carried(), outWidth, outHeight) is { } place)
             await panel.PutInInventoryAsync(place, outWidth, outHeight, "HoradricCube.Transmute", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -115,8 +139,7 @@ public sealed partial class HoradricCube : ITransmuter
         _roles.Panels.ClosePanels();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Loot.Value.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!_roles.Carried.HasItem(output))
-            throw new NavigationStuckException($"No {output} after the transmute.");
+        return made;
     }
 
     /// <summary>
@@ -129,8 +152,21 @@ public sealed partial class HoradricCube : ITransmuter
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(inCube);
+        return Missing([.. inputs], inCube, (input, item) => input == item);
+    }
+
+    private static List<TInput>? Missing<TInput, TItem>(IReadOnlyList<TInput> inputs, IEnumerable<TItem> inCube, Func<TInput, TItem, bool> isInput)
+    {
         var missing = inputs.ToList();
-        return inCube.All(missing.Remove) ? missing : null;
+        foreach (var item in inCube)
+        {
+            var at = missing.FindIndex(input => isInput(input, item));
+            if (at < 0)
+                return null;
+            missing.RemoveAt(at);
+        }
+
+        return missing;
     }
 
     /// <summary>

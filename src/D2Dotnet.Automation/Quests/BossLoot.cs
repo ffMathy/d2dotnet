@@ -172,7 +172,7 @@ public sealed class BossLoot(QuestServices services)
         services.ReadItems().Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(at) <= PickUpWithin).ToList();
 
     private static string Named(Item item) =>
-        (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "") + item.Class;
+        (item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted ? item.Quality + " " : "") + item.Class;
 
     private void Log(string line) => QuestSteps.Log(services.Logger, line);
 }

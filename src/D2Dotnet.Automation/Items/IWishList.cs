@@ -41,6 +41,9 @@ public enum WishKind
     /// <summary>What she wore before, kept until what replaced it has proven itself.</summary>
     FormerGear,
 
+    /// <summary>The base, the jewel or the gem of a craft worth making in the Horadric Cube.</summary>
+    Craft,
+
     /// <summary>A charm that helps her, carried.</summary>
     Charm,
 

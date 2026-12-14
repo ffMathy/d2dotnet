@@ -14,5 +14,5 @@ public sealed partial class GearEvaluator
     private Weighed? _gain;
 
     // Magic not read yet: nothing can be said of what it is worth.
-    private static bool IsUnknown(Item item) => !item.IsIdentified && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique;
+    private static bool IsUnknown(Item item) => !item.IsIdentified && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted;
 }

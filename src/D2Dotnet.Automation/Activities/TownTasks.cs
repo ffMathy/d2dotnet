@@ -186,6 +186,14 @@ public sealed class TownTasks : ITownVisits
                     roles.Ends.RefreshWishes();
                 return made;
             })),
+            // Then the crafts of the cube, of what the runewords leave.
+            new ChoresTask(this, Names.CraftItems, Changes(async (_, cancellationToken) =>
+            {
+                var made = roles.Crafter is { } crafter && await crafter.CraftAsync(cancellationToken).ConfigureAwait(false);
+                if (made)
+                    roles.Ends.RefreshWishes();
+                return made;
+            })),
             new ChoresTask(this, Names.BuyPotions, Do((v, cancellationToken) => roles.Restock.BuyPotionsAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.BuyKeys, Do((v, cancellationToken) => roles.Restock.BuyKeysAtKeyVendorAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do((v, cancellationToken) => roles.Seller.IdentifyLeftoversAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),

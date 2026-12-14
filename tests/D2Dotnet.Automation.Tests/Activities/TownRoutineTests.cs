@@ -269,7 +269,7 @@ public sealed class TownRoutineTests
             "Ammunition [her bow's arrows: a spare quiver carried, a full one in her other hand]",
             "InspectShops [gold to spare: the shops looked over for something better to wear]",
             "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
-            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords",
+            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "CraftItems",
             "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
@@ -279,7 +279,7 @@ public sealed class TownRoutineTests
     public async Task The_full_visit_wears_and_gears_after_what_changed_as_the_old_ifs_did()
     {
         var h = Harness.ForDefaults();
-        foreach (var name in new[] { "WearSetGroup", "BuyMissingGear", "InspectShops", "HuntBases", "MakeRunewords" })
+        foreach (var name in new[] { "WearSetGroup", "BuyMissingGear", "InspectShops", "HuntBases", "MakeRunewords", "CraftItems" })
             h.Tasks[name].Result = TownTaskResult.Changed;
         var visit = await h.Routine().RunAsync(TownVisitProfile.Full);
         string Follows(string name)
@@ -293,6 +293,7 @@ public sealed class TownRoutineTests
         Assert.Equal("WearUpgrades, GearMercenary", Follows("InspectShops"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("HuntBases"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("MakeRunewords"));
+        Assert.Equal("WearUpgrades, GearMercenary", Follows("CraftItems"));
         // (Within the step's reason, as the using round the if was.)
         Assert.Contains("WearUpgrades [empty gear slots: filled from the smith's goods]", h.Log);
     }
