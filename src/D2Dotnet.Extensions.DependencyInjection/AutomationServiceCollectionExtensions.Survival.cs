@@ -50,7 +50,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();
         services.TryAddSingleton<IHopRest>(sp => new HopRest(sp.Get<HeartbeatPlayer>().Player, sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<GameReader>(),
-            sp.Get<PotionDrinker>(), sp.Get<IFieldUpkeep>(), sp.Get<IActMap>(), sp.Get<FieldMode>(), sp.Get<IGameClock>(), sp.Log<HopRest>()));
+            sp.Get<PotionDrinker>(), sp.Get<IFieldUpkeep>(), sp.Get<IActMap>(), sp.Get<FieldMode>(), sp.Get<IGameClock>(), sp.Log<HopRest>(), sp.Get<IBeltRefill>()));
 
         // The retreat to town, and the areas it avoids; the healer talked to in town.
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),

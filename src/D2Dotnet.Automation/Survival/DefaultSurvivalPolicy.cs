@@ -62,15 +62,20 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the
         // game gives the boss all his life back.)
         var leaveBelow = c.InHitAndRunLevel && c.OwnPortalDistance <= 40 ? options.LeaveBelowBesideOwnPortal : leaveBelowHere;
-        // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
-        bool CanRejuvenate() => now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && HasRejuvenation(c);
-        SurvivalDecision Rejuvenate(string why) =>
-            new(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = belt.FindPotion(PotionType.Rejuvenation), Emergency = true };
-
         // Falling fast: 20 or more in the last 2 seconds (Infector of Souls took her from 51% to dead in 2 seconds while
         // she opened a portal beside him, a healing potion drunk at 35%).
         var fall = c.LifeSeen.Where(l => now - l.At < options.FallingFastWithin).Select(l => l.Life).DefaultIfEmpty(life).Max() - life;
         var fallingFast = fall >= options.FallingFastBy;
+        // Beset, nothing is drunk from the inventory: its panel holds her still for over a second, under their blows. (2665
+        // runs' logs: within 8 s she was dead or out of the game after 39% of the rejuvenations taken from it, 15% of the
+        // healing and 8% of the mana potions.)
+        var beset = fall >= ShotAtFallBy && c.EnemiesWithin(ShotFrom).Any()
+            || c.EnemiesWithin(BesetWithin).ToList() is var close && (close.Count >= BesetBy || close.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique or MonsterType.Champion || ActBosses.Contains(m.Class)));
+        // A rejuvenation before any way out: it heals at once (she left the game at 24% before Diablo, one in her pack).
+        bool CanRejuvenate() => now - c.Timers.LastRejuvenation > TimeSpan.FromSeconds(3) && (belt.FindPotion(PotionType.Rejuvenation) is not null || Carries(c, PotionType.Rejuvenation) && !beset);
+        SurvivalDecision Rejuvenate(string why) =>
+            new(SurvivalAction.DrinkRejuvenation, why) { BeltPotion = belt.FindPotion(PotionType.Rejuvenation), Emergency = true };
+
         if ((c.Retreating && (life < leaveBelow || fallingFast && life < 60)) && !isTown && c.EnemiesWithin(15).Any() && CanRejuvenate())
             return Rejuvenate(fallingFast ? "falling fast on the way to town" : "instead of leaving the game on the way to town");
         if (c.Retreating && life < leaveBelow && !isTown && c.EnemiesWithin(15).Any())
@@ -201,13 +206,14 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
             // (Stage 41 of docs/architecture.md: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
             && mana < 5 && !c.Retreating && !isTown && caster
-            // (One in the inventory is drunk below instead.)
-            && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion)))
+            // (One in the inventory is drunk below instead, unless she is beset.)
+            && !(!beset && c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion))))
         {
             // Life still good: through a town portal (the level's progress kept, the portal back to it); else out.
+            var carried = Carries(c, PotionType.Mana) || Carries(c, PotionType.Rejuvenation);
             if (c.EnemiesWithin(20).Any())
                 return life >= 60 && c.TownPortals > 0
-                    ? new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {mana}% with monsters near, and no mana potion is left: to town for more.") { Need = need }
+                    ? new SurvivalDecision(SurvivalAction.Retreat, $"Mana is at {mana}% with monsters near, and {(carried ? "they leave no time for a potion from the inventory: to town" : "no mana potion is left: to town for more")}.") { Need = need }
                     : new SurvivalDecision(SurvivalAction.LeaveGame, $"Mana is at {mana}% with monsters near, and the belt has no mana potion left.") { Need = need };
             // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
             // in this wait 24 s among them, 55% to dead, no potion drunk.
@@ -224,9 +230,9 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         if ((need == PotionType.Healing || healingInstead && potion?.IsHealingPotion != false) && c.HealingSurplus() is { } surplus)
             potion = surplus;
         // None in the belt: one from the inventory (potions picked up while the belt was full wait there).
-        if (potion is null && Carries(c, need.Value))
+        if (potion is null && !beset && Carries(c, need.Value))
             return new SurvivalDecision(ActionOf(need.Value)) { Need = need };
-        if (potion is null && healingInstead && Carries(c, PotionType.Healing))
+        if (potion is null && !beset && healingInstead && Carries(c, PotionType.Healing))
             return new SurvivalDecision(SurvivalAction.DrinkHealing) { Need = need };
 
         // No mana potion left at all: a caster at under 15% cannot fight, so a rejuvenation (it fills mana too).
@@ -308,8 +314,8 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
     // No enemy nearer than this while an antidote is taken from the inventory (an archer's shot reaches that far).
     private const int AntidoteClearOf = 25;
 
-    // A rejuvenation potion to drink: in the belt's bottom row, else in the inventory.
-    private static bool HasRejuvenation(SurvivalContext c) => HasPotion(c, PotionType.Rejuvenation);
+    // How many that near (or one that hits hard) leave no second for the inventory.
+    private const int BesetBy = 3, BesetWithin = 12;
 
     // A potion of the kind: in the belt's bottom row (a key), else in the inventory.
     private static bool HasPotion(SurvivalContext c, PotionType type) => c.Belt.FindPotion(type) is not null || Carries(c, type);

@@ -5728,6 +5728,12 @@ levels 59 to 61, each cause read in the log before it was changed:
   portal at the entrance, `FieldMode.Clearing` until the seals are done, and De Seis, the Infector, the Vizier in that order.
   A seal boss a fight leaves alive is gone back to (and named when he stays so) rather than Diablo waited for; a town trip is
   gone on from. Before the Vizier a build he is immune to has its mercenary alive (`NeedTownException`, twice a game).
+- *Potions at a key's press* (`DefaultSurvivalPolicy`, `HopRest`, `GearEvaluator.BeltRow`). The inventory's panel holds her
+  still: within 8 s of a potion taken from it she was dead or out of the game after 39% of the rejuvenations, 15% of the
+  healing and 8% of the mana potions (2,665 runs' logs). Beset (three within 12, one that hits hard, or her life falling)
+  nothing is drunk from it: she fights or hops clear first, and out of mana among them she goes to town. The belt is refilled
+  before a hop with nothing near, as the walk's own refill does not run on a trip by teleport; and a belt's row weighs 35 of
+  life, not 10, so that one of four rows is worn over an affix of 60 life.
 
 ### 12.3 Order and parallel work
 

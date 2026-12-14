@@ -102,6 +102,27 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.NotEqual(SurvivalAction.LeaveGame, Policy.Evaluate(hit with { Enemies = [Foe(60)], Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
     }
 
+    // (Its panel holds her still: in 2665 runs she was dead or out within 8 s after 39% of the rejuvenations taken from it.)
+    [Fact]
+    public void Nothing_is_drunk_from_the_inventory_while_she_is_beset()
+    {
+        var hurt = Context(life: 60) with { Carried = [Carried(PotionType.Healing), Carried(PotionType.Rejuvenation), Carried(PotionType.Mana)] };
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hurt with { Enemies = [Foe(8), Foe(9)] }).Action); // (two plain ones leave the time)
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = Pack(3, 10) }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = [Foe(10, MonsterType.Champion)] }).Action);
+        // Life going with one that shoots in reach: the same.
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(hurt with { Enemies = [Foe(40)], LifeSeen = [new LifeReading(Now.AddSeconds(-1), 72), new LifeReading(Now, 60)] }).Action);
+        // The belt's is a key: at any time.
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hurt with { Enemies = Pack(3, 10), Belt = BeltOf(Potion(PotionType.Healing, 0)) }).Action);
+        // About to die, a rejuvenation in the pack only: out, not the panel.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(hurt with { Life = 20, LifeSeen = [new LifeReading(Now, 20)], Enemies = Pack(3, 10) }).Action);
+        // Out of mana among them: to town, the potions in the pack of no use.
+        var dry = Policy.Evaluate(hurt with { Life = 90, LifeSeen = [new LifeReading(Now, 90)], Mana = 2, Enemies = Pack(3, 10), TownPortals = 5 });
+        Assert.Equal("Mana is at 2% with monsters near, and they leave no time for a potion from the inventory: to town.", dry.Reason);
+        Assert.Equal(SurvivalAction.Retreat, dry.Action);
+        Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(hurt with { Life = 90, LifeSeen = [new LifeReading(Now, 90)], Mana = 2, Enemies = [Foe(20)] }).Action);
+    }
+
     [Fact]
     public void A_healing_potion_from_the_inventory_when_the_belt_has_none()
     {

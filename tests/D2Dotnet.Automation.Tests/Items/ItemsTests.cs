@@ -120,6 +120,16 @@ public sealed class ItemsTests
         Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 30, strength: needs), shield));
     }
 
+    // (Live at level 60: a Light Belt of 83 life, two rows, over every belt of four.)
+    [GoldenFact]
+    public void Two_rows_more_of_potions_are_worth_more_than_sixty_life_on_a_belt()
+    {
+        var gear = Gear();
+        Item Belt(string code, int life) => Of(code) with { Quality = ItemQuality.Magic, IsIdentified = true, Stats = new StatList([new Stat(StatId.MaxLife, life)]) };
+        Assert.True(gear.Score(Belt("hbl", 20), CharacterClass.Sorceress) > gear.Score(Belt("vbl", 80), CharacterClass.Sorceress));
+        Assert.True(gear.Score(Belt("hbl", 20), CharacterClass.Sorceress) < gear.Score(Belt("vbl", 95), CharacterClass.Sorceress));
+    }
+
     [GoldenFact]
     public void The_build_weighs_its_maxed_attacks_most_and_a_one_point_utility_least()
     {

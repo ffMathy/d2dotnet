@@ -292,6 +292,9 @@ public sealed class GearEvaluator : IItemEvaluator
         return GearValue.Alone(item, needs) + Extra(item);
     }
 
+    /// <summary>What a belt's row of four potions is worth, in points of life.</summary>
+    public const int BeltRow = 35;
+
     // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read).
     private double Extra(Item item)
     {
@@ -299,9 +302,11 @@ public sealed class GearEvaluator : IItemEvaluator
         // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only.)
         if (item.IsRuneword)
             extra += 20;
-        // A belt's rows hold potions: worth more than its defense (a Sash 2, a Belt 3, a Plated Belt 4).
+        // A belt's rows hold potions (a Sash 2, a Belt 3, a Plated Belt 4): four more at a key's press, each a good part of
+        // her life or mana, against an affix's 60 life once. (At 10 a row a Light Belt of 83 life kept off every belt of four
+        // rows at level 60, 8 potions at hand and 17 in the pack.)
         if (SlotOf(item) == GearSlot.Belt)
-            extra += new Belt { Equipped = item.Class }.Rows * 10;
+            extra += new Belt { Equipped = item.Class }.Rows * BeltRow;
         return extra;
     }
 

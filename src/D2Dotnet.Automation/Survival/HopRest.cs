@@ -57,6 +57,7 @@ public sealed partial class HopRest : IHopRest
     private readonly IActMap _acts;
     private readonly FieldMode _field;
     private readonly IGameClock _clock;
+    private readonly IBeltRefill? _belt;
     private readonly ILogger _logger;
 
     // The life and the mana (points) at which a rest found them not to rise, with no potion for them: no rest is
@@ -79,8 +80,9 @@ public sealed partial class HopRest : IHopRest
     /// <param name="field">Whether gold is being farmed, when no potion is drunk for this.</param>
     /// <param name="clock">The waits and the times.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="belt">The belt refilled from the inventory before a hop, nothing near; none: not between hops.</param>
     public HopRest(Func<MainPlayer> player, MonsterQueries monsters, SkillMana mana, GameReader reader, PotionDrinker drinker, IFieldUpkeep upkeep,
-        IActMap acts, FieldMode field, IGameClock clock, ILogger<HopRest>? logger = null)
+        IActMap acts, FieldMode field, IGameClock clock, ILogger<HopRest>? logger = null, IBeltRefill? belt = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
@@ -93,6 +95,7 @@ public sealed partial class HopRest : IHopRest
         ArgumentNullException.ThrowIfNull(clock);
         (_player, _monsters, _mana, _reader, _drinker, _upkeep, _acts, _field, _clock) =
             (player, monsters, mana, reader, drinker, upkeep, acts, field, clock);
+        _belt = belt;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -121,7 +124,17 @@ public sealed partial class HopRest : IHopRest
         }
 
         var me = _player();
-        if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || !ToWaitFor(me, hop) || Near(me))
+        if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || Near(me))
+            return false;
+        // (Travelling by teleport the walk's own refill does not run: she came to the Chaos Sanctuary's fights with 4 of 8 in
+        // the belt and 17 potions in her pack. It asks for a row's room, eight seconds since the last, and nothing near.)
+        if (_belt is not null)
+        {
+            await _belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
+            me = _player();
+        }
+
+        if (!ToWaitFor(me, hop) || Near(me))
             return false;
         var started = Now();
         var deadline = started.AddSeconds(20);

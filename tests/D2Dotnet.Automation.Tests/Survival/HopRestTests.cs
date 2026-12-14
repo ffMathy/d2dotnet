@@ -17,12 +17,26 @@ public sealed class HopRestTests
     private readonly FakeClock _clock = new();
     private readonly IHopRest _rest;
 
+    private readonly NotedRefill _belt = new();
+
     public HopRestTests()
     {
         Her(life: 50, mana: 100);
-        var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep())
+        var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep()).AddSingleton<IBeltRefill>(_belt)
             .AddSingleton(FakeGame.NoCombatQueries(_game.Reader)));
         _rest = provider.GetRequiredService<IHopRest>();
+    }
+
+    // (On a trip by teleport the walk's own refill does not run.)
+    [Fact]
+    public async Task The_belt_is_refilled_before_a_hop_with_nothing_near_even_when_there_is_nothing_to_wait_for()
+    {
+        Her(life: 100, mana: 100);
+        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.Equal(1, _belt.Refills);
+        _game.Monsters.Add(new Monster { Id = new UnitId(5), Class = MonsterId.Zombie, Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.Equal(1, _belt.Refills);
     }
 
     private double Waited => (_clock.Time.GetUtcNow() - Start).TotalSeconds;
@@ -102,6 +116,17 @@ public sealed class HopRestTests
         Class = CharacterClass.Sorceress, Area = AreaId.BloodMoor, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
         Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 100)]),
     };
+
+    private sealed class NotedRefill : IBeltRefill
+    {
+        public int Refills { get; private set; }
+
+        public Task RefillBeltWhenQuietAsync(CancellationToken cancellationToken = default)
+        {
+            Refills++;
+            return Task.CompletedTask;
+        }
+    }
 
     private sealed class NightmareAct : IActMap
     {
