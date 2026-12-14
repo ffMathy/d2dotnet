@@ -65,7 +65,8 @@ public sealed class SynergyWeightTests
             BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 25)]),
         };
         Assert.InRange(gear.Score(leaf, CharacterClass.Sorceress)!.Value, 200, 260);
-        Assert.True(gear.Gain(spirit, her, [leaf with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }]) > 100);
+        // (Its 30% faster casts reach the step at 20, its 55% recovery the one at 42: what is past a step is worth nothing.)
+        Assert.True(gear.Gain(spirit, her, [leaf with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }]) > 60);
     }
 
     private static Item Made(string runeword, string code, GemSlot slot) => Data.RunewordCatalog.Simulate(

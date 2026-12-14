@@ -71,6 +71,20 @@ public sealed class StashPackingTests
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Barbarian)]
+    public async Task What_she_will_wear_in_a_few_levels_takes_the_place_of_a_treasure_nobody_wants(CharacterClass characterClass)
+    {
+        var crown = Of("crn", 7, new Stat(StatId.Defense, 45), new Stat(StatId.LevelRequire, 62 - Data.FindItem("crn")!.RequiredLevel), new Stat(StatId.LightningResist, 40),
+            new Stat(StatId.FireResist, 40), new Stat(StatId.MaxLife, 40)) with { Quality = ItemQuality.Rare, Location = ItemLocation.Inventory };
+        var worn = Of("cap", 8, new Stat(StatId.Defense, 3)) with { Location = ItemLocation.Equipped };
+        var bank = new Bank(characterClass, [crown, worn, .. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        Assert.True(await bank.Get<StashService>().ClearBagAsync());
+        Assert.Equal(ItemLocation.Stash, bank.Where(Find));
+        Assert.Single(bank.Get<StashService>().ToSell);
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
     public async Task She_leaves_with_charms_and_tools_alone(CharacterClass characterClass)
     {
         Item Carry(ItemId kind, uint id, int x, int y) => new()

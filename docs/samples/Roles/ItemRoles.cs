@@ -17,15 +17,6 @@ internal static class ItemRoles
     public static string StillWanted(IWishList wishes) => string.Join(", ", wishes.Open.Select(w => $"{w.What} {w.Reason}"));
     #endregion
 
-    #region IItemWorth
-    // A weapon's worth to a fighter counted double when the stash must choose.
-    public sealed class WeaponsFirst(IItemWorth worth, IItemEvaluator gear) : IItemWorth
-    {
-        public double WorthOf(Item item, MainPlayer player) =>
-            worth.WorthOf(item, player) * (gear.SlotOf(item) == GearSlot.Weapon ? 2 : 1);
-    }
-    #endregion
-
     #region ICountessTargets
     // The runeword a few Countess runs would finish, if any is worth them.
     public static string? Target(ICountessTargets targets) =>
@@ -43,6 +34,12 @@ internal static class ItemRoles
     // What an item would add to what she wears; null when she has no use for its slot.
     public static bool IsWorthWearing(IItemEvaluator items, Item item, MainPlayer player, IReadOnlyList<Item> worn) =>
         items.CanWear(player, item) && items.Gain(item, player, worn) > 0;
+    #endregion
+
+    #region IOutfits
+    // Whether a sword and a shield together are worth changing for, and why, in a player's words.
+    public static string? BetterWith(IOutfits outfits, Item sword, Item shield) =>
+        outfits.Adds(sword, shield) is { Gain: > 8 } better ? better.Why : null;
     #endregion
 
     #region IRewardAnvil

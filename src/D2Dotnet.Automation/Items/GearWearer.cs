@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
@@ -80,6 +81,12 @@ public sealed partial class GearWearer
     /// <summary>Told of what she takes off for something better, to be kept for a while; null: sold like any other.</summary>
     public FormerGear? Former { get; init; }
 
+    /// <summary>The best outfit of all she has, worn as a whole (see GearWearer.Outfit.cs); null: one place at a time, as before.</summary>
+    public OutfitPlanner? Outfits { get; init; }
+
+    /// <summary>Told why an outfit is put on.</summary>
+    public IActivityReporter? Reporter { get; init; }
+
     // Something worn broken (the reason for the trip, often): repaired first. (Skipped, her boots stayed
     // broken through five trips back from Baal's waves, each leaving the fight for it, the last to her death.)
     // Still broken (the smith would not: ethereal, or "Repair all: 0" for her chain boots at Larzuk): any
@@ -93,6 +100,12 @@ public sealed partial class GearWearer
     public async Task WearUpgradesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
+        if (Outfits is { } outfits)
+        {
+            await WearOutfitAsync(ui, outfits, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
         for (var round = 0; round < 6; round++)
         {
             var player = _roles.Player.Player();
@@ -168,7 +181,8 @@ public sealed partial class GearWearer
         var inventory = _reader.ReadInventory();
         var equipped = Equipped();
         var owned = inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash).ToList();
-        var group = _rules.SetGroup(player, equipped, owned);
+        // (With the whole outfit weighed, its sets are on already.)
+        var group = Outfits is null ? _rules.SetGroup(player, equipped, owned) : [];
         if (group.Count == 0)
             return false;
         var gain = _rules.GainOf(group, player, equipped) ?? 0;

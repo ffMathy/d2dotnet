@@ -32,9 +32,6 @@ public sealed partial class StashService
     /// <summary>What she wants now: never taken out to be sold; gear for later is stashed, and taken back once she can wear it. Null: none is known.</summary>
     public IWishList? Wishes { get; init; }
 
-    /// <summary>What decides which of two the stash keeps; null: the <see cref="GearWorth"/> of the stash policy.</summary>
-    public IItemWorth? Values { get; init; }
-
     /// <summary>Moves what lies in the bag and on the pages when that makes room; null: nothing is moved.</summary>
     public ItemMover? Mover { get; init; }
 
@@ -99,7 +96,9 @@ public sealed partial class StashService
             Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique, set or worn before"
                          + (stashed.Count > 0 ? $": {string.Join(", ", stashed.Select(i => $"{i.Quality} {i.Class}"))}." : "."));
         }
-        var forHer = stashed.Where(i => _items.IsUpgrade(i, player, equipped))
+        // (With the whole outfits weighed, what the best one has of it: a shield with its sword, a helm of a set.)
+        var best = Outfits?.Best();
+        var forHer = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
             .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!);
         var forMercenary = mercenary is null
             ? []
@@ -109,7 +108,8 @@ public sealed partial class StashService
         await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // What she wore before and has no more use for.
-        foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped))) ?? [])
+        foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped)
+            && Outfits?.Keeps(i) != true)) ?? [])
         {
             if (!await TakeAsync([over], "worn before and not missed since, to be sold", cancellationToken: cancellationToken).ConfigureAwait(false))
                 break;
@@ -118,8 +118,12 @@ public sealed partial class StashService
         }
     }
 
-    // A unique or set item, or what she wore before and keeps for now.
-    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear };
+    /// <summary>The best outfit of all she has, now and a few levels on: what is part of it is kept; null: not asked.</summary>
+    public IOutfits? Outfits { get; init; }
+
+    // A unique or set item, what she wore before and keeps for now, what is for a few levels on, or a part of the best outfit, now or soon.
+    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear }
+                                         || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
     public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)

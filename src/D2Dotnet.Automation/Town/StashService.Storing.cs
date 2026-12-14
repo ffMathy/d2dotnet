@@ -38,12 +38,21 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var best = Outfits?.Best();
+        // (Ammunition and the like stay with her; what beats one piece she wears, but is in no best outfit, does not.)
+        bool IsForNow(Item item) => best?.Holds(item.Id) ?? _items.IsUpgrade(item, player, equipped);
+        bool StaysWithHer(Item item) => Wishes?.For(item) switch
+        {
+            { Kind: WishKind.Gear } => best is null || !_items.IsUpgrade(item, player, equipped),
+            // (For a mercenary she has; what waits for the next one waits in the stash: a runeword was carried for him, hired or not.)
+            { Kind: WishKind.MercenaryGear } => mercenary is not null,
+            _ => false,
+        };
         bool IsBase(Item item) => bases && Wishes?.For(item) is { Kind: WishKind.Base } && StaysCarried?.Invoke(item) != true;
         // (The biggest first: the small ones fill what is left.)
         var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && !ToSell.Contains(i.Id) && (IsHerKeep(i) || IsBase(i)) && i.IsIdentified
-                && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped) && !_items.IsWorthRepairing(i, player, equipped)
-                // (For a mercenary she has; what waits for the next one waits in the stash: a runeword was carried for him, hired or not.)
-                && Wishes?.For(i) is var wish && wish is not { Kind: WishKind.Gear } && (mercenary is null || wish is not { Kind: WishKind.MercenaryGear })
+                && !i.IsQuestItem && !_items.IsCharm(i) && !IsForNow(i) && !_items.IsWorthRepairing(i, player, equipped)
+                && !StaysWithHer(i)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .OrderByDescending(Cells).ToList();
         // Runes and gems: stashed, not carried (eleven runes filled the inventory, and the free block for a big find was made
@@ -85,7 +94,7 @@ public sealed partial class StashService
         if (RoomFor(item, shared) is not { } room)
         {
             // (No treasure makes way for what she wore before, for a base or for gear she cannot wear yet.)
-            if (!_items.IsTreasure(item))
+            if (!_items.IsTreasure(item) && !IsWantedGear(item))
             {
                 if (Former?.Holds(item) == true)
                 {
@@ -103,7 +112,8 @@ public sealed partial class StashService
                 // The one worth least is the one sold, stashed or carried. (The mark of one taken out to be sold is gone
                 // with a new game: a Unique BreastPlate worth nothing was carried on from then, six cells.)
                 // (What others of the account put on the shared pages is not hers to judge or to sell.)
-                var least = WorthLeast(Worth(item, player), OnPage(0).Where(_items.IsTreasure).Select(s => Worth(s, player)));
+                var others = OnPage(0).Where(s => _items.IsTreasure(s) && IsUnwanted(s)).Select(s => Worth(s, player)).ToList();
+                var least = IsUnwanted(item) && (others.Count == 0 || WorthLeast(Worth(item, player), others));
                 if (least)
                     ToSell.Add(item.Id);
                 _roles.Proof.Failure($"The stash has no room for the {WantedGuard.NameOf(item)}{(least ? ", worth no more than anything in it: to be sold." : ": carried on.")}");
@@ -198,7 +208,22 @@ public sealed partial class StashService
         Log(_logger, line);
     }
 
-    private double Worth(Item item, MainPlayer player) => (Values ?? new GearWorth(_items)).WorthOf(item, player);
+    // What she keeps is for the wish list to say, and with it IOutfits.Keeps: a good shield waits for its sword, whatever she
+    // holds now. Anything wanted goes before anything that is not.
+    private bool IsWantedGear(Item item) => Wishes?.For(item) is { Kind: WishKind.Gear or WishKind.MercenaryGear or WishKind.LaterGear };
+
+    private bool IsUnwanted(Item item) => Wishes?.For(item) is null or { Kind: WishKind.Treasure };
+
+    // Among the treasures nobody wants, which is let go first: the more of what one is worth to her and to a mercenary; a
+    // broken one as the smith gives it back (broken it scores nothing, and was the one sold whatever it is), but an ethereal
+    // one, which no smith repairs.
+    private double Worth(Item item, MainPlayer player)
+    {
+        if (IsWantedGear(item))
+            return double.PositiveInfinity;
+        var whole = KeepPolicy.IsBroken(item) && !item.IsEthereal ? GearEvaluator.Repaired(item) : item;
+        return Math.Max(_items.Score(whole, player.Class) ?? 0, _items.MercenaryScore(whole) ?? 0);
+    }
 
     /// <summary>
     /// With every page full: the stashed treasures worth least for the cells they take, together worth less than the new one,
@@ -209,7 +234,7 @@ public sealed partial class StashService
         if (GivingWay(better, OnPage(0), player) is not { Count: > 0 } worse)
             return false;
         Log(_logger, $"The {string.Join(" and the ", worse.Select(WantedGuard.NameOf))} make{(worse.Count == 1 ? "s" : "")} room for the {WantedGuard.NameOf(better)}, "
-            + $"which is worth more to her ({Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}): taken out to be sold.");
+            + $"which is worth more to her ({(IsWantedGear(better) ? Wishes!.For(better)!.Reason : $"{Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}")}): taken out to be sold.");
         var taken = await TakeAsync(worse, "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (What did come out is sold, with the others still in the stash too.)
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
@@ -230,7 +255,7 @@ public sealed partial class StashService
             && (Mover is null ? ItemPacking.PlaceOnPage(left, width, height) is not null : ItemPacking.RoomOnPage(left, width, height) is not null);
         var worse = stored.Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth
                 // (Not what is of use now, or soon.)
-                && Wishes?.For(i) is null or { Kind: WishKind.Treasure })
+                && IsUnwanted(i))
             .OrderBy(i => Worth(i, player) / Cells(i)).ToList();
         // (One alone, the worst that will do, before several.)
         if (worse.OrderBy(i => Worth(i, player)).FirstOrDefault(i => Fits([i])) is { } one)
