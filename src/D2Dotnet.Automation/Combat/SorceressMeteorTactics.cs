@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 36 of docs/architecture.md: the Meteor of the SampleBot's ClassCombat (Combat.cs), moved verbatim with its
 // comments: MeteorFits (the choice's rule, here Allows), MeteorOnHerself and MeteorAtMercenary (before the aim of each
 // attack, here BeforeAttack), MeteorAt (ICombat.MeteorAt, the walk's Meteor where a teleport lands: here the IPackOpener),
-// CastMeteor and MeteorBurning. The motion tracker is the attack's (SkillTableAttack.Motion), as ClassCombat held one for
+// CastMeteor. The motion tracker is the attack's (SkillTableAttack.Motion), as ClassCombat held one for
 // both. The times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
 // (Stage 62: BeforeAttackAsync and OpenOnPackAsync, the Meteor's select and its wait for the cast awaited.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim is the IScreenAim's, the key that selected nothing the
@@ -24,7 +24,6 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, IPackOpener
 {
-    private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
     private readonly SkillMana _mana;
@@ -41,7 +40,6 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     public SkillCooldowns? Cooldowns { get; init; }
 
     /// <summary>The Meteor's rules.</summary>
-    /// <param name="reader">The missiles (a Meteor still burning) and the mercenary.</param>
     /// <param name="monsters">The monsters near her and their fire resistance.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="mana">Whether she has a skill's mana.</param>
@@ -52,10 +50,9 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <param name="clock">The wait for the cast, and the 3 s between Meteors.</param>
     /// <param name="motion">Where the monsters were seen lately (the attack's).</param>
     /// <param name="logger">The log lines.</param>
-    public SorceressMeteorTactics(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, SkillMana mana, IScreenAim aim, SkillKeyBinder keys,
+    public SorceressMeteorTactics(MonsterQueries monsters, HeartbeatPlayer player, SkillMana mana, IScreenAim aim, SkillKeyBinder keys,
         ISkillCaster caster, IGameInput input, IGameClock clock, MonsterMotionTracker motion, ILogger? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(mana);
@@ -65,8 +62,8 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(motion);
-        (_reader, _monsters, _player, _mana, _aim, _keys, _caster, _input, _clock, _time, _motion) =
-            (reader, monsters, player, mana, aim, keys, caster, input, clock, clock.Time, motion);
+        (_monsters, _player, _mana, _aim, _keys, _caster, _input, _clock, _time, _motion) =
+            (monsters, player, mana, aim, keys, caster, input, clock, clock.Time, motion);
         _logger = logger ?? NullLogger.Instance;
     }
 
@@ -124,7 +121,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// </summary>
     public bool MeteorFits(Monster? target)
     {
-        if (target is null || MeteorBurning() || Cooldowns?.FallingOn(SkillId.Meteor, target.Position, Blast) == true)
+        if (target is null || Cooldowns?.FallingOn(SkillId.Meteor, target.Position, Blast) == true)
             return false;
         var pack = _monsters.Enemies(target.Position, Blast).ToList();
         if (pack.All(m => m.Id != target.Id))
@@ -145,7 +142,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     public async Task<bool> OpenOnPackAsync(MainPlayer player, Point at, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (MeteorBurning() || Cooldowns?.Cooling(SkillId.Meteor) == true || !CanCast(player, SkillId.Meteor)
+        if (Cooldowns?.Cooling(SkillId.Meteor) == true || Cooldowns?.FallingOn(SkillId.Meteor, at, Blast) == true || !CanCast(player, SkillId.Meteor)
             || !player.Skills.TryGetValue(SkillId.Meteor, out var meteor) || meteor.Level < 10
             || (player.RightSkill != SkillId.Meteor && KeyFor(SkillId.Meteor) is null))
             return false;
@@ -164,11 +161,4 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         while (Now() < castBy && _player.Player().IsIdle)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
     }
-
-    /// <summary>
-    /// A Meteor of hers still falling or burning on the ground (missiles.txt meteor, meteorcenter, meteorfire...; only
-    /// hers offline): one at a time, the next cast when its fire is out.
-    /// </summary>
-    private bool MeteorBurning() =>
-        _reader.ReadMissiles().Any(m => m.Name is { } name && name.StartsWith("meteor", StringComparison.OrdinalIgnoreCase));
 }

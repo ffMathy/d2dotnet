@@ -82,7 +82,18 @@ public sealed class GoldHunt
     public int Chests { get; private set; }
 
     /// <summary>The normal monsters and minions seen this round and left alone.</summary>
-    public int Passed => _seen.Count(m => !_killed.Contains(m));
+    public int Passed => _passedBefore + _seen.Count(m => !_killed.Contains(m));
+
+    // Those of the games before this one in the round (a death, a game left): a unit id is another unit in the next.
+    private int _passedBefore;
+
+    /// <summary>Another game was entered: its unit ids are other monsters; the tally goes on.</summary>
+    public void ForgetGame()
+    {
+        _passedBefore = Passed;
+        _seen.Clear();
+        _killed.Clear();
+    }
 
     /// <summary>True once it was said this hunt that magic items are left lying (said once).</summary>
     public bool SaidNoMagic { get; set; }
@@ -94,6 +105,7 @@ public sealed class GoldHunt
     public void BeginRound()
     {
         (On, Champions, Uniques, Others, Chests) = (true, 0, 0, 0, 0);
+        _passedBefore = 0;
         _works.Clear();
         _spent.Clear();
         _seen.Clear();

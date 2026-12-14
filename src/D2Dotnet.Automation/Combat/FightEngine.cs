@@ -178,6 +178,8 @@ public sealed class FightEngine : IMonsterFight
 
             var player = _player.Player();
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            // (Read again: the upkeep steps her out of fire, and the round's casts and moves go from where she is.)
+            player = _player.Player();
             if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
                 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
                 session.ModesSeen.Add(now.Mode);

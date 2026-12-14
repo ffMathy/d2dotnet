@@ -706,6 +706,7 @@ public sealed partial class InteractionTests
     public async Task A_chest_is_opened_and_a_drop_picked_up_beside_what_is_no_danger(ThreatGrade grade, int clicks)
     {
         var f = new Fixture(grade);
+        Opens(f);
         f.Movement.Enemy = true;
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
         f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, "gold", 1, 1)] };

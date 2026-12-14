@@ -194,6 +194,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
             _reporter.Where = "walking: potions";
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            // (Stepped out of fire meanwhile: the rest of this path may lead back into it. The walk looks again, round it.)
+            if (_player.Player().Position.DistanceTo(player.Position) > 4)
+                return true;
             _reporter.Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.

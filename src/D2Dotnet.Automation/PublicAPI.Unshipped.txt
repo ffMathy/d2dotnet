@@ -989,6 +989,20 @@ D2Dotnet.Automation.Combat.ShotLead.Aim.Release.init -> void
 D2Dotnet.Automation.Combat.SkillWeight.Mana.get -> double
 D2Dotnet.Automation.Combat.SkillFamily.AtItsSpot = 1 -> D2Dotnet.Automation.Combat.SkillFamily
 D2Dotnet.Automation.Combat.SkillWeight
+D2Dotnet.Automation.Combat.HazardService.ClearLanding(D2Dotnet.Point to, System.Func<D2Dotnet.Point, bool>? reached = null) -> D2Dotnet.Point
+D2Dotnet.Automation.Combat.HazardService.Monsters.get -> D2Dotnet.Automation.World.MonsterQueries?
+D2Dotnet.Automation.Combat.HazardService.Monsters.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, D2Dotnet.Point>?
+D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.init -> void
+D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, D2Dotnet.Point>?
+D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.init -> void
+D2Dotnet.Automation.Navigation.FireDetour
+D2Dotnet.Automation.Navigation.Walker.Fire.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Navigation.Walker.Fire.init -> void
+D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.get -> System.Func<D2Dotnet.Automation.Combat.HazardService!>?
+D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.init -> void
+static D2Dotnet.Automation.Combat.HazardService.WayOut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Navigation.FireDetour.Round(D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
 D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
 D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
 D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
@@ -1320,3 +1334,4 @@ D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void

@@ -23,8 +23,22 @@ public sealed class HopRestTests
     {
         Her(life: 50, mana: 100);
         var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep()).AddSingleton<IBeltRefill>(_belt)
-            .AddSingleton(FakeGame.NoCombatQueries(_game.Reader)));
+            .AddSingleton(FakeGame.NoCombatQueries(_game.Reader))
+            // (What stands near is a nuisance: she rests beside what is harmless alone.)
+            .AddSingleton<IThreatAssessment>(new Combat.EngagementTests.Says(() => _near)));
         _rest = provider.GetRequiredService<IHopRest>();
+    }
+
+    private ThreatGrade _near = ThreatGrade.Nuisance;
+
+    [Fact]
+    public async Task Beside_what_is_harmless_she_rests()
+    {
+        _near = ThreatGrade.Harmless;
+        _game.Monsters.Add(new Monster { Id = new UnitId(5), Class = MonsterId.Zombie, Position = new Point(110, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        _clock.OnWait = () => Her(_game.Player!.GetStat(StatId.Life)!.Value + 1, mana: 100);
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.True(Waited > 1);
     }
 
     // (On a trip by teleport the walk's own refill does not run.)
