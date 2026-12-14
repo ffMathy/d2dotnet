@@ -406,3 +406,4 @@ D2Dotnet.Automation.Combat.CrowdBlast.ClosingIn(D2Dotnet.Game.MainPlayer! player
 D2Dotnet.Automation.Combat.MonsterMotionTracker.ComesCloser(D2Dotnet.Game.Monster! monster, D2Dotnet.Point to) -> bool
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.init -> void
+D2Dotnet.Automation.World.MonsterQueries.MakerRank(D2Dotnet.Game.Monster! monster) -> int

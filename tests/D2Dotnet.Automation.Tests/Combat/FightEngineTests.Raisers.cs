@@ -50,6 +50,28 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) }.TryAsync(other));
     }
 
+    // The eggs lie nearer than the maggot that laid them, and nearer still than its young.
+    [GoldenFact]
+    public async Task A_sand_maggot_is_fought_before_its_eggs_and_the_eggs_before_the_young()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Monster layer = Foe(1, new Point(116, 100), kind: MonsterId.WorldKiller), egg = Foe(2, new Point(104, 100), kind: MonsterId.WorldKillerEgg),
+            young = Foe(3, new Point(100, 103), kind: MonsterId.WorldKillerYoung);
+        f.World.Monsters.AddRange([young, egg, layer]);
+        var (selector, priority) = (new SummonersFirstSelector(f.Monsters) { Reach = Raisers(f) }, new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f) });
+        var grid = f.Context(layer).Grid;
+
+        Assert.Equal(layer, selector.Next(f.Roles.Her, grid, [young, egg, layer]));
+        Assert.Equal(egg, selector.Next(f.Roles.Her, grid, [young, egg]));
+        Assert.Equal(TacticResult.End("left for a summoner"), await priority.TryAsync(f.Context(egg)));
+        Assert.Equal(TacticResult.End("left for a summoner"), await priority.TryAsync(f.Context(young)));
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(layer)));
+        // Out of her reach, it ends no fight with an egg: the egg, as before.
+        priority = new SummonerPriority(f.Monsters, f.Blacklist) { Reach = Raisers(f, hops: false) };
+        Assert.Equal(TacticResult.Pass, await priority.TryAsync(f.Context(egg)));
+        Assert.Equal(egg, new SummonersFirstSelector(f.Monsters) { Reach = Raisers(f, hops: false) }.Next(f.Roles.Her, grid, [young, egg, layer]));
+    }
+
     [Fact]
     public void How_long_one_stands_still_is_counted_from_its_last_step_and_forgotten_with_the_game()
     {

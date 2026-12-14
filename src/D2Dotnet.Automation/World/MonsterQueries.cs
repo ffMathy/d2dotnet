@@ -168,6 +168,14 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.IsSummoner == true;
     }
 
+    /// <summary>What makes the makers goes first: 0 for one that makes none, higher the more kinds come out of it, one from the other (<see cref="Data.MonsterInfo.MakerRank"/>).</summary>
+    /// <param name="monster">The monster.</param>
+    public int MakerRank(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.MakerRank ?? 0;
+    }
+
     /// <summary>
     /// The nearest other enemy standing in the line from <paramref name="from"/> to the target, which a bolt would hit
     /// instead; null when the line is free of monsters.

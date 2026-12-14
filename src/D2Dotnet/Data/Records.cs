@@ -47,6 +47,13 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool IsSummoner { get; init; }
 
     /// <summary>
+    /// How many kinds come out of it, one from the other, by the <c>spawn</c> column: 0 for one that makes none, 1 for one
+    /// that raises or lets out others (a shaman, a nest, a sand maggot's egg), 2 for a maker of makers (a sand maggot: its
+    /// eggs, the eggs' young), 3 for a queen of those. The higher, the sooner it is to be killed.
+    /// </summary>
+    public int MakerRank { get; init; }
+
+    /// <summary>
     /// True when the monster's hits drain mana (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>mana</c>):
     /// the Ghosts and the rest of the wraiths, the will-o'-wisps.
     /// </summary>

@@ -413,8 +413,12 @@ public sealed class GameDatabase
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
                 ResistancesHell = ReadResistances(t, r, "(H)"),
             };
-        });
-        return new GameTable<MonsterId, MonsterInfo>(records, m => m.Id);
+        }).ToList();
+        var byCode = records.GroupBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        // (A chain back to itself, in a mod's tables, ends at what was met already.)
+        int Rank(MonsterInfo m, HashSet<string> met) =>
+            !m.IsSummoner || !met.Add(m.Code) ? 0 : 1 + (byCode.TryGetValue(m.Spawn, out var made) ? Rank(made, met) : 0);
+        return new GameTable<MonsterId, MonsterInfo>(records.Select(m => m with { MakerRank = Rank(m, new HashSet<string>(StringComparer.OrdinalIgnoreCase)) }), m => m.Id);
     }
 
     // A row's resistances in one difficulty: the Res* columns with the difficulty's suffix ("", "(N)", "(H)").
