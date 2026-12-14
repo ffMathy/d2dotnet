@@ -94,7 +94,7 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
-    public void One_that_stood_still_for_more_than_two_seconds_gets_a_Meteor_before_a_ball_or_bolt()
+    public void One_that_stood_still_for_more_than_two_seconds_among_two_others_gets_a_Meteor_before_a_ball_or_bolt()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Her = Fiery(f, mana: 1000);
@@ -110,6 +110,12 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.FireBall, After(0, foe));
         Assert.Equal(SkillId.FireBall, After(1, foe));
         Assert.Equal(SkillId.FireBall, After(1, foe)); // two seconds, not over
+        Assert.Equal(SkillId.FireBall, After(0.1, foe)); // alone: not worth a Meteor
+        f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101))]);
+        Assert.Equal(SkillId.FireBall, After(0.1, foe)); // one other by it
+        f.World.Monsters.Add(Foe(3, new Point(130, 100)));
+        Assert.Equal(SkillId.FireBall, After(0.1, foe)); // the second out of the blast
+        f.World.Monsters[2] = Foe(3, new Point(114, 98));
         Assert.Equal(SkillId.Meteor, After(0.1, foe));
         Assert.False(attack.StopsAtFirstHit(f.Roles.Her, foe));
         Assert.Equal(SkillId.FireBall, After(0.1, foe with { Position = new Point(113, 100) })); // it moved
@@ -126,7 +132,7 @@ public sealed partial class FightEngineTests
         f.Roles.Her = Fiery(f, mana: 1000);
         var (attack, _) = AttackOf(f);
         var foe = Foe(1, new Point(112, 100), type: MonsterType.Champion);
-        f.World.Monsters.Add(foe);
+        f.World.Monsters.AddRange([foe, Foe(2, new Point(114, 101)), Foe(3, new Point(114, 98))]);
         attack.Motion.Read([foe]);
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.5));
         attack.Motion.Read([foe]);

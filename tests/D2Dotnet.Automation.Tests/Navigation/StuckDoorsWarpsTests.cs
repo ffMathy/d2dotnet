@@ -400,8 +400,36 @@ public sealed class StuckDoorsWarpsTests
         var world = new NavWorld(() => player);
         var clock = new FakeClock();
         Assert.True(await new AreaTransitionWaiter(world.Reader, clock).WaitForAreaAsync(AreaId.ColdPlains, seconds: 3));
-        Assert.Equal(["WaitForArea", "WaitForArea"], clock.Waits);
-        Assert.Equal(TimeSpan.FromMilliseconds(450), clock.Time.GetUtcNow() - Start);
+        // (No loading screen: 150 ms steadily there, then 300 for units that do not come.)
+        Assert.Equal(TimeSpan.FromMilliseconds(475), clock.Time.GetUtcNow() - Start);
+    }
+
+    [Fact]
+    public async Task Once_the_loading_screen_is_gone_and_the_levels_units_are_there_she_goes_on_at_once()
+    {
+        var world = new NavWorld(() => FakeGame.Alive(AreaId.LutGholein)) { Menus = new OpenMenus { LoadingScreen = true } };
+        world.Objects.Add(Door(1, new Point(105, 100)));
+        var clock = new FakeClock();
+        clock.OnWait = () =>
+        {
+            if (clock.Time.GetUtcNow() - Start >= TimeSpan.FromSeconds(5))
+                world.Menus = default;
+        };
+        var waiter = new AreaTransitionWaiter(world.Reader, clock);
+        Assert.True(await waiter.WaitForAreaAsync(AreaId.LutGholein, seconds: 10));
+        // The same load is not waited for twice (the travel to another act does both).
+        await waiter.WaitWhileLoadingAsync();
+        Assert.InRange((clock.Time.GetUtcNow() - Start).TotalMilliseconds, 5000, 5030);
+    }
+
+    [Fact]
+    public async Task Units_left_over_from_the_last_level_are_no_arrival()
+    {
+        var world = new NavWorld(() => FakeGame.Alive(AreaId.LutGholein));
+        world.Objects.Add(Door(1, new Point(5105, 5100)));
+        var clock = new FakeClock();
+        Assert.True(await new AreaTransitionWaiter(world.Reader, clock).WaitForAreaAsync(AreaId.LutGholein, seconds: 10));
+        Assert.Equal(TimeSpan.FromMilliseconds(475), clock.Time.GetUtcNow() - Start);
     }
 
     [Fact]
@@ -421,11 +449,11 @@ public sealed class StuckDoorsWarpsTests
         world.Menus = new OpenMenus { LoadingScreen = true };
         clock.OnWait = () =>
         {
-            if (++loads == 10)
+            if (++loads == 60)
                 (world.Menus, player) = (default, player with { Area = AreaId.ColdPlains });
         };
         Assert.True(await waiter.WaitForAreaAsync(AreaId.ColdPlains, seconds: 1));
-        Assert.Equal(["Into ColdPlains: until the loading screen 150 ms, the loading screen 1350 ms, its units 300 ms."], log.Lines);
+        Assert.Equal(["Into ColdPlains: until the loading screen 25 ms, the loading screen 1475 ms, its units 300 ms."], log.Lines);
     }
 
     [Fact]
@@ -449,7 +477,7 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
-    public async Task Waiting_while_loading_waits_300_ms_then_while_the_screen_is_up()
+    public async Task Waiting_while_loading_ends_as_the_screen_goes()
     {
         var world = new NavWorld(() => FakeGame.Alive(AreaId.BloodMoor)) { Menus = new OpenMenus { LoadingScreen = true } };
         var clock = new FakeClock();
@@ -461,7 +489,7 @@ public sealed class StuckDoorsWarpsTests
         };
         await new AreaTransitionWaiter(world.Reader, clock).WaitWhileLoadingAsync();
         Assert.Equal(["WaitWhileLoading", "WaitWhileLoading", "WaitWhileLoading"], clock.Waits);
-        Assert.Equal(TimeSpan.FromMilliseconds(700), clock.Time.GetUtcNow() - Start);
+        Assert.Equal(TimeSpan.FromMilliseconds(75), clock.Time.GetUtcNow() - Start);
     }
 
     // ---- Fixture ----
