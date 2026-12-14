@@ -59,6 +59,12 @@ internal static class TownRoles
         visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
     #endregion
 
+    #region IItemTransmuter
+    // This very ring, of the ones she carries, with the rest of its craft.
+    public static Task<Item> CraftAsync(IItemTransmuter cube, Item ring, IReadOnlyList<Item> others, CancellationToken cancellationToken) =>
+        cube.TransmuteAsync([ring, .. others], "a Caster Ring", item => item.Quality == ItemQuality.Crafted, cancellationToken);
+    #endregion
+
     #region ITransmuter
     public static Task MakeTheStaffAsync(ITransmuter cube, CancellationToken cancellationToken) =>
         cube.TransmuteAsync([ItemId.StaffOfKings, ItemId.AmuletOfTheViper], ItemId.HoradricStaff, cancellationToken: cancellationToken);

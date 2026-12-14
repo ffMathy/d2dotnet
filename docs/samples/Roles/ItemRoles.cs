@@ -29,6 +29,11 @@ internal static class ItemRoles
         items.CanWear(player, item) && items.Gain(item, player, worn) > 0;
     #endregion
 
+    #region IPieceWorth
+    // Whether a ring adds anything worth speaking of to what is worn now, and to whom.
+    public static bool IsWorthHaving(IPieceWorth worth, Item ring, WornGear worn) => worth.Of(ring, requiredLevel: 40, worn).Gain > 8;
+    #endregion
+
     #region IRewardAnvil
     // Charsi's imbue: any rare-to-be she carries that is plain enough.
     public static Task<bool> ImbueAsync(IRewardAnvil anvil, CancellationToken cancellationToken) =>
