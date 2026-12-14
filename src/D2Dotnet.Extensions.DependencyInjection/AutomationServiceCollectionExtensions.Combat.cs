@@ -24,8 +24,16 @@ public static partial class AutomationServiceCollectionExtensions
     // What the best healing potion in her belt gives her a second.
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
-        var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
-        return her => reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+        var (reader, time, effects) = (sp.Get<GameReader>(), sp.Get<IGameClock>().Time, new PotionEffects(sp.Get<GameDatabase>()));
+        // (Read once a second: it walks every item of the game, and a choice of a landing asks for the threat at each of many spots.)
+        (DateTimeOffset At, double Rate)? last = null;
+        return her =>
+        {
+            var now = time.GetUtcNow();
+            if (last is not { } known || now - known.At is var ago && (ago >= TimeSpan.FromSeconds(1) || ago < TimeSpan.Zero))
+                last = known = (now, reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max());
+            return known.Rate;
+        };
     }
 
     private static IServiceCollection AddCombat(this IServiceCollection services)
