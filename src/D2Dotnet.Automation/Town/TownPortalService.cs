@@ -186,9 +186,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var besetThere = BesetAt(standing.Position);
             if (await EnterTownPortalAsync(here.Area, reach: 45, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
-                _tracker.Remember(here.Area);
+                Leave(here.Area, besetThere, null);
                 return true;
             }
 
@@ -235,6 +236,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!opened)
             return false;
 
+        var beset = BesetAt(Player().Position);
         if (!await EnterTownPortalAsync(from, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
@@ -243,9 +245,31 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
-            _tracker.Remember(from, Player().Position);
+            Leave(from, beset, Player().Position);
         return Player().Area == Town;
     }
+
+    // The portal remembered for the way back; not one a pack stands round in a level she clears from its entrance on: by the
+    // waypoint and over the ground she cleared she comes at them from where she chooses, with what she killed still dead.
+    // (2026-12-14, the Chaos Sanctuary: back out among them at 09:04, 09:07, 09:10 and 09:22, out of the game 6 to 30 s later
+    // each time; back where it was quiet at 09:21, the fight went on.)
+    private void Leave(AreaId area, int beset, Point? cameOutAt)
+    {
+        if (_roles.Clearing() && beset >= Crowd)
+        {
+            _tracker.Forget();
+            Log(_logger, $"{beset} monsters round her portal in {area}: not back through it, but over the ground she has cleared.");
+        }
+        else if (cameOutAt is { } at)
+            _tracker.Remember(area, at);
+        else
+            _tracker.Remember(area);
+    }
+
+    private int BesetAt(Point portal) => _roles.Monsters.Enemies(portal, ClearToOpen).Count();
+
+    // So many round a portal are a pack.
+    private const int Crowd = 5;
 
     /// <summary>
     /// Into the portal she just opened (hers, or one with no owner, within <paramref name="reach"/>), from

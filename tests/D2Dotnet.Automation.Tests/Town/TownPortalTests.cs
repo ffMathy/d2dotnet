@@ -180,6 +180,22 @@ public sealed class TownPortalTests
         Assert.Equal(["use TownPortal", "loading", "proof: away from the portal"], legacy.Calls);
     }
 
+    [Theory]
+    [InlineData(true, 5, false)]
+    [InlineData(true, 4, true)]
+    [InlineData(false, 5, true)]
+    public async Task A_portal_with_a_pack_round_it_is_not_taken_back_to_in_a_level_being_cleared(bool clearing, int pack, bool remembered)
+    {
+        var (service, legacy, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.Clearing = clearing;
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        Assert.True(await service.TownPortalHomeAsync("Life is low."));
+        Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
+    }
+
     [Fact]
     public async Task Back_in_a_boss_s_level_another_portal_is_opened_at_once()
     {
@@ -286,7 +302,7 @@ public sealed class TownPortalTests
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
-            new Lazy<IWalker>(() => new PortalInSight(game)));
+            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);
@@ -304,6 +320,8 @@ public sealed class TownPortalTests
         public Inventory Inventory { get; set; } = new();
 
         public int? TomeKey { get; set; }
+
+        public bool Clearing { get; set; }
 
         public GameReader Reader { get; }
 
@@ -396,6 +414,8 @@ public sealed class TownPortalTests
         public Task<bool> ClickAsync(UnitRef unit, bool onScreen = false, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("No click on a unit by the portals.");
 
+        public Action? OnInteract { get; set; }
+
         public Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default)
         {
             Interact(unit.Type, unit.Id, unit.Position);
@@ -405,6 +425,7 @@ public sealed class TownPortalTests
         public void Interact(UnitType type, UnitId id, Point position)
         {
             Calls.Add($"click {type} {id.Value}");
+            OnInteract?.Invoke();
             _game.MoveTo(Town);
         }
 

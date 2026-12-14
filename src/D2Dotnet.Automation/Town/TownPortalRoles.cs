@@ -103,6 +103,9 @@ public sealed class TownPortalRoles
     /// <summary>The failures and the moments, pictured.</summary>
     public ProofTrail Proof { get; }
 
+    /// <summary>True while the level she is in is cleared from its entrance on (the FieldMode's Clearing); never when not given.</summary>
+    public Func<bool> Clearing { get; init; } = static () => false;
+
     /// <summary>Whether a teleport from the first point lands at the second in this window (the TeleportPlanner's Reaches); none does when not given.</summary>
     public Func<Point, Point, bool> Reaches { get; init; } = static (_, _) => false;
 }
