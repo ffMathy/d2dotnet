@@ -203,7 +203,8 @@ public sealed partial class GameSessionManager : INewGames
         if (_reader.IsInGame())
             throw new AutomationStoppedException("Save and Exit did not leave the game.");
         await _entry.WaitUntilAsync(() => _reader.IsInCharacterSelection(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (What clicks there is tried again until it takes: no long wait first.)
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

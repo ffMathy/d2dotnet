@@ -30,6 +30,12 @@ internal sealed class FakeGame : IGameReadSource
 
     public OpenMenus Menus { get; set; }
 
+    /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
+    public Func<OpenMenus>? ReadMenus { get; set; }
+
+    /// <summary>The widgets shown.</summary>
+    public HashSet<string> Widgets { get; } = [];
+
     public GameReader Reader { get; }
 
     public FakeGame() =>
@@ -41,8 +47,9 @@ internal sealed class FakeGame : IGameReadSource
         "Players" => (object)Players.ToList(),
         "Inventory" => Inventory,
         "Monsters" => Monsters,
-        "Menus" => Menus,
         "Quests" => new Dictionary<QuestId, QuestStatus>(),
+        "Menus" => ReadMenus?.Invoke() ?? Menus,
+        "Widgets" => Widgets.ToDictionary(w => w, w => new Widget(w, true, true)),
         "IsInGame" or "PlayerInWorld" => Player is not null,
         _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
     })!;
@@ -186,12 +193,18 @@ internal sealed class KeptInput : IGameInput
 
     public Action<int>? OnKey { get; set; }
 
-    public void AimAt((int X, int Y) screen)
-    {
-    }
+    public List<(int X, int Y)> Clicks { get; } = [];
+
+    public Action<(int X, int Y)>? OnClick { get; set; }
+
+    private (int X, int Y) _aim;
+
+    public void AimAt((int X, int Y) screen) => _aim = screen;
 
     public void LeftClick()
     {
+        Clicks.Add(_aim);
+        OnClick?.Invoke(_aim);
     }
 
     public void RightClick()

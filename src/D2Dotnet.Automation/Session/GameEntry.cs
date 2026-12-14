@@ -154,13 +154,15 @@ public sealed partial class GameEntry
     /// </summary>
     public async Task PlayAsync(Difficulty difficulty, CancellationToken cancellationToken = default)
     {
-        // Up to three rounds: a character screen just past the title (a game just started) takes no clicks for a while.
-        for (var round = 0; round < 3 && !_reader.IsWidgetShown("CharacterDifficultyModal") && !_reader.IsInGame(); round++)
+        // Up to five rounds: a character screen just past the title (a game just started) takes no clicks for a while.
+        // Play stands in the middle of the screen, some 300 to either side. (Four spots left of it were tried first, 3 s
+        // each: 12 s of every new game, 25 s of the character selection and the loads about it.)
+        for (var round = 0; round < 5 && !_reader.IsWidgetShown("CharacterDifficultyModal") && !_reader.IsInGame(); round++)
         {
-            foreach (var x in new[] { -730, -1010 + 150, -500, -900, -300 })
+            foreach (var x in new[] { 0, 0, -200, 200, -730 })
             {
                 Click(x, y: 1865 + 70, anchorY: 0);
-                if (await WaitUntilAsync(() => _reader.IsWidgetShown("CharacterDifficultyModal") || _reader.IsInGame(), seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
+                if (await WaitUntilAsync(() => _reader.IsWidgetShown("CharacterDifficultyModal") || _reader.IsInGame(), seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
                     break;
             }
         }
@@ -190,11 +192,22 @@ public sealed partial class GameEntry
 
     /// <summary>
     /// The player is in memory before the loading screen goes: waits for it, and for the player to stand in an area,
-    /// then 1.5 s, then for the loading screen to be gone. <paramref name="why"/> names the wait.
+    /// and for the loading screen to be gone; when none was seen yet, it may still be to come: 1.5 s for it first.
+    /// <paramref name="why"/> names the wait.
     /// </summary>
     public async Task WaitForLoadAsync(string why, CancellationToken cancellationToken = default)
     {
-        await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var loadingSeen = false;
+        bool Loading()
+        {
+            var loading = _reader.ReadMenus().LoadingScreen;
+            loadingSeen |= loading;
+            return loading;
+        }
+
+        await WaitUntilAsync(() => !Loading() && _reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (loadingSeen)
+            return;
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), why, cancellationToken: cancellationToken).ConfigureAwait(false);
         await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen, seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
     }

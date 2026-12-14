@@ -248,6 +248,38 @@ public sealed class CorpseAndDeathTests
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
     }
 
+    [Fact]
+    public async Task Play_is_clicked_in_the_middle_of_the_screen_first()
+    {
+        var (game, _, _, clock, _) = Make();
+        game.Player = null;
+        game.Widgets.Add("CharacterSelectPanel");
+        var input = new KeptInput();
+        input.OnClick = at =>
+        {
+            if (at.Y > 1800 && at.X is > 1630 and < 2210)
+                game.Widgets.Add("CharacterDifficultyModal");
+            else
+                game.Widgets.Remove("CharacterDifficultyModal");
+        };
+        await new GameEntry(game.Reader, input, new Area(), clock, new Difficulties()).PlayAsync(Difficulty.Nightmare);
+        Assert.Equal([(1920, 1935), (1888, 1041)], input.Clicks);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1500)]
+    public async Task The_wait_for_a_load_ends_with_the_loading_screen_once_one_was_seen(bool seen, int settle)
+    {
+        var (game, _, _, clock, _) = Make();
+        game.Player = FakeGame.Alive(AreaId.RogueEncampment);
+        var reads = 0;
+        game.ReadMenus = () => new OpenMenus { LoadingScreen = seen && reads++ < 2 };
+        var start = clock.Time.GetUtcNow();
+        await new GameEntry(game.Reader, new KeptInput(), new Area(), clock, new Difficulties()).WaitForLoadAsync("test");
+        Assert.Equal(settle + (seen ? 500 : 0), (clock.Time.GetUtcNow() - start).TotalMilliseconds);
+    }
+
     private sealed class Area : IClientArea
     {
         public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 3840, 2160);
