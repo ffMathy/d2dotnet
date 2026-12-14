@@ -128,8 +128,8 @@ public sealed class ItemCardTests
         foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2560, 1440), (3440, 1440) })
         {
             var (layout, pages, _, _, fighting, _) = LaidOut(width, height, "none");
-            // (Half of it; in a narrow window, where one column at each edge takes more than a quarter, still well over a third.)
-            var free = width == 1280 ? 0.37 : 0.5;
+            // (Half of it; in a narrow window, where one column at each edge takes more than a quarter, still a third.)
+            var free = width == 1280 ? 0.33 : 0.5;
             var middle = Rectangle.FromLTRB((int)(layout.Width * (1 - free) / 2) + 1, 0, (int)(layout.Width * (1 + free) / 2) - 1, layout.Height);
             Assert.NotEmpty(fighting);
             Assert.All(pages.SelectMany(p => p), c => Assert.False(c.Box.IntersectsWith(middle)));

@@ -102,7 +102,7 @@ public sealed class ItemDescriberTests
         Assert.Equal(new ItemFact("Two-Hand Damage: 1 to 36", Raised: true), told.Facts[0]);
         Assert.Equal("+35% Enhanced Damage", told.Modifiers[0]);
 
-        var armor = Of(ItemId.AncientArmor, ItemQuality.Magic, (StatId.Defense, 329, 0), (StatId.MaxLife, 36, 0)) with { BaseStats = Stats((StatId.Defense, 233, 0)) };
+        var armor = Of(ItemId.AncientArmor, ItemQuality.Magic, (StatId.Defense, 329, 0), (StatId.MaxLife, 36, 0)) with { BaseStats = Stats((StatId.Defense, 234, 0)) };
         Assert.Equal(["+41% Enhanced Defense", "+36 to Life"], Describer.Describe(armor).Modifiers);
 
         // Only the least damage raised: the game keeps the most above it.
@@ -204,15 +204,11 @@ public sealed class ItemDescriberTests
     {
         // (A stat told as a fact of the item, or of its sockets, is told there.)
         StatId[] facts = [StatId.Durability, StatId.MaxDurability, StatId.Quantity, StatId.NumSockets, StatId.AttackRate, StatId.VelocityPercent, StatId.LevelRequire];
-        foreach (var stat in Data.StatIds.Values.Except(facts))
-        {
-            var told = Describer.Describe(Of(ItemId.Ring, ItemQuality.Magic, (stat, 5, 0)), Sorceress());
-            var line = Assert.Single(told.Modifiers);
-            Assert.DoesNotContain("%d", line, StringComparison.Ordinal);
-            Assert.DoesNotContain("%s", line, StringComparison.Ordinal);
-            Assert.DoesNotContain('_', line);
-            Assert.DoesNotContain("Unused", line, StringComparison.Ordinal);
-        }
+        // (40: the reader tells one of them in tens.)
+        var wrong = Data.StatIds.Values.Except(facts).Select(stat => (stat, Lines: Describer.Describe(Of(ItemId.Ring, ItemQuality.Magic, (stat, 40, 0)), Sorceress()).Modifiers))
+            .Where(t => t.Lines is not [var line] || new[] { "%d", "%s", "_", "Unused" }.Any(bad => line.Contains(bad, StringComparison.Ordinal)))
+            .Select(t => $"{t.stat}: {string.Join(" / ", t.Lines)}");
+        Assert.Empty(wrong);
     }
 
     [GoldenFact]
