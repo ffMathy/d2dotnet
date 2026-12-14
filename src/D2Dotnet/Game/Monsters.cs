@@ -171,9 +171,15 @@ public sealed record Monster
     /// skill Submerge) hidden under the water: in the sequence mode (14) their submerge skill plays. Observed in
     /// Nightmare's Flayer Jungle: a River Stalker Limb in mode 14 through a whole fight, ten fireballs, its life 100% all
     /// along. Surfaced, they are fought like any other.
+    /// And the frog demons (Swamp Dweller, Bog Creature, Slime Prince), the only others with that skill in monstats, theirs a
+    /// sequence too (seq_froghidden): a champion Slime Prince lay under the water for 25 s and 13 casts, its life 100% (2026-12-14).
     /// </summary>
-    public bool IsSubmerged => Mode == MonsterModeSequence && Class is MonsterId.WaterWatcherLimb or MonsterId.RiverStalkerLimb
-        or MonsterId.StygianWatcherLimb or MonsterId.WaterWatcherHead or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead;
+    public bool IsSubmerged => Mode == MonsterModeSequence && CanSubmerge;
+
+    /// <summary>One of those that hide under the water (monstats.txt, skill Submerge): the river's tentacles and the frog demons.</summary>
+    public bool CanSubmerge => Class is MonsterId.WaterWatcherLimb or MonsterId.RiverStalkerLimb
+        or MonsterId.StygianWatcherLimb or MonsterId.WaterWatcherHead or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead
+        or MonsterId.SwampDweller or MonsterId.BogCreature or MonsterId.SlimePrince;
 
     private const uint MonsterModeSequence = 14;
 

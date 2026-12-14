@@ -24,6 +24,20 @@ public sealed class MonsterTraitsTests
         Assert.Equal(MonsterMod.LightningDeath, byName["lightningdeath"]);
     }
 
+    [Fact]
+    public void Those_that_can_submerge_are_those_with_the_skill()
+    {
+        var table = ExcelTable.Parse(File.ReadAllBytes(Path.Combine(Fixtures.LibD2ExcelDirectory, "MonStats.txt")), "monstats.txt");
+        var divers = table.Rows.Where(r => string.Equals(r["Skill1"], "Submerge", StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Assert.Equal(9, divers.Count);
+        Assert.Equal(divers.Select(r => (MonsterId)int.Parse(r["hcIdx"])).Order(), Enum.GetValues<MonsterId>().Where(id => new Monster { Class = id }.CanSubmerge).Order());
+        // Under the water no target; surfaced, one like any other.
+        Assert.True(new Monster { Class = MonsterId.SlimePrince, Mode = 14 }.IsUntargetable);
+        Assert.False(new Monster { Class = MonsterId.SlimePrince, Mode = 1 }.IsUntargetable);
+        Assert.False(new Monster { Class = MonsterId.Zombie, Mode = 14 }.IsUntargetable);
+    }
+
     // The SampleBot's Bot.ShocksWhenHit before it moved (stage 11), verbatim.
     private const int LightningEnchantedMod = 17, ScarabMod = 20;
 

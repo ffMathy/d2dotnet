@@ -180,7 +180,7 @@ public sealed class FightEngine : IMonsterFight
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             // (Read again: the upkeep steps her out of fire, and the round's casts and moves go from where she is.)
             player = _player.Player();
-            if (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead
+            if (first is { CanSubmerge: true }
                 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
                 session.ModesSeen.Add(now.Mode);
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
@@ -224,7 +224,7 @@ public sealed class FightEngine : IMonsterFight
             + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
             $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
-            // (A river stalker's modes, to tell when it hides under water.)
-            + (first?.Class is MonsterId.RiverStalkerLimb or MonsterId.RiverStalkerHead ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
+            // (The modes of one that hides under the water, to tell when it does.)
+            + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
     }
 }
