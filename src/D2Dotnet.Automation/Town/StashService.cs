@@ -90,7 +90,9 @@ public sealed partial class StashService
             Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique, set or worn before"
                          + (stashed.Count > 0 ? $": {string.Join(", ", stashed.Select(i => $"{i.Quality} {i.Class}"))}." : "."));
         }
-        var forHer = stashed.Where(i => _items.IsUpgrade(i, player, equipped))
+        // (With the whole outfits weighed, what the best one has of it: a shield with its sword, a helm of a set.)
+        var best = Outfits?.Best();
+        var forHer = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
             .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!);
         var forMercenary = mercenary is null
             ? []
@@ -100,7 +102,8 @@ public sealed partial class StashService
         await TakeAsync(wanted, "of use now", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         // What she wore before and has no more use for.
-        foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped))) ?? [])
+        foreach (var over in Former?.LetGo(inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && !_items.IsUpgrade(i, player, equipped)
+            && Outfits?.Keeps(i) != true)) ?? [])
         {
             if (!await TakeAsync([over], "worn before and not missed since, to be sold", cancellationToken: cancellationToken).ConfigureAwait(false))
                 break;
@@ -109,8 +112,12 @@ public sealed partial class StashService
         }
     }
 
-    // A unique or set item, or what she wore before and keeps for now.
-    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.Craft };
+    /// <summary>The best outfit of all she has, now and a few levels on: what is part of it is kept; null: not asked.</summary>
+    public IOutfits? Outfits { get; init; }
+
+    // A unique or set item, what she wore before and keeps for now, what is for a few levels on, or a part of the best outfit, now or soon.
+    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.Craft }
+                                         || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
     public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
@@ -193,8 +200,9 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        var best = Outfits?.Best();
         var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && IsHerKeep(i) && i.IsIdentified
-                && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped) && !_items.IsWorthRepairing(i, player, equipped)
+                && !i.IsQuestItem && !_items.IsCharm(i) && !(best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped)) && !_items.IsWorthRepairing(i, player, equipped)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .ToList();
         // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the

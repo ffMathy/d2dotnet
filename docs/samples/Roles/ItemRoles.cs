@@ -36,9 +36,10 @@ internal static class ItemRoles
         items.CanWear(player, item) && items.Gain(item, player, worn) > 0;
     #endregion
 
-    #region IPieceWorth
-    // Whether a ring adds anything worth speaking of to what is worn now, and to whom.
-    public static bool IsWorthHaving(IPieceWorth worth, Item ring, WornGear worn) => worth.Of(ring, requiredLevel: 40, worn).Gain > 8;
+    #region IOutfits
+    // Whether a sword and a shield together are worth changing for, and why, in a player's words.
+    public static string? BetterWith(IOutfits outfits, Item sword, Item shield) =>
+        outfits.Adds(sword, shield) is { Gain: > 8 } better ? better.Why : null;
     #endregion
 
     #region IRewardAnvil

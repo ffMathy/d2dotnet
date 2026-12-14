@@ -69,9 +69,11 @@ public sealed class DiabloBeamDodge : IFightTactic
             && _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                 .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
             && context.Grid is var grid
+            // (Read once: asked for each spot of the search, it read all the game's missiles again for every one.)
+            && _hazards.GroundFire() is var fire
             && grid.FindPathTo(player.Position, p => HazardService.FromRay(monster.Position, player.Position, p) >= 6
                 && p.DistanceTo(monster.Position) is >= 14 and <= 24 && p.DistanceTo(player.Position) <= 22
-                && !HazardService.InFire(p, _hazards.GroundFire()) && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
+                && !HazardService.InFire(p, fire) && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
         {
             session.BeamDodges++;
             session.LastBeamDodge = Now();

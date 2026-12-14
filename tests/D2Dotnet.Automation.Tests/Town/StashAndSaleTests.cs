@@ -41,7 +41,7 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
-    public async Task A_weapon_and_a_shield_to_be_worn_together_are_not_sold_and_the_shield_alone_is()
+    public async Task A_weapon_and_a_shield_to_be_worn_together_are_not_sold_nor_the_best_shield_waiting_for_its_sword_but_a_worse_one_is()
     {
         Item Made(string runeword, string code, uint id, GemSlot slot, int sockets) => Data.RunewordCatalog.Simulate(
             Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem(code)!, sockets), slot) with { Id = new UnitId(id) };
@@ -54,7 +54,12 @@ public sealed class StashAndSaleTests
 
         var alone = new Bank(staff, shield) { WithMercenary = true };
         await alone.Get<TownSeller>().SellAsync(alone.Get<GameUi>());
-        Assert.NotEqual(0, alone.DialogsAsked);
+        Assert.Equal(0, alone.DialogsAsked);
+
+        var worse = new Bank(staff, shield with { Location = ItemLocation.Stash },
+            Of("lrg", 23, new Stat(StatId.MaxLife, 5)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(0, 0) }) { WithMercenary = true };
+        await worse.Get<TownSeller>().SellAsync(worse.Get<GameUi>());
+        Assert.NotEqual(0, worse.DialogsAsked);
     }
 
     [GoldenFact]

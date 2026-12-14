@@ -80,6 +80,16 @@ internal sealed class HazardReader
     }
 
     /// <summary>
+    /// True for lightning on its way to her: a bolt, a beam, a nova. Not the spark that stands where one struck (speed 0 in
+    /// missiles.txt: a sentry's, a Charged Bolt's on a wall), which goes nowhere.
+    /// </summary>
+    public bool Strikes(Missile missile, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(missile);
+        return missile.IsLightning && !(missile.Velocity == 0 && missile.Name is { } name && Table.Knows(name)) && Hurts(missile, player);
+    }
+
+    /// <summary>
     /// False for her own and her friends' missiles. Monsters' fires are missiles of their own in the tables (a vampire's Meteor
     /// burns as <c>vampiremeteorfire</c>, hers as <c>meteorfire</c>), so one that a class's skill makes is hers; but for the few
     /// that both cast (Mephisto's Blizzard): a monster's, when she has no point in the skill and one that casts it is near.

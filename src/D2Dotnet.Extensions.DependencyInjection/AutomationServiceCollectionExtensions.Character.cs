@@ -28,19 +28,30 @@ public static partial class AutomationServiceCollectionExtensions
 
         // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
         // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)
-        services.TryAddSingleton(sp => GearEvaluator.FromProfiles(sp.Get<GameDatabase>(), sp.Get<ICharacterProfileProvider>(),
-            new GearStrengthGoal(sp.Log<GearStrengthGoal>())));
+        // (The threats are asked on first use: they know her monsters and potions, which know her gear.)
+        services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>()));
+        services.TryAddSingleton(sp =>
+        {
+            var needs = sp.Late<ResistNeeds>();
+            var gear = GearEvaluator.FromProfiles(sp.Get<GameDatabase>(), sp.Get<ICharacterProfileProvider>(), new GearStrengthGoal(sp.Log<GearStrengthGoal>()));
+            gear.ResistWorthOf = her => needs.Value.For(her);
+            return gear;
+        });
         services.TryAddRole<IItemEvaluator, GearEvaluator>();
+
+        // The best whole outfit of all there is, and what a new piece would add to it.
+        services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadHer(),
+            sp.Get<IGameClock>().Time));
+        services.TryAddRole<IOutfits, OutfitPlanner>();
 
         // The runewords her runes make, and the bases for them (stage 39).
         services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
-            sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()));
+            sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) { Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
 
-        // What one more piece would add to what is worn, and the crafts of the cube worth making by it.
-        services.TryAddSingleton<IPieceWorth>(sp => new GearPieceWorth(sp.Get<GearEvaluator>()));
-        services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<IPieceWorth>(), sp.Get<RunewordPlanner>(),
+        // The crafts of the cube worth making.
+        services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<OutfitPlanner>(), sp.Get<RunewordPlanner>(),
             sp.ReadHer(), sp.Log<CraftPlanner>()));
 
         // The plain item Charsi's imbue is for, while it waits.

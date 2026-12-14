@@ -44,8 +44,25 @@ public sealed record GearNeeds
     /// <inheritdoc cref="LifePerVitality"/>
     public double ManaPerEnergy { get; init; } = 2;
 
+    /// <summary>What a point of each resistance is worth below the cap: the same for all by default, more for the one the monsters ahead hurt with.</summary>
+    public ResistWorth Resist { get; init; } = ResistWorth.Usual;
+
     /// <summary>Resistances the character has without gear (from skills or quests), added to the gear's.</summary>
     public int BaseResist { get; init; }
+}
+
+/// <summary>What a point of each resistance below its cap is worth, in points of life; none below 0.</summary>
+/// <param name="Fire">Of fire resistance.</param>
+/// <param name="Cold">Of cold resistance.</param>
+/// <param name="Lightning">Of lightning resistance.</param>
+/// <param name="Poison">Of poison resistance.</param>
+public readonly record struct ResistWorth(double Fire, double Cold, double Lightning, double Poison)
+{
+    /// <summary>Not knowing what is ahead: fire, cold and lightning alike, poison half of them.</summary>
+    public static ResistWorth Usual { get; } = new(GearValue.ResistPoint, GearValue.ResistPoint, GearValue.ResistPoint, GearValue.ResistPoint / 2);
+
+    /// <summary>All four together.</summary>
+    public double Sum => Fire + Cold + Lightning + Poison;
 }
 
 /// <summary>
@@ -85,23 +102,64 @@ public static class GearValue
         Math.Min(total - ResistPenalty(difficulty), Math.Min(ResistCap + capRaised, HighestResistCap));
 
     /// <summary>The value of a set of worn items together (resistances capped over the whole set).</summary>
-    public static double Of(IEnumerable<Item> worn, GearNeeds needs) => Of(worn, needs, i => WithoutResistances(i, needs));
+    public static double Of(IEnumerable<Item> worn, GearNeeds needs) => Of(worn, needs, i => WithoutTotals(i, needs));
 
     /// <summary>
     /// The value of a set of worn items together, each item's own part given by <paramref name="own"/>: for a caller that weighs
-    /// many sets of mostly the same items and keeps what <see cref="WithoutResistances"/> said of them.
+    /// many sets of mostly the same items and keeps what <see cref="WithoutTotals"/> said of them.
     /// </summary>
     public static double Of(IEnumerable<Item> worn, GearNeeds needs, Func<Item, double> own)
     {
         var items = worn.ToList();
         var value = items.Sum(own);
-        var penalty = ResistPenalty(needs.Difficulty);
-        value += Resist(items, StatId.FireResist, needs.BaseResist - penalty, ResistPoint);
-        value += Resist(items, StatId.ColdResist, needs.BaseResist - penalty, ResistPoint);
-        value += Resist(items, StatId.LightningResist, needs.BaseResist - penalty, ResistPoint);
-        value += Resist(items, StatId.PoisonResist, needs.BaseResist - penalty, ResistPoint / 2);
-        return value;
+        return value + Whole(items.Aggregate(default(GearTotals), (all, i) => all + GearTotals.Of(i)), needs);
     }
+
+    /// <summary>
+    /// What the totals of an outfit are worth: the resistances up to the cap, after the difficulty's penalty, and the rates by
+    /// the last step each reaches (<see cref="Breakpoints"/>): the percent that takes a frame off is worth all before it, one
+    /// more is worth nothing.
+    /// </summary>
+    public static double Whole(GearTotals totals, GearNeeds needs)
+    {
+        ArgumentNullException.ThrowIfNull(needs);
+        return Resistances(totals, needs) + AttackSpeed(totals.Attack, needs) + Rates(new GearTotals(0, 0, 0, 0, Breakpoints.Reached(RateKind.Cast, needs.Class, totals.Cast),
+            Breakpoints.Reached(RateKind.HitRecovery, needs.Class, totals.HitRecovery), Breakpoints.Reached(RateKind.Block, needs.Class, totals.Block), 0), needs);
+    }
+
+    /// <summary>As <see cref="Whole"/> with every percent of a rate counted, step or none: never less than it.</summary>
+    public static double Smooth(GearTotals totals, GearNeeds needs)
+    {
+        ArgumentNullException.ThrowIfNull(needs);
+        return Resistances(totals, needs) + AttackSpeed(totals.Attack, needs) + Rates(totals, needs);
+    }
+
+    /// <summary>The most the totals (none below 0) can add to <see cref="Smooth"/>'s worth of any others: each resistance below its cap.</summary>
+    public static double AtMost(GearTotals totals, GearNeeds needs)
+    {
+        ArgumentNullException.ThrowIfNull(needs);
+        var worth = needs.Resist;
+        return totals.Fire * worth.Fire + totals.Cold * worth.Cold + totals.Lightning * worth.Lightning + totals.Poison * worth.Poison + Rates(totals, needs)
+            + (needs.Caster ? 0 : totals.Attack * AttackSpeedPoint);
+    }
+
+    private static double Resistances(GearTotals totals, GearNeeds needs)
+    {
+        var start = needs.BaseResist - ResistPenalty(needs.Difficulty);
+        var worth = needs.Resist;
+        return Resist(totals.Fire, start, worth.Fire) + Resist(totals.Cold, start, worth.Cold) + Resist(totals.Lightning, start, worth.Lightning)
+               + Resist(totals.Poison, start, worth.Poison);
+    }
+
+    // A fighter's swings by the game's own curve: 120 × speed / (120 + speed) percent faster. (Its steps hang on the weapon's
+    // speed and the swing's length for each class and weapon, which the tables read here do not hold: counted without them.)
+    private static double AttackSpeed(int percent, GearNeeds needs) =>
+        needs.Caster ? 0 : percent <= 0 ? percent * AttackSpeedPoint : percent * 120.0 / (percent + 120) * AttackSpeedPoint;
+
+    private const double AttackSpeedPoint = 0.8;
+
+    private static double Rates(GearTotals totals, GearNeeds needs) =>
+        totals.Cast * (needs.Caster ? 1.5 : 0.2) + totals.HitRecovery * (needs.Caster ? 0.6 : 0.4) + totals.Block * 0.2;
 
     /// <summary>
     /// What wearing <paramref name="item"/> instead of <paramref name="replaced"/> (none: into an empty slot) adds to the
@@ -122,16 +180,16 @@ public static class GearValue
     public static double Alone(Item item, GearNeeds needs) => Of([item], needs);
 
     // Resistance over the set: full value up to the cap, little beyond it.
-    private static double Resist(List<Item> items, StatId stat, int start, double perPoint)
+    private static double Resist(int given, int start, double perPoint)
     {
-        var total = start + items.Sum(i => i.GetStat(stat) ?? 0);
+        var total = start + given;
         var below = Math.Clamp(total, -100, ResistCap) - Math.Clamp(start, -100, ResistCap);
         var above = Math.Max(0, total - ResistCap) - Math.Max(0, start - ResistCap);
         return below * perPoint + above * 0.05;
     }
 
-    /// <summary>The value of all an item gives but its resistances, which count over the whole set.</summary>
-    public static double WithoutResistances(Item item, GearNeeds needs)
+    /// <summary>The value of all an item gives but what counts over the whole set (<see cref="GearTotals"/>: resistances and rates).</summary>
+    public static double WithoutTotals(Item item, GearNeeds needs)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(needs);
@@ -162,7 +220,6 @@ public static class GearValue
                 score += Stat(mastery) * needs.ElementDamagePercent + Math.Abs(Stat(pierce)) * needs.ElementPiercePercent;
         }
 
-        score += Stat(StatId.FasterCastRate) * (caster ? 1.5 : 0.2);
         // Life and mana: points (items keep them whole; the character's own stat is in 1/256 points).
         double Points(StatId id) => Math.Abs(Stat(id)) >= 2048 ? Stat(id) / 256 : Stat(id);
         score += Points(StatId.MaxLife) + Points(StatId.MaxMana) * (caster ? 0.8 : 0.3);
@@ -172,8 +229,8 @@ public static class GearValue
         score += Stat(StatId.LifePerLevel) / 8.0 * 30 + Stat(StatId.ManaPerLevel) / 8.0 * 30 * (caster ? 0.8 : 0.3);
         score += Stat(StatId.MaxLifePercent) * 3 + Stat(StatId.MaxManaPercent) * (caster ? 2 : 0.5);
         score += Stat(StatId.ManaRecoveryBonus) * (caster ? 0.3 : 0.1);
-        score += Stat(StatId.FasterRunWalk) * 0.5 + Stat(StatId.FasterHitRecovery) * (caster ? 0.6 : 0.4);
-        score += Stat(StatId.FasterBlockRate) * 0.2 + Stat(StatId.ChanceToBlock) * (caster ? 0.5 : 0.8);
+        score += Stat(StatId.FasterRunWalk) * 0.5;
+        score += Stat(StatId.ChanceToBlock) * (caster ? 0.5 : 0.8);
         score += Stat(StatId.ManaAfterKill) * (caster ? 1.5 : 0.5) + Stat(StatId.LifeAfterEachKill);
         score += Stat(StatId.MagicFind) * 0.3 + Stat(StatId.GoldFind) * 0.05;
         score += (Stat(StatId.LifeSteal) + Stat(StatId.ManaSteal)) * (caster ? 0.2 : 2);
@@ -185,13 +242,18 @@ public static class GearValue
 
         // Weapon damage: a fighter's living; a caster's hardly.
         if (item.Info is { } info)
-        {
-            var damage = info.IsTwoHanded ? (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0 : (info.MinDamage + info.MaxDamage) / 2.0;
-            damage *= 1 + Stat(StatId.EnhancedDamage) / 100;
-            score += damage * (caster ? 0.1 : 2);
-            score += Stat(StatId.AttackRating) * (caster ? 0 : 0.05);
-        }
+            score += WeaponDamage(item, needs, oneHand: !info.IsTwoHanded) + Stat(StatId.AttackRating) * (caster ? 0 : 0.05);
 
         return score;
+    }
+    /// <summary>The worth of a weapon's damage swung with one hand or with both (a Claymore in a Barbarian's one hand hits for less).</summary>
+    public static double WeaponDamage(Item item, GearNeeds needs, bool oneHand)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(needs);
+        if (item.Info is not { } info)
+            return 0;
+        var damage = oneHand ? (info.MinDamage + info.MaxDamage) / 2.0 : (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0;
+        return damage * (1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0) * (needs.Caster ? 0.1 : 2);
     }
 }

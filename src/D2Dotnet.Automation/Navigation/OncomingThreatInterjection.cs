@@ -56,6 +56,12 @@ public sealed class OncomingThreatInterjection : IInterjection
     /// <inheritdoc/>
     public int Priority => 100;
 
+    /// <summary>
+    /// Which monsters are worth stopping for (null: those worth their experience, and all of them when four hem her in).
+    /// With it, what is no danger to her is passed by on her way to something, and fought when it is, or when it blocks her.
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
     /// <summary>Always: the walk runs the interjections only when fighting and not travelling by teleport.</summary>
     public bool Wants(InterjectionContext context) => true;
 
@@ -71,8 +77,12 @@ public sealed class OncomingThreatInterjection : IInterjection
         var me = _player.Player();
         // (Or being hurt: what is run past still shoots from behind, the skeleton mages of the Jail.)
         // (Or hit on the way, by whatever it was: one passed over as too low to be worth it hits back all the same.)
-        var hemmed = session.Failures > 0 || _monsters.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking;
-        if (walker.HitWhileWalking)
+        // (By what they are to her, with an Engagement: a blow or four about her is no reason to stop for what costs her a
+        // twentieth of her life on the way by.)
+        var passing = Engagement is { Purpose: not FieldPurpose.Monsters };
+        var worth = passing ? Engagement!.Choosing(_player.Player, ThreatTracker.FightRange, _time) : static _ => true;
+        var hemmed = session.Failures > 0 || (!passing && (_monsters.Enemies(me.Position, 5).Count() >= 4 || me.LifePercent < 75 || walker.HitWhileWalking));
+        if (walker.HitWhileWalking && !passing)
             NavigationLog.Line(_logger, $"Hit while walking (life {me.LifePercent}%): fighting back.");
         walker.HitWhileWalking = false;
         // (Fought for want of the mana to hop, what is on the way is left as soon as there is mana again: the one under way
@@ -85,15 +95,17 @@ public sealed class OncomingThreatInterjection : IInterjection
             // level, and from further (25), before they reach her (walked or teleported past, they met her
             // head on: a pack of World Killers in the River of Flame).
             var oncoming = _threats.Oncoming(me.Position, session.Target, session.LastPath)
-                .Where(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)).Select(m => m.Id).ToHashSet();
+                .Where(m => worth(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)).Select(m => m.Id).ToHashSet();
             if (oncoming.Count > 0)
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
-                await _fight.Value.FightNearbyAsync(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _fight.Value.FightNearbyAsync(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
                 me = _player.Player();
             }
 
-            if (!_walk.Travelling || hemmed)
+            if (passing && !hemmed)
+                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => worth(m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            else if (!_walk.Travelling || hemmed)
                 await _fight.Value.FightNearbyAsync(_walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (!walker.TeleportTravel(me))
                 await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);

@@ -102,6 +102,9 @@ public sealed partial class HopRest : IHopRest
     /// <summary>In a level being cleared, done before each hop: her portal brought along (<see cref="Town.TownPortalService.BringPortalAlongAsync"/>).</summary>
     public Func<CancellationToken, Task>? BeforeHopInClearing { get; init; }
 
+    /// <summary>What the monsters near are to her (null: any near ends a rest). With it, she rests beside what is harmless.</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>
     /// True when she is to fill up before she hops on: less life than <see cref="LifeToHopOn"/>, or mana for this hop but
     /// not for two more out of where it lands.
@@ -208,7 +211,7 @@ public sealed partial class HopRest : IHopRest
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    private bool Near(MainPlayer me) => _monsters.Enemies(me.Position, ClearOf).Any();
+    private bool Near(MainPlayer me) => Threats.Disturbed(_monsters, me, ClearOf);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

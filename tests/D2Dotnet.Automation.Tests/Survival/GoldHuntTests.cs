@@ -1,0 +1,65 @@
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Game;
+using Xunit;
+
+namespace D2Dotnet.Automation.Tests.Survival;
+
+/// <summary>A hunt for gold: its time, its tally, and how long magic items are worth their pick-up.</summary>
+public class GoldHuntTests
+{
+    private readonly FakeClock _clock = new();
+
+    [Fact]
+    public void Each_second_goes_to_the_innermost_thing_done()
+    {
+        var hunt = new GoldHunt(_clock);
+        hunt.BeginRound();
+        Pass(10);
+        using (hunt.Doing(HuntWork.Chests))
+        {
+            Pass(5);
+            using (hunt.Doing(HuntWork.Fighting))
+                Pass(20);
+            Pass(1);
+        }
+
+        using (hunt.Doing(HuntWork.Town))
+            Pass(24);
+        hunt.Opened();
+        hunt.Seen([Of(1, MonsterType.Normal), Of(2, MonsterType.Minion), Of(3, MonsterType.Champion)]);
+        hunt.Seen([Of(1, MonsterType.Normal), Of(4, MonsterType.Normal)]);
+        hunt.Killed(Of(3, MonsterType.Champion));
+        hunt.Killed(Of(2, MonsterType.Minion));
+        hunt.Killed(Of(5, MonsterType.SuperUnique));
+        hunt.EndRound();
+        Assert.Equal($"{6_000:N0} gold in {1.0:F1} minutes, {6_000:N0} a minute: 1 champions, 1 uniques and 1 chests taken, 1 others killed and 2 passed by; "
+                     + "20 s fighting, 0 s picking up, 6 s at chests, 24 s in town, 10 s on the way.", hunt.Summary(6_000));
+    }
+
+    [Fact]
+    public void Magic_items_are_left_after_the_first_part_of_the_hunt_and_while_the_bag_is_nearly_full()
+    {
+        var hunt = new GoldHunt(_clock);
+        Assert.Null(hunt.WhyNoMagic((_, _) => false)); // (no hunt)
+        hunt.BeginRound();
+        Assert.Null(hunt.WhyNoMagic((_, _) => true));
+        Assert.Equal("the bag is nearly full", hunt.WhyNoMagic((_, _) => false));
+        Pass(10 * 60);
+        hunt.EndRound();
+        Pass(60 * 60); // (what is done between the rounds is no hunt)
+        hunt.BeginRound();
+        Assert.Null(hunt.WhyNoMagic((_, _) => true));
+        Pass(5 * 60);
+        Assert.Equal("15 minutes into the hunt", hunt.WhyNoMagic((_, _) => true));
+        // The gold is there: the next hunt starts with them again.
+        hunt.EndRound();
+        hunt.Done();
+        hunt.BeginRound();
+        Assert.Null(hunt.WhyNoMagic((_, _) => true));
+    }
+
+    private void Pass(double seconds) => _clock.Fake.Advance(TimeSpan.FromSeconds(seconds));
+
+    private static Monster Of(uint id, MonsterType type) => new() { Id = new UnitId(id), Class = MonsterId.Zombie, Type = type };
+}

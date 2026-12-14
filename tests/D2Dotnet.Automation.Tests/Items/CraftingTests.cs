@@ -81,22 +81,27 @@ public sealed class CraftingTests
         }
     }
 
+    // A Field Plate is better than the mercenary's bare chest as it is: no craft is needed for that, so it is worth the same to
+    // him as when he wears a plain one.
     [GoldenTheory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
     public void A_craft_is_worth_what_it_adds_beyond_its_base_itself(CharacterClass characterClass)
     {
-        var bank = new Bank(characterClass, [Cube]);
-        var worn = new WornGear(bank.Game.Player!, [], null, []);
-        CraftPlan? Of(IPieceWorth worth) => new CraftPlanner(bank.Game.Reader, Data, bank.Get<GearEvaluator>(), worth, bank.Get<RunewordPlanner>(), () => bank.Game.Player!)
-            .Weigh(Recipe("Safety Body"), Data.FindItem("qui")!, worn);
-        Assert.Null(Of(new Worth(Plain: 50, Crafted: 50)));
-        Assert.Equal((1.0, 30.0), Of(new Worth(Plain: 20, Crafted: 50)) is { } plan ? (plan.Chance, plan.Gain) : default);
-    }
+        var plate = Data.FindItem("fld")!;
+        var worn = Of("fld", 70) with { Location = ItemLocation.Mercenary, Stats = new StatList([new Stat(StatId.Defense, (plate.MinDefense + plate.MaxDefense) / 2)]) };
+        var (bare, dressed) = (Plan([]), Plan([worn]));
+        Assert.True(bare is { ForMercenary: true } && dressed is { ForMercenary: true });
+        Assert.Equal(dressed.Expected, bare.Expected, 1.0);
 
-    private sealed record Worth(double Plain, double Crafted) : IPieceWorth
-    {
-        public PieceGain Of(Item piece, int requiredLevel, WornGear worn) => new(piece.Quality == ItemQuality.Crafted ? Crafted : Plain, ForMercenary: false);
+        CraftPlan? Plan(Item[] wears)
+        {
+            // (She has her own armour, better than any of these.)
+            var own = Of("fld", 71) with { Location = ItemLocation.Equipped, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 2000), new Stat(StatId.MaxLife, 500)]) };
+            var bank = new Bank(characterClass, [Cube, own, .. wears]) { WithMercenary = true };
+            bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+            return bank.Get<CraftPlanner>().Weigh(Recipe("Safety Body"), plate);
+        }
     }
 
     [GoldenFact]

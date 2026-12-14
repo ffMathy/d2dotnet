@@ -25,6 +25,9 @@ public sealed class SummonerPriority : IFightTactic
     /// <summary>Which summoners she can shoot, from here or from a hop away (null: those with a free line).</summary>
     public RaiserReach? Reach { get; init; }
 
+    /// <summary>Where a blast of hers is on its way down (null: nothing is known of any).</summary>
+    public SkillCooldowns? Blasts { get; init; }
+
     /// <inheritdoc/>
     public int Order => 500;
 
@@ -46,12 +49,18 @@ public sealed class SummonerPriority : IFightTactic
         var rank = _monsters.MakerRank(monster);
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Any(m => _monsters.MakerRank(m) > rank && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Any(m => _monsters.MakerRank(m) > rank && Blasts?.SeenTo(m.Position) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
             return TacticResult.End("left for a summoner");
+
+        // One a blast of hers falls on is left for the others until it is down, when one of them has none on its way and can be shot.
+        if (Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
+            && _monsters.Enemies(player.Position, ThreatTracker.FightRange).Any(m => m.Id != monster.Id && !Blasts.SeenTo(m.Position) && !_blacklist.GivenUp(m.Id)
+                && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)))
+            return TacticResult.End("left for the others: a blast is on its way down on it");
 
         return TacticResult.Pass;
     }

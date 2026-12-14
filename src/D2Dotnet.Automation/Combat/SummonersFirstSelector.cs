@@ -39,18 +39,27 @@ public sealed class SummonersFirstSelector : ITargetSelector
     /// <summary>Which of them she can shoot, from here or from a hop away (null: those with a clear line).</summary>
     public RaiserReach? Reach { get; init; }
 
+    /// <summary>Where a blast of hers is on its way down: one seen to is passed over for another meanwhile (null: none is).</summary>
+    public SkillCooldowns? Blasts { get; init; }
+
+    // One this near is fought, whatever falls on it.
+    internal const int CloseBy = 6;
+
     /// <inheritdoc/>
     public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
+        // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
+        bool Waits(Monster m) => Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy;
         return candidates
+            .OrderBy(m => Waits(m) ? 1 : 0)
             // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
             // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
             // her. One that comes into reach later ends another's fight: SummonerPriority.)
             // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
-            .OrderByDescending(m => _monsters.MakerRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
+            .ThenByDescending(m => _monsters.MakerRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
             .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
             .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
             .ThenBy(m => player.Position.DistanceTo(m.Position))

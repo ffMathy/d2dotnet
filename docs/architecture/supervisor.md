@@ -1,0 +1,68 @@
+# 7. Supervisor and cancellation
+
+## 7.1 The pieces
+
+The "supervisor" is not one class and not a second thread. It is four small pieces on the bot's single logical flow:
+
+| Piece | Does | Replaces |
+|-------|------|----------|
+| `GoalRunner` (L5) | asks the goal for candidates, picks one through `IActivitySelector` with a reason, runs it, routes interrupts | `QuestRunner.Run` (Quests.cs:836-1084) |
+| `IHeartbeat` (L1) | runs the guards (End key, death, arrival, stuck) at each safe point | the side effects inside `Bot.Player()` |
+| `SurvivalCheck` (L3) | evaluates `ISurvivalPolicy`, drinks through `PotionDrinker`, throws `LowLife`/`NeedTown` | `DrinkIfNeeded`, called at the same ~12 sites as today |
+| `InterjectionRunner` (L3) | runs the wanted `IInterjection`s at a walk step or fight tick, never nested | the inline chores of `WalkToCore` and the re-entrancy flags |
+
+**Safe points** are named, not implicit: each `Walker` step, each `FightEngine` tick, each `IGameClock` wait (once
+stage 23 turns it on) and each `IGameState` read made through the `Bot.Player()` forwarder during migration. There
+`Heartbeat.Beat()` runs. `SurvivalCheck` stays at today's call sites (UseObject, EnterTownPortal, CastTownPortal,
+PickUpNearby, the walk and fight loops). Calling it from every clock wait too is a later `behaviour:` change, made
+in shadow mode first.
+
+The `Watchdog` thread only reads (`HeartbeatGapMonitor`, stage 23). It logs `No heartbeat for 1.2 s in Step "..."`
+whenever `LastBeat` falls behind 500 ms in a game. That shows any step that would block a potion, so the single-thread model is checked, not assumed.
+
+## 7.2 Interrupts and cancellation
+
+There is one token, the host's (Ctrl+C, supervise.sh's hold file), passed down through every call. A game or an activity has
+none of its own: an interrupt ends an activity, and a new game is one of the things its handler may then begin.
+
+- **Cancellation** means "stop, nobody needs this any more": host shutdown. Every async method observes it and every
+  `IGameClock` wait checks it. `OperationCanceledException` is never taken for an error to recover from: the run ends there.
+- **Interrupts** mean "something happened in the game": `LowLifeException`, `NeedTownException`,
+  `TooDangerousException`, `NavigationStuckException`, `CharacterDiedException`, `AutomationStoppedException`, all
+  deriving from `AutomationInterruptedException` and carrying a plain-words reason. They are thrown where they are
+  thrown today (a heartbeat guard, the survival check, the walker's give-up, `FightNearby`), so every unwind point
+  stays where the live fixes expect it.
+- `GoalRunner` catches only `AutomationInterruptedException` and hands it to the first `IInterruptHandler` that
+  claims it. The handler returns `Resume` (retry the same activity: today's NeedTown rule), `Reselect`, `NewGame`
+  or `Stop(exitCode)`. Exit codes stay 0 (done), 1 (stopped), 2 (error) for `supervise.sh`.
+- `agent.RunAsync(activity, ct)` gives a script outside the goal runner the same handler chain.
+
+Not chosen: a parallel 100 ms reflex thread. It would add a second input writer, which would interleave belt keys
+inside the hover hold window (40 ms before and 200 ms after an `Interact` click) and inside the hook's Shift state.
+The live proofs never validated that.
+
+## 7.3 Scopes and when the class is known
+
+The class is only known after entering a game. `GoalHost` therefore works in this order:
+
+1. Process singletons start: install, database, map generator, `GameProcess`, offsets (`GameOffsets.LoadOrScan`
+   with the per-build file), `InputHook` (installed before the first input; its guard stays between runs),
+   `WindowMessageInput`, `ProcessTuning` (timer resolution and keep-awake, undone on dispose), the reporter, the
+   event bus, the stores.
+2. `GameEntry` gets past the title screen, picks the character (`ICharacterSelectionPolicy`: offline, last played)
+   and enters a game.
+3. `CurrentGame.OpenGameScope` (over `GameScopeFactory`) opens one DI scope, reads `MainPlayer.Class` and sets the scoped
+   `CharacterContext` (name, class, difficulty, `CharacterProfile` from `ICharacterProfileProvider`).
+4. Only those two, the context and the profile, are in that scope. Every role is a **singleton of the game's provider**, the
+   ones that read the profile (`IAttackStrategy`, `IPositioning`, `IMobility`s, `IFightTactic`s, `IRestockPlan`...)
+   included: they ask `CurrentGame` for it each time and keep nothing of it. `ValidateScopes = true` and
+   `ValidateOnBuild = true` in the SampleBot catch a singleton that captures the scoped context.
+5. `GoalRunner` runs on over the games. On entering a new one the `IGameLifecycleHandler`s run by their order:
+   `GameScopeOnEntry` disposes the old scope and opens the new game's, and `PortalTracker`, `MercenaryService`,
+   `RunewordPlanner`, `OutfitPlanner`, `SellPolicy` and `OldGameForgotten` (for every other role that keeps unit ids or spots of a map)
+   clear what held for the old game only. `RoleRegistrationTests` fails on a role that keeps unit ids and is not cleared.
+
+Microsoft's DI scopes are flat, so no nested scopes are used. Character state that must outlive a game lives in a
+`CharacterMemory` singleton keyed by character name, or in `IPersistentStore` when it must survive a restart.
+Per-call state (`WalkSession`, `FightSession`) is a plain object created by the call, not a DI scope, so a nested
+walk (OpenDoorInWay → UseObject → WalkTo) gets its own session and never overwrites the outer path (map, bot-2).

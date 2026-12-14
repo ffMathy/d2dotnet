@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -64,8 +66,30 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
     public int ShrineReach { get; set; } = 30;
 
+    /// <summary>
+    /// What the monsters near are to her (null: none at all may be within 8, nor 15 for a chest). With it, a chest is opened
+    /// beside those that are no danger to her while she does.
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
+    /// <summary>The hunt for gold its chests are told to (null: none).</summary>
+    public GoldHunt? Hunt { get; init; }
+
+    /// <summary>
+    /// How many times <see cref="ObjectReach"/> a sparkling chest is gone for on a hunt for gold: its drop is several
+    /// items, magic ones among them, where a plain one's is mostly gold or nothing (maxroll, "Lower Kurast"; the
+    /// sparkling chests' study on the Blizzard forums).
+    /// </summary>
+    public const int SuperChestReach = 2;
+
+    private bool Beset(MainPlayer player, Point spot, int range) =>
+        Engagement is { } e ? e.At(player, spot, 15, ThreatStay.Working).IsDanger : _monsters.Enemies(spot, range).Any();
+
     /// <summary>A new game: its unit ids are other chests and shrines, none of them used.</summary>
     public void ForgetGame() => _usedObjects.Clear();
+
+    // How long after the lid the first item may take to fall, and how long after one no other means that was all.
+    private static readonly TimeSpan DropBegins = TimeSpan.FromMilliseconds(900), DropOver = TimeSpan.FromMilliseconds(150);
 
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
@@ -112,9 +136,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // (Not from within another's walk: the walk to a chest ran this again, and four chests were clicked in one
         // second, none waited for, their gold left lying. Stage 30: the walk's InterjectionRunner never starts the
         // ShrineAndChest interjection while it runs, which was the _usingObject flag here.)
-        if (_walk.Retreating || player.Area.IsTown() || _monsters.Enemies(player.Position, 8).Any())
+        if (_walk.Retreating || player.Area.IsTown() || Beset(player, player.Position, 8))
             return;
-        var chests = !shrinesOnly && !_monsters.Enemies(player.Position, 15).Any();
+        var chests = !shrinesOnly && !Beset(player, player.Position, 15);
         // (The shrines that help: Helps, above.)
 
         // A locked chest only with a key carried (the click uses it); without one it stays for later, not marked used.
@@ -129,28 +153,43 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             .Where(o => o.IsSelectable && !_usedObjects.Contains(o.Id) && InLevel(o.Position)
                         && (o.Shrine is { } shrine
                             ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
-                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach
-                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)))
+                            : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach * (o.IsSuperChest && Hunt is { On: true } ? SuperChestReach : 1)
+                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)
+                              && (Engagement is null || !Beset(player, o.Position, 15))))
             // An experience shrine before anything else.
-            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
+            .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1)
+            .ThenBy(o => o.IsSuperChest && Hunt is { On: true } ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
             .FirstOrDefault();
         if (target is null)
             return;
         _usedObjects.Add(target.Id);
+        using var atChest = target.Shrine is null ? Hunt?.Doing(HuntWork.Chests) : null;
         Log(target.Shrine is { } kind ? $"Using a {kind.GetName() ?? kind.ToString()}."
             : $"Opening a {((target.InteractType & InteractType.Locked) != 0 ? "locked " : "")}{target.Class}.");
-        // That one object (not the nearest of its class), and for a chest the drop waited for (it falls a moment
-        // after the lid opens: picked up at once, nothing was there yet).
+        // That one object (not the nearest of its class), clicked until the game has it open: a click alone was taken for an
+        // opened chest, and the drop of one that opened late, or not at all, was never seen (2026-12-14: 169 of 245 chests
+        // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
-        if (!await _objects.UseObjectAsync(target.Class, only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+        bool Used() => _reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id) is not { IsSelectable: true };
+        if (!await _objects.UseObjectAsync(target.Class, until: Used, only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
         if (target.IsChest || target.IsSuperChest)
         {
-            var deadline = Now().AddMilliseconds(900);
-            while (Now() < deadline && !_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Ground
-                       && !groundBefore.Contains(i.Id) && i.Position.DistanceTo(target.Position) <= 8))
+            Hunt?.Opened();
+            var (open, last) = (Now(), (DateTime?)null);
+            var dropped = new List<Item>();
+            while (last is { } since ? Now() - since < DropOver : Now() - open < DropBegins)
+            {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false); // the rest of the drop
+                var more = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(target.Position) <= 8 && groundBefore.Add(i.Id)).ToList();
+                if (more.Count == 0)
+                    continue;
+                last = Now();
+                dropped.AddRange(more);
+            }
+
+            Log(dropped.Count == 0 ? $"The {target.Class} held nothing."
+                : $"The {target.Class} dropped {string.Join(", ", dropped.Select(i => i.Class))}, all there {(last!.Value - open).TotalMilliseconds:F0} ms after it opened.");
         }
 
         await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

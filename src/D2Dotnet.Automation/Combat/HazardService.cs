@@ -261,7 +261,7 @@ public sealed class HazardService
         {
             if (missile.Position.DistanceTo(player.Position) > 6)
                 break; // (nearest first)
-            if (missile.IsLightning && _hazards.Hurts(missile, player))
+            if (_hazards.Strikes(missile, player))
                 bolts.Add(missile);
         }
 

@@ -28,8 +28,11 @@ jobs:
       - name: Analyzer
         run: dotnet build analyzers/D2Dotnet.Analyzers --configuration Release
 
-      # The Windows package's API is read too, on Linux: docfx.json sets EnableWindowsTargeting.
+      # The Windows packages' API is read too, on Linux. An environment variable, as DocFX gives docfx.json's properties to its
+      # own build only, not to the restore before it.
       - name: Site
+        env:
+          EnableWindowsTargeting: true
         run: dotnet docfx docs/docfx.json --warningsAsErrors
 
       - uses: actions/upload-pages-artifact@v3

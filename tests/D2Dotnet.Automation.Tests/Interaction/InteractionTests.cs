@@ -1,4 +1,4 @@
-using Microsoft.Extensions.DependencyInjection;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
@@ -15,6 +15,7 @@ using D2Dotnet.Files;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Automation.Tests.Interaction;
 
@@ -664,6 +665,7 @@ public sealed partial class InteractionTests
     public async Task An_experience_shrine_goes_before_a_nearer_chest_and_each_is_used_once()
     {
         var f = new Fixture();
+        Opens(f);
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(120), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(121), Class = ObjectId.Shrine, Position = new Point(104, 100), IsSelectable = true, Shrine = ShrineType.ExperienceShrine });
         await f.Shrines.UseNearbyObjectsAsync();
@@ -678,6 +680,7 @@ public sealed partial class InteractionTests
     public async Task Chests_wait_for_quiet_locked_ones_for_a_key_and_nothing_is_used_on_a_retreat_or_in_town()
     {
         var f = new Fixture();
+        Opens(f);
         f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true, InteractType = InteractType.Locked });
         await f.Shrines.UseNearbyObjectsAsync();
         Assert.Empty(f.Navigation.Calls);
@@ -695,6 +698,21 @@ public sealed partial class InteractionTests
         await f.Shrines.UseNearbyObjectsAsync();
         Assert.Single(f.Navigation.Calls);
         Assert.Equal("Opening a locked LargeChestRight.", f.ShrineLines.Lines[0]);
+    }
+
+    [Theory]
+    [InlineData(ThreatGrade.Harmless, 2)]
+    [InlineData(ThreatGrade.Danger, 0)]
+    public async Task A_chest_is_opened_and_a_drop_picked_up_beside_what_is_no_danger(ThreatGrade grade, int clicks)
+    {
+        var f = new Fixture(grade);
+        Opens(f);
+        f.Movement.Enemy = true;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(122), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
+        f.Scene.Inventory = new Inventory { Items = [Ground(ItemId.Gold, "gold", 1, 1)] };
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Object", StringComparison.Ordinal)));
+        Assert.Equal(clicks > 0, f.Navigation.Calls.Any(c => c.StartsWith("click Item", StringComparison.Ordinal)));
     }
 
     // ---- Helpers ----
@@ -746,8 +764,11 @@ public sealed partial class InteractionTests
     {
         public HashSet<AreaId> BossLevels { get; } = [];
 
-        public Fixture()
+        public Fixture(ThreatGrade? threat = null)
         {
+            // (What the monsters are to her, when the test says; else any near is too near, as before.)
+            var engagement = threat is { } grade
+                ? new Engagement(new Combat.EngagementTests.Says(() => grade), Movement.Queries(Rules), Rules.Field, Navigation) : null;
             Navigation.Act = Act();
             Scene = new Scene(Movement);
             var reader = Scene.Reader;
@@ -769,8 +790,8 @@ public sealed partial class InteractionTests
             Cinematics = new Cinematics(reader, Input, Clock);
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
-                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines);
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
+                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement };
         }
 
         public ActivityReporter? Reporter { get; }

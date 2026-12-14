@@ -362,11 +362,14 @@ public sealed partial class GameDatabase
         int mon1 = Column("MonLvlEx", "MonLvl1Ex", "MonLvl", "MonLvl1");
         int mon2 = Column("MonLvlEx(N)", "MonLvl2Ex", "MonLvl(N)", "MonLvl2");
         int mon3 = Column("MonLvlEx(H)", "MonLvl3Ex", "MonLvl(H)", "MonLvl3");
+        double Packs(int r, string suffix) =>
+            (Optional(t, r, t.GetColumnIndex("MonUMin" + suffix)) + Optional(t, r, t.GetColumnIndex("MonUMax" + suffix))) / 2.0;
         var records = GameRows(t).Select(r => new LevelInfo(
             (AreaId)t.ParseInt32(r, id), t.GetString(r, name), t.GetString(r, nameKey), (ActId)Optional(t, r, act),
             Optional(t, r, drlg), Optional(t, r, type), Optional(t, r, wp, 255))
         {
             MonsterLevels = (Optional(t, r, mon1), Optional(t, r, mon2), Optional(t, r, mon3)),
+            LeaderPacks = (Packs(r, ""), Packs(r, "(N)"), Packs(r, "(H)")),
         });
         return new GameTable<AreaId, LevelInfo>(records, l => l.Id);
     }
@@ -419,6 +422,7 @@ public sealed partial class GameDatabase
         var records = GameRows(t, code).Select((r, i) => new SuperUniqueInfo(i, t.GetString(r, code), t.GetString(r, nameKey), t.GetString(r, monster))
         {
             Mods = (Optional(t, r, mod1), Optional(t, r, mod2), Optional(t, r, mod3)),
+            Guards = Optional(t, r, t.GetColumnIndex("MaxGrp")),
         });
         return new GameTable<int, SuperUniqueInfo>(records, s => s.Index);
     }

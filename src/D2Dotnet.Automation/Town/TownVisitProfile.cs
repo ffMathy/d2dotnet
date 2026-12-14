@@ -243,11 +243,15 @@ public sealed class TownVisitProfile
     ]) { WithCorpseInTown = Full };
 
     /// <summary>
-    /// A selling trip (no room left for loot): identified, sold, keys merged, packed, the gold stashed; then back through
+    /// A selling trip (no room left for loot): identified, what is better worn, the rest sold, keys merged, packed, the gold stashed; then back through
     /// the portal to the loot (TownChores.SellingVisit; made wherever she is, as it was).
     /// </summary>
     public static TownVisitProfile Selling { get; } = new("selling", [
         new(TownTaskNames.Identify),
+        // (What is better than what she or the mercenary wears is put on now: left for the next whole visit, rare Sharkskin
+        // Boots were carried through two selling trips, 2026-12-14, neither worn nor sold.)
+        new(TownTaskNames.WearUpgrades, "carried items that beat what she wears"),
+        new(TownTaskNames.GearMercenary, "items that beat what the mercenary wears"),
         // (The treasures she keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
         new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.Sell),
