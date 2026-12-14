@@ -108,6 +108,7 @@ public static partial class Profiles
         // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        Hands = new HandRules { SecondWeapons = ["h2h"] },
         // (GearEvaluator.NeedsOf's numbers for an Assassin: 2 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 1.5,

@@ -216,6 +216,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         return null;
     }
 
+    // Not an arrow that may be another's: an Amazon's own, or that of an archer near who shoots the same (monstats.txt).
+    internal static bool MayBeHis(Missile missile, MainPlayer player, MissileHazards table, IEnumerable<Monster> monsters)
+    {
+        if (missile.Name is not { } name)
+            return false;
+        return !table.ClassSkillsOf(name).Any(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0)
+               && table.MonstersOf(name) is var archers
+               && !monsters.Any(m => !m.IsMercenary && archers.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(missile.Position) <= 40);
+    }
+
     /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in his arrows, not in an aura.</summary>
     public static bool IsRogue(MercenaryKind kind) => kind == MercenaryKind.Act1Fire;
 
@@ -257,7 +267,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (Stage 46: a Rogue by his arrows, once he shoots; not judged before.)
         if (IsRogue(kind))
         {
-            if (IsRogueKind(beside, _reader.ReadMissiles(), kind) is not { } rogue)
+            if (IsRogueKind(beside, _reader.ReadMissiles().Where(m => MayBeHis(m, player, _reader.Database.MissileHazards, _reader.ReadMonsters())), kind) is not { } rogue)
                 return;
             State.RightMercenaryKind = rogue;
             Log(_logger, rogue
@@ -662,6 +672,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // ---- The gear ----
 
+    /// <summary>The best outfit for him of what he wears and what she leaves; null: each item against what he wears in its place.</summary>
+    public OutfitPlanner? Outfits { get; init; }
+
     /// <summary>
     /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
     /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
@@ -678,8 +691,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             var wears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
             var player = _roles.Player.Player();
             var equipped = Equipped();
+            // (With the whole outfits weighed: what his best one has, of what he wears and what she carries and leaves him.)
+            var his = Outfits?.BestForMercenary(mercenary, player, [.. inventory.Items.Where(i => !_refusedByMercenary.Contains(i.Id)
+                && i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Mercenary)]);
             var upgrade = Carried()
-                .Where(i => _rules.IsMercenaryUpgrade(i, mercenary, wears) && !_rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id))
+                .Where(i => his?.Holds(i.Id) ?? (_rules.IsMercenaryUpgrade(i, mercenary, wears) && !_rules.IsUpgrade(i, player, equipped) && !_refusedByMercenary.Contains(i.Id)))
                 .MaxBy(i => _rules.MercenaryScore(i) ?? 0);
             if (upgrade is null)
                 return;

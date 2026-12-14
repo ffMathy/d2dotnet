@@ -227,7 +227,8 @@ public sealed partial class BaseHunter
                 var wears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
                 // What the worn set gains with it (resistances counted up to the cap over the whole set, skills only the
                 // build's), clearly: 8 or more, about 8 life's worth. The best three for each slot: the best one she can afford.
-                var forHer = goods.Where(g => _rules.IsUpgrade(g, player, equipped, margin: ShopGain))
+                // (With the whole outfits weighed, BuyOutfitAsync buys for her.)
+                var forHer = goods.Where(g => Outfits is null && _rules.IsUpgrade(g, player, equipped, margin: ShopGain))
                     .GroupBy(g => _rules.SlotOf(g)).SelectMany(s => s.OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).Take(AffordableTries))
                     .OrderByDescending(g => _rules.Gain(g, player, equipped) ?? 0).ToList();
                 // (The mercenary's too only clearly better, 5 more than his: a bardiche and a spetum took turns, one bought
@@ -238,7 +239,9 @@ public sealed partial class BaseHunter
                     ? []
                     : goods.Where(g => _rules.IsMercenaryUpgrade(g, mercenary, wears)
                                        && !_mercenary.IsRefusedKind(g.Class, mercenary.GetStat(StatId.Level) ?? 0)
-                                       && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5)
+                                       && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5
+                                       // (And not when something better for him lies in the bag or the stash already.)
+                                       && Outfits?.AddsForMercenary(g) is not { Gain: < 5 })
                         .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).SelectMany(s => s.OrderByDescending(g => _rules.MercenaryScore(g) ?? 0).Take(AffordableTries));
                 // A base for the best runeword her runes make, unless one as good is carried already.
                 // (A plain one too, while Larzuk's reward waits or the cube's recipe is at hand.)
@@ -267,6 +270,7 @@ public sealed partial class BaseHunter
                 }
 
                 bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
+                bought |= await BuyOutfitAsync(ui, vendor, goods, MayCost, cancellationToken).ConfigureAwait(false);
                 var filled = new HashSet<(bool Hers, GearSlot? Slot)>();
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {

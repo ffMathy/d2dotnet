@@ -36,6 +36,12 @@ internal static class ItemRoles
         items.CanWear(player, item) && items.Gain(item, player, worn) > 0;
     #endregion
 
+    #region IOutfits
+    // Whether a sword and a shield together are worth changing for, and why, in a player's words.
+    public static string? BetterWith(IOutfits outfits, Item sword, Item shield) =>
+        outfits.Adds(sword, shield) is { Gain: > 8 } better ? better.Why : null;
+    #endregion
+
     #region IRewardAnvil
     // Charsi's imbue: any rare-to-be she carries that is plain enough.
     public static Task<bool> ImbueAsync(IRewardAnvil anvil, CancellationToken cancellationToken) =>
