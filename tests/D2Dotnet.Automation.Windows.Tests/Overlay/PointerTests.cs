@@ -264,7 +264,10 @@ public sealed class PointerTests
             at.X = 200 + move * 3;
             var told = Stopwatch.GetTimestamp();
             PostMessage(handle, 0xFF, 0, 0);
-            Assert.True(SpinWait.SpinUntil(There, 30_000));
+            // (Looked at without a pause: SpinUntil sleeps between its looks, and that was most of what it measured.)
+            while (!There() && Stopwatch.GetElapsedTime(told).TotalSeconds < 30)
+                Thread.SpinWait(20);
+            Assert.True(There());
             behind.Add(Stopwatch.GetElapsedTime(told).TotalMilliseconds);
         }
 

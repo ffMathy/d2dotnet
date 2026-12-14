@@ -70,7 +70,8 @@ public sealed class OverlayHost
             using var renderer = new OverlayRenderer(textFont, titleFont) { Art = Art };
             System.Windows.Forms.Application.Run(new LayeredOverlayWindow(gameWindow, Compose, renderer, _images, _time));
         });
-        // (Before all else the machine does: it takes some millionths of a second a move, and one that waits its turn lags.)
+        // (Ahead of the other threads: a move takes it a tenth of a millisecond, and on a busy machine 95 % of the moves were
+        // shown within 1 to 3 ms so, within 2 to 13 ms without.)
         Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time), ThreadPriority.Highest);
     }
 
