@@ -95,7 +95,19 @@ public class IdEnumOracleTests
         allowAdditions: true);
 
     [Fact]
-    public void StatId_IsGoStatId() => AssertSameMembers<StatId>(PackageConstants("stat").Where(c => c.Type == "ID"), allowAdditions: true);
+    public void StatId_IsGoStatId() => AssertSameMembers<StatId>(
+        PackageConstants("stat").Where(c => c.Type == "ID"),
+        new Dictionary<string, string>
+        {
+            // (Rows the Sunder Charms have taken since: itemstatcost.txt's item_pierce_*_immunity.)
+            ["Unused187"] = nameof(StatId.PierceColdImmunity),
+            ["Unused189"] = nameof(StatId.PierceFireImmunity),
+            ["Unused190"] = nameof(StatId.PierceLightningImmunity),
+            ["Unused191"] = nameof(StatId.PiercePoisonImmunity),
+            ["Unused192"] = nameof(StatId.PierceDamageImmunity),
+            ["Unused193"] = nameof(StatId.PierceMagicImmunity),
+        },
+        allowAdditions: true);
 
     [Fact]
     public void StateId_IsGoState() => AssertSameMembers<StateId>(

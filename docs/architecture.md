@@ -546,6 +546,11 @@ public interface IImmunityPolicy
     ImmunityPlan Plan(FightContext context, Monster target);
 }
 
+// (What is built beside it, 2026-12-14: whom only part of her attacks hurts. The profile's LifeShare skill (Static Field) is
+// the ShareOfLifeCast tactic's, after Kite and before the one at arm's length, and the MercenaryBossFight's; a table with
+// HitsPerCast is a build of two elements, whose attack at a target is the one that does most to it; IHurtShare tells how
+// much a monster resists, by which a level only crossed (FieldMode.Passing) is crossed past what she hardly hurts.)
+
 /// <summary>A way to move. Several are registered; the highest score that can be used wins, per hop.</summary>
 /// <remarks>WalkMobility always (FollowPath: 4/2 tolerance, 400 ms stall, 2-subtile interrupt). TeleportMobility
 /// whenever she has Teleport from any source (class skill, Enigma, charges), read from memory, with the mana reserve
@@ -886,7 +891,7 @@ someone needs another value.
 | `IMobility` extra | Teleport | Charge | (Teleport by charges) | none | Leap | none | Burst of Speed buff | **Blade Warp** |
 | `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | Battle Orders, Battle Command, Shout | Cyclone Armor | Burst of Speed | none |
 | `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | the best of Goatman, Tainted, Defiler (one: they share a place) |
-| `IImmunityPolicy` | Meteor (cold immunes), skip, mercenary | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
+| `IImmunityPolicy` | mercenary (and `LifeShare`: Static Field beside him); two elements after Hell's reset, when allowed | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
 | Survival overrides | defaults | melee | defaults | defaults | melee | defaults | defaults | defaults |
 
 Every class uses `ProfileBuffs`, `ProfileSummons`, `PlanBuild`, `ProfileMercenary`, `GearEvaluator` and
@@ -952,7 +957,8 @@ proves them (migration stages 44-50).
 
 | Class (build) | Levelling skills | Respec | After respec | Stats | Attack table (boss / others / immune) | Buffs, summons | Mercenary |
 |---|---|---|---|---|---|---|---|
-| Sorceress (`FireSorceress`, today) | as CharacterBuild.cs today | Energy<=45 rule as a trigger | as today | as today (SorceressStrength) | Fire Ball / Fire Ball, Meteor / Meteor for cold-immunes | Frozen Armor (new, behind a flag) | today's KindFor: Holy Freeze NM/Hell |
+| Sorceress (`FireSorceress`, today) | as CharacterBuild.cs today | Energy<=45 rule as a trigger | as today | as today (SorceressStrength) | Fire Ball / Fire Ball, Meteor / mercenary; Static Field at bosses in its reach and packs that resist | Frozen Armor | today's KindFor: Holy Freeze NM/Hell |
+| Sorceress (`OrbFireSorceress`, only when registered: `--hell-respec`) | as `FireSorceress` | Hell's Den of Evil | Static Field 6, Frozen Orb 20, Fire Ball 20, Cold Mastery 10, Fire Bolt | as `FireSorceress` | of Frozen Orb and Fire Ball the one that does more to the target (`SkillTable.HitsPerCast`, `AttackWorth`) | Frozen Armor | as `FireSorceress` |
 | Sorceress (`BlizzardSorceress`) | Charged Bolt 2-4, Frost Nova + Static Field 6, Nova 12-26, Teleport 18 | 26, before Nightmare | Static 5, Tele 1, Frozen Armor 1, Ice Blast 7, Glacial Spike 9, Blizzard; Cold Mastery; Meteor from 51 | Vit; Str 11-13 and 17-21 (22) | Static Field + Glacial Spike / Blizzard / Meteor | Frozen Armor | A2 on reaching Act 4, Holy Freeze NM/Hell |
 | Paladin (`Hammerdin`) | Might 2, Sacrifice 3, Holy Fire 6-9, Zeal + Charge 12 | 19 in Normal, before Mephisto | Blessed Hammer, Concentration, Blessed Aim, Vigor; synergies ~12 above Concentration | Energy 12-13; 18 Str at respec; Str for Spirit, rest Vit | Hammer / Hammer / mercenary (magic damage) | Holy Shield; auras Holy Fire then Concentration | A2 Might |
 | Necromancer (`BoneNecro`) | Teeth 2-10, Clay Golem 6, Amplify 11, Iron Maiden 12, Bone Armor 14, Bone Spear 18, Corpse Explosion | 26, Nightmare entry | Corpse Explosion 10, Bone Spear 9, Bone Prison 3; max Spear, Prison, Wall, Teeth | Energy 2-3; Str 12-13 and 17-21 (22) | Bone Spear (+Bone Prison) / Bone Spear then Corpse Explosion / Corpse Explosion | Bone Armor; Clay Golem | A2 Holy Freeze NM/Hell |
@@ -5738,6 +5744,30 @@ level 59 with the runes of a Spirit and an Insight in the stash):
 Sources: the installed game's tables, https://maxroll.gg/d2/items/sockets (the caps, Larzuk, the cube's rolls) and
 https://locbones.github.io/D2R_DataGuide/ (the vendor columns). Deferred live check: the log's "On the ground:", "In ...'s
 shop:", "Larzuk's sockets wait:", "Asking ... for a ..." and "the cube gave the ..." lines, each against a screenshot.
+
+**Monsters immune to her one element (2026-12-14).** What a Fire Sorceress meets, read from the game's tables, and what the
+build does about it:
+
+- *Nightmare stays fire.* Its required path has the Grand Vizier of Chaos (125) and Baal's first wave (100) immune to fire
+  and Lister near it; the Doom Knights (100) can be passed. The numbers worked out for 72 points: fire alone does 3,800 a
+  second to Diablo and Baal where Frozen Orb with Fire Ball does 2,000. Akara's reset is one a difficulty, and used.
+- *Static Field is cast* (`CharacterProfile.LifeShare`, `LifeShare`, `ShareOfLifeCast`): from where she stands, at a boss in its
+  reach or three that resist half her attacks, down to 10 over the difficulty's floor; by the mercenary's side at a boss
+  immune to her. Two casts that take nothing, and it is let be for 20 s. Six points of it come before Fire Mastery's 20.
+- *The seals are the Sanctuary's errand, not its packs* (`FieldMode.Passing`): the hops are laid round a pack where one lands,
+  immune ones counted, and what resists three quarters of her attacks is not stopped for. With no way round it is as before.
+- *What is left of a resistance is hers* (`ResistancePierce`, asked through `MonsterQueries.Resistance(player, ...)`): for any class
+  and element, a Sunder Charm's 95, then the curse (a fifth of it on what was immune), then her items' "-x% to enemy
+  resistance", then a mastery that pierces (a fifth again), never under -100 (https://maxroll.gg/d2/resources/immunities,
+  https://maxroll.gg/d2/resources/sundered-charms). The choice of attack, what is immune and what hardly hurts go by it. Not
+  counted: Conviction, whose level on a monster is not read; a Sunder Charm has no worth as gear yet (70 to 90 of one's own
+  resistance is its price).
+- *Two elements in Hell, when allowed* (`Profiles.OrbFireSorceress`, the SampleBot's `--hell-respec`): there one kind of the
+  High Council, the Infector, Talic, two of Baal's waves and Lister are immune to fire, and none of them to cold. Off by
+  default, as a reset cannot be undone. The choice between the two is the table's (`HitsPerCast`), target by target.
+
+Deferred live check: the log's "StaticField at the ..." lines with the boss's life falling after each, "Round the ... monsters
+in sight" in the Sanctuary; and, once allowed, "Respec at Akara" in Hell with Frozen Orbs at the fire immunes after it.
 
 **The Chaos Sanctuary (2026-12-14, after runs 2653 to 2665).** What drove her out of it, or killed her, try after try at
 levels 59 to 61, each cause read in the log before it was changed:
