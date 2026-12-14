@@ -343,6 +343,11 @@ public sealed class Walker : IWalker
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
                 Step = $"{session.Words} (teleporting)";
+                // Her life looked at before every hop, as at every step on foot. (The walk on foot and the fights looked, the
+                // hops never: in the Plains of Despair three Burning Souls took her from 100% to nothing in 5 s of hops, with
+                // not a potion drunk and the game not left.)
+                if (_rest?.Value is { } check && TeleportTravel(Player()))
+                    await check.CheckAsync(cancellationToken).ConfigureAwait(false);
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking

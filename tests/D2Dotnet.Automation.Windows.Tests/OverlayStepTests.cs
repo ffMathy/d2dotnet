@@ -36,6 +36,7 @@ public sealed class OverlayStepTests
     [InlineData("walking to the Bank (finding the path)", "Stash", "at the stash")]
     [InlineData("walking to the Act2Waypoint", "Waypoint", "at the waypoint")]
     [InlineData("walking to the Act2Waypoint", "Loading", "waiting for the game to load")]
+    [InlineData("hopping out of 3 monsters round her", "Loading", "hopping out of 3 monsters round her")]
     [InlineData("fighting SandRaer 154", "Dead", "dead: back to town next")]
     [InlineData("walking to Fara (finding the path)", "", "walking to Fara (finding the path)")]
     [InlineData("away from the portal", "NpcShop", "away from the portal")]

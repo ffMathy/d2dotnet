@@ -309,6 +309,9 @@ public sealed partial class FightEngineTests
         var guards = new[] { Foe(2, new Point(108, 100)), Foe(3, new Point(105, 100)), Foe(4, new Point(112, 100)), Foe(5, new Point(160, 100)) };
         Assert.Equal(guards[..3], PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], _ => false));
         Assert.Empty(PlainBossTactic.GuardsToFight(new Point(100, 100), boss, [boss, .. guards], m => m.Id == guards[0].Id));
+        // (Still on their way to her: waited for, not gone back among.)
+        Assert.Equal(3, PlainBossTactic.GuardsToFight(new Point(70, 100), boss, [boss, .. guards], _ => false, PlainBossTactic.Coming).Count);
+        Assert.Empty(PlainBossTactic.GuardsToFight(new Point(70, 100), boss, [boss, .. guards], _ => false));
     }
 
     // ---- DiabloBeamDodge ----

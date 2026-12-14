@@ -478,10 +478,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(["plain"], asked);
         // In an act boss's level, the town portal first.
         var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
-            new HashSet<AreaId> { AreaId.CatacombsLevel4 });
+            new HashSet<AreaId> { AreaId.CatacombsLevel4 }, f.Clock);
         Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her)));
         Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her with { Area = AreaId.CatacombsLevel4 })));
-        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>()).Priority);
+        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock).Priority);
     }
 
     [Fact]
@@ -495,7 +495,7 @@ public sealed partial class FightEngineTests
             Assert.Equal(120, seconds);
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>());
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
         Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);

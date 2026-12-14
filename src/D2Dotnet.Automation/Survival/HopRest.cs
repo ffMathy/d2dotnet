@@ -18,6 +18,12 @@ public interface IHopRest
     /// <param name="hop">The blink she travels by.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The survival check between two hops, whatever is near: a potion, the way to town, or out of the game.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    Task CheckAsync(CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -80,6 +86,9 @@ public sealed partial class HopRest : IHopRest
     /// <param name="hopCost">What a hop costs, in points.</param>
     /// <param name="reserve">The mana no hop is cast with: kept for the fight.</param>
     public static bool Wanted(int life, double mana, double hopCost, double reserve) => life < LifeToHopOn || mana < reserve + 3 * hopCost;
+
+    /// <inheritdoc/>
+    public Task CheckAsync(CancellationToken cancellationToken = default) => _upkeep.DrinkIfNeededAsync(_player(), cancellationToken);
 
     /// <inheritdoc/>
     public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)

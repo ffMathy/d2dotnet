@@ -252,6 +252,22 @@ public sealed class StuckDoorsWarpsTests
         Assert.Equal(new Point(100, 98), PortalOverWarpObstacle.AimPast(new Point(100, 100), new Point(100, 101)));
     }
 
+    [Fact]
+    public async Task Her_life_is_looked_at_before_every_hop()
+    {
+        // (The hops went on from 100% life to none, not a potion drunk: the check was the walk on foot's alone.)
+        var f = new Fixture(rest: new LowLife());
+        var left = await Assert.ThrowsAsync<NavigationStuckException>(() => f.Walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 5, fight: true));
+        Assert.Equal("out, her life low", left.Message);
+    }
+
+    private sealed class LowLife : D2Dotnet.Automation.Survival.IHopRest
+    {
+        public Task CheckAsync(CancellationToken cancellationToken = default) => throw new NavigationStuckException("out, her life low");
+
+        public Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default) => Task.FromResult(false);
+    }
+
     // ---- Seams and exploring ----
 
     [Fact]
@@ -406,7 +422,7 @@ public sealed class StuckDoorsWarpsTests
     private sealed class Fixture
     {
         // (Stage 41: teleport false, a character with no Teleport: no mobility that crosses hidden walls.)
-        public Fixture(bool teleport = true)
+        public Fixture(bool teleport = true, D2Dotnet.Automation.Survival.IHopRest? rest = null)
         {
             World = new NavWorld(Movement);
             var reader = World.Reader;
@@ -424,7 +440,7 @@ public sealed class StuckDoorsWarpsTests
                 new MercenaryInWayStuckHandler(Movement.Heart, reader, Walking, Clock, MercenaryLines),
             ]);
             Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
-                Teleport, Walking, new InterjectionRunner([]), Doors, Chain, Walk.Roles(Movement, () => Walker!, Clock));
+                Teleport, Walking, new InterjectionRunner([]), Doors, Chain, Walk.Roles(Movement, () => Walker!, Clock, rest is null ? null : [Teleport], rest));
             Movement.Walker = Walker;
         }
 

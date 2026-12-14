@@ -116,25 +116,30 @@ public sealed class PlainBossTactic : IBossTactic
     /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
     /// <param name="proof">The pictures in the trail.</param>
     /// <param name="walker">The walk up to it, fighting on the way.</param>
+    /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
     public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, ILogger? logger = null) =>
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
+        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger = null) =>
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger);
+
+    /// <summary>How near a boss's guards are fought, and how near they count as on their way to her.</summary>
+    public const int InReach = 30, Coming = 45;
 
     /// <summary>
-    /// The guards to fight before <paramref name="boss"/>: the monsters within 30 of her at <paramref name="me"/> (not the
+    /// The guards to fight before <paramref name="boss"/>: the monsters <paramref name="within"/> so far of her at <paramref name="me"/> (not the
     /// ones <paramref name="leftOut"/>) while there are three or more; none when fewer.
     /// </summary>
     /// <param name="me">Where she stands.</param>
     /// <param name="boss">The boss.</param>
     /// <param name="monsters">The monsters about.</param>
     /// <param name="leftOut">True for one not to be fought (immune, given up on).</param>
-    public static IReadOnlyList<Monster> GuardsToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut)
+    /// <param name="within">How near her they count.</param>
+    public static IReadOnlyList<Monster> GuardsToFight(Point me, Monster boss, IEnumerable<Monster> monsters, Func<Monster, bool> leftOut, int within = InReach)
     {
         ArgumentNullException.ThrowIfNull(boss);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(leftOut);
-        var guards = monsters.Where(m => m.IsEnemy && m.Id != boss.Id && m.Position.DistanceTo(me) <= 30 && !leftOut(m)).ToList();
+        var guards = monsters.Where(m => m.IsEnemy && m.Id != boss.Id && m.Position.DistanceTo(me) <= within && !leftOut(m)).ToList();
         return guards.Count >= 3 ? guards : [];
     }
 
@@ -173,14 +178,15 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="portals">The town portal opened and left standing.</param>
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
+    /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
     public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
         ProofTrail proof, IWalker walker,
-        ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
+        ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
+        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger);
         (_portals, _hitAndRun) = (portals, hitAndRunAreas);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -224,9 +230,10 @@ internal sealed class BossRounds
     private readonly IWalker _walker;
     private readonly ILogger _logger;
     private readonly SummonersFirstSelector _selector;
+    private readonly IGameClock _clock;
 
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, ILogger? logger)
+        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
@@ -236,6 +243,8 @@ internal sealed class BossRounds
         ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(walker);
         (_reader, _monsters, _player, _grid, _monsterFight, _proof, _walker) = (reader, monsters, player, grid, monsterFight, proof, walker);
+        ArgumentNullException.ThrowIfNull(clock);
+        _clock = clock;
         _selector = new SummonersFirstSelector(monsters);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -247,12 +256,13 @@ internal sealed class BossRounds
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
         bool IsBoss(Monster m) => context.IsBoss(m);
-        IReadOnlyList<Monster> Guards(Monster boss)
+        IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
             var me = _player.Player();
-            return PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8);
+            return PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8, within);
         }
         Point? lastSeen = null;
+        var waits = 0;
         for (var round = 0; round < 12; round++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(IsBoss) is { } found)
@@ -283,6 +293,17 @@ internal sealed class BossRounds
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
                 {
+                    // Hopped out of his guards, and they on their way to her: let them come, to be shot as they do. (Back
+                    // at them at once, she landed among them again: 100% to 31% in 12 s, one shot fired.)
+                    if (guardFights.Count > 0 && waits < 6 && Guards(found, PlainBossTactic.Coming).Count > 0)
+                    {
+                        waits++;
+                        for (var i = 0; i < 40 && Guards(found).Count == 0; i++)
+                            await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossRounds.LetThemCome", cancellationToken).ConfigureAwait(false);
+                        if (Guards(found).Count > 0)
+                            continue;
+                    }
+
                     await _walker.WalkToAsync(_grid.GridHere(), found.Position, arriveWithin: 20, fight: true,
                         // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
                         until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), cancellationToken: cancellationToken).ConfigureAwait(false);

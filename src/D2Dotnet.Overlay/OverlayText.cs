@@ -30,7 +30,8 @@ public static class OverlayText
     public static string Now(string step, OpenMenus menus, bool dead)
     {
         ArgumentNullException.ThrowIfNull(step);
-        if (menus.LoadingScreen)
+        // (The flag is set for a moment at each teleport too: not while she fights or hops.)
+        if (menus.LoadingScreen && !Regex.IsMatch(step, "^(fighting|hopping|out of) |\\(teleporting\\)$"))
             return "waiting for the game to load";
         if (dead)
             return "dead: back to town next";

@@ -99,9 +99,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Log<PortalFirstBossTactic>()),
+                sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>()),
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<IWalker>(), sp.Log<PlainBossTactic>()),
+                sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<PlainBossTactic>()),
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()));
         services.TryAddRole<IBossFight, BossFighter>();
         return services;
