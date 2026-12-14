@@ -1,5 +1,18 @@
 # Working on d2dotnet
 
+## Every instruction becomes a task
+
+Whatever the user asks, put it on the task list before starting on it, so nothing is forgotten when many things are
+asked at once:
+
+- One task for each separate instruction, also when several come in one message, when one is only an observation of
+  something wrong ("it waited too long at the waypoint"), and when one arrives in the middle of other work.
+- New instructions are added to the list; they never replace what is still open on it. Replacing the list, handing work
+  to an agent or a summary of the conversation carries every open task over.
+- A task is done only when it is done and checked. Work handed to an agent stays open until its result has been checked.
+- Before ending a turn, go through the user's messages and the list: each instruction is done, still open on the list, or
+  the user has been told why it is not being done.
+
 ## Testing the SampleBot live: prove it with screenshots
 
 When the SampleBot is tested against the running game (a boss such as Blood Raven, a quest, town chores, any claim
