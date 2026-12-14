@@ -32,8 +32,8 @@ grep -oE '\] Idle [0-9]+ ms( across a load| in town)?:' "$log" | awk '
   }'
 slow=$(grep -cE '] Slow[ :]' "$log" || true)
 echo "Slow lines: $slow"
-grep -E '\] Teleported [0-9]+ times' "$log" | awk '
-  { for (i = 1; i <= NF; i++) if ($i == "Teleported") hops += $(i + 1)
+grep -E '\] Teleported ([0-9]+ times|once)' "$log" | awk '
+  { for (i = 1; i <= NF; i++) if ($i == "Teleported") hops += $(i + 1) == "once" ? 1 : $(i + 1)
     trips++
     match($0, /a cast [0-9,]+ s/); c = substr($0, RSTART + 7, RLENGTH - 9); gsub(/,/, ".", c); sc += c
     match($0, /between hops [0-9,]+ s/); b = substr($0, RSTART + 13, RLENGTH - 15); gsub(/,/, ".", b); sb += b
@@ -52,4 +52,4 @@ grep -E '] Slow[ :]' "$log" || true
 echo
 
 echo "== Teleport hop telemetry"
-grep -E '\] Teleported [0-9]+ times' "$log" || true
+grep -E '\] Teleported ([0-9]+ times|once)' "$log" || true

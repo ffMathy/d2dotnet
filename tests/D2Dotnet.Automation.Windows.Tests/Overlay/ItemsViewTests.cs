@@ -62,6 +62,26 @@ public sealed class ItemsViewTests
         Assert.Equal([1, 3, 4, 5], ItemsView.MercenarySlots.Keys.Order());
     }
 
+    [Fact]
+    public void The_belt_fills_from_the_bottom_row_up_by_the_games_number_for_the_place()
+    {
+        // (As in the game's memory: 0 to 15 across, never a second number.)
+        var items = new ItemsPanelModel { BeltRows = 4, Belt = [.. Enumerable.Range(0, 16).Select(i => new ItemIcon(new ItemDescription { Name = $"{i}" }, null, i, 0, 1, 1))] };
+        foreach (var (width, height) in new[] { (1280, 720), (1920, 1080), (2560, 1440) })
+        {
+            using var renderer = OverlayLayoutTests.Renderer();
+            using var picture = new Bitmap(width, height, PixelFormat.Format32bppPArgb);
+            using var g = Graphics.FromImage(picture);
+            renderer.Draw(g, picture.Size, new OverlayScene { Now = T0, Items = items with { Stash = [new Supply("Perfect Ruby", 17)] } });
+            var view = renderer.View!;
+            var cells = view.Spots.Where(s => s.Subject is ItemIcon).Select(s => s.Box).ToList();
+            Assert.Equal(16, cells.Count);
+            for (var place = 0; place < 16; place++)
+                Assert.Equal((cells[0].X + place % 4 * view.Cell, cells[0].Y - place / 4 * view.Cell), (cells[place].X, cells[place].Y));
+            Assert.All(cells, c => Assert.False(c.IntersectsWith(view.Stash)));
+        }
+    }
+
     [GoldenFact]
     public void What_an_item_asks_for_is_held_against_who_has_it()
     {

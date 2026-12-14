@@ -343,7 +343,7 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <param name="teleportMs">Their time in casts.</param>
     public void EndTrip(Point target, int hops, double teleportMs)
     {
-        Log(_logger, $"{Moved} {hops} times on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
+        Log(_logger, $"{Moved} {(hops == 1 ? "once" : $"{hops} times")} on the way to {target}: a cast {teleportMs / hops / 1000:F2} s, "
             + $"between hops {(hops - 1 > _stops ? _hopGapMs / (hops - 1 - _stops) / 1000 : 0):F2} s, {_failedHops} casts that did not move her ({_failedHopMs / 1000:F1} s)"
             + (_stops > 0 ? $", {_stops} stops of {_stoppedMs / 1000:F1} s" : "")
             + (_gapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));

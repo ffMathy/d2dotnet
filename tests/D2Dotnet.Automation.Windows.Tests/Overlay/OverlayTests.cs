@@ -29,6 +29,7 @@ public sealed class OverlayTests
     [InlineData("Opening a chest at the corner.", "Chest opened")]
     [InlineData("Life at 40%: drinking from belt column 3.", "Potion: drinking from belt column 3")]
     [InlineData("Teleported 3 times on the way to Akara.", "Teleported 3 times")]
+    [InlineData("Teleported once on the way to Akara.", "Teleported once")]
     [InlineData("Stashed 3 items.", "Stashed 3 items")]
     public void A_logged_line_is_an_event_of_its_kind(string line, string expected) =>
         Assert.Equal(expected, EventFeed.AsEvent(line)?.Text);
@@ -195,6 +196,25 @@ public sealed class OverlayTests
         Assert.Equal(reporter.Why, scene.Why);
         Assert.Equal(new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0), scene.Vitals);
         Assert.Equal([$"Level 12 Sorceress · {1500:N0} gold", "RogueEncampment"], scene.Character!.Facts);
+    }
+
+    [Fact]
+    public void The_area_stays_through_a_teleport_and_is_loading_only_while_one_loads()
+    {
+        using var panel = new CharacterPanel(new ActivityReporter(), new AutomationEventBus());
+        string Where(bool flag, int x, int ms) => Compose(panel, new OverlayFakeState
+        {
+            Snapshot = new GameSnapshot { Player = new MainPlayer { Area = AreaId.DuranceOfHateLevel2, Position = new Point(x, 100), Stats = new StatList([new Stat(StatId.Level, 66)]) }, Menus = new OpenMenus { LoadingScreen = flag } },
+        }, T0.AddMilliseconds(ms)).Character!.Facts[1];
+        // Teleport after teleport, the flag seen up at each.
+        for (var hop = 0; hop < 8; hop++)
+            Assert.Equal("DuranceOfHateLevel2", Where(true, 100 + 20 * hop, 300 * hop));
+        Assert.Equal("DuranceOfHateLevel2", Where(false, 240, 2400));
+        // A warp: the flag up and she where she was.
+        Assert.Equal("DuranceOfHateLevel2", Where(true, 240, 2500));
+        Assert.Equal("loading", Where(true, 240, 3000));
+        Assert.Equal("loading", Where(true, 240, 4500));
+        Assert.Equal("DuranceOfHateLevel2", Where(false, 900, 4600));
     }
 
     [Fact]
