@@ -224,6 +224,58 @@ public sealed class PointerTests
         File.WriteAllText(Path.Combine(folder, "pointer-lag.txt"), $"Moves of the pointer until the window was there, {Of(behind)}\nA look, {Of(looks)}\n");
     }
 
+    // The same without a hand: told of a move as Windows tells it, by a message to this window alone, how long until it is there.
+    [Fact]
+    public void A_move_it_is_told_of_puts_it_there()
+    {
+        var at = new Spot { X = 200, Y = 200 };
+        nint handle = 0;
+        var ready = new ManualResetEventSlim();
+        var follower = new Thread(() =>
+        {
+            _ = SetThreadDpiAwarenessContext(-4);
+            using var window = new PointerWindow(() => UserPointer.Look(0) with { At = new Point(at.X, at.Y), Client = new Rectangle(0, 0, 1920, 1080), IsShown = false }, (_, _) => Invisible(), TimeProvider.System);
+            using var end = new System.Windows.Forms.Timer { Interval = 50 };
+            end.Tick += (_, _) =>
+            {
+                if (at.X < 0)
+                    System.Windows.Forms.Application.ExitThread();
+            };
+            end.Start();
+            handle = window.Handle;
+            ready.Set();
+            System.Windows.Forms.Application.Run(window);
+        }) { IsBackground = true };
+        follower.SetApartmentState(ApartmentState.STA);
+        follower.Start();
+        ready.Wait();
+        var dpi = SetThreadDpiAwarenessContext(-4);
+        bool There()
+        {
+            GetWindowRect(handle, out var box);
+            return IsWindowVisible(handle) && (box.X + 1, box.Y + 1) == (at.X, at.Y);
+        }
+
+        Assert.True(SpinWait.SpinUntil(There, 30_000));
+        var behind = new List<double>();
+        for (var move = 0; move < 200; move++)
+        {
+            Thread.Sleep(move % 5);
+            at.X = 200 + move * 3;
+            var told = Stopwatch.GetTimestamp();
+            PostMessage(handle, 0xFF, 0, 0);
+            Assert.True(SpinWait.SpinUntil(There, 30_000));
+            behind.Add(Stopwatch.GetElapsedTime(told).TotalMilliseconds);
+        }
+
+        at.X = -1;
+        follower.Join(5000);
+        _ = SetThreadDpiAwarenessContext(dpi);
+        behind.Sort();
+        if (Environment.GetEnvironmentVariable("D2DOTNET_OVERLAY_PICTURES") is { } folder)
+            File.WriteAllText(Path.Combine(folder, "pointer-told.txt"), $"Told of a move until the window was there, 200 times: half within {behind[100]:0.000} ms, 95% within {behind[190]:0.000} ms, most {behind[^1]:0.000} ms\n");
+    }
+
     private static PointerPicture Invisible() => new(new Bitmap(24, 24, PixelFormat.Format32bppPArgb), new Point(1, 1));
 
     private static void OnAThreadOfItsOwn(Action test)
@@ -281,6 +333,9 @@ public sealed class PointerTests
 
     [DllImport("user32.dll")]
     private static extern nint WindowFromPoint(Spot at);
+
+    [DllImport("user32.dll", EntryPoint = "PostMessageW")]
+    private static extern bool PostMessage(nint window, uint message, nint w, nint l);
 
     [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
     private static extern int GetWindowLong(nint window, int index);

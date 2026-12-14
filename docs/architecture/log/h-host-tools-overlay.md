@@ -226,14 +226,6 @@ the middle kept clear), and what is at a point. Worn things are only in the slot
 the bag is a part of its own with its own title. The renderer draws each part once, with the game's own panel, silhouettes
 and sockets (`Data.InterfaceArt`, read from the installed game, never in the repository), and copies it each frame.
 
-Later (the user's pointer): the game sets no Windows cursor while it has not the focus (read off it on 14 December 2026:
-`GetCursorInfo` says none over the unfocused game, and the game's own gauntlet, a real Windows cursor, while it is
-focused), and the bot plays unfocused: the user could not see where the mouse was. `PointerWindow` shows the gauntlet
-there, only while Windows shows none (`PointerShow`), in a small click-through window of its own on a thread of its own,
-told of each move by raw input. Not a real Windows cursor: only the game's own thread can set one over its window, which
-would take more code in the game. The game draws nothing at the bot's aim, so the two are never mistaken, and no screenshot
-has the pointer (they are the game's picture and the overlay's last frame).
-
 What the user's pointer is on is told as the game tells it (`Tooltip`, `TipWords`): its title font, colours, sizes and
 order of lines, over the item and pushed back on to the screen. The font is an OpenType one with PostScript outlines,
 which GDI+ does not load: `GlyphFont` takes its outlines from GDI. Where the pointer is, `UserPointer` reads from Windows
@@ -244,6 +236,14 @@ rule stands where the item is, what its sockets hold and why it is kept (any reg
 the `IWishList` wants); a weapon's speed is its own number, not the game's word for it, which depends on who swings it.
 The wish card is a row of small pictures to a goal, had on green and missing on red, its words in the tooltip. The skill
 card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
+
+Later (the user's pointer): the game sets no Windows cursor while it has not the focus (read off it on 14 December 2026:
+`GetCursorInfo` says none over the unfocused game, and the game's own gauntlet, a real Windows cursor, while it is
+focused), and the bot plays unfocused: the user could not see where the mouse was. `PointerWindow` shows the gauntlet
+there, only while Windows shows none (`PointerShow`), in a small click-through window of its own on a thread of its own,
+told of each move by raw input. Not a real Windows cursor: only the game's own thread can set one over its window, which
+would take more code in the game. The game draws nothing at the bot's aim, so the two are never mistaken, and no screenshot
+has the pointer (they are the game's picture and the overlay's last frame).
 
 Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
 resized, minimized and restored: hidden while minimized; above the game only, under a window put over it; never
