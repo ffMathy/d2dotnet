@@ -42,6 +42,9 @@ public sealed class MapGrid
         }
 
         Bounds = new Rect(left, top, right - left, bottom - top);
+        _walkable = new byte[Bounds.Width * Bounds.Height];
+        _live = new int[_walkable.Length];
+        Array.Fill(_live, NotLive);
     }
 
     /// <summary>The levels of the grid.</summary>
@@ -67,15 +70,47 @@ public sealed class MapGrid
     /// True when <paramref name="world"/> is walkable: not <see cref="Block"/>ed, and <see cref="Open"/>ed, or else
     /// walkable by the game's own collision where <see cref="Overlay"/> gave it, or else by the generated collision map.
     /// </summary>
-    public bool IsWalkable(Point world)
+    public bool IsWalkable(Point world) => Inside(world) && IsWalkable(IndexOf(world), world);
+
+    // (Kept for each subtile once looked up: a path search asks some 400,000 times, and the Chaos Sanctuary's took 0.8 s
+    // of the bot's heartbeat, in the middle of packs, with 60 of its rooms read live.)
+    private bool IsWalkable(int index, Point world)
+    {
+        if (_walkable[index] is var known && known != Unknown)
+            return known == Walkable;
+        var walkable = LookUp(index, world);
+        _walkable[index] = walkable ? Walkable : Solid;
+        return walkable;
+    }
+
+    private bool LookUp(int index, Point world)
     {
         if (_blocked.Contains(world) || LevelAt(world) is not { } level)
             return false;
         if (_opened.Contains(world))
             return true;
-        if (LiveAt(world) is { } live)
-            return (live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] & CollisionMap.BlockWalking) == 0;
+        if (_live[index] is var live && live != NotLive)
+            return (live & CollisionMap.BlockWalking) == 0;
         return level.Collision!.IsWalkable(level.ToLocal(world));
+    }
+
+    private int IndexOf(Point p) => (p.Y - Bounds.Y) * Bounds.Width + (p.X - Bounds.X);
+
+    private bool Inside(Point p) => p.X >= Bounds.X && p.Y >= Bounds.Y && p.X < Bounds.X + Bounds.Width && p.Y < Bounds.Y + Bounds.Height;
+
+    private const byte Unknown = 0, Walkable = 1, Solid = 2;
+    private const int NotLive = -1;
+
+    // What IsWalkable found for each subtile of the bounds; unknown again where a room is laid or a subtile opened or blocked.
+    private readonly byte[] _walkable;
+
+    // The flags of the rooms laid over the grid (Overlay), each at its subtile of the bounds.
+    private readonly int[] _live;
+
+    private void Forget(Point world)
+    {
+        if (Inside(world))
+            _walkable[IndexOf(world)] = Unknown;
     }
 
     /// <summary>
@@ -83,28 +118,10 @@ public sealed class MapGrid
     /// else null.
     /// </summary>
     public ushort? LiveFlags(Point world) =>
-        LiveAt(world) is { } live ? live.Cells[(world.Y - live.Bounds.Y) * live.Bounds.Width + (world.X - live.Bounds.X)] : null;
+        Inside(world) && _live[IndexOf(world)] is var live && live != NotLive ? (ushort)live : null;
 
     private readonly HashSet<Point> _blocked = [];
     private readonly HashSet<Point> _opened = [];
-    private readonly List<(Rect Bounds, ushort[] Cells)> _live = [];
-    private int _lastLive = -1;
-
-    private (Rect Bounds, ushort[] Cells)? LiveAt(Point world)
-    {
-        if (_lastLive >= 0 && _lastLive < _live.Count && _live[_lastLive].Bounds.Contains(world))
-            return _live[_lastLive];
-        for (var i = 0; i < _live.Count; i++)
-        {
-            if (_live[i].Bounds.Contains(world))
-            {
-                _lastLive = i;
-                return _live[i];
-            }
-        }
-
-        return null;
-    }
 
     /// <summary>
     /// Lays a room's collision as the running game holds it over the grid (a room read from the game's memory: its
@@ -121,19 +138,21 @@ public sealed class MapGrid
     {
         if (bounds.IsEmpty || cells.Length != bounds.Width * bounds.Height)
             throw new ArgumentException("The room needs width × height cells.", nameof(cells));
-        var copy = cells.ToArray();
-        _live.RemoveAll(r => r.Bounds == bounds);
-        _live.Add((bounds, copy));
-        _lastLive = -1;
         var differ = new List<Point>();
         for (var y = bounds.Y; y < bounds.Bottom; y++)
         {
             for (var x = bounds.X; x < bounds.Right; x++)
             {
                 var world = new Point(x, y);
+                if (!Inside(world))
+                    continue;
+                var flags = cells[(y - bounds.Y) * bounds.Width + (x - bounds.X)];
+                var index = IndexOf(world);
+                if (_live[index] != flags)
+                    (_live[index], _walkable[index]) = (flags, Unknown);
                 if (LevelAt(world) is not { } level)
                     continue;
-                var live = (copy[(y - bounds.Y) * bounds.Width + (x - bounds.X)] & CollisionMap.BlockWalking) == 0;
+                var live = (flags & CollisionMap.BlockWalking) == 0;
                 if (live != level.Collision!.IsWalkable(level.ToLocal(world)))
                     differ.Add(world);
             }
@@ -153,7 +172,11 @@ public sealed class MapGrid
         for (var dy = -radius; dy <= radius; dy++)
         {
             for (var dx = -radius; dx <= radius; dx++)
-                _opened.Add(new Point(world.X + dx, world.Y + dy));
+            {
+                var opened = new Point(world.X + dx, world.Y + dy);
+                _opened.Add(opened);
+                Forget(opened);
+            }
         }
     }
 
@@ -170,12 +193,21 @@ public sealed class MapGrid
         for (var dy = -radius; dy <= radius; dy++)
         {
             for (var dx = -radius; dx <= radius; dx++)
-                _blocked.Add(new Point(world.X + dx, world.Y + dy));
+            {
+                var blocked = new Point(world.X + dx, world.Y + dy);
+                _blocked.Add(blocked);
+                Forget(blocked);
+            }
         }
     }
 
     /// <summary>Makes every <see cref="Block"/>ed subtile walkable again.</summary>
-    public void ClearBlocks() => _blocked.Clear();
+    public void ClearBlocks()
+    {
+        var blocked = _blocked.ToList();
+        _blocked.Clear();
+        blocked.ForEach(Forget);
+    }
 
     /// <summary>
     /// True when nothing <paramref name="blocking"/> lies on the line from <paramref name="from"/> to
@@ -392,7 +424,11 @@ public sealed class MapGrid
     /// <paramref name="extraCost"/> of it (negative counts as 0): for example more near monsters, so the path keeps away
     /// from them where the map leaves room. Without an extra cost it is the shortest path (<see cref="FindPath(Point, Point)"/>).
     /// </summary>
-    public IReadOnlyList<Point>? FindPath(Point from, Point to, Func<Point, float>? extraCost)
+    /// <param name="from">Where the path starts.</param>
+    /// <param name="to">Where it ends.</param>
+    /// <param name="extraCost">What entering a subtile costs besides its step; asked once a subtile.</param>
+    /// <param name="maxCost">The dearest path wanted (steps, a diagonal counting about 1.4, and the extra costs): null when the cheapest is dearer.</param>
+    public IReadOnlyList<Point>? FindPath(Point from, Point to, Func<Point, float>? extraCost, float maxCost = float.PositiveInfinity)
     {
         if (NearestWalkable(from) is not { } start || NearestWalkable(to) is not { } goal)
             return null;
@@ -401,38 +437,50 @@ public sealed class MapGrid
         var cost = new float[width * height];
         Array.Fill(cost, float.PositiveInfinity);
         var parent = new int[width * height];
+        var closed = new bool[width * height];
+        var extra = extraCost is null ? null : new float[width * height];
+        if (extra is not null)
+            Array.Fill(extra, float.NaN);
         var open = new PriorityQueue<Point, float>();
-        cost[Index(start)] = 0;
+        cost[IndexOf(start)] = 0;
         open.Enqueue(start, Heuristic(start, goal));
 
-        while (open.TryDequeue(out var current, out _))
+        while (open.TryDequeue(out var current, out var estimate))
         {
+            if (estimate > maxCost)
+                return null;
+            var at = IndexOf(current);
             if (current == goal)
-                return extraCost is null ? Straighten(Unwind(parent, Index(start), Index(goal))) : Unwind(parent, Index(start), Index(goal));
+                return extraCost is null ? Straighten(Unwind(parent, IndexOf(start), at)) : Unwind(parent, IndexOf(start), at);
+            if (closed[at])
+                continue; // a stale entry
+            closed[at] = true;
 
-            var currentCost = cost[Index(current)];
+            var currentCost = cost[at];
             foreach (var (dx, dy, stepCost) in Steps)
             {
                 var next = new Point(current.X + dx, current.Y + dy);
-                if (!Inside(next) || !IsWalkable(next))
+                if (!Inside(next))
                     continue;
-                if (dx != 0 && dy != 0 && (!IsWalkable(new Point(current.X + dx, current.Y)) || !IsWalkable(new Point(current.X, current.Y + dy))))
+                var i = at + dy * width + dx;
+                // (Dearer than the way there already known, whatever entering it costs: the other looks are saved.)
+                if (currentCost + stepCost >= cost[i] || !IsWalkable(i, next))
+                    continue;
+                if (dx != 0 && dy != 0 && (!IsWalkable(at + dx, new Point(current.X + dx, current.Y)) || !IsWalkable(at + dy * width, new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (extraCost is null ? 0 : Math.Max(0, extraCost(next)));
-                var i = Index(next);
+                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next));
                 if (nextCost >= cost[i])
                     continue;
                 cost[i] = nextCost;
-                parent[i] = Index(current);
+                parent[i] = at;
                 open.Enqueue(next, nextCost + Heuristic(next, goal));
             }
         }
 
         return null;
 
-        int Index(Point p) => (p.Y - Bounds.Y) * width + (p.X - Bounds.X);
-        bool Inside(Point p) => p.X >= Bounds.X && p.Y >= Bounds.Y && p.X < Bounds.X + width && p.Y < Bounds.Y + height;
+        float ExtraOf(int i, Point p) => float.IsNaN(extra[i]) ? extra[i] = Math.Max(0, extraCost!(p)) : extra[i];
     }
 
     /// <summary>
@@ -485,8 +533,7 @@ public sealed class MapGrid
 
         return null;
 
-        int Index(Point p) => (p.Y - Bounds.Y) * width + (p.X - Bounds.X);
-        bool Inside(Point p) => p.X >= Bounds.X && p.Y >= Bounds.Y && p.X < Bounds.X + width && p.Y < Bounds.Y + height;
+        int Index(Point p) => IndexOf(p);
     }
 
     // Octile distance: exact for eight-way steps on an empty grid, so A* stays optimal.

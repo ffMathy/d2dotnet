@@ -513,12 +513,24 @@ public sealed class Walker : IWalker
         ArgumentNullException.ThrowIfNull(path);
         if (monsters.Count == 0)
             return null;
-        static bool On(Point p, IReadOnlyList<Point> at) => at.Any(m => p.DistanceTo(m) < 2);
+        static bool On(Point p, IReadOnlyList<Point> at)
+        {
+            foreach (var m in at)
+            {
+                if (p.DistanceTo(m) < 2)
+                    return true;
+            }
+
+            return false;
+        }
+
         var ahead = path.Take(25).ToList();
         var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
         if (blocking.Count == 0)
             return null;
-        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f);
+        // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
+        // them, the whole Chaos Sanctuary was searched, 0.9 s.)
+        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f);
         var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
         return (blocking.Count, clear ? around : null);
     }
