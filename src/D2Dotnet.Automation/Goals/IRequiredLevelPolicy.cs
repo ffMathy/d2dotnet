@@ -11,6 +11,9 @@ public enum TryOutcome
 {
     /// <summary>Driven out: low life or mana, a flight to town to heal, too dangerous, or a death.</summary>
     DrivenOut,
+
+    /// <summary>Her mana and the potions for it spent, her life not in danger: to town for more.</summary>
+    OutOfMana,
 }
 
 /// <summary>The level an activity needs now.</summary>

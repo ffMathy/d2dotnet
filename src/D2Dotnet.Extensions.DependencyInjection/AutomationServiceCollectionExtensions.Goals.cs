@@ -74,7 +74,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>()));
         services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
-            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()), sp.Get<ILevellingAreaSelector>(),
+            sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) { Field = sp.Get<FieldMode>() }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>()));
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
         services.TryAddSingleton<IRequiredLevelPolicy>(sp => new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),

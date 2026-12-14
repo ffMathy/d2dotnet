@@ -109,7 +109,11 @@ public sealed class LevellingFundsFarmingTests
         public GameReader Reader => _game.Reader;
 
         /// <summary>The levelling's roles, over this fake.</summary>
-        public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this);
+        public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this) { Field = Field };
+
+        public FieldMode Field { get; } = new();
+
+        public List<bool> ClearingWhileExploring { get; } = [];
 
         public List<string> Log { get; } = [];
 
@@ -186,6 +190,7 @@ public sealed class LevellingFundsFarmingTests
 
         Task ILevelExplorer.ExploreAsync(Func<bool>? until, CancellationToken cancellationToken)
         {
+            ClearingWhileExploring.Add(Field.Clearing);
             Log.Add($"explore {Me.Area}");
             if (TooDangerous.Contains(Me.Area))
                 throw new TooDangerousException("Too dangerous here.");
@@ -524,6 +529,12 @@ public sealed class LevellingFundsFarmingTests
         rig.DrivenOut(den);
         Assert.Equal(3, rig.Policy.RequiredLevel(den, Context()));
 
+        // Out of mana while levelling: a trip for potions, nothing against the area.
+        rig.Bot.Me = Her(20, AreaId.CatacombsLevel1);
+        rig.Policy.Record(den, TryOutcome.OutOfMana);
+        rig.Policy.Record(den, TryOutcome.OutOfMana);
+        Assert.Equal(2, rig.Logger.Lines.Count);
+
         // In town while levelling: nothing counted at all.
         rig.Bot.Me = Her(20, AreaId.RogueEncampment);
         rig.DrivenOut(den);
@@ -552,6 +563,9 @@ public sealed class LevellingFundsFarmingTests
         Assert.Null(levelling.LevellingIn);
         Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
         Assert.Equal(["Level 10: levelling to 12 in BlackMarsh, TamoeHighland."], logger.Lines);
+        // (The areas are cleared: what is in reach is fought before the next hop; and only while they are.)
+        Assert.Equal([true, true], bot.ClearingWhileExploring);
+        Assert.False(bot.Field.Clearing);
         Assert.True(levelling.IsDone(Context()));
         levelling.ActivityStarting();
         Assert.False(levelling.Levelling);

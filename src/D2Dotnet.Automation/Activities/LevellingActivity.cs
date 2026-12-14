@@ -148,6 +148,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                     await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
                 else
                     await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (For the monsters in it: they are fought, not hopped past.)
+                if (_roles.Field is { } field)
+                    field.Clearing = true;
                 await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
@@ -157,6 +160,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 _roles.Portals.Forget(); // its portal leads back to the danger
                 _explored.Add(area);
                 continue;
+            }
+            finally
+            {
+                if (_roles.Field is { } field)
+                    field.Clearing = false;
             }
 
             if (_roles.Player.Player().Level < level)

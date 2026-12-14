@@ -85,8 +85,10 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         var errand = interrupt;
         // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
         // as a beating.)
-        if (errand.Message.Contains("Life", StringComparison.Ordinal) || errand.Message.Contains("Mana", StringComparison.Ordinal))
+        if (errand.Message.Contains("Life", StringComparison.Ordinal))
             _levels.Record(context.Activity, TryOutcome.DrivenOut);
+        else if (errand.Message.Contains("Mana", StringComparison.Ordinal))
+            _levels.Record(context.Activity, TryOutcome.OutOfMana);
         try
         {
             await _preparation.RetreatAsync(errand.Message, cancellationToken).ConfigureAwait(false);

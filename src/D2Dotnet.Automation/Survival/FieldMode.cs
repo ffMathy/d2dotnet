@@ -17,6 +17,12 @@ public sealed class FieldMode
     public bool NoPotions { get; set; }
 
     /// <summary>
+    /// True while a level is explored for the monsters in it (levelling), not to find something or to get through: they are
+    /// fought before the next hop, and the mana is for them.
+    /// </summary>
+    public bool Clearing { get; set; }
+
+    /// <summary>
     /// True while gold is being farmed to a target (the funds requests' Farming, set by them): a repairs trip waits for
     /// the round's end once the smith has not repaired.
     /// </summary>

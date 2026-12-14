@@ -84,8 +84,24 @@ public sealed class LevelExplorer : ILevelExplorer
             _passed.Add(at);
     }
 
+    /// <summary>True while a whole level is explored, nothing looked for in it: to clear it of its monsters.</summary>
+    public bool ClearingAll { get; private set; }
+
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
+    {
+        ClearingAll = until is null;
+        try
+        {
+            await ExploreRoomsAsync(until, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            ClearingAll = false;
+        }
+    }
+
+    private async Task ExploreRoomsAsync(Func<bool>? until, CancellationToken cancellationToken)
     {
         // (What is looked for in sight already: nothing to explore, and no search of the level first.)
         if (until?.Invoke() == true)

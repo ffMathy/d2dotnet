@@ -68,6 +68,9 @@ public sealed class LevellingRoles
     /// <summary>A new game started.</summary>
     public INewGames NewGames { get; }
 
+    /// <summary>What the field is played for, told that a level is cleared while one is; null: nobody is told.</summary>
+    public FieldMode? Field { get; init; }
+
     /// <summary>Her stat and skill points spent.</summary>
     public IPointSpender Points { get; }
 }

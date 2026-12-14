@@ -107,6 +107,10 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     public void Record(IActivity activity, TryOutcome outcome)
     {
         ArgumentNullException.ThrowIfNull(activity);
+        // Levelling, the mana goes into what she kills: a trip for potions says nothing against the area. (Every area of
+        // Act 4 and the Durance of Hate came off the list at 58 in half an hour, several at full life with the mana gone.)
+        if (outcome == TryOutcome.OutOfMana && _levelling.Levelling)
+            return;
         CountBossBeating(activity);
     }
 

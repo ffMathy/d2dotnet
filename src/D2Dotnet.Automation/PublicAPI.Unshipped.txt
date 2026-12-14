@@ -72,3 +72,13 @@ D2Dotnet.Automation.Steps.Panels.HdLayout.IsOnWorldButton(double x, double y, do
 D2Dotnet.Automation.Steps.IGameInput.AimAtWorld((int X, int Y) screen) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.AimAtWorld((int X, int Y) screen) -> void
 D2Dotnet.Automation.Steps.RecordedGameInput.AimAtWorld((int X, int Y) screen) -> void
+D2Dotnet.Automation.Goals.TryOutcome.OutOfMana = 1 -> D2Dotnet.Automation.Goals.TryOutcome
+D2Dotnet.Automation.Survival.FieldMode.Clearing.get -> bool
+D2Dotnet.Automation.Survival.FieldMode.Clearing.set -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.ClearingAll.get -> bool
+D2Dotnet.Automation.Activities.LevellingRoles.Field.get -> D2Dotnet.Automation.Survival.FieldMode?
+D2Dotnet.Automation.Activities.LevellingRoles.Field.init -> void
+*REMOVED*static D2Dotnet.Automation.Navigation.Walker.FightsBeforeHopping(bool goldFarming, bool travelling, bool fightableInReach) -> bool
+*REMOVED*static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool goldFarming, int? manaPercent) -> bool
+static D2Dotnet.Automation.Navigation.Walker.FightsBeforeHopping(bool clearing, bool travelling, bool fightableInReach) -> bool
+static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent) -> bool
