@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Session;
@@ -289,6 +290,65 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
+    public void His_runewords_are_planned_while_the_mercenary_is_dead_as_he_was_last_seen()
+    {
+        var (planner, _, game) = Planner(InsightRunes);
+        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30); // (too weak for a polearm of her own)
+        var voulge = Base("vou", 4) with { Location = ItemLocation.Ground };
+        Assert.Null(planner.BestFor(voulge)); // (never seen: nobody to plan for)
+        game.Monsters = [Guard];
+        game.Inventory = new Inventory { Items = [.. InsightRunes, Base("pik", 1) with { Id = new UnitId(31), Location = ItemLocation.Mercenary }] };
+        Assert.Equal("Insight", planner.BestFor(voulge)?.Runeword.Name);
+        game.Monsters = [];
+        game.Inventory = new Inventory { Items = InsightRunes };
+        Assert.Equal("Insight", planner.BestFor(voulge)?.Runeword.Name);
+        Assert.Contains(planner.Wanted(), p => p is { ForMercenary: true, Runeword.Name: "Insight" });
+        Assert.True(planner.IsWorthyBase(voulge));
+        // (Another character's is not hers.)
+        game.Player = game.Player! with { Name = "Him" };
+        Assert.Null(planner.BestFor(voulge));
+    }
+
+    [GoldenFact]
+    public void A_base_for_his_Insight_is_worth_the_last_room_and_a_trip_to_town()
+    {
+        var (planner, _, game) = Planner(InsightRunes);
+        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Monsters = [Guard];
+        var gear = Gear();
+        gear.IsRunewordBase = planner.IsWorthyBase;
+        var policy = new DefaultPickupPolicy(gear, TestHost.Stand<IRestockPlan>(), new D2Dotnet.Automation.Survival.FieldMode());
+        var voulge = Base("vou", 4) with { Location = ItemLocation.Ground };
+        PickupVerdict Asked(int freeColumns, IReadOnlyList<Item> stash)
+        {
+            var junk = Enumerable.Range(0, 10 - freeColumns).SelectMany(x => Enumerable.Range(0, 4).Select(y => Carried(ItemId.ScrollOfIdentify) with
+            {
+                Id = new UnitId(1000 + (uint)(x * 4 + y)), Position = new Point(x, y),
+            }));
+            return policy.Decide(voulge, new PickupContext(game.Player!, new Inventory { Items = [.. stash, .. junk], StashGold = [2_000_000] }, null)).Verdict;
+        }
+
+        Assert.Equal(PickupVerdict.Take, Asked(freeColumns: 2, InsightRunes));
+        Assert.Equal(PickupVerdict.NeedsRoom, Asked(freeColumns: 0, InsightRunes));
+        // Without the runes it is a plain polearm: left.
+        game.Inventory = new Inventory();
+        Assert.Equal(PickupVerdict.Leave, Asked(freeColumns: 2, []));
+    }
+
+    [GoldenFact]
+    public void A_runeword_asks_for_its_runes_level_too()
+    {
+        // (Spirit: Tal Thul Ort Amn; the Crystal Sword is level 0, its Amn 25.)
+        Item[] spirit = [Owned(ItemId.TalRune), Owned(ItemId.ThulRune), Owned(ItemId.OrtRune), Owned(ItemId.AmnRune)];
+        var (planner, _, game) = Planner(spirit);
+        var sword = Base("crs", 4);
+        Assert.Equal("Spirit", planner.BestFor(sword)?.Runeword.Name);
+        game.Player = Her(CharacterClass.Sorceress, level: 20, strength: 100);
+        Assert.Null(planner.BestFor(sword));
+        Assert.Equal(27, Data.RunewordCatalog.RequiredLevel(Data.Runewords.First(r => r.Name == "Insight"), Base("vou", 4)));
+    }
+
+    [GoldenFact]
     public void Without_the_runes_nothing_is_planned()
     {
         var (planner, _, _) = Planner([Owned(ItemId.TirRune)]);
@@ -395,6 +455,14 @@ public sealed class ItemsTests
         Stats = new StatList([new Stat(StatId.NumSockets, sockets), new Stat(StatId.Defense, Data.FindItem(code)!.MaxDefense)]),
     };
 
+    private static readonly Item[] InsightRunes = [Owned(ItemId.RalRune), Owned(ItemId.TirRune), Owned(ItemId.TalRune), Owned(ItemId.SolRune)];
+
+    private static readonly Monster Guard = new()
+    {
+        Id = new UnitId(9), Class = MonsterId.Guard,
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 40), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 120)]),
+    };
+
     private static Item Owned(ItemId rune) =>
         new() { Id = new UnitId(100 + (uint)rune), Class = rune, Info = Data.Items.Find(rune), Quality = ItemQuality.Normal, Location = ItemLocation.Stash };
 
@@ -429,6 +497,8 @@ public sealed class ItemsTests
 
         public Inventory Inventory { get; set; } = new();
 
+        public List<Monster> Monsters { get; set; } = [];
+
         public GameReader Reader { get; }
 
         public ItemsGame() =>
@@ -438,7 +508,7 @@ public sealed class ItemsTests
         {
             "MainPlayer" => Player,
             "Inventory" => Inventory,
-            "Monsters" => (object)new List<Monster>(),
+            "Monsters" => (object)Monsters,
             "IsInGame" or "PlayerInWorld" => Player is not null,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;

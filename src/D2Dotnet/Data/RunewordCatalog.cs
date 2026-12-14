@@ -53,6 +53,13 @@ public sealed class RunewordCatalog(GameDatabase data)
     public bool Fits(RunewordInfo runeword, Item item) => Fits(runeword, item, i => i.GetStat(StatId.NumSockets));
 
     /// <summary>
+    /// The level the runeword in the base asks for: the highest of the base's and its runes' (misc.txt's <c>levelreq</c>: an
+    /// Amn 25, a Sol 27).
+    /// </summary>
+    public int RequiredLevel(RunewordInfo runeword, Item @base) =>
+        runeword.Runes.Select(r => data.Items.Find(r)?.RequiredLevel ?? 0).Append(@base.Info?.RequiredLevel ?? 0).Max();
+
+    /// <summary>
     /// The item the runeword makes in the base: the base's own stats (defense, damage), the runeword's properties and
     /// the runes' bonuses for its kind (<paramref name="slot"/>: weapon, shield, else helm and armour), each at the middle
     /// of its range.

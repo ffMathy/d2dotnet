@@ -102,3 +102,5 @@ D2Dotnet.Automation.AgentTown.PortalBackAsync(System.Threading.CancellationToken
 static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after) -> string?
 static D2Dotnet.Automation.Items.QuestWeapons.NeedsHerWeapon(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Item!>! items, D2Dotnet.ItemId instead, System.Func<D2Dotnet.Game.Item!, D2Dotnet.Automation.Items.GearSlot>! slotOf) -> bool
 static D2Dotnet.Automation.Steps.Panels.VendorPanel.PauseBeforeNextPurchase(System.TimeSpan sinceLast) -> System.TimeSpan
+D2Dotnet.Automation.Items.IItemEvaluator.IsBase(D2Dotnet.Game.Item! item) -> bool
+D2Dotnet.Automation.Items.RunewordPlanner.LogSeen(D2Dotnet.Game.Item! base, D2Dotnet.Automation.Items.RunewordPlan? plan, string! where) -> void

@@ -44,4 +44,10 @@ public interface IItemEvaluator
     /// <remarks>(Stage 69, step 13: the pick-up's question, was ILegacyInteraction.IsWorthPickingUp, the GearEvaluator's.)</remarks>
     bool IsWorthPickingUp(Item item, MainPlayer player, IReadOnlyList<Item> equipped, int totalGold, Monster? mercenary = null,
         IReadOnlyList<Item>? mercenaryWears = null);
+
+    /// <summary>
+    /// True for a plain item that is the base of a runeword worth making: worth as much trouble as a rare one (the last free
+    /// block of the inventory, a trip to town to sell).
+    /// </summary>
+    bool IsBase(Item item) => false;
 }

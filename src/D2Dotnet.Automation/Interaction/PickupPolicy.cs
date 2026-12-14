@@ -149,7 +149,8 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
 
         // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block
         // again). A trip to town to sell only once the inventory is really full.
-        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique;
+        // (A runeword's base too: a plain 4-socket polearm for the mercenary's Insight was left lying for want of room.)
+        var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique || _items.IsBase(item);
         if (!fits && valuable && InventoryRoom.Fits(inventory.Items, width, height))
             return PickupDecision.Take;
 

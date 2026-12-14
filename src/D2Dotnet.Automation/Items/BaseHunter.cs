@@ -216,7 +216,11 @@ public sealed partial class BaseHunter
                 // A base for the best runeword her runes make, unless one as good is carried already.
                 var carriedPlan = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
                     .Max(p => (double?)p.Gain) ?? 0;
-                var basePlan = _runewords.BestFor(goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && _runewords.Sockets(g) is > 0))
+                var socketed = goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && _runewords.Sockets(g) is > 0).ToList();
+                var planned = _runewords.BestFor(socketed);
+                foreach (var seen in socketed)
+                    _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
+                var basePlan = planned
                     .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
                 if (basePlan is not null)
                 {
@@ -305,7 +309,7 @@ public sealed partial class BaseHunter
         var worth = _runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
         if (worth.Count == 0)
             return false;
-        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.Take(5))}. Looking in every town's shops.");
+        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.OrderBy(p => p.ForMercenary))}. Looking in every town's shops.");
         var home = _roles.Town;
         var bought = false;
         AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];

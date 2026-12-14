@@ -201,7 +201,11 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public void Refuse(UnitId @base) => _refused.Add(@base);
 
     /// <summary>The bases refused forgotten (a new game: its unit ids are other items).</summary>
-    public void ForgetGame() => _refused.Clear();
+    public void ForgetGame()
+    {
+        _refused.Clear();
+        _seen.Clear();
+    }
 
     // ---- The game scope (stage 39's behaviour commit) ----
 
@@ -226,10 +230,22 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     private Worn ReadWorn()
     {
         var inventory = _reader.ReadInventory();
-        return new Worn(_player(), inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList(),
-            _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0),
-            inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
+        var player = _player();
+        var (mercenary, wears) = ReadMercenary(player, inventory);
+        return new Worn(player, inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList(), mercenary, wears);
     }
+
+    // Her mercenary and what he wears; dead or out of sight, as he was last seen in this run. (Dead, his runewords were
+    // planned for nobody: a base for his Insight was left lying on the way to the gold of his resurrection. His body is gone
+    // from the game's memory soon after, and what he wears with it.)
+    private (Monster? Mercenary, List<Item> Wears) ReadMercenary(MainPlayer player, Inventory inventory)
+    {
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } alive)
+            _lastMercenary = (player.Name, alive, inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList());
+        return _lastMercenary is { } last && last.Of == player.Name ? (last.Mercenary, last.Wears) : (null, []);
+    }
+
+    private (string Of, Monster Mercenary, List<Item> Wears)? _lastMercenary;
 
     private RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
     {
@@ -241,11 +257,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         foreach (var runeword in Makeable(owned).Where(r => Fits(r, @base)))
         {
             var made = Made(runeword, @base);
+            // (A runeword asks for the highest level of its base and its runes: a Spirit's Amn is level 25.)
+            var level = _data.RunewordCatalog.RequiredLevel(runeword, @base);
             // (An upgrade as any item is: a shield is none while a two-handed staff is worn; Ancients' Pledge came first.)
-            if (_gear.IsUpgrade(made, player, equipped, margin: WorthMaking) && _gear.Gain(made, player, equipped) is { } gain
+            if (player.Level >= level && _gear.IsUpgrade(made, player, equipped, margin: WorthMaking) && _gear.Gain(made, player, equipped) is { } gain
                 && gain > (best?.Gain ?? WorthMaking))
                 best = new RunewordPlan(runeword, @base, gain, ForMercenary: false);
-            if (mercenary is not null && _gear.IsMercenaryUpgrade(made, mercenary, wears))
+            if (mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
             {
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
                 var his = wears.Where(w => _gear.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => _gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
@@ -260,9 +278,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
 
     // The base kinds looked at: those she or the mercenary is level enough for (BestFor then weighs each for both; an
     // Act 2 mercenary outlevels her polearms' needs or falls short of them on his own).
-    private int KindsLevel() =>
-        Math.Max(_player().Level,
-            _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0)?.GetStat(StatId.Level) ?? 0);
+    private static int KindsLevel(Worn worn) => Math.Max(worn.Player.Level, worn.Mercenary?.GetStat(StatId.Level) ?? 0);
 
     /// <summary>
     /// The runewords worth hunting a base for: for every runeword her runes make, the best base kind of the game (any
@@ -276,8 +292,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var key = string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
         if (key == _wantedKey && UtcNow - _wantedAt < TimeSpan.FromMinutes(10))
             return _wanted;
-        var level = KindsLevel();
         var worn = ReadWorn();
+        var level = KindsLevel(worn);
         var kinds = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
         var wanted = new List<RunewordPlan>();
         foreach (var runeword in Makeable(owned))
@@ -311,8 +327,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30)
     {
         var owned = OwnedRunes();
-        var level = KindsLevel();
         var worn = ReadWorn();
+        var level = KindsLevel(worn);
         CountessRunewordPlan? best = null;
         foreach (var runeword in _data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))
         {
@@ -339,8 +355,33 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public bool IsWorthyBase(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        return item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword && Sockets(item) is > 0 && BestFor(item) is not null;
+        if (item.Quality is not (ItemQuality.Normal or ItemQuality.Superior) || item.IsRuneword || Sockets(item) is not > 0)
+            return false;
+        var plan = BestFor(item);
+        if (item.Location == ItemLocation.Ground)
+            LogSeen(item, plan, "On the ground");
+        return plan is not null;
     }
+
+    /// <summary>
+    /// Logs a base seen (once a game): its kind, quality and sockets, and the runeword planned in it, or that none is. The
+    /// bases let go by otherwise show nowhere.
+    /// </summary>
+    /// <param name="base">The base, with its sockets.</param>
+    /// <param name="plan">What is planned in it; null for nothing.</param>
+    /// <param name="where">Where it was seen: "On the ground", "In Fara's shop".</param>
+    public void LogSeen(Item @base, RunewordPlan? plan, string where)
+    {
+        ArgumentNullException.ThrowIfNull(@base);
+        if (!_seen.Add(@base.Id))
+            return;
+        Log(_logger, $"{where}: a {(@base.IsEthereal ? "ethereal " : "")}{@base.Quality.ToString().ToLowerInvariant()} {@base.Info?.Name ?? @base.Class.ToString()} with "
+                     + $"{Sockets(@base)} socket{(Sockets(@base) == 1 ? "" : "s")}: "
+                     + (plan is null ? "left, no runeword her runes make in it is clearly better than what is worn." : $"wanted, for {plan}."));
+    }
+
+    // The bases logged this game.
+    private readonly HashSet<UnitId> _seen = [];
 
     /// <summary>
     /// Logs the runewords the runes owned can make (at most every ten minutes): each with its runes and stats as made
