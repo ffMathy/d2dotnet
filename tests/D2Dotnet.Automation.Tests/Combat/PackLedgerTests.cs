@@ -12,7 +12,7 @@ public class PackLedgerTests
     private static readonly DateTimeOffset Start = new(2026, 12, 14, 22, 0, 0, TimeSpan.Zero);
 
     private readonly Lines _lines = new();
-    private readonly PackLedger _ledger;
+    private PackLedger _ledger;
     private DateTimeOffset _now = Start;
 
     public PackLedgerTests() => _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines);
@@ -74,6 +74,38 @@ public class PackLedgerTests
         Assert.Contains("Was: 50 life", _lines.Logged[1], StringComparison.Ordinal);
 
         static Monster Other(uint id) => Monsters(1, striking: 0)[0] with { Id = new UnitId(id) };
+    }
+
+    [Fact]
+    public void A_fight_broken_off_holds_the_assessment_to_it_only_when_it_took_more_than_was_said()
+    {
+        var fought = new List<(AreaId, double, double)>();
+        _ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines) { Fought = (area, said, took) => fought.Add((area, said, took)) };
+        void Pack(int life)
+        {
+            Beat(1000, Monsters(3, striking: 1));
+            Beat(life, Monsters(2, striking: 1));
+        }
+
+        // Left for another level: a part of what was said, then more.
+        Pack(900);
+        Beat(900, [], area: AreaId.ColdPlains);
+        Assert.Empty(fought);
+        Pack(400);
+        Beat(400, [], area: AreaId.ColdPlains);
+        Assert.Equal((AreaId.BloodMoor, 500.0, 600.0), Assert.Single(fought));
+
+        // Fought out.
+        Pack(900);
+        for (var i = 0; i < 20; i++)
+            Beat(900, []);
+        Assert.Equal((AreaId.BloodMoor, 500.0, 100.0), fought[^1]);
+        Assert.Equal(2, fought.Count);
+
+        // She died of it, and killed none.
+        Beat(1000, Monsters(3, striking: 1));
+        Beat(0, Monsters(3, striking: 1));
+        Assert.Equal((AreaId.BloodMoor, 500.0, 1000.0), fought[^1]);
     }
 
     [Fact]

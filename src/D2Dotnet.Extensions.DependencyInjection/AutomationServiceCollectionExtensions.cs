@@ -121,9 +121,9 @@ public static partial class AutomationServiceCollectionExtensions
         {
             DangerIsJudged = true,
             Yields = sp.GetRequiredService<IAreaYieldStore>(),
-            Who = () => sp.GetRequiredService<GameReader>() is var reader && reader.ReadMainPlayer() is { Name.Length: > 0 } her && reader.ReadMapContext() is { } map
-                ? (her.Name, map.Difficulty) : null,
+            Who = () => WhoPlays(sp),
         });
+        services.TryAddSingleton(sp => new FoughtPlaces(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
         // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).
@@ -263,6 +263,11 @@ public static partial class AutomationServiceCollectionExtensions
     /// What is done when an act's map is generated (was Bot.ActGenerated, and the Act getter's before it): the gear
     /// evaluator's difficulty and its runeword bases.
     /// </summary>
+    // (Null while no character is in a game.)
+    private static (string Character, Difficulty Difficulty)? WhoPlays(IServiceProvider services) =>
+        services.GetRequiredService<GameReader>() is var reader && reader.ReadMainPlayer() is { Name.Length: > 0 } her && reader.ReadMapContext() is { } map
+            ? (her.Name, map.Difficulty) : null;
+
     private static ActMapCache WhenGenerated(this ActMapCache acts, IServiceProvider services)
     {
         acts.Generated += act =>
@@ -319,7 +324,7 @@ public static partial class AutomationServiceCollectionExtensions
         // (Her potions and her flight at every wait: the survival check needs the game's tables, which a host that only reads the
         // game does not register.)
         IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true), new PackLedger(services.Late<IThreatAssessment>(), services.GetRequiredService<ILogger<PackLedger>>())
-            { Bursting = (() => services.GetRequiredService<GameReader>().ReadMissiles(), m => services.GetRequiredService<GameDatabase>().Monsters.Find(m.Class)?.ExplodesOnDeath == true) }];
+            { Fought = services.GetRequiredService<FoughtPlaces>().Note, Bursting = (() => services.GetRequiredService<GameReader>().ReadMissiles(), m => services.GetRequiredService<GameDatabase>().Monsters.Find(m.Class)?.ExplodesOnDeath == true) }];
         var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>(), .. survival], state);
         if (services.GetService<IScreenshots>() is not null)
         {

@@ -1931,3 +1931,15 @@ D2Dotnet.Automation.Combat.ThreatOptions.BurstTogether.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.BurstTogether.init -> void
 D2Dotnet.Automation.Combat.PackLedger.Bursting.get -> (System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Missile!>!>! Missiles, System.Func<D2Dotnet.Game.Monster!, bool>! Bursts)?
 D2Dotnet.Automation.Combat.PackLedger.Bursting.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.ShotsLanding.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.ShotsLanding.init -> void
+D2Dotnet.Automation.Combat.PackLedger.Fought.get -> System.Action<D2Dotnet.AreaId, double, double>?
+D2Dotnet.Automation.Combat.PackLedger.Fought.init -> void
+D2Dotnet.Automation.Goals.PlaceDanger.Fought.get -> System.Func<D2Dotnet.AreaId, bool>?
+D2Dotnet.Automation.Goals.PlaceDanger.Fought.init -> void
+D2Dotnet.Automation.Persistence.FoughtPlaces
+D2Dotnet.Automation.Persistence.FoughtPlaces.FoughtPlaces(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who) -> void
+D2Dotnet.Automation.Persistence.FoughtPlaces.Known(D2Dotnet.AreaId place) -> bool
+D2Dotnet.Automation.Persistence.FoughtPlaces.Note(D2Dotnet.AreaId place, double said, double took) -> void
+const D2Dotnet.Automation.Goals.PlaceDanger.TooMuchUntried = 0.45 -> double
+const D2Dotnet.Automation.Persistence.FoughtPlaces.Enough = 10 -> int

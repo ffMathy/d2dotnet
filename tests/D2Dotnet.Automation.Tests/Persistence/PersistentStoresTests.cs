@@ -49,6 +49,27 @@ public sealed class PersistentStoresTests : IDisposable
         }
     }
 
+    [Fact]
+    public void A_place_is_known_after_ten_packs_that_took_no_more_than_said_across_restarts()
+    {
+        FoughtPlaces Places() => new(_data, () => ("Testing", Difficulty.Nightmare));
+        var places = Places();
+        for (var pack = 0; pack < FoughtPlaces.Enough - 1; pack++)
+        {
+            places.Note(AreaId.RiverOfFlame, 100, 20);
+            places.Note(AreaId.CityOfTheDamned, 10, 200);
+        }
+
+        Assert.False(places.Known(AreaId.RiverOfFlame));
+        places = Places();
+        places.Note(AreaId.RiverOfFlame, 100, 20);
+        places.Note(AreaId.CityOfTheDamned, 10, 200);
+        Assert.True(places.Known(AreaId.RiverOfFlame));
+        Assert.False(places.Known(AreaId.CityOfTheDamned));
+        Assert.False(new FoughtPlaces(_data, () => ("Testing", Difficulty.Hell)).Known(AreaId.RiverOfFlame));
+        Assert.False(new FoughtPlaces(_data, () => null).Known(AreaId.RiverOfFlame));
+    }
+
     private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     private string In(string name) => Path.Combine(_folder, name);

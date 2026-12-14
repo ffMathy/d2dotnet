@@ -48,6 +48,17 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void A_place_she_has_fought_nothing_in_is_shut_from_less_than_one_she_knows()
+    {
+        var known = false;
+        var danger = new PlaceDanger((_, _) => 0.5) { Fought = _ => known };
+        Assert.NotNull(danger.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
+        known = true;
+        Assert.Null(danger.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
+        Assert.Null(new PlaceDanger((_, _) => 0.44) { Fought = _ => false }.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
+    }
+
+    [Fact]
     public void She_is_judged_with_her_life_full_and_a_safe_place_does_not_wait()
     {
         double seen = 0;

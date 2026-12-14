@@ -46,6 +46,12 @@ public sealed record ThreatOptions
     /// <summary>A swing or a cast, in seconds (13 to 16 frames of 25).</summary>
     public double AttackSeconds { get; init; } = 0.6;
 
+    /// <summary>
+    /// The share of the shots of one who fights from afar that hit: they run on while it flies. (180 of 260 in the logs of 14
+    /// December 2026. A swing's chance is in its damage already.)
+    /// </summary>
+    public double ShotsLanding { get; init; } = 0.69;
+
     /// <summary>How many swing at her at once: the spots round one subtile.</summary>
     public int RoundHer { get; init; } = 8;
 
@@ -175,11 +181,15 @@ public sealed class ThreatAssessment : IThreatAssessment
         };
         // Held where she stands by the blows that stop a cast: the more of them, the longer what she came for takes.
         var held = Math.Min(0.8, AtHer(foes, seconds).Sum(f => f.Flinches) * _options.Flinch.Seconds);
-        seconds /= 1 - held;
+        // (In a fight they die one after the other, and those round each with it.)
+        var fought = stay == ThreatStay.Fighting
+            ? FightForecast.Follow(FightersOf(her, foes), _options.PerKillSeconds, _options.AttackSeconds / (FromAfar(her) ? _options.ShotsLanding : 1), _options.Flinch.Seconds, _options.RoundHer, _options.LongestFight) : null;
+        (seconds, held) = fought is null ? (seconds / (1 - held), held) : (fought.Seconds, fought.Held);
         var near = AtHer(foes, seconds);
-        // (In a fight they die one by one: each strikes for half of it, about.)
-        var share = stay == ThreatStay.Fighting && foes.Count > 1 ? 0.5 + 0.5 / foes.Count : 1;
-        var lost = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives)) * share;
+        var shocks = fought is null || seconds <= 0 ? 0 : fought.Shocked / seconds;
+        var all = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives));
+        var lost = fought is null ? all : fought.Lost + fought.Shocked;
+        var share = fought is null || all <= 0 ? 1 : Math.Min(1, fought.Lost / all);
         // (Each of those that blow up does so once; in a fight from afar most are shot before they are at her, and the others
         // come one after the other.)
         var blasts = near.Sum(f => f.Blast) * (stay == ThreatStay.Fighting && FromAfar(her) ? _options.BlastsTaken : 1);
@@ -209,7 +219,7 @@ public sealed class ThreatAssessment : IThreatAssessment
             grade++;
 
         var worst = near.MaxBy(f => f.PerSecond);
-        var perSecond = near.Sum(f => f.PerSecond);
+        var perSecond = near.Sum(f => f.PerSecond) + shocks;
         return new ThreatReport(grade, taken, perSecond, seconds,
             $"{(monsters.Count == 1 ? "one" : monsters.Count)} near, {Math.Min(999, taken * 100):F0}% of her life in {seconds:F1} s"
             + (worst is null ? "" : $", most of it from {worst.Monster.Class}{(worst.Monster.Type is MonsterType.Normal or MonsterType.Minion ? "" : $", a {worst.Monster.Type.ToString().ToLowerInvariant()}")}")
@@ -219,7 +229,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         {
             MetAtOnce = near.Sum(f => f.PerSecond * seconds + f.Blast) / life,
             Parts = new ThreatParts(near.Count, near.Sum(f => f.Hits), stay == ThreatStay.Fighting ? foes.Sum(f => f.KillSeconds) : 0, held, share, blasts, healed,
-                near.SelectMany(f => f.Made).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),
+                near.SelectMany(f => f.Made).Concat(shocks > 0 ? [(Of: nameof(Element.Lightning), PerSecond: shocks)] : []).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),
         };
     }
 
@@ -231,12 +241,21 @@ public sealed class ThreatAssessment : IThreatAssessment
         // (A pack of each kind, as the game places them: those that reach her first before the rest of them.)
         var packs = _strength.MonstersOf(area, _acts.KnownAct?.Difficulty ?? Difficulty.Normal)
             .Select(kind => Assess(there, her.Position, PackOf(her, kind), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
-        var encounter = _strength.CertainIn(_data, area).Select(certain =>
+        var certain = _strength.CertainIn(_data, area);
+        var fights = CertainMonsters.StandTogether(area)
+            ? [[.. certain.Where(c => c.Type == MonsterType.SuperUnique)], .. certain.Where(c => c.Type != MonsterType.SuperUnique).Select(c => new[] { c })]
+            : certain.Select(c => new[] { c }).ToList();
+        var encounter = fights.Select(fight =>
         {
-            Monster[] all = [.. Group(her, certain.Kind, 1, certain.Type, 0).Select(m => m with { Mods = certain.Mods }),
-                .. Group(her, certain.Guard, certain.Guards, MonsterType.Minion, 1)];
+            var all = new List<Monster>();
+            foreach (var one in fight)
+            {
+                all.AddRange(Group(her, one.Kind, 1, one.Type, all.Count).Select(m => m with { Mods = one.Mods }));
+                all.AddRange(Group(her, one.Guard, one.Guards, MonsterType.Minion, all.Count));
+            }
+
             var report = Assess(there, her.Position, all, ThreatStay.Fighting);
-            return report with { Reason = $"{certain.Name}: {report.Reason}" };
+            return report with { Reason = $"{string.Join(", ", fight.Select(c => c.Name))}: {report.Reason}" };
         }).MaxBy(r => r.LifeShare);
         return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
     }
@@ -298,40 +317,59 @@ public sealed class ThreatAssessment : IThreatAssessment
         var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
         if (powers.Speed <= 0 && distance > powers.Reach)
             arrives = double.PositiveInfinity;
-        var kill = 0.0;
-        if (fighter is not null)
-        {
-            kill = KillSeconds(fighter, monster, powers);
-            if (_monsters.IsDeadly(monster))
-            {
-                var shocks = _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) / _options.AttackSeconds;
-                perSecond += shocks;
-                made.Add((nameof(Element.Lightning), shocks));
-            }
-        }
-
-        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill) { Blast = blast, Hits = hits, Made = made };
+        var kill = fighter is null ? 0 : KillSeconds(fighter, monster, powers);
+        // (Its bolts come each time it is hit, and by nothing else.)
+        var shock = fighter is not null && _monsters.IsDeadly(monster) ? _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) : 0;
+        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill) { Blast = blast, Hits = hits, Made = made, Shock = shock, Life = powers.Life * Math.Clamp(monster.LifePercent ?? 100, 1, 100) / 100.0 };
     }
 
     // A shot's flight, in subtiles a second.
     private const double ShotSpeed = 20;
 
-    /// <summary>How long she needs to kill the monster with her best attack, in seconds.</summary>
-    private double KillSeconds(MainPlayer her, Monster monster, MonsterMight powers)
+    // What each cast takes of each of them, by the one it is aimed at: the best attack on that one, and what of it those round it get.
+    private List<FightForecast.Fighter> FightersOf(MainPlayer her, List<Foe> foes)
     {
-        double best = 0;
+        var aims = foes.Select(f => BestOn(her, f.Monster)).ToList();
+        double Share(Foe foe, int target)
+        {
+            var (skill, damage) = aims[target];
+            if (!ReferenceEquals(foe, foes[target]))
+                damage = skill is { } blast && _onTarget.RadiusOf(blast) is > 0 and var reach && foe.Monster.Position.DistanceTo(foes[target].Monster.Position) <= reach
+                    ? _onTarget.DamageTo(her, blast, foe.Monster) : 0;
+            return foe.Life <= 0 ? (ReferenceEquals(foe, foes[target]) ? 1 / Math.Max(1, (foe.KillSeconds - _options.PerKillSeconds) / _options.AttackSeconds) : 0) : damage / foe.Life;
+        }
+
+        return [.. foes.Select(f => new FightForecast.Fighter(her.Position.DistanceTo(f.Monster.Position), f.Arrives, f.Shoots, f.PerSecond, f.Flinches, f.Shock, [.. foes.Select((_, i) => Share(f, i))]))];
+    }
+
+    // Her best attack on it (null: the weapon's swing) and what it takes off it.
+    private (SkillId? Skill, double Damage) BestOn(MainPlayer her, Monster monster)
+    {
+        (SkillId? Skill, double Damage) best = (null, 0);
         foreach (var attack in _profiles.For(her).Skills.Attacks)
-            best = Math.Max(best, _onTarget.DamageTo(her, attack, monster));
+            if (_onTarget.DamageTo(her, attack, monster) is var damage && damage > best.Damage)
+                best = (attack, damage);
 
         var swing = ((her.GetStat(StatId.MinDamage) ?? 1) + (her.GetStat(StatId.MaxDamage) ?? 2)) / 2.0 * (1 + (her.GetStat(StatId.Strength) ?? 0) / 100.0)
             * (1 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), 0, 100) / 100.0);
-        best = Math.Max(1, Math.Max(best, swing));
+        return Math.Max(1, swing) > best.Damage ? (null, Math.Max(1, swing)) : best;
+    }
+
+    /// <summary>How long she needs to kill the monster with her best attack, in seconds.</summary>
+    private double KillSeconds(MainPlayer her, Monster monster, MonsterMight powers)
+    {
+        var best = BestOn(her, monster).Damage;
         var life = powers.Life * Math.Clamp(monster.LifePercent ?? 100, 1, 100) / 100.0;
         return Math.Min(_options.LongestFight, _options.PerKillSeconds + Math.Ceiling(life / best) * _options.AttackSeconds);
     }
 
     private sealed record Foe(Monster Monster, double Arrives, bool Shoots, double PerSecond, double Flinches, double HardestBlow, bool DrainsMana, double KillSeconds)
     {
+        // What it gives back each time it is hit (lightning enchanted), and its life left, in points.
+        public double Shock { get; init; }
+
+        public double Life { get; init; }
+
         // What it takes off her as it blows up beside her.
         public double Blast { get; init; }
 

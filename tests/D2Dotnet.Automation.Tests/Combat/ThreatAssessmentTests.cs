@@ -118,6 +118,26 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         Assert.Equal(ThreatGrade.Deadly, four.Grade);
     }
 
+    // (Travincal, Nightmare, 14 December 2026, 19:22:28 to 19:22:45: four or five of the council at her, she 80 %, then 45 % of
+    // 771 life, and dead.)
+    [GoldenFact]
+    public void The_council_she_died_to_stays_deadly_to_walk_through_and_a_danger_to_fight()
+    {
+        var threat = Threat(Difficulty.Nightmare, healing: 31);
+        var her = Sorceress65(AreaId.Travincal);
+        Monster[] council = [One(1, MonsterId.CouncilMember2, new Point(107, 100)) with { Type = MonsterType.SuperUnique, Mods = [(int)MonsterMod.ExtraStrong, (int)MonsterMod.FireEnchanted, (int)MonsterMod.Cursed] },
+            .. Enumerable.Range(2, 3).Select(i => One((uint)i, MonsterId.CouncilMember, new Point(104 + 3 * i, 102)) with { Type = MonsterType.Minion })];
+        foreach (var life in new[] { 766, 617, 347 })
+        {
+            var now = her with { Stats = StatsOf(her, (StatId.Life, life)) };
+            var (through, fought) = (threat.Assess(now, Here, council, ThreatStay.Passing), threat.Assess(now, Here, council, ThreatStay.Fighting));
+            Say(through);
+            Say(fought);
+            Assert.Equal(ThreatGrade.Deadly, through.Grade);
+            Assert.True(fought.IsDanger, fought.Reason);
+        }
+    }
+
     // (Durance of Hate, 14 December 2026: 23:54:40 two dolls, 300 in one blow, said 62; 18:28:49 62 % of 771 life and three or
     // four dolls near, dead a second later.)
     [GoldenFact]

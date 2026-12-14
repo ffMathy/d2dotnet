@@ -54,6 +54,16 @@ public sealed class PlaceDanger : IPlaceDanger
     /// <summary>The share of her life from which a place is too dangerous.</summary>
     public const double TooMuch = 0.6;
 
+    /// <summary>The same for a place none of whose packs she has fought yet (<see cref="Fought"/>).</summary>
+    // (A place that is open at 57 % and shut at 60 is finer than the assessment is: of 69 packs asked again on 15 December 2026 it
+    // was out by half of what was lost either way. So a place judged from the tables alone has a margin.)
+    public const double TooMuchUntried = 0.45;
+
+    /// <summary>Whether the assessment has been held to fights in the place (null: taken as held).</summary>
+    public Func<AreaId, bool>? Fought { get; init; }
+
+    private double LimitOf(AreaId place) => Fought?.Invoke(place) == false ? TooMuchUntried : TooMuch;
+
     // The steps a missing resistance is told in, and the cap.
     private const int Step = 5, Cap = GearValue.ResistCap;
 
@@ -85,27 +95,28 @@ public sealed class PlaceDanger : IPlaceDanger
         var healed = With(her, StatId.Life, her.GetStat(StatId.MaxLife) ?? 0);
         // (The same her is not judged twice: the places to level in are chosen at the start of every game. What she drinks of is
         // filled up before she goes, so it is as before.)
+        var limit = LimitOf(place);
         var now = AsSheIs(healed);
         lock (_known)
         {
             if (now != _knownOf)
                 _known.Clear();
             _knownOf = now;
-            if (_known.TryGetValue((place, difficulty), out var known))
+            if (_known.TryGetValue((place, difficulty, limit), out var known))
                 return known;
         }
 
-        var verdict = Judge(healed, place, difficulty);
+        var verdict = Judge(healed, place, difficulty, limit);
         lock (_known)
         {
             if (now == _knownOf)
-                _known[(place, difficulty)] = verdict;
+                _known[(place, difficulty, limit)] = verdict;
         }
 
         return verdict;
     }
 
-    private readonly Dictionary<(AreaId, Difficulty), PlaceVerdict?> _known = [];
+    private readonly Dictionary<(AreaId, Difficulty, double), PlaceVerdict?> _known = [];
     private string _knownOf = "";
 
     // What of her the verdict hangs on: her level, her points and her stats, but for those that come and go as she plays.
@@ -113,14 +124,14 @@ public sealed class PlaceDanger : IPlaceDanger
         $"{her.Class} {her.Level}: {string.Join(' ', her.Stats.Where(s => s.Id is not (StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold or StatId.StashGold)).Select(s => $"{s.Id}={s.Value}").Order(StringComparer.Ordinal))}"
         + $"; {string.Join(' ', her.Skills.Select(s => $"{s.Key}={s.Value.Level}").Order(StringComparer.Ordinal))}";
 
-    private PlaceVerdict? Judge(MainPlayer healed, AreaId place, Difficulty difficulty)
+    private PlaceVerdict? Judge(MainPlayer healed, AreaId place, Difficulty difficulty, double limit)
     {
         var share = _taken(healed, place);
         // (Only that one fight to know whether it is safe, 7 ms; what she lacks, some thirty more, when the panel asks.)
-        return share < TooMuch ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty));
+        return share < limit ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty, limit));
     }
 
-    private (Element Element, int Has, int Wanted)? LackingFor(MainPlayer healed, AreaId place, Difficulty difficulty)
+    private (Element Element, int Has, int Wanted)? LackingFor(MainPlayer healed, AreaId place, Difficulty difficulty, double limit)
     {
         // Each resistance raised by itself: the one that makes the place safe with the least more of it; with none enough alone,
         // the one that takes the most off it at its cap, as long as all four there would make it safe.
@@ -129,7 +140,7 @@ public sealed class PlaceDanger : IPlaceDanger
         {
             var total = healed.GetStat(stat) ?? 0;
             var shown = GearValue.ShownResist(total, healed.GetStat(raised) ?? 0, difficulty);
-            bool Enough(int wanted) => _taken(With(healed, stat, total + wanted - shown), place) < TooMuch;
+            bool Enough(int wanted) => _taken(With(healed, stat, total + wanted - shown), place) < limit;
             // (Its cap first, then the steps between halved: each more of it takes less of her. Every step tried, the levelling's
             // look at the places took 14 s of standing in town. 14 December 2026.)
             var (from, to) = (Math.Max(0, (shown / Step) + 1), Cap / Step);
@@ -149,7 +160,7 @@ public sealed class PlaceDanger : IPlaceDanger
         {
             var raises = Resistances.Select(r => (r.Element, r.Stat, Total: healed.GetStat(r.Stat) ?? 0, Shown: GearValue.ShownResist(healed.GetStat(r.Stat) ?? 0, healed.GetStat(r.Raised) ?? 0, difficulty)))
                 .Where(r => r.Shown < Cap).ToList();
-            if (raises.Count > 0 && _taken(raises.Aggregate(healed, (all, r) => With(all, r.Stat, r.Total + Cap - r.Shown)), place) < TooMuch)
+            if (raises.Count > 0 && _taken(raises.Aggregate(healed, (all, r) => With(all, r.Stat, r.Total + Cap - r.Shown)), place) < limit)
             {
                 var most = raises.MinBy(r => _taken(With(healed, r.Stat, r.Total + Cap - r.Shown), place));
                 lacking = (most.Element, most.Shown, Cap);

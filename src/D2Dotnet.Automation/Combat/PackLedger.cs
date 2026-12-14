@@ -51,6 +51,12 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// <summary>What flies and burns near her, and which monsters blow up as they die: told who was about one that did beside her (null: not told).</summary>
     public (Func<IReadOnlyList<Missile>> Missiles, Func<Monster, bool> Bursts)? Bursting { get; init; }
 
+    /// <summary>
+    /// Told of each pack fought out, and of each that took more than it was said to: where, what it was said to take of her, and
+    /// what it took (null: nobody is told).
+    /// </summary>
+    public Action<AreaId, double, double>? Fought { get; init; }
+
     /// <summary>After the stop key, before the death (which ends the beat): the blow that killed her belongs to the pack.</summary>
     public int Order => DeathGuard.DefaultOrder - 10;
 
@@ -122,6 +128,11 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         {
             _logger.Log(LogLevel.Information, "{Line}", pack.Told(how));
             // (What it was said of, for the fights that tell something: the assessment can be asked again of the very same.)
+            // (One broken off was said of whole and took a part: it counts only when it took more than that. What is said counts up to
+            // her life: one wild guess does not make good for many too low.)
+            var said = Math.Min(pack.Said.Value.Report.LifeShare, 1) * pack.Said.Value.Life;
+            if ((pack.Killed && how is ("over" or "she died")) || pack.Lost > said)
+                Fought?.Invoke(pack.Area, said, pack.Lost);
             if (pack.Counts)
             {
                 if (pack.Her != _her)
@@ -160,6 +171,10 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         public (ThreatReport Report, double Life)? Said { get; private set; }
 
         // Some of them died, or she was hurt.
+        public bool Killed => _killed.Count > 0;
+
+        public double Lost => _lost;
+
         public bool Counts => _killed.Count > 0 || _lost > 0;
 
         // Her as she was when it was said, what changes with every blow left out; and each of them: its kind, rank and modifiers,

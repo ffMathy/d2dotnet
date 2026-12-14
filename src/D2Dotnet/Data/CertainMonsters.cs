@@ -60,6 +60,14 @@ public static class CertainMonsters
         [AreaId.WorldstoneChamber] = [MonsterId.BaalCrab],
     }.ToFrozenDictionary();
 
+    // (The High Council's six to eleven before the temple of Kurast, and the other three with theirs round Mephisto's moat: who
+    // meets one meets all. Those of the Chaos Sanctuary stand at a seal each, Baal's come one after the other.)
+    private static readonly FrozenSet<AreaId> Together = new[] { AreaId.Travincal, AreaId.DuranceOfHateLevel3 }.ToFrozenSet();
+
+    /// <summary>Whether the super uniques of the area stand in one place, so that they are one fight.</summary>
+    /// <param name="area">The area.</param>
+    public static bool StandTogether(AreaId area) => Together.Contains(area);
+
     /// <summary>The super uniques of the area, as superuniques.txt has them.</summary>
     /// <param name="data">The tables.</param>
     /// <param name="area">The area.</param>
