@@ -379,3 +379,9 @@ static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, 
 static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, int shared) -> int
 static D2Dotnet.Automation.Town.GoldService.WithinReach(D2Dotnet.Game.Inventory! inventory) -> int
 D2Dotnet.Automation.Town.GoldService.BringWithinReachAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int wanted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Town.MercenaryService.Deaths.init -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.Keep(string! character, D2Dotnet.Difficulty difficulty, bool dead) -> void
+D2Dotnet.Automation.Town.MercenaryService.Deaths.get -> D2Dotnet.Automation.Town.MercenaryDeathRecord?
+D2Dotnet.Automation.Town.MercenaryDeathRecord.MercenaryDeathRecord(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.WasDead(string! character, D2Dotnet.Difficulty difficulty) -> bool?
+D2Dotnet.Automation.Town.MercenaryDeathRecord
