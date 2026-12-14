@@ -82,6 +82,9 @@ public sealed class TownPortalRoles
     /// <summary>The panels closed with Escape.</summary>
     public PanelCloser Panels { get; }
 
+    /// <summary>What the monsters near are to her (null: they are counted).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>The enemies near her.</summary>
     public MonsterQueries Monsters { get; }
 

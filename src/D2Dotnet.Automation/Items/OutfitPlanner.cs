@@ -1,0 +1,234 @@
+using System.Collections.Immutable;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Items;
+
+/// <summary>
+/// The best outfit of all there is (<see cref="IOutfits"/>), her own by her build's needs and the mercenary's by his: what each
+/// piece is worth comes from <see cref="GearEvaluator"/>, the search from <see cref="OutfitSolver"/>. Answers are kept until the
+/// items, her level, her points or her skills change.
+/// </summary>
+public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
+{
+    /// <summary>How many levels on a piece is still kept for.</summary>
+    public const int LevelsAhead = 5;
+
+    // The points a level gives, for the Strength and Dexterity she can have by then.
+    private const int PointsALevel = 5;
+
+    // What a piece already worn is worth more than its like: no swapping for nothing (the old rule's margin of 1).
+    private const double Worn = 1;
+
+    // Anything in an empty place beats none.
+    private const double Filled = 0.5;
+
+    // A purchase worth making: what a runeword worth making adds, and a point for each so much gold.
+    private const double WorthBuying = RunewordPlanner.WorthMaking;
+    private const double GoldAPoint = 1_000;
+
+    private const int MostKept = 64;
+
+    private static readonly ImmutableArray<GearSlot> OnePiece = [GearSlot.Head, GearSlot.Torso, GearSlot.Gloves, GearSlot.Feet, GearSlot.Belt, GearSlot.Neck];
+
+    private readonly GearEvaluator _gear;
+    private readonly GameDatabase _data;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly GameReader _reader;
+    private readonly Func<MainPlayer> _player;
+    private readonly TimeProvider _time;
+    private readonly Lock _lock = new();
+    private readonly Dictionary<string, Outfit> _known = new(StringComparer.Ordinal);
+
+    /// <summary>The outfits over what <paramref name="reader"/> reads.</summary>
+    /// <param name="reader">What she owns and wears, and the mercenary.</param>
+    /// <param name="data">The item kinds, the sets.</param>
+    /// <param name="gear">What a piece is worth to her and to the mercenary.</param>
+    /// <param name="profiles">What each class holds in its hands.</param>
+    /// <param name="player">Her, read anew.</param>
+    /// <param name="time">The time (how long what was read last is used again).</param>
+    public OutfitPlanner(GameReader reader, GameDatabase data, GearEvaluator gear, ICharacterProfileProvider profiles, Func<MainPlayer> player, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(gear);
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(time);
+        (_reader, _data, _gear, _profiles, _player, _time) = (reader, data, gear, profiles, player, time);
+    }
+
+    /// <inheritdoc/>
+    public Outfit Best()
+    {
+        var (player, items) = Now();
+        return Best(player, items);
+    }
+
+    /// <inheritdoc/>
+    public OutfitGain Adds(params IReadOnlyList<Item> pieces)
+    {
+        var (player, items) = Now();
+        return Adds(pieces, player, items);
+    }
+
+    /// <inheritdoc/>
+    public bool Keeps(Item item)
+    {
+        var (player, items) = Now();
+        return Keeps(item, player, items);
+    }
+
+    /// <inheritdoc/>
+    public OutfitPurchase? BestBuy(IReadOnlyList<OutfitOffer> offers, long gold)
+    {
+        var (player, items) = Now();
+        return BestBuy(offers, gold, player, items);
+    }
+
+    /// <inheritdoc/>
+    public OutfitGain? AddsForMercenary(params IReadOnlyList<Item> pieces) =>
+        _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } mercenary
+            ? AddsForMercenary(pieces, mercenary, _player(), _reader.ReadInventory().Items)
+            : null;
+
+    /// <inheritdoc/>
+    public void Refuse(UnitId piece)
+    {
+        lock (_lock)
+        {
+            _refused.Add(piece);
+            _known.Clear();
+        }
+    }
+
+    // She and her items, read again after a fifth of a second: the sale asks about every item carried, one after another.
+    private (MainPlayer Player, IReadOnlyList<Item> Items) Now()
+    {
+        var now = _time.GetUtcNow();
+        lock (_lock)
+        {
+            if (_read is not { } read || now - read.At > ReadFor)
+                _read = read = (now, _player(), _reader.ReadInventory().Items);
+            return (read.Player, read.Items);
+        }
+    }
+
+    private static readonly TimeSpan ReadFor = TimeSpan.FromMilliseconds(200);
+
+    private (DateTimeOffset At, MainPlayer Player, IReadOnlyList<Item> Items)? _read;
+    private readonly HashSet<UnitId> _refused = [];
+
+    /// <inheritdoc/>
+    public int Order => 0;
+
+    /// <inheritdoc/>
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
+
+    /// <inheritdoc/>
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        // (The old game's unit ids are other items in the new one.)
+        lock (_lock)
+        {
+            _known.Clear();
+            _refused.Clear();
+            _read = null;
+        }
+
+        return default;
+    }
+
+    /// <summary>The best outfit for her of <paramref name="items"/> (all she owns: worn, carried, stashed, charms among them).</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="items">The items; those not hers to wear are passed over.</param>
+    /// <param name="levelsAhead">As she will be so many levels on, the points of those levels in what the gear asks.</param>
+    public Outfit Best(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead = 0) => Solve(Hers(player, items, levelsAhead));
+
+    /// <summary>What <paramref name="pieces"/> add for her to what can be made of <paramref name="items"/>.</summary>
+    public OutfitGain Adds(IReadOnlyList<Item> pieces, MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(pieces);
+        ArgumentNullException.ThrowIfNull(items);
+        var without = Best(player, [.. items.Where(i => pieces.All(p => p.Id != i.Id))]);
+        return Compared(pieces, without, Best(player, [.. items.Where(i => pieces.All(p => p.Id != i.Id)), .. pieces.Select(Had)]));
+    }
+
+    /// <summary>Whether <paramref name="item"/> is to be kept for her (see <see cref="IOutfits.Keeps"/>).</summary>
+    public bool Keeps(Item item, MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(items);
+        if (_gear.SlotOf(item) == GearSlot.None || !_gear.IsForClass(item, player.Class))
+            return false;
+        var all = items.Any(i => i.Id == item.Id) ? items : [.. items, Had(item)];
+        if (Best(player, all).Holds(item.Id))
+            return true;
+        var soon = Best(player, all, LevelsAhead);
+        if (soon.Holds(item.Id))
+            return true;
+        // (The shield beside the sword she has not found yet.)
+        return _gear.SlotOf(item) == GearSlot.Shield && soon.Pieces.All(p => _gear.SlotOf(p) != GearSlot.Shield) && soon.OffHandWeapon is null
+            && Best(player, [.. all.Where(i => _gear.SlotOf(i) != GearSlot.Weapon)], LevelsAhead).Holds(item.Id);
+    }
+
+    /// <summary>The best buy of <paramref name="offers"/> (see <see cref="IOutfits.BestBuy"/>).</summary>
+    public OutfitPurchase? BestBuy(IReadOnlyList<OutfitOffer> offers, long gold, MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(offers);
+        var affordable = offers.Where(o => o.Price <= gold && _gear.SlotOf(o.Item) != GearSlot.None).ToList();
+        if (affordable.Count == 0)
+            return null;
+        var single = affordable.Select(o => Purchase([o])).Where(p => p.Gain.Gain > 0).ToList();
+        // Two together: what goes in the two hands, and of the rest the pieces of one set; anything else adds up by itself.
+        var pairs = from a in affordable
+                    from b in affordable
+                    where a.Item.Id.Value != b.Item.Id.Value && a.Price + (long)b.Price <= gold && Together(a.Item, b.Item)
+                    select Purchase([a, b]);
+        return single.Concat(pairs).Where(p => p.Gain.Gain >= WorthBuying && p.Items.All(i => p.Gain.With.Holds(i.Id)))
+            .OrderByDescending(p => p.Gain.Gain - p.Price / GoldAPoint).FirstOrDefault(p => p.Gain.Gain * GoldAPoint > p.Price);
+
+        OutfitPurchase Purchase(IReadOnlyList<OutfitOffer> bought)
+        {
+            IReadOnlyList<Item> pieces = [.. bought.Select(b => b.Item)];
+            return new OutfitPurchase(pieces, bought.Sum(b => b.Price), Adds(pieces, player, items));
+        }
+
+        bool Together(Item a, Item b) => (_gear.SlotOf(a) == GearSlot.Weapon && _gear.SlotOf(b) == GearSlot.Shield)
+            || (a.Id.Value < b.Id.Value && SetOf(a) is { } set && set == SetOf(b));
+    }
+
+    /// <summary>What <paramref name="pieces"/> add for the mercenary to what can be made of what he wears and what she leaves of <paramref name="items"/>.</summary>
+    public OutfitGain AddsForMercenary(IReadOnlyList<Item> pieces, Monster mercenary, MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(pieces);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(items);
+        var without = BestForMercenary(mercenary, player, [.. items.Where(i => pieces.All(p => p.Id != i.Id))]);
+        var hers = Best(player, items);
+        return Compared(pieces, without, Solve(His(mercenary,
+            [.. items.Where(i => pieces.All(p => p.Id != i.Id) && !hers.Holds(i.Id)), .. pieces.Select(Had)])));
+    }
+
+    /// <summary>The best outfit for the mercenary of what he wears and what she leaves of <paramref name="items"/> (hers first).</summary>
+    public Outfit BestForMercenary(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(items);
+        var hers = Best(player, items);
+        return Solve(His(mercenary, [.. items.Where(i => !hers.Holds(i.Id))]));
+    }
+
+    // To be had: as though it lay in her bag, identified.
+    private static Item Had(Item piece) => piece with { Location = ItemLocation.Inventory };
+
+    private OutfitGain Compared(IReadOnlyList<Item> pieces, Outfit without, Outfit with) =>
+        pieces.Any(p => with.Holds(p.Id)) ? new OutfitGain(Math.Max(0, with.Worth - without.Worth), with, without) { Why = Difference(without, with) }
+            : new OutfitGain(0, without, without);
+
+    private string? SetOf(Item item) => item.Quality == ItemQuality.Set && item.IsIdentified ? _data.SetItems.Find(item.FileIndex)?.Set : null;
+}

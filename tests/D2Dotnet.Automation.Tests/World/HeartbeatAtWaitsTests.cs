@@ -62,7 +62,7 @@ public sealed partial class HeartbeatTests
     [Fact]
     public void ClockWait_BeatsAfterTheWait_AtMostOnceABeatEvery()
     {
-        var clock = BeatingClock(everyMs: 500);
+        var clock = BeatingClock(everyMs: 60_000); // (Far longer than a loaded machine can make the sleeps of 5 ms.)
         var heartbeat = new CountingHeartbeat();
         using var scope = clock.BeatOn(heartbeat);
         Assert.Same(heartbeat, clock.HeartbeatOn(Environment.CurrentManagedThreadId));

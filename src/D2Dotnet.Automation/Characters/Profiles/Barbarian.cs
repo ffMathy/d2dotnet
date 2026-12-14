@@ -106,6 +106,8 @@ public static partial class Profiles
         // Today's belt for a Barbarian: three columns of healing, one of mana.
         Belt = new BeltLayout(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
         UsesMana = false,
+        // (Two weapons of melee, a two-handed sword in either hand.)
+        Hands = new HandRules { SecondWeapons = ["mele"], TwoHandersInOneHand = ["swor"] },
         // (GearEvaluator.NeedsOf's numbers for a Barbarian: 3 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 3,
         ManaPerEnergy = 1.5,

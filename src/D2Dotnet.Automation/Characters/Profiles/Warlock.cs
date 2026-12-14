@@ -112,6 +112,8 @@ public static partial class Profiles
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // (Since patch 3.2 a grimoire only beside a two-handed weapon, no shield.)
+        Hands = new HandRules { TwoHandersInOneHand = ["weap"], TwoHandersBy = SkillId.Levitate, BesideTwoHanders = ["grim"] },
         // (GearEvaluator.NeedsOf's numbers for a Warlock: 2 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 1.5,

@@ -44,7 +44,7 @@ D2Dotnet.Automation
 │                        IdentifyService, MercenaryService, RestockService + IRestockPlan, HoradricCube, CubeUpgrades,
 │                        TownHealer, TownSeller, GearShopper, BeltStocker, TownTripCheck, TownVisitEnds
 ├── Items            L3  IItemEvaluator (GearEvaluator), KeepPolicy, SellPolicy, IStashPolicy, RunewordPlanner, RunewordCrafter,
-│                        BaseHunter, EquipmentService (+ WieldScope), GearWearer, QuestWeapons, InventoryKeeper, InventoryPacker
+│                        BaseHunter, EquipmentService (+ WieldScope), GearWearer, IOutfits (OutfitPlanner), QuestWeapons, InventoryKeeper, InventoryPacker
 ├── Session          L3  GameSessionManager (one NewGame path), GameEntrance, GameEntry, IGameLifecycleHandler
 ├── Build            L3  CharacterBuild, PointSpender
 ├── Activities       L4  IActivity, ActivityContext, TownRoutine + ITownTask, TownTasks (ITownVisits), LevellingActivity,

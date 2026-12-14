@@ -35,6 +35,9 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
     /// </summary>
     public Item? Partner { get; init; }
 
+    /// <summary>The shield not owned yet that the gain counts beside it (one her runes make): a weapon for one hand is worth the other hand too.</summary>
+    public Item? Beside { get; init; }
+
     /// <summary>True when she has the runeword already, in a weapon that takes both hands, and this one leaves a hand free for a shield.</summary>
     public bool FreesHand { get; init; }
 
@@ -46,6 +49,7 @@ public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain,
         $"{Runeword.Name} ({string.Join(" ", Runeword.Runes.Select(r => r.ToString().Replace("Rune", "", StringComparison.Ordinal)))}) in a {Base.Class}"
         + $" for {(ForMercenary ? "the mercenary" : "her")}, {Gain:+0;-0}"
         + (Partner is { } partner ? $" together with the {partner.Info?.Name ?? partner.Class.ToString()} she has" : "")
+        + (Beside is { } beside ? $" beside a {beside.Info?.Name ?? beside.Class.ToString()} to come" : "")
         + (FreesHand ? ", to free a hand: the one she has takes both" : "")
         + Route switch
         {
@@ -126,6 +130,9 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         (_reader, _data, _gear, _knownSockets, _player, _time) = (reader, data, gear, knownSockets, player, time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
+
+    /// <summary>The best outfit of all she has, which a runeword is weighed against; null: what she wears.</summary>
+    public OutfitPlanner? Outfits { get; init; }
 
     private DateTime UtcNow => _time.GetUtcNow().UtcDateTime;
 
@@ -218,13 +225,18 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     }
 
     /// <summary>The best runeword for a base with the runes owned (for her, or the mercenary), or null when none is worth making.</summary>
-    public RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null) => BestFor(@base, owned ?? OwnedRunes(), ReadWorn());
+    public RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null)
+    {
+        owned ??= OwnedRunes();
+        var worn = ReadWorn();
+        return BestFor(@base, owned, worn) is { } plan && !PassesOver(plan, owned, worn) ? plan : null;
+    }
 
     /// <summary>The best runeword plan for each of the bases that has one, the runes and what is worn read once for them all.</summary>
     public List<RunewordPlan> BestFor(IEnumerable<Item> bases)
     {
         var (owned, worn) = (OwnedRunes(), ReadWorn());
-        return bases.Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().ToList();
+        return bases.Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().Where(p => !PassesOver(p, owned, worn)).ToList();
     }
 
     /// <summary>A base a rune did not go into: left alone from now on, this game (no runeword is planned in it).</summary>
@@ -235,6 +247,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     {
         _refused.Clear();
         _seen.Clear();
+        _passedOver.Clear();
         _routes = null;
     }
 
@@ -270,16 +283,16 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var inventory = _reader.ReadInventory();
         var player = _player();
         var (mercenary, wears) = ReadMercenary(player, inventory);
-        var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        var equipped = Outfits?.Best(player, inventory.Items).Pieces.ToList() ?? inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var hands = _gear.HoldsTwoHanded(equipped)
             ? inventory.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.IsIdentified && !KeepPolicy.IsBroken(i)
                 && _gear.SlotOf(i) is GearSlot.Weapon or GearSlot.Shield && i.Info?.IsTwoHanded != true && _gear.CanWear(player, i)).ToList()
             : [];
         return new Worn(player, equipped, mercenary, wears, hands)
         {
-            Hers = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i))), _gear.SlotOf),
+            Hers = MadeFor(inventory.Items.Where(i => i.Location == ItemLocation.Equipped || (LiesReady(i) && _gear.CanWear(player, i))), _gear.SlotOf, i => _gear.TakesBoth(player, i)),
             His = mercenary is null ? [] : MadeFor(wears.Concat(inventory.Items.Where(i => LiesReady(i) && GearEvaluator.MercenaryCanWear(mercenary, i))),
-                i => _gear.MercenarySlotOf(i, mercenary.Class)),
+                i => _gear.MercenarySlotOf(i, mercenary.Class), i => i.Info?.IsTwoHanded == true),
         };
     }
 
@@ -329,6 +342,9 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             // (Or with what she has for the other hand, the two in place of her staff.)
             else if (hers && player.Level >= level && hands.Count > 0 && Paired(made, @base.Id, player, equipped, hands) is { } pair && pair.Gain > (best?.Gain ?? WorthMaking))
                 best = new RunewordPlan(runeword, @base, pair.Gain, ForMercenary: false) { Partner = pair.Partner, FreesHand = frees };
+            // (And with a shield of hers or one her runes make, where it frees a hand: that hand is worth as much.)
+            if (hers && player.Level >= level && BesideOne(made, runeword, owned, worn) is { } besides && besides.Gain > (best?.Gain ?? WorthMaking))
+                best = new RunewordPlan(runeword, @base, besides.Gain, ForMercenary: false) { Beside = besides.Shield, FreesHand = frees };
             if (his && mercenary is not null && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= level && _gear.IsMercenaryUpgrade(made, mercenary, wears))
             {
                 var slot = _gear.MercenarySlotOf(made, mercenary.Class);
@@ -376,8 +392,11 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         var makeable = Makeable(owned);
         var wanted = makeable.Select(r => r.Runes.Count).Distinct()
             .SelectMany(sockets => kinds.Where(i => i.MaxSockets >= sockets).Select(i => BestFor(Planned(i, sockets), owned, worn, makeable)))
-            .OfType<RunewordPlan>().GroupBy(p => p.Runeword.Key).Select(g => g.MaxBy(p => p.Gain)!);
+            .OfType<RunewordPlan>().GroupBy(p => p.Runeword.Key)
+            // (Of two bases as good, the one that takes the least room in the bag.)
+            .Select(g => g.MaxBy(p => (Math.Round(p.Gain), -CellsOf(p.Base)))!);
         (_wanted, _wantedKey, _wantedAt) = ([.. wanted.OrderByDescending(p => p.Gain)], key, UtcNow);
+        LogShieldsStrength(worn);
         return _wanted;
     }
 
@@ -466,7 +485,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
             return;
         Log(_logger, $"{where}: a {(@base.IsEthereal ? "ethereal " : "")}{@base.Quality.ToString().ToLowerInvariant()} {@base.Info?.Name ?? @base.Class.ToString()} with "
                      + $"{Sockets(@base)} socket{(Sockets(@base) == 1 ? "" : "s")}: "
-                     + (plan is null ? "left, no runeword her runes make in it is clearly better than what is worn." : $"wanted, for {plan}."));
+                     + (plan is null ? _passedOver.TryGetValue(@base.Id, out var why) ? $"left, {why}." : "left, no runeword her runes make in it is clearly better than what is worn." : $"wanted, for {plan}."));
     }
 
     // The bases logged this game.

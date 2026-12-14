@@ -353,6 +353,9 @@ public sealed record CharacterProfile
     /// </summary>
     public bool UsesMana { get; init; }
 
+    /// <summary>What the class can hold in its two hands besides a weapon and a shield, or one two-handed weapon.</summary>
+    public HandRules Hands { get; init; } = HandRules.Usual;
+
     /// <summary>Life a point of Vitality gives her, as her gear is weighed.</summary>
     public double LifePerVitality { get; init; } = 2;
 
