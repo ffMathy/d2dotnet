@@ -1015,14 +1015,14 @@ public sealed class LevellingFundsFarmingTests
         var hunt = new GoldHunt(clock);
         bot.OnExplore = () =>
         {
-            Assert.True(bot.Field.PrizesOnly);
+            Assert.NotNull(bot.Field.OnlyWorth);
             hunt.Opened();
             clock.Fake.Advance(TimeSpan.FromSeconds(60));
             bot.GoldHeld += 1_000;
         };
         var log = new ListLogger<GoldFarmRun>();
         await bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests(), log, hunt).RunAsync(Context());
-        Assert.False(bot.Field.PrizesOnly);
+        Assert.Null(bot.Field.OnlyWorth);
         Assert.False(hunt.On);
         Assert.StartsWith($"Gold hunt in PitLevel1: {2_000:N0} gold in {2.0:F1} minutes, {1_000:N0} a minute: 0 champions, 0 uniques and 2 chests taken,", log.Lines[^1]);
     }

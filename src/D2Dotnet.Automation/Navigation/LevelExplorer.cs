@@ -108,7 +108,7 @@ public sealed class LevelExplorer : ILevelExplorer
         ClearingAll = until is null;
         // (Looked through for something, a boss or a quest's object, not for its monsters: those are passed by unless they are
         // a danger. Levelling and a hunt for gold say so themselves.)
-        var searches = until is not null && Field is { Clearing: false, PrizesOnly: false, Searching: false };
+        var searches = until is not null && Field is { Clearing: false, OnlyWorth: null, Searching: false };
         if (searches)
             Field!.Searching = true;
         try

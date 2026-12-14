@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Survival;
 
@@ -34,7 +35,7 @@ public sealed class FarmingMode
     public void Set(bool on)
     {
         _field.NoPotions = on;
-        _field.PrizesOnly = on;
+        _field.OnlyWorth = on ? Engagement.IsPrize : null;
         _objects.ObjectReach = on ? 30 : 12;
         _loot.PickupReach = on ? 25 : 15;
     }

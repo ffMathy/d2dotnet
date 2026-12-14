@@ -13,7 +13,7 @@ public enum FieldPurpose
     /// <summary>Something else than the monsters on the way: a place, a boss, a quest's object.</summary>
     OnHerWay,
 
-    /// <summary>Gold: champions, uniques and chests, nothing else.</summary>
+    /// <summary>Some monsters alone, those worth it for gold or for experience (<see cref="FieldMode.OnlyWorth"/>), and chests.</summary>
     Prizes,
 }
 
@@ -53,14 +53,14 @@ public sealed class Engagement
     /// <summary>What she is in the field for now.</summary>
     public FieldPurpose Purpose =>
         _walk.Travelling ? FieldPurpose.OnHerWay
+        : _field.OnlyWorth is not null ? FieldPurpose.Prizes
         : _field.Clearing ? FieldPurpose.Monsters
-        : _field.PrizesOnly ? FieldPurpose.Prizes
         : _field.Searching ? FieldPurpose.OnHerWay
         : FieldPurpose.Monsters;
 
     /// <summary>
-    /// True for a monster she came for: all of them when they are what the field is for, the champions, uniques and super
-    /// uniques when gold is, none on her way to something.
+    /// True for a monster she came for: all of them when they are what the field is for, those that are worth it
+    /// (<see cref="FieldMode.OnlyWorth"/>) when only some are, none on her way to something.
     /// </summary>
     public bool IsWanted(Monster monster)
     {
@@ -68,19 +68,31 @@ public sealed class Engagement
         return Purpose switch
         {
             FieldPurpose.Monsters => true,
-            FieldPurpose.Prizes => IsPrize(monster),
+            FieldPurpose.Prizes => _field.OnlyWorth?.Invoke(monster) == true,
             _ => false,
         };
     }
 
     /// <summary>
-    /// True for one whose death pays: a champion, a unique or a super unique, whose drop is always an item, magic or better,
+    /// True for one whose death pays in gold: an act boss, a champion, a unique or a super unique, whose drop is always an item, magic or better,
     /// a rune, a gem or gold (treasureclassex.txt's "Act n Champ" and "Uitem" have no NoDrop).
     /// </summary>
     public static bool IsPrize(Monster monster)
     {
         ArgumentNullException.ThrowIfNull(monster);
-        return monster.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique;
+        return monster.Type is MonsterType.Champion or MonsterType.Unique or MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class);
+    }
+
+    /// <summary>
+    /// What is worth stopping for when levelling where the ordinary monsters are too low: the champions, uniques and bosses,
+    /// and whatever still gives experience at her level (<see cref="MonsterQueries.GivesExperience"/>: where the ordinary
+    /// ones do, that is all of them).
+    /// </summary>
+    /// <param name="her">Her, read afresh.</param>
+    public Func<Monster, bool> WorthExperience(Func<MainPlayer> her)
+    {
+        ArgumentNullException.ThrowIfNull(her);
+        return monster => IsPrize(monster) || _monsters.GivesExperience(her(), monster);
     }
 
     /// <summary>What the enemies within <paramref name="range"/> of <paramref name="spot"/> that she could fight are to her there.</summary>

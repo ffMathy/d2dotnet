@@ -1054,8 +1054,8 @@ D2Dotnet.Automation.Navigation.Walker.Engagement.get -> D2Dotnet.Automation.Comb
 D2Dotnet.Automation.Navigation.Walker.Engagement.init -> void
 D2Dotnet.Automation.Survival.BeltRefiller.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Survival.BeltRefiller.Threats.init -> void
-D2Dotnet.Automation.Survival.FieldMode.PrizesOnly.get -> bool
-D2Dotnet.Automation.Survival.FieldMode.PrizesOnly.set -> void
+D2Dotnet.Automation.Survival.FieldMode.OnlyWorth.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Survival.FieldMode.OnlyWorth.set -> void
 D2Dotnet.Automation.Survival.FieldMode.Searching.get -> bool
 D2Dotnet.Automation.Survival.FieldMode.Searching.set -> void
 D2Dotnet.Automation.Survival.FieldUpkeep.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
@@ -1319,3 +1319,4 @@ D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
 D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
+D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!

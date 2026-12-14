@@ -30,16 +30,35 @@ public class EngagementTests
 
         Assert.Equal(FieldPurpose.Monsters, engagement.Purpose);
         Assert.Equal([true, true, true, true], Wanted());
-        _field.PrizesOnly = true;
+        _field.OnlyWorth = Engagement.IsPrize;
         Assert.Equal([false, false, true, true], Wanted());
-        // (Her way there is a trip like any other, and levelling comes before both.)
+        // (Her way there is a trip like any other; levelling that says nothing of worth fights all.)
         _walk.Travelling = true;
         Assert.Equal([false, false, false, false], Wanted());
         _walk.Travelling = false;
         _field.Clearing = true;
+        Assert.Equal([false, false, true, true], Wanted());
+        _field.OnlyWorth = null;
         Assert.Equal([true, true, true, true], Wanted());
-        (_field.Clearing, _field.PrizesOnly, _field.Searching) = (false, false, true);
+        (_field.Clearing, _field.OnlyWorth, _field.Searching) = (false, null, true);
         Assert.Equal([false, false, false, false], Wanted());
+    }
+
+    [GoldenFact]
+    public void Levelling_where_the_rest_is_too_low_stops_for_champions_uniques_and_bosses_by_the_same_choice()
+    {
+        // (Any class: the Barbarian in the Nightmare Tower, whose monsters are some twenty levels under him, and at 30, where they are not.)
+        var data = GoldenGame.Install!.Data;
+        var acts = new ThreatAssessmentTests.Acts(Difficulty.Nightmare);
+        var queries = new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException()));
+        var engagement = new Engagement(new Says(() => ThreatGrade.Harmless), queries, _field, _walk);
+        var barbarian = ThreatAssessmentTests.Barbarian65(AreaId.TowerCellarLevel3);
+        _field.Clearing = true;
+        _field.OnlyWorth = engagement.WorthExperience(() => barbarian);
+        bool[] Wanted() => [.. new[] { Of(MonsterType.Normal), Of(MonsterType.Champion), Of(MonsterType.Unique), Of(MonsterType.Normal) with { Class = MonsterId.Andariel } }.Select(engagement.IsWanted)];
+        Assert.Equal([false, true, true, true], Wanted());
+        barbarian = barbarian with { Stats = ThreatAssessmentTests.Stats((StatId.Level, 30)) };
+        Assert.Equal([true, true, true, true], Wanted());
     }
 
     [Theory]
@@ -56,7 +75,7 @@ public class EngagementTests
     [Fact]
     public void A_pack_thinned_out_until_it_is_no_danger_is_left()
     {
-        _field.PrizesOnly = true;
+        _field.OnlyWorth = Engagement.IsPrize;
         var time = new FakeTimeProvider();
         var grade = ThreatGrade.Danger;
         var choice = new Engagement(new Says(() => grade), _world.Queries(hurts: true), _field, _walk).Choosing(_world.Player, 18, time);

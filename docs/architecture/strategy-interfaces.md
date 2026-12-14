@@ -108,7 +108,7 @@ in the field for (`FieldPurpose`: the monsters, something on her way, prizes) an
 something, or after champions and chests, what is no danger is passed by. A fight's own geometry (a blast's reach, a kite's
 distance) is not a threat question and stays with the tactics; the potions and the flee rules read her life, not a forecast.
 
-A **hunt for gold** (`GoldFarmRun`, `FieldMode.PrizesOnly`) stops for champions, uniques and chests only; `GoldHunt` keeps its
+A **hunt for gold** (`GoldFarmRun`, `FieldMode.OnlyWorth`, what a monster has to be worth, here gold; levelling gives it `Engagement.WorthExperience`) stops for champions, uniques and chests only; `GoldHunt` keeps its
 time and tally and says when magic items are no longer worth their pick-up (late in the hunt, or with the bag nearly full).
 
 ## 5.2 L2 Steps

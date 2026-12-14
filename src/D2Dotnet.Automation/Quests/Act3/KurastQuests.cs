@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -162,7 +163,7 @@ public sealed class GoldenBird : QuestActivity
                 // (The uniques alone: the rest drop none, and are passed by.)
                 var field = bot.Acts.Field;
                 if (field is not null)
-                    field.PrizesOnly = true;
+                    field.OnlyWorth = Engagement.IsPrize;
                 try
                 {
                     await bot.ExploreLevelAsync(until: () => bot.HasItem(ItemId.AJadeFigurine), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -170,7 +171,7 @@ public sealed class GoldenBird : QuestActivity
                 finally
                 {
                     if (field is not null)
-                        field.PrizesOnly = false;
+                        field.OnlyWorth = null;
                 }
 
                 await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
