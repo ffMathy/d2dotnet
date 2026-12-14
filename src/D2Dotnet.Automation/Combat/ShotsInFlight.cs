@@ -73,8 +73,13 @@ public sealed class ShotsInFlight
     private (Monster Target, SkillId Skill, Point At, int Mana, Point From)? _aimed;
 
     // Those that should die of what is on its way: their life then, the share of it expected, and whether she has left them for another.
-    private readonly Dictionary<UnitId, (Monster Then, double Share, DateTimeOffset Since, bool Left)> _doomed = [];
-    private int _counted, _died;
+    // Gone: when the last of it was over with the monster still standing, and its life then.
+    private readonly Dictionary<UnitId, (Monster Then, double Share, double OfBlasts, DateTimeOffset Since, bool Left, (DateTimeOffset At, int Life)? Gone)> _doomed = [];
+    private int _counted, _died, _fromAbove, _fromAboveDied;
+
+    // So long after the last of it is over, the life it took is looked for: told a survivor sooner, half of them were dead a
+    // moment later without another shot (live, 2026-12-14).
+    private static readonly TimeSpan ToShow = TimeSpan.FromMilliseconds(400);
 
     /// <summary>The shots, read from the game.</summary>
     /// <param name="onTarget">What a skill takes off a monster, and the life that has left.</param>
@@ -260,8 +265,13 @@ public sealed class ShotsInFlight
         if (_doomed.TryGetValue(monster.Id, out var known))
             _doomed[monster.Id] = known with { Left = known.Left || forAnother };
         else if (_on.LifeLeft(player, monster) is > 0 and var life)
-            _doomed[monster.Id] = (monster, Expected(player, monster) / life, _time.GetUtcNow(), forAnother);
+            _doomed[monster.Id] = (monster, Expected(player, monster) / life, OfBlasts(player, monster) / life, _time.GetUtcNow(), forAnother, null);
     }
+
+    // Of what is expected, what comes down on the spot: the monster can walk out from under that.
+    private double OfBlasts(MainPlayer player, Monster monster) =>
+        monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.CloseBy ? 0
+            : _blasts.Falling(monster.Position, Motion?.VelocityOf(monster)).Sum(b => _on.DamageTo(player, b.Skill, monster) * b.Left);
 
     // How good the count is: those that were to die, and did or did not.
     private void TellWhatBecameOfThem(MainPlayer player, DateTimeOffset now)
@@ -269,24 +279,41 @@ public sealed class ShotsInFlight
         if (_doomed.Count == 0)
             return;
         var about = _reader.ReadMonsters().ToDictionary(m => m.Id);
-        foreach (var (id, (then, share, since, left)) in _doomed.ToList())
+        foreach (var (id, known) in _doomed.ToList())
         {
+            var (then, share, ofBlasts, since, left, gone) = known;
             var alive = about.TryGetValue(id, out var monster) && monster.LifePercent > 0;
             if (alive && Enough(player, monster!))
+            {
+                _doomed[id] = known with { Gone = null };
+                continue;
+            }
+
+            // (Over, and it stands: its life may not show it yet.)
+            if (alive && gone is null)
+                _doomed[id] = known with { Gone = (now, monster!.LifePercent) };
+            if (alive && now - (gone?.At ?? now) < ToShow)
                 continue;
             _doomed.Remove(id);
             _counted++;
+            var blast = ofBlasts > share / 2;
+            if (blast)
+                _fromAbove++;
             if (alive)
-                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way, {monster!.LifePercent}% now.");
+                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way ({ofBlasts:P0} from above), {gone!.Value.Life}% when it was over, {monster!.LifePercent}% now.");
             else
             {
                 _died++;
+                if (blast)
+                    _fromAboveDied++;
+                if (gone is { } over)
+                    Log($"{then.Class} {id.Value}: dead {(now - over.At).TotalMilliseconds:F0} ms after the last of what was on its way was over ({ofBlasts:P0} of {share:P0} from above).");
                 if (left)
                     Log($"{then.Class} {id.Value}: killed after {(now - since).TotalSeconds:F1} s by the shots on their way, while she shot at others.");
             }
 
             if (_counted % 20 == 0)
-                Log($"Shots counted: {_died} of {_counted} died of what was on its way.");
+                Log($"Shots counted: {_died} of {_counted} died of what was on its way ({_fromAboveDied} of {_fromAbove} of what came from above).");
         }
     }
 
