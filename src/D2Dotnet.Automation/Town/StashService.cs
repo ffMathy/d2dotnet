@@ -17,8 +17,9 @@ namespace D2Dotnet.Automation.Town;
 // the SampleBot's ItemRules). The statics _summarized and ToSell are this service's state (one bot, one service: as long-lived).
 
 /// <summary>
-/// The stash: unique and set items of no use now kept in the personal tab (never sold or dropped), runes and gems on
-/// their stacking tabs, and what has become of use taken out again.
+/// The stash: unique and set items of no use now kept in the personal tab, or with that full on the shared tab's pages
+/// (the one worth least is sold only when none of them has room), runes and gems on their stacking tabs, and what has
+/// become of use taken out again.
 /// </summary>
 public sealed partial class StashService
 {
@@ -72,11 +73,11 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var stashed = inventory.Items.Where(i => i.Location == ItemLocation.Stash && _items.IsTreasure(i)).ToList();
+        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && _items.IsTreasure(i)).ToList();
         if (!_summarized)
         {
             _summarized = true;
-            var all = inventory.Items.Where(i => i.Location == ItemLocation.Stash).ToList();
+            var all = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash).ToList();
             Log(_logger, $"The stash holds {all.Count} items, {stashed.Count} unique or set"
                          + (stashed.Count > 0 ? $": {string.Join(", ", stashed.Select(i => $"{i.Quality} {i.Class}"))}." : "."));
         }
@@ -99,7 +100,8 @@ public sealed partial class StashService
         if (!await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         var all = true;
-        int? shown = LibraryStashPanel.PersonalTab;
+        // The tab shown, and of the shared tab its page (1 to 3; 0 on the others).
+        (int Tab, int Page) shown = (LibraryStashPanel.PersonalTab, 0);
         foreach (var item in wanted)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
@@ -112,11 +114,12 @@ public sealed partial class StashService
 
             // A gem or rune of a stack: its tab shown, a click on its slot gives one (a new unit) onto the cursor.
             var stacked = item.Location == ItemLocation.StackedStash;
-            var tab = stacked ? LibraryStashPanel.StackTab(item) ?? LibraryStashPanel.MaterialsTab : LibraryStashPanel.PersonalTab;
-            if (shown != tab)
+            (int Tab, int Page) on = stacked ? (LibraryStashPanel.StackTab(item) ?? LibraryStashPanel.MaterialsTab, 0)
+                : item.Location == ItemLocation.SharedStash ? (LibraryStashPanel.SharedTab, item.Page) : (LibraryStashPanel.PersonalTab, 0);
+            if (shown != on)
             {
-                await _panel.ShowTabAsync(tab, cancellationToken: cancellationToken).ConfigureAwait(false);
-                shown = tab;
+                await ShowAsync(on.Tab, on.Page, cancellationToken).ConfigureAwait(false);
+                shown = on;
             }
 
             var carriedBefore = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Inventory && i.Class == item.Class);
@@ -170,7 +173,7 @@ public sealed partial class StashService
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
         var idle = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && _items.IsTreasure(i) && i.IsIdentified
-                && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped)
+                && !i.IsQuestItem && !_items.IsCharm(i) && !_items.IsUpgrade(i, player, equipped) && !_items.IsWorthRepairing(i, player, equipped)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .ToList();
         // Runes but one Tir and one Ral (Leaf's): stashed, not carried (eleven runes filled the inventory, and the
@@ -195,27 +198,39 @@ public sealed partial class StashService
         if (_panel.Stash.Slots.Count > 0)
             await StoreStackedAsync(stack, loose, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (idle.Count > 0)
-            await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await ShowAsync(LibraryStashPanel.PersonalTab, 0, cancellationToken).ConfigureAwait(false);
+        var shown = 0;
         foreach (var item in idle)
         {
             int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-            var stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
-            if (FreePlace(stashed, width, height) is not { } place)
+            var stash = _reader.ReadInventory().Items;
+            var stashed = stash.Where(i => i.Location == ItemLocation.Stash).ToList();
+            // The personal tab first, then for a treasure the shared tab's pages. (Runes are looked for in her own stash.)
+            var page = 0;
+            var found = FreePlace(stashed, width, height);
+            for (var shared = 1; found is null && _items.IsTreasure(item) && shared <= LibraryStashPanel.SharedPages; shared++)
+                (found, page) = (FreePlace(stash.Where(i => i.Location == ItemLocation.SharedStash && i.Page == shared).ToList(), width, height), shared);
+            if (found is not { } place)
             {
+                page = 0;
                 // The stash full: a worse stashed treasure (worth less to her and to the mercenary) taken out to be sold,
                 // so the better one goes in its place.
                 if (!await SwapOutWorseAsync(item, stashed, width, height, player, cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
+                    // (The tab shown now is not known: the stash may have been opened anew for the swap.)
+                    shown = -1;
                     // The one worth least is the one sold, stashed or carried. (The mark of one taken out to be sold is gone
                     // with a new game: a Unique BreastPlate worth nothing was carried on from then, six cells.)
-                    var least = !item.IsRuneword && WorthLeast(Worth(item, player), stashed.Where(_items.IsTreasure).Select(s => Worth(s, player)));
+                    // (What others of the account put on the shared pages is not hers to judge or to sell.)
+                    var least = _items.IsTreasure(item) && WorthLeast(Worth(item, player), stashed.Where(_items.IsTreasure).Select(s => Worth(s, player)));
                     if (least)
                         ToSell.Add(item.Id);
                     _roles.Proof.Failure($"The stash has no room for the {item.Quality} {item.Class}{(least ? ", worth no more than anything in it: to be sold." : ": carried on.")}");
                     continue;
                 }
 
-                await _panel.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await ShowAsync(LibraryStashPanel.PersonalTab, 0, cancellationToken).ConfigureAwait(false);
+                shown = 0;
                 stashed = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Stash).ToList();
                 if (FreePlace(stashed, width, height) is not { } freed)
                 {
@@ -224,6 +239,12 @@ public sealed partial class StashService
                 }
 
                 place = freed;
+            }
+
+            if (shown != page)
+            {
+                await ShowAsync(page == 0 ? LibraryStashPanel.PersonalTab : LibraryStashPanel.SharedTab, page, cancellationToken).ConfigureAwait(false);
+                shown = page;
             }
 
             var now = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
@@ -236,8 +257,8 @@ public sealed partial class StashService
             }
 
             _ui.ClickLeftPanel(_panel.CentreOfCells(place, width, height));
-            if (await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Stash), 2, cancellationToken).ConfigureAwait(false))
-                Log(_logger, $"Stashed the {item.Quality} {item.Class}: of no use now, never sold.");
+            if (await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash), 2, cancellationToken).ConfigureAwait(false))
+                Log(_logger, $"Stashed the {item.Quality} {item.Class}{(page > 0 ? $" on page {page} of the shared tab" : "")}: of no use now.");
             else
             {
                 _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");
@@ -311,6 +332,10 @@ public sealed partial class StashService
         return true;
     }
 
+    // A tab of the open stash shown; of the shared tab, the page (1 the first).
+    private Task ShowAsync(int tab, int page, CancellationToken cancellationToken) =>
+        tab == LibraryStashPanel.SharedTab ? _panel.ShowSharedPageAsync(page - 1, cancellationToken) : _panel.ShowTabAsync(tab, cancellationToken);
+
     private Monster? Mercenary() =>
         _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
@@ -327,9 +352,13 @@ public sealed partial class StashService
     /// <param name="stashed">What each stashed treasure is worth.</param>
     public static bool WorthLeast(double worth, IEnumerable<double> stashed) => stashed.DefaultIfEmpty(double.NegativeInfinity).Min() >= worth;
 
-    // What a treasure is worth: the more of what it is worth to her and to a mercenary.
-    private double Worth(Item item, MainPlayer player) =>
-        Math.Max(_items.Score(item, player.Class) ?? 0, _items.MercenaryScore(item) ?? 0);
+    // What a treasure is worth: the more of what it is worth to her and to a mercenary; a broken one as the smith gives it
+    // back (broken it scores nothing, and was the one sold whatever it is), but an ethereal one, which no smith repairs.
+    private double Worth(Item item, MainPlayer player)
+    {
+        var whole = KeepPolicy.IsBroken(item) && !item.IsEthereal ? GearEvaluator.Repaired(item) : item;
+        return Math.Max(_items.Score(whole, player.Class) ?? 0, _items.MercenaryScore(whole) ?? 0);
+    }
 
     /// <summary>
     /// With the stash full: the stashed treasure worth least (less than the new one), whose place makes room for the
@@ -346,7 +375,11 @@ public sealed partial class StashService
             return false;
         Log(_logger, $"The stash is full: the {worse.Quality} {worse.Class} (worth {Worth(worse, player):F0}) makes way for the {better.Quality} {better.Class} (worth {worth:F0}), and is sold.");
         if (!await TakeAsync([worse], "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
+        }
+
         ToSell.Add(worse.Id);
         await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;

@@ -94,3 +94,5 @@ D2Dotnet.Automation.Combat.MonsterMotionTracker.ForgetGame() -> void
 D2Dotnet.Automation.World.CurseMarks.ForgetGame() -> void
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.ForgetGame() -> void
 D2Dotnet.Automation.Navigation.NavigationMemory.ForgetGame() -> void
+D2Dotnet.Automation.Items.IStashPolicy.IsWorthRepairing(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> bool
+D2Dotnet.Automation.Items.GearStashPolicy.IsWorthRepairing(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> bool

@@ -25,6 +25,9 @@ public interface IStashPolicy
     /// <summary>True when she would wear <paramref name="item"/> over what she wears.</summary>
     bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped);
 
+    /// <summary>True when she would wear the broken <paramref name="item"/> once a smith has repaired it: it is carried to him, not stashed.</summary>
+    bool IsWorthRepairing(Item item, MainPlayer player, IReadOnlyList<Item> equipped);
+
     /// <summary>True when the mercenary would wear <paramref name="item"/> over what he wears.</summary>
     bool IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears);
 
@@ -65,6 +68,9 @@ public sealed class GearStashPolicy : IStashPolicy
 
     /// <inheritdoc />
     public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => _gear.IsUpgrade(item, player, equipped);
+
+    /// <inheritdoc />
+    public bool IsWorthRepairing(Item item, MainPlayer player, IReadOnlyList<Item> equipped) => _gear.IsWorthRepairing(item, player, equipped);
 
     /// <inheritdoc />
     public bool IsMercenaryUpgrade(Item item, Monster mercenary, IReadOnlyList<Item> mercenaryWears) =>

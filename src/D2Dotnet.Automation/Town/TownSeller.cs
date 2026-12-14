@@ -131,12 +131,15 @@ public sealed partial class TownSeller
             .ToList();
         toSell.AddRange(clutter.Where(c => toSell.All(t => t.Id != c.Id)));
         // A runeword neither she nor the mercenary can wear (a Plate Mail of two runes, 65 strength wanted, hers 35: kept
-        // as a runeword for hours, six cells, and her armour could not come off for Charsi's imbue): sold.
+        // as a runeword for hours, six cells, and her armour could not come off for Charsi's imbue): sold. Not a broken one
+        // she would wear again once the smith has repaired it: broken it is worth nothing, and the visit that sells may
+        // have no repair in it (or not the gold for it).
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
         var mercenaryWears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
         var useless = Carried().Where(i => i.IsRuneword && _rules.SlotOf(i) != GearSlot.None
                                            && RunewordOfNoUse(_rules.CanWear(player, i), _rules.IsUpgrade(i, player, equipped),
                                                mercenary is null ? null : _rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
+                                           && !_rules.IsWorthRepairing(i, player, equipped)
                                            && toSell.All(t => t.Id != i.Id)).ToList();
         foreach (var item in useless)
             Log(_logger, $"The runeword {item.Class} is of no use to her (she wears better, or cannot wear it) or the mercenary: sold.");

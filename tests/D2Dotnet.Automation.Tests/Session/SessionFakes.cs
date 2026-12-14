@@ -42,6 +42,7 @@ internal sealed class FakeGame : IGameReadSource
         "Inventory" => Inventory,
         "Monsters" => Monsters,
         "Menus" => Menus,
+        "Quests" => new Dictionary<QuestId, QuestStatus>(),
         "IsInGame" or "PlayerInWorld" => Player is not null,
         _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
     })!;
