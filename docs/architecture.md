@@ -83,7 +83,7 @@ the default selector (available, opt-in).
 10. **Explicit lifetimes, no mutable statics.** Every piece of state is a process singleton, character state
     (persisted), game-scoped (one DI scope per game) or local to one call (a plain object such as `WalkSession`).
     `NoMutableStaticsTests` fails the build on a static field that is not readonly, or a static readonly field of a
-    mutable collection type.
+    mutable collection type or with a mutable collection behind a read-only interface.
 11. **Interrupts stay exceptions, and are never swallowed.** `LowLife`, `NeedTown`, `TooDangerous`, `Died`, `Stuck`
     and `Stopped` become the public `AutomationInterruptedException` family. Hundreds of fixes are written around
     throwing them from deep inside walks and fights. `NoSwallowedInterruptsTests` scans the automation sources: any
@@ -4510,7 +4510,7 @@ flowchart TB
     (the automation tests no longer need SampleBot). Fill `PublicAPI.Shipped.txt` as 0.1.0-preview.
     *Verify:* SampleBot under 400 lines (394); CI green on Linux and Windows; a live Normal playthrough with its trail
     (deferred, below).
-    *Done*, in two sittings of cleanup, then 26 steps. What each step moved, its departures and tests are in its own note
+    *Done*, in two sittings of cleanup, then 27 steps. What each step moved, its departures and tests are in its own note
     below; this is where it ended.
     *What went.* `PLAN.md`, the probes (the `d2dotnet` tool's commands are the only diagnostics), the quest classes of the
     SampleBot (`IQuest`, Quests.cs, QuestsAct2-5) and the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
@@ -4553,8 +4553,9 @@ flowchart TB
     `Goals.IActivityPreparation`.
     *The rules, enforced.* `LayeringTests` with no exception; `NoMutableStaticsTests` over every assembly, with two
     exemptions, each with its reason in the test: a `[ThreadStatic]` field (one call's state on one thread, set and put back
-    around it) and the constant arrays of the map generator's line-for-line port of libd2 (`D2Dotnet.Maps.Engine`). Every
-    static table is frozen or immutable; `SavedCharacters.Folder` is read only.
+    around it) and the constant arrays of the map generator's line-for-line port of libd2 (`D2Dotnet.Maps.Engine`). It checks
+    the values too: a field declared as a read-only interface (`IReadOnlyDictionary`, `IReadOnlyList`, `IEnumerable`...) may
+    not hold a plain dictionary, list, set or array (step 27). Every other static table is frozen, immutable or wrapped read only; `SavedCharacters.Folder` is read only.
     *The public API.* All of it is in `PublicAPI.Shipped.txt` as 0.1.0-preview: D2Dotnet.Automation 4468 entries, .Windows 162,
     the DI extensions 50, the Overlay 270; the `PublicAPI.Unshipped.txt` files are empty (a new public member goes there).
     Nothing has been published, so what 0.1.0-preview listed and no longer exists was taken out, not marked removed.
@@ -4572,7 +4573,7 @@ flowchart TB
     quest of each act (side quests included) done in the catalogue's order, town visits, deaths recovered, gold farming and
     the Countess runs; the panel speaking as before; the Idle and Slow lines with no new stretch over 200 ms against stage
     1's baseline; CI green on Linux and Windows. (The steps' own lines below name what to look at in it, part by part.)
-    *The 26 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    *The 27 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
     step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
     `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
     `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
@@ -4589,7 +4590,8 @@ flowchart TB
     library); 22. the SampleBot down to its composition root; 23. stage 69 closed (layering without the seam exception,
     PublicAPI, the test projects, the docs); 24. every single-instance role registered by its interface, and a replaced role
     reaching every consumer; 25. the comments and this text that still told the old state as the present;
-    26. the public API of the late `behaviour:` commits shipped, and this text true again.
+    26. the public API of the late `behaviour:` commits shipped, and this text true again; 27. the last two
+    plain static dictionaries frozen, and `NoMutableStaticsTests` reading values too.
     *Conventions every step follows.* (a) A step moves a member verbatim, with its comments, into a public library type
     of the right layer, leaves a one-line forwarder on `Bot` only while a seam or a SampleBot file still calls it, and
     deletes the forwarder the moment its last caller moves. (b) From step 1 on, a role is registered in
@@ -5548,6 +5550,14 @@ flowchart TB
     nothing has been published. That makes 4468 entries, and every Unshipped file is empty again. The text above counts them,
     and names `Survival.IHopRest` among the role interfaces.
     Deferred live check (step 26): none of its own (no code changed).
+    *Step 27, done.* No behaviour changed. `NoMutableStaticsTests` looked only at a field's declared type, so a plain
+    `Dictionary` behind `IReadOnlyDictionary` passed. It now reads the value of each static readonly field declared as a
+    read-only interface and reports a mutable collection there; it lets through the frozen and immutable types, the `ReadOnly*`
+    wrappers, the compiler's lists behind collection expressions and empty arrays (nothing to change), and leaves out open
+    generic types, which have no value to read. Over every assembly it found two, both frozen now: `TrapPlacement.Units` and
+    `SnapshotRecording.Types` (ordinal, as before). Their public types are the same, and they are only looked up by key, so
+    their order does not matter. The test proves itself on a probe with both kinds.
+    Deferred live check (step 27): none of its own (a `--record` run still writes its recording: step 22).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

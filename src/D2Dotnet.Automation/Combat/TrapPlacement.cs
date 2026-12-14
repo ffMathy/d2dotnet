@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -30,7 +31,7 @@ public static class TrapPlacement
         [SkillId.LightningSentry] = MonsterId.LightningSentry,
         [SkillId.WakeOfInferno] = MonsterId.InfernoSentry,
         [SkillId.DeathSentry] = MonsterId.DeathSentry,
-    };
+    }.ToFrozenDictionary();
 
     /// <summary>True when <paramref name="skill"/> lays a trap.</summary>
     public static bool IsTrap(SkillId skill) => Units.ContainsKey(skill);

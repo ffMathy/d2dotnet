@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -65,7 +66,7 @@ public static class SnapshotRecording
         ["UnitTables"] = RecordingJson.Default.IReadOnlyListValueTupleInt32Int32UInt32Int32UInt32,
         ["ItemBytes"] = RecordingJson.Default.NullableValueTupleByteArrayByteArrayByteArray,
         ["ActMiscBytes"] = RecordingJson.Default.ByteArray,
-    };
+    }.ToFrozenDictionary(StringComparer.Ordinal);
 
     /// <summary>
     /// The entries of the recording at <paramref name="path"/>, in order. A last line cut short (the bot stopped while

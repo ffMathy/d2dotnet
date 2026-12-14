@@ -1,5 +1,6 @@
 using System.CodeDom.Compiler;
 using System.Collections;
+using System.Collections.Frozen;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
@@ -13,7 +14,9 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// process singleton, character state, game-scoped or local to one call, never a static. An offence is a static field
 /// that is not readonly (a static auto-property with a setter, a static field-like event, a cache), or a static
 /// readonly field of a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen
-/// collections and the read-only wrappers are fine). Constants, compiler-made fields (lambda caches, state machines) and the code of source
+/// collections and the read-only wrappers are fine). A static readonly field declared as a read-only interface
+/// (IReadOnlyDictionary, IReadOnlyList, IEnumerable...) says nothing of what is behind it, so its value is read too, and
+/// a plain dictionary, list, set or array there is an offence. Constants, compiler-made fields (lambda caches, state machines) and the code of source
 /// generators are left out. Read over the compiled assemblies, which are all beside the SampleBot's tests: the facts
 /// library, each assembly of the automation and the SampleBot. Enforcing from stage 69, with two exemptions,
 /// each for a reason: a [ThreadStatic] field (the state of one call on one thread, set and put back around that call:
@@ -64,6 +67,19 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
         Assert.Equal(2, found.Count);
     }
 
+    // The declared type of a read-only interface is fine whatever is behind it: only the value tells.
+    [Fact]
+    public void A_mutable_collection_behind_a_read_only_interface_is_an_offence()
+    {
+        var found = Offences(typeof(ValueProbe)).ToList();
+        Assert.Contains(found, o => o.Contains("ValueProbe.PlainDictionary (", StringComparison.Ordinal));
+        Assert.Contains(found, o => o.Contains("ValueProbe.PlainProperty (property)", StringComparison.Ordinal));
+        Assert.Contains(found, o => o.Contains("ValueProbe.PlainList (", StringComparison.Ordinal));
+        Assert.Contains(found, o => o.Contains("ValueProbe.PlainSet (", StringComparison.Ordinal));
+        Assert.Contains(found, o => o.Contains("ValueProbe.PlainArray (", StringComparison.Ordinal));
+        Assert.Equal(5, found.Count);
+    }
+
     private static class Probe
     {
 #pragma warning disable CS0067 // never raised: only its field is read
@@ -72,6 +88,23 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
         public static int Count { get; set; }
         public static readonly int Fixed = 1;
         public static Func<int> Lambda => () => Fixed;
+    }
+
+    private static class ValueProbe
+    {
+        public static readonly IReadOnlyDictionary<int, int> PlainDictionary = new Dictionary<int, int> { [1] = 1 };
+        public static IReadOnlyDictionary<int, int> PlainProperty { get; } = new Dictionary<int, int> { [1] = 1 };
+        public static readonly IReadOnlyList<int> PlainList = new List<int> { 1 };
+        public static readonly IReadOnlySet<int> PlainSet = new HashSet<int> { 1 };
+        public static readonly IEnumerable<int> PlainArray = new[] { 1 };
+
+        public static readonly IReadOnlyDictionary<int, int> Frozen = new Dictionary<int, int> { [1] = 1 }.ToFrozenDictionary();
+        public static readonly IReadOnlySet<int> FrozenSet = new[] { 1 }.ToFrozenSet();
+        public static readonly IReadOnlyList<int> Wrapped = new List<int> { 1 }.AsReadOnly();
+        public static readonly IReadOnlyList<int> Expression = [1, 2];
+        public static readonly IReadOnlyCollection<int> SingleExpression = [1];
+        public static readonly IReadOnlyList<int> EmptyExpression = [];
+        public static readonly IReadOnlyList<int>? Nothing = null;
     }
 
     private static IEnumerable<string> Offences(Assembly assembly)
@@ -110,10 +143,31 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
             var where = $"{TypeName(type)}.{name} ({TypeName(field.FieldType)})";
             if (!field.IsInitOnly)
                 yield return $"{where}: static and not readonly";
-            else if (IsMutableCollection(field.FieldType) && !IsPortedTable(type, field))
-                yield return $"{where}: a static readonly mutable collection";
+            else if (IsMutableCollection(field.FieldType))
+            {
+                if (!IsPortedTable(type, field.FieldType))
+                    yield return $"{where}: a static readonly mutable collection";
+            }
+            else if (MutableValue(type, field) is { } value && !IsPortedTable(type, value))
+                yield return $"{where}: a mutable collection behind a read-only interface ({TypeName(value)})";
         }
     }
+
+    // The type of the mutable collection a field declared as a read-only interface holds; null when it holds none. An open
+    // generic type has no field to read. An empty array (what an empty collection expression makes) has nothing to change.
+    private static Type? MutableValue(Type type, FieldInfo field)
+    {
+        if (type.ContainsGenericParameters || !IsReadOnlyInterface(field.FieldType))
+            return null;
+        return field.GetValue(null) is { } value and not Array { Length: 0 } && IsMutableCollection(value.GetType()) ? value.GetType() : null;
+    }
+
+    private static bool IsReadOnlyInterface(Type type) =>
+        type == typeof(IEnumerable)
+        || (type.IsGenericType && type.GetGenericTypeDefinition() is var definition
+            && (definition == typeof(IReadOnlyDictionary<,>) || definition == typeof(IReadOnlyList<>)
+                || definition == typeof(IReadOnlySet<>) || definition == typeof(IReadOnlyCollection<>)
+                || definition == typeof(IEnumerable<>)));
 
     // Compiler-made types (closures, state machines, <PrivateImplementationDetails>) and source generators' types
     // (Regex, LoggerMessage, JsonSerializerContext, LibraryImport) hold no state of ours.
@@ -131,8 +185,8 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
     }
 
     // A constant table of the map generator's port of libd2 (see the summary).
-    private static bool IsPortedTable(Type type, FieldInfo field) =>
-        field.FieldType.IsArray
+    private static bool IsPortedTable(Type type, Type collection) =>
+        collection.IsArray
         && (type.Namespace ?? "").StartsWith("D2Dotnet.Maps.Engine", StringComparison.Ordinal);
 
     private static bool IsMutableCollection(Type type)
@@ -149,6 +203,9 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
         if (definition == typeof(System.Collections.ObjectModel.ReadOnlyCollection<>)
             || definition == typeof(System.Collections.ObjectModel.ReadOnlyDictionary<,>)
             || definition == typeof(System.Collections.ObjectModel.ReadOnlySet<>))
+            return false;
+        // The compiler's read-only lists behind a collection expression: they implement ICollection<T> and throw on a change.
+        if (type.Name.StartsWith("<>z__ReadOnly", StringComparison.Ordinal))
             return false;
         if (definition == typeof(ConditionalWeakTable<,>))
             return true;
