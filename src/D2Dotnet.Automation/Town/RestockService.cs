@@ -53,6 +53,9 @@ public sealed partial class RestockService
     // A tome's scrolls when full (misc.txt: maxstack 20).
     private const int TomeSize = 20;
 
+    // Which of the potions against poison and cold the potion sellers were seen without in this game (their goods stay as they are).
+    private (uint Game, HashSet<(MonsterId Vendor, ItemId Potion)> Of) _without = (0, []);
+
     // The scrolls in the Tome of Identify (0 without one).
     private int IdentifyScrolls() =>
         Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify)?.GetStat(StatId.Quantity) ?? 0;
@@ -94,8 +97,12 @@ public sealed partial class RestockService
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
         // (Antidotes missing count too, with the gold for them.)
-        var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) < _plan.Antidotes() && _shops.Purse() >= 500;
-        var thawingMissing = Carried().Count(i => i.IsThawingPotion) < _plan.Thawings() && _shops.Purse() >= 500;
+        // (Where they are sold: Ormus was gone to for antidotes at the end of every visit, 8 s, and has none, 2026-12-14, 22:59:53.)
+        var seller = ShopService.PotionVendor(_roles.Town);
+        if (_without.Game != _roles.Act.Act.Seed)
+            _without = (_roles.Act.Act.Seed, []);
+        var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) < _plan.Antidotes() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.AntidotePotion));
+        var thawingMissing = Carried().Count(i => i.IsThawingPotion) < _plan.Thawings() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.ThawingPotion));
         // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
@@ -104,7 +111,7 @@ public sealed partial class RestockService
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !_plan.WantsCubeRejuvenation() && _roles.Carried.KeysCarried() >= _plan.MinKeys)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
-        var vendor = ShopService.PotionVendor(_roles.Town);
+        var vendor = seller;
         // (What she goes for: opened at the end of a visit for nothing she then bought, 10 s, 2026-12-14, 22:40:06.)
         Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
                      + $"{(_plan.WantsCubeRejuvenation() ? ", potions for the cube's rejuvenation" : "")}{(_roles.Carried.KeysCarried() < _plan.MinKeys ? ", keys" : "")}.");
@@ -152,6 +159,8 @@ public sealed partial class RestockService
             if (!goods.Any(g => g.IsPotion))
                 Log(_logger, $"{vendor}'s goods show no potion: {goods.Count} items on pages {string.Join(", ", goods.Select(g => g.Page).Distinct().Order())}"
                              + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
+            else
+                _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
             // The best kind while there is gold for it; below 20,000 the kind below it (greater potions at every visit
             // took 80,000 gold in a few hours).
             var wealthy = _shops.Purse() >= 20_000;

@@ -59,6 +59,24 @@ public class PackLedgerTests
     }
 
     [Fact]
+    public void When_others_alone_are_near_it_is_another_pack()
+    {
+        Beat(1000, Monsters(3, striking: 1));
+        Beat(900, [Monsters(1, striking: 0)[0], Other(50)]);
+        Beat(850, [Other(50), Other(51)]);
+        Beat(800, [Other(50), Other(51)]);
+        for (var i = 0; i < 20; i++)
+            Beat(800, []);
+        Assert.Equal(2, _lines.Logged.Count);
+        Assert.Contains("others came: met 4, killed 3, most near 3", _lines.Logged[0], StringComparison.Ordinal);
+        Assert.Contains("Was: 150 life", _lines.Logged[0], StringComparison.Ordinal);
+        Assert.Contains("met 2, killed 2, most near 2", _lines.Logged[1], StringComparison.Ordinal);
+        Assert.Contains("Was: 50 life", _lines.Logged[1], StringComparison.Ordinal);
+
+        static Monster Other(uint id) => Monsters(1, striking: 0)[0] with { Id = new UnitId(id) };
+    }
+
+    [Fact]
     public void Those_she_left_behind_are_not_killed()
     {
         Beat(1000, Monsters(4, striking: 0));

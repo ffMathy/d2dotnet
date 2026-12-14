@@ -13,8 +13,10 @@ namespace D2Dotnet.Automation.Combat;
 /// gives back is not taken off. It only reads and tells; nothing asks it.
 /// </summary>
 /// <remarks>
-/// A pack is whatever is near her without a pause: it begins with the first enemy within <see cref="ThreatTracker.FightRange"/>
-/// and is over when none has been there for <see cref="Quiet"/>, when she leaves the level, and when she dies. Who hit her the
+/// A pack is those that were near her together (within <see cref="ThreatTracker.FightRange"/>), as many as there were at the most
+/// while one of them still was: it is over when others alone are there, when nobody has been for <see cref="Quiet"/>, when she
+/// leaves the level, and when she dies. (Counted until nobody was near, one "pack" was 148 monsters in 79 s of hopping, and
+/// what was said of it was said of 16, 14 December 2026, 22:54:58.) Who hit her the
 /// game does not say: a fall is shared among those that were seen striking within <see cref="StruckWithin"/> before it. Between
 /// two beats a gain and a loss are seen as one, so what is added up is the least she lost; the longest such gap is told.
 /// </remarks>
@@ -75,6 +77,15 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 _looked = now;
                 var all = monsters();
                 var near = all.Where(m => m.IsEnemy && m.Position.DistanceTo(her.Position) <= ThreatTracker.FightRange).ToList();
+                // (What she lost in this beat is the old pack's still.)
+                if (_pack is { } last && near.Count > 0 && !last.Has(near))
+                {
+                    last.Fallen(her, all);
+                    last.Seen(now, her, [], fell, null);
+                    End("others came");
+                    fell = 0;
+                }
+
                 if (_pack is null && near.Count > 0)
                     _pack = new Pack(now, her);
                 _pack?.Fallen(her, all);
@@ -104,6 +115,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private readonly Dictionary<UnitId, (MonsterId Class, DateTimeOffset Struck)> _met = [];
         private readonly Dictionary<string, double> _by = [];
         private readonly HashSet<UnitId> _killed = [];
+        private HashSet<UnitId> _of = [];
         private Dictionary<UnitId, Point> _near = [];
         private double _life = her.GetStat(StatId.Life) ?? 0, _lowest = her.GetStat(StatId.Life) ?? 0;
         private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
@@ -121,6 +133,9 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
 
         // What was said when the pack was at its largest, and the life she had then.
         public (ThreatReport Report, double Life)? Said { get; private set; }
+
+        // Whether one of those it was said of is among them.
+        public bool Has(List<Monster> near) => _of.Count == 0 || near.Exists(m => _of.Contains(m.Id));
 
         public double Beat(DateTimeOffset now, MainPlayer her)
         {
@@ -170,6 +185,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             if (near.Count > _largest && threats is not null)
             {
                 _largest = near.Count;
+                _of = [.. near.Select(m => m.Id)];
                 Said = (threats.Value.Assess(her, her.Position, near, ThreatStay.Fighting), her.GetStat(StatId.Life) ?? 0);
             }
         }
