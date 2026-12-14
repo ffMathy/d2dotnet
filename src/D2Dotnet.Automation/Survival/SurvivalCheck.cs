@@ -160,8 +160,11 @@ public sealed partial class SurvivalCheck
         }
     }
 
+    /// <summary>Whether her life is looked at by the heartbeat too (the default). False: only where a step asks, as a test of one check does.</summary>
+    public bool ChecksAtBeats { get; set; } = true;
+
     /// <summary>True when nobody looks at her life now or did within <see cref="AtLeastEvery"/>.</summary>
-    public bool DueAtBeat => !_checking && Now() - _lastCheck >= AtLeastEvery;
+    public bool DueAtBeat => ChecksAtBeats && !_checking && Now() - _lastCheck >= AtLeastEvery;
 
     /// <summary>How long at most between two looks at her life, whatever is waited for.</summary>
     public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(200);

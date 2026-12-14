@@ -1801,3 +1801,5 @@ D2Dotnet.Automation.Activities.LevellingActivity.Errands.init -> void
 D2Dotnet.Automation.Activities.LevellingActivity.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
 D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
 D2Dotnet.Automation.Quests.QuestCatalog.Rewards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
+D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.get -> bool
+D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.set -> void

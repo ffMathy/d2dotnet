@@ -31,6 +31,7 @@ public sealed class PlayerHeartbeatGoldenTests
             var test = GoldenServices.At(moment);
             var entered = new List<AreaEntered>();
             test.Get<AutomationEventBus>().Subscribe<AreaEntered>(entered.Add);
+            test.Get<D2Dotnet.Automation.Survival.SurvivalCheck>().ChecksAtBeats = false; // (its decision reads her once more)
             var dead = (moment.Player.GetStat(StatId.Life) ?? 0) == 0;
             if (dead)
             {
