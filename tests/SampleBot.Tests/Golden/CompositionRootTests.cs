@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps.Panels;
@@ -64,6 +65,19 @@ public sealed class CompositionRootTests
         }
     }
 
+    /// <summary>Fire is stepped out of at every step in the field, and every hop, leap and walk is kept off it.</summary>
+    [GoldenFact]
+    public void The_dangerous_ground_is_looked_at_by_the_upkeep_and_every_way_of_moving()
+    {
+        var bot = GoldenServices.At(GoldenMoments.All[0]);
+        Assert.Same(bot.Get<HazardService>(), bot.Get<FieldUpkeep>().Hazards?.Invoke());
+        Assert.NotNull(bot.Get<HazardService>().Monsters);
+        Assert.NotNull(bot.Get<TeleportMobility>().ClearLanding);
+        Assert.NotNull(bot.Get<BladeWarpMobility>().ClearLanding);
+        Assert.NotNull(bot.Get<LeapMobility>().ClearLanding);
+        Assert.NotNull(bot.Get<Walker>().Fire);
+    }
+
     [GoldenFact]
     public void What_the_bot_held_once_is_held_once()
     {
@@ -89,7 +103,7 @@ public sealed class CompositionRootTests
     public void The_lifecycle_handlers_are_one_list_in_the_bot_s_order()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
-        Assert.Equal([nameof(GameScopeOnEntry), nameof(PortalTracker), nameof(MercenaryService), nameof(RunewordPlanner), nameof(SellPolicy), "OldGameForgotten", nameof(SkillKeyBinder), nameof(CorpsePickupHandler)],
+        Assert.Equal([nameof(GameScopeOnEntry), nameof(PortalTracker), nameof(MercenaryService), nameof(RunewordPlanner), nameof(SellPolicy), nameof(WishList), "OldGameForgotten", nameof(SkillKeyBinder), nameof(CorpsePickupHandler)],
             bot.Get<IReadOnlyList<IGameLifecycleHandler>>().Select(h => h.GetType().Name));
         Assert.Same(bot.Get<MercenaryService>(), bot.Get<IReadOnlyList<IGameLifecycleHandler>>()[2]);
     }

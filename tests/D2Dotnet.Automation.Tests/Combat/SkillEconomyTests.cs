@@ -1,0 +1,95 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// "Look at the target's life and what damage each would have against that target, compared with their cost of mana and cast
+// rate", "also account the monster's life, defense, resistances" (2026-12-14): over the game's own tables.
+public sealed partial class FightEngineTests
+{
+    [GoldenFact]
+    public void A_monsters_life_is_its_kinds_at_its_level_with_what_the_game_gives_champions_and_uniques()
+    {
+        var powers = new MonsterPowers(GoldenGame.Install!.Data);
+        // (monstats.txt 70 to 100 percent of monlvl.txt's 1,480 at level 64 in Nightmare; monumod.txt: champion 150, minion 75, unique 200.)
+        Assert.Equal(1480 * 0.85, powers.Of(MonsterId.Skeleton, MonsterType.Normal, Difficulty.Nightmare, 64)!.Life, 1);
+        Assert.Equal(1549 * 0.85 * 2.5, powers.Of(MonsterId.Skeleton, MonsterType.Champion, Difficulty.Nightmare, 64)!.Life, 1);
+        Assert.Equal(1583 * 0.85 * 3, powers.Of(MonsterId.Skeleton, MonsterType.Unique, Difficulty.Nightmare, 64)!.Life, 1);
+        Assert.Equal(1583 * 0.85 * 1.75, powers.Of(MonsterId.Skeleton, MonsterType.Minion, Difficulty.Nightmare, 64)!.Life, 1);
+        // A boss has its own level and no bonus on top.
+        Assert.Equal(powers.Of(MonsterId.Diablo, MonsterType.Normal, Difficulty.Nightmare, 0)!.Life, powers.Of(MonsterId.Diablo, MonsterType.Unique, Difficulty.Nightmare, 64)!.Life, 1);
+    }
+
+    private static (Fixture F, SkillEconomy Economy) Economic(Difficulty difficulty, CharacterClass who, int level, int mana, int most, params (SkillId Skill, int Points)[] skills)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = f.Roles.Her with
+        {
+            Class = who,
+            Stats = new StatList([new Stat(StatId.Life, 500), new Stat(StatId.MaxLife, 500), new Stat(StatId.Level, level), new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, most),
+                new Stat(StatId.Dexterity, 100), new Stat(StatId.MinDamage, 20), new Stat(StatId.MaxDamage, 60)]),
+            Skills = skills.ToDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Points, 0, 0)).ToFrozenDictionary(),
+        };
+        return (f, new SkillEconomy(f.Data, f.Monsters, f.Mana, () => difficulty));
+    }
+
+    private static Monster Left(Monster monster, int percent) => monster with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * percent / 100)]) };
+
+    [GoldenFact]
+    public void Of_two_bolts_the_stronger_at_full_life_and_the_cheaper_for_the_last_of_it()
+    {
+        var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Sorceress, 65, 100, 300, (SkillId.FireBolt, 20), (SkillId.FireBall, 20), (SkillId.FireMastery, 10));
+        var foe = Foe(1, new Point(112, 100), MonsterId.Skeleton);
+        f.World.Monsters.Add(foe);
+        SkillId[] both = [SkillId.FireBall, SkillId.FireBolt];
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBolt, Left(foe, 100), both));
+        // A bolt does for it too: the one that costs less.
+        Assert.Equal(SkillId.FireBolt, economy.Best(f.Roles.Her, SkillId.FireBall, Left(foe, 1), both));
+        // With two others in its blast the ball is worth it all the same.
+        f.World.Monsters.AddRange([Foe(2, new Point(113, 101)), Foe(3, new Point(112, 102))]);
+        f.World.Monsters[1] = Left(f.World.Monsters[1], 100);
+        f.World.Monsters[2] = Left(f.World.Monsters[2], 100);
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBolt, Left(foe, 1), both));
+    }
+
+    [GoldenFact]
+    public void What_the_target_resists_counts_and_one_of_another_family_is_not_taken()
+    {
+        var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Sorceress, 65, 300, 300, (SkillId.FireBall, 20), (SkillId.GlacialSpike, 20), (SkillId.Meteor, 20), (SkillId.Blizzard, 20));
+        var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
+        var fireproof = foe with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife), new Stat(StatId.FireResist, 90)]) };
+        SkillId[] all = [SkillId.FireBall, SkillId.GlacialSpike, SkillId.Meteor, SkillId.Blizzard];
+        Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBall, foe, all));
+        Assert.Equal(SkillId.GlacialSpike, economy.Best(f.Roles.Her, SkillId.FireBall, fireproof, all));
+        Assert.Equal(SkillId.Blizzard, economy.Best(f.Roles.Her, SkillId.Meteor, fireproof, all));
+        Assert.Equal(SkillFamily.AtItsSpot, economy.FamilyOf(SkillId.Meteor));
+        Assert.Null(economy.FamilyOf(SkillId.FrozenOrb)); // its many bolts are not in the table's damage
+    }
+
+    [GoldenFact]
+    public void An_arrow_has_to_hit_its_targets_defence_and_the_weapons_damage_counts()
+    {
+        var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Amazon, 40, 200, 200, (SkillId.FireArrow, 10), (SkillId.ExplodingArrow, 10));
+        var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
+        var power = economy.PowerOf(f.Roles.Her, foe)!;
+        Assert.InRange(economy.ChanceToHit(f.Roles.Her, foe), 0.05, 0.95);
+        Assert.True(power.Defense > 0);
+        Assert.True(economy.DamageTo(f.Roles.Her, SkillId.FireArrow, foe) > 0);
+        // One ten levels on hits more often.
+        var later = f.Roles.Her with { Stats = new StatList([.. f.Roles.Her.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 50)]) };
+        Assert.True(economy.ChanceToHit(later, foe) > economy.ChanceToHit(f.Roles.Her, foe));
+        Assert.Equal(SkillFamily.Flying, economy.FamilyOf(SkillId.FireArrow));
+        Assert.Equal(SkillFamily.Blow, economy.FamilyOf(SkillId.Bash));
+    }
+
+    [Fact]
+    public void Mana_costs_nothing_with_a_full_orb_and_more_the_emptier_it_is()
+    {
+        MainPlayer With(int mana) => new Fixture().Roles.Her with { Stats = new StatList([new Stat(StatId.Mana, mana), new Stat(StatId.MaxMana, 300)]) };
+        Assert.Equal(0, SkillEconomy.SecondsPerMana(With(300)));
+        Assert.True(SkillEconomy.SecondsPerMana(With(50)) > 5 * SkillEconomy.SecondsPerMana(With(200)));
+    }
+}

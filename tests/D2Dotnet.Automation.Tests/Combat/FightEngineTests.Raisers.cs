@@ -144,13 +144,13 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Her, foe));
     }
 
-    private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f)
+    private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f, SkillCooldowns? cooldowns = null)
     {
         var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
         // (Her mana falls with the cast.)
         input.OnCast = () => f.Roles.Her = Fiery(f, (f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
         return (new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
-            new SkillCooldowns(f.Clock.Time), logger: f.Lines), input, motion);
+            cooldowns ?? new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines), input, motion);
     }
 
     [GoldenFact]

@@ -21,6 +21,10 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 // SampleBot's Bot.Teleport.cs, Bot.Walker.cs, Bot.Navigation.cs and Bot.Interaction.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {
+    // Every hop's landing kept off fire, poison and storms (the hazards asked when it goes: they move her with these hops).
+    private static Func<Point, Point, Point> ClearOfFire(IServiceProvider sp) =>
+        (from, to) => sp.Get<HazardService>().ClearLanding(to, p => sp.Get<TeleportPlanner>().Reaches(from, p));
+
     private static IServiceCollection AddMovementAndNavigation(this IServiceCollection services)
     {
         // Whether she has the mana for a skill, and what it costs.
@@ -29,7 +33,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Teleport: the cast, each hop of a trip timed.
         services.TryAddSingleton(sp => new TeleportMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Log<TeleportMobility>()));
+            sp.Log<TeleportMobility>()) { ClearLanding = ClearOfFire(sp) });
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
@@ -38,12 +42,15 @@ public static partial class AutomationServiceCollectionExtensions
         // Leap (stage 46): a Barbarian's jump, out of a danger and when a walk did not get her there; unused by a class
         // without the skill.
         services.TryAddSingleton(sp => new LeapMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
-            sp.Get<AreaArrivalGuard>(), sp.Get<IPlayerGrid>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Log<LeapMobility>()));
+            sp.Get<AreaArrivalGuard>(), sp.Get<IPlayerGrid>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Log<LeapMobility>())
+        {
+            ClearLanding = (from, to) => sp.Get<HazardService>().ClearLanding(to, p => p.DistanceTo(from) <= to.DistanceTo(from) && sp.Get<IPlayerGrid>().GridHere().IsWalkClear(from, p)),
+        });
         // Blade Warp (stage 50): a Warlock's blink from 18, with a melee weapon in her hand; unused by a class without the
         // skill.
         services.TryAddSingleton(sp => new BladeWarpMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()));
+            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { ClearLanding = ClearOfFire(sp) });
         // Her ways of moving (stage 41: the one list the movement, the hidden wall's handler and the keys bound read):
         // Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill, and a skill she
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).
@@ -72,7 +79,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),
                 sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Late<INearbyFight>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
-            sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()]));
+            sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()])
+        {
+            Fire = () => sp.Get<HazardService>().GroundFire(),
+        });
         services.TryAddRole<IWalker, Walker>();
 
         // The closed doors on her way.
@@ -135,7 +145,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<INpcDialogOpener, NpcInteractor>();
         services.TryAddRole<INpcTalk, NpcInteractor>();
         // The pick-up, and what it picks up.
-        services.TryAddSingleton<IPickupPolicy>(sp => new DefaultPickupPolicy(sp.Get<IItemEvaluator>(), sp.Get<IRestockPlan>(), sp.Get<FieldMode>()));
+        services.TryAddSingleton<IPickupPolicy>(sp => new DefaultPickupPolicy(sp.Get<IItemEvaluator>(), sp.Get<IRestockPlan>(), sp.Get<FieldMode>()) { Wishes = sp.Get<IWishList>() });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),
             sp.Get<IWalkState>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Late<IRoomMaker>(), sp.Get<IWalker>(), sp.Get<GameReader>(), sp.Get<IGameInput>(),
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Threats = sp.Get<IThreatAssessment>() });

@@ -3,6 +3,8 @@
        links, which NuGet shows neither of. -->
   <PropertyGroup Condition="'$(IsPackable)' != 'false'">
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <!-- Every package's description ends in the one warning (OfflineOnly.Notice's words; DocsTests compares them). -->
+    <Description>$(Description) Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.</Description>
   </PropertyGroup>
   <ItemGroup Condition="'$(IsPackable)' != 'false'">
     <None Include="$(MSBuildThisFileDirectory)PACKAGE.md" Pack="true" PackagePath="README.md" Visible="false" />

@@ -120,7 +120,7 @@
   Normal TalRune Ground 12538,11080: picked up
   Rare Quhab Ground 12538,11078: left
   Normal SuperManaPotion Ground 12529,11071: picked up
-  Normal Gold Ground 12531,11071: left
+  Normal Gold Ground 12531,11071: picked up
   Normal GreaterManaPotion Ground 12533,11071: picked up
   Normal SuperHealingPotion Ground 12528,11069: picked up
   Magic Amulet Ground 12530,11069: picked up
@@ -133,7 +133,7 @@
   Normal GreaterHealingPotion Ground 12534,11080: picked up
   Normal DolRune Ground 12532,11082: picked up
   Normal SuperManaPotion Ground 12536,11077: picked up
-  Normal Gold Ground 12531,11071: left
+  Normal Gold Ground 12531,11071: picked up
   Normal SuperManaPotion Ground 12529,11071: picked up
   Magic DemonHeadShield Ground 12536,11079: left
   Normal SuperManaPotion Ground 12534,11082: picked up
@@ -148,9 +148,9 @@
   Normal BreastPlate Ground 12615,8105: left
   Normal SuperHealingPotion Ground 12612,8103: left
   Normal SuperHealingPotion Ground 12613,8105: left
-  Normal Gold Ground 12614,8107: left
+  Normal Gold Ground 12614,8107: picked up
   Magic MaidenJavelin Ground 12611,8105: left
-  Normal Gold Ground 12626,8104: left
+  Normal Gold Ground 12626,8104: picked up
   Normal RejuvenationPotion Ground 12612,8107: picked up
   Normal GreaterHealingPotion Ground 12609,8105: left
   Normal WarScythe [3] Ground 12610,8107: left
@@ -174,7 +174,7 @@
   Magic GothicPlate Ground 12528,9576: left
   Normal SuperHealingPotion Ground 12526,9573: picked up
   Normal SuperManaPotion Ground 12528,9578: picked up
-  Normal Gold Ground 12524,9572: left
+  Normal Gold Ground 12524,9572: picked up
   Normal GreaterHealingPotion Ground 12522,9572: picked up
   Normal SuperManaPotion Ground 12524,9578: picked up
 #42 loot in TowerCellarLevel1 (level 56): 5 cells free
@@ -226,7 +226,7 @@
   Magic Antlers Ground 12540,11063: left
   Rare LongBow Ground 12542,11065: left
 #56 fight in TowerCellarLevel5 (level 56): 6 cells free
-  Normal Gold Ground 12589,11072: left
+  Normal Gold Ground 12589,11072: picked up
   Normal GreaterHealingPotion Ground 12599,11063: left
   Normal SuperHealingPotion Ground 12599,11058: left
   Magic Fuscina Ground 12603,11060: left
@@ -250,23 +250,23 @@
   Normal Gold Ground 12572,11078: left
   Normal Gold Ground 12589,11072: left
 #59 fight in TowerCellarLevel5 (level 56): 5 cells free
-  Normal Gold Ground 12545,11067: left
-  Normal Gold Ground 12543,11067: left
+  Normal Gold Ground 12545,11067: picked up
+  Normal Gold Ground 12543,11067: picked up
 #63 fight in TowerCellarLevel4 (level 56): 6 cells free
-  Normal Gold Ground 12618,9597: left
+  Normal Gold Ground 12618,9597: picked up
   Normal ThrowingSpear Ground 12622,9599: left
 #64 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal GreaterHealingPotion Ground 12591,11075: left
-  Normal Gold Ground 12592,11073: left
+  Normal Gold Ground 12592,11073: picked up
   Normal AntidotePotion Ground 12593,11077: left
-  Normal Gold Ground 12593,11075: left
+  Normal Gold Ground 12593,11075: picked up
   Normal GreaterHealingPotion Ground 12594,11073: left
   Normal Arrows Ground 12595,11075: left
   Normal Gold Ground 12595,11078: left
 #65 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal GreaterHealingPotion Ground 12589,11076: left
   Normal SuperManaPotion Ground 12591,11077: picked up
-  Normal Gold Ground 12589,11074: left
+  Normal Gold Ground 12589,11074: picked up
   Normal AntidotePotion Ground 12593,11077: left
   Normal GreaterHealingPotion Ground 12591,11075: left
   Normal Gold Ground 12595,11078: left

@@ -10,6 +10,13 @@ internal static class ItemRoles
         carried.TownPortals() > 2 && carried.KeysCarried() > 0 && carried.LowestDurability() > 0.2;
     #endregion
 
+    #region IWishList
+    // What a find is wanted for, and what is sold: anything not on the list.
+    public static string Say(IWishList wishes, Item item) => wishes.For(item) is { } wish ? $"kept: {wish.Reason}" : "to be sold";
+
+    public static string StillWanted(IWishList wishes) => string.Join(", ", wishes.Open.Select(w => $"{w.What} {w.Reason}"));
+    #endregion
+
     #region ICountessTargets
     // The runeword a few Countess runs would finish, if any is worth them.
     public static string? Target(ICountessTargets targets) =>

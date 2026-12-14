@@ -47,7 +47,10 @@ public static partial class AutomationServiceCollectionExtensions
                 moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
         });
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
-            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Log<FieldUpkeep>()));
+            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Log<FieldUpkeep>())
+        {
+            Hazards = sp.Get<HazardService>,
+        });
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();
         services.TryAddSingleton<IHopRest>(sp => new HopRest(sp.Get<HeartbeatPlayer>().Player, sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<GameReader>(),
@@ -68,6 +71,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Selling = sp.Get<SellPolicy>(),
+            Wishes = sp.Get<IWishList>(),
         });
 
         // Town portals: home by one, one left standing for a boss, back through the one she came home by.
@@ -125,6 +129,7 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<MercenaryService>(),
         sp.Get<RunewordPlanner>(),
         sp.Get<SellPolicy>(),
+        sp.Get<WishList>(),
         new OldGameForgotten(sp),
         sp.Get<SkillKeyBinder>(),
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),

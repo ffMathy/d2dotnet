@@ -77,6 +77,15 @@ IReadOnlyList<Monster> monsters = reader.ReadMonsters();
 bool inGame = reader.IsInGame();
 ```
 
+Her own stash and the shared tabs are read with the inventory, also while the stash is closed:
+
+```csharp
+Inventory inventory = reader.ReadInventory();
+foreach (Item item in inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
+    Console.WriteLine($"{item.Class} ({item.Quality}) at {item.Position}");
+Console.WriteLine($"{inventory.StashGold.Sum()} gold in the stash and its shared tabs.");
+```
+
 The map of the game is not in memory as a whole, but what generates it is: `snapshot.Map` (or `reader.ReadMapContext()`)
 is a `MapContext` with the game's map seed, difficulty and the player's area, and `D2Dotnet.Maps` rebuilds the map
 from it:

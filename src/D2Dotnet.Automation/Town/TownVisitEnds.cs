@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Game;
@@ -35,6 +36,12 @@ public sealed partial class TownVisitEnds
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The wish list gone over anew at a visit's start, when a runeword was made, and at its end; null: none is kept.</summary>
+    public IWishList? Wishes { get; init; }
+
+    /// <summary>What she is looking for worked out again: her runes, gear or level may have changed.</summary>
+    public void RefreshWishes() => Wishes?.Refresh();
+
     // (TownChores.Run's first check, the act's town: Bot.Town, the Traveler's.)
     /// <summary>True when she stands in the town of her act.</summary>
     public bool InTown => _roles.Player.Player().Area == _roles.Town;
@@ -64,6 +71,7 @@ public sealed partial class TownVisitEnds
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        RefreshWishes();
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

@@ -83,7 +83,16 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         // Stage 25: the library's survival check decides (the policy, DrinkIfNeeded's old tree) and acts: a potion through
         // the PotionDrinker, a wait for mana, LowLife or NeedTown thrown (Bot.SurvivalCheck).
         await _check.CheckAsync(player, cancellationToken).ConfigureAwait(false);
+        // Out of fire, poison or a storm she stands in, whatever she is doing: every step in the field comes by here (a cast of
+        // a burst, a walk's step, a pick-up, a wait at a portal). Until 2026-12-14 only a fight's round asked.
+        _reporter.Where = $"{outer} / the ground she stands on";
+        if (Hazards is { } hazards)
+            await hazards().StepOutOfFireAsync(player, cancellationToken).ConfigureAwait(false);
+        _reporter.Where = outer;
     }
+
+    /// <summary>The dangerous ground stepped out of at each step (made on first use: it moves her, and a move comes back here); null: not looked at.</summary>
+    public Func<HazardService>? Hazards { get; init; }
 
     /// <summary>
     /// Mana up to <paramref name="percent"/> before something that needs a lot of it (the teleports of Mephisto's moat

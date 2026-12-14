@@ -33,6 +33,7 @@ public sealed partial class LootSale
     private readonly InventoryPanel _inventory;
     private readonly ICursorClearer _cursor;
     private readonly ProofTrail _proof;
+    private readonly WantedGuard _guard;
     private readonly ILogger _logger;
 
     /// <summary>Items sold through the open shop.</summary>
@@ -45,9 +46,10 @@ public sealed partial class LootSale
     /// <param name="inventory">The inventory panel (where each item is clicked).</param>
     /// <param name="cursor">An item that did not come up put back from the cursor.</param>
     /// <param name="proof">The failures pictured.</param>
+    /// <param name="guard">What is wanted is refused, whoever chose it.</param>
     /// <param name="logger">The log lines.</param>
     public LootSale(GameReader reader, IGameClock clock, HeartbeatPlayer player, SellPolicy selling, GearEvaluator rules, ShopService shops,
-        InventoryPanel inventory, ICursorClearer cursor, ProofTrail proof, ILogger<LootSale>? logger = null)
+        InventoryPanel inventory, ICursorClearer cursor, ProofTrail proof, WantedGuard guard, ILogger<LootSale>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -58,7 +60,8 @@ public sealed partial class LootSale
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(proof);
-        (_reader, _clock, _player, _selling, _rules, _shops, _inventory, _cursor, _proof) = (reader, clock, player, selling, rules, shops, inventory, cursor, proof);
+        ArgumentNullException.ThrowIfNull(guard);
+        (_reader, _clock, _player, _selling, _rules, _shops, _inventory, _cursor, _proof, _guard) = (reader, clock, player, selling, rules, shops, inventory, cursor, proof, guard);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -99,6 +102,8 @@ public sealed partial class LootSale
             var gold = _reader.ReadInventory().Gold;
             // Where the item is now (selling moves nothing, but the list read before may be stale).
             var now = Carried().FirstOrDefault(i => i.Id == item.Id) ?? item;
+            if (!_guard.MaySell(now))
+                continue;
             ui.ClickRightPanel(_inventory.CentreOf(now));
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {

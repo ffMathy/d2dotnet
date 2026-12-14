@@ -258,7 +258,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var items = services.GetRequiredService<GearEvaluator>();
             items.Difficulty = act.Difficulty;
-            items.IsRunewordBase ??= item => services.GetRequiredService<RunewordPlanner>().IsWorthyBase(item);
+            items.IsRunewordBase ??= item => services.GetRequiredService<WishList>().IsWantedBase(item);
             items.IsImbueBase ??= item => services.GetRequiredService<IImbueBases>().Best([item]) is not null;
         };
         return acts;
