@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Tests.Combat;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
 using D2Dotnet.Game;
+using Xunit.Abstractions;
 
 namespace D2Dotnet.Automation.Tests.Goals;
 

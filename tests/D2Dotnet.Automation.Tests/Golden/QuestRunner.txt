@@ -1,4 +1,4 @@
-0: GoldFarming, "Gold farming (to 5.000)", from level 1, givers [], not waiting for the guide's level
+0: GoldFarming, "Gold farming", from level 1, givers [], not waiting for the guide's level
 1: Act1DenOfEvil, "Den of Evil", from level 3, givers [Akara]
 2: Act1DenOfEvil, "Respec at Akara", from level 1, givers [], not waiting for the guide's level
 3: CountessRunes, "Countess runes", from level 12, givers [], not waiting for the guide's level

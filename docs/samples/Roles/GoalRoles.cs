@@ -43,6 +43,18 @@ internal static class GoalRoles
     }
     #endregion
 
+    #region IFundsGoal
+    public static string Saving(IFundsGoal funds, int gold) => funds.Goal is { } goal ? $"{gold:N0} of {goal.Target:N0} gold for {goal.ForWhat}" : "nothing to save up for";
+    #endregion
+
+    #region IPlaceDanger
+    public static bool MayGo(IPlaceDanger danger, MainPlayer her) => danger.TooDangerous(her, AreaId.ChaosSanctuary, Difficulty.Nightmare) is null;
+    #endregion
+
+    #region IWaitReason
+    public static string WhyNotYet(IRequiredLevelPolicy levels, IActivity activity) => (levels as IWaitReason)?.Why(activity) ?? "levelling first";
+    #endregion
+
     #region IQuestPanels
     public static async Task ReadTheBookAsync(IQuestPanels panels, Item book, CancellationToken cancellationToken)
     {

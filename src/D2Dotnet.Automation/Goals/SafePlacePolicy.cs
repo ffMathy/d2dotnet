@@ -6,6 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Goals;
 
 /// <summary>Why an activity waits for a level, in a player's words, beside an <see cref="IRequiredLevelPolicy"/> that knows more than the level.</summary>
+/// <remarks>Default <see cref="SafePlacePolicy"/>, the registered <see cref="IRequiredLevelPolicy"/>.</remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IWaitReason"/></example>
 public interface IWaitReason
 {
     /// <summary>What <paramref name="activity"/> waited for when its level was last asked; null when there is no more to say than the level.</summary>

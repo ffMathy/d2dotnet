@@ -91,6 +91,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What the monsters near an item are to her: none is fetched beside those that are a danger (null: only the distances count).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
     public int PickupReach { get; set; } = 15;
 
@@ -198,7 +201,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // and home by portal.) A quest's item is fetched all the same.
             if (!_walk.Retreating)
                 wanted.RemoveAll(i => !QuestItems.Contains(i.Class) && !i.IsQuestItem
-                    && _monsters.Enemies(i.Position, 10).Any(m => !_monsters.IsImmune(player, m)));
+                    && (_monsters.Enemies(i.Position, 10).Any(m => !_monsters.IsImmune(player, m)) || Threats.TooHotFor(_monsters, player, i.Position) is not null));
             var item = wanted
                 // Quest items first (loot picked up before Khalim's Flail took its room).
                 .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)

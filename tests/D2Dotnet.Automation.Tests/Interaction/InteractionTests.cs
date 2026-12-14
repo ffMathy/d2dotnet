@@ -698,7 +698,44 @@ public sealed partial class InteractionTests
         Assert.Equal("Opening a locked LargeChestRight.", f.ShrineLines.Lines[0]);
     }
 
+    [Fact]
+    public async Task No_chest_and_no_item_beside_what_is_a_danger_and_a_quest_s_item_all_the_same()
+    {
+        // (14 December 2026: 100% to 30% life in the Durance, 13 about and none of them within the distances looked at.)
+        var threats = new Threats { Grade = ThreatGrade.Danger };
+        var f = new Fixture(threats);
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(130), Class = ObjectId.LargeChestRight, Position = new Point(101, 100), IsSelectable = true });
+        var gold = Ground(ItemId.Gold, ItemTypeCode.Gold, 1, 1) with { Id = new UnitId(70), Position = new Point(101, 100) };
+        var staff = Ground(ItemId.StaffOfKings, ItemTypeCode.Quest, 1, 3) with { Id = new UnitId(71), Position = new Point(102, 101) };
+        f.Scene.Inventory = new Inventory { Items = [gold] };
+        f.Navigation.OnClick = id =>
+        {
+            f.Scene.Inventory = f.Scene.Inventory with { Items = f.Scene.Inventory.Items.Where(i => i.Id != id).ToList() };
+            return true;
+        };
+        await f.Shrines.UseNearbyObjectsAsync();
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Empty(f.Navigation.Calls);
+        f.Scene.Inventory = new Inventory { Items = [gold, staff] };
+        await f.Loot.PickUpNearbyAsync();
+        Assert.Equal(["click Item 71 at 102,101"], f.Navigation.Calls);
+        // The danger over: the item and the chest are still taken.
+        threats.Grade = ThreatGrade.Nuisance;
+        await f.Loot.PickUpNearbyAsync();
+        await f.Shrines.UseNearbyObjectsAsync();
+        Assert.Equal(["click Item 71 at 102,101", "click Item 70 at 101,100", $"click Object:{(int)ObjectId.LargeChestRight} 130 at 101,100"], f.Navigation.Calls);
+    }
+
     // ---- Helpers ----
+
+    private sealed class Threats : IThreatAssessment
+    {
+        public ThreatGrade Grade { get; set; }
+
+        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = Grade };
+
+        public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None, ThreatReport.None);
+    }
 
     private static MainPlayer Her() => FakeGame.Alive(AreaId.BloodMoor) with { Position = Here };
 
@@ -747,7 +784,7 @@ public sealed partial class InteractionTests
     {
         public HashSet<AreaId> BossLevels { get; } = [];
 
-        public Fixture()
+        public Fixture(IThreatAssessment? threats = null)
         {
             Navigation.Act = Act();
             Scene = new Scene(Movement);
@@ -770,8 +807,8 @@ public sealed partial class InteractionTests
             Cinematics = new Cinematics(reader, Input, Clock);
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
-                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines);
-            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
+                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Threats = threats };
+            Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Threats = threats };
         }
 
         public ActivityReporter? Reporter { get; }

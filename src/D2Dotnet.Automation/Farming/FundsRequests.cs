@@ -64,7 +64,9 @@ public sealed record FundsGoal(string ForWhat, int Needed, int Had, int Target)
         new(forWhat, needed, had, needed <= had ? had : (int)Math.Max(needed, Math.Min(had + (timesMissing * ((double)needed - had)), Math.Min(holds, int.MaxValue))));
 }
 
-/// <summary>What gold is being farmed for, for the panel (the default's is <see cref="FundsRequests"/>').</summary>
+/// <summary>What gold is being farmed for, for the panel.</summary>
+/// <remarks>Default <see cref="FundsRequests"/>.</remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IFundsGoal"/></example>
 public interface IFundsGoal
 {
     /// <summary>The purchase farmed for, or null while none is.</summary>

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -9,6 +10,8 @@ namespace D2Dotnet.Automation.Goals;
 public sealed record PlaceVerdict(double LifeShare, (Element Element, int Has, int Wanted)? Lacking);
 
 /// <summary>How dangerous a place is to her before she goes there.</summary>
+/// <remarks>Default <see cref="PlaceDanger"/>, by the threat assessment. Register one of your own before <c>AddD2Automation</c>, and every consumer takes it.</remarks>
+/// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IPlaceDanger"/></example>
 public interface IPlaceDanger
 {
     /// <summary>What <paramref name="place"/> is to <paramref name="her"/>; null when it is safe enough to go.</summary>
@@ -35,7 +38,7 @@ public sealed class PlaceDanger : IPlaceDanger
     // The steps a missing resistance is told in, and the cap.
     private const int Step = 5, Cap = GearValue.ResistCap;
 
-    private static readonly (Element Element, StatId Stat, StatId Raised)[] Resistances =
+    private static readonly ImmutableArray<(Element Element, StatId Stat, StatId Raised)> Resistances =
     [
         (Element.Fire, StatId.FireResist, StatId.MaxFireResist), (Element.Cold, StatId.ColdResist, StatId.MaxColdResist),
         (Element.Lightning, StatId.LightningResist, StatId.MaxLightningResist), (Element.Poison, StatId.PoisonResist, StatId.MaxPoisonResist),

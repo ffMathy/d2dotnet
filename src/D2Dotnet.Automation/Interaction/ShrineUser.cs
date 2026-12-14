@@ -58,6 +58,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>What the monsters near a chest are to her: none is opened beside those that are a danger (null: only the distances count).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>How far off a chest or shrine is gone to on the way (farther while gold farming: chests are loot).</summary>
     public int ObjectReach { get; set; } = 12;
 
@@ -130,7 +133,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
                         && (o.Shrine is { } shrine
                             ? player.Position.DistanceTo(o.Position) <= ShrineReach && Helps(shrine, player)
                             : chests && (o.IsChest || o.IsSuperChest) && player.Position.DistanceTo(o.Position) <= ObjectReach
-                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)))
+                              && (hasKey || (o.InteractType & InteractType.Locked) == 0)
+                              && Threats.TooHotFor(_monsters, player, o.Position) is null))
             // An experience shrine before anything else.
             .OrderBy(o => o.Shrine == ShrineType.ExperienceShrine ? 0 : 1).ThenBy(o => player.Position.DistanceTo(o.Position))
             .FirstOrDefault();
