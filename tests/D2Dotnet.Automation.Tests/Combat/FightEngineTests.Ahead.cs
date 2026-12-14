@@ -100,7 +100,7 @@ public sealed partial class FightEngineTests
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Her = Fiery(f, mana: 1000);
-        var cooldowns = new SkillCooldowns(f.Clock.Time, f.Data.SkillTraits);
+        var cooldowns = new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits);
         var (blast, input, motion) = BlastOf(f, cooldowns);
         var (one, two) = (Foe(1, new Point(112, 90), MonsterId.FallenShaman), Foe(2, new Point(112, 110), MonsterId.FallenShaman));
         var (walker, close) = (Foe(3, new Point(114, 100)), Foe(4, new Point(104, 100)));
@@ -139,7 +139,7 @@ public sealed partial class FightEngineTests
     [InlineData(SkillId.FireArrow, false)]
     public void Which_skills_come_down_on_their_spot_is_in_the_games_tables(SkillId skill, bool falls)
     {
-        var cooldowns = new SkillCooldowns(TimeProvider.System, GoldenGame.Install!.Data.SkillTraits);
+        var cooldowns = new SkillCooldowns(TimeProvider.System, () => GoldenGame.Install!.Data.SkillTraits);
         Assert.Equal(falls, cooldowns.CoverOf(skill) > TimeSpan.Zero);
         if (skill == SkillId.Meteor)
             Assert.Equal(Fall, cooldowns.CoverOf(skill));
@@ -151,7 +151,7 @@ public sealed partial class FightEngineTests
     {
         var motion = new MonsterMotionTracker(f.Clock.Time);
         Monster? last = null;
-        return (new ShotLead(GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines), at =>
+        return (new ShotLead(() => GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines), at =>
         {
             if (last is not null)
                 f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));

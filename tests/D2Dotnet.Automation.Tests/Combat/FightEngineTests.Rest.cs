@@ -696,7 +696,7 @@ public sealed partial class FightEngineTests
         var motion = new MonsterMotionTracker(f.Clock.Time);
         var meteors = new SorceressMeteorTactics(f.Reader, f.Monsters, f.Roles.Heart, f.Mana, aim, keys, caster, input, f.Clock, motion);
         return (new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), aim, targeter ?? new FakeTargeter(), f.Mana, keys, caster, input, f.Clock,
-            new FlinchWatch(f.Clock.Time), motion, meteors) { Lead = leadAim is null ? null : new ShotLead(GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines) }, input);
+            new FlinchWatch(f.Clock.Time), motion, meteors) { Lead = leadAim is null ? null : new ShotLead(() => GoldenGame.Install!.Data.SkillTraits, motion, f.Reader, null, f.Clock.Time, f.Lines) }, input);
     }
 
     private static DoorService Doors(Fixture f, FakeNavigation? navigation = null)

@@ -150,7 +150,7 @@ public sealed partial class FightEngineTests
         // (Her mana falls with the cast.)
         input.OnCast = () => f.Roles.Her = Fiery(f, (f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
         return (new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
-            cooldowns ?? new SkillCooldowns(f.Clock.Time, f.Data.SkillTraits), logger: f.Lines), input, motion);
+            cooldowns ?? new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines), input, motion);
     }
 
     [GoldenFact]

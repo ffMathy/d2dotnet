@@ -948,7 +948,7 @@ D2Dotnet.Automation.Combat.CrowdBlastOptions.Dangerous.init -> void
 override D2Dotnet.Automation.Combat.SkillWeight.ToString() -> string!
 D2Dotnet.Automation.Combat.SummonerPriority.Blasts.get -> D2Dotnet.Automation.Combat.SkillCooldowns?
 D2Dotnet.Automation.Combat.SkillWeight.Worth.get -> double
-D2Dotnet.Automation.Combat.SkillCooldowns.SkillCooldowns(System.TimeProvider! time, D2Dotnet.Data.SkillTraits? traits = null) -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.SkillCooldowns(System.TimeProvider! time, System.Func<D2Dotnet.Data.SkillTraits!>? traits = null) -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.Economy.init -> void
 D2Dotnet.Automation.Combat.SkillWeight.Casts.get -> int
 D2Dotnet.Automation.Combat.SkillFamily
@@ -965,7 +965,7 @@ D2Dotnet.Automation.Combat.CrowdBlastOptions.RaiserStill.get -> System.TimeSpan
 D2Dotnet.Automation.Combat.SkillEconomy
 static D2Dotnet.Automation.Combat.ShotLead.Aim.operator !=(D2Dotnet.Automation.Combat.ShotLead.Aim? left, D2Dotnet.Automation.Combat.ShotLead.Aim? right) -> bool
 D2Dotnet.Automation.Combat.ShotLead.Aim.Flight.init -> void
-D2Dotnet.Automation.Combat.ShotLead.ShotLead(D2Dotnet.Data.SkillTraits! traits, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IPlayerGrid? grid = null, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.ShotLead.ShotLead(System.Func<D2Dotnet.Data.SkillTraits!>! traits, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IPlayerGrid? grid = null, System.TimeProvider? time = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 static D2Dotnet.Automation.Combat.SkillEconomy.SecondsPerMana(D2Dotnet.Game.MainPlayer! player) -> double
 D2Dotnet.Automation.Combat.SkillTableAttack.Lead.init -> void
 D2Dotnet.Automation.Combat.ShotLead.Aim.Release.init -> void

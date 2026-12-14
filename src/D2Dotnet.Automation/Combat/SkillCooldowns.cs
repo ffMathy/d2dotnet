@@ -12,12 +12,12 @@ public sealed class SkillCooldowns
     private readonly TimeProvider _time;
     private readonly Dictionary<SkillId, DateTimeOffset> _castAt = [];
 
-    private readonly SkillTraits? _traits;
+    private readonly Func<SkillTraits>? _traits; // (read at the first cast: the game's files need not be there before)
 
     /// <summary>The casts timed by <paramref name="time"/>.</summary>
     /// <param name="time">The clock.</param>
     /// <param name="traits">How long each skill is at the spot it was cast at (the Meteor's fall alone when null).</param>
-    public SkillCooldowns(TimeProvider time, SkillTraits? traits = null)
+    public SkillCooldowns(TimeProvider time, Func<SkillTraits>? traits = null)
     {
         ArgumentNullException.ThrowIfNull(time);
         (_time, _traits) = (time, traits);
@@ -45,7 +45,7 @@ public sealed class SkillCooldowns
     /// How long after its cast whoever stands at its spot is seen to by it: until a Meteor is down, while a Blizzard rains
     /// (<see cref="SkillTrait.AtItsSpot"/>).
     /// </summary>
-    public TimeSpan CoverOf(SkillId skill) => _traits?.Find(skill)?.AtItsSpot is { Ticks: > 0 } cover ? cover : FallOf(skill);
+    public TimeSpan CoverOf(SkillId skill) => _traits?.Invoke().Find(skill)?.AtItsSpot is { Ticks: > 0 } cover ? cover : FallOf(skill);
 
     // How far from its spot one is hit, in subtiles.
     private const int Blast = 5;

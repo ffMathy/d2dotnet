@@ -25,7 +25,7 @@ public sealed class ShotLead
     // From the aim to the cast's start: half of the burst's 90 ms from one click to the next.
     private const double Clicks = 0.045;
 
-    private readonly SkillTraits _traits;
+    private readonly Func<SkillTraits> _traits; // (read at the first shot: the game's files need not be there before)
     private readonly BlastForecast _forecast;
     private readonly GameReader _reader;
     private readonly IPlayerGrid? _grid;
@@ -44,7 +44,7 @@ public sealed class ShotLead
     /// <param name="grid">The level's walls (none asked when null).</param>
     /// <param name="time">When a shot should have arrived.</param>
     /// <param name="logger">The log lines.</param>
-    public ShotLead(SkillTraits traits, MonsterMotionTracker motion, GameReader reader, IPlayerGrid? grid = null, TimeProvider? time = null, ILogger? logger = null)
+    public ShotLead(Func<SkillTraits> traits, MonsterMotionTracker motion, GameReader reader, IPlayerGrid? grid = null, TimeProvider? time = null, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(traits);
         ArgumentNullException.ThrowIfNull(motion);
@@ -68,7 +68,7 @@ public sealed class ShotLead
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(target);
-        if (_traits.Find(skill) is not { MissileVelocity: > 0 and var velocity })
+        if (_traits().Find(skill) is not { MissileVelocity: > 0 and var velocity })
             return null;
         Point[] fronts = [player.Position, .. _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0).Select(m => m.Position)];
         var release = Clicks + player.CastingFrames / 2.0 / 25;
