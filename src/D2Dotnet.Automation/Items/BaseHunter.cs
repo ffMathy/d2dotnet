@@ -1,6 +1,7 @@
 using System.Globalization;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -66,7 +67,7 @@ public sealed partial class BaseHunter
         MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
         ILogger<BaseHunter>? logger = null,
         ICharacterProfileProvider? profiles = null,
-        Persistence.DataFolder? folder = null)
+        DataFolder? folder = null)
     {
         _folder = folder;
         _profiles = profiles;
@@ -88,22 +89,53 @@ public sealed partial class BaseHunter
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
     public uint? LookedOverIn { get; set; }
 
-    /// <summary>No hunt before this (kept in <c>next-base-hunt.txt</c>: at each restart she went round all five towns again, six minutes).</summary>
+    /// <summary>
+    /// No hunt before this, for the character and the difficulty she plays (each has its own gold, runes and shops; kept in
+    /// <c>next-base-hunt-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>: at each restart she went round all five towns again,
+    /// six minutes). A file that cannot be read or written costs a round more, no more than that.
+    /// </summary>
     public DateTime NextHunt
     {
-        get => _nextHunt ??= _folder is { } folder && Persistence.DataFolder.ReadAllLines(folder.PathOf(HuntFile)) is [var line, ..]
-            && DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var kept) ? kept : DateTime.MinValue;
+        get
+        {
+            var key = HuntKey();
+            if (!_nextHunts.TryGetValue(key, out var next))
+                _nextHunts[key] = next = KeptHunt(key);
+            return next;
+        }
         set
         {
-            _nextHunt = value;
-            if (_folder is not null)
-                Persistence.DataFolder.WriteAllText(_folder.PathOf(HuntFile), value.ToString("O", CultureInfo.InvariantCulture));
+            var key = HuntKey();
+            _nextHunts[key] = value;
+            try
+            {
+                if (_folder is not null)
+                    DataFolder.WriteAllText(_folder.PathOf(key, ".txt"), value.ToString("O", CultureInfo.InvariantCulture));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+            }
         }
     }
 
-    private const string HuntFile = "next-base-hunt.txt";
-    private readonly Persistence.DataFolder? _folder;
-    private DateTime? _nextHunt;
+    private StoreKey HuntKey() =>
+        StoreKey.ForCharacterDifficulty("next-base-hunt", _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", _roles.Act.KnownAct?.Difficulty ?? Difficulty.Normal);
+
+    private DateTime KeptHunt(StoreKey key)
+    {
+        try
+        {
+            return _folder is not null && DataFolder.ReadAllLines(_folder.PathOf(key, ".txt")) is [var line, ..]
+                && DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var kept) ? kept : DateTime.MinValue;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return DateTime.MinValue;
+        }
+    }
+
+    private readonly DataFolder? _folder;
+    private readonly Dictionary<StoreKey, DateTime> _nextHunts = [];
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
