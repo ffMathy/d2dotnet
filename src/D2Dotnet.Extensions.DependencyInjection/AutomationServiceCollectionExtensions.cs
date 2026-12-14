@@ -188,7 +188,7 @@ public static partial class AutomationServiceCollectionExtensions
         // clock.
         services.TryAddSingleton(sp => new CurseMarks(sp.GetRequiredService<IGameClock>().Time));
         services.TryAddSingleton(sp => new Runaways(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>().Time));
-        services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()) { RanOff = sp.GetRequiredService<Runaways>().Away });
+        services.TryAddSingleton(sp => new TargetBlacklist(sp.GetRequiredService<IGameClock>()) { RanOff = id => sp.Late<Runaways>().Value.Away(id) });
 
         // When she last flinched, where the monsters were seen lately (the attack's and its Meteor's one tracker) and which
         // skills the weapon she wears casts (stage 69, step 10: were hand-built by Bot), over the clock and the reader's
