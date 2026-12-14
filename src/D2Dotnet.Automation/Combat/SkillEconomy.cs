@@ -100,18 +100,15 @@ public sealed class SkillEconomy
             return 0;
         int Points(SkillId s) => player.Skills.TryGetValue(s, out var points) ? points.Level : 0;
         var own = _damage.Value.At(skill, level, Points) * HitsPerCast.GetValueOrDefault(skill, 1);
-        var resistance = SkillTableAttack.ResistanceOf(skill) is { } stat ? _monsters.Resistance(monster, stat) : 0;
+        var resistance = SkillTableAttack.ResistanceOf(skill) is { } stat ? _monsters.Resistance(player, monster, stat) : 0;
         var element = _data.SkillTraits.Find(skill)?.Element;
         foreach (var mastery in player.Skills.Keys)
         {
             if (element is null || _damage.Value.MasteryOf(mastery) is not { } of || of.Element != element)
                 continue;
-            var percent = _damage.Value.Mastery(mastery, SkillLevels.Total(_data, player, mastery));
-            // (What lowers resistances does nothing to one that is immune.)
+            // (What pierces is counted in what is left of the resistance.)
             if (!of.Pierces)
-                own *= 1 + percent / 100.0;
-            else if (resistance < 100)
-                resistance -= percent;
+                own *= 1 + _damage.Value.Mastery(mastery, SkillLevels.Total(_data, player, mastery)) / 100.0;
         }
 
         var damage = own * (100 - Math.Clamp(resistance, -100, 100)) / 100.0;
@@ -119,7 +116,7 @@ public sealed class SkillEconomy
             return damage;
         // By the weapon: its own damage against the physical resistance, and it has to hit (defence, levels) and not be blocked.
         double weapon = Math.Max((player.GetStat(StatId.MinDamage) ?? 0) + (player.GetStat(StatId.MaxDamage) ?? 0), (player.GetStat(StatId.TwoHandedMinDamage) ?? 0) + (player.GetStat(StatId.TwoHandedMaxDamage) ?? 0)) / 2.0;
-        damage += weapon * cells.WeaponShare / 128 * (100 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), -100, 100)) / 100.0;
+        damage += weapon * cells.WeaponShare / 128 * (100 - Math.Clamp(_monsters.Resistance(player, monster, StatId.DamageReduced), -100, 100)) / 100.0;
         return damage * ChanceToHit(player, monster, cells.ToHit + cells.ToHitPerLevel * (level - 1));
     }
 

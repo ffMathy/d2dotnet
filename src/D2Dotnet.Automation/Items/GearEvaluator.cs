@@ -93,7 +93,9 @@ public sealed class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(profiles);
         // (Stage 44 of docs/architecture.md: a build that changes on the way is weighed by where it goes: the plan after its
         // respec and the attacks of its last phase, the Hammerdin's hammers; the Fire Sorceress has neither, as before.)
-        return new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. (plan.AfterRespec ?? plan).Skills.Select(s => (s.Skill, s.Level))] : null,
+        // (A reset of a later difficulty is not weighed for before that difficulty: BuildPlan.ForGear.)
+        GearEvaluator? gear = null;
+        return gear = new GearEvaluator(data, c => profiles.For(c).Plan is { } plan ? [.. plan.ForGear(gear?.Difficulty ?? Difficulty.Normal).Skills.Select(s => (s.Skill, s.Level))] : null,
             strength, c => profiles.For(c) is { Phases.Count: > 0 } phased ? phased.Phases[^1].Skills.Attacks : profiles.For(c).Skills.Attacks, profiles);
     }
 

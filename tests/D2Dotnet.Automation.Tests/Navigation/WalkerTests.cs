@@ -317,6 +317,81 @@ public sealed class WalkerTests
         Assert.Equal($"No path from {new Point(10, 100)} to {new Point(180, 100)}.", error.Message);
     }
 
+    // ---- Passing by a pack ----
+
+    // (The Chaos Sanctuary, runs 2653 to 2698: a pack of fire immunes where a hop lands was not counted, and she hopped among them.)
+    [Theory]
+    [InlineData(100)] // immune
+    [InlineData(80)] // hardly hurt
+    public async Task Crossing_a_level_for_something_in_it_she_hops_round_a_pack_and_fights_none_of_it(int resisted)
+    {
+        var (walker, _, landings, fights) = Beside(resisted, passing: true);
+        await walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 20, fight: true);
+        Assert.NotEmpty(landings);
+        Assert.DoesNotContain(landings, p => p.DistanceTo(new Point(100, 100)) <= 8);
+        Assert.Empty(fights());
+    }
+
+    [Theory]
+    [InlineData(80, true, true)] // hardly hurt, on the way to something: hopped on past them
+    [InlineData(80, false, false)] // the level cleared for its monsters: fought first
+    [InlineData(40, true, false)] // hers to kill
+    [InlineData(100, false, true)] // immune: never stopped for
+    public void What_she_hardly_hurts_is_stopped_for_only_where_the_monsters_are_what_she_came_for(int resisted, bool passing, bool hopsOn)
+    {
+        var (walker, movement, _, _) = Beside(resisted, passing);
+        movement.At = new Point(90, 100);
+        Assert.Equal(hopsOn, walker.TeleportTravel(movement.Player()));
+    }
+
+    // A walker at 20 who hops, and a pack of four at 100 on her way to 180; where she landed, and the fights asked for.
+    private static (Walker Walker, MoveWorld Movement, List<Point> Landings, Func<List<string>> Fights) Beside(int resisted, bool passing)
+    {
+        var pack = new List<Monster>();
+        for (var i = 0; i < 4; i++)
+            pack.Add(new Monster { Id = new UnitId((uint)(i + 1)), Class = MonsterId.DoomKnight, Position = new Point(99 + i, 99 + i % 3), Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        var movement = new MoveWorld { At = new Point(20, 100) };
+        var (errands, clock, reporter, input) = (new WalkErrands(), new FakeClock(), new Reporter(), new MovementTests.Input());
+        var landings = new List<Point>();
+        // (She lands where the cast is aimed: "screen 105,100", or "aim ..." for one along the walking path.)
+        input.OnRightClick = () =>
+        {
+            var at = movement.Calls.Last(c => c.Contains(',', StringComparison.Ordinal)).Split(' ')[1].Split(',');
+            Assert.True(landings.Count < 40, $"She hops for ever: {string.Join(' ', landings.TakeLast(12))}.");
+            landings.Add(movement.At = new Point(int.Parse(at[0], System.Globalization.CultureInfo.InvariantCulture), int.Parse(at[1], System.Globalization.CultureInfo.InvariantCulture)));
+        };
+        var looks = 0;
+        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets))
+        {
+            Source = new Reads(movement)
+            {
+                Monsters = () =>
+                {
+                    // (The pack is never killed: a walk that stops for it would go on for ever.)
+                    Assert.True(++looks < 2_000, "She stops for the pack.");
+                    return pack;
+                },
+            },
+        };
+        var monsters = new MonsterQueries(reader, new GameDatabase(new NoFiles()), System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
+            new Lazy<IHurtCheck>(() => new Resists(resisted)));
+        var teleport = movement.Teleport(new Caster(), input, reader, clock);
+        var walk = movement.Walk(input, () => new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) }, reader, clock, reporter);
+        Walker? made = null;
+        var roles = errands.Roles(movement, () => made!, clock, [teleport], field: new D2Dotnet.Automation.Survival.FieldMode { Clearing = true, Passing = passing });
+        var walker = made = new Walker(movement.Heart, monsters, movement.Panels, reader, clock, reporter, movement.Planner(new Window(), clock), teleport, walk,
+            new InterjectionRunner([]), new DoorService(movement.Heart, movement, new FakeNavigation().Objects, reader, clock), new StuckChain([]), roles);
+        movement.Walker = walker;
+        return (walker, movement, landings, () => [.. errands.Calls.Where(c => c.StartsWith("fight", StringComparison.Ordinal))]);
+    }
+
+    private sealed class Resists(int percent) : IHurtCheck, IHurtShare
+    {
+        public bool CanHurt(MainPlayer player, Monster monster) => percent < 95;
+
+        public int Resisted(MainPlayer player, Monster monster) => percent;
+    }
+
     // ---- The danger cost and the monsters on the way ----
 
     [Fact]
@@ -514,6 +589,8 @@ public sealed class WalkerTests
     // The reads the walk makes of the game: her, the panels, the objects and the monsters.
     private sealed class Reads(MoveWorld legacy) : IGameReadSource
     {
+        public Func<List<Monster>>? Monsters { get; init; }
+
         public static GameReader Reader(MoveWorld legacy) =>
             new(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = new Reads(legacy) };
 
@@ -523,7 +600,7 @@ public sealed class WalkerTests
             "Hover" => null,
             "Menus" => default(OpenMenus),
             "Objects" => (object)new List<GameObject>(),
-            "Monsters" => new List<Monster>(),
+            "Monsters" => Monsters?.Invoke() ?? [],
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;
