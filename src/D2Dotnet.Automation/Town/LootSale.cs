@@ -118,6 +118,7 @@ public sealed partial class LootSale
             // (Clicked again while it is still in hand: the second sale of a visit, right after the first, did not take in five of
             // five, 2026-12-14, and a Reflex Bow of 11,386 gold went out of the shop again, for a trip of its own.)
             var (clicks, sold, started) = (0, false, _clock.Time.GetTimestamp());
+            var afterLast = _soldAt is { } soldAt ? $", {_clock.Time.GetElapsedTime(soldAt, started).TotalMilliseconds:0} ms after the last sale" : "";
             while (!sold && clicks < DropClicks && (clicks == 0 || OnCursor()?.Id == item.Id))
             {
                 clicks++;
@@ -129,11 +130,12 @@ public sealed partial class LootSale
             string Took()
             {
                 phases.Ended("dropped on the shop");
-                return $" ({phases})";
+                return $" ({phases}{afterLast})";
             }
 
             if (sold)
             {
+                _soldAt = _clock.Time.GetTimestamp();
                 Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold"
                     + Took()
                     + (clicks > 1 ? $", at click {clicks}, {_clock.Time.GetElapsedTime(started).TotalMilliseconds:0} ms after the first." : "."));
@@ -146,6 +148,9 @@ public sealed partial class LootSale
             }
         }
     }
+
+    // When the last sale was seen done (the second of a visit, clicked soon after the first, is the one the shop does not take).
+    private long? _soldAt;
 
     // The clicks on the shop with one item in hand.
     private const int DropClicks = 4;

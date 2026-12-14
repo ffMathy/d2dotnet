@@ -105,6 +105,9 @@ public sealed partial class RestockService
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
         var vendor = ShopService.PotionVendor(_roles.Town);
+        // (Who opened the shop closes it: the one she has just sold in stays open for the look over its goods that comes next.
+        // Closed here, it was opened again at once, 3 s, 2026-12-14, 22:25:07.)
+        var foundOpen = _shops.IsOpen();
         if (!await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure($"Could not open {vendor}'s shop.");
@@ -218,7 +221,8 @@ public sealed partial class RestockService
         }
         finally
         {
-            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!foundOpen)
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
