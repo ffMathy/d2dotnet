@@ -250,6 +250,21 @@ public sealed class MovementTests
     }
 
     [Fact]
+    public async Task A_cast_whose_click_was_lost_is_clicked_again_at_once_and_given_up_soon()
+    {
+        // (She only stood: 1.5 s waited on it beside Hephasto, and beside a champion in the Sewers, half her life each time.)
+        var clock = new FakeClock();
+        var (teleport, legacy, input, log) = Teleport(clock: clock);
+        legacy.Mode = 1;
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal(2, input.Clicks.Count);
+        Assert.True(clock.Time.GetUtcNow() - FakeClockStart < TimeSpan.FromMilliseconds(900));
+        Assert.Contains(log.Lines, l => l.StartsWith("Teleport: the click was not taken in 400 ms", StringComparison.Ordinal));
+        input.OnRightClick = () => legacy.At = input.Clicks.Count == 4 ? new Point(120, 100) : legacy.At;
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+    }
+
+    [Fact]
     public async Task The_next_hop_waits_out_the_last_casts_animation()
     {
         var clock = new FakeClock();

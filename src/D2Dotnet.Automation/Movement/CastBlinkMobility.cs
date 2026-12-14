@@ -195,6 +195,7 @@ public abstract partial class CastBlinkMobility : IMobility
         // does. Hephasto beside her, 1.5 s waited on one, 70% of her life gone meanwhile.)
         var deadline = Now() + MoveWait(quick);
         var lost = Now() + CastTaken;
+        var again = false;
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
@@ -203,8 +204,15 @@ public abstract partial class CastBlinkMobility : IMobility
                 return true;
             if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
                 modes.Add(now.Mode.ToString());
-            if (Now() >= lost && modes is [Standing])
+            if (Now() < lost || modes is not [Standing])
+                continue;
+            // Once more at once, the aim and the skill as they are: walking from a champion beside her instead cost her life.
+            if (again)
                 break;
+            again = true;
+            Log(_logger, $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (she only stands; right skill {now.RightSkill}): clicked again.");
+            _input.RightClick();
+            lost = Now() + CastTaken;
         }
 
         Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
