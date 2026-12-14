@@ -1,5 +1,6 @@
 using D2Dotnet;
 using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
@@ -27,7 +28,9 @@ internal static class SampleBotServices
     private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
 
     /// <summary>Adds the library's roles and the SampleBot's choices; the attached game and its data are the caller's.</summary>
-    public static IServiceCollection AddSampleBot(this IServiceCollection services) => services
+    /// <param name="services">The services.</param>
+    /// <param name="hellRespec">The Sorceress reset at Hell's Den of Evil to two elements (<see cref="BotOptions.HellRespec"/>); false: fire all along.</param>
+    public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
         .AddSingleton(new ClockOptions { BeatOnWait = true })

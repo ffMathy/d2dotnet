@@ -1,0 +1,203 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// What she does about those that resist her element: the share of their life (Static Field), and the build of two.
+public sealed partial class FightEngineTests
+{
+    private static Monster Resisting(uint id, Point at, int fire = 0, int cold = 0, int lightning = 0, int lifePercent = 100, MonsterType type = MonsterType.Normal) =>
+        Foe(id, at, type: type) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, lifePercent * 32_768 / 100 + 1), new Stat(StatId.FireResist, fire), new Stat(StatId.ColdResist, cold), new Stat(StatId.LightningResist, lightning)]),
+        };
+
+    private static MainPlayer With(Fixture f, params (SkillId Skill, int Level)[] skills) => f.Roles.Her with
+    {
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 75), new Stat(StatId.Mana, 1000)]),
+        Skills = skills.ToFrozenDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Level, 0, 0)),
+    };
+
+    // ---- Static Field ----
+
+    [GoldenFact]
+    public void Static_Field_takes_a_quarter_of_the_life_round_her_down_to_the_difficulty_s_floor()
+    {
+        var data = GoldenGame.Install!.Data;
+        var share = ShareOfLife.Of(data, SkillId.StaticField)!;
+        Assert.Equal(new ShareOfLife(25, 5, 1, Element.Lightning), share);
+        Assert.Equal((0, 5, 10), (share.ReachAt(0), share.ReachAt(1), share.ReachAt(6)));
+        Assert.Null(ShareOfLife.Of(data, SkillId.FireBall));
+        Assert.Equal([0, 33, 50], new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell }.Select(d => ShareOfLife.Floor(data, d)));
+    }
+
+    private static (LifeShare Share, Clicks Input) ShareOf(Fixture f, Difficulty difficulty = Difficulty.Nightmare)
+    {
+        f.Roles.KnownAct = new() { Levels = f.Roles.KnownAct!.Levels, Difficulty = difficulty };
+        f.Roles.Her = With(f, (SkillId.StaticField, 6), (SkillId.FireBall, 20));
+        var input = new Clicks();
+        input.OnCast = () => f.Roles.Her = f.Roles.Her with
+        {
+            Stats = new StatList([.. f.Roles.Her.Stats.Where(s => s.Id != StatId.Mana), new Stat(StatId.Mana, f.Roles.Her.GetStat(StatId.Mana)!.Value - 9)]),
+        };
+        var (attack, _) = AttackOf(f);
+        var monsters = new MonsterQueries(f.Reader, f.Data, f.Roles, new Lazy<IHurtCheck>(() => attack));
+        var blast = new CrowdBlast(f.Reader, monsters, new MonsterMotionTracker(f.Clock.Time), f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
+            new SkillCooldowns(f.Clock.Time), logger: f.Lines);
+        var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock);
+        return (new LifeShare(f.Data, monsters, f.Roles, f.Mana, cast, blast, CharacterProfileProvider.Default, f.Reporter, f.Clock, logger: f.Lines), input);
+    }
+
+    [GoldenTheory]
+    [InlineData(1, 10, 100, 100, MonsterType.SuperUnique, Difficulty.Nightmare, true)] // the Grand Vizier in her reach
+    [InlineData(1, 10, 50, 100, MonsterType.Unique, Difficulty.Nightmare, true)] // a boss she can hurt too
+    [InlineData(1, 11, 100, 100, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // out of it: never walked up to
+    [InlineData(1, 8, 100, 43, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // near the floor
+    [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Hell, false)] // Hell's is higher
+    [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Nightmare, true)]
+    [InlineData(3, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, true)] // three Doom Knights
+    [InlineData(2, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, false)]
+    [InlineData(3, 8, 20, 100, MonsterType.Normal, Difficulty.Nightmare, false)] // a pack her fire burns
+    public void It_is_cast_at_a_boss_in_its_reach_and_at_a_pack_that_resists_her(int count, int off, int fire, int life, MonsterType type, Difficulty difficulty, bool cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        for (var i = 0; i < count; i++)
+            f.World.Monsters.Add(Resisting((uint)(i + 1), new Point(100 + off, 100), fire, lifePercent: life, type: type));
+        Assert.Equal(cast ? count : 0, ShareOf(f, difficulty).Share.Worth(f.Roles.Her).Count);
+    }
+
+    [GoldenFact]
+    public async Task It_is_the_tick_s_cast_after_the_steps_back_and_is_let_be_when_it_takes_nothing()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var vizier = Resisting(1, new Point(109, 100), fire: 125, lifePercent: 100, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(vizier);
+        var (share, input) = ShareOf(f);
+        var tactic = new ShareOfLifeCast(share, f.Clock);
+        Assert.InRange(tactic.Order, 1301, 1349); // after Kite, before the one at arm's length is attacked
+        var context = f.Context(vizier);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        Assert.Equal((1, 1), (context.Session.Attacks, input.RightClicks));
+        // His life falls: on with it.
+        f.World.Monsters[0] = Resisting(1, vizier.Position, fire: 125, lifePercent: 94, type: MonsterType.SuperUnique);
+        Assert.True(await share.CastAsync(f.Roles.Her));
+        // Nothing off him by that one and the next: it is let be for a while.
+        Assert.True(await share.CastAsync(f.Roles.Her));
+        Assert.False(await share.CastAsync(f.Roles.Her));
+        Assert.Contains(f.Lines.Lines, l => l.EndsWith("let be for 20 s.", StringComparison.Ordinal));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(21));
+        Assert.True(await share.CastAsync(f.Roles.Her));
+    }
+
+    [GoldenFact]
+    public async Task Beside_her_mercenary_at_a_boss_immune_to_her_she_takes_a_share_of_his_life()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Resisting(1, new Point(110, 100), fire: 125, type: MonsterType.SuperUnique));
+        f.World.Monsters.Add(Foe(3, new Point(111, 100), kind: MonsterId.Guard, life: 32_768));
+        var (share, input) = ShareOf(f);
+        f.Roles.Unhurt.Add(new UnitId(1));
+        var started = f.Now;
+        f.Clock.OnWait = () =>
+        {
+            if (f.Now - started > TimeSpan.FromSeconds(3))
+                f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, new StepByStep(f.Roles), CharacterProfileProvider.Default, f.Reporter, f.Clock) { Share = share };
+        Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "Grand Vizier of Chaos"));
+        Assert.True(input.RightClicks > 0);
+    }
+
+    // ---- Two elements ----
+
+    private static SkillTableAttack TwoElements(Fixture f)
+    {
+        f.Roles.Her = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, 10), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
+        return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.OrbFireSorceress]))
+        { Damage = new(() => new SkillDamage(f.Data)) };
+    }
+
+    [GoldenTheory]
+    [InlineData(100, 20, SkillId.FrozenOrb)] // a Doom Knight
+    [InlineData(80, 0, SkillId.FrozenOrb)] // a Venom Lord: hurt by both, far more by the cold
+    [InlineData(60, 180, SkillId.FireBall)] // Lord De Seis in Hell
+    public void Of_two_elements_she_casts_the_one_that_does_more_to_the_target(int fire, int cold, SkillId cast)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = TwoElements(f);
+        var target = Resisting(1, new Point(112, 100), fire, cold, type: MonsterType.Champion);
+        Assert.Equal(cast, attack.Choose(f.Roles.Her, target));
+        Assert.True(attack.CanHurt(f.Roles.Her, target));
+        // In a pack the same.
+        f.World.Monsters.AddRange([target, Resisting(2, new Point(113, 100), fire, cold), Resisting(3, new Point(112, 101), fire, cold)]);
+        Assert.Equal(cast, attack.Choose(f.Roles.Her, target));
+    }
+
+    [GoldenFact]
+    public void While_the_Orb_cools_down_she_casts_the_other_or_waits_for_it_at_an_immune()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = TwoElements(f);
+        attack.Casts.Cast(SkillId.FrozenOrb);
+        Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, Resisting(1, new Point(112, 100), fire: 80, type: MonsterType.Champion)));
+        var immune = Resisting(2, new Point(112, 100), fire: 100, type: MonsterType.Champion);
+        Assert.Equal(SkillId.FrozenOrb, attack.Choose(f.Roles.Her, immune));
+        Assert.False(attack.Melees(f.Roles.Her, immune));
+    }
+
+    [GoldenFact]
+    public void What_a_monster_resists_is_that_of_the_attack_that_hurts_it_most()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var venomLord = Resisting(1, new Point(112, 100), fire: 80, cold: 0);
+        Assert.Equal(0, TwoElements(f).Resisted(f.Roles.Her, venomLord));
+        // (A point of Ice Bolt on the way to another skill is no attack.)
+        f.Roles.Her = With(f, (SkillId.FireBall, 20), (SkillId.IceBolt, 1));
+        Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Her, venomLord));
+    }
+
+    // ---- The reset in Hell ----
+
+    [Fact]
+    public void The_fire_build_is_never_reset_for_another_by_itself()
+    {
+        var plan = Profiles.FireSorceress.Plan!;
+        foreach (var difficulty in new[] { Difficulty.Normal, Difficulty.Nightmare, Difficulty.Hell })
+        {
+            Assert.Same(plan, plan.Current(difficulty, _ => true));
+            Assert.False(RespecActivity.Wanted(Profiles.FireSorceress, Reset(), difficulty, _ => true));
+        }
+    }
+
+    [Fact]
+    public void The_build_of_two_elements_is_fire_until_Hell_s_reset_is_used()
+    {
+        var plan = Profiles.OrbFireSorceress.Plan!;
+        bool Used(Difficulty d) => d != Difficulty.Hell; // (Normal's and Nightmare's are used, as hers.)
+        Assert.Same(plan, plan.Current(Difficulty.Nightmare, Used));
+        Assert.Same(plan, plan.Current(Difficulty.Hell, Used));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Hell, _ => true));
+        Assert.Equal(Profiles.FireSorceress.Plan!.Skills, plan.Skills);
+
+        Assert.False(RespecActivity.Wanted(Profiles.OrbFireSorceress, Reset(), Difficulty.Nightmare, _ => true));
+        Assert.False(RespecActivity.Wanted(Profiles.OrbFireSorceress, Reset(), Difficulty.Hell, _ => false)); // the Den of Evil first
+        Assert.True(RespecActivity.Wanted(Profiles.OrbFireSorceress, Reset(), Difficulty.Hell, _ => true));
+
+        // Her gear is weighed for fire until then.
+        Assert.Same(plan, plan.ForGear(Difficulty.Nightmare));
+        Assert.Same(plan.AfterRespec, plan.ForGear(Difficulty.Hell));
+        // (The Hammerdin's, of Normal: for the hammers from the start, as before.)
+        Assert.Same(Profiles.Hammerdin.Plan!.AfterRespec, Profiles.Hammerdin.Plan.ForGear(Difficulty.Normal));
+    }
+
+    private static MainPlayer Reset() => new() { Class = CharacterClass.Sorceress, BaseStats = new StatList([new Stat(StatId.Energy, 35), new Stat(StatId.Level, 70)]) };
+}

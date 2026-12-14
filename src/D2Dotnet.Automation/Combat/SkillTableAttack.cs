@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -42,7 +43,7 @@ namespace D2Dotnet.Automation.Combat;
 /// Pressing a skill key in D2R puts the skill on the right mouse button. Skills are cast standing still (shift), so a
 /// miss does not walk the character into the pack.
 /// </remarks>
-public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCheck
+public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCheck, IHurtShare
 {
     // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
     // they are played).
@@ -132,6 +133,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// docs/architecture.md: ClassCombat's _seen, Observe and StandsStill are the library's MonsterMotionTracker.)
     /// </summary>
     public MonsterMotionTracker Motion { get; }
+
+    /// <summary>What the points in a skill are worth, for a build whose table compares them (<see cref="SkillTable.HitsPerCast"/>); none: by the order alone.</summary>
+    public Lazy<SkillDamage>? Damage { get; init; }
 
     /// <summary>The class's own rules round the table, or null.</summary>
     public IAttackTactics? Tactics { get; }
@@ -240,6 +244,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // (The Sorceress's: clicked on in bursts of 0.9 s, every cast of a burst after the first was refused.)
         [SkillId.Meteor] = TimeSpan.FromMilliseconds(30 * 40),
         [SkillId.Blizzard] = TimeSpan.FromMilliseconds(45 * 40),
+        [SkillId.FrozenOrb] = TimeSpan.FromMilliseconds(25 * 40),
     }.ToFrozenDictionary();
 
     // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
@@ -400,10 +405,17 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
                 // after another past the game's cap. No build before had a trap in its table.)
                 .Where(s => !TrapPlacement.IsTrap(s.Skill))
-                // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
-                .Where(s => !Cooling(s.Skill))
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
+            // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
+            // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom she
+            // would walk up to with her staff for the second it cools down.)
+            if (usable.Exists(s => !Cooling(s.Skill)))
+                usable.RemoveAll(s => Cooling(s.Skill));
+            // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
+            if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)
+                usable = [.. usable.OrderByDescending(s => AttackWorth.Of(damage, player, s.Skill, hits.GetValueOrDefault(s.Skill, 1), TryResistance(s.Skill, out var by) ? _monsters.Resistance(target, by) : 0))
+                    .Select((s, order) => (s.Skill, order))];
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
             if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
@@ -463,6 +475,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // "immune to every attack" to a new build at level 1.)
         var hers = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
         return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
+    }
+
+    /// <inheritdoc/>
+    public int Resisted(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        // (The attacks she plays with, as Choose has them: at least 4 points, or as many as the best. A point on the way to
+        // another skill is no attack.)
+        var hers = TableOf(player).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
+        var least = Math.Min(4, hers.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
+        return hers.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(monster, element) : 0).DefaultIfEmpty(0).Min();
     }
 
     /// <summary>

@@ -95,6 +95,13 @@ public sealed class MonsterQueries
         return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_hurt.Value.CanHurt(player, monster);
     }
 
+    /// <summary>The percent it resists of the attack of hers it resists least (<see cref="IHurtShare"/>): 100 for an immune one, 0 when not known.</summary>
+    public int Resisted(MainPlayer player, Monster monster) =>
+        IsImmune(player, monster) ? 100 : (_hurt.Value as IHurtShare)?.Resisted(player, monster) ?? 0;
+
+    /// <summary>The percent resisted from which her attacks hardly hurt one: four times the casts, where she only passes by.</summary>
+    public const int HardlyHurtFrom = 75;
+
     /// <summary>
     /// True for a unique, champion or super unique that is lightning enchanted (Rakanishu, packs with it): every hit on it sends out charged bolts,
     /// which kill a low level character from full life within seconds.
