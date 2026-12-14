@@ -301,6 +301,9 @@ public readonly record struct SocketsByLevel(int Low, int LowUpTo, int Middle, i
 /// <param name="RightSkill">The <c>rightskill</c> column is set (it can be put on the right mouse button); D2R only, false in the classic tables.</param>
 public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, string Description, bool LeftSkill, bool RightSkill)
 {
+    /// <summary>The <c>EType</c> column: its element (<c>fire</c>, <c>ltng</c>, <c>cold</c>, <c>pois</c>, <c>mag</c>; empty for none).</summary>
+    public string Element { get; init; } = "";
+
     /// <summary>The <c>mana</c> column: the cost at level 1, before <see cref="ManaShift"/>; 0 when the table has no such column.</summary>
     public int Mana { get; init; }
 
@@ -412,4 +415,7 @@ public sealed record UniqueItemInfo(int Index, string Name, string Code)
 {
     /// <summary>The level it asks for (the <c>lvl req</c> column), above its base's.</summary>
     public int RequiredLevel { get; init; }
+
+    /// <summary>What it gives (prop1 to prop12).</summary>
+    public IReadOnlyList<ItemProperty> Properties { get; init; } = [];
 }

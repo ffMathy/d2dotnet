@@ -44,6 +44,12 @@ internal static class WorldRoles
     }
     #endregion
 
+    #region IHurtShare
+    // Asked of any check: one that does not tell the share counts what it hurts as not resisting.
+    public static bool WorthStoppingFor(IHurtCheck check, MainPlayer player, Monster monster) =>
+        check.CanHurt(player, monster) && (check is not IHurtShare share || share.Resisted(player, monster) < 75);
+    #endregion
+
     #region ILevelPresets
     // Where the stash stands in her act's town, before it is in sight.
     public static Point? StashIn(ILevelPresets presets, AreaId town) => presets.PresetPosition(town, ObjectId.Bank);

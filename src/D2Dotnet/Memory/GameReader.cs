@@ -233,7 +233,17 @@ public sealed partial class GameReader
     /// The stat list at <paramref name="header"/>: a pointer to 8-byte entries (layer u16, id u16, value u32) and a 64-bit
     /// count. Some stats are rescaled (see <see cref="ScaleStat"/>).
     /// </summary>
-    internal StatList ReadStatList(nuint header)
+    internal StatList ReadStatList(nuint header) => ReadStatList(header, ScaleStat);
+
+    /// <summary>The stat list at <paramref name="header"/> with every value as the game stores it.</summary>
+    internal StatList ReadRawStatList(nuint header) => ReadStatList(header, (_, raw) => unchecked((int)raw));
+
+    /// <summary>True for a stat whose rescaled value (<see cref="ScaleStat"/>) no longer tells what an item's line says.</summary>
+    internal static bool IsRescaledWithLoss(StatId id) =>
+        id is StatId.ColdLength or StatId.PoisonLength or StatId.ReplenishDurability or StatId.ReplenishQuantity
+            or (>= StatId.DefensePerLevel and <= StatId.FindGemsPerLevel);
+
+    private StatList ReadStatList(nuint header, Func<StatId, uint, int> scale)
     {
         var list = Process.ReadPointer(header);
         var count = Process.ReadUInt64(unchecked(header + 0x08));
@@ -246,7 +256,7 @@ public sealed partial class GameReader
         {
             var entry = buffer[(i * 8)..];
             var id = (StatId)BitConverter.ToInt16(entry[0x2..]);
-            stats[i] = new Stat(id, ScaleStat(id, BitConverter.ToUInt32(entry[0x4..])), BitConverter.ToUInt16(entry));
+            stats[i] = new Stat(id, scale(id, BitConverter.ToUInt32(entry[0x4..])), BitConverter.ToUInt16(entry));
         }
 
         return new StatList(stats);

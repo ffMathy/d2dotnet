@@ -159,6 +159,8 @@ public sealed partial class GameReader
         var units = WalkUnitTable(unchecked(Offsets.UnitTable + ItemTable)).ToList();
         if (main is not null)
             units.AddRange(WalkInventoryList(main.Address));
+        // What sits in each item's sockets: by the socketed item's unit id, the item it is in.
+        var socketedIn = new Dictionary<UnitId, UnitId>();
         foreach (var unit in units.Distinct())
         {
             unchecked
@@ -238,7 +240,15 @@ public sealed partial class GameReader
                 if (known == ItemLocation.Equipped && info?.Type == ItemTypeCode.Belt)
                     beltClass = itemClass;
 
-                var (baseStats, stats) = ReadItemStats((nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x88..]));
+                // (Not on the ground: nobody looks into it there, and the reads are saved.)
+                if ((0x00000800 & flags) != 0 && known != ItemLocation.Ground)
+                {
+                    foreach (var filling in WalkInventoryList(unit))
+                        socketedIn.TryAdd(new UnitId(Process.ReadUInt32(filling + 0x08)), id);
+                }
+
+                var statsEx = (nuint)BinaryPrimitives.ReadUInt64LittleEndian(data[0x88..]);
+                var (baseStats, stats) = ReadItemStats(statsEx);
                 var item = new Item
                 {
                     Id = id,
@@ -258,6 +268,9 @@ public sealed partial class GameReader
                     IsHovered = hover is { } h && h.Is(UnitType.Item, id),
                     Stats = stats,
                     BaseStats = baseStats,
+                    RawStats = ReadRawItemStats(statsEx, stats),
+                    ItemLevel = ItemLevelOf(unitData),
+                    Affixes = AffixesOf(unitData, quality),
                 };
                 if (known == ItemLocation.StackedStash)
                 {
@@ -270,6 +283,12 @@ public sealed partial class GameReader
                 else
                     (known == ItemLocation.Belt ? belt : items).Add(item);
             }
+        }
+
+        for (var i = 0; i < items.Count && socketedIn.Count > 0; i++)
+        {
+            if (items[i].Location == ItemLocation.Socket && socketedIn.TryGetValue(items[i].Id, out var holder))
+                items[i] = items[i] with { SocketedIn = holder };
         }
 
         return new Inventory
@@ -319,5 +338,37 @@ public sealed partial class GameReader
             var full = ReadStatList(statsEx + FullStatsOffset);
             return (baseStats, full.Count > 0 ? full : baseStats);
         }
+    }
+
+    /// <summary>
+    /// The stats of an item's full list that <see cref="ScaleStat"/> rescales with a loss (<see cref="Item.RawStats"/>), as
+    /// the game has them; the list is read again only when <paramref name="shown"/> has one of them.
+    /// </summary>
+    private StatList ReadRawItemStats(nuint statsEx, StatList shown)
+    {
+        if (!shown.Any(s => IsRescaledWithLoss(s.Id)))
+            return StatList.Empty;
+        var raw = ReadRawStatList(unchecked(statsEx + FullStatsOffset));
+        if (raw.Count == 0)
+            raw = ReadRawStatList(unchecked(statsEx + 0x30));
+        return new StatList(raw.Where(s => IsRescaledWithLoss(s.Id)));
+    }
+
+    // The level an item dropped at (item data +0x38, the word after the set or unique row as in the classic game's item
+    // data); one out of range is not known.
+    private static int? ItemLevelOf(ReadOnlySpan<byte> unitData) =>
+        BinaryPrimitives.ReadInt32LittleEndian(unitData[0x38..]) is >= 1 and <= 99 and var level ? level : null;
+
+    // The affixes (item data +0x42 to +0x53, before the body location at +0x54 and the page at +0x55, as in the classic
+    // game's item data): the rare name's two words, then up to three magic prefixes and three suffixes, of which a magic
+    // item has the first of each.
+    private static ItemAffixes? AffixesOf(ReadOnlySpan<byte> unitData, ItemQuality quality)
+    {
+        if (quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted))
+            return null;
+        var affixes = new ItemAffixes(
+            BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x42..]), BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x44..]),
+            BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x48..]), BinaryPrimitives.ReadUInt16LittleEndian(unitData[0x4E..]));
+        return affixes is { RarePrefix: 0, RareSuffix: 0, MagicPrefix: 0, MagicSuffix: 0 } ? null : affixes;
     }
 }

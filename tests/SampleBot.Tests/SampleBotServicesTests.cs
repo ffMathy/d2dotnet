@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.World;
@@ -20,6 +21,21 @@ public sealed class SampleBotServicesTests
         Assert.True(clock.Options.BeatOnWait);
         Assert.Equal(TimeSpan.FromMilliseconds(100), clock.Options.BeatEvery);
         Assert.Same(clock.Options, provider.GetRequiredService<ClockOptions>());
+    }
+
+    // (A reset of her points cannot be undone: it is the user's to allow.)
+    [Fact]
+    public void She_is_reset_to_two_elements_only_when_asked()
+    {
+        static CharacterProfile Played(bool hellRespec)
+        {
+            using var provider = new ServiceCollection().AddSampleBot(hellRespec).BuildServiceProvider();
+            return provider.GetRequiredService<ICharacterProfileProvider>().For(CharacterClass.Sorceress);
+        }
+
+        Assert.False(new BotOptions().HellRespec);
+        Assert.Same(Profiles.FireSorceress, Played(new BotOptions().HellRespec));
+        Assert.Same(Profiles.OrbFireSorceress, Played(hellRespec: true));
     }
 
     [Fact]

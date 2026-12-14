@@ -20,6 +20,9 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class MercenaryBossFight
 {
+    /// <summary>What she takes a share of its life with from where she stands (Static Field: no fire immune is immune to it), or none.</summary>
+    public LifeShare? Share { get; init; }
+
     /// <summary>How far from the boss she stays: nearer than <see cref="Close"/> she steps off, beyond <see cref="Far"/> she comes up.</summary>
     public const int Close = 9, Far = 18;
 
@@ -139,6 +142,9 @@ public sealed class MercenaryBossFight
                     lessAt = besideAt = Now();
                     continue;
                 }
+
+                if (Share is not null && await Share.CastAsync(me, cancellationToken).ConfigureAwait(false))
+                    continue;
 
                 if (now - lessAt > NoProgress)
                 {
