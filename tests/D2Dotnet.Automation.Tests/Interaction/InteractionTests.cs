@@ -241,6 +241,32 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public async Task In_town_before_a_round_the_bag_is_emptied_once_and_only_of_what_sells()
+    {
+        var f = new Fixture();
+        using var host = TestHost.Over(new FakeGame(), _ => { });
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
+        {
+            Selling = host.GetRequiredService<SellPolicy>(),
+        };
+        var visits = 0;
+        f.Rules.OnSellingVisit = () => visits++;
+        Item found = new() { Id = new UnitId(901), Class = ItemId.Cap, Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
+        f.Scene.Inventory = new Inventory { Items = [.. Fill().Take(5), found] };
+        await trips.EmptyTheBagAsync(); // in the field
+        Assert.Equal(0, visits);
+        f.Movement.Area = AreaId.RogueEncampment;
+        await trips.EmptyTheBagAsync();
+        await trips.EmptyTheBagAsync(); // kept after the sale: not for sale
+        Assert.Equal(1, visits);
+        trips.ForgetGame();
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        await trips.EmptyTheBagAsync(); // supplies alone
+        Assert.Equal(1, visits);
+        Assert.Empty(f.Portals.Calls);
+    }
+
+    [Fact]
     public void A_selling_trip_puts_the_treasures_in_the_stash_before_the_sale()
     {
         var steps = TownVisitProfile.Selling.Steps.Select(s => s.Task).ToList();

@@ -137,6 +137,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         while (_roles.Player.Player().Level < level)
         {
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
+            if (_roles.EmptyTheBag is { } empty)
+                await empty(cancellationToken).ConfigureAwait(false);
             var characterLevel = _roles.Player.Player().Level;
             _memory.Recall(characterLevel, Now());
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game

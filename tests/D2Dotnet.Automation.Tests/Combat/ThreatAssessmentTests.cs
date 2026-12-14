@@ -67,6 +67,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
             output.WriteLine(parts + " " + string.Join(", ", parts.PerSecond));
             Assert.Equal(report.LifePerSecond, parts.PerSecond.Values.Sum(), 6);
             Assert.InRange(parts.AtOnce, 1, 8);
+            Assert.True(report.MetAtOnce > report.LifeShare, $"{report.MetAtOnce} at once, {report.LifeShare} one after the other");
             Assert.True(parts.HitsPerSecond > 0 && parts.Blasts > 0);
         }
     }

@@ -29,6 +29,14 @@ public sealed class ArrivalOptions
     /// <summary>So many in the pack call for a step clear (4).</summary>
     public int PackSize { get; init; } = 4;
 
+    /// <summary>
+    /// The share of her life from which a pack round her portal closes it, all of it at her at once
+    /// (<see cref="World.ThreatReport.MetAtOnce"/>): a quarter, from where a pack is a danger. Harder than the fight with them
+    /// is judged: back through it she stands among them before she can choose from where. (14 December 2026, 23:16:49: 23 Albino
+    /// Roaches said to take 16 % one after the other took 57 %.)
+    /// </summary>
+    public double PortalClosedFrom { get; init; } = 0.25;
+
     /// <summary>The monsters within this of the arrival are kept clear of (30).</summary>
     public int ThreatRange { get; init; } = 30;
 

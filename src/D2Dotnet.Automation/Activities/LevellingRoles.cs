@@ -82,6 +82,9 @@ public sealed class LevellingRoles
     /// <summary>The most packs with a leader a game puts in an area (<see cref="Data.LevelInfo.MostLeaderPacksIn"/>): with so many dead she goes on to the next; null: every room is seen.</summary>
     public Func<AreaId, int>? MostLeaderPacks { get; init; }
 
+    /// <summary>Her bag emptied of what is to be sold or stashed, when she is in town before a round; null: she goes out as she is.</summary>
+    public Func<CancellationToken, Task>? EmptyTheBag { get; init; }
+
     /// <summary>What she stops for where the ordinary monsters are too low; null: all are fought.</summary>
     public Engagement? Engagement { get; init; }
 

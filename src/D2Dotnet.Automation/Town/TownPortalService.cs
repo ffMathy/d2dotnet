@@ -280,8 +280,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     private int BesetAt(Point portal)
     {
         var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
-        return near.Exists(m => _options.AmbushBosses.Contains(m.Class))
-               || (near.Count > 0 && _roles.Threats is { } threats && !threats.Assess(Player(), portal, near, ThreatStay.Fighting).IsDanger) ? 0 : near.Count;
+        if (near.Count < Crowd || near.Exists(m => _options.AmbushBosses.Contains(m.Class)))
+            return 0;
+        if (_roles.Threats is not { } threats)
+            return near.Count;
+        var met = threats.Assess(Player(), portal, near, ThreatStay.Fighting);
+        var closed = met.IsDanger || met.MetAtOnce >= _options.PortalClosedFrom;
+        Log(_logger, $"{near.Count} round her portal would take {met.MetAtOnce:P0} of her life, all at her at once: {(closed ? "not back through it" : "back through it all the same")}.");
+        return closed ? near.Count : 0;
     }
 
     // So many round a portal are a pack.

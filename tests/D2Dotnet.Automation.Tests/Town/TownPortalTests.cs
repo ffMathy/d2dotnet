@@ -200,11 +200,12 @@ public sealed class TownPortalTests
     }
 
     [Theory]
-    [InlineData(ThreatGrade.Nuisance, true)]
-    [InlineData(ThreatGrade.Danger, false)]
-    public async Task A_pack_that_is_no_danger_to_her_does_not_close_her_portal(ThreatGrade grade, bool remembered)
+    [InlineData(ThreatGrade.Nuisance, 0.1, true)]
+    [InlineData(ThreatGrade.Nuisance, 0.3, false)] // no danger one after the other, but all of them at once
+    [InlineData(ThreatGrade.Danger, 0.1, false)]
+    public async Task A_pack_that_is_no_danger_to_her_does_not_close_her_portal(ThreatGrade grade, double metAtOnce, bool remembered)
     {
-        var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade));
+        var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade, metAtOnce));
         game.Player = FakeGame.Alive(AreaId.DisusedReliquary);
         game.WaypointNear = true;
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));

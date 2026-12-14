@@ -102,9 +102,9 @@ public class EngagementTests
     private static Monster Of(MonsterType type) => ThreatAssessmentTests.One(7, MonsterId.Zombie, Here) with { Type = type };
 
     /// <summary>A threat that is what the test says.</summary>
-    internal sealed class Says(Func<ThreatGrade> grade) : IThreatAssessment
+    internal sealed class Says(Func<ThreatGrade> grade, double metAtOnce = 0) : IThreatAssessment
     {
-        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade() };
+        public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay) => ThreatReport.None with { Grade = grade(), MetAtOnce = metAtOnce };
 
         public AreaThreat AssessArea(MainPlayer her, AreaId area) => new(ThreatReport.None with { Grade = grade() }, ThreatReport.None);
     }

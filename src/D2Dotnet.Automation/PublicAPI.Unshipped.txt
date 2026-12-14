@@ -1919,3 +1919,10 @@ override D2Dotnet.Automation.Persistence.AreaYield.GetHashCode() -> int
 override D2Dotnet.Automation.Persistence.AreaYield.ToString() -> string!
 static D2Dotnet.Automation.Persistence.AreaYield.operator !=(D2Dotnet.Automation.Persistence.AreaYield? left, D2Dotnet.Automation.Persistence.AreaYield? right) -> bool
 static D2Dotnet.Automation.Persistence.AreaYield.operator ==(D2Dotnet.Automation.Persistence.AreaYield? left, D2Dotnet.Automation.Persistence.AreaYield? right) -> bool
+D2Dotnet.Automation.Activities.LevellingRoles.EmptyTheBag.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Activities.LevellingRoles.EmptyTheBag.init -> void
+D2Dotnet.Automation.Town.ArrivalOptions.PortalClosedFrom.get -> double
+D2Dotnet.Automation.Town.ArrivalOptions.PortalClosedFrom.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.EmptyTheBagAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.World.ThreatReport.MetAtOnce.get -> double
+D2Dotnet.Automation.World.ThreatReport.MetAtOnce.init -> void

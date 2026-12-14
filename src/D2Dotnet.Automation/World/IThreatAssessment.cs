@@ -45,6 +45,12 @@ public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double Li
     /// <summary>True when they are to be avoided or fought, not passed by: <see cref="ThreatGrade.Danger"/> or worse.</summary>
     public bool IsDanger => Grade >= ThreatGrade.Danger;
 
+    /// <summary>
+    /// The share of the life she has now that they would take were all of them at her at once from the first moment to the last,
+    /// none dead before the others and nothing drunk: what a pack waiting where she appears can do. 0 where it was not worked out.
+    /// </summary>
+    public double MetAtOnce { get; init; }
+
     /// <summary>What the answer is made of, to be held against what a fight really took; null where it was not worked out.</summary>
     public ThreatParts? Parts { get; init; }
 
