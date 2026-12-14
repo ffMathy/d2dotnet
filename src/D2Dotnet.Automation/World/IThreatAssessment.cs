@@ -49,6 +49,18 @@ public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double Li
     public static ThreatReport None { get; } = new(ThreatGrade.Harmless, 0, 0, 0, "no monster near");
 }
 
+/// <summary>What an area is to her.</summary>
+/// <param name="Packs">Its ordinary packs, the worst kind of them: what travelling through it has to do with.</param>
+/// <param name="Encounter">
+/// The worst of those who stand there for certain, with their guards and curses (<see cref="ThreatReport.None"/> where nobody
+/// does): what a quest there has to do with.
+/// </param>
+public sealed record AreaThreat(ThreatReport Packs, ThreatReport Encounter)
+{
+    /// <summary>The worse of the two.</summary>
+    public ThreatReport Worst => Encounter.LifeShare > Packs.LifeShare ? Encounter : Packs;
+}
+
 /// <summary>Short questions over an <see cref="IThreatAssessment"/>.</summary>
 internal static class ThreatQuestions
 {
@@ -80,11 +92,11 @@ public interface IThreatAssessment
     ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay);
 
     /// <summary>
-    /// What <paramref name="area"/>'s own monsters are to her on this difficulty, before she is there: a pack of each kind it
-    /// has, fought to the end, the worst of them (<see cref="ThreatReport.LifePerSecond"/>: what it takes of her a second at
-    /// her resistances). For whether to go there at all; its bosses are not in it.
+    /// What <paramref name="area"/>'s monsters are to her on this difficulty, before she is there, each fought to the end: a pack
+    /// of each kind it has, the worst of them; and apart from it the worst of its super uniques and bosses with their guards
+    /// (<see cref="ThreatReport.LifePerSecond"/>: what they take of her a second, at her resistances less their curses).
     /// </summary>
     /// <param name="her">Her, as she is or would be there (a full life asks whether she could ever stand it).</param>
     /// <param name="area">Where she means to go.</param>
-    ThreatReport AssessArea(MainPlayer her, AreaId area);
+    AreaThreat AssessArea(MainPlayer her, AreaId area);
 }

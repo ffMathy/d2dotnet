@@ -175,6 +175,22 @@ public sealed record Item
     /// <summary>The item's base stats.</summary>
     public StatList BaseStats { get; init; } = StatList.Empty;
 
+    /// <summary>
+    /// The stats whose number in <see cref="Stats"/> is rescaled with a loss, as the game stores them: what a character
+    /// level gives in eighths (halves for attack rating; life and mana 256 times as fine), cold and poison lengths in
+    /// frames (25 a second), the replenish rates. Empty when the item has none, or was read before they were kept.
+    /// </summary>
+    public StatList RawStats { get; init; } = StatList.Empty;
+
+    /// <summary>For an item in a socket (<see cref="ItemLocation.Socket"/>), the item it sits in; null when that is not known.</summary>
+    public UnitId? SocketedIn { get; init; }
+
+    /// <summary>The item level (what it could roll when it dropped), 1 to 99; null when it does not read as one.</summary>
+    public int? ItemLevel { get; init; }
+
+    /// <summary>The affixes that name a magic, rare or crafted item, as its data numbers them; null when it has none.</summary>
+    public ItemAffixes? Affixes { get; init; }
+
     /// <summary>The value of a stat from <see cref="Stats"/>, else from <see cref="BaseStats"/>; null when neither has it.</summary>
     public int? GetStat(StatId id, ushort layer = 0) => Stats.GetValue(id, layer) ?? BaseStats.GetValue(id, layer);
 
@@ -233,6 +249,16 @@ public sealed record Item
         _ => false,
     };
 }
+
+/// <summary>
+/// The affixes of a magic, rare or crafted item, by the numbers its data holds (0 is none). What they name is
+/// <see cref="Data.ItemNames"/>'s to say, which believes a number only when the item has what the affix gives.
+/// </summary>
+/// <param name="RarePrefix">The first word of a rare or crafted item's name ("Storm").</param>
+/// <param name="RareSuffix">The second word of a rare or crafted item's name ("Loop").</param>
+/// <param name="MagicPrefix">A magic item's prefix ("Shimmering").</param>
+/// <param name="MagicSuffix">A magic item's suffix ("of Health").</param>
+public sealed record ItemAffixes(int RarePrefix, int RareSuffix, int MagicPrefix, int MagicSuffix);
 
 /// <summary>The equipped belt and the items in it.</summary>
 public sealed record Belt

@@ -117,26 +117,46 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void An_area_is_judged_before_she_goes_there()
+    public void The_chaos_sanctuary_is_too_dangerous_for_her_and_the_durance_is_not()
     {
-        // (2026-12-14: three deaths in and before the Nightmare Chaos Sanctuary at level 65, none in the tombs.)
-        var threat = Threat(Difficulty.Nightmare);
-        ThreatReport Of(MainPlayer her, AreaId area)
+        // (2026-12-14: killed three times in and before the Nightmare Chaos Sanctuary at level 65, twice beside a seal boss and
+        // his guards: fire 63 and cold -9 on her screen, 14 and -58 under their Lower Resist.)
+        var sorceress = Shown(Sorceress65(AreaId.KurastDocks), fire: 63, cold: -9, lightning: 26, poison: 21);
+        var sanctuary = Area(sorceress, AreaId.ChaosSanctuary);
+        Assert.Equal(ThreatGrade.Deadly, sanctuary.Encounter.Grade);
+        Assert.Contains("cursed", sanctuary.Packs.Reason, StringComparison.Ordinal);
+        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.TalRashasTomb1 })
         {
-            var report = threat.AssessArea(her, area);
-            output.WriteLine($"{her.Class} {her.Level} in {area}:");
-            Say(report);
-            return report;
+            var threat = Area(sorceress, durance);
+            Assert.True(threat.Worst.Grade < ThreatGrade.Deadly, threat.Worst.Reason);
+            Assert.Same(ThreatReport.None, threat.Encounter);
         }
+    }
 
-        AreaId[] areas = [AreaId.TowerCellarLevel3, AreaId.TalRashasTomb1, AreaId.RiverOfFlame, AreaId.ChaosSanctuary];
-        var sorceress = areas.Select(a => Of(Sorceress65(a), a)).ToList();
-        var barbarian = areas.Select(a => Of(Barbarian65(a), a)).ToList();
-        Assert.True(sorceress[3].LifeShare > sorceress[0].LifeShare);
-        Assert.True(sorceress[3].IsDanger);
-        Assert.True(barbarian[3].LifePerSecond > 0);
-        Assert.Equal(ThreatGrade.Deadly, Of(Sorceress12(AreaId.ChaosSanctuary), AreaId.ChaosSanctuary).Grade);
-        Assert.Same(ThreatReport.None, threat.AssessArea(Sorceress65(AreaId.LutGholein), AreaId.LutGholein));
+    [GoldenFact]
+    public void A_barbarian_in_armour_stands_the_chaos_sanctuary_better_and_both_die_there_at_12()
+    {
+        var barbarian = Area(Shown(Barbarian65(AreaId.KurastDocks), fire: 75, cold: 75, lightning: 75, poison: 75), AreaId.ChaosSanctuary);
+        var sorceress = Area(Shown(Sorceress65(AreaId.KurastDocks), fire: 63, cold: -9, lightning: 26, poison: 21), AreaId.ChaosSanctuary);
+        Assert.True(barbarian.Encounter.LifeShare < sorceress.Encounter.LifeShare);
+        Assert.Equal(ThreatGrade.Deadly, Area(Sorceress12(AreaId.KurastDocks), AreaId.ChaosSanctuary).Packs.Grade);
+        Assert.Same(ThreatReport.None, Area(Sorceress65(AreaId.LutGholein), AreaId.LutGholein).Worst);
+    }
+
+    // (The game keeps them without Nightmare's 40 off.)
+    private static MainPlayer Shown(MainPlayer her, int fire, int cold, int lightning, int poison) => her with
+    {
+        Stats = new([.. her.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist)),
+            .. Stats((StatId.FireResist, fire + 40), (StatId.ColdResist, cold + 40), (StatId.LightningResist, lightning + 40), (StatId.PoisonResist, poison + 40))]),
+    };
+
+    private AreaThreat Area(MainPlayer her, AreaId area)
+    {
+        var threat = Threat(Difficulty.Nightmare).AssessArea(her, area);
+        output.WriteLine($"{her.Class} {her.Level} in {area}:");
+        Say(threat.Packs);
+        Say(threat.Encounter);
+        return threat;
     }
 
     [Fact]

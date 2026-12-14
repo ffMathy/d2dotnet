@@ -34,6 +34,12 @@ public sealed class OverlayScene
     /// <summary>What she has on her (carried, in the belt, worn), or null when it was not read.</summary>
     public ItemsPanelModel? Items { get; set; }
 
+    /// <summary>What she is after (the runewords, the gear), the one worth most first.</summary>
+    public IReadOnlyList<WishGoal> Wishes { get; set; } = [];
+
+    /// <summary>She is in a town: the cards may stand nearer the middle than where she fights.</summary>
+    public bool InTown { get; set; }
+
     /// <summary>The game's panels open now: the cards keep clear of them.</summary>
     public Game.OpenMenus Menus { get; set; }
 
@@ -63,7 +69,9 @@ public sealed class OverlayScene
     public bool SameAs(OverlayScene? other) =>
         other is not null
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Rewards == other.Rewards && Equals(Character, other.Character)
-        && Equals(Items, other.Items) && Menus == other.Menus
+        && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && InTown == other.InTown && Menus == other.Menus
+        // (The item cards turn their pages by themselves.)
+        && (Items is null && Wishes.Count == 0 || Now.Ticks / TimeSpan.TicksPerSecond == other.Now.Ticks / TimeSpan.TicksPerSecond)
         && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
 

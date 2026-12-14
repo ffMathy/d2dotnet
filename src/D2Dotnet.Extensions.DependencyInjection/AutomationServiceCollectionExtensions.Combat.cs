@@ -35,6 +35,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MonsterQueries(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Late<IHurtCheck>())
         {
             Curses = sp.Get<CurseMarks>(),
+            Pierce = new ResistancePierce(new(() => new SkillDamage(sp.Get<GameDatabase>()))),
             Motion = sp.Get<MonsterMotionTracker>(),
         });
         // What is round a spot, for the lines of a death or a big blow.
@@ -100,7 +101,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<SkillTableAttack>(), sp.Get<ICharacterProfileProvider>(),
             new MeleeSwing(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(),
                 sp.Get<IGameInput>(), sp.Get<IGameClock>()),
-            sp.Get<WeaponSkills>()) { Casts = sp.Get<SkillCooldowns>() });
+            sp.Get<WeaponSkills>()) { Casts = sp.Get<SkillCooldowns>(), Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())) });
+        services.TryAddSingleton<LifeShareOptions>();
+        services.TryAddSingleton(sp => new LifeShare(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<CrowdBlast>(),
+            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Get<LifeShareOptions>(), sp.Log<LifeShare>()));
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 
@@ -127,7 +131,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(),
-            sp.Get<IWalker>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()));
+            sp.Get<IWalker>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Share = sp.Get<LifeShare>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
@@ -168,6 +172,7 @@ public static partial class AutomationServiceCollectionExtensions
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()),
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles),
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()), profiles, ForCombatKinds.RangedKinds),
+            new ShareOfLifeCast(sp.Get<LifeShare>(), clock),
             new ArmsLengthAttacker(monsters, attack, clock),
             new ForCombatKinds(new ClearLine(monsters, positioning, attack, walking, reporter, clock, sp.Log<ClearLine>()), profiles, ForCombatKinds.RangedKinds),
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()),

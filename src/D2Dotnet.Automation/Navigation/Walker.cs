@@ -140,7 +140,23 @@ public sealed class Walker : IWalker
         // (A level cleared for its monsters the same: levelling and the quests that clear one. Run 2658, 04:24, levelling in
         // Travincal: 58 rooms in 80 s, hopping past everything, 2 kills, every mana potion gone; "driven out" at 4% mana.)
         && !FightsBeforeHopping(_fieldMode?.NoPotions == true || Clearing, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
-            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m)));
+            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && !PassesBy(me, m)));
+
+    // The level is only crossed for something in it, and her attacks hardly hurt this one (FieldMode.Passing): not stopped
+    // for. (The Chaos Sanctuary's Venom Lords to a Fire Sorceress: four fifths resisted, 2,900 life each.)
+    private bool PassesBy(MainPlayer me, Monster monster) => Passing && _monsters.Resisted(me, monster) >= MonsterQueries.HardlyHurtFrom;
+
+    private bool Passing => Clearing && _fieldMode?.Passing == true;
+
+    // Passing through, and a pack where the next hop lands, immune ones too (they hit as hard, and nothing of hers stops
+    // them: 91% of her life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?
+    private bool LaidRoundPack(MapGrid grid, WalkSession session) =>
+        Passing && TeleportTravel(Player()) && Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } landing && PackToPass(Player(), landing, session.Target)
+        && _planner.RouteRound(grid, session.Target, Enemies(Player().Position, 60).Select(m => m.Position).ToList());
+
+    // (Not where the trip ends: there she stands among them all the same, and what she can fight is fought from here.)
+    private bool PackToPass(MainPlayer me, Point landing, Point target) =>
+        Passing && !TripEnds(landing, target, TeleportHop) && Enemies(me.Position, TeleportHop + 20).Count(m => landing.DistanceTo(m.Position) <= PackWithin(tripEnds: false)) >= 2;
 
     /// <summary>
     /// Which monsters are worth stopping for, and what those where a hop lands are to her (null: the packs are counted, four
@@ -149,7 +165,7 @@ public sealed class Walker : IWalker
     public Engagement? Engagement { get; init; }
 
     // On her way to something, or after champions and chests: what is no danger is passed by.
-    private bool Passing => Engagement is { Purpose: not FieldPurpose.Monsters };
+    private bool PassingBy => Engagement is { Purpose: not FieldPurpose.Monsters };
 
     // After champions and chests she hops past the rest, so more of her mana is for hopping: a quarter is kept for the fight
     // with a leader, whose Fire Balls or Bone Spears it pays for, and one within reach is fought before the next hop.
@@ -168,7 +184,7 @@ public sealed class Walker : IWalker
     {
         var me = Player();
         var there = Enemies(me.Position, sight).Where(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)).ToList();
-        if (!Passing)
+        if (!PassingBy)
             return there.Count >= most ? there.Count : 0;
         // (Those that cannot be hurt hurt her all the same.)
         return there.Count > 0 && Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is { IsDanger: true } threat
@@ -340,8 +356,10 @@ public sealed class Walker : IWalker
         if (NextTeleport(grid, session) is not { } next || TripEnds(next, session.Target, TeleportHop))
             return null;
         blink.NotePart("the next landing");
+        if (fight && PackToPass(me, next, session.Target))
+            return null;
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
-        if (fight && PackAt([next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing), Clearing ? 2 : 4, ends: false) > 0)
+        if (fight && PackAt([next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing && !Passing), Clearing ? 2 : 4, ends: false) > 0)
             return null;
         // (After champions and chests each landing is looked round at: what is worth a stop shows there.)
         if (Engagement is { Purpose: FieldPurpose.Prizes })
@@ -470,7 +488,7 @@ public sealed class Walker : IWalker
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        await _fight.Value.FightNearbyAsync(12, Passing ? static _ => true : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await _fight.Value.FightNearbyAsync(12, PassingBy ? static _ => true : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                         continue;
                     }
                 }
@@ -488,6 +506,13 @@ public sealed class Walker : IWalker
                     hopper?.NotePart("her life looked at");
                 }
 
+                if (fight && path.Count > 8 && roundPacks < MostRoundPacks && LaidRoundPack(grid, session))
+                {
+                    roundPacks++;
+                    hopper?.NotePart("a way round a pack");
+                    continue;
+                }
+
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
@@ -499,9 +524,10 @@ public sealed class Walker : IWalker
                     && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
                     // (Clearing a level, every landing is a place she fights at: two about it are shot from here. The Chaos
                     // Sanctuary, run 2670: her first hop in it landed within 8 of a unique Oblivion Knight and his three.)
+                    // (Only passing through, what she lands beside on the way is left behind by the next hop, not fought.)
                     // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
-                    && (Clearing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
+                    && (Clearing && !Passing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
                     && PackAt(reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var waiting and > 0
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
@@ -528,7 +554,7 @@ public sealed class Walker : IWalker
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     // (On her way to something: only until those left there are no danger any more.)
-                    await _fight.Value.FightNearbyAsync(sight, Passing ? _ => PackAt(reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _fight.Value.FightNearbyAsync(sight, PassingBy ? _ => PackAt(reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     continue;
                 }

@@ -35,6 +35,13 @@ public sealed class FieldMode
     public bool Searching { get; set; }
 
     /// <summary>
+    /// True while a level is crossed for something in it (the seals of the Chaos Sanctuary), <see cref="Clearing"/> for what
+    /// stands in the way: a pack where a hop lands is gone round when there is a way, and what her attacks hardly hurt is not
+    /// stopped for.
+    /// </summary>
+    public bool Passing { get; set; }
+
+    /// <summary>
     /// True while gold is being farmed to a target (the funds requests' Farming, set by them): a repairs trip waits for
     /// the round's end once the smith has not repaired.
     /// </summary>

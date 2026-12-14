@@ -22,7 +22,23 @@ public sealed record MonsterBlow(double Physical, double AttackRating, Immutable
 /// <param name="BlowsPerSecond">How often it strikes, with its pause between two.</param>
 /// <param name="Blows">Its blows, one of them at each strike.</param>
 /// <param name="LevelDamage">monlvl.txt's damage of its level, which its blows are shares of: a charged bolt's, about.</param>
-public sealed record MonsterMight(int Level, double Life, double Speed, int Reach, double BlowsPerSecond, ImmutableArray<MonsterBlow> Blows, double LevelDamage);
+public sealed record MonsterMight(int Level, double Life, double Speed, int Reach, double BlowsPerSecond, ImmutableArray<MonsterBlow> Blows, double LevelDamage)
+{
+    /// <summary>What its Lower Resist takes off her fire, cold, lightning and poison resistance, in points; 0 when it casts none.</summary>
+    public int LowersResistances { get; init; }
+
+    /// <summary>What its Amplify Damage or Decrepify takes off her physical resistance, in points; 0 when it casts neither.</summary>
+    public int LowersPhysical { get; init; }
+}
+
+/// <summary>One who stands in an area for certain, with its guards.</summary>
+/// <param name="Kind">Its class.</param>
+/// <param name="Type">A super unique, or an act boss's own.</param>
+/// <param name="Mods">Its modifiers (monumod.txt).</param>
+/// <param name="Guard">The class of its guards.</param>
+/// <param name="Guards">How many.</param>
+/// <param name="Name">Its name.</param>
+public sealed record CertainEncounter(MonsterId Kind, MonsterType Type, ImmutableArray<int> Mods, MonsterId Guard, int Guards, string Name);
 
 /// <summary>
 /// How hard a monster hits and how much it stands, worked out from the game's tables as the game does: monstats.txt's
@@ -47,6 +63,9 @@ public sealed class MonsterStrength
 
     private const double FramesPerSecond = 25;
 
+    // How often a stream hits in one blow: some 15 frames of it, 4 between two hits.
+    private const double StreamHits = 4;
+
     private readonly Lazy<Tables> _tables;
     private readonly ConcurrentDictionary<(MonsterId, Difficulty, int, MonsterType), MonsterMight?> _known = [];
 
@@ -69,6 +88,19 @@ public sealed class MonsterStrength
     /// <param name="area">The area.</param>
     /// <param name="difficulty">The difficulty.</param>
     public ImmutableArray<MonsterId> MonstersOf(AreaId area, Difficulty difficulty) => _tables.Value.KindsIn(area, difficulty);
+
+    /// <summary>
+    /// Who stands in the area for certain (<see cref="CertainMonsters"/>), each with the guards it brings: its kind, what it is,
+    /// its modifiers, and the kind and number of its guards.
+    /// </summary>
+    /// <param name="data">The tables it was made of.</param>
+    /// <param name="area">The area.</param>
+    public IReadOnlyList<CertainEncounter> CertainIn(GameDatabase data, AreaId area) =>
+    [
+        .. CertainMonsters.SuperUniquesOf(data, area).Select(s => (Info: s, Kind: _tables.Value.Find(s.MonsterCode))).Where(s => s.Kind is not null)
+            .Select(s => new CertainEncounter(s.Kind!.Value, MonsterType.SuperUnique, [.. new[] { s.Info.Mods.Item1, s.Info.Mods.Item2, s.Info.Mods.Item3 }.Where(m => m > 0)], _tables.Value.GuardOf(s.Kind.Value), s.Info.Guards, s.Info.Code)),
+        .. CertainMonsters.BossesOf(area).Select(b => new CertainEncounter(b, MonsterType.Normal, [], b, 0, b.ToString())),
+    ];
 
     private sealed class Tables
     {
@@ -166,8 +198,11 @@ public sealed class MonsterStrength
             }
 
             var casts = false;
+            var curses = new List<(string Name, int Level)>();
             for (var n = 1; n <= 8; n++)
             {
+                if (Text($"Skill{n}") is { Length: > 0 } curse)
+                    curses.Add((curse, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels));
                 if (Text($"Skill{n}") is { Length: > 0 } name && Spell(name, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels) is { } spell)
                 {
                     blows.Add(spell with { Elemental = [.. spell.Elemental.Select(e => (e.Element, e.Damage * (1 + element / 100.0)))] });
@@ -183,8 +218,29 @@ public sealed class MonsterStrength
                 shoots ? ShotReach : SwingReach,
                 FramesPerSecond / (BlowFrames + Math.Max(0, Cell("aidel"))),
                 blows.ToImmutable(),
-                _levels.GetInt32(_levels.FindRow("Level", level) ?? level, "L-DM" + suffix));
+                _levels.GetInt32(_levels.FindRow("Level", level) ?? level, "L-DM" + suffix))
+            {
+                LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
+                LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)
+                    ? Math.Abs(_skills.GetInt32(curse, "Param5")) : 0).DefaultIfEmpty(0).Max(),
+            };
         }
+
+        // Lower Resist, an Oblivion Knight's among his curses: the game's diminishing step between the row's two numbers.
+        // (Level 3 and Nightmare's 3 more: 49. Run 2699, the Chaos Sanctuary: her fire 63 to 14, her cold -9 to -58.)
+        private int LowerResist(string name, int level)
+        {
+            if (name is not ("Lower Resist" or "MonCurseCast") || !_skillRows.TryGetValue(name, out var row))
+                return 0;
+            int least = _skills.GetInt32(row, "Param5"), most = _skills.GetInt32(row, "Param6");
+            return least + (most - least) * (110 * level / (level + 6)) / 100;
+        }
+
+        /// <summary>The kind its guards are of: its own, or the one it is followed by (<c>minion1</c>: a De Seis's Doom Knights).</summary>
+        public MonsterId GuardOf(MonsterId monster) =>
+            _rows.TryGetValue(monster, out var row) && _codes.TryGetValue(_monsters.GetString(row, "minion1"), out var guard) ? guard : monster;
+
+        public MonsterId? Find(string code) => _codes.TryGetValue(code, out var id) ? id : null;
 
         // A spell's elemental damage: the skill's own, else its missile's. Null for one without (a curse, a leap, a raise).
         private MonsterBlow? Spell(string name, int level)
@@ -197,7 +253,8 @@ public sealed class MonsterStrength
             {
                 if (_missileRows.TryGetValue(_skills.GetString(skill, column), out var missile)
                     && Damage(_missiles, missile, "EType", "EMin", "MinELev", "EMax", "MaxELev", level) is { } thrown)
-                    return thrown;
+                    // (A stream, an Inferno, meets her again and again while it lasts.)
+                    return _missiles.GetInt32(missile, "DamageRate") > 0 ? thrown with { Elemental = [.. thrown.Elemental.Select(e => (e.Element, e.Damage * StreamHits))] } : thrown;
             }
 
             return null;
