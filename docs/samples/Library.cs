@@ -5,8 +5,8 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Docs.Samples;
 
-// The samples of maps.md, memory.md and design.md, which are read on GitHub too and so hold their code themselves:
-// DocsSampleTests finds each of them here.
+// The samples of maps.md, memory.md, design.md and the READMEs, which are read on GitHub and NuGet too and so hold their
+// code themselves: DocsTests finds each of them here (the README's whole bot and its script in HowTo).
 internal static class Library
 {
     public static void Maps()
@@ -69,6 +69,19 @@ internal static class Library
             MapLevel here = act[context.Area];
             bool walkable = here.Collision!.IsWalkable(new Point(120, 80));
         }
+    }
+
+    public static void Readme()
+    {
+        using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
+        GeneratedAct act = game.Maps.Generate(seed: 0x3607656c, Difficulty.Hell, ActId.Act2);
+        Console.WriteLine($"Tal Rasha's true tomb is {act.StaffTomb}.");
+
+        using var process = GameProcess.Attach();
+        var reader = new GameReader(process, game.Data);
+        GameSnapshot snapshot = reader.ReadSnapshot();
+        foreach (var monster in snapshot.Enemies.Where(m => m.IsImmune(Element.Fire)))
+            Console.WriteLine($"{monster.Id} at {monster.Position} is immune to fire.");
     }
 
     public static void Design()

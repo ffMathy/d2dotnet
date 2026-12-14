@@ -1158,78 +1158,89 @@ points, bind skills, rewards, books, the town visit), as the old `QuestRunner.Ru
 
 ## 10. The whole system
 
+The types as they are. The README and `docs/explanation/layers.md` show the same diagram; `DocsTests` keeps the three alike and
+fails on a type that is not there.
+
 ```mermaid
 flowchart TB
     subgraph SB["SampleBot (WHAT)"]
-        P["Program.cs<br/>composition root"]
-        G["Goal: CompleteDifficulty(AllQuests), each difficulty in turn"]
-        O["BotOptions, GoldFarmRun, Countess BossRun"]
+        P["Program, GoalHost<br/>composition root"]
+        G["SampleBotServices<br/>the goal: every quest of the difficulty, then the next<br/>GoldFarmRun when broke, BossRun at the Countess"]
+        O["BotOptions"]
     end
 
     subgraph DI["D2Dotnet.Extensions.DependencyInjection"]
-        ADD["AddD2Automation / AddCharacterProfiles<br/>AddGameEntrance / AddGameWatchers / AddProofTrail<br/>GameScopeFactory: one scope per game"]
+        ADD["AddD2Automation, AddCharacterProfiles,<br/>AddGameEntrance, AddGameWatchers, AddProofTrail"]
+        SC["CurrentGame, GameScopeFactory:<br/>one GameScope per game"]
     end
 
     subgraph AUTO["D2Dotnet.Automation (HOW)"]
         direction TB
+        AG["GameAgent: every method behind one object, for scripts"]
         subgraph L5["L5 Goals"]
-            GR["GoalRunner"] --> SEL["IActivitySelector"]
+            GR["QuestRunner, GoalRunner"] --> GL["IGoal, made by Goals"]
+            GR --> SEL["IActivitySelector"]
             GR --> IH["IInterruptHandler chain"]
-            GR --> LVL["IRequiredLevelPolicy, IFundsRequests"]
+            GR --> LVL["IRequiredLevelPolicy"]
         end
         subgraph L4["L4 Activities"]
-            Q["Quests.Act1..Act5<br/>QuestActivity + QuestSteps<br/>act boss tactics"]
-            TR["TownRoutine + ITownTask"]
-            LV["LevellingActivity, Respec, Rewards, Waypoints"]
-            FR["Farming: BossRun, GoldFarmRun"]
+            Q["Quests, Act1 to Act5:<br/>QuestActivity, QuestSteps, the act's IBossTactic"]
+            TR["TownRoutine, ITownTask"]
+            LV["LevellingActivity, RespecActivity, RewardsActivity,<br/>CollectWaypointsActivity, ObtainRunewordActivity"]
+            FR["Farming: GoldFarmRun, BossRun, IFundsRequests"]
         end
         subgraph L3["L3 Actions"]
-            NAV["Navigation: Traveler, Walker, IInterjection, IStuckHandler, warps"]
-            MOV["Movement: IMobility (Walk, Teleport, BladeWarp, Leap)"]
-            CMB["Combat: FightEngine + IFightTactic, IAttackStrategy,<br/>ITargetSelector, IPositioning, IBossTactic, buffs, summons"]
-            SUR["Survival: ISurvivalPolicy, PotionDrinker, Retreat, Death"]
-            TWN["Town + Items: shop, stash, repair, mercenary, cube,<br/>IItemEvaluator, IRunewordPlanner"]
-            SES["Session, Build, Interaction"]
+            NAV["Navigation: ITraveler, IWalker, IInterjection,<br/>IStuckHandler, WarpTraveler"]
+            MOV["Movement: IMobility<br/>WalkMobility, TeleportMobility, BladeWarpMobility, LeapMobility"]
+            CMB["Combat: FightEngine, IFightTactic, IAttackStrategy, ITargetSelector,<br/>IPositioning, BossFighter, IBuffStrategy, ISummonStrategy"]
+            SUR["Survival: ISurvivalPolicy, PotionDrinker, Retreat, DeathRecovery"]
+            TWN["Town and Items: ShopService, StashService, RepairService,<br/>MercenaryService, HoradricCube, IItemEvaluator, RunewordPlanner"]
+            SES["Session: GameSessionManager, GameEntrance<br/>Build: PointSpender, Interaction: NpcInteractor, LootCollector"]
         end
         subgraph L2["L2 Steps"]
             IN["IGameInput, IUnitTargeter, IInputHook"]
             SK["ISkillCaster, ISkillHotkeys"]
-            PN["Panels: inventory, stash, vendor, waypoint, cube, dialog"]
+            PN["Panels: InventoryPanel, StashPanel, VendorPanel,<br/>WaypointPanel, CubePanel, NpcDialog"]
         end
         subgraph L1["L1 World"]
-            GS["IGameState (pure reads)"]
-            HB["IHeartbeat + guards"]
-            CK["IGameClock (TimeProvider)"]
-            WG["WorldGrid, ActMapCache, waypoints, threats"]
+            GS["IGameState: pure reads"]
+            HB["IHeartbeat, IHeartbeatGuard"]
+            CK["IGameClock: every wait"]
+            WG["WorldGrid, ActMapCache,<br/>IWaypointRegistry, ThreatTracker"]
         end
-        CH["Characters: CharacterProfile x 8 + Generic"]
-        DG["Diagnostics: IAutomationEvents, IActivityReporter, ProofTrail, Watchdog"]
-        PS["Persistence: IPersistentStore"]
+        CH["Characters: CharacterProfile, one per class"]
+        DG["Diagnostics: IAutomationEvents, IActivityReporter,<br/>ProofTrail, Watchdog, HangProbe, IdleMonitor"]
+        PS["Persistence: IPersistentStore, JsonFileStore"]
+        AG --> L5
         L5 --> L4 --> L3 --> L2 --> L1
     end
 
     subgraph WIN["D2Dotnet.Automation.Windows"]
-        HK["InputHook (in-game user32 hooks)"]
+        GA["GameAttachment: the game found or started, and hooked"]
+        HK["InputHook: hooks inside the game"]
         WM["WindowMessageInput"]
-        MT["MemoryUnitTargeter + HoveredUnitOverride"]
+        MT["MemoryUnitTargeter, HoveredUnitOverride"]
         GW["GameWindow, ProcessMemoryWriter, ProcessTuning"]
     end
 
-    subgraph CORE["D2Dotnet (facts, no deps)"]
-        F["Files, Data: GameDatabase, TownNpcs, CubeRecipes, SkillTraits, RunewordCatalog"]
-        M["Maps: MapGenerator, MapGrid, GeneratedAct"]
+    subgraph CORE["D2Dotnet (facts, no dependencies)"]
+        F["Files and Data: GameInstall, GameDatabase, Localization,<br/>TownNpcs, CubeRecipes, SkillTraits, RunewordCatalog"]
+        M["Maps: MapGenerator, GeneratedAct, MapGrid"]
         R["Memory: GameProcess, GameReader, GameOffsets"]
         GM["Game: GameSnapshot, ItemGrid, MonsterTraits, GearValue"]
     end
 
-    OV["D2Dotnet.Overlay<br/>IOverlayContributor"]
-    TL["D2Dotnet.Tools<br/>d2dotnet probe / run / re"]
-    GAME[("Diablo II: Resurrected<br/>process + window")]
+    OV["D2Dotnet.Overlay<br/>OverlayHost, IOverlayContributor"]
+    TL["D2Dotnet.Tools<br/>d2dotnet data, map, probe, re, run"]
+    GAME[("Diablo II: Resurrected<br/>process and window")]
 
+    O --> P
     P --> ADD
-    G --> GR
-    O --> FR
-    ADD --> AUTO
+    P --> GA
+    G --> GL
+    G --> FR
+    ADD -- registers --> AUTO
+    SC -- picks --> CH
     CMB -. reads .-> CH
     MOV -. reads .-> CH
     DG --> OV
@@ -1238,6 +1249,7 @@ flowchart TB
     WG --> M
     TWN --> GM
     L1 --> CORE
+    GA --> HK
     HK --> GAME
     WM --> GAME
     MT --> GAME
@@ -1264,10 +1276,10 @@ flowchart TB
   too, so they hold their code, and `Library.cs` compiles the same. `DocsTests` checks all of it.
 - `.github/workflows/docs.yml`: build (every push and pull request) and deploy (`main` only) jobs, `actions/setup-dotnet` with `global-json-file: global.json`,
   `actions/upload-pages-artifact` and `actions/deploy-pages`, with Pages set to "GitHub Actions".
-- **README**, show first: the 15-line sample of section 4.1, then the mermaid diagram of section 10 (the same
-  source renders on GitHub and in DocFX's modern template), then five highlight bullets, the main types with one
-  line each, and the link to the site. The stale claim "a bot that clears the Den of Evil" becomes what the
-  SampleBot does now. The NuGet package README has no mermaid.
+- **README**, show first: a whole bot (Getting started's, a sample that is compiled), then the mermaid diagram of section 10
+  (the same source renders on GitHub and in DocFX's modern template), then five highlight bullets, the main types with one
+  line each, two more samples, what the SampleBot does, and the link to the site. The NuGet packages have a README of their
+  own (`src/PACKAGE.md`), with no mermaid and only absolute links.
 
 ## 12. Migration plan
 
@@ -5589,6 +5601,21 @@ flowchart TB
 
 71. **README.** Rewritten show-first (section 11), with the mermaid diagram of section 10.
     *Verify:* the diagram renders on GitHub; every link resolves.
+    *Done.* No code changed. The README opens with Getting started's bot, then the diagram, five highlights, the main types, a
+    `GameAgent` script and a read-only sample, the SampleBot, and the links. `DocsTests` checks that its code is in the
+    compiled samples, that its links to the repository's files resolve, and that its diagram is section 10's and names only
+    types, projects and registrations of `src`. Departures, and why:
+    - *The sample is not section 4.1's*, whose `AddGoal` and `GoalHost` are not built, but the one that runs today.
+    - *Section 10's diagram is redrawn* from the code (the `GameAgent`, the entrance, `GameAttachment`, `CurrentGame`, the real
+      names of the activities and mobilities), and is in `docs/explanation/layers.md` too, as this document is not on the site.
+    - *What the old README told of Reign of the Warlock* is in `docs/memory.md`, and the usage of each part where it was already
+      told: `docs/maps.md`, `docs/memory.md`, `src/D2Dotnet/Files/README.md`.
+    - *The packages had no README*: `src/Directory.Build.targets` packs `src/PACKAGE.md` as theirs.
+    - *d2go's own repository is gone* (404): the credit stays, its link is the fork's that the port was made from.
+    Found, not changed: `D2Dotnet.Tools` does not pack (NETSDK1146: a .NET tool cannot target net10.0-windows), though section
+    3.1 calls it a tool; `dotnet run --project src/D2Dotnet.Tools` runs it, and the README says so.
+    Deferred live check: the link to the site (ffmathy.github.io/d2dotnet), 404 until stage 70's deploy; and the README's bot,
+    which is the same check as Getting started's at stage 70.
 
 ### 12.3 Order and parallel work
 

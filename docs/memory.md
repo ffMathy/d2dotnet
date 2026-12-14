@@ -1,8 +1,8 @@
 # Reading a running game
 
 `D2Dotnet.Memory` reads the state of a running Diablo II: Resurrected game from its process memory into the snapshot
-model of `D2Dotnet.Game`. It is a redesign of [d2go](https://github.com/hectorgimenez/d2go)'s `pkg/data`,
-`pkg/memory` and `pkg/utils` (MIT, (c) 2023 Héctor Giménez), as forked at
+model of `D2Dotnet.Game`. It is a redesign of d2go's `pkg/data`,
+`pkg/memory` and `pkg/utils` (MIT, (c) 2023 Héctor Giménez; its own repository is gone), as forked at
 [Farmith/d2go](https://github.com/Farmith/d2go) commit `1072577f86e79cb68cd74295666041f6010e07a7`: what d2go knows
 about the game's memory (code patterns, fixed addresses, structure offsets, pointer chains, read sizes, the stat
 rescaling and its hand-written lists) is kept byte for byte; the API is .NET's own, and the behaviour d2go had by
@@ -12,7 +12,7 @@ accident is fixed (see [Changes from d2go](#changes-from-d2go)). d2go's license 
 
 **Windows only, for one game build.** Attaching to a game needs Windows and a running `d2r.exe`. The fixed addresses
 and structure offsets are those of the D2R build d2go `1072577` targets, updated for Reign of the Warlock where a
-running game showed them to have moved (the player class and the act structures; see the README): on another build
+running game showed them to have moved (the player class, at `+0x04`, and the act structures; see below): on another build
 a required code pattern is not found (`GameReader` throws `InvalidDataException`), an optional one leaves its offset
 null (`GameOffsets.Missing`), or the fixed addresses read garbage. Everything except
 `WindowsProcessMemory` is platform independent and reads through `IProcessMemory`, so it runs over any memory source
@@ -40,6 +40,17 @@ introduction; d2go read big-endian words 3 bytes in, which only got bit 12 (comp
 the panel flags kept d2go's layout. Not checked: the online, legacy graphics, last game, frame rate and terror zone
 addresses. The UI pattern matches six instructions that set different panel flags; the offsets assume the first one
 in the module, as d2go did, so keep the offsets of a scan that found it.
+
+The expansion flag, party list and game data patterns are not found in its code: `GameOffsets.Missing` names them, and the
+reader then assumes an expansion character and a party of the main player only. The game also keeps part of its code
+unreadable, and which part changes while it runs, so a scan can miss a pattern that an earlier one found.
+`GameOffsets.LoadOrScan(process, store)` therefore keeps the offsets of a build (`GameProcess.ReadBuildTimestamp()` tells
+builds apart), and the reader takes them: `new GameReader(process, data, offsets)`.
+
+The id enums have the expansion's rows: the Warlock (`CharacterClass.Warlock`), its skills and the other new skills, states,
+stats, monsters, objects, item types and items. `ItemId` follows its numbering, which inserts the Warlock's books at 508 and
+so moves every later item 15 rows on from d2go's. Its new level, Colossal Summit, is `AreaId.ColossalSummit` (137); d2go's
+five "Maps" ids, which no levels.txt has, are gone.
 
 ## Usage
 

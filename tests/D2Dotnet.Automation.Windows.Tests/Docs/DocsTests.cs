@@ -19,7 +19,8 @@ namespace D2Dotnet.Automation.Tests.Docs;
 /// <summary>
 /// The documentation site's rules that its build does not check (docs/architecture.md, section 11, stage 70): every public
 /// interface of the automation says its summary, its default and an example; every sample shown is a region of the compiled
-/// samples, and none is left unused; the samples' registrations resolve.
+/// samples, and none is left unused; the samples' registrations resolve. And the README's (stage 71): its code is compiled
+/// too, its links resolve, and its diagram is the architecture's, of types that exist.
 /// </summary>
 public sealed partial class DocsTests
 {
@@ -97,6 +98,49 @@ public sealed partial class DocsTests
     }
 
     [Fact]
+    public void The_READMEs_code_is_compiled_too()
+    {
+        var samples = Directory.EnumerateFiles(Path.Combine(Docs, "samples"), "*.cs", SearchOption.AllDirectories)
+            .Where(f => !BuildOutput(f)).Select(f => Squeezed(Read(f))).ToList();
+        foreach (var readme in new[] { Readme, PackageReadme })
+        {
+            var blocks = Fenced.Matches(Read(readme));
+            Assert.NotEmpty(blocks);
+            foreach (Match found in blocks)
+                Assert.True(samples.Any(s => s.Contains(Squeezed(found.Groups[1].Value))), $"{Path.GetFileName(readme)}: not in docs/samples:\n{found.Groups[1].Value}");
+        }
+    }
+
+    [Fact]
+    public void Every_link_of_the_README_to_the_repository_resolves()
+    {
+        var links = Link.Matches(Read(Readme)).Select(m => m.Groups[1].Value).Where(l => !l.StartsWith("https://", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(links);
+        Assert.All(links, l => Assert.True(File.Exists(Path.Combine(ArchitectureRule.RepositoryRoot(), l)), $"README.md: no file {l}."));
+
+        // NuGet shows no diagram, and knows no file of the repository.
+        Assert.DoesNotContain("mermaid", Read(PackageReadme), StringComparison.Ordinal);
+        Assert.All(Link.Matches(Read(PackageReadme)), m => Assert.StartsWith("https://", m.Groups[1].Value, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_diagram_of_the_whole_system_is_one_and_names_types_that_exist()
+    {
+        var diagram = Assert.Single(Diagram.Matches(Read(Readme))).Groups[1].Value;
+        Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "architecture.md"))), m => m.Groups[1].Value == diagram);
+        Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "explanation", "layers.md"))), m => m.Groups[1].Value == diagram);
+
+        var sources = Path.Combine(ArchitectureRule.RepositoryRoot(), "src");
+        var known = Directory.EnumerateFiles(sources, "*.cs", SearchOption.AllDirectories).Where(f => !BuildOutput(f))
+            .SelectMany(f => Declared.Matches(Read(f)).Select(m => m.Groups[1].Value).Append(Path.GetFileNameWithoutExtension(f)))
+            .Concat(Directory.EnumerateDirectories(sources).SelectMany(d => Path.GetFileName(d).Split('.')))
+            .ToHashSet();
+        var named = TypeLike.Matches(diagram).Select(m => m.Value).Distinct().ToList();
+        Assert.True(named.Count > 80, $"Only {named.Count} types found in the diagram.");
+        Assert.Empty(named.Except(known));
+    }
+
+    [Fact]
     public void The_samples_registrations_resolve()
     {
         using var provider = Provider(s => s.AddMyAttack().AddMyBossTactics().AddMyTownVisits().AddMyQuest());
@@ -108,6 +152,25 @@ public sealed partial class DocsTests
     }
 
     // ---- What the tests are written with ----
+
+    private static readonly string Readme = Path.Combine(ArchitectureRule.RepositoryRoot(), "README.md");
+
+    private static readonly string PackageReadme = Path.Combine(ArchitectureRule.RepositoryRoot(), "src", "PACKAGE.md");
+
+    [GeneratedRegex(@"\]\(([^)\s]+)\)")]
+    private static partial Regex Link { get; }
+
+    [GeneratedRegex("^```mermaid\n(.*?)^```", RegexOptions.Multiline | RegexOptions.Singleline)]
+    private static partial Regex Diagram { get; }
+
+    // A word of two humps or more: a type's, or an Add...'s, in the diagram.
+    [GeneratedRegex(@"\b[A-Z][a-z0-9]*(?:[A-Z][a-z0-9]+)+\b")]
+    private static partial Regex TypeLike { get; }
+
+    [GeneratedRegex(@"\b(?:class|interface|struct|record|enum|IServiceCollection) (\w+)")]
+    private static partial Regex Declared { get; }
+
+    private static bool BuildOutput(string file) => file.Split(Path.DirectorySeparatorChar).Any(d => d is "bin" or "obj");
 
     private static string Read(string file) => File.ReadAllText(file).ReplaceLineEndings("\n");
 

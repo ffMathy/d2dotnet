@@ -22,6 +22,107 @@ flowchart TD
 
 `Characters` (the profiles), `Diagnostics` and `Persistence` serve every layer, and [`GameAgent`](xref:D2Dotnet.Automation.GameAgent) stands on top of them all.
 
+## The whole system
+
+The packages, the layers with their main types, and how they reach the game:
+
+```mermaid
+flowchart TB
+    subgraph SB["SampleBot (WHAT)"]
+        P["Program, GoalHost<br/>composition root"]
+        G["SampleBotServices<br/>the goal: every quest of the difficulty, then the next<br/>GoldFarmRun when broke, BossRun at the Countess"]
+        O["BotOptions"]
+    end
+
+    subgraph DI["D2Dotnet.Extensions.DependencyInjection"]
+        ADD["AddD2Automation, AddCharacterProfiles,<br/>AddGameEntrance, AddGameWatchers, AddProofTrail"]
+        SC["CurrentGame, GameScopeFactory:<br/>one GameScope per game"]
+    end
+
+    subgraph AUTO["D2Dotnet.Automation (HOW)"]
+        direction TB
+        AG["GameAgent: every method behind one object, for scripts"]
+        subgraph L5["L5 Goals"]
+            GR["QuestRunner, GoalRunner"] --> GL["IGoal, made by Goals"]
+            GR --> SEL["IActivitySelector"]
+            GR --> IH["IInterruptHandler chain"]
+            GR --> LVL["IRequiredLevelPolicy"]
+        end
+        subgraph L4["L4 Activities"]
+            Q["Quests, Act1 to Act5:<br/>QuestActivity, QuestSteps, the act's IBossTactic"]
+            TR["TownRoutine, ITownTask"]
+            LV["LevellingActivity, RespecActivity, RewardsActivity,<br/>CollectWaypointsActivity, ObtainRunewordActivity"]
+            FR["Farming: GoldFarmRun, BossRun, IFundsRequests"]
+        end
+        subgraph L3["L3 Actions"]
+            NAV["Navigation: ITraveler, IWalker, IInterjection,<br/>IStuckHandler, WarpTraveler"]
+            MOV["Movement: IMobility<br/>WalkMobility, TeleportMobility, BladeWarpMobility, LeapMobility"]
+            CMB["Combat: FightEngine, IFightTactic, IAttackStrategy, ITargetSelector,<br/>IPositioning, BossFighter, IBuffStrategy, ISummonStrategy"]
+            SUR["Survival: ISurvivalPolicy, PotionDrinker, Retreat, DeathRecovery"]
+            TWN["Town and Items: ShopService, StashService, RepairService,<br/>MercenaryService, HoradricCube, IItemEvaluator, RunewordPlanner"]
+            SES["Session: GameSessionManager, GameEntrance<br/>Build: PointSpender, Interaction: NpcInteractor, LootCollector"]
+        end
+        subgraph L2["L2 Steps"]
+            IN["IGameInput, IUnitTargeter, IInputHook"]
+            SK["ISkillCaster, ISkillHotkeys"]
+            PN["Panels: InventoryPanel, StashPanel, VendorPanel,<br/>WaypointPanel, CubePanel, NpcDialog"]
+        end
+        subgraph L1["L1 World"]
+            GS["IGameState: pure reads"]
+            HB["IHeartbeat, IHeartbeatGuard"]
+            CK["IGameClock: every wait"]
+            WG["WorldGrid, ActMapCache,<br/>IWaypointRegistry, ThreatTracker"]
+        end
+        CH["Characters: CharacterProfile, one per class"]
+        DG["Diagnostics: IAutomationEvents, IActivityReporter,<br/>ProofTrail, Watchdog, HangProbe, IdleMonitor"]
+        PS["Persistence: IPersistentStore, JsonFileStore"]
+        AG --> L5
+        L5 --> L4 --> L3 --> L2 --> L1
+    end
+
+    subgraph WIN["D2Dotnet.Automation.Windows"]
+        GA["GameAttachment: the game found or started, and hooked"]
+        HK["InputHook: hooks inside the game"]
+        WM["WindowMessageInput"]
+        MT["MemoryUnitTargeter, HoveredUnitOverride"]
+        GW["GameWindow, ProcessMemoryWriter, ProcessTuning"]
+    end
+
+    subgraph CORE["D2Dotnet (facts, no dependencies)"]
+        F["Files and Data: GameInstall, GameDatabase, Localization,<br/>TownNpcs, CubeRecipes, SkillTraits, RunewordCatalog"]
+        M["Maps: MapGenerator, GeneratedAct, MapGrid"]
+        R["Memory: GameProcess, GameReader, GameOffsets"]
+        GM["Game: GameSnapshot, ItemGrid, MonsterTraits, GearValue"]
+    end
+
+    OV["D2Dotnet.Overlay<br/>OverlayHost, IOverlayContributor"]
+    TL["D2Dotnet.Tools<br/>d2dotnet data, map, probe, re, run"]
+    GAME[("Diablo II: Resurrected<br/>process and window")]
+
+    O --> P
+    P --> ADD
+    P --> GA
+    G --> GL
+    G --> FR
+    ADD -- registers --> AUTO
+    SC -- picks --> CH
+    CMB -. reads .-> CH
+    MOV -. reads .-> CH
+    DG --> OV
+    IN -. implemented by .-> WIN
+    GS --> R
+    WG --> M
+    TWN --> GM
+    L1 --> CORE
+    GA --> HK
+    HK --> GAME
+    WM --> GAME
+    MT --> GAME
+    R --> GAME
+    TL --> WIN
+    TL --> AUTO
+```
+
 ## Asking upward
 
 Sometimes a lower layer needs what a higher one does: a panel needs an NPC's dialog open, a walk needs a pack fought. It
