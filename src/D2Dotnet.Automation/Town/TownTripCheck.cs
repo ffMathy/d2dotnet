@@ -89,6 +89,9 @@ public sealed partial class TownTripCheck
     /// <summary>What the loot she carries would bring; null: each trip is taken to pay.</summary>
     public SellPolicy? Selling { get; init; }
 
+    /// <summary>What she wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
+    public IWishList? Wishes { get; init; }
+
     private readonly HashSet<UnitId> _leftFor = [];
 
     // What she carries is worth the trip; for a runeword's base, a unique or a set item, anything that makes room for it is:
@@ -100,7 +103,7 @@ public sealed partial class TownTripCheck
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
-        if (item.Quality is ItemQuality.Unique or ItemQuality.Set || selling.IsBase(item)
+        if (item.Quality is ItemQuality.Unique or ItemQuality.Set || selling.IsBase(item) || Wishes?.For(item) is not null
                 ? worth > 0 || items.Any(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsTreasure(i) && !selling.IsCharm(i))
                 : worth >= WorthATrip)
             return true;
@@ -121,7 +124,7 @@ public sealed partial class TownTripCheck
     public async Task<bool> NoRoomForAsync(Item item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && BossLevels.Contains(_player.Player().Area))
+        if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
             return false;
         int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
         // A valuable item with no room for it: to town to sell (by town portal), once in a while.
