@@ -59,7 +59,10 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     public void She_wants_a_Leaf_again_by_herself()
     {
         using var host = Host(out _, out _);
-        Assert.Contains(host.GetRequiredService<RunewordPlanner>().Wanted(), p => p is { Runeword.Name: "Leaf", ForMercenary: false, Gain: > 30 });
+        var planner = host.GetRequiredService<RunewordPlanner>();
+        Assert.Contains(planner.Wanted(), p => p is { Runeword.Name: "Leaf", ForMercenary: false, Gain: > 30 });
+        // In a staff the shops can have, too.
+        Assert.Contains(planner.WantedAmong(Sold), p => p is { Runeword.Name: "Leaf", ForMercenary: false, Gain: > 30 });
     }
 
     /// <summary>The weighing of every base for every runeword, with her 110 runes: by the memory it takes, which no other program on the machine changes.</summary>
@@ -68,13 +71,12 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     {
         using var host = Host(out _, out var clock);
         var planner = host.GetRequiredService<RunewordPlanner>();
-        var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)).DistinctBy(k => k.Id).ToList();
         var wanted = planner.Wanted();
-        Assert.NotEmpty(planner.WantedAmong(sold));
+        Assert.NotEmpty(planner.WantedAmong(Sold));
         clock.Fake.Advance(TimeSpan.FromMinutes(11));
         var before = GC.GetAllocatedBytesForCurrentThread();
         Assert.Equal(wanted.Select(p => (p.Runeword.Name, p.Gain)), planner.Wanted().Select(p => (p.Runeword.Name, p.Gain)));
-        planner.WantedAmong(sold);
+        planner.WantedAmong(Sold);
         output.WriteLine($"{(GC.GetAllocatedBytesForCurrentThread() - before) / 1024 / 1024} MB");
         Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 40_000_000);
     }
@@ -106,6 +108,9 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.True(Gear().CanWear(At(unique.RequiredLevel), item));
         Assert.False(Gear().CanWear(At(unique.RequiredLevel), item with { Stats = new StatList([new Stat(StatId.LevelRequire, 5)]) }));
     }
+
+    private static IEnumerable<ItemInfo> Sold =>
+        TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => Data.ShopSupply.SoldBy(v, Difficulty.Nightmare)).DistinctBy(k => k.Id);
 
     private static int PointsOf(SkillId skill) => Her().Skills.TryGetValue(skill, out var points) ? points.Level : 0;
 
