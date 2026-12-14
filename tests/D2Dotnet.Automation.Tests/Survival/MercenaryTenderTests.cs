@@ -13,15 +13,15 @@ namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>
 /// Stage 69 (step 5) of docs/architecture.md: the mercenary's potions, the FieldUpkeep's part moved from the SampleBot's
-/// Bot.TendMercenary. Below half his life a potion from her belt (Shift and the belt key); when a potion did not raise his
-/// life as read (a reading stuck at 24% in town once took four rejuvenations), no more potions for him for two minutes.
+/// Bot.TendMercenary. Below half his life a potion from her belt (Shift and the belt key); when his life then reads
+/// just as before (a reading stuck at 24% in town once took four rejuvenations), no more potions for him for two minutes.
 /// </summary>
 public sealed class MercenaryTenderTests
 {
     private const int BeltKey = 0x31;
 
     [Fact]
-    public void A_potion_that_does_not_raise_his_life_pauses_his_potions_for_two_minutes()
+    public void A_reading_that_stands_still_after_a_potion_pauses_his_potions_for_two_minutes()
     {
         var f = new Fixture();
         f.Mercenary(life: 60);
@@ -72,6 +72,27 @@ public sealed class MercenaryTenderTests
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
         f.Tend();
         Assert.Equal([BeltKey, BeltKey], f.Input.Keys);
+    }
+
+    [Fact]
+    public void Hit_for_more_than_the_potion_gave_he_gets_the_next_one()
+    {
+        var f = new Fixture();
+        f.Mercenary(life: 60);
+        f.Tend();
+        f.Mercenary(life: 47);
+        f.Tend();
+        // (Her belt holds two healing potions: the last two go to him only below a quarter.)
+        Assert.Empty(f.Input.Keys);
+        f.Mercenary(life: 24);
+        f.Tend();
+        Assert.Equal([BeltKey], f.Input.Keys);
+
+        f.Mercenary(life: 15);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
+        f.Tend();
+        Assert.Equal([BeltKey, BeltKey], f.Input.Keys);
+        Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
     }
 
     [Fact]

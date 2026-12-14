@@ -96,10 +96,13 @@ public sealed partial class MercenaryTender
         if (mercenary is not null && life >= 50)
             _mercenaryReadsLife.Add(mercenary.Id);
 
-        // The last potion did not raise his life (as read): his reading is not to be trusted; none for two minutes.
+        // His life reads exactly as it did when he got the last potion: a reading that stands still is not to be trusted;
+        // none for two minutes. (Lower, it moves: the blows took more than the potion gave. Read as a potion that did not
+        // take, he was left without for two minutes in the middle of a pack: 13 of 33 potions, and 7 of his 9 deaths in
+        // runs 2640 to 2665 fell within those two minutes; not one of the 13 readings had stood still.)
         if (_mercenaryFed is { } fed && Now() - fed.At > TimeSpan.FromSeconds(1.5))
         {
-            if (mercenary?.Id == fed.Id && life <= fed.Life)
+            if (mercenary?.Id == fed.Id && life == fed.Life)
             {
                 _mercenaryFeedingPausedUntil = Now().AddMinutes(2);
                 Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for him for two minutes.");
