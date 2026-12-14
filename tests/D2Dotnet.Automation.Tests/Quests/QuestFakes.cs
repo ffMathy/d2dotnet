@@ -49,7 +49,7 @@ internal sealed class ListLogger : ILogger
 /// in <see cref="Calls"/> and answered in the state as the game would (a container clicked drops its item, a pick-up
 /// carries what lies within reach, a portal takes her, the cube makes its output).
 /// </summary>
-internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
+internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlayerGrid, ILevelExplorer, INearbyFight, IBossFight, IObjectUse,
     ILevelPresets, IQuestLoot, ICarriedItems, INpcTalk, IAreaTransitionWaiter, IWaypointActivation, ITransmuter, IWeaponSwap, IScreenshots,
     IActMap, IWalkableGround, IWaypointRegistry, INewGames, ICinematics, INpcMenu, INpcDialogOpener, IGameInput, IQuestLogProof, IRewardAnvil, IMonsterFight,
     ITownPortalHere, IQuestPanels, ICursorClearer, IManaTopUp, IHurtCheck
@@ -746,86 +746,6 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
         Calls.Add($"RightClickInInventory {item.Class}");
         OnRightClick?.Invoke(item);
     }
-
-    // ---- Act 5 (stage 58) ----
-
-    /// <summary>Where each level places objects of each class (the cages).</summary>
-    public Dictionary<(AreaId Area, ObjectId Class), List<Point>> Placements { get; } = [];
-
-    /// <summary>What a fight that passes some over does (the waves killed).</summary>
-    public Action<int>? OnFightWorth { get; set; }
-
-    /// <summary>The inputs sent so far.</summary>
-    public InputStats Inputs { get; } = new();
-
-    public bool InGame { get; set; } = true;
-
-    public bool AtCharacterSelection { get; set; }
-
-    public Difficulty On { get; set; } = Difficulty.Normal;
-
-    /// <summary>What starting a game on a difficulty does (true: started).</summary>
-    public Func<Difficulty, bool>? OnStart { get; set; }
-
-    public IReadOnlyList<Point> PresetPositions(AreaId area, ObjectId objectClass) => Placements.GetValueOrDefault((area, objectClass), []);
-
-    public void FightNearby(int range, Func<Monster, bool> worth)
-    {
-        Calls.Add($"FightNearbyWorth {range}");
-        OnFightWorth?.Invoke(range);
-    }
-
-    public Point? NearestWalkable(AreaId here, Point target, int within) => target;
-
-    public Task SkipEndAsync(TimeSpan limit, CancellationToken cancellationToken = default)
-    {
-        SkipEndCinematic(limit);
-        return Task.CompletedTask;
-    }
-
-    public void SkipEndCinematic(TimeSpan limit) => Calls.Add($"SkipEndCinematic {limit.TotalMinutes}");
-
-    public Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => Task.FromResult(StartFromCharacterSelection(difficulty));
-
-    public bool StartFromCharacterSelection(Difficulty difficulty)
-    {
-        Calls.Add($"StartFromCharacterSelection {difficulty}");
-        return BeginGame(difficulty);
-    }
-
-    public Task<bool> NewGameOnAsync(Difficulty difficulty, CancellationToken cancellationToken = default) => Task.FromResult(NewGameOn(difficulty));
-
-    public bool NewGameOn(Difficulty difficulty)
-    {
-        Calls.Add($"NewGameOn {difficulty}");
-        return BeginGame(difficulty);
-    }
-
-    private bool BeginGame(Difficulty difficulty)
-    {
-        if (!(OnStart?.Invoke(difficulty) ?? true))
-            return false;
-        On = difficulty;
-        return true;
-    }
-
-    // ---- IGameInput (the confirmation's Enter) ----
-
-    void IGameInput.AimAt((int X, int Y) screen) => throw NoClicks();
-
-    void IGameInput.LeftClick() => throw NoClicks();
-
-    void IGameInput.RightClick() => throw NoClicks();
-
-    void IGameInput.ShiftLeftClick() => throw NoClicks();
-
-    void IGameInput.RightClickStandingStill() => throw NoClicks();
-
-    void IGameInput.ShiftPressKey(int virtualKey) => throw NoClicks();
-
-    void IGameInput.TypeText(string text) => throw NoClicks();
-
-    T IGameInput.Peek<T>((int X, int Y) screen, Func<T> read) => throw NoClicks();
 
     private static NotSupportedException NoClicks() => new("The quests press keys only; their clicks are the roles'.");
 

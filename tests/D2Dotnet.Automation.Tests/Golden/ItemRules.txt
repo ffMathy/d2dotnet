@@ -1,10 +1,10 @@
 Set Amulet Stash 3,9 (seen at 0): score 18, gain -61.8, upgrade False, to sell False, carried to sell False
 Set TowerShield Stash 7,5 (seen at 0): score 59.22, gain none, upgrade False, to sell False, carried to sell False
-Set PlatedBelt Stash 3,8 (seen at 0): score 84.64, gain -35.76, upgrade False, to sell False, carried to sell False
+Set PlatedBelt Stash 3,8 (seen at 0): score 184.64, gain -10.76, upgrade False, to sell False, carried to sell False
 Set WarSword Stash 6,5 (seen at 0): score 2.2, gain -168.16, upgrade False, to sell False, carried to sell False
 Normal RalRune Inventory 8,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TomeOfTownPortal Inventory 9,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set HeavyBelt Stash 6,4 (seen at 0): score 52.48, gain -67.92, upgrade False, to sell False, carried to sell False
+Set HeavyBelt Stash 6,4 (seen at 0): score 127.48, gain -67.92, upgrade False, to sell False, carried to sell False
 Normal Key Inventory 7,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Magic HeavyGloves Equipped 10,0 (seen at 0): score 32.88, gain 0, upgrade False, to sell False, carried to sell True
 Normal TomeOfIdentify Inventory 9,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -13,7 +13,7 @@ Set Helm Stash 0,8 (seen at 0): score 32.4, gain -89.38, upgrade False, to sell 
 Set Helm Stash 2,6 (seen at 0): score 32.64, gain -89.14, upgrade False, to sell False, carried to sell False
 Normal HoradricCube Inventory 7,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Inventory 8,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Magic Belt Equipped 8,0 (seen at 0): score 120.4, gain 0, upgrade False, to sell False, carried to sell True
+Magic Belt Equipped 8,0 (seen at 0): score 195.4, gain 0, upgrade False, to sell False, carried to sell True
 Set Ring Stash 0,7 (seen at 0): score 4.2, gain -24.6, upgrade False, to sell False, carried to sell False
 Set GrimWand Stash 1,6 (seen at 0): score 0.8, gain -169.56, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -27,7 +27,7 @@ Normal GreaterManaPotion Inventory 4,2 (seen at 0): score 0, gain none, upgrade 
 Unique KhalimsWill Inventory 5,1 (seen at 0): score 3.2, gain -167.16, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 6,0 (seen at 0): score 28.8, gain 0, upgrade False, to sell False, carried to sell True
 Normal GreaterHealingPotion Inventory 6,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set LightBelt Stash 0,5 (seen at 0): score 55.24, gain -65.16, upgrade False, to sell False, carried to sell False
+Set LightBelt Stash 0,5 (seen at 0): score 105.24, gain -90.16, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 2,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 3,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 4,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -354,7 +354,7 @@ Magic Ring Equipped 7,0 (seen at 30): score 37.8, gain 9, upgrade True, to sell 
 Set GrimWand Stash 1,6 (seen at 30): score 0.8, gain -169.56, upgrade False, to sell False, carried to sell False
 Magic Ring Equipped 6,0 (seen at 30): score 28.8, gain 0, upgrade False, to sell False, carried to sell True
 Normal GreaterHealingPotion Inventory 5,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set LightBelt Stash 0,5 (seen at 30): score 55.24, gain -65.16, upgrade False, to sell False, carried to sell False
+Set LightBelt Stash 0,5 (seen at 30): score 105.24, gain -90.16, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,0 (seen at 30): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set HeavyBoots Stash 2,2 (seen at 30): score 27.18, gain -33.32, upgrade False, to sell False, carried to sell False
 Normal HardLeatherArmor (runeword) [2] Equipped 3,0 (seen at 30): score 116.08, gain 0, upgrade False, to sell False, carried to sell False
