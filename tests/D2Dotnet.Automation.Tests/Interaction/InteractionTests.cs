@@ -247,6 +247,23 @@ public sealed partial class InteractionTests
         Assert.InRange(steps.IndexOf(TownTaskNames.StoreTreasures), steps.IndexOf(TownTaskNames.Identify), steps.IndexOf(TownTaskNames.Sell));
     }
 
+    [Theory]
+    [InlineData(ItemId.AntidotePotion, ItemTypeCode.AntidotePotion)]
+    [InlineData(ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion)]
+    [InlineData(ItemId.ThawingPotion, ItemTypeCode.ThawingPotion)]
+    [InlineData(ItemId.ScrollOfTownPortal, "scro")]
+    public async Task No_selling_trip_for_a_supply(ItemId supply, string type)
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        f.Rules.OnSellingVisit = () => f.Scene.Inventory = new Inventory();
+        Assert.False(await f.Trips.NoRoomForAsync(Ground(supply, type, 1, 1, ItemQuality.Normal)));
+        Assert.Empty(f.Portals.Calls);
+        // (The same pack, for a find: the trip is made.)
+        Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
+    }
+
     [Fact]
     public async Task No_selling_trip_on_a_retreat_or_without_a_scroll()
     {
