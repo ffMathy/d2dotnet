@@ -147,6 +147,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>No hire tried before this (after one failed).</summary>
     public DateTime NoHireUntil { get; set; } = DateTime.MinValue;
 
+    /// <summary>Whether he was dead when the bot last ran; null: not remembered.</summary>
+    public MercenaryDeathRecord? Deaths { get; init; }
+
+    // Tyrael did not bring him back though the gold was there: not asked again by this bot.
+    private bool _tyraelFailed;
+
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
     /// <summary>True when the mercenary refused an item of the kind at his level: none bought for him.</summary>
@@ -311,6 +317,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </returns>
     public async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
+        var (her, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
+        State.MercenaryDead ??= Deaths?.WasDead(her, difficulty);
+        try
+        {
+            return await SeeToMercenaryAsync(ui, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (State.MercenaryDead is { } dead)
+                Deaths?.Keep(her, difficulty, dead);
+        }
+    }
+
+    private async Task<bool> SeeToMercenaryAsync(GameUi ui, CancellationToken cancellationToken)
+    {
         var inventory = _reader.ReadInventory();
         var kind = KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty);
         var total = inventory.Gold + inventory.StashGold.Sum();
@@ -350,15 +371,22 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
 
-        // All the gold on her: the hireling NPC is paid from what she carries (stashed again at the visit's end).
-        await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-
         var home = _roles.Town;
         if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
             return mercenaryWantsGold;
         try
         {
-            // A town with no hireling (Act 4's: Tyrael resurrects none, his menu is Talk and Cancel): Lut Gholein's
+            // Act 4's town hires none out, but Tyrael brings one back: asked first, there (the trip to Lut Gholein and back
+            // is two loads, half a minute).
+            if (!swap && Hireling(home) is null && (State.MercenaryDead ?? geared) && !_tyraelFailed)
+            {
+                if (await ResurrectAsync(ui, TownNpcs.Of(home)!.Reviver, [1, 0], cancellationToken).ConfigureAwait(false) == Revival.Back)
+                    return mercenaryWantsGold;
+                _tyraelFailed = true;
+                Log(_logger, "Tyrael did not bring the mercenary back.");
+            }
+
+            // A town with no hireling: Lut Gholein's
             // Greiz, for the resurrection first (a dead one was replaced there at once, his gear lost).
             // (Stage 46: the plan's town, Lut Gholein for every build before.)
             if (Hireling(home) is null || (swap && home != hireIn))
@@ -371,27 +399,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             // Hire (which opens the list: none dead).
             if (!swap && Hireling(_roles.Town) is { } here)
             {
-                var before = _reader.ReadInventory().Gold;
-                await _shops.ChooseOptionByKeysAsync(here, () => Hired() || ListOpen(), settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (Hired())
-                {
-                    // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
-                    // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
-                    await WaitAsync(() => _reader.ReadInventory().Gold != before, 1, cancellationToken).ConfigureAwait(false);
-                    var paid = before - _reader.ReadInventory().Gold;
-                    (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
-                    State.MercenaryDead = false;
-                    Log(_logger, $"Resurrected the mercenary at {here}, with its gear, for {paid} gold.");
-                    _roles.Proof.Proof("resurrected the mercenary");
-                    MercenaryBought();
+                var revival = await ResurrectAsync(ui, here, [1], cancellationToken).ConfigureAwait(false);
+                if (revival == Revival.Back)
                     return mercenaryWantsGold;
-                }
-
-                var noneDead = ListOpen();
-                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (noneDead)
+                if (revival == Revival.NoneDead)
+                {
                     State.MercenaryDead = false;
-                if (!noneDead)
+                }
+                else
                 {
                     var purse = _reader.ReadInventory();
                     (State.MercenaryDead, mercenaryWantsGold) = (true, true);
@@ -409,12 +424,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             {
                 if (!_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
                 {
+                    await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                     await HireFirstAsync(Hireling(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
                     return mercenaryWantsGold;
                 }
 
                 await _traveler.Value.TravelToAsync(hireIn, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
+
+            // All the gold on her for a new one (what is left over 25,000 goes back at the visit's end).
+            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? State.NextHireEntry : 0;
@@ -454,6 +473,61 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         }
 
         return mercenaryWantsGold;
+    }
+
+    private enum Revival
+    {
+        Back,
+        NoneDead,
+        Failed,
+    }
+
+    // A dead one brought back, its gear with it, by the first of the menu's rows that does it. He is paid from what she
+    // carries and the stash's personal tab, as the shops are: gold is fetched first only from the shared pages; when it
+    // fails all the same with less carried than it can cost, all of it is taken out and he is asked once more.
+    private async Task<Revival> ResurrectAsync(GameUi ui, MonsterId reviver, int[] rows, CancellationToken cancellationToken)
+    {
+        await _gold.BringWithinReachAsync(ui, ResurrectionCostAtMost(), cancellationToken).ConfigureAwait(false);
+        // (He was there all along, only read late: in a game just entered.)
+        if (Hired())
+        {
+            State.MercenaryDead = false;
+            return Revival.Back;
+        }
+
+        for (var withAllGold = false; ; withAllGold = true)
+        {
+            foreach (var row in rows)
+            {
+                var before = GoldService.WithinReach(_reader.ReadInventory());
+                await _shops.ChooseOptionByKeysAsync(reviver, () => Hired() || ListOpen(), settle: 2, option: row, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (Hired())
+                {
+                    // (The gold goes down a moment after he stands there: run2613 logged "for 0 gold", the panel
+                    // showing 30,279 then 7,599 gold, 22,680 paid. Waited for, a second at most, for the log.)
+                    await WaitAsync(() => GoldService.WithinReach(_reader.ReadInventory()) != before, 1, cancellationToken).ConfigureAwait(false);
+                    var paid = before - GoldService.WithinReach(_reader.ReadInventory());
+                    (State.RightMercenaryKind, State.MercenaryBesideSince) = (null, DateTime.MaxValue);
+                    State.MercenaryDead = false;
+                    Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {paid} gold (the menu's row {row + 1}).");
+                    _roles.Proof.Proof("resurrected the mercenary");
+                    MercenaryBought();
+                    return Revival.Back;
+                }
+
+                // (The menu's second option is Resurrect when one is dead, else Hire, which opens the list: none dead.)
+                var noneDead = ListOpen();
+                await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (noneDead)
+                    return Revival.NoneDead;
+            }
+
+            var purse = _reader.ReadInventory();
+            if (withAllGold || purse.Gold >= ResurrectionCostAtMost() || purse.StashGold.Sum() <= 0)
+                return Revival.Failed;
+            Log(_logger, $"{reviver} did not bring the mercenary back with {purse.Gold:N0} gold carried: once more with the stash's.");
+            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // What gold is asked for.

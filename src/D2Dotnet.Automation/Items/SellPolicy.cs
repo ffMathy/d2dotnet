@@ -54,10 +54,29 @@ public sealed class SellPolicy : IGameLifecycleHandler
     }
 
     /// <summary>
+    /// What the carried items would bring at a vendor, roughly: the middle price of each quality's sales (886 of them in
+    /// the logs of runs 25 to 2676: Magic 1,573, Rare 4,596, plain gear 125, the one Unique 7,637). A single item's price
+    /// varies tenfold with its affixes, which nothing tells before it is identified; unidentified ones count as sold.
+    /// </summary>
+    public int WorthSelling(IEnumerable<Item> carried, MainPlayer player, IReadOnlyList<Item> equipped)
+    {
+        ArgumentNullException.ThrowIfNull(carried);
+        return carried.Where(i => IsToSell(i with { IsIdentified = true }, player, equipped)).Sum(i => i.Quality switch
+        {
+            ItemQuality.Magic => 1_500,
+            ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique => 4_500,
+            _ => 125,
+        });
+    }
+
+    /// <summary>
     /// What her build keeps carried besides the rules above (stage 47: a spare quiver for the bow, the Wand of Lower
     /// Resistance waiting for the weapon swap), set by the bot; none: nothing more.
     /// </summary>
     public Func<Item, bool>? Keeps { get; set; }
+
+    /// <summary>True for an item wanted as a runeword's base.</summary>
+    public bool IsBase(Item item) => _gear.IsBase(item);
 
     /// <summary>True the first time this game <paramref name="item"/>'s reason for not being sold is asked to be logged.</summary>
     public bool ExplainOnce(UnitId item) => _explained.Add(item);

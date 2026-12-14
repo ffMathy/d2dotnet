@@ -115,6 +115,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
         var spoke = false;
+        // (What the talk is for: shown again once the menu is up.)
+        var outer = _reporter.Step;
         for (var attempt = 0; attempt < 4; attempt++)
         {
             _reporter.Step = $"opening {npc}'s dialog, attempt {attempt}";
@@ -177,11 +179,15 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                         break;
                     }
 
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
                 if (_reader.ReadMenus().NpcInteract)
+                {
+                    _reporter.Step = outer;
                     return true;
+                }
+
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through.");
@@ -211,7 +217,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         for (var i = 0; i < 3 && (_reader.ReadMenus() is { NpcInteract: true } or { NpcShop: true }); i++)
         {
             _input.PressKey(VirtualKeys.Escape);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "CloseDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until both are closed; an Esc too many would open the game's own menu, so the next waits as long as it did.)
+            await _clock.PollAsync(() => _reader.ReadMenus() is { NpcInteract: false, NpcShop: false }, TimeSpan.FromMilliseconds(300), "CloseDialog", cancellationToken).ConfigureAwait(false);
         }
     }
 }

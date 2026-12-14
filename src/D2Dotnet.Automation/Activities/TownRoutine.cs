@@ -58,6 +58,7 @@ public sealed class TownRoutine
         if (missing is not null)
             throw new InvalidOperationException($"The {profile.Name} town visit has a step \"{missing}\", and no town task of that name.");
         var context = new TownContext(profile, State);
+        var outer = _reporter.Step;
         try
         {
             await RunStepsAsync(profile.Steps, context, 0, cancellationToken).ConfigureAwait(false);
@@ -65,6 +66,7 @@ public sealed class TownRoutine
         finally
         {
             await _town.EndVisitAsync(cancellationToken).ConfigureAwait(false);
+            _reporter.Step = outer;
         }
 
         return context;
@@ -86,6 +88,9 @@ public sealed class TownRoutine
                     continue;
                 }
 
+                // (The panel named the walk before for as long as a step stood at the stash or the cube.)
+                if (step.Doing is { } doing)
+                    _reporter.Step = doing;
                 var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)

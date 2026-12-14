@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
@@ -209,6 +210,25 @@ public sealed partial class InteractionTests
         Assert.False(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare)));
         Assert.Empty(f.Portals.Calls);
         Assert.True(await f.Trips.NoRoomForAsync(Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Unique)));
+    }
+
+    [Fact]
+    public async Task No_selling_trip_with_nothing_that_sells()
+    {
+        var f = new Fixture();
+        f.Portals.Back = true;
+        using var host = TestHost.Over(new FakeGame(), _ => { });
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
+        {
+            Selling = host.GetRequiredService<SellPolicy>(),
+        };
+        var ring = Ground(ItemId.Ring, "ring", 1, 1, ItemQuality.Rare);
+        // (Chipped gems: supplies, kept.)
+        f.Scene.Inventory = new Inventory { Items = Fill() };
+        Assert.False(await trips.NoRoomForAsync(ring));
+        Assert.False(await trips.NoRoomForAsync(ring));
+        Assert.Empty(f.Portals.Calls);
+        Assert.Single(f.TripLines.Lines, l => l.Contains("no trip to sell", StringComparison.Ordinal));
     }
 
     [Fact]

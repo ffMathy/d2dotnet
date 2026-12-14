@@ -19,14 +19,21 @@ namespace D2Dotnet.Automation.Town;
 public sealed partial class GoldService
 {
     /// <summary>
-    /// Gold kept carried for the town's purchases (potions about 100 each, repairs, the reserve): a visit then needs no
-    /// trip to the stash to pay, and a death costs a share of this, not of all of it.
+    /// Gold kept within the shops' reach (carried, or on the stash's personal tab, which the game's shops draw on by
+    /// themselves) for the town's purchases (potions about 100 each, repairs, the reserve), and what is left carried of
+    /// more than <see cref="DepositOver"/>.
     /// </summary>
     public const int CarryFloat = 12_000;
 
     /// <summary>
+    /// The least she carries when gold goes into the stash: less is not worth the walk and the dialog (6 to 8 s). Run 2658
+    /// to 2665: 850 to 8,000 gold in or out at most visits, for nothing the shops could not pay for already.
+    /// </summary>
+    public const int DepositOver = 25_000;
+
+    /// <summary>
     /// The least worth a walk to the stash while gold farming, where everything carried goes into it (see
-    /// <see cref="Movement(int, int, bool)"/>).
+    /// <see cref="Movement(int, int, int, bool)"/>).
     /// </summary>
     public const int FarmingLeast = 1_000;
 
@@ -63,35 +70,58 @@ public sealed partial class GoldService
     }
 
     /// <summary>
-    /// The gold to move at the stash: positive to deposit what she carries over <see cref="CarryFloat"/>, negative to take
-    /// out what she lacks of it (as much as the stash holds), 0 for nothing (StashGold's two checks, as numbers).
+    /// The gold to move at the stash: positive to deposit, what she carries over <see cref="CarryFloat"/> once it is more
+    /// than <see cref="DepositOver"/>; negative to take out of the <paramref name="shared"/> pages, which the game's shops
+    /// do not draw on, what she carries and has on the <paramref name="personal"/> tab lacks of the float; 0 for nothing.
     /// </summary>
-    public static int Movement(int carried, int stashed) =>
-        carried < CarryFloat && stashed > 0 ? -Math.Min(CarryFloat - carried, stashed)
-        : carried <= CarryFloat ? 0
-        : carried - CarryFloat;
+    public static int Movement(int carried, int personal, int shared) =>
+        carried > DepositOver ? carried - CarryFloat
+        : -Math.Clamp(CarryFloat - carried - personal, 0, Math.Max(shared, 0));
 
     /// <summary>
-    /// <see cref="Movement(int, int)"/>, and while gold farming (<paramref name="farming"/>) nothing left carried: a death
+    /// <see cref="Movement(int, int, int)"/>, and while gold farming (<paramref name="farming"/>) nothing left carried: a death
     /// drops all she carries (and the next game has no pile of it), while the stash's is safe, and the float is under half
     /// the gold she farms for. Run 2626: 8,622 gold carried into Tal Rasha's Tombs, dead 30 s later, 0 left of the 26,230
     /// she was after. The town's purchases draw on the stash by themselves ("resurrected for 0 gold").
     /// </summary>
-    public static int Movement(int carried, int stashed, bool farming) =>
-        !farming ? Movement(carried, stashed) : carried >= FarmingLeast ? carried : 0;
+    public static int Movement(int carried, int personal, int shared, bool farming) =>
+        !farming ? Movement(carried, personal, shared) : carried >= FarmingLeast ? carried : 0;
 
     /// <summary>
-    /// At the stash (only on a visit that goes there anyway): what she carries over <see cref="CarryFloat"/> into it, or
-    /// what she lacks of it taken out.
+    /// The gold the game's shops take: what she carries, then the stash's personal tab; not the shared pages'
+    /// (https://us.forums.blizzard.com/en/d2r/t/shared-stash-gold/15461).
+    /// </summary>
+    public static int WithinReach(Inventory inventory)
+    {
+        ArgumentNullException.ThrowIfNull(inventory);
+        return inventory.Gold + inventory.StashGold.FirstOrDefault();
+    }
+
+    /// <summary>
+    /// Makes <paramref name="wanted"/> gold payable in a shop: what <see cref="WithinReach"/> lacks of it taken out of the
+    /// stash's shared pages. No walk to the stash when nothing is lacking, or no shared page has any.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="wanted">The gold to be payable.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task BringWithinReachAsync(GameUi ui, int wanted, CancellationToken cancellationToken = default)
+    {
+        var inventory = _reader.ReadInventory();
+        if (wanted - WithinReach(inventory) is var lacking and > 0 && inventory.StashGold.Skip(1).Any(g => g > 0))
+            await WithdrawAsync(ui, lacking, sharedOnly: true, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// What she carries over <see cref="CarryFloat"/> into the stash, or what she lacks of it taken out of its shared pages
+    /// (see <see cref="Movement(int, int, int)"/>).
     /// </summary>
     public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var purse = _reader.ReadInventory();
-        // (The old two checks, as Movement's numbers: short of the float with gold stashed, what she lacks taken out.)
-        var movement = Movement(purse.Gold, purse.StashGold.Sum(), _roles.Field.Farming);
+        var movement = Movement(purse.Gold, purse.StashGold.FirstOrDefault(), purse.StashGold.Skip(1).Sum(), _roles.Field.Farming);
         if (movement < 0)
         {
-            await WithdrawGoldAsync(ui, -movement, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await WithdrawAsync(ui, -movement, sharedOnly: true, cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -124,12 +154,15 @@ public sealed partial class GoldService
     /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
     /// of it), for a purchase that must not cost more than that.
     /// </summary>
-    public async Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default)
+    public Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default) =>
+        WithdrawAsync(ui, amount, sharedOnly: false, cancellationToken);
+
+    private async Task WithdrawAsync(GameUi ui, int? amount, bool sharedOnly, CancellationToken cancellationToken)
     {
         if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
-        var taken = await TakeOutAsync(amount, "TownChores.WithdrawGold", cancellationToken).ConfigureAwait(false);
+        var taken = await TakeOutAsync(amount, sharedOnly, "TownChores.WithdrawGold", cancellationToken).ConfigureAwait(false);
         if (taken > 0)
             Log(_logger, $"Took {taken} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -160,11 +193,11 @@ public sealed partial class GoldService
 
     // Takes the amount (null: all of it) out of the open stash, from each tab that holds gold in turn (no withdraw button
     // is pressed on one that holds none: it opens no dialog, and the Enter meant for it opened the chat). Returns what came.
-    private async Task<int> TakeOutAsync(int? amount, string why, CancellationToken cancellationToken)
+    private async Task<int> TakeOutAsync(int? amount, bool sharedOnly, string why, CancellationToken cancellationToken)
     {
         var stashed = _reader.ReadInventory().StashGold;
         var taken = 0;
-        foreach (var (tab, take) in Sources(stashed, amount))
+        foreach (var (tab, take) in Sources(sharedOnly ? [0, .. stashed.Skip(1)] : stashed, amount))
         {
             // (The game opens the stash on the tab last shown.)
             if (tab == 0)
@@ -204,7 +237,7 @@ public sealed partial class GoldService
 
     /// <summary>
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button
-    /// offers all of it (as much as can be carried), confirmed with Enter. The rest goes back with <see cref="StashGoldAsync"/>.
+    /// offers all of it, confirmed with Enter. Only what the shops do not reach by themselves (see <see cref="WithinReach"/>).
     /// </summary>
     public async Task WithdrawForPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
@@ -215,7 +248,7 @@ public sealed partial class GoldService
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
         var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _roles.Carried.LowestDurability(),
             BeltNeeds.Of(inventory.Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) + _plan.SpareMana);
-        if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
+        if (needed <= 0 || WithinReach(inventory) >= needed || inventory.StashGold.Skip(1).Sum() <= 0)
             return;
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -224,7 +257,7 @@ public sealed partial class GoldService
         }
 
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
-        var taken = await TakeOutAsync(null, "TownChores.WithdrawForPotions", cancellationToken).ConfigureAwait(false);
+        var taken = await TakeOutAsync(needed - WithinReach(inventory), sharedOnly: true, "TownChores.WithdrawForPotions", cancellationToken).ConfigureAwait(false);
         if (taken > 0)
             Log(_logger, $"Took {taken} gold out of the stash for potions.");
         else

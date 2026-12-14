@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -101,16 +102,23 @@ public sealed partial class GameSessionManager : INewGames
             await handler.BeforeLeavingAsync(context, cancellationToken).ConfigureAwait(false);
 
         Log(_logger, difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
+        var phases = new PhaseTimes(_clock.Time);
         await SaveAndExitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        phases.Ended("leaving");
         await _entry.PlayAsync(playOn, cancellationToken: cancellationToken).ConfigureAwait(false);
+        phases.Ended("the menus");
         if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The new game did not start.");
+        phases.Ended("until she is in memory");
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
         await _entry.WaitForLoadAsync("GameSession.NewGame", cancellationToken: cancellationToken).ConfigureAwait(false);
+        phases.Ended("the loading screen");
         Log(_logger, $"In a new game: seed 0x{_reader.ReadMapContext()!.Value.Seed:X8}.");
         // (After entering: the skill keys bound again, a corpse brought to town picked up.)
         foreach (var handler in _handlers)
             await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
+        phases.Ended("settling in");
+        Log(_logger, $"The new game took: {phases}.");
     }
 
     /// <summary>

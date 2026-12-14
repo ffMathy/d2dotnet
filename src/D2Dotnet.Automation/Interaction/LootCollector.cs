@@ -214,8 +214,11 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
 
+            // Not while she still casts (the teleport onto it): the game takes no click then.
+            for (var castUntil = Now() + CastLasts; Player().Mode == Casting && Now() < castUntil;)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "PickUpNearby.Cast", cancellationToken: cancellationToken).ConfigureAwait(false);
             // The item clicked through the game's memory (see ClickTargets).
-            var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            var clicked = await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
 
             // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
             if (!clicked && item.Class == ItemId.Gold)
@@ -225,11 +228,24 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 clicked = true;
             }
 
-            var deadline = Now().AddSeconds(2);
-            while (clicked && Now() < deadline && _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (A click lost, and 2 s waited before the next: 14 times in run 2658 to 2665, nearly all on an item she had just
+            // teleported onto. She stands idle and the item lies there still: clicked again at once.)
+            var (deadline, presses) = (Now().AddSeconds(2), 1);
+            DateTime? idleSince = null;
+            while (clicked && Now() < deadline && Lies(item))
+            {
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
+                var mode = Player();
+                idleSince = mode.IsIdle ? idleSince ?? Now() : null;
+                if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
+                    continue;
+                (presses, idleSince) = (presses + 1, null);
+                Log($"The click on the {item.Class} did nothing, she stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
+                await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
+            }
+
             _reporter.Step = step;
-            if (!clicked || _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground))
+            if (!clicked || Lies(item))
             {
                 // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
                 _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
@@ -250,4 +266,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique ? item.Quality + " " : "")}{item.Class}.");
         }
     }
+
+    // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken
+    // for lost (the click itself has given the game 200 ms by then).
+    private const uint Casting = 10;
+    private static readonly TimeSpan CastLasts = TimeSpan.FromMilliseconds(400), ClickLost = TimeSpan.FromMilliseconds(100);
+
+    private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);
+
+    private Task<bool> ClickItemAsync(Item item, CancellationToken cancellationToken) =>
+        _clicks.ClickAsync(new UnitRef(UnitType.Item, item.Id, item.Position, "Item", null, (0, -5)), cancellationToken: cancellationToken);
 }

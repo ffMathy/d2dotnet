@@ -33,7 +33,14 @@ public sealed record TownNpcSet(
     MonsterId Cain,
     MonsterId Gambler,
     IReadOnlyList<MonsterId> GearShops,
-    IReadOnlyList<MonsterId> Residents);
+    IReadOnlyList<MonsterId> Residents)
+{
+    /// <summary>
+    /// Who brings a dead mercenary back: the hireling, and Tyrael in the Pandemonium Fortress, who hires none out
+    /// (https://maxroll.gg/d2/resources/mercenary).
+    /// </summary>
+    public MonsterId Reviver => Hireling ?? MonsterId.Tyrael2;
+}
 
 /// <summary>
 /// Who is who in the five towns: the healer, smith, potion, scroll and key sellers, the hireling, Cain, the gambler,
