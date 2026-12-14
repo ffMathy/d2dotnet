@@ -27,8 +27,8 @@ public enum DrivenOutCount
 
 /// <summary>
 /// The areas she was driven out of while levelling, with the level she had: left out until she gains one. Kept across
-/// restarts in an <see cref="IAreaDifficultyStore"/>. And what each area gave in this run: its experience over the time its
-/// trips took, the flights and the way back included.
+/// restarts in an <see cref="IAreaDifficultyStore"/>. And what each area gave: its experience over the time its
+/// trips took, the flights and the way back included, kept too (<see cref="Yields"/>).
 /// </summary>
 public sealed class AreaDifficultyMemory
 {
@@ -62,6 +62,47 @@ public sealed class AreaDifficultyMemory
     // Stygian Dolls' blasts, which are dodged and counted since. 14 December 2026.)
     public bool DangerIsJudged { get; init; }
 
+    /// <summary>What the areas gave, kept across restarts. Null: known for this run only.</summary>
+    public IAreaYieldStore? Yields { get; init; }
+
+    /// <summary>Whose the yields are, and on which difficulty; null while it cannot be told.</summary>
+    public Func<(string Character, Difficulty Difficulty)?>? Who { get; init; }
+
+    // What an area gave is tried anew after so long: what made it poor (a fault of the bot's, worse gear) may be gone.
+    private static readonly TimeSpan Remembered = TimeSpan.FromHours(6);
+
+    private readonly Dictionary<AreaId, DateTime> _lastTrip = [];
+    private (string Character, Difficulty Difficulty)? _whose;
+    private int _level;
+
+    /// <summary>
+    /// She chooses where to level at <paramref name="level"/>: what the areas gave her at it before a restart is known again. (It
+    /// takes two trips to tell, and at each restart she made them in the poor areas again: 73 % of the time in those two that gave
+    /// a quarter of the others, 14 December 2026.)
+    /// </summary>
+    public void Recall(int level, DateTime now)
+    {
+        _level = level;
+        if (Yields is not { } yields || Who?.Invoke() is not { } who || who == _whose)
+            return;
+        if (_whose is not null) // (another difficulty: its monsters are others)
+        {
+            _trips.Clear();
+            _lastTrip.Clear();
+        }
+
+        _whose = who;
+        foreach (var known in yields.Load(who.Character, who.Difficulty).Where(y => y.Level == level && now - y.Last < Remembered))
+            if (_trips.TryAdd(known.Area, (known.Experience, known.Time, known.Trips)))
+                _lastTrip[known.Area] = known.Last;
+    }
+
+    private void Keep()
+    {
+        if (Yields is { } yields && _whose is { } who)
+            yields.Save(who.Character, who.Difficulty, _trips.Select(t => new AreaYield(t.Key, _level, t.Value.Experience, t.Value.Time, t.Value.Trips, _lastTrip.GetValueOrDefault(t.Key))));
+    }
+
     /// <summary>A trip to level in <paramref name="area"/> begins (the last one's price is known now).</summary>
     public void TripBegins(AreaId area, DateTime now)
     {
@@ -77,6 +118,8 @@ public sealed class AreaDifficultyMemory
         _last = trip with { Ended = now, LevelShare = levelShare };
         var sum = _trips.GetValueOrDefault(trip.Area);
         _trips[trip.Area] = (sum.Experience + Math.Max(0, experience), sum.Time + (now - trip.Began), sum.Trips + 1);
+        _lastTrip[trip.Area] = now;
+        Keep();
     }
 
     private void Settle(DateTime now)
@@ -86,9 +129,10 @@ public sealed class AreaDifficultyMemory
         var after = now - ended;
         _trips[trip.Area] = sum with { Time = sum.Time + (after < MostAfter ? after : MostAfter) };
         _last = null;
+        Keep();
     }
 
-    /// <summary>The experience a minute <paramref name="area"/> gave in this run, over two trips or more; null when not known yet.</summary>
+    /// <summary>The experience a minute <paramref name="area"/> gave, over two trips or more; null when not known yet.</summary>
     public double? RateOf(AreaId area) =>
         _trips.TryGetValue(area, out var sum) && sum.Trips >= 2 && sum.Time > TimeSpan.Zero ? sum.Experience / sum.Time.TotalMinutes : null;
 

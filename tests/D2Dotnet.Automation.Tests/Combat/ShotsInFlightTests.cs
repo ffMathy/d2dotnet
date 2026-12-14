@@ -185,7 +185,8 @@ public sealed partial class FightEngineTests
         Assert.DoesNotContain(f.Lines.Lines, l => l.Contains("lived through", StringComparison.Ordinal));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(400));
         gun.Shots.Look(f.Roles.Her);
-        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 5 lived through what was to kill it", StringComparison.Ordinal));
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 5 lived through what was to kill it", StringComparison.Ordinal)
+            && l.Contains("FireBall: last seen 3 of 20 on its way, 17 from where it was aimed, 17 from its target, which is 0 from there", StringComparison.Ordinal));
     }
 
     [GoldenFact]

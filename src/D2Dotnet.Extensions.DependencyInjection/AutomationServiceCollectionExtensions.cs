@@ -85,6 +85,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
         services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
         services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
+        services.TryAddSingleton<IAreaYieldStore, AreaYieldFileStore>();
         services.TryAddSingleton<IHardTriesStore, HardTriesFileStore>();
         services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
 
@@ -116,7 +117,13 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IFundsGoal>(sp => sp.GetRequiredService<FundsRequests>());
 
         // The areas that drove her out while levelling (stage 69, step 17: was made by the QuestRunner), over their store.
-        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>()) { DangerIsJudged = true });
+        services.TryAddSingleton(sp => new AreaDifficultyMemory(sp.GetRequiredService<IAreaDifficultyStore>())
+        {
+            DangerIsJudged = true,
+            Yields = sp.GetRequiredService<IAreaYieldStore>(),
+            Who = () => sp.GetRequiredService<GameReader>() is var reader && reader.ReadMainPlayer() is { Name.Length: > 0 } her && reader.ReadMapContext() is { } map
+                ? (her.Name, map.Difficulty) : null,
+        });
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
         // run shares (stage 69, step 20: were made by the SampleBot's QuestRunner).

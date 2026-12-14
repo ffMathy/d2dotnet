@@ -48,6 +48,11 @@ internal static class SessionRoles
         store.Load().Any(kept => kept.Area == area && kept.Level >= level);
     #endregion
 
+    #region IAreaYieldStore
+    public static AreaId? TheBestArea(IAreaYieldStore store, string character, Difficulty difficulty) =>
+        store.Load(character, difficulty).MaxBy(kept => kept.Experience / kept.Time.TotalMinutes)?.Area;
+    #endregion
+
     #region IChosenDifficultyStore
     public static void PlayNightmareNext(IChosenDifficultyStore store) => store.Save(Difficulty.Nightmare);
     #endregion
