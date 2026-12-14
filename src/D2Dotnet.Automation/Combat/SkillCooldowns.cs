@@ -57,6 +57,17 @@ public sealed class SkillCooldowns
     public bool FallingOn(SkillId skill, Point at, int within) =>
         _falling.Any(f => f.Skill == skill && f.Lands > _time.GetUtcNow() && f.At.DistanceTo(at) <= within);
 
+    /// <summary>
+    /// The blasts still to come down on the spot, each with how much of it is left: all of a Meteor until it lands, of a
+    /// Blizzard what has not rained yet.
+    /// </summary>
+    public IEnumerable<(SkillId Skill, double Left)> Falling(Point at)
+    {
+        var now = _time.GetUtcNow();
+        return _falling.Where(f => f.Lands > now && f.At.DistanceTo(at) <= Blast)
+            .Select(f => (f.Skill, FallOf(f.Skill) > TimeSpan.Zero ? 1 : Math.Clamp((f.Lands - now) / CoverOf(f.Skill), 0, 1)));
+    }
+
     /// <summary>True while the game would not cast the skill again.</summary>
     public bool Cooling(SkillId skill) =>
         _castAt.TryGetValue(skill, out var at) && _time.GetUtcNow() < at + SkillTableAttack.CooldownOf(skill);

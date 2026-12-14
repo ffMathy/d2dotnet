@@ -181,7 +181,8 @@ public sealed class RoleRegistrationTests
         {
             foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
             {
-                if (!field.FieldType.IsGenericType || field.FieldType.GetGenericArguments()[0] != typeof(UnitId) || field.GetValue(provider.GetRequiredService(type)) is not { } held)
+                // (A question asked by unit id, a Func, keeps nothing.)
+                if (!field.FieldType.IsGenericType || typeof(Delegate).IsAssignableFrom(field.FieldType) || field.FieldType.GetGenericArguments()[0] != typeof(UnitId) || field.GetValue(provider.GetRequiredService(type)) is not { } held)
                     continue;
                 var name = $"{type.Name}.{field.Name}";
                 if (held is IDictionary table)

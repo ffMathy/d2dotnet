@@ -5,6 +5,17 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
 
+/// <summary>How a missile sends out others on its way and bursts into more at its end (missiles.txt): a Frozen Orb's bolts, which do all of its harm.</summary>
+/// <param name="Every">The frames (of 40 ms) from one to the next.</param>
+/// <param name="Velocity">How fast the missile itself flies.</param>
+/// <param name="Frames">How long it does.</param>
+/// <param name="BoltVelocity">How fast those it sends out fly.</param>
+/// <param name="BoltFrames">How long they do.</param>
+/// <param name="Burst">How many it bursts into at its end, evenly all round.</param>
+/// <param name="BurstVelocity">How fast those fly.</param>
+/// <param name="BurstFrames">How long they do.</param>
+public sealed record MissileSpray(int Every, int Velocity, int Frames, int BoltVelocity, int BoltFrames, int Burst, int BurstVelocity, int BurstFrames);
+
 /// <summary>
 /// What a skill does when it lands, read from skills.txt and missiles.txt rather than kept in a hand table: its element,
 /// the missiles it makes, whether it stops at the first monster it hits, and whether it hits everything round where it
@@ -38,6 +49,9 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// items add no synergy. Empty for a skill with none.
     /// </summary>
     public IReadOnlyList<SkillId> Synergies { get; init; } = [];
+
+    /// <summary>The missiles it sends out on its way, for one whose own missile does that (a Frozen Orb's); null for every other skill.</summary>
+    public MissileSpray? Spray { get; init; }
 
     /// <summary>How fast its first missile that flies does (missiles.txt's <c>Vel</c>); 0 when none does (a Blizzard's, a summon's).</summary>
     public int MissileVelocity { get; init; }
@@ -74,6 +88,12 @@ public sealed partial class SkillTraits
     /// classic table 4).
     /// </summary>
     public const int ExplodeHitFunction = 1;
+
+    /// <summary>missiles.txt's <c>pSrvDoFunc</c> of a missile that sends out others as it flies, turning from one to the next (a Frozen Orb).</summary>
+    public const int SprayFunction = 15;
+
+    /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that bursts into others all round it at the end of its way (a Frozen Orb).</summary>
+    public const int BurstHitFunction = 29;
 
     /// <summary>missiles.txt's <c>pSrvHitFunc</c> of a missile that jumps to the next target (Chain Lightning, Lightning Strike).</summary>
     public const int ChainHitFunction = 12;
@@ -115,6 +135,7 @@ public sealed partial class SkillTraits
             _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area)
             {
                 AtItsSpot = TimeSpan.FromMilliseconds(40 * rows.Where(m => m.Velocity == 0 && m.SubMissiles.Count > 0 && m.Range >= 10).Select(m => m.Range).DefaultIfEmpty(0).Max()),
+                Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
             });
             foreach (var missile in missiles.Tree(made))
@@ -167,7 +188,19 @@ public sealed partial class SkillTraits
     };
 
     // A row of missiles.txt: what the traits need of it.
-    private sealed record MissileRow(string Name, bool DiesOnHit, int HitFunction, string Skill, IReadOnlyList<string> SubMissiles, string Explosion, int Velocity, int Range);
+    private sealed record MissileRow(string Name, bool DiesOnHit, int HitFunction, string Skill, IReadOnlyList<string> SubMissiles, string Explosion, int Velocity, int Range)
+    {
+        public int DoFunction { get; init; }
+
+        // Its first parameter, the missiles it sends out on its way and at its end, and how sparse the latter are.
+        public int Every { get; init; }
+
+        public string Sends { get; init; } = "";
+
+        public string Bursts { get; init; } = "";
+
+        public int Sparse { get; init; }
+    }
 
     private sealed class MissileRows
     {
@@ -176,6 +209,12 @@ public sealed partial class SkillTraits
         public IEnumerable<MissileRow> All => _byName.Values;
 
         public MissileRow? Find(string name) => _byName.GetValueOrDefault(name);
+
+        // (A burst is a missile to every so many of the 64 directions: hit parameter 4, 16 of them.)
+        public MissileSpray? SprayOf(MissileRow row) => row.DoFunction == SprayFunction && Find(row.Sends) is { } bolt
+            ? new MissileSpray(Math.Max(1, row.Every), row.Velocity, row.Range, bolt.Velocity, bolt.Range,
+                row.HitFunction == BurstHitFunction && Find(row.Bursts) is not null ? 64 / Math.Max(1, row.Sparse) : 0, Find(row.Bursts)?.Velocity ?? 0, Find(row.Bursts)?.Range ?? 0)
+            : null;
 
         public static MissileRows Read(ExcelTable? table)
         {
@@ -204,7 +243,12 @@ public sealed partial class SkillTraits
                     subs.Select(c => table.GetString(row, c)).Where(m => m.Length > 0).ToArray(),
                     explosion >= 0 ? table.GetString(row, explosion) : "",
                     velocity >= 0 ? table.GetInt32(row, velocity) : 0,
-                    range >= 0 ? table.GetInt32(row, range) : 0);
+                    range >= 0 ? table.GetInt32(row, range) : 0)
+                {
+                    DoFunction = Number("pSrvDoFunc"), Every = Number("Param1"), Sends = Text("SubMissile1"), Bursts = Text("HitSubMissile1"), Sparse = Number("sHitPar1"),
+                };
+                int Number(string column) => table.GetColumnIndex(column) is var c and >= 0 ? table.GetInt32(row, c) : 0;
+                string Text(string column) => table.GetColumnIndex(column) is var c and >= 0 ? table.GetString(row, c) : "";
                 rows._byName.TryAdd(missile.Name, missile);
             }
 

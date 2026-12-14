@@ -35,8 +35,11 @@ public sealed class TargetBlacklist
         _unhurtGiveUps.Clear();
     }
 
-    /// <summary>True while the monster is given up on.</summary>
-    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until;
+    /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
+    public Func<UnitId, bool>? RanOff { get; init; }
+
+    /// <summary>True while the monster is given up on, or away out of her reach.</summary>
+    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until || RanOff?.Invoke(id) == true;
 
     /// <summary>True for a plain monster whose kind was given up on unhurt three times in her area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)

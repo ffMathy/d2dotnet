@@ -914,7 +914,6 @@ D2Dotnet.Automation.Combat.CrowdBlastOptions.Dangerous.get -> int
 D2Dotnet.Automation.Combat.SkillEconomy.Last.get -> D2Dotnet.Automation.Combat.SkillWeight?
 D2Dotnet.Automation.Combat.SkillTableAttack.Lead.get -> D2Dotnet.Automation.Combat.ShotLead?
 D2Dotnet.Automation.Combat.ShotLead.Aim.At.init -> void
-D2Dotnet.Automation.Combat.SkillEconomy.LifeLeft(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double?
 D2Dotnet.Automation.Combat.SkillWeight.Worth.init -> void
 D2Dotnet.Automation.Combat.SkillWeight.SkillWeight(D2Dotnet.SkillId Skill, double Damage, int Casts, double Seconds, double Mana, double Worth, double Rate) -> void
 D2Dotnet.Automation.Combat.ShotLead.Aim.At.get -> D2Dotnet.Point
@@ -925,7 +924,6 @@ D2Dotnet.Automation.Combat.SummonersFirstSelector.Blasts.init -> void
 D2Dotnet.Automation.Combat.ShotLead.Aim.Beside.init -> void
 D2Dotnet.Automation.Combat.ShotLead.Shot(D2Dotnet.Game.Monster! target, D2Dotnet.SkillId skill, D2Dotnet.Automation.Combat.ShotLead.Aim! aim) -> void
 D2Dotnet.Automation.Combat.ShotLead.Aim.Release.get -> System.TimeSpan
-D2Dotnet.Automation.Combat.SkillEconomy.PowerOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> D2Dotnet.Data.MonsterPower?
 D2Dotnet.Automation.Combat.SkillWeight.Rate.get -> double
 override D2Dotnet.Automation.Combat.SkillWeight.GetHashCode() -> int
 const D2Dotnet.Automation.Combat.ShotLead.HitsAnyway = 1 -> double
@@ -933,18 +931,14 @@ D2Dotnet.Automation.Combat.ShotLead.Aim.Deconstruct(out D2Dotnet.Point At, out d
 override D2Dotnet.Automation.Combat.ShotLead.Aim.ToString() -> string!
 D2Dotnet.Automation.Combat.ShotLead.Aim
 D2Dotnet.Automation.Combat.SkillWeight.Deconstruct(out D2Dotnet.SkillId Skill, out double Damage, out int Casts, out double Seconds, out double Mana, out double Worth, out double Rate) -> void
-D2Dotnet.Automation.Combat.SkillEconomy.DamageTo(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> double
 D2Dotnet.Automation.Combat.SkillCooldowns.CoverOf(D2Dotnet.SkillId skill) -> System.TimeSpan
 D2Dotnet.Automation.Combat.CrowdBlastOptions.Still.get -> System.TimeSpan
-D2Dotnet.Automation.Combat.SkillEconomy.SkillEconomy(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana, System.Func<D2Dotnet.Difficulty>! difficulty) -> void
 static D2Dotnet.Automation.Combat.SkillWeight.operator !=(D2Dotnet.Automation.Combat.SkillWeight? left, D2Dotnet.Automation.Combat.SkillWeight? right) -> bool
 D2Dotnet.Automation.Combat.SkillWeight.Skill.get -> D2Dotnet.SkillId
-D2Dotnet.Automation.Combat.SkillEconomy.ChanceToHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, int skillPercent = 0) -> double
 D2Dotnet.Automation.Combat.ShotLead.Aim.Aim(D2Dotnet.Point At, double Beside, System.TimeSpan Flight, System.TimeSpan Release) -> void
 D2Dotnet.Automation.Combat.SkillWeight.Skill.init -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Standing(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! enemies) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.Combat.ShotLead.For(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target, D2Dotnet.SkillId skill) -> D2Dotnet.Automation.Combat.ShotLead.Aim?
-D2Dotnet.Automation.Combat.SkillEconomy.FamilyOf(D2Dotnet.SkillId skill) -> D2Dotnet.Automation.Combat.SkillFamily?
 D2Dotnet.Automation.Combat.CrowdBlastOptions.Still.init -> void
 override D2Dotnet.Automation.Combat.ShotLead.Aim.GetHashCode() -> int
 D2Dotnet.Automation.Combat.ShotLead.Aim.Beside.get -> double
@@ -1531,6 +1525,55 @@ D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
 D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Shots.get -> D2Dotnet.Automation.Combat.ShotsInFlight?
+D2Dotnet.Automation.Combat.CrowdBlast.Shots.init -> void
+D2Dotnet.Automation.Combat.EnoughOnItsWay
+D2Dotnet.Automation.Combat.EnoughOnItsWay.EnoughOnItsWay(D2Dotnet.Automation.Combat.ShotsInFlight! shots, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.TargetBlacklist! blacklist, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.EnoughOnItsWay.Order.get -> int
+D2Dotnet.Automation.Combat.EnoughOnItsWay.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.LetThemRun
+D2Dotnet.Automation.Combat.LetThemRun.LetThemRun(D2Dotnet.Automation.Combat.Runaways! runaways, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles) -> void
+D2Dotnet.Automation.Combat.LetThemRun.Order.get -> int
+D2Dotnet.Automation.Combat.LetThemRun.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.Runaways
+D2Dotnet.Automation.Combat.Runaways.Away(D2Dotnet.Game.UnitId id) -> bool
+D2Dotnet.Automation.Combat.Runaways.ForgetGame() -> void
+D2Dotnet.Automation.Combat.Runaways.RanOff(D2Dotnet.Game.UnitId id, int reach) -> void
+D2Dotnet.Automation.Combat.Runaways.Runaways(D2Dotnet.Memory.GameReader! reader, System.TimeProvider! time) -> void
+D2Dotnet.Automation.Combat.ShotsInFlight
+D2Dotnet.Automation.Combat.ShotsInFlight.Aimed(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! target, D2Dotnet.Point at, bool starts = false) -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.Enough(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.ShotsInFlight.Expected(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double
+D2Dotnet.Automation.Combat.ShotsInFlight.LeaveToThem(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, bool forAnother) -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.Look(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.ShotsInFlight(D2Dotnet.Automation.Combat.SkillOnTarget! onTarget, D2Dotnet.Automation.Combat.SkillCooldowns! blasts, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Combat.SkillMana! mana, System.TimeProvider! time, System.Func<D2Dotnet.Data.SkillTraits!>! traits, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.Falling(D2Dotnet.Point at) -> System.Collections.Generic.IEnumerable<(D2Dotnet.SkillId Skill, double Left)>!
+D2Dotnet.Automation.Combat.SkillEconomy.OnItsWay.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.Monster!, double>?
+D2Dotnet.Automation.Combat.SkillEconomy.OnItsWay.init -> void
+D2Dotnet.Automation.Combat.SkillEconomy.SkillEconomy(D2Dotnet.Automation.Combat.SkillOnTarget! onTarget, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.SkillMana! mana) -> void
+D2Dotnet.Automation.Combat.SkillFamily.Spraying = 3 -> D2Dotnet.Automation.Combat.SkillFamily
+D2Dotnet.Automation.Combat.SkillOnTarget
+D2Dotnet.Automation.Combat.SkillOnTarget.ChanceToHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, int skillPercent = 0) -> double
+D2Dotnet.Automation.Combat.SkillOnTarget.CooldownOf(D2Dotnet.SkillId skill) -> System.TimeSpan
+D2Dotnet.Automation.Combat.SkillOnTarget.DamageOfAHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> double
+D2Dotnet.Automation.Combat.SkillOnTarget.DamageTo(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> double
+D2Dotnet.Automation.Combat.SkillOnTarget.FamilyOf(D2Dotnet.SkillId skill) -> D2Dotnet.Automation.Combat.SkillFamily?
+D2Dotnet.Automation.Combat.SkillOnTarget.LifeLeft(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double?
+D2Dotnet.Automation.Combat.SkillOnTarget.PowerOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> D2Dotnet.Data.MonsterPower?
+D2Dotnet.Automation.Combat.SkillOnTarget.RadiusOf(D2Dotnet.SkillId skill) -> int
+D2Dotnet.Automation.Combat.SkillOnTarget.SkillOnTarget(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Difficulty>! difficulty) -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.Shots.get -> D2Dotnet.Automation.Combat.ShotsInFlight?
+D2Dotnet.Automation.Combat.SkillTableAttack.Shots.init -> void
+D2Dotnet.Automation.Combat.SprayForecast
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Shots.get -> D2Dotnet.Automation.Combat.ShotsInFlight?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Shots.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.LeftAlone.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.Navigation.LevelExplorer.LeftAlone.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.RanOff.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.World.TargetBlacklist.RanOff.init -> void
+const D2Dotnet.Automation.Combat.LetThemRun.MeleeReach = 10 -> int
+static D2Dotnet.Automation.Combat.SprayForecast.After(D2Dotnet.Data.MissileSpray! spray) -> System.TimeSpan
+static D2Dotnet.Automation.Combat.SprayForecast.Hits(D2Dotnet.Data.MissileSpray! spray, D2Dotnet.Point from, D2Dotnet.Point toward, D2Dotnet.Point target, System.TimeSpan since, System.TimeSpan? burst = null) -> double
 D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Game.ResistWorth>?
 D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.set -> void
 D2Dotnet.Automation.Items.ResistNeeds
@@ -1540,3 +1583,4 @@ D2Dotnet.Automation.Items.WishList.Outfits.get -> D2Dotnet.Automation.Items.IOut
 D2Dotnet.Automation.Items.WishList.Outfits.init -> void
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
 D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void
