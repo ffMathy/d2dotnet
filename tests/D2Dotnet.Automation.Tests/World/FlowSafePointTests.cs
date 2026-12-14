@@ -62,7 +62,7 @@ public sealed class FlowSafePointTests
     [Fact]
     public void AWaitAwaitedTwice_StillBeats_AfterResumingOnAPoolThread()
     {
-        var clock = BeatingClock(everyMs: 10);
+        var clock = BeatingClock(everyMs: 10); // (Long waits for it: with 40 ms, one late timer on a busy machine left no beat in them.)
         var heartbeat = new ThreadsHeartbeat();
         int bot = 0, secondOn = 0, afterFirst = 0, afterSecond = 0;
         OnBotThread(() =>
@@ -71,11 +71,11 @@ public sealed class FlowSafePointTests
             using var scope = clock.BeatOn(heartbeat);
             BlockOn(async () =>
             {
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "First");
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(400), "First");
                 afterFirst = heartbeat.Beats;
                 // (The bot's thread is blocked until the flow ends: the flow went on on a pool thread.)
                 secondOn = Environment.CurrentManagedThreadId;
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(40), "Second");
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Second");
                 afterSecond = heartbeat.Beats;
             });
         });

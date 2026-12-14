@@ -18,17 +18,20 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>The default restock plan: her profile's belt layout and potion numbers, by what lies ahead.</summary>
 public sealed class ProfileRestockPlan : IRestockPlan
 {
-    /// <summary>How many healing potions to carry in the inventory besides the belt (the built-in profiles' number).</summary>
-    public const int SpareHealing = 6;
+    /// <summary>
+    /// How many healing potions to carry in the inventory besides the belt (the built-in profiles' number): none. She
+    /// relies on the belt alone, which every town visit fills (<see cref="BeltNeeds"/>).
+    /// </summary>
+    public const int SpareHealing = 0;
 
     /// <summary>
-    /// How many mana potions a caster carries in the inventory besides the belt. (5 were drunk before the last of the
-    /// three Ancients, who are whole again once she leaves for more.) The built-in profiles' number.
+    /// How many mana potions a caster carries in the inventory besides the belt: none, as of healing ones. The built-in
+    /// profiles' number.
     /// </summary>
-    public const int SpareMana = 14;
+    public const int SpareMana = 0;
 
     /// <summary>The mana potions a caster carries besides the belt even when the inventory is short of loot room.</summary>
-    public const int MinimumSpareMana = 4;
+    public const int MinimumSpareMana = 0;
 
     /// <summary>Keys carried at least: below it a stack is bought (locked chests hold the better loot).</summary>
     public const int MinKeys = 6;
@@ -101,13 +104,14 @@ public sealed class ProfileRestockPlan : IRestockPlan
         return (Math.Max(0, room), spare);
     }
 
-    /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
+    /// <summary>A caster with gold for them whose belt holds fewer mana potions than its mana columns take: a reason to shop.</summary>
     public bool ManaMissing() =>
         UsesMana(_player.Player().Class) && !_field.NoPotions
         // (The stash's gold too: what she carries is stashed after each visit, so a quick visit bought no mana, out of it
         // five times in 18 minutes of Baal's waves.)
         && Purse() >= 500
-        && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion) < Profile().Belt.SpareMana;
+        && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion)
+            < BeltLayout().Count(t => t == PotionType.Mana) * _reader.ReadInventory().Belt.Rows + Profile().Belt.SpareMana;
 
     /// <summary>Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.</summary>
     public int Antidotes() =>

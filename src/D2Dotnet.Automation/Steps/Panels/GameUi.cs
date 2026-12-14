@@ -178,6 +178,16 @@ public sealed partial class GameUi
             _input.LeftClick();
     }
 
+    /// <summary>
+    /// A right click with Shift held on a point of a left panel (as <see cref="ClickLeftPanel"/> has the point): on a vendor's
+    /// potions it fills the belt, on his scrolls the tome.
+    /// </summary>
+    public void ShiftRightClickLeftPanel((int X, int Y) point)
+    {
+        AimLeftPanel(point);
+        _input.RightClickStandingStill();
+    }
+
     /// <summary>The cursor over a point of a left panel, without a click (as <see cref="ClickLeftPanel"/> has the point).</summary>
     public void AimLeftPanel((int X, int Y) point)
     {

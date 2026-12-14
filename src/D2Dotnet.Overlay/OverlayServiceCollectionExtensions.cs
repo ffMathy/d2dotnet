@@ -15,7 +15,7 @@ namespace D2Dotnet.Overlay;
 public static class OverlayServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the overlay and its five contributors on the game's container: what it needs is the game's
+    /// Adds the overlay and its six contributors on the game's container: what it needs is the game's
     /// (<see cref="GameReader"/>, <see cref="GameWindow"/>, <see cref="GameDatabase"/>) and the automation's
     /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the paths drawn come from the
     /// <see cref="IRouteSource"/> registered, else from the automation's walk and teleports (<see cref="WalkRouteSource"/>)
@@ -32,11 +32,13 @@ public static class OverlayServiceCollectionExtensions
         services.TryAddSingleton<IOverlayProjection>(sp => new GameWindowProjection(sp.GetRequiredService<GameWindow>()));
         services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
-            sp.GetService<GameDatabase>()));
+            sp.GetService<GameDatabase>(), sp.GetService<GameReader>() is { } reader ? () => reader.ReadMapContext()?.Difficulty : null));
+        services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>()));
         services.TryAddSingleton(sp => new WorldMarkers(sp.GetRequiredService<IOverlayProjection>()));
         services.TryAddSingleton(sp => new ActQuests(sp.GetRequiredService<GameDatabase>()));
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<CharacterPanel>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<WorldMarkers>());
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<Possessions>());
         services.AddSingleton<IOverlayContributor>(sp => Routes(sp) is { } routes
             ? new MovementTrace(routes, sp.GetRequiredService<IOverlayProjection>())
             : NoContribution.Instance);

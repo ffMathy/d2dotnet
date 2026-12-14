@@ -50,6 +50,9 @@ public sealed partial class RestockService
     /// <summary>What to buy.</summary>
     public IRestockPlan Plan => _plan;
 
+    // A tome's scrolls when full (misc.txt: maxstack 20).
+    private const int TomeSize = 20;
+
     // The scrolls in the Tome of Identify (0 without one).
     private int IdentifyScrolls() =>
         Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify)?.GetStat(StatId.Quantity) ?? 0;
@@ -134,7 +137,7 @@ public sealed partial class RestockService
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _shops.On(ui).ShownAsync("Shop.BuyPotions", cancellationToken).ConfigureAwait(false);
                     goods = await AllTabsAsync().ConfigureAwait(false);
                     Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's row {VendorPanel.OtherTradeOption(vendor) + 1}." : $"{vendor}'s row {VendorPanel.OtherTradeOption(vendor) + 1} shows no potions either.");
                 }
@@ -155,14 +158,16 @@ public sealed partial class RestockService
 
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
-            // The belt's columns as BeltLayout plans them: what each kind lacks (in the belt and carried for it).
+            // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
+            // kind), less what she carries for it: the whole belt, and nothing over for the inventory.
             var layout = _plan.BeltLayout();
-            var belt = _reader.ReadInventory().Belt;
-            int Lacking(PotionType type) => Math.Max(0, belt.Rows * layout.Count(t => t == type)
-                - belt.Items.Count(i => InventoryRoom.FitsColumn(i, type)) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
+            var needs = BeltNeeds.Of(_reader.ReadInventory().Belt, layout);
+            int Lacking(PotionType type) => Math.Max(0, needs.GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
-            await _shops.BuyAsync(ui, healing, Math.Min(room, Lacking(PotionType.Healing)), cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _shops.BuyAsync(ui, mana, Lacking(PotionType.Mana), cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (A kind's columns with one click, when no column empty for another kind would be filled with it.)
+            int Fills(PotionType type) => BeltFill.Slots(_reader.ReadInventory().Belt, layout, type);
+            await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
+            await _shops.BuyFillAsync(ui, mana, Fills(PotionType.Mana), Lacking(PotionType.Mana), cancellationToken).ConfigureAwait(false);
             if (_roles.Field.NoPotions)
                 return;
             foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
@@ -173,9 +178,9 @@ public sealed partial class RestockService
 
             // Scrolls for the tomes (bought scrolls go into the tome): town portals to get home, identifying.
             if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
-                await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, 8 - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 5)
-                await _shops.BuyAsync(ui, ItemId.ScrollOfIdentify, 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
             await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -201,11 +206,8 @@ public sealed partial class RestockService
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
-            // (Half the loot room given up for them: with 10 to 12 cells free she bought 6, and levelling in the Worldstone
-            // Keep ran out of mana every 8 minutes, back to town at 1 to 4%.)
-            // (At least four, keeping two cells for loot: with the cube, the staff and Duriel's thawing potions carried, the
-            // loot room left none, and the tombs' tries ended at 0% mana.)
+            // Spares of mana beside the belt only for a build that asks for them (the built-in ones ask for none: the belt
+            // alone, filled at every visit); half the loot room at most.
             var manaCarried = Carried().Count(i => i.IsManaPotion);
             var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
                 Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
@@ -238,9 +240,9 @@ public sealed partial class RestockService
             }
 
             if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
-                await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, 8 - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } tomeNow && (tomeNow.GetStat(StatId.Quantity) ?? 0) < 5)
-                await _shops.BuyAsync(ui, ItemId.ScrollOfIdentify, 5 - (tomeNow.GetStat(StatId.Quantity) ?? 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (tomeNow.GetStat(StatId.Quantity) ?? 0), 5 - (tomeNow.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -263,7 +265,7 @@ public sealed partial class RestockService
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.BuyKeysAtKeyVendor", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _shops.On(ui).ShownAsync("Shop.BuyKeysAtKeyVendor", cancellationToken).ConfigureAwait(false);
         await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }

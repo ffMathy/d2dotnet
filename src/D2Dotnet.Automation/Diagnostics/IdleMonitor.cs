@@ -30,6 +30,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
             var steps = new List<string>();
             var waits = new List<ClockWait>();
             var inputsAtStart = 0;
+            var totals = new IdleTotals();
             while (!stopping.IsCancellationRequested)
             {
                 clock.Sleep(TimeSpan.FromMilliseconds(50), "StartIdleLog");
@@ -56,10 +57,16 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                 }
 
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
+                {
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
                     log.Write($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
                         + IdleWaits(waits)
                         + $" [{inputs.Count - inputsAtStart} inputs in it{(inputs.Count > inputsAtStart ? $", the first {(inputs.LastAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
+                    totals.Add(player is { } then && then.Area != areaAtStart ? "a load" : MostWaitedFor(waits), DateTime.UtcNow - start, DateTime.UtcNow);
+                    if (totals.Line(DateTime.UtcNow) is { } line)
+                        log.Write(line);
+                }
+
                 since = null;
                 steps.Clear();
                 waits.Clear();
@@ -67,6 +74,13 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
         }) { IsBackground = true, Name = "Idle log" };
         // (Off the flow, stage 60: its waits never take the bot's safe point.)
         DetachedStart.Run(thread.Start);
+    }
+
+    /// <summary>The name of the wait seen most in an idle stretch; "no wait seen" when there was none (her own thinking, or the game's).</summary>
+    public static string MostWaitedFor(IReadOnlyCollection<ClockWait> waits)
+    {
+        ArgumentNullException.ThrowIfNull(waits);
+        return waits.GroupBy(w => w.Why).MaxBy(g => g.Sum(w => w.Duration.TotalMilliseconds))?.Key ?? "no wait seen";
     }
 
     /// <summary>

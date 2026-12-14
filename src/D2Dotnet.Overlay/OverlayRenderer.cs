@@ -13,9 +13,11 @@ namespace D2Dotnet.Overlay;
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
 /// status), a halo round her (life and mana arcs, what she does now above her head), the monsters near her marked, the
-/// last events at the bottom left, and the path as a trail of rings.
+/// last events at the bottom left, and the path as a trail of rings. The skills and what she has on her stand at the right.
+/// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
+/// every size of the window.
 /// </summary>
-public sealed class OverlayRenderer : IDisposable
+public sealed partial class OverlayRenderer : IDisposable
 {
     private readonly System.Drawing.Text.PrivateFontCollection _fonts = new();
     private readonly List<nint> _fontMemory = [];
@@ -28,10 +30,13 @@ public sealed class OverlayRenderer : IDisposable
     {
         var text = LoadFont(textFont);
         var title = LoadFont(titleFont) ?? text;
-        _title = title is null ? new Font("Georgia", 11f, FontStyle.Bold) : new Font(title, 12f, FontStyle.Regular);
-        _font = text is null ? new Font("Georgia", 10f) : new Font(text, 11f, FontStyle.Regular);
-        _small = text is null ? new Font("Georgia", 9f) : new Font(text, 9.5f, FontStyle.Regular);
+        _title = title is null ? Pixels("Georgia", 14.7f, FontStyle.Bold) : new Font(title, 16f, FontStyle.Regular, GraphicsUnit.Pixel);
+        _font = text is null ? Pixels("Georgia", 13.3f) : new Font(text, 14.7f, FontStyle.Regular, GraphicsUnit.Pixel);
+        _small = text is null ? Pixels("Georgia", 12f) : new Font(text, 12.7f, FontStyle.Regular, GraphicsUnit.Pixel);
     }
+
+    // (In pixels of the cards' units, not points: the layout scales them with the window, not the screen's dpi.)
+    private static Font Pixels(string family, float size, FontStyle style = FontStyle.Regular) => new(family, size, style, GraphicsUnit.Pixel);
 
     // A font from the game's files (kept in memory for as long as the overlay lives); null when it does not load
     // (an OpenType font with PostScript outlines does not: Exocet).
@@ -63,46 +68,50 @@ public sealed class OverlayRenderer : IDisposable
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var gold = Color.FromArgb(224, 184, 90);
-        DrawRoute(g, scene);
-        DrawTeleports(g, scene);
-        DrawEnemies(g, scene);
-        DrawHalo(g, scene);
-        var top = DrawStrip(g, size, scene, gold);
-        DrawChip(g, scene, gold, top + 8);
-        DrawSkills(g, size, scene, gold, top + 8);
-        DrawEvents(g, size, scene);
+        // What marks the world is drawn at the world's scale, the cards at the layout's.
+        var world = (float)(size.Height / OverlayLayout.DesignHeight);
+        DrawRoute(g, scene, world);
+        DrawTeleports(g, scene, world);
+        DrawEnemies(g, scene, world);
+        var layout = OverlayLayout.Of(size, scene.Menus, scene.Me is { } me ? new Point(me.X, me.Y) : null);
+        DrawHalo(g, scene, (float)layout.Scale);
+        var state = g.Save();
+        g.ScaleTransform((float)layout.Scale, (float)layout.Scale);
+        DrawStrip(g, layout, scene, gold);
+        DrawChip(g, layout, scene, gold);
+        DrawSkills(g, layout, scene, gold);
+        DrawItems(g, layout, scene, gold);
+        DrawEvents(g, layout, scene);
+        g.Restore(state);
         g.SmoothingMode = SmoothingMode.Default;
     }
 
     // The act's quests as segments along the top: done green, the next one gold, the rest dim.
-    private int DrawStrip(Graphics g, Size size, OverlayScene scene, Color gold)
+    private void DrawStrip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
-        if (scene.ActQuests is not { } q || q.Done.Count == 0)
-            return 8;
-        var width = size.Width;
-        using var shade = new LinearGradientBrush(new Rectangle(0, 0, width, 30), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
-        g.FillRectangle(shade, 0, 0, width, 30);
+        if (scene.ActQuests is not { } q || q.Done.Count == 0 || layout.PlaceStrip(24) is not { } strip)
+            return;
+        using var shade = new LinearGradientBrush(new Rectangle(strip.X, 0, strip.Width, strip.Height + 1), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
+        g.FillRectangle(shade, strip);
         using var title = new SolidBrush(gold);
-        g.DrawString(OverlayText.Pretty(q.Act), _font, title, 12, 6);
-        var left = 12 + (int)g.MeasureString(OverlayText.Pretty(q.Act), _font).Width + 10;
-        var right = width - 12;
+        g.DrawString(OverlayText.Pretty(q.Act), _font, title, strip.X + 4, 3);
+        var left = strip.X + 4 + (int)g.MeasureString(OverlayText.Pretty(q.Act), _font).Width + 10;
+        var right = strip.Right - 4;
         var segment = (right - left - 6 * (q.Done.Count - 1)) / q.Done.Count;
         var next = q.Done.ToList().IndexOf(false);
         for (var i = 0; i < q.Done.Count; i++)
         {
             var color = q.Done[i] ? Color.FromArgb(200, 111, 174, 111) : i == next ? Color.FromArgb(220, gold) : Color.FromArgb(70, 255, 255, 255);
             using var fill = new SolidBrush(color);
-            g.FillRectangle(fill, left + i * (segment + 6), 13, segment, 5);
+            g.FillRectangle(fill, left + i * (segment + 6), 10, segment, 5);
         }
-
-        return 30;
     }
 
     // The chip: the quest, the step in short, life and mana side by side, then the character's facts one to a line
     // (level and area, gold, resistances as four coloured figures), each cut short rather than wrapped.
-    private int DrawChip(Graphics g, OverlayScene scene, Color gold, int top)
+    private void DrawChip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
-        const int pad = 12, width = 360;
+        const int pad = 12, width = OverlayLayout.CardWidth;
         var quest = OverlayText.Pretty(scene.Quest.Length > 0 ? scene.Quest : "starting");
         var step = OverlayText.Short(scene.Step);
         var why = scene.Why;
@@ -110,8 +119,10 @@ public sealed class OverlayRenderer : IDisposable
         IReadOnlyList<string> facts = character?.Facts ?? [];
         var height = pad + 24 + 22 + WhyHeight + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
                      + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
-        // (Right of the mercenary's portrait, which the game draws in the top left corner.)
-        var box = new Rectangle(80, top, width, height);
+        // (Whole or not at all; the one card that moves aside for a panel of the game's: it says what she does.)
+        if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
+            return;
+        var top = box.Y;
         Panel(g, box, gold);
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
         var y = top + pad - 2;
@@ -201,21 +212,21 @@ public sealed class OverlayRenderer : IDisposable
                 x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
             }
         }
-
-        return box.Bottom;
     }
 
     // The skill card in the top right corner: her class's skills with points, by tree (a heading each), every skill's level as
     // a bar of 20 and its figure (past 20 with bonuses, the bar full and the figure gold).
-    private void DrawSkills(Graphics g, Size size, OverlayScene scene, Color gold, int top)
+    private void DrawSkills(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
         if (scene.Character is not { Skills.Count: > 0 } character)
             return;
         var skills = character.Skills.Select(s => (s.Page, Name: OverlayText.Pretty(s.Skill.ToString()), s.Level, s.Tree)).ToList();
-        const int pad = 12, width = 360, row = 18, heading = 22;
+        const int pad = 12, width = OverlayLayout.CardWidth, row = 18, heading = 22;
         var trees = skills.GroupBy(s => (s.Page, s.Tree)).ToList();
         var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
-        var box = new Rectangle(size.Width - width - 12, top, width, height);
+        if (layout.Place(OverlaySide.Right, height, height) is not { } box)
+            return;
+        var top = box.Y;
         Panel(g, box, gold);
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
         var y = top + pad - 2f;
@@ -284,12 +295,15 @@ public sealed class OverlayRenderer : IDisposable
     private int WhyHeight => (int)Math.Ceiling(_small.GetHeight() * 3) + 2;
 
     // Round her: life (left) and mana (right) as arcs, and what she does now above her head.
-    private void DrawHalo(Graphics g, OverlayScene scene)
+    private void DrawHalo(Graphics g, OverlayScene scene, float scale)
     {
         if (scene.Me is not { } me || scene.Vitals is not { } v)
             return;
+        var state = g.Save();
+        g.TranslateTransform(me.X, me.Y);
+        g.ScaleTransform(scale, scale);
         const int r = 46;
-        var rect = new Rectangle(me.X - r, me.Y - r - 30, 2 * r, 2 * r);
+        var rect = new Rectangle(-r, -r - 30, 2 * r, 2 * r);
         using var track = new Pen(Color.FromArgb(50, 255, 255, 255), 4f);
         using var life = new Pen(Color.FromArgb(220, 196, 60, 60), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
         using var mana = new Pen(Color.FromArgb(220, 74, 100, 216), 4f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
@@ -301,34 +315,40 @@ public sealed class OverlayRenderer : IDisposable
         if (v.Mana > 0)
             g.DrawArc(mana, rect, 70, -140f * Math.Clamp(v.Mana, 0, 100) / 100);
         var intent = OverlayText.Short(scene.Step);
-        if (intent.Length == 0)
-            return;
-        var size = g.MeasureString(intent, _small);
-        var at = new PointF(me.X - size.Width / 2, rect.Top - size.Height - 4);
-        using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
-        g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
-        g.DrawString(intent, _small, Brushes.White, at);
+        if (intent.Length > 0)
+        {
+            var size = g.MeasureString(intent, _small);
+            var at = new PointF(-size.Width / 2, rect.Top - size.Height - 4);
+            using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
+            g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
+            g.DrawString(intent, _small, Brushes.White, at);
+        }
+
+        g.Restore(state);
     }
 
     // The monsters near her: a small red ring on each.
-    private static void DrawEnemies(Graphics g, OverlayScene scene)
+    private static void DrawEnemies(Graphics g, OverlayScene scene, float scale)
     {
-        using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f);
+        using var mark = new Pen(Color.FromArgb(200, 230, 90, 60), 2f * scale);
         foreach (var (x, y) in scene.Enemies)
-            g.DrawEllipse(mark, x - 7, y - 4, 14, 8);
+            g.DrawEllipse(mark, x - 7 * scale, y - 4 * scale, 14 * scale, 8 * scale);
     }
 
     // The last few events, newest at the bottom, each with its kind's dot and how long ago.
-    private void DrawEvents(Graphics g, Size size, OverlayScene scene)
+    private void DrawEvents(Graphics g, OverlayLayout layout, OverlayScene scene)
     {
         var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
         if (events.Length == 0)
             return;
-        const int width = 320, row = 18, pad = 8;
+        const int width = OverlayLayout.CardWidth, row = 18, pad = 8;
         var height = events.Length * row + 2 * pad;
-        var top = (int)(size.Height * 0.78) - height;
+        if (layout.Place(OverlaySide.Left, height, 2 * pad + row, fromBottom: true) is not { } box)
+            return;
+        events = events[^Math.Min(events.Length, (box.Height - 2 * pad) / row)..];
+        var (left, top) = (box.X, box.Y);
         using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
-        g.FillRectangle(back, 12, top, width, height);
+        g.FillRectangle(back, box);
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
         using var ago = new SolidBrush(Color.FromArgb(150, 145, 130));
         for (var i = 0; i < events.Length; i++)
@@ -336,11 +356,11 @@ public sealed class OverlayRenderer : IDisposable
             var (at, text, color) = events[i];
             var y = top + pad + i * row;
             using var dot = new SolidBrush(color);
-            g.FillEllipse(dot, 12 + pad, y + 5, 8, 8);
+            g.FillEllipse(dot, left + pad, y + 5, 8, 8);
             using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(12 + pad + 14, y, width - 70, row), format);
+            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(left + pad + 14, y, width - 70, row), format);
             var seconds = (int)(scene.Now - at).TotalSeconds;
-            g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, 12 + width - 34, y);
+            g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, left + width - 34, y);
         }
     }
 
@@ -354,7 +374,7 @@ public sealed class OverlayRenderer : IDisposable
         g.FillRectangle(full, x, y, width * Math.Clamp(percent, 0, 100) / 100, height);
         g.DrawRectangle(edge, x, y, width, height);
         using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
-        using var font = new Font(_small.FontFamily, 8f);
+        using var font = new Font(_small.FontFamily, 10.7f, FontStyle.Regular, GraphicsUnit.Pixel);
         g.DrawString(label, font, text, x + 4, y);
         var percentText = $"{percent}%";
         g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
@@ -362,7 +382,7 @@ public sealed class OverlayRenderer : IDisposable
 
     // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an
     // X; the rings fade towards the end so the way reads as a trail.
-    private static void DrawRoute(Graphics g, OverlayScene scene)
+    private static void DrawRoute(Graphics g, OverlayScene scene, float s)
     {
         var route = scene.Route;
         if (route.Count < 2)
@@ -371,33 +391,33 @@ public sealed class OverlayRenderer : IDisposable
         for (var i = 3; i < route.Count - 1; i += 3)
         {
             var alpha = 220 - 120 * i / route.Count;
-            using var ring = new Pen(Color.FromArgb(alpha, 225, 190, 90), 2f);
-            g.DrawEllipse(ring, route[i].X - 5, route[i].Y - 3, 10, 6);
+            using var ring = new Pen(Color.FromArgb(alpha, 225, 190, 90), 2f * s);
+            g.DrawEllipse(ring, route[i].X - 5 * s, route[i].Y - 3 * s, 10 * s, 6 * s);
         }
 
         var (ex, ey) = route[^1];
-        using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f);
-        g.DrawLine(cross, ex - 8, ey - 8, ex + 8, ey + 8);
-        g.DrawLine(cross, ex - 8, ey + 8, ex + 8, ey - 8);
+        using var cross = new Pen(Color.FromArgb(235, 240, 200, 80), 3f * s);
+        g.DrawLine(cross, ex - 8 * s, ey - 8 * s, ex + 8 * s, ey + 8 * s);
+        g.DrawLine(cross, ex - 8 * s, ey + 8 * s, ex + 8 * s, ey - 8 * s);
         g.SmoothingMode = SmoothingMode.Default;
     }
 
     // The teleport path: violet lines from her through each landing, a diamond at each, the last one larger.
-    private static void DrawTeleports(Graphics g, OverlayScene scene)
+    private static void DrawTeleports(Graphics g, OverlayScene scene, float scale)
     {
         var teleports = scene.Teleports;
         if (teleports.Count < 2)
             return;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        using var line = new Pen(Color.FromArgb(200, 170, 120, 255), 2f) { DashStyle = DashStyle.Dash };
-        using var mark = new Pen(Color.FromArgb(235, 200, 160, 255), 2.5f);
+        using var line = new Pen(Color.FromArgb(200, 170, 120, 255), 2f * scale) { DashStyle = DashStyle.Dash };
+        using var mark = new Pen(Color.FromArgb(235, 200, 160, 255), 2.5f * scale);
         for (var i = 1; i < teleports.Count; i++)
         {
             var (ax, ay) = teleports[i - 1];
             var (bx, by) = teleports[i];
             g.DrawLine(line, ax, ay, bx, by);
-            var r = i == teleports.Count - 1 ? 9 : 6;
-            g.DrawPolygon(mark, [new System.Drawing.Point(bx, by - r), new System.Drawing.Point(bx + r, by), new System.Drawing.Point(bx, by + r), new System.Drawing.Point(bx - r, by)]);
+            var r = (i == teleports.Count - 1 ? 9 : 6) * scale;
+            g.DrawPolygon(mark, [new PointF(bx, by - r), new PointF(bx + r, by), new PointF(bx, by + r), new PointF(bx - r, by)]);
         }
 
         g.SmoothingMode = SmoothingMode.Default;

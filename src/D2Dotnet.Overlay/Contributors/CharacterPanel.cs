@@ -17,6 +17,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
 {
     private readonly GameDatabase? _data;
     private readonly IActivityReporter _reporter;
+    private readonly Func<Difficulty?>? _difficulty;
     private readonly IDisposable _subscription;
     private readonly Throttled<CharacterPanelModel?> _character = new(TimeSpan.FromSeconds(1), null);
     private readonly IDisposable _rewardsTold;
@@ -25,13 +26,14 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
 
     /// <summary>
     /// The panel of the activities <paramref name="events"/> announce, the step <paramref name="reporter"/> reports, and
-    /// her character, whose act, skills' trees and their names <paramref name="data"/> gives (none without).
+    /// her character, whose act, skills' trees and their names <paramref name="data"/> gives (none without), in a game of the
+    /// difficulty <paramref name="difficulty"/> reads.
     /// </summary>
-    public CharacterPanel(IActivityReporter reporter, IAutomationEvents events, GameDatabase? data = null)
+    public CharacterPanel(IActivityReporter reporter, IAutomationEvents events, GameDatabase? data = null, Func<Difficulty?>? difficulty = null)
     {
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(events);
-        (_reporter, _data) = (reporter, data);
+        (_reporter, _data, _difficulty) = (reporter, data, difficulty);
         _subscription = events.Subscribe<ActivityStarted>(e => _quest = e.Title);
         _rewardsTold = events.Subscribe<RewardsWaiting>(e => _rewards = e.Rewards.Count == 0 ? "" : "Rewards waiting: " + string.Join(", ", e.Rewards));
     }
@@ -45,6 +47,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         ArgumentNullException.ThrowIfNull(context);
         var scene = context.Scene;
         scene.Quest = _quest;
+        scene.Menus = context.State.Menus;
         var me = context.Player;
         scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, dead: me?.GetStat(StatId.Life) is <= 0);
         scene.Why = _reporter.Why;
@@ -54,7 +57,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         {
             try
             {
-                return me is null ? null : CharacterPanelModel.Of(me, context.State.Inventory, _data?.Levels.Find(me.Area)?.Act, Skills(me));
+                return me is null ? null : CharacterPanelModel.Of(me, context.State.Inventory, _data?.Levels.Find(me.Area)?.Act, Skills(me)) with { Difficulty = _difficulty?.Invoke() };
             }
             catch (Exception error) when (error is not AutomationInterruptedException)
             {

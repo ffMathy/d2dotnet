@@ -10,7 +10,7 @@
   Normal DimensionalBlade [4] Ground 12603,11060: left
   Normal GreaterManaPotion Ground 12610,11053: picked up
   Magic Pike (eth) Ground 12612,11053: left
-  Normal SuperManaPotion Ground 12614,11053: left
+  Normal SuperManaPotion Ground 12614,11053: picked up
   Normal SuperHealingPotion Ground 12610,11051: left
   Normal Arrows Ground 12597,11059: left
   Normal Gold Ground 12607,11039: left
@@ -31,9 +31,9 @@
   Normal SuperHealingPotion Ground 12610,11051: left
   Normal GreaterManaPotion Ground 12610,11053: picked up
   Magic Pike (eth) Ground 12612,11053: left
-  Normal SuperManaPotion Ground 12614,11053: left
+  Normal SuperManaPotion Ground 12614,11053: picked up
   Normal SuperHealingPotion Ground 12612,11055: left
-  Normal SuperManaPotion Ground 12612,11047: left
+  Normal SuperManaPotion Ground 12612,11047: picked up
   Normal DimensionalBlade [4] Ground 12603,11060: left
   Normal Gold Ground 12607,11039: left
   Normal Gold Ground 12609,11038: left
@@ -84,7 +84,7 @@
   Magic SharkskinBelt Ground 12538,11065: picked up
   Normal Arrows Ground 12540,11067: left
   Normal RalRune Ground 12540,11065: picked up
-  Normal SuperManaPotion Ground 12542,11053: left
+  Normal SuperManaPotion Ground 12542,11053: picked up
   Normal Gold Ground 12544,11053: left
 #17 loot in TowerCellarLevel5 (level 56): 7 cells free
   Magic GreatSword Ground 12538,11067: left
@@ -110,21 +110,21 @@
   Normal DolRune Ground 12532,11082: picked up
   Normal ShaelRune Ground 12530,11079: picked up
   Normal GreaterManaPotion Ground 12532,11080: picked up
-  Normal SuperManaPotion Ground 12534,11082: left
+  Normal SuperManaPotion Ground 12534,11082: picked up
   Normal GreaterHealingPotion Ground 12534,11080: picked up
   Normal ThrowingSpear Ground 12532,11077: left
   Normal GreaterHealingPotion Ground 12536,11081: picked up
   Magic DemonHeadShield Ground 12536,11079: left
   Rare SmallShield Ground 12534,11076: picked up
-  Normal SuperManaPotion Ground 12536,11077: left
+  Normal SuperManaPotion Ground 12536,11077: picked up
   Normal TalRune Ground 12538,11080: picked up
   Rare Quhab Ground 12538,11078: left
-  Normal SuperManaPotion Ground 12529,11071: left
+  Normal SuperManaPotion Ground 12529,11071: picked up
   Normal Gold Ground 12531,11071: left
   Normal GreaterManaPotion Ground 12533,11071: picked up
-  Normal SuperHealingPotion Ground 12528,11069: left
+  Normal SuperHealingPotion Ground 12528,11069: picked up
   Magic Amulet Ground 12530,11069: picked up
-  Normal SuperManaPotion Ground 12532,11069: left
+  Normal SuperManaPotion Ground 12532,11069: picked up
 #26 fight in TowerCellarLevel5 (level 56): 5 cells free
   Normal ThrowingSpear Ground 12532,11077: left
   Normal ShaelRune Ground 12530,11079: picked up
@@ -132,17 +132,17 @@
   Rare SmallShield Ground 12534,11076: picked up
   Normal GreaterHealingPotion Ground 12534,11080: picked up
   Normal DolRune Ground 12532,11082: picked up
-  Normal SuperManaPotion Ground 12536,11077: left
+  Normal SuperManaPotion Ground 12536,11077: picked up
   Normal Gold Ground 12531,11071: left
-  Normal SuperManaPotion Ground 12529,11071: left
+  Normal SuperManaPotion Ground 12529,11071: picked up
   Magic DemonHeadShield Ground 12536,11079: left
-  Normal SuperManaPotion Ground 12534,11082: left
+  Normal SuperManaPotion Ground 12534,11082: picked up
   Normal GreaterManaPotion Ground 12533,11071: picked up
   Normal GreaterHealingPotion Ground 12536,11081: picked up
   Magic Amulet Ground 12530,11069: picked up
   Rare Quhab Ground 12538,11078: left
-  Normal SuperHealingPotion Ground 12528,11069: left
-  Normal SuperManaPotion Ground 12532,11069: left
+  Normal SuperHealingPotion Ground 12528,11069: picked up
+  Normal SuperManaPotion Ground 12532,11069: picked up
   Normal TalRune Ground 12538,11080: picked up
 #35 fight in TowerCellarLevel3 (level 56): 6 cells free
   Normal BreastPlate Ground 12615,8105: left
@@ -151,20 +151,20 @@
   Normal Gold Ground 12614,8107: left
   Magic MaidenJavelin Ground 12611,8105: left
   Normal Gold Ground 12626,8104: left
-  Normal RejuvenationPotion Ground 12612,8107: left
-  Normal GreaterHealingPotion Ground 12609,8105: picked up
+  Normal RejuvenationPotion Ground 12612,8107: picked up
+  Normal GreaterHealingPotion Ground 12609,8105: left
   Normal WarScythe [3] Ground 12610,8107: left
 #36 loot in TowerCellarLevel3 (level 56): 6 cells free
   Normal AntidotePotion Ground 12601,8076: left
   Normal SuperHealingPotion Ground 12612,8103: left
   Normal HealingPotion Ground 12614,8103: left
-  Normal GreaterHealingPotion Ground 12609,8105: picked up
+  Normal GreaterHealingPotion Ground 12609,8105: left
   Magic MaidenJavelin Ground 12611,8105: left
   Normal Gold Ground 12616,8103: left
   Normal SuperHealingPotion Ground 12613,8105: left
   Normal BreastPlate Ground 12615,8105: left
   Normal WarScythe [3] Ground 12610,8107: left
-  Normal RejuvenationPotion Ground 12612,8107: left
+  Normal RejuvenationPotion Ground 12612,8107: picked up
   Normal Gold Ground 12614,8107: left
   Normal Gold Ground 12626,8104: left
 #38 fight in TowerCellarLevel4 (level 56): 6 cells free
@@ -172,11 +172,11 @@
   Normal GreaterHealingPotion Ground 12528,9572: picked up
   Magic ScissorsKatar Ground 12528,9574: left
   Magic GothicPlate Ground 12528,9576: left
-  Normal SuperHealingPotion Ground 12526,9573: left
-  Normal SuperManaPotion Ground 12528,9578: left
+  Normal SuperHealingPotion Ground 12526,9573: picked up
+  Normal SuperManaPotion Ground 12528,9578: picked up
   Normal Gold Ground 12524,9572: left
   Normal GreaterHealingPotion Ground 12522,9572: picked up
-  Normal SuperManaPotion Ground 12524,9578: left
+  Normal SuperManaPotion Ground 12524,9578: picked up
 #42 loot in TowerCellarLevel1 (level 56): 5 cells free
   Normal Mask Ground 12602,5025: left
 #44 fight in TowerCellarLevel3 (level 56): 5 cells free
@@ -227,10 +227,10 @@
   Rare LongBow Ground 12542,11065: left
 #56 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal Gold Ground 12589,11072: left
-  Normal GreaterHealingPotion Ground 12599,11063: picked up
+  Normal GreaterHealingPotion Ground 12599,11063: left
   Normal SuperHealingPotion Ground 12599,11058: left
   Magic Fuscina Ground 12603,11060: left
-  Normal GreaterHealingPotion Ground 12601,11058: picked up
+  Normal GreaterHealingPotion Ground 12601,11058: left
   Normal Mask (eth) Ground 12605,11061: left
   Normal GreaterManaPotion Ground 12605,11059: picked up
   Normal Bolts Ground 12602,11056: left
@@ -239,14 +239,14 @@
   Normal Gold Ground 12606,11043: left
 #57 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal PlateMail [1] Ground 12580,11083: left
-  Normal RejuvenationPotion Ground 12574,11085: left
+  Normal RejuvenationPotion Ground 12574,11085: picked up
   Normal Gold Ground 12572,11078: left
   Normal Gold Ground 12589,11072: left
-  Normal GreaterHealingPotion Ground 12599,11063: picked up
+  Normal GreaterHealingPotion Ground 12599,11063: left
 #58 loot in TowerCellarLevel5 (level 56): 6 cells free
   Normal PlateMail [1] Ground 12580,11083: left
   Normal MorningStar Ground 12584,11096: left
-  Normal RejuvenationPotion Ground 12574,11085: left
+  Normal RejuvenationPotion Ground 12574,11085: picked up
   Normal Gold Ground 12572,11078: left
   Normal Gold Ground 12589,11072: left
 #59 fight in TowerCellarLevel5 (level 56): 5 cells free
@@ -265,7 +265,7 @@
   Normal Gold Ground 12595,11078: left
 #65 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal GreaterHealingPotion Ground 12589,11076: left
-  Normal SuperManaPotion Ground 12591,11077: left
+  Normal SuperManaPotion Ground 12591,11077: picked up
   Normal Gold Ground 12589,11074: left
   Normal AntidotePotion Ground 12593,11077: left
   Normal GreaterHealingPotion Ground 12591,11075: left
@@ -299,30 +299,30 @@
   Normal Gold Ground 12551,11100: left
   Normal Gold Ground 12549,11102: left
 #3 field in BlackMarsh (level 56): 15 potions carried, 12 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
-  a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a GreaterManaPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
 #7 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
-  a RejuvenationPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a RejuvenationPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
   a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
   a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #12 fight in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
   a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #13 loot in TowerCellarLevel5 (level 56): 15 potions carried, 10 in the belt of 3 rows
-  a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
   a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #14 fight in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
   a GreaterHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperHealingPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
   a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
 #15 loot in TowerCellarLevel5 (level 56): 15 potions carried, 8 in the belt of 3 rows
   a GreaterHealingPotion at her feet: 0 carried left, 2 carried left, 4 carried left, 8 carried left, 10 carried left, 11 carried left, 12 carried left
   a GreaterManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up
-  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried left, 11 carried left, 12 carried left
+  a SuperManaPotion at her feet: 0 carried picked up, 2 carried picked up, 4 carried picked up, 8 carried picked up, 10 carried picked up, 11 carried picked up, 12 carried picked up

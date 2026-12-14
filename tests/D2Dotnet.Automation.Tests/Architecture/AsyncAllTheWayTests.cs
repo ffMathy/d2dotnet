@@ -35,7 +35,7 @@ public sealed class AsyncAllTheWayTests
     [Fact]
     public void The_ban_on_blocking_on_a_task_names_no_exception()
     {
-        var ban = File.ReadAllLines(Path.Combine(ArchitectureRule.RepositoryRoot(), "BannedSymbols.Waits.txt"));
+        var ban = File.ReadAllLines(Path.Combine(ArchitectureRule.RepositoryRoot(), "analyzers", "rules", "BannedSymbols.Waits.txt"));
         foreach (var id in new[]
                  {
                      "M:System.Runtime.CompilerServices.TaskAwaiter.GetResult", "M:System.Runtime.CompilerServices.TaskAwaiter`1.GetResult",

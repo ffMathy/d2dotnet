@@ -23,6 +23,9 @@ public sealed record CharacterPanelModel
     /// <summary>The act of <see cref="Area"/>, by the game's levels table, when it has the area.</summary>
     public ActId? Act { get; init; }
 
+    /// <summary>The difficulty of the game she is in, when it was read.</summary>
+    public Difficulty? Difficulty { get; init; }
+
     /// <summary>Her gold: what she carries and the stash's.</summary>
     public long Gold { get; init; }
 
@@ -52,12 +55,12 @@ public sealed record CharacterPanelModel
 
     /// <summary>
     /// The facts one to a line, as the panel shows them (before the names are spaced out): "Level 54 Sorceress ·
-    /// KurastDocks · Act3", then "123,456 gold". Short lines, one fact each: the panel is narrow, and one long line was cut off.
+    /// 123,456 gold", then "Nightmare · Act3 · KurastDocks". Short lines, one fact each: the panel is narrow, and one long line was cut off.
     /// </summary>
     public IReadOnlyList<string> Facts =>
     [
-        $"Level {Level} {Class} · {Area}{(Act is { } a ? $" · {a}" : "")}",
-        $"{Gold:N0} gold",
+        $"Level {Level} {Class} · {Gold:N0} gold",
+        $"{(Difficulty is { } d ? $"{d} · " : "")}{(Act is { } a ? $"{a} · " : "")}{Area}",
     ];
 
     /// <summary>The four attributes in the character screen's order: Strength, Dexterity, Vitality, Energy.</summary>
@@ -65,7 +68,7 @@ public sealed record CharacterPanelModel
 
     /// <inheritdoc/>
     public bool Equals(CharacterPanelModel? other) =>
-        other is not null && Level == other.Level && Class == other.Class && Area == other.Area && Act == other.Act
+        other is not null && Level == other.Level && Class == other.Class && Area == other.Area && Act == other.Act && Difficulty == other.Difficulty
         && Gold == other.Gold && Strength == other.Strength && Dexterity == other.Dexterity && Vitality == other.Vitality
         && Energy == other.Energy && UnspentStats == other.UnspentStats && UnspentSkills == other.UnspentSkills
         && Resists == other.Resists && Skills.SequenceEqual(other.Skills);

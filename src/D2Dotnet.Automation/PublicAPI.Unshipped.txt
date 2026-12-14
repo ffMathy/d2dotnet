@@ -603,3 +603,77 @@ static D2Dotnet.Automation.Survival.VitalSettings.operator ==(D2Dotnet.Automatio
 ~override D2Dotnet.Automation.Survival.PotionsAtWork.ToString() -> string
 ~override D2Dotnet.Automation.Survival.VitalReading.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Survival.VitalReading.ToString() -> string
+D2Dotnet.Automation.Items.BeltNeeds
+const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.RejuvenationsWaiting = 3 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 0 -> int
+static D2Dotnet.Automation.Items.BeltNeeds.ColumnToFree(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> int?
+static D2Dotnet.Automation.Items.BeltNeeds.Of(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.PotionType, int>!
+*REMOVED*const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.PotionReserve = 11 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 4 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 6 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 14 -> int
+D2Dotnet.Automation.Steps.Panels.PurchasePace
+D2Dotnet.Automation.Steps.Panels.PurchasePace.PurchasePace() -> void
+D2Dotnet.Automation.Steps.Panels.PurchasePace.LastClick.get -> System.DateTimeOffset?
+D2Dotnet.Automation.Steps.Panels.PurchasePace.LastClick.set -> void
+D2Dotnet.Automation.Steps.Panels.PurchasePace.FillsWork.get -> bool
+D2Dotnet.Automation.Steps.Panels.PurchasePace.FillsWork.set -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.ShiftRightClickLeftPanel((int X, int Y) point) -> void
+D2Dotnet.Automation.Steps.Panels.VendorPanel.Pace.get -> D2Dotnet.Automation.Steps.Panels.PurchasePace!
+D2Dotnet.Automation.Steps.Panels.VendorPanel.Pace.init -> void
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ReadTooltip.get -> System.Func<string?>?
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ReadTooltip.init -> void
+D2Dotnet.Automation.Steps.Panels.VendorPanel.BuyFillAsync(D2Dotnet.ItemId item, int fills, int count, int keepGold, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+const D2Dotnet.Automation.Steps.Panels.VendorPanel.FillFrom = 3 -> int
+D2Dotnet.Automation.Town.ShopService.BuyFillAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.ItemId item, int fills, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Items.BeltFill
+static D2Dotnet.Automation.Items.BeltFill.Slots(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout, D2Dotnet.Game.PotionType kind) -> int
+D2Dotnet.Automation.Town.TownStep.Doing.init -> void
+static D2Dotnet.Automation.Town.TownTaskWords.Doing(string! task) -> string?
+D2Dotnet.Automation.Town.TownStep.Doing.get -> string?
+D2Dotnet.Automation.Town.TownTaskWords
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ShownAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+const D2Dotnet.Automation.Town.GoldService.DepositOver = 25000 -> int
+*REMOVED*static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int stashed) -> int
+static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, int shared, bool farming) -> int
+*REMOVED*static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int stashed, bool farming) -> int
+static D2Dotnet.Automation.Town.GoldService.Movement(int carried, int personal, int shared) -> int
+static D2Dotnet.Automation.Town.GoldService.WithinReach(D2Dotnet.Game.Inventory! inventory) -> int
+D2Dotnet.Automation.Town.GoldService.BringWithinReachAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int wanted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Town.MercenaryService.Deaths.init -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.Keep(string! character, D2Dotnet.Difficulty difficulty, bool dead) -> void
+D2Dotnet.Automation.Town.MercenaryService.Deaths.get -> D2Dotnet.Automation.Town.MercenaryDeathRecord?
+D2Dotnet.Automation.Town.MercenaryDeathRecord.MercenaryDeathRecord(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+D2Dotnet.Automation.Town.MercenaryDeathRecord.WasDead(string! character, D2Dotnet.Difficulty difficulty) -> bool?
+D2Dotnet.Automation.Town.MercenaryDeathRecord
+const D2Dotnet.Automation.Town.IdentifyService.MostByTome = 6 -> int
+D2Dotnet.Automation.Town.TownTripCheck.Selling.get -> D2Dotnet.Automation.Items.SellPolicy?
+D2Dotnet.Automation.Items.SellPolicy.IsBase(D2Dotnet.Game.Item! item) -> bool
+const D2Dotnet.Automation.Town.TownTripCheck.WorthATrip = 1300 -> int
+D2Dotnet.Automation.Items.SellPolicy.WorthSelling(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> int
+D2Dotnet.Automation.Town.TownTripCheck.Selling.init -> void
+static D2Dotnet.Automation.Town.IdentifyService.ByTome(int unknown, int scrolls, double? toCain) -> bool
+static readonly D2Dotnet.Automation.Items.BaseHuntPatience.First -> System.TimeSpan
+D2Dotnet.Automation.Items.BaseHuntPatience
+D2Dotnet.Automation.Items.BaseHuntPatience.Worth(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IEnumerable<string!>! asks, System.DateTime now) -> bool
+D2Dotnet.Automation.Items.BaseHuntPatience.BaseHuntPatience(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+D2Dotnet.Automation.Items.BaseHuntPatience.Made(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IReadOnlyList<string!>! asks, bool bought, System.DateTime now) -> void
+static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostWaitedFor(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Automation.World.ClockWait!>! waits) -> string!
+D2Dotnet.Automation.Diagnostics.IdleTotals.Add(string! cause, System.TimeSpan length, System.DateTime now) -> void
+static readonly D2Dotnet.Automation.Diagnostics.IdleTotals.Every -> System.TimeSpan
+D2Dotnet.Automation.Diagnostics.IdleTotals.Line(System.DateTime now) -> string?
+D2Dotnet.Automation.Diagnostics.IdleTotals.IdleTotals() -> void
+D2Dotnet.Automation.Diagnostics.IdleTotals
+D2Dotnet.Automation.Diagnostics.SpentTime.Within() -> string!
+D2Dotnet.Automation.Diagnostics.SpentTime.OwnMilliseconds.get -> double
+D2Dotnet.Automation.Diagnostics.SpentTime.SpentTime(System.TimeProvider! time, string! what) -> void
+D2Dotnet.Automation.Diagnostics.SpentTime.Dispose() -> void
+D2Dotnet.Automation.Diagnostics.SpentTime
+override D2Dotnet.Automation.Diagnostics.PhaseTimes.ToString() -> string!
+D2Dotnet.Automation.Diagnostics.PhaseTimes.Ended(string! phase) -> void
+D2Dotnet.Automation.Diagnostics.PhaseTimes
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.AreaTransitionWaiter!>? logger = null) -> void
+*REMOVED*D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time) -> void

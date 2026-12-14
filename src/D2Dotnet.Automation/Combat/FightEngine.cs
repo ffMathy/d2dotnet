@@ -120,6 +120,7 @@ public sealed class FightEngine : IMonsterFight
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default)
     {
+        using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
         var startMana = _player.Player().GetStat(StatId.Mana) ?? 0;
         int? startLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent;

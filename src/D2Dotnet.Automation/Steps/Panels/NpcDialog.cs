@@ -120,7 +120,7 @@ public sealed partial class NpcDialog
             _input.LeftClick();
             var deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (await done(cancellationToken).ConfigureAwait(false))
             {
                 if (!_heights.TryGetTradeHeight(npc, out var before) || before != height)
@@ -170,7 +170,7 @@ public sealed partial class NpcDialog
                 return false;
             var deadline = Now().AddSeconds(2);
             while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (!_reader.ReadMenus().NpcInteract)
             {
                 await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
@@ -192,7 +192,7 @@ public sealed partial class NpcDialog
             _input.PressKey(VirtualKeys.Return);
             deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (await done(cancellationToken).ConfigureAwait(false))
                 return true;
             await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);

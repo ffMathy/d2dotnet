@@ -38,7 +38,7 @@ public interface IRestockPlan
     /// <summary>The belt's free slots, and the spare healing potions to carry in the inventory.</summary>
     (int Belt, int Spare) PotionsWanted();
 
-    /// <summary>A caster with gold for them short of mana potions (belt and inventory): a reason to shop.</summary>
+    /// <summary>A caster with gold for them whose mana columns are not full: a reason to shop.</summary>
     bool ManaMissing();
 
     /// <summary>Antidotes to carry.</summary>

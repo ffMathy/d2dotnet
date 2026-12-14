@@ -1,0 +1,201 @@
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace D2Dotnet.Automation.Tests.Town;
+
+/// <summary>A dead mercenary brought back in Act 4's town by Tyrael, paid as the shops are, with no trip to Lut Gholein.</summary>
+public sealed class ResurrectionTests : IDisposable
+{
+    private readonly string _folder = Directory.CreateTempSubdirectory("resurrection").FullName;
+
+    public void Dispose() => Directory.Delete(_folder, recursive: true);
+
+    [Theory]
+    [InlineData(AreaId.PandemoniumFortress, MonsterId.Tyrael2)]
+    [InlineData(AreaId.KurastDocks, MonsterId.Asheara)]
+    public async Task He_is_brought_back_where_she_is_with_the_stash_s_gold_left_where_it_is(AreaId town, MonsterId reviver)
+    {
+        var f = new Fortress(town, reviver, resurrectRow: 1, _folder) { Dead = true };
+        await f.HireAsync();
+        Assert.Equal([reviver], f.Talks.Distinct());
+        Assert.Empty(f.Travels);
+        Assert.Equal(0, f.StashUses);
+        Assert.False(f.Service.State.MercenaryDead);
+    }
+
+    [Fact]
+    public async Task Tyrael_s_menu_without_a_Talk_row_is_tried_too()
+    {
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 0, _folder) { Dead = true };
+        await f.HireAsync();
+        Assert.False(f.Service.State.MercenaryDead);
+        Assert.Empty(f.Travels);
+    }
+
+    [Fact]
+    public async Task When_Tyrael_does_not_she_goes_to_Lut_Gholein_and_asks_him_no_more()
+    {
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 9, _folder) { Dead = true };
+        await f.HireAsync();
+        Assert.Contains(AreaId.LutGholein, f.Travels);
+        f.Talks.Clear();
+        f.Service.NoHireUntil = DateTime.MinValue;
+        await f.HireAsync();
+        Assert.DoesNotContain(MonsterId.Tyrael2, f.Talks);
+    }
+
+    [Fact]
+    public async Task A_bot_started_anew_knows_he_is_dead_and_looks_for_him_no_5_s()
+    {
+        var f = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder) { Dead = true, Poor = true };
+        await f.HireAsync();
+        var again = new Fortress(AreaId.KurastDocks, MonsterId.Asheara, resurrectRow: 1, _folder);
+        var began = again.Clock.Time.GetUtcNow();
+        await again.HireAsync();
+        Assert.False(again.Service.State.MercenaryDead);
+        Assert.True(again.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(3));
+    }
+
+    /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
+    private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
+    {
+        private readonly MonsterId _reviver;
+        private readonly int _resurrectRow;
+        private readonly FakeGame _game = new();
+        private MonsterId _talking;
+        private int _row;
+
+        public Fortress(AreaId town, MonsterId reviver, int resurrectRow, string folder)
+        {
+            (Town, _reviver, _resurrectRow) = (town, reviver, resurrectRow);
+            _game.Player = new MainPlayer
+            {
+                Class = CharacterClass.Sorceress, Area = town, IsMainPlayer = true, Name = "Her", Position = new Point(100, 100),
+                BaseStats = new StatList([new Stat(StatId.Level, 55)]),
+            };
+            _game.Inventory = new Inventory { Gold = 2_000, StashGold = [60_000] };
+            Service = TestHost.Over(_game, services => services.AddSingleton<IGameClock>(Clock).AddSingleton<IGameInput>(this).AddSingleton<INpcDialogOpener>(this)
+                .AddSingleton<IObjectUse>(this).AddSingleton<ITraveler>(this).AddSingleton<IActMap>(this).AddSingleton(new DataFolder(folder))
+                .AddSingleton<IWaypointRegistry>(new Everywhere())).GetRequiredService<MercenaryService>();
+        }
+
+        public FakeClock Clock { get; } = new();
+
+        public MercenaryService Service { get; }
+
+        public bool? Dead { init => Service.State.MercenaryDead = value; }
+
+        public bool Poor { init => _game.Inventory = new Inventory { Gold = 100 }; }
+
+        public List<MonsterId> Talks { get; } = [];
+
+        public List<AreaId> Travels { get; } = [];
+
+        public int StashUses { get; private set; }
+
+        public AreaId Town { get; private set; }
+
+        public GeneratedAct Act => new() { Levels = [new MapLevel { Id = Town }] };
+
+        public GeneratedAct? KnownAct => Act;
+
+        public Task HireAsync() => Service.HireMercenaryAsync(null!);
+
+        public Task<bool> OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken = default)
+        {
+            Talks.Add(npc);
+            (_talking, _row) = (npc, 0);
+            _game.Menus = new OpenMenus { NpcInteract = true };
+            return Task.FromResult(true);
+        }
+
+        public Task CloseDialogAsync(CancellationToken cancellationToken = default)
+        {
+            _game.Menus = default;
+            return Task.CompletedTask;
+        }
+
+        public void PressKey(int virtualKey)
+        {
+            if (virtualKey == VirtualKeys.Home)
+                _row = 0;
+            else if (virtualKey == VirtualKeys.Down)
+                _row++;
+            else if (virtualKey == VirtualKeys.Return && _talking == _reviver && _row == _resurrectRow)
+                _game.Monsters.Add(new Monster { Id = new UnitId(9), Class = MonsterId.Rogue2, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        }
+
+        public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
+        {
+            StashUses++;
+            return Task.FromResult(false);
+        }
+
+        public bool HasRouteToTown(AreaId from) => true;
+
+        public Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
+        {
+            Travels.Add(Town = area);
+            return Task.CompletedTask;
+        }
+
+        public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+        public void AimAt((int X, int Y) screen)
+        {
+        }
+
+        public void LeftClick()
+        {
+        }
+
+        public void RightClick()
+        {
+        }
+
+        public void ShiftLeftClick()
+        {
+        }
+
+        public void RightClickStandingStill()
+        {
+        }
+
+        public void ShiftPressKey(int virtualKey)
+        {
+        }
+
+        public void TypeText(string text)
+        {
+        }
+
+        public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
+    }
+
+    private sealed class Everywhere : IWaypointRegistry
+    {
+        public IReadOnlySet<AreaId> Known(MainPlayer player) => new HashSet<AreaId>();
+
+        public bool Has(MainPlayer player, AreaId area) => true;
+
+        public bool HasBeenInAct(ActId act, ActId current) => true;
+
+        public IReadOnlyList<AreaId> WaypointsOf(ActId act) => [];
+
+        public void Remember(AreaId area)
+        {
+        }
+
+        public bool Forget(AreaId area) => false;
+    }
+}
