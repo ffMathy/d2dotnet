@@ -59,7 +59,7 @@ public sealed class PairOfHandsTests
     {
         Item[] runes = [Rune(ItemId.RalRune), Rune(ItemId.OrtRune), Rune(ItemId.TalRune)];
         var game = new ItemsGame { Player = Her(), Inventory = new Inventory { Items = [.. runes, Leaf()] } };
-        var planner = new RunewordPlanner(game.Reader, Data, Gear(), new MemorySockets(), () => game.Player!, TimeProvider.System);
+        var planner = new RunewordPlanner(game.Reader, Data, Gear(), new MemorySockets(), () => game.Player!, new EverLater());
         var @base = RunewordPlanner.Planned(Data.FindItem("lrg")!, 3) with { Id = new UnitId(8), IsSocketed = true, Location = ItemLocation.Inventory };
         Assert.Null(planner.BestFor(@base));
         var sword = Weapon("bsd", 2, allSkills: 1) with { Location = ItemLocation.Stash };

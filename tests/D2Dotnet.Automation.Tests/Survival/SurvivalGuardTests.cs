@@ -16,6 +16,7 @@ namespace D2Dotnet.Automation.Tests.Survival;
 /// </summary>
 public sealed class SurvivalGuardTests
 {
+    // (On the pool, as the bot's flow is: xunit's own threads are no safe point's.)
     private static readonly TimeSpan AtMost = TimeSpan.FromMilliseconds(300);
 
     /// <summary>The kinds of waits there are: every other (warps, portals, waypoints, townspeople, pick-ups, loads) is one of them.</summary>
@@ -25,7 +26,7 @@ public sealed class SurvivalGuardTests
     [InlineData("until something")]
     [InlineData("short ones, the game read between")]
     [InlineData("short ones, her read between")]
-    public async Task Her_life_falling_in_a_wait_is_drunk_for_within_300_ms(string kind)
+    public Task Her_life_falling_in_a_wait_is_drunk_for_within_300_ms(string kind) => Task.Run(async () =>
     {
         using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
@@ -59,10 +60,10 @@ public sealed class SurvivalGuardTests
 
         Assert.NotEmpty(f.Input.Keys);
         Assert.True(f.Input.Keys.First().At - f.FellAt <= AtMost + TimeSpan.FromMilliseconds(150), $"first drunk {f.Input.Keys.First().At - f.FellAt} after it fell"); // (a loaded test host's timers)
-    }
+    });
 
     [Fact]
-    public async Task A_flight_ends_the_wait_and_is_not_thrown_again_on_her_way_out()
+    public Task A_flight_ends_the_wait_and_is_not_thrown_again_on_her_way_out() => Task.Run(async () =>
     {
         using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
@@ -72,11 +73,11 @@ public sealed class SurvivalGuardTests
         await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(20), "Test"));
         Assert.True(begun.Elapsed < TimeSpan.FromSeconds(5));
         await clock.DelayAsync(TimeSpan.FromMilliseconds(400), "leaving the game");
-    }
+    });
 
     /// <summary>A belt key between a click's press and its release, with Shift held, gives her potion to the mercenary.</summary>
     [Fact]
-    public async Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town()
+    public Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town() => Task.Run(async () =>
     {
         using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
@@ -93,7 +94,7 @@ public sealed class SurvivalGuardTests
         f.Game.Player = f.Game.Player! with { Area = AreaId.BloodMoor };
         await clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Test");
         Assert.NotEmpty(f.Input.Keys);
-    }
+    });
 
     private sealed class Fixture : IDisposable
     {

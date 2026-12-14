@@ -101,7 +101,17 @@ public sealed partial class RunewordPlanner
         return shields;
     }
 
-    private static string KeyOf(IReadOnlyDictionary<ItemId, int> owned, Worn worn) =>
+    private string KeyOf(IReadOnlyDictionary<ItemId, int> owned, Worn worn)
+    {
+        // (Asked for each of some thousand bases by the same look at her.)
+        if (_key is not { } known || !ReferenceEquals(known.Owned, owned) || !ReferenceEquals(known.Worn, worn))
+            _key = known = (owned, worn, Written(owned, worn));
+        return known.Key;
+    }
+
+    private (IReadOnlyDictionary<ItemId, int> Owned, Worn Worn, string Key)? _key;
+
+    private static string Written(IReadOnlyDictionary<ItemId, int> owned, Worn worn) =>
         $"{worn.Player.Class} {worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} "
         + $"{string.Join(",", worn.Equipped.Concat(worn.Hands).Select(i => i.Id.Value))} {string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"))}";
 

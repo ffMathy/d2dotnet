@@ -47,7 +47,7 @@ public sealed partial class IdentifyService
 
     /// <summary>The carried items to identify: magic, rare, set and unique ones not identified yet.</summary>
     public static List<Item> Unknown(IEnumerable<Item> carried) =>
-        carried.Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique).ToList();
+        carried.Where(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted).ToList();
 
     /// <summary>A forwarder to TownNpcs: the town's Cain, but none in the Rogue Encampment until he is freed.</summary>
     public static MonsterId? CainIn(AreaId town, bool cainFreed) =>

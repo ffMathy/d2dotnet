@@ -29,7 +29,10 @@ public static partial class AutomationServiceCollectionExtensions
         // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
         // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)
         // (The threats are asked on first use: they know her monsters and potions, which know her gear.)
-        services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>()));
+        services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>())
+        {
+            Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
+        });
         services.TryAddSingleton(sp =>
         {
             var needs = sp.Late<ResistNeeds>();
@@ -49,6 +52,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()) { Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
         services.TryAddRole<ISocketBases, RunewordPlanner>();
+
+        // The crafts of the cube worth making.
+        services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<OutfitPlanner>(), sp.Get<RunewordPlanner>(),
+            sp.ReadHer(), sp.Log<CraftPlanner>()));
 
         // The plain item Charsi's imbue is for, while it waits.
         services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));

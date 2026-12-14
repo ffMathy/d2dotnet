@@ -222,6 +222,12 @@ public sealed record ItemInfo(
     int MinDefense,
     int MaxDefense)
 {
+    /// <summary>The <c>level</c> column: the base's own level, which half of takes off an affix's (see <see cref="AffixTables.AffixLevel"/>).</summary>
+    public int Level { get; init; }
+
+    /// <summary>The <c>magic lvl</c> column: what the base adds to its affixes' level (circlets 3 and more, orbs, staves, wands 1); 0 for most.</summary>
+    public int MagicLevel { get; init; }
+
     /// <summary>The <c>levelreq</c> column: the character level the item needs; 0 when the table has no such column.</summary>
     public int RequiredLevel { get; init; }
 

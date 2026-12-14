@@ -332,13 +332,6 @@ public sealed class SocketRoutesTests
         mine(s);
     });
 
-    private sealed class EverLater : TimeProvider
-    {
-        private DateTimeOffset _now = new(2026, 12, 14, 12, 0, 0, TimeSpan.Zero);
-
-        public override DateTimeOffset GetUtcNow() => _now += TimeSpan.FromSeconds(3);
-    }
-
     /// <summary>A cube that gives the base in it four sockets and eats the rest.</summary>
     private sealed class Cube(FakeGame game) : ITransmuter
     {

@@ -281,6 +281,16 @@ public sealed partial class GameDatabase
 
     private ShopSupply? _shopSupply;
 
+    /// <summary>The prefixes and suffixes of rare and crafted items (see <see cref="Data.AffixTables"/>).</summary>
+    public AffixTables AffixTables => _affixTables ??= new AffixTables(this);
+
+    private AffixTables? _affixTables;
+
+    /// <summary>The Horadric Cube's crafting recipes (see <see cref="Data.CraftRecipes"/>).</summary>
+    public CraftRecipes CraftRecipes => _craftRecipes ??= new CraftRecipes(this);
+
+    private CraftRecipes? _craftRecipes;
+
     /// <summary>The chances of treasureclassex.txt's drops (see <see cref="Data.TreasureClassOdds"/>).</summary>
     public TreasureClassOdds TreasureClassOdds => _treasureClassOdds ??= new TreasureClassOdds(this);
 
@@ -463,6 +473,7 @@ public sealed partial class GameDatabase
             int minDam = t.GetColumnIndex("mindam"), maxDam = t.GetColumnIndex("maxdam");
             int twoMinDam = t.GetColumnIndex("2handmindam"), twoMaxDam = t.GetColumnIndex("2handmaxdam"), twoHanded = t.GetColumnIndex("2handed");
             int quest = t.GetColumnIndex("quest"), sockets = t.GetColumnIndex("gemsockets"), maxStack = t.GetColumnIndex("maxstack"), cost = t.GetColumnIndex("cost");
+            int level = t.GetColumnIndex("level"), magicLevel = t.GetColumnIndex("magic lvl");
             foreach (var r in GameRows(t))
             {
                 records.Add(new ItemInfo(
@@ -470,6 +481,8 @@ public sealed partial class GameDatabase
                     t.GetString(r, norm), t.GetString(r, uber), t.GetString(r, ultra), t.GetString(r, type),
                     t.ParseInt32(r, width), t.ParseInt32(r, height), Optional(t, r, minac), Optional(t, r, maxac))
                 {
+                    Level = Optional(t, r, level),
+                    MagicLevel = Optional(t, r, magicLevel),
                     RequiredLevel = Optional(t, r, levelReq),
                     RequiredStrength = Optional(t, r, strReq),
                     RequiredDexterity = Optional(t, r, dexReq),

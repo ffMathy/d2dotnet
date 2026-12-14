@@ -169,15 +169,4 @@ public sealed partial class CombatTests
         Assert.InRange(clear.DistanceTo(new Point(121, 100)), 3, 8);
         Assert.Equal(to, f.Hazards.ClearLanding(to, _ => false)); // (nowhere else a cast reaches)
     }
-
-    [Fact]
-    public void A_walk_goes_round_the_fire_on_its_way_and_through_one_that_fills_the_only_way()
-    {
-        var path = Open().FindPath(Here, new Point(140, 100))!;
-        IReadOnlyList<Point> fire = [new(112, 100), new(112, 103)];
-        var round = FireDetour.Round(Open(), path, fire);
-        Assert.DoesNotContain(round, p => HazardService.InFire(p, fire));
-        Assert.Equal((path[0], path[^1]), (round[0], round[^1]));
-        Assert.Same(path, FireDetour.Round(Open(), path, []));
-    }
 }

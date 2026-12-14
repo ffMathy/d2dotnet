@@ -33,6 +33,9 @@ public sealed partial class CubeUpgrades
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
+    /// <summary>The crafts worth making, whose perfect gem is made up to; null: none is.</summary>
+    public Items.CraftPlanner? Crafts { get; init; }
+
     /// <summary>What she wants now: the runes of a runeword aimed at are left. Null: <see cref="Reserve"/> of each alone.</summary>
     public Items.IWishList? Wishes { get; init; }
 
@@ -89,8 +92,11 @@ public sealed partial class CubeUpgrades
         ArgumentNullException.ThrowIfNull(owned);
         ArgumentNullException.ThrowIfNull(keeps);
         return Recipes.Reverse().FirstOrDefault(r => skipped?.Contains(r) != true && CubeRecipes.IsGem(r.Main) && owned.GetValueOrDefault(r.Main) >= 3 && keeps(r.Main)
-            && !SocketRules.Recipes.Any(s => r.Main < s.Gem && r.Main >= s.Gem - 4 && owned.GetValueOrDefault(s.Gem) > 0));
+            && owned.GetValueOrDefault(PerfectOf(r.Main)) == 0);
     }
+
+    // The perfect gem of a gem's colour: the recipes followed up to the grade none is made of.
+    private static ItemId PerfectOf(ItemId gem) => Recipes.FirstOrDefault(r => r.Main == gem && CubeRecipes.IsGem(r.Output)) is { } next ? PerfectOf(next.Output) : gem;
 
     /// <summary>
     /// The gems on the way to the perfect one a base's sockets want combined; with the stash full, also combines the surplus runes and gems, carried and stashed. The cube must be carried; the
@@ -115,7 +121,7 @@ public sealed partial class CubeUpgrades
             var items = _reader.ReadInventory().Items;
             var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
-            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, sockets.KeepsGem, skipped) : null) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
+            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, gem => sockets.KeepsGem(gem) || Crafts?.KeepsGem(gem) == true, skipped) : null) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
             if (recipe is null)
                 break;
 

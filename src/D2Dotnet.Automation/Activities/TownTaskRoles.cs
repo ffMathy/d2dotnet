@@ -73,6 +73,9 @@ public sealed class TownTaskRoles
         Ends = ends;
     }
 
+    /// <summary>The crafts made in the Horadric Cube; null: none is.</summary>
+    public ItemCrafter? Crafter { get; init; }
+
     internal RepairService Repairs { get; }
 
     internal MercenaryService Mercenaries { get; }

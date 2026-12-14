@@ -94,6 +94,9 @@ public sealed partial class BaseHunter
     /// <summary>What each vendor was seen with.</summary>
     public ShopSocketRecord Goods => _seen;
 
+    /// <summary>The crafts of the cube a shop's magic item may be the last ingredient of; null: none is bought.</summary>
+    public CraftPlanner? Crafts { get; init; }
+
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
     public uint? LookedOverIn { get; set; }
 
@@ -272,6 +275,15 @@ public sealed partial class BaseHunter
                 {
                     bought = true;
                     Log(_logger, $"From {vendor}'s shop: a plain {imbue.Info?.Name ?? imbue.Class.ToString()} for Charsi's imbue.");
+                }
+
+                // (The last thing a craft waits for: its jewel and its perfect gem are there.)
+                if (Crafts?.LastMissing(goods, _reader.ReadInventory().Items) is { } craft && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                    && InventoryRoom.Fits(Carried(), craft.Base.Info?.InventoryWidth ?? 1, craft.Base.Info?.InventoryHeight ?? 1)
+                    && await _shops.BuyThisAsync(ui, craft.Base, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
+                {
+                    bought = true;
+                    Log(_logger, $"From {vendor}'s shop: a magic {craft.Base.Info?.Name ?? craft.Base.Class.ToString()} for crafting {craft.Plan.Words}.");
                 }
 
                 bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);

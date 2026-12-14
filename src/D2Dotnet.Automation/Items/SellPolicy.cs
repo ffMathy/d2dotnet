@@ -45,7 +45,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
                // Keys open the locked chests (every stack was sold at each visit: a key is neither kept nor a supply, and in
                // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
                && item.Class != ItemId.Key
-               && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique))
+               && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted))
                && !_gear.IsUpgrade(item, player, equipped)
                && !IsGoodCharm(item, player)
                && !_gear.IsBase(item)
@@ -66,7 +66,7 @@ public sealed class SellPolicy : IGameLifecycleHandler
         return carried.Where(i => IsToSell(i with { IsIdentified = true }, player, equipped)).Sum(i => i.Quality switch
         {
             ItemQuality.Magic => 1_500,
-            ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique => 4_500,
+            ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted => 4_500,
             _ => 125,
         });
     }

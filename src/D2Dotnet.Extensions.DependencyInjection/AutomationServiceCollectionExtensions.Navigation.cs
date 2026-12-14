@@ -81,8 +81,8 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Late<INearbyFight>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
             sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()])
         {
+            Costs = her => sp.Get<HazardService>().Costs(her),
             Engagement = sp.Get<Engagement>(),
-            Fire = () => sp.Get<HazardService>().GroundFire(),
         });
         services.TryAddRole<IWalker, Walker>();
 

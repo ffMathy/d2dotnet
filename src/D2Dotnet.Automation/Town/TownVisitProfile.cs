@@ -91,6 +91,9 @@ public static class TownTaskNames
     /// <summary>The runewords her runes make put in the bases carried.</summary>
     public const string MakeRunewords = nameof(MakeRunewords);
 
+    /// <summary>Crafted items made in the Horadric Cube, where the ingredients are there and the odds are worth them.</summary>
+    public const string CraftItems = nameof(CraftItems);
+
     /// <summary>Potions bought.</summary>
     public const string BuyPotions = nameof(BuyPotions);
 
@@ -216,6 +219,8 @@ public sealed class TownVisitProfile
         // (Stage 47: the wand the look over the shops bought for her weapon swap.)
         new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on her weapon swap"),
         new(TownTaskNames.MakeRunewords) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
+        // (After the runewords: their runes and gems go first.)
+        new(TownTaskNames.CraftItems) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
         // (Her old staff, off for the runeword just made or the find of the shops, not carried until the next visit.)
         // (And a better find put where a worse one lay: that one sold in this visit, not carried to the next.)
         new(TownTaskNames.ClearBag, "what she has just replaced, and all but charms and tools: kept in the stash")

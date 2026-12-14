@@ -25,7 +25,7 @@ internal static partial class CombatLog
 }
 
 /// <summary>The hazards near her: fire on the ground stepped out of, lightning dodged, beams (rays) kept off.</summary>
-public sealed class HazardService
+public sealed partial class HazardService
 {
     private readonly GameReader _reader;
     private readonly HeartbeatPlayer _player;
@@ -35,6 +35,7 @@ public sealed class HazardService
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly HazardReader _hazards;
+    private readonly HazardPrice _price;
 
     private readonly HashSet<string> _fireSeen = [];
 
@@ -60,11 +61,15 @@ public sealed class HazardService
         ArgumentNullException.ThrowIfNull(clock);
         (_reader, _player, _grid, _movement, _reporter, _time) = (reader, player, grid, movement, reporter, clock.Time);
         _logger = logger ?? (ILogger)NullLogger.Instance;
-        _hazards = new HazardReader(reader, profiles ?? CharacterProfileProvider.Default, () => Monsters);
+        _price = new HazardPrice(() => Difficulty?.Invoke() ?? D2Dotnet.Difficulty.Normal);
+        _hazards = new HazardReader(reader, profiles ?? CharacterProfileProvider.Default, () => Monsters, _price);
     }
 
     /// <summary>The monsters near her: not stepped towards, and whose a fire may be; null: not looked at.</summary>
     public MonsterQueries? Monsters { get; init; }
+
+    /// <summary>The game's difficulty, whose penalty is off her resistances; null: Normal's, none.</summary>
+    public Func<Difficulty>? Difficulty { get; init; }
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 

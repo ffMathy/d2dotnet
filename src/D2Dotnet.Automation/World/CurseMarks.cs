@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
@@ -16,7 +17,7 @@ public sealed class CurseMarks
     public static readonly TimeSpan Holds = TimeSpan.FromSeconds(15);
 
     private readonly TimeProvider _time;
-    private readonly Dictionary<UnitId, (SkillId Curse, int Level, DateTimeOffset At)> _marks = [];
+    private readonly ConcurrentDictionary<UnitId, (SkillId Curse, int Level, DateTimeOffset At)> _marks = [];
 
     /// <summary>Marks timed by <paramref name="time"/> (the system's clock when null).</summary>
     public CurseMarks(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
@@ -28,7 +29,7 @@ public sealed class CurseMarks
     public void Note(UnitId monster, SkillId curse, int level)
     {
         foreach (var old in _marks.Where(m => _time.GetUtcNow() - m.Value.At > Holds).Select(m => m.Key).ToList())
-            _marks.Remove(old);
+            _marks.TryRemove(old, out _);
         _marks[monster] = (curse, Math.Max(level, 1), _time.GetUtcNow());
     }
 
