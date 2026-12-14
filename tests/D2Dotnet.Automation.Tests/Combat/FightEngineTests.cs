@@ -326,6 +326,40 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public void A_hop_out_goes_back_the_way_she_came_before_the_ground_ahead()
+    {
+        // (The Chaos Sanctuary: the spot farthest from the pack she saw was ahead, beside the next one.)
+        var me = new Point(100, 100);
+        Point[] enemies = [new(96, 100), new(97, 98), new(97, 103)];
+        var grid = new Fixture().Context(Foe(1, enemies[0])).Grid;
+        Assert.True(OutOfThePack.Landing(grid, me, enemies) is { } ahead && ahead.X > 105);
+        var walked = new WalkedGround();
+        walked.Note(AreaId.ChaosSanctuary, new Point(96, 130));
+        walked.Note(AreaId.ChaosSanctuary, me);
+        bool Known(Point p) => walked.Knows(AreaId.ChaosSanctuary, p);
+        Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Known) is { Y: > 110 } back && Known(back));
+        // None clear of them back there: the farthest, as before.
+        Assert.Equal(OutOfThePack.Landing(grid, me, enemies), OutOfThePack.Landing(grid, me, enemies, known: _ => false));
+    }
+
+    [Fact]
+    public void Where_she_has_been_is_the_line_between_her_steps_not_a_portal_s_jump_and_a_new_game_forgets_it()
+    {
+        var walked = new WalkedGround();
+        walked.Note(AreaId.ChaosSanctuary, new Point(100, 100));
+        walked.Note(AreaId.ChaosSanctuary, new Point(130, 100));
+        Assert.True(walked.Knows(AreaId.ChaosSanctuary, new Point(115, 106)));
+        Assert.False(walked.Knows(AreaId.ChaosSanctuary, new Point(115, 110)));
+        Assert.False(walked.Knows(AreaId.RiverOfFlame, new Point(115, 100)));
+        walked.Note(AreaId.ChaosSanctuary, new Point(300, 100));
+        Assert.False(walked.Knows(AreaId.ChaosSanctuary, new Point(200, 100)));
+        walked.Note(AreaId.PandemoniumFortress, new Point(310, 100));
+        Assert.False(walked.Knows(AreaId.PandemoniumFortress, new Point(310, 100)));
+        walked.ForgetGame();
+        Assert.False(walked.Knows(AreaId.ChaosSanctuary, new Point(100, 100)));
+    }
+
+    [Fact]
     public void A_boss_with_three_guards_about_is_fought_after_them()
     {
         var boss = Foe(1, new Point(110, 100), type: MonsterType.Unique);

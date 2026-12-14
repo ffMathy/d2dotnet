@@ -44,6 +44,7 @@ public sealed class OutOfThePack : IFightTactic
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly TeleportPlanner? _casts;
+    private readonly WalkedGround? _walked;
     private DateTime _last = DateTime.MinValue;
 
     /// <summary>Hops out through <paramref name="movement"/>.</summary>
@@ -53,9 +54,11 @@ public sealed class OutOfThePack : IFightTactic
     /// <param name="clock">The time between two hops.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
-    public OutOfThePack(MonsterQueries monsters, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null)
+    /// <param name="walked">Where she has been, if noted: a landing there before any other.</param>
+    public OutOfThePack(MonsterQueries monsters, IMovement movement, IActivityReporter reporter, IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null,
+        WalkedGround? walked = null)
     {
-        _casts = casts;
+        (_casts, _walked) = (casts, walked);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(reporter);
@@ -79,27 +82,29 @@ public sealed class OutOfThePack : IFightTactic
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
         if (!boss && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
-            || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p)) is not { } to)
+            || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p),
+                _walked is null ? null : p => _walked.Knows(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _last = now;
         context.Session.PackHops++;
         _reporter.Step = $"hopping out of {pack} monsters round her";
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way she came" : ", new ground")}.");
         return TacticResult.End("out of the pack");
     }
 
     /// <summary>
     /// The walkable landing within a hop of <paramref name="at"/> that is the farthest from every one of
-    /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not; null when none is
-    /// <see cref="Clear"/> from them all.
+    /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not, and before all one on ground
+    /// she has been over (the ground ahead only looks empty); null when none is <see cref="Clear"/> from them all.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where she stands.</param>
     /// <param name="enemies">Where they stand.</param>
     /// <param name="reached">Whether a cast reaches a landing (any, when null).</param>
-    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null)
+    /// <param name="known">Whether she has been there (not asked, when null).</param>
+    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, bool>? known = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
@@ -109,7 +114,10 @@ public sealed class OutOfThePack : IFightTactic
         var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + 2 * x, at.Y + 2 * y)))
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
             .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
-            .Where(l => l.Off >= Clear).OrderByDescending(l => l.Off).Take(40).ToList();
+            .Where(l => l.Off >= Clear).OrderByDescending(l => l.Off).ToList();
+        if (known is not null && landings.Where(l => known(l.At)).ToList() is { Count: > 0 } back)
+            landings = back;
+        landings = landings.Take(40).ToList();
         if (landings.Count == 0)
             return null;
         bool Sees(Point p) => grid.IsLineClear(p, enemies.MinBy(e => e.DistanceTo(p)));

@@ -172,6 +172,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new StuckWatchdog(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<IActivityReporter>(),
             sp.GetRequiredService<StuckWatchdogOptions>()));
         services.TryAddSingleton(sp => new StopKeyGuard(sp.GetRequiredService<IStopKey>()));
+        services.TryAddSingleton<WalkedGround>();
         services.TryAddSingleton(NewHeartbeat);
         services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
         services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
@@ -298,7 +299,7 @@ public static partial class AutomationServiceCollectionExtensions
         var arrival = services.GetRequiredService<AreaArrivalGuard>();
         var stuck = services.GetRequiredService<StuckWatchdog>();
         var stop = services.GetRequiredService<StopKeyGuard>();
-        var heartbeat = new Heartbeat([stop, death, arrival, stuck], state);
+        var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>()], state);
         if (services.GetService<IScreenshots>() is not null)
         {
             var trail = services.GetRequiredService<ProofTrail>();

@@ -38,6 +38,7 @@ public sealed class CurseEvasion : IFightTactic
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly TeleportPlanner? _casts;
+    private readonly WalkedGround? _walked;
 
     // When she was last seen cursed, and whether she hopped for that curse.
     private DateTime _seen = DateTime.MinValue;
@@ -52,9 +53,11 @@ public sealed class CurseEvasion : IFightTactic
     /// <param name="clock">The curse's time.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
+    /// <param name="walked">Where she has been, if noted: a landing there before any other.</param>
     public CurseEvasion(MonsterQueries monsters, HazardService hazards, IActMap acts, IMovement movement, IActivityReporter reporter,
-        IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null)
+        IGameClock clock, ILogger? logger = null, TeleportPlanner? casts = null, WalkedGround? walked = null)
     {
+        _walked = walked;
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(hazards);
         ArgumentNullException.ThrowIfNull(acts);
@@ -93,7 +96,8 @@ public sealed class CurseEvasion : IFightTactic
             return TacticResult.Pass;
         var fire = _hazards.GroundFire();
         var ring = _monsters.Enemies(player.Position, 45).Select(m => m.Position).ToList();
-        if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire)) is not { } to)
+        if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
+                _walked is null ? null : p => _walked.Knows(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _hopped = true;
         session.CurseHops++;

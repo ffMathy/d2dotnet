@@ -54,9 +54,9 @@ static D2Dotnet.Automation.Navigation.WarpStand.PathTo(D2Dotnet.Maps.MapGrid! gr
 static D2Dotnet.Automation.Navigation.WarpStand.Reaches(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point warp) -> bool
 *REMOVED*D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
-D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
+D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
 D2Dotnet.Automation.Movement.TeleportPlanner.Reaches(D2Dotnet.Point from, D2Dotnet.Point to) -> bool
-static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, bool>? known = null) -> D2Dotnet.Point?
 static D2Dotnet.Automation.Navigation.Walker.BackOnto(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 static D2Dotnet.Automation.Town.StashService.WorthLeast(double worth, System.Collections.Generic.IEnumerable<double>! stashed) -> bool
 static D2Dotnet.Automation.Town.TownSeller.RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) -> bool
@@ -146,7 +146,7 @@ D2Dotnet.Automation.Items.GearEvaluator.PairOfHands(D2Dotnet.Game.MainPlayer! pl
 D2Dotnet.Automation.Items.GearWearer.WearPairAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.RunewordPlan.Partner.get -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.RunewordPlan.Partner.init -> void
-D2Dotnet.Automation.Combat.CurseEvasion.CurseEvasion(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
+D2Dotnet.Automation.Combat.CurseEvasion.CurseEvasion(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.CurseCrowd.get -> int
 D2Dotnet.Automation.Survival.SurvivalOptions.CurseCrowd.init -> void
 const D2Dotnet.Automation.Combat.CurseEvasion.Crowd = 3 -> int
@@ -199,3 +199,12 @@ const D2Dotnet.Automation.Activities.AreaDifficultyMemory.WorthAFlight = 0.05 ->
 *REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalLooks.init -> void
 *REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.get -> int
 *REMOVED*D2Dotnet.Automation.Town.ArrivalOptions.PortalReach.init -> void
+D2Dotnet.Automation.World.WalkedGround
+D2Dotnet.Automation.World.WalkedGround.WalkedGround() -> void
+D2Dotnet.Automation.World.WalkedGround.Order.get -> int
+D2Dotnet.Automation.World.WalkedGround.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.World.WalkedGround.Note(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
+D2Dotnet.Automation.World.WalkedGround.Knows(D2Dotnet.AreaId area, D2Dotnet.Point spot) -> bool
+D2Dotnet.Automation.World.WalkedGround.ForgetGame() -> void
+const D2Dotnet.Automation.World.WalkedGround.DefaultOrder = 500 -> int
+const D2Dotnet.Automation.World.WalkedGround.Near = 8 -> int

@@ -38,6 +38,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<CorpseExplosionFollowUp>().ForgetGame();
         services.GetRequiredService<NavigationMemory>().ForgetGame();
         services.GetRequiredService<ChaosSanctuaryProgress>().ForgetGame();
+        services.GetRequiredService<WalkedGround>().ForgetGame();
         return default;
     }
 }

@@ -62,7 +62,7 @@ public sealed partial class HeartbeatTests
         var (provider, _, _, key) = Registered(Alive());
         using var owned = provider;
         var heartbeat = provider.GetRequiredService<Heartbeat>();
-        Assert.Equal([typeof(StopKeyGuard), typeof(DeathGuard), typeof(AreaArrivalGuard), typeof(StuckWatchdog)],
+        Assert.Equal([typeof(StopKeyGuard), typeof(DeathGuard), typeof(AreaArrivalGuard), typeof(StuckWatchdog), typeof(WalkedGround)],
             heartbeat.Guards.Select(g => g.GetType()));
         Assert.Same(provider.GetRequiredService<StopKeyGuard>(), heartbeat.Guards[0]);
         Assert.Same(provider.GetRequiredService<DeathGuard>(), heartbeat.Guards[1]);
