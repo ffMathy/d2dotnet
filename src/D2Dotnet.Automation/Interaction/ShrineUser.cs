@@ -64,6 +64,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     /// <summary>How far off a shrine is gone to (a detour for an experience shrine is worth it).</summary>
     public int ShrineReach { get; set; } = 30;
 
+    /// <summary>A new game: its unit ids are other chests and shrines, none of them used.</summary>
+    public void ForgetGame() => _usedObjects.Clear();
+
     private void Log(string line) => InteractionLog.Line(_logger, line);
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

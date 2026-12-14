@@ -83,3 +83,14 @@ D2Dotnet.Automation.Activities.LevellingRoles.Field.init -> void
 static D2Dotnet.Automation.Navigation.Walker.FightsBeforeHopping(bool clearing, bool travelling, bool fightableInReach) -> bool
 static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent) -> bool
 static D2Dotnet.Automation.Goals.Goals.CompleteEachDifficulty(D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!
+D2Dotnet.Automation.Interaction.LootCollector.ForgetGame() -> void
+D2Dotnet.Automation.Interaction.ShrineUser.ForgetGame() -> void
+D2Dotnet.Automation.Town.TownTripCheck.ForgetGame() -> void
+D2Dotnet.Automation.Town.StashService.ForgetGame() -> void
+D2Dotnet.Automation.Survival.MercenaryTender.ForgetGame() -> void
+D2Dotnet.Automation.World.TargetBlacklist.ForgetGame() -> void
+D2Dotnet.Automation.World.ThreatTracker.ForgetGame() -> void
+D2Dotnet.Automation.Combat.MonsterMotionTracker.ForgetGame() -> void
+D2Dotnet.Automation.World.CurseMarks.ForgetGame() -> void
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.ForgetGame() -> void
+D2Dotnet.Automation.Navigation.NavigationMemory.ForgetGame() -> void

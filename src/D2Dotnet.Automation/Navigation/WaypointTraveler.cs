@@ -126,7 +126,7 @@ public sealed class WaypointTraveler : IWaypointActivation
             await _walker.WalkToAsync(_grid.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _objects.Value.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
-                _registry.Remember(player.Area);
+                Remember(player.Area);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
                 _panels.ClosePanels();
                 return true;
@@ -150,7 +150,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
             && await _objects.Value.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            _registry.Remember(player.Area);
+            Remember(player.Area);
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
             _panels.ClosePanels();
         }
@@ -227,7 +227,7 @@ public sealed class WaypointTraveler : IWaypointActivation
         await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
         if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
         {
-            _registry.Remember(destination);
+            Remember(destination);
             return true;
         }
 
@@ -239,6 +239,13 @@ public sealed class WaypointTraveler : IWaypointActivation
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
 
         return false;
+    }
+
+    // She has the waypoint: known from here on, whatever it did before.
+    private void Remember(AreaId area)
+    {
+        _registry.Remember(area);
+        _memory.FailedWaypoints.Remove(area);
     }
 
     /// <summary>Where the player's level places its waypoint, in world subtiles; null when it has none.</summary>

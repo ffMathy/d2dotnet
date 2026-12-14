@@ -44,6 +44,9 @@ public sealed class ThreatTracker
         (_monsters, _blacklist, _player, _grid, _walk, _time, _missileHalfWidth) = (monsters, blacklist, player, grid, walk, clock.Time, missileHalfWidth);
     }
 
+    /// <summary>A new game: its unit ids are other monsters.</summary>
+    public void ForgetGame() => _lastSeenAt.Clear();
+
     /// <summary>How near a monster is fought, in subtiles: monsters nearer than this are fought (Bot.FightRange, moved).</summary>
     public const int FightRange = 18;
 

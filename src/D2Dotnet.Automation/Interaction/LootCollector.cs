@@ -113,6 +113,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <summary>Leaves the item where it is: never picked up in this game (one dropped for want of room).</summary>
     public void Ignore(UnitId id) => _unreachableItems.Add(id);
 
+    /// <summary>A new game: its unit ids are other items, none of them left lying.</summary>
+    public void ForgetGame()
+    {
+        _unreachableItems.Clear();
+        _pickTries.Clear();
+    }
+
     /// <summary>
     /// True when <paramref name="item"/> on the ground is picked up: the policy's Take; its NeedsRoom (a valuable find
     /// with no room) a selling trip when one is due, after which it is taken when it fits.

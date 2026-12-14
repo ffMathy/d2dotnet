@@ -17,6 +17,9 @@ public sealed class MonsterMotionTracker
     /// <summary>A tracker timed by <paramref name="time"/> (the system's by default).</summary>
     public MonsterMotionTracker(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
+    /// <summary>A new game: its unit ids are other monsters.</summary>
+    public void ForgetGame() => _seen.Clear();
+
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>Notes where each of <paramref name="monsters"/> is now.</summary>

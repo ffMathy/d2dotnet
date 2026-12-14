@@ -62,6 +62,14 @@ public sealed partial class MercenaryTender
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>A new game: his unit id is another one.</summary>
+    public void ForgetGame()
+    {
+        _mercenarySeen = null;
+        _mercenaryFed = null;
+        _mercenaryReadsLife.Clear();
+    }
+
     /// <summary>
     /// The mercenary kept alive: below half his life, a healing potion from her belt (Shift and the belt key give it to
     /// him), a rejuvenation below a quarter; at most one every 2.5 s, and not her last two healing potions unless he is

@@ -6,7 +6,7 @@ What the bot knows has one of three lifetimes, and no mutable static holds any o
 
 One service provider is built for one attached game, once the game is attached: which input is registered depends on whether
 the hook went in. The roles are singletons of that provider, and so is what they learn in a run: the spots a walk found
-blocked, the monsters given up on, how fast her life falls.
+blocked, the areas that were too hard, how fast her life falls.
 
 ## The game
 
@@ -20,11 +20,12 @@ entered:
 | Order | Handler | Does |
 | --- | --- | --- |
 | -100 | [`GameScopeOnEntry`](xref:D2Dotnet.Extensions.DependencyInjection.GameScopeOnEntry) | Opens the new game's scope |
-| 0 | [`PortalTracker`](xref:D2Dotnet.Automation.Town.PortalTracker), [`MercenaryService`](xref:D2Dotnet.Automation.Town.MercenaryService), [`RunewordPlanner`](xref:D2Dotnet.Automation.Items.RunewordPlanner), [`SellPolicy`](xref:D2Dotnet.Automation.Items.SellPolicy) | Forget what held for the old game only |
+| 0 | [`PortalTracker`](xref:D2Dotnet.Automation.Town.PortalTracker), [`MercenaryService`](xref:D2Dotnet.Automation.Town.MercenaryService), [`RunewordPlanner`](xref:D2Dotnet.Automation.Items.RunewordPlanner), [`SellPolicy`](xref:D2Dotnet.Automation.Items.SellPolicy), and the roles that keep unit ids: [`LootCollector`](xref:D2Dotnet.Automation.Interaction.LootCollector), [`StashService`](xref:D2Dotnet.Automation.Town.StashService), [`TargetBlacklist`](xref:D2Dotnet.Automation.World.TargetBlacklist) and others | Forget what held for the old game only |
 | 100 | [`SkillKeyBinder`](xref:D2Dotnet.Automation.Combat.SkillKeyBinder) | Binds her skills to keys |
 | 200 | [`CorpsePickupHandler`](xref:D2Dotnet.Automation.Survival.CorpsePickupHandler) | Fetches a corpse left behind |
 
-Unit ids are only good within one game: never keep one across it.
+Unit ids are only good within one game: never keep one across it. A test fails on a role that keeps them and is not
+forgotten with the game.
 
 ## The disk
 

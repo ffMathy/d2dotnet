@@ -126,6 +126,13 @@ public sealed partial class TownTripCheck
         return true;
     }
 
+    /// <summary>A new game: its unit ids are other items (what was kept, and what was broken).</summary>
+    public void ForgetGame()
+    {
+        _keptAtLastTrip.Clear();
+        _brokenSentToTown.Clear();
+    }
+
     private HashSet<UnitId> CarriedIds() =>
         [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id)];
 

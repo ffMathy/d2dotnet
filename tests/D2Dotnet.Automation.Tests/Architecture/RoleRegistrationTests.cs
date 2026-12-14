@@ -21,6 +21,7 @@ using D2Dotnet.Automation.Tests.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
+using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -163,6 +164,36 @@ public sealed class RoleRegistrationTests
             Assert.All(held, h => Assert.Same(mine, h.Role));
             Assert.Empty(by.Except(held.Select(h => h.By)).Select(t => t.Name));
         }
+    }
+
+    // A unit id is another unit in the next game: an item ignored, or marked to be sold, in one game was ignored, or sold, in a
+    // later one. Every set and table by unit id the registered roles hold, given one, is empty once a game is entered.
+    [Fact]
+    public async Task What_is_kept_by_unit_id_is_forgotten_on_entering_a_game()
+    {
+        using var provider = Provider(Registrations());
+        var kept = new List<(string Name, Func<int> Units)>();
+        foreach (var type in Registrations().Where(d => d.Lifetime == ServiceLifetime.Singleton).Select(d => d.ServiceType).Where(t => t.Assembly == Library && t is { IsClass: true, ContainsGenericParameters: false }).Distinct())
+        {
+            foreach (var field in type.GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public))
+            {
+                if (!field.FieldType.IsGenericType || field.FieldType.GetGenericArguments()[0] != typeof(UnitId) || field.GetValue(provider.GetRequiredService(type)) is not { } held)
+                    continue;
+                var name = $"{type.Name}.{field.Name}";
+                if (held is IDictionary table)
+                    table.Add(new UnitId(57), field.FieldType.GetGenericArguments()[1] is { IsValueType: true } value ? Activator.CreateInstance(value) : null);
+                else
+                    Assert.True(Assert.IsType<HashSet<UnitId>>(held).Add(new UnitId(57)), name);
+                kept.Add((name, () => held is HashSet<UnitId> set ? set.Count : ((ICollection)held).Count));
+            }
+        }
+
+        Assert.True(kept.Count >= 14, $"Only {kept.Count} found: {string.Join(", ", kept.Select(k => k.Name))}");
+
+        foreach (var handler in provider.GetRequiredService<IReadOnlyList<IGameLifecycleHandler>>().Where(h => h.Order == 0))
+            await handler.AfterEnteringAsync(new GameLifecycleContext(GameEntryKind.NewGame, Difficulty.Normal));
+
+        Assert.Empty(kept.Where(k => k.Units() > 0).Select(k => k.Name));
     }
 
     // ---- What the tests are written with ----

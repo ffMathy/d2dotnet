@@ -61,6 +61,9 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         _profiles = profiles ?? CharacterProfileProvider.Default;
     }
 
+    /// <summary>A new game: its unit ids are other corpses, none of them blown up.</summary>
+    public void ForgetGame() => _used.Clear();
+
     /// <summary>The fewest living monsters a corpse's blast must catch to be worth a cast (one elite is enough).</summary>
     public const int MinimumCaught = 2;
 

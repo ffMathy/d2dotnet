@@ -416,6 +416,14 @@ public sealed class TravelerTests
         Assert.Equal(["The waypoint did not take the player to DarkWood.", "Forgetting the DarkWood waypoint."], lines.Lines);
         Assert.Equal(["use Act1WildernessWaypoint", "close dialog"], f.Navigation.Calls);
         Assert.Equal(["choose DarkWood", "close if open"], f.Menu.Calls);
+
+        // Activated after all (or a new game, perhaps on another difficulty): taken again.
+        f.Transitions.Arrives = true;
+        Assert.True(await waypoints.UseWaypointAsync(AreaId.DarkWood));
+        Assert.Empty(f.Memory.FailedWaypoints);
+        f.Memory.FailedWaypoints.Add(AreaId.DarkWood);
+        f.Memory.ForgetGame();
+        Assert.Empty(f.Memory.FailedWaypoints);
     }
 
     [Fact]

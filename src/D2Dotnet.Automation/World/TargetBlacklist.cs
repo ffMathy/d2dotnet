@@ -16,7 +16,7 @@ public sealed class TargetBlacklist
     private readonly Dictionary<UnitId, DateTime> _givenUp = [];
 
     // Kinds of monster given up on unhurt three times in an area, none of them killed there since (Tal Rasha's black locusts, young rock worms: no shot at
-    // them, 5 to 14 s stood at each while the next one was picked): left alone there from then on.
+    // them, 5 to 14 s stood at each while the next one was picked): left alone there for the rest of the game.
     private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
 
     /// <summary>A blacklist timed by <paramref name="clock"/>.</summary>
@@ -27,6 +27,13 @@ public sealed class TargetBlacklist
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    /// <summary>A new game: its unit ids are other monsters, its areas other maps (and perhaps another difficulty).</summary>
+    public void ForgetGame()
+    {
+        _givenUp.Clear();
+        _unhurtGiveUps.Clear();
+    }
 
     /// <summary>True while the monster is given up on.</summary>
     public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until;

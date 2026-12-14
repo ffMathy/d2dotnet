@@ -21,10 +21,12 @@ public sealed class CurseMarks
     /// <summary>Marks timed by <paramref name="time"/> (the system's clock when null).</summary>
     public CurseMarks(TimeProvider? time = null) => _time = time ?? TimeProvider.System;
 
+    /// <summary>A new game: its unit ids are other monsters, none of them cursed.</summary>
+    public void ForgetGame() => _marks.Clear();
+
     /// <summary>Notes that <paramref name="curse"/> at <paramref name="level"/> was cast at <paramref name="monster"/> now.</summary>
     public void Note(UnitId monster, SkillId curse, int level)
     {
-        // (Ids are a game's: the marks of the game before are long past their time, and few.)
         foreach (var old in _marks.Where(m => _time.GetUtcNow() - m.Value.At > Holds).Select(m => m.Key).ToList())
             _marks.Remove(old);
         _marks[monster] = (curse, Math.Max(level, 1), _time.GetUtcNow());

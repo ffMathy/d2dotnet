@@ -104,8 +104,9 @@ public static partial class AutomationServiceCollectionExtensions
     }
 
     // What is done around a new game, by their order: the new game's scope opened first (-100, the GameScopeOnEntry over the
-    // CurrentGame); the portal of the old game forgotten (0: the PortalTracker), and the items refused by unit id (the
-    // mercenary's, the runeword bases') and the carried gear explained, forgotten with it (0); the skill keys bound again
+    // CurrentGame); the portal of the old game forgotten (0: the PortalTracker), and everything kept by unit id with it (0: the
+    // items refused, left lying, to be sold, the chests used, the monsters given up on), as a unit id of the old game is another
+    // unit in the new one; the skill keys bound again
     // (100: the SkillKeyBinder), her corpse picked up (200).
     private static IReadOnlyList<IGameLifecycleHandler> LifecycleHandlers(IServiceProvider sp) =>
     [
@@ -114,6 +115,7 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<MercenaryService>(),
         sp.Get<RunewordPlanner>(),
         sp.Get<SellPolicy>(),
+        new OldGameForgotten(sp),
         sp.Get<SkillKeyBinder>(),
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
     ];

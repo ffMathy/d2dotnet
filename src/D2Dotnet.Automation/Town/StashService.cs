@@ -58,6 +58,9 @@ public sealed partial class StashService
     /// <summary>The stashed treasures taken out to be sold (a better one took their place): sold at the next sale.</summary>
     public HashSet<UnitId> ToSell { get; } = [];
 
+    /// <summary>A new game: its unit ids are other items, none of them to be sold.</summary>
+    public void ForgetGame() => ToSell.Clear();
+
     /// <summary>
     /// The stashed unique and set items that are now of use (she or the mercenary would wear them; the best one for
     /// each slot), taken into the inventory for the wearing of upgrades and the mercenary's gear.
