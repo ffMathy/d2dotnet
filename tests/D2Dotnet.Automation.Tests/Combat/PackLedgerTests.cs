@@ -106,6 +106,24 @@ public class PackLedgerTests
         Assert.Contains("MaxLife=1000", Assert.Single(_lines.All, l => l.StartsWith("Pack met by", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
+    // (Durance of Hate, 14 December 2026, 23:57:49: a doll burst beside her, and no shot of hers in the log.)
+    [Fact]
+    public void Who_was_about_one_that_blew_up_beside_her_is_told()
+    {
+        Monster doll = Monsters(1, striking: 0)[0], mercenary = doll with { Id = new UnitId(9), Class = MonsterId.Guard, Position = new Point(105, 100), Mode = 4 };
+        var ledger = new PackLedger(new Lazy<IThreatAssessment>(new Says()), _lines)
+        {
+            Bursting = (() => [new Missile { Name = "fireball", Position = new Point(104, 100) }, new Missile { Name = "firebolt", Position = new Point(140, 100) }], m => m.Class == MonsterId.Zombie),
+        };
+        void Look(int life, params Monster[] all) =>
+            ledger.Note(_now += TimeSpan.FromMilliseconds(100), new MainPlayer { Area = AreaId.BloodMoor, Position = new Point(100, 100), Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 1000)]) }, () => all);
+        Look(1000, doll, mercenary);
+        Look(830, mercenary);
+        Assert.Equal("Blown up beside her, 170 of her life: Zombie 3 off, about it the mercenary 2 from it, striking, fireball 1 from it.", Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal)));
+        Look(600, mercenary);
+        Assert.Single(_lines.All, l => l.StartsWith("Blown", StringComparison.Ordinal));
+    }
+
     private void Beat(int life, IReadOnlyList<Monster> monsters, int x = 100, AreaId area = AreaId.BloodMoor)
     {
         _now += TimeSpan.FromMilliseconds(100);

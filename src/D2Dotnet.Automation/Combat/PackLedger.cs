@@ -40,9 +40,16 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     private const int Hop = 7, Arm = 4, Loaded = 25;
     private const double Blow = 0.01;
 
+    // The share of her life from which a fall can be a burst's.
+    private const double BurstTakes = 0.05;
+
     private readonly Lock _gate = new();
+    private readonly BurstWitness _bursts = new();
     private readonly ILogger _logger = logger ?? (ILogger)NullLogger.Instance;
     private Pack? _pack;
+
+    /// <summary>What flies and burns near her, and which monsters blow up as they die: told who was about one that did beside her (null: not told).</summary>
+    public (Func<IReadOnlyList<Missile>> Missiles, Func<Monster, bool> Bursts)? Bursting { get; init; }
 
     /// <summary>After the stop key, before the death (which ends the beat): the blow that killed her belongs to the pack.</summary>
     public int Order => DeathGuard.DefaultOrder - 10;
@@ -76,6 +83,13 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             {
                 _looked = now;
                 var all = monsters();
+                if (Bursting is { } about)
+                {
+                    if (fell >= BurstTakes * (her.GetStat(StatId.MaxLife) ?? 0) && _bursts.Burst(all, fell) is { } burst)
+                        _logger.Log(LogLevel.Information, "{Line}", burst);
+                    _bursts.Look(her.Position, all, about.Bursts, about.Missiles);
+                }
+
                 var near = all.Where(m => m.IsEnemy && m.Position.DistanceTo(her.Position) <= ThreatTracker.FightRange).ToList();
                 // (What she lost in this beat is the old pack's still.)
                 if (_pack is { } last && near.Count > 0 && !last.Has(near))
@@ -207,7 +221,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 _largest = near.Count;
                 _of = [.. near.Select(m => m.Id)];
                 Her = F($"{her.Class}; {string.Join(' ', her.Stats.Where(s => s.Id is not (StatId.Life or StatId.Mana or StatId.Stamina or StatId.Experience or StatId.Gold)).Select(s => F($"{s.Id}={s.Value}")))}; ")
-                    + string.Join(' ', her.Skills.Select(s => F($"{s.Key}={s.Value}")));
+                    + string.Join(' ', her.Skills.Select(s => F($"{s.Key}={s.Value.Level}")));
                 Made = string.Join(' ', near.Select(m => F($"{m.Class}/{m.Type}/{string.Join('+', m.Mods)}/{m.Position.X - her.Position.X},{m.Position.Y - her.Position.Y}/{m.LifePercent ?? 100}/{m.Mode}/{m.GetStat(StatId.VelocityPercent) ?? 0}")));
                 Said = (threats.Value.Assess(her, her.Position, near, ThreatStay.Fighting), her.GetStat(StatId.Life) ?? 0);
             }
