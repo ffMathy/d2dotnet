@@ -39,9 +39,9 @@ public partial class D2GoGameOracleTests
         ["IsGoodNPC"] = v => new Monster { Class = (MonsterId)v }.IsFriendlyNpc,
         ["IsMonsterRaiser"] = v => new Monster { Class = (MonsterId)v }.IsMonsterRaiser,
         // d2go skips the Water Watcher's limb and head always; D2Dotnet only while they are submerged (the sequence
-        // mode, 14: surfaced, they are fought), and the River Stalker's and Stygian Watcher's too, which d2go misses.
+        // mode, 14: surfaced, they are fought), and the River Stalker's and Stygian Watcher's and the frog demons' too, which d2go misses.
         ["IsSkip"] = v => (MonsterId)v is MonsterId.RiverStalkerLimb or MonsterId.StygianWatcherLimb
-                              or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead
+                              or MonsterId.RiverStalkerHead or MonsterId.StygianWatcherHead or MonsterId.SwampDweller or MonsterId.BogCreature or MonsterId.SlimePrince
             ? false
             : new Monster { Class = (MonsterId)v, Mode = 14 }.IsUntargetable,
         ["IsShrine"] = v => v is >= byte.MinValue and <= byte.MaxValue && new GameObject { Shrine = (ShrineType)v }.IsShrine,
