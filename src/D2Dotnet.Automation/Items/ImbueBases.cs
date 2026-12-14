@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -29,7 +30,7 @@ public interface IImbueBases
 /// </summary>
 public sealed class ImbueBases : IImbueBases
 {
-    private static readonly GearSlot[] Slots = [GearSlot.Head, GearSlot.Gloves, GearSlot.Belt, GearSlot.Feet];
+    private static readonly ImmutableArray<GearSlot> Slots = [GearSlot.Head, GearSlot.Gloves, GearSlot.Belt, GearSlot.Feet];
 
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
