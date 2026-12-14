@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Survival;
 
@@ -29,11 +30,12 @@ public sealed class FarmingMode
 
     /// <summary>
     /// Gold farming's way on (<paramref name="on"/>) or back to the usual one: no potions bought or drunk, chests within
-    /// 30 and pick-ups within 25 (12 and 15 otherwise).
+    /// 30 and pick-ups within 25 (12 and 15 otherwise), and only champions, uniques and chests stopped for.
     /// </summary>
     public void Set(bool on)
     {
         _field.NoPotions = on;
+        _field.OnlyWorth = on ? Engagement.IsPrize : null;
         _objects.ObjectReach = on ? 30 : 12;
         _loot.PickupReach = on ? 25 : 15;
     }

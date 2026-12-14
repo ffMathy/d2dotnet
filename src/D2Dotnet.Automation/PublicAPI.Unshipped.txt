@@ -864,6 +864,23 @@ const D2Dotnet.Automation.Items.BasePrices.ClearlyBetter = 30 -> double
 const D2Dotnet.Automation.Items.BasePrices.GoldPerPoint = 100 -> int
 static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
 static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
+D2Dotnet.Automation.Combat.AreaClearer.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Combat.AreaClearer.Engagement.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Combat.AreaClearer.Hunt.init -> void
+D2Dotnet.Automation.Combat.Engagement
+D2Dotnet.Automation.Combat.Engagement.At(D2Dotnet.Game.MainPlayer! her, D2Dotnet.Point spot, int range, D2Dotnet.Automation.World.ThreatStay stay) -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.Combat.Engagement.Choice(D2Dotnet.Game.MainPlayer! her, int range) -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Combat.Engagement.Choosing(System.Func<D2Dotnet.Game.MainPlayer!>! her, int range, System.TimeProvider! time) -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Combat.Engagement.Engagement(D2Dotnet.Automation.World.IThreatAssessment! threats, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Survival.FieldMode! field, D2Dotnet.Automation.World.IWalkState! walk) -> void
+D2Dotnet.Automation.Combat.Engagement.IsWanted(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Combat.Engagement.Landing(D2Dotnet.Game.MainPlayer! her, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! landings, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, bool ends) -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.Combat.Engagement.Of(D2Dotnet.Game.MainPlayer! her, D2Dotnet.Point spot, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! monsters, D2Dotnet.Automation.World.ThreatStay stay) -> D2Dotnet.Automation.World.ThreatReport!
+D2Dotnet.Automation.Combat.Engagement.Purpose.get -> D2Dotnet.Automation.Combat.FieldPurpose
+D2Dotnet.Automation.Combat.FieldPurpose
+D2Dotnet.Automation.Combat.FieldPurpose.Monsters = 0 -> D2Dotnet.Automation.Combat.FieldPurpose
+D2Dotnet.Automation.Combat.FieldPurpose.OnHerWay = 1 -> D2Dotnet.Automation.Combat.FieldPurpose
+D2Dotnet.Automation.Combat.FieldPurpose.Prizes = 2 -> D2Dotnet.Automation.Combat.FieldPurpose
 D2Dotnet.Automation.Combat.BlastForecast
 D2Dotnet.Automation.Combat.BlastForecast.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, System.TimeSpan ahead, int radius, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Point>! fronts, System.Func<D2Dotnet.Point, bool>? allowed = null) -> D2Dotnet.Automation.Combat.BlastForecast.Spot?
 D2Dotnet.Automation.Combat.BlastForecast.BlastForecast(D2Dotnet.Automation.Combat.MonsterMotionTracker! motion) -> void
@@ -1023,6 +1040,83 @@ D2Dotnet.Automation.Combat.ThreatOptions.ShockBolts.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.ThreatOptions() -> void
 D2Dotnet.Automation.Combat.ThreatOptions.WorkingSeconds.get -> double
 D2Dotnet.Automation.Combat.ThreatOptions.WorkingSeconds.init -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Farming.GoldFarmRun.Hunt.init -> void
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Hunt.init -> void
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Logger.init -> void
+D2Dotnet.Automation.Interaction.LootCollector.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Interaction.LootCollector.Engagement.init -> void
+D2Dotnet.Automation.Interaction.LootCollector.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Interaction.LootCollector.Hunt.init -> void
+D2Dotnet.Automation.Interaction.ShrineUser.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Interaction.ShrineUser.Engagement.init -> void
+D2Dotnet.Automation.Interaction.ShrineUser.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Interaction.ShrineUser.Hunt.init -> void
+D2Dotnet.Automation.Navigation.AroundClearer.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Navigation.AroundClearer.Engagement.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Navigation.LevelExplorer.Engagement.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.Field.get -> D2Dotnet.Automation.Survival.FieldMode?
+D2Dotnet.Automation.Navigation.LevelExplorer.Field.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
+D2Dotnet.Automation.Navigation.LevelExplorer.Hunt.init -> void
+D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Engagement.init -> void
+D2Dotnet.Automation.Navigation.Walker.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
+D2Dotnet.Automation.Navigation.Walker.Engagement.init -> void
+D2Dotnet.Automation.Survival.BeltRefiller.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Survival.BeltRefiller.Threats.init -> void
+D2Dotnet.Automation.Survival.FieldMode.OnlyWorth.get -> System.Func<D2Dotnet.Game.Monster!, bool>?
+D2Dotnet.Automation.Survival.FieldMode.OnlyWorth.set -> void
+D2Dotnet.Automation.Survival.FieldMode.Searching.get -> bool
+D2Dotnet.Automation.Survival.FieldMode.Searching.set -> void
+D2Dotnet.Automation.Survival.FieldUpkeep.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Survival.FieldUpkeep.Threats.init -> void
+D2Dotnet.Automation.Survival.GoldHunt
+D2Dotnet.Automation.Survival.GoldHunt.BeginRound() -> void
+D2Dotnet.Automation.Survival.GoldHunt.Champions.get -> int
+D2Dotnet.Automation.Survival.GoldHunt.Chests.get -> int
+D2Dotnet.Automation.Survival.GoldHunt.Doing(D2Dotnet.Automation.Survival.HuntWork work) -> System.IDisposable!
+D2Dotnet.Automation.Survival.GoldHunt.Done() -> void
+D2Dotnet.Automation.Survival.GoldHunt.EndRound() -> void
+D2Dotnet.Automation.Survival.GoldHunt.GoldHunt(D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Survival.GoldHuntOptions? options = null) -> void
+D2Dotnet.Automation.Survival.GoldHunt.Killed(D2Dotnet.Game.Monster! monster) -> void
+D2Dotnet.Automation.Survival.GoldHunt.Lasted.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.GoldHunt.On.get -> bool
+D2Dotnet.Automation.Survival.GoldHunt.Opened() -> void
+D2Dotnet.Automation.Survival.GoldHunt.Options.get -> D2Dotnet.Automation.Survival.GoldHuntOptions!
+D2Dotnet.Automation.Survival.GoldHunt.Others.get -> int
+D2Dotnet.Automation.Survival.GoldHunt.Passed.get -> int
+D2Dotnet.Automation.Survival.GoldHunt.SaidNoMagic.get -> bool
+D2Dotnet.Automation.Survival.GoldHunt.SaidNoMagic.set -> void
+D2Dotnet.Automation.Survival.GoldHunt.Seen(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void
+D2Dotnet.Automation.Survival.GoldHunt.Summary(int earned) -> string!
+D2Dotnet.Automation.Survival.GoldHunt.Uniques.get -> int
+D2Dotnet.Automation.Survival.GoldHunt.WhyNoMagic(System.Func<int, int, bool>! roomFor) -> string?
+D2Dotnet.Automation.Survival.GoldHuntOptions
+D2Dotnet.Automation.Survival.GoldHuntOptions.<Clone>$() -> D2Dotnet.Automation.Survival.GoldHuntOptions!
+D2Dotnet.Automation.Survival.GoldHuntOptions.Equals(D2Dotnet.Automation.Survival.GoldHuntOptions? other) -> bool
+D2Dotnet.Automation.Survival.GoldHuntOptions.GoldHuntOptions() -> void
+D2Dotnet.Automation.Survival.GoldHuntOptions.MagicFor.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.GoldHuntOptions.MagicFor.init -> void
+D2Dotnet.Automation.Survival.GoldHuntOptions.RoomHeight.get -> int
+D2Dotnet.Automation.Survival.GoldHuntOptions.RoomHeight.init -> void
+D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.get -> int
+D2Dotnet.Automation.Survival.GoldHuntOptions.RoomWidth.init -> void
+D2Dotnet.Automation.Survival.HopRest.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Survival.HopRest.Threats.init -> void
+D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.HuntWork.Chests = 3 -> D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.HuntWork.Fighting = 1 -> D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.HuntWork.PickingUp = 2 -> D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.HuntWork.Town = 4 -> D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.HuntWork.Walking = 0 -> D2Dotnet.Automation.Survival.HuntWork
+D2Dotnet.Automation.Survival.SurvivalCheck.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Survival.SurvivalCheck.Threats.init -> void
+D2Dotnet.Automation.Town.TownPortalRoles.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Town.TownPortalRoles.Threats.init -> void
 D2Dotnet.Automation.World.IThreatAssessment
 D2Dotnet.Automation.World.IThreatAssessment.Assess(D2Dotnet.Game.MainPlayer! her, D2Dotnet.Point spot, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! monsters, D2Dotnet.Automation.World.ThreatStay stay) -> D2Dotnet.Automation.World.ThreatReport!
 D2Dotnet.Automation.World.ThreatGrade
@@ -1051,14 +1145,25 @@ D2Dotnet.Automation.World.ThreatStay.Fighting = 3 -> D2Dotnet.Automation.World.T
 D2Dotnet.Automation.World.ThreatStay.Passing = 0 -> D2Dotnet.Automation.World.ThreatStay
 D2Dotnet.Automation.World.ThreatStay.Resting = 2 -> D2Dotnet.Automation.World.ThreatStay
 D2Dotnet.Automation.World.ThreatStay.Working = 1 -> D2Dotnet.Automation.World.ThreatStay
+D2Dotnet.Automation.World.ThreatTracker.Worth.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Func<D2Dotnet.Game.Monster!, bool>!>?
+D2Dotnet.Automation.World.ThreatTracker.Worth.init -> void
+const D2Dotnet.Automation.Combat.Engagement.HurtBelow = 60 -> int
+const D2Dotnet.Automation.Combat.Engagement.LandingWithin = 16 -> int
+const D2Dotnet.Automation.Interaction.ShrineUser.SuperChestReach = 2 -> int
 override D2Dotnet.Automation.Combat.ThreatOptions.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Combat.ThreatOptions.GetHashCode() -> int
 override D2Dotnet.Automation.Combat.ThreatOptions.ToString() -> string!
+override D2Dotnet.Automation.Survival.GoldHuntOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Survival.GoldHuntOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.GoldHuntOptions.ToString() -> string!
 override D2Dotnet.Automation.World.ThreatReport.Equals(object? obj) -> bool
 override D2Dotnet.Automation.World.ThreatReport.GetHashCode() -> int
 override D2Dotnet.Automation.World.ThreatReport.ToString() -> string!
+static D2Dotnet.Automation.Combat.Engagement.IsPrize(D2Dotnet.Game.Monster! monster) -> bool
 static D2Dotnet.Automation.Combat.ThreatOptions.operator !=(D2Dotnet.Automation.Combat.ThreatOptions? left, D2Dotnet.Automation.Combat.ThreatOptions? right) -> bool
 static D2Dotnet.Automation.Combat.ThreatOptions.operator ==(D2Dotnet.Automation.Combat.ThreatOptions? left, D2Dotnet.Automation.Combat.ThreatOptions? right) -> bool
+static D2Dotnet.Automation.Survival.GoldHuntOptions.operator !=(D2Dotnet.Automation.Survival.GoldHuntOptions? left, D2Dotnet.Automation.Survival.GoldHuntOptions? right) -> bool
+static D2Dotnet.Automation.Survival.GoldHuntOptions.operator ==(D2Dotnet.Automation.Survival.GoldHuntOptions? left, D2Dotnet.Automation.Survival.GoldHuntOptions? right) -> bool
 static D2Dotnet.Automation.World.ThreatReport.None.get -> D2Dotnet.Automation.World.ThreatReport!
 static D2Dotnet.Automation.World.ThreatReport.operator !=(D2Dotnet.Automation.World.ThreatReport? left, D2Dotnet.Automation.World.ThreatReport? right) -> bool
 static D2Dotnet.Automation.World.ThreatReport.operator ==(D2Dotnet.Automation.World.ThreatReport? left, D2Dotnet.Automation.World.ThreatReport? right) -> bool
@@ -1251,3 +1356,5 @@ D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
 D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
+D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
+D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void

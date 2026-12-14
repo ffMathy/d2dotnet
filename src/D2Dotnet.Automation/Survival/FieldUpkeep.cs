@@ -91,6 +91,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         _reporter.Where = outer;
     }
 
+    /// <summary>What the monsters near are to her (null: any near is fought before mana is waited for).</summary>
+    public IThreatAssessment? Threats { get; init; }
+
     /// <summary>The dangerous ground stepped out of at each step (made on first use: it moves her, and a move comes back here); null: not looked at.</summary>
     public Func<HazardService>? Hazards { get; init; }
 
@@ -108,8 +111,8 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         {
             var player = _player();
             await DrinkIfNeededAsync(player, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_monsters.Enemies(player.Position, 15).Any())
-                await _clearer().FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (Threats.Disturbed(_monsters, player, 15))
+                await _clearer().FightNearbyAsync(15, Threats is null ? null : static _ => true, cancellationToken: cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 _drinker.ManaAsked(DateTime.UtcNow);

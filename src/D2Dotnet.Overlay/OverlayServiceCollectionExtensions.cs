@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Windows;
@@ -16,7 +17,7 @@ namespace D2Dotnet.Overlay;
 public static class OverlayServiceCollectionExtensions
 {
     /// <summary>
-    /// Adds the overlay and its six contributors on the game's container: what it needs is the game's
+    /// Adds the overlay and its seven contributors on the game's container: what it needs is the game's
     /// (<see cref="GameReader"/>, <see cref="GameWindow"/>, <see cref="GameDatabase"/>) and the automation's
     /// (<see cref="IActivityReporter"/>, <see cref="IAutomationEvents"/>); the paths drawn come from the
     /// <see cref="IRouteSource"/> registered, else from the automation's walk and teleports (<see cref="WalkRouteSource"/>)
@@ -34,12 +35,14 @@ public static class OverlayServiceCollectionExtensions
         services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
             sp.GetService<GameDatabase>(), sp.GetService<GameReader>() is { } reader ? () => reader.ReadMapContext()?.Difficulty : null));
-        services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>(), sp.GetService<GameInstall>() is { } install ? new ItemArt(install.Data, install.Files) : null, sp.GetServices<IItemNotes>()));
+        services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>(), Art(sp), [sp.GetRequiredService<Wishes>(), .. sp.GetServices<IItemNotes>()]));
+        services.TryAddSingleton(sp => new Wishes(sp.GetService<IWishList>(), sp.GetRequiredService<GameDatabase>(), Art(sp)));
         services.TryAddSingleton(sp => new WorldMarkers(sp.GetRequiredService<IOverlayProjection>()));
         services.TryAddSingleton(sp => new ActQuests(sp.GetRequiredService<GameDatabase>()));
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<CharacterPanel>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<WorldMarkers>());
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<Possessions>());
+        services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<Wishes>());
         services.AddSingleton<IOverlayContributor>(sp => Routes(sp) is { } routes
             ? new MovementTrace(routes, sp.GetRequiredService<IOverlayProjection>())
             : NoContribution.Instance);
@@ -51,6 +54,8 @@ public static class OverlayServiceCollectionExtensions
             sp.GetRequiredService<OverlayImageStore>(), sp.GetRequiredService<TimeProvider>()));
         return services;
     }
+
+    private static ItemArt? Art(IServiceProvider sp) => sp.GetService<GameInstall>() is { } install ? new ItemArt(install.Data, install.Files) : null;
 
     // The paths drawn: the host's source, else the automation's movement's; null without either.
     private static IRouteSource? Routes(IServiceProvider sp) => sp.GetService<IRouteSource>()
