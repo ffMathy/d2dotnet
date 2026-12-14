@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Windows;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Files;
 using D2Dotnet.Memory;
 using D2Dotnet.Overlay.Contributors;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,7 +34,7 @@ public static class OverlayServiceCollectionExtensions
         services.TryAddSingleton(sp => new EventFeed(sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton(sp => new CharacterPanel(sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<IAutomationEvents>(),
             sp.GetService<GameDatabase>(), sp.GetService<GameReader>() is { } reader ? () => reader.ReadMapContext()?.Difficulty : null));
-        services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>()));
+        services.TryAddSingleton(sp => new Possessions(sp.GetRequiredService<GameDatabase>(), sp.GetService<GameInstall>() is { } install ? new ItemArt(install.Data, install.Files) : null, sp.GetServices<IItemNotes>()));
         services.TryAddSingleton(sp => new WorldMarkers(sp.GetRequiredService<IOverlayProjection>()));
         services.TryAddSingleton(sp => new ActQuests(sp.GetRequiredService<GameDatabase>()));
         services.AddSingleton<IOverlayContributor>(sp => sp.GetRequiredService<CharacterPanel>());

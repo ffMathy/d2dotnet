@@ -37,7 +37,7 @@ public sealed class SorceressProfileTests
         (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
         (SkillId.FireBall, 1), (SkillId.FireBall, 8),
         (SkillId.Teleport, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
-        (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20), (SkillId.FireBolt, 20),
+        (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.StaticField, 6), (SkillId.FireMastery, 20), (SkillId.FireBolt, 20),
     ];
 
     // CharacterBuild.SorceressStrength.
@@ -78,7 +78,8 @@ public sealed class SorceressProfileTests
         Assert.Equal(OldAttackSkills, Sorceress.Skills.Attacks);
         Assert.Equal(OldAttackSkills, SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress));
         // (Stage 43's behaviour: commit: Frozen Armor, her buff, bound after the attacks.)
-        Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor), Sorceress.SkillsToBind());
+        // (And Static Field, cast since 2026-12-14.)
+        Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor).Append(SkillId.StaticField), Sorceress.SkillsToBind());
     }
 
     [Fact]

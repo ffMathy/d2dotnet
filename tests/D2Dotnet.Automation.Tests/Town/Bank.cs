@@ -35,6 +35,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
         };
         Game.Inventory = new Inventory { Items = items };
+        Game.Keys = new KeyBindings { Inventory = new KeyBinding(new Key(InventoryKey, 0), default) };
         _provider = TestHost.Over(Game, services => services.AddSingleton(GoldenGame.Install!.Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
             .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
             .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)));
@@ -108,7 +109,10 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     public void RightClickStandingStill() => throw new InvalidOperationException("No cast is for these panels.");
 
-    public void PressKey(int virtualKey) => Game.Menus = default;
+    private const ushort InventoryKey = 0x49;
+
+    // (The inventory's key opens it; Escape closes whatever is open.)
+    public void PressKey(int virtualKey) => Game.Menus = virtualKey == InventoryKey ? Game.Menus with { Inventory = true } : default;
 
     public void ShiftPressKey(int virtualKey) => throw new InvalidOperationException("No Shift key is for these panels.");
 

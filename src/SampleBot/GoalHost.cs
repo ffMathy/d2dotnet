@@ -74,7 +74,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             .AddRunLog(log)
             .AddSingleton(overlayEvents)
             .AddD2Dotnet(game)
-            .AddSampleBot()
+            .AddSampleBot(options.HellRespec)
             .AddAttachedGame(attached)
             .AddGameEntrance()
             .AddGameWatchers()

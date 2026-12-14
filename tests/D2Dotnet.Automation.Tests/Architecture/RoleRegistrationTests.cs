@@ -48,6 +48,7 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackTactics)] = "what comes beside an attack, the fixed AttackTacticsChain of the SkillTableAttack's registration",
         [typeof(IAttackPreference)] = "a capability of an IAttackTactics, asked of the same chain",
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
+        [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",
         [typeof(IInterruptHandler)] = "the goal runner's handlers, GoalRunner.DefaultHandlers",
         [typeof(IGameLifecycleHandler)] = "what is done around a new game: registered as an IReadOnlyList",

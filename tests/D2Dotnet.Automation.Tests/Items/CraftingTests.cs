@@ -28,8 +28,8 @@ public sealed class CraftingTests
         Assert.Contains(amulet.Properties, p => p is { Min: 5, Max: 10 } && p.Code.StartsWith("cast", StringComparison.Ordinal));
         // (A belt of any tier; a rare one, or another kind, does not do.)
         var belt = Recipe("Caster Belt");
-        Assert.All(new[] { "tbl", "ztb", "utc" }.Where(c => Data.FindItem(c) is not null), code => Assert.True(Data.CraftRecipes.Takes(belt, Magic(code, 1))));
-        Assert.False(Data.CraftRecipes.Takes(belt, Magic("tbl", 1) with { Quality = ItemQuality.Rare }));
+        Assert.All(new[] { "vbl", "zvb" }, code => Assert.True(Data.CraftRecipes.Takes(belt, Magic(code, 1))));
+        Assert.False(Data.CraftRecipes.Takes(belt, Magic("vbl", 1) with { Quality = ItemQuality.Rare }));
         Assert.False(Data.CraftRecipes.Takes(belt, Magic("rin", 1)));
     }
 
@@ -76,24 +76,38 @@ public sealed class CraftingTests
 
         static CraftPlanner Planner(CharacterClass characterClass)
         {
-            var planner = new Bank(characterClass, [Cube, .. Every(ItemId.RalRune, 40), .. Every(ItemId.AmnRune, 50), Worn("amu", 60)]).Get<CraftPlanner>();
-            planner.Refresh();
-            return planner;
+            var bank = new Bank(characterClass, [Cube, .. Every(ItemId.RalRune, 40), .. Every(ItemId.AmnRune, 50), Worn("amu", 60)]);
+            return Weighed(bank);
         }
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void A_craft_is_worth_what_it_adds_beyond_its_base_itself(CharacterClass characterClass)
+    {
+        var bank = new Bank(characterClass, [Cube]);
+        var worn = new WornGear(bank.Game.Player!, [], null, []);
+        CraftPlan? Of(IPieceWorth worth) => new CraftPlanner(bank.Game.Reader, Data, bank.Get<GearEvaluator>(), worth, bank.Get<RunewordPlanner>(), () => bank.Game.Player!)
+            .Weigh(Recipe("Safety Body"), Data.FindItem("qui")!, worn);
+        Assert.Null(Of(new Worth(Plain: 50, Crafted: 50)));
+        Assert.Equal((1.0, 30.0), Of(new Worth(Plain: 20, Crafted: 50)) is { } plan ? (plan.Chance, plan.Gain) : default);
+    }
+
+    private sealed record Worth(double Plain, double Crafted) : IPieceWorth
+    {
+        public PieceGain Of(Item piece, int requiredLevel, WornGear worn) => new(piece.Quality == ItemQuality.Crafted ? Crafted : Plain, ForMercenary: false);
     }
 
     [GoldenFact]
     public void No_craft_is_planned_without_the_cube_or_a_rune_to_spare()
     {
-        var all = new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)).Get<CraftPlanner>();
-        all.Refresh();
+        var all = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)));
         Assert.Contains(all.Plans, p => p.Recipe.Name == "Caster Amulet");
-        var noCube = new Bank(Worn("amu", 60), Rune(ItemId.RalRune, 40)).Get<CraftPlanner>();
-        noCube.Refresh();
+        var noCube = Weighed(new Bank(Worn("amu", 60), Rune(ItemId.RalRune, 40)));
         Assert.Empty(noCube.Plans);
         // (Her only Ral is her Leaf's.)
-        var wanted = new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Rune(ItemId.TirRune, 41)).Get<CraftPlanner>();
-        wanted.Refresh();
+        var wanted = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Rune(ItemId.TirRune, 41)));
         Assert.DoesNotContain(wanted.Plans, p => p.Recipe.Rune == ItemId.RalRune);
     }
 
@@ -107,6 +121,7 @@ public sealed class CraftingTests
         var bank = new Bank([Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), first, second, .. jewels]);
         var wishes = bank.Get<IWishList>();
         Assert.Null(wishes.For(first)); // (not weighed yet)
+        Weighed(bank);
         wishes.Refresh();
         Assert.Equal(WishKind.Craft, wishes.For(first)?.Kind);
         Assert.Null(wishes.For(second));
@@ -131,9 +146,7 @@ public sealed class CraftingTests
 
         static UnitId? Bought(Item[] items)
         {
-            var planner = new Bank(items).Get<CraftPlanner>();
-            planner.Refresh();
-            return planner.LastMissing([Of("amu", 69), Magic("amu", 70)], items)?.Base.Id;
+            return Weighed(new Bank(items)).LastMissing([Of("amu", 69), Magic("amu", 70)], items)?.Base.Id;
         }
     }
 
@@ -162,7 +175,7 @@ public sealed class CraftingTests
             took = [.. inside.Select(i => i.Id).OrderBy(i => i.Value)];
             return Magic("amu", 77) with { Quality = ItemQuality.Crafted, Stats = new StatList([new Stat(StatId.FasterCastRate, 10), new Stat(StatId.MaxMana, 20)]) };
         };
-        bank.Get<IWishList>().Refresh();
+        Weighed(bank);
         Assert.True(await bank.Get<ItemCrafter>().CraftAsync());
         // (Not the one not identified: what it is is not known yet.)
         Assert.Equal([new UnitId(20), new UnitId(40), new UnitId(41), new UnitId(42)], took);
@@ -203,6 +216,18 @@ public sealed class CraftingTests
     }
 
     // ---- Fixture ----
+
+    // Everything weighed, for Hell's item levels (a slow machine takes more than one look for it).
+    private static CraftPlanner Weighed(Bank bank)
+    {
+        bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+        var planner = bank.Get<CraftPlanner>();
+        while (!planner.Refresh())
+        {
+        }
+
+        return planner;
+    }
 
     private static CraftRecipe Recipe(string name) => Data.CraftRecipes.All.Single(r => r.Name == name);
 

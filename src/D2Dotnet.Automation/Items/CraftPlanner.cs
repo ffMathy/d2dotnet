@@ -102,14 +102,15 @@ public sealed partial class CraftPlanner
     /// The crafts weighed for what is worn now (in town). What was weighed stays until her level, her gear or the mercenary's
     /// changes; what is not finished within a tenth of a second goes on at the next refresh.
     /// </summary>
-    public void Refresh()
+    /// <returns>True when everything is weighed; false when a part is left for the next refresh.</returns>
+    public bool Refresh()
     {
         var items = _reader.ReadInventory().Items;
         // (Without the cube there is no craft; its rolls are not worth working out.)
         if (!items.Any(i => i.Class == ItemId.HoradricCube))
         {
             _plans = [];
-            return;
+            return true;
         }
 
         var worn = Worn(items);
@@ -141,18 +142,24 @@ public sealed partial class CraftPlanner
         if (complete && !before.Select(p => p.ToString()).SequenceEqual(_plans.Select(p => p.ToString())))
             Log(_logger, _plans.Count == 0 ? "No craft of the Horadric Cube is worth its ingredients now."
                 : $"Crafts worth making in the Horadric Cube: {string.Join("; ", _plans.Select(p => $"{p} of {Words(p.Recipe)}"))}.");
+        return complete;
     }
 
     /// <summary>
-    /// What one craft of <paramref name="recipe"/> in a base of <paramref name="kind"/> adds to what is worn, the base of the
-    /// least item level it can have here; null: not worth making, or nobody could wear it.
+    /// What one craft of <paramref name="recipe"/> in a base of <paramref name="kind"/> adds to what is worn, beyond what the
+    /// base itself would without it (a Great Hauberk is better than the mercenary's old armour as it is); the base of the
+    /// least item level it can have here. Null: not worth making, or nobody could wear it.
     /// </summary>
     public CraftPlan? Weigh(CraftRecipe recipe, ItemInfo kind, WornGear worn)
     {
         ArgumentNullException.ThrowIfNull(recipe);
         ArgumentNullException.ThrowIfNull(kind);
         ArgumentNullException.ThrowIfNull(worn);
-        var plain = new Item { Class = kind.Id, Info = kind, Quality = ItemQuality.Magic, IsIdentified = true };
+        var plain = new Item
+        {
+            Class = kind.Id, Info = kind, Quality = ItemQuality.Magic, IsIdentified = true,
+            Stats = new StatList(kind.MaxDefense > 0 ? [new Stat(StatId.Defense, (kind.MinDefense + kind.MaxDefense) / 2)] : []),
+        };
         if (!(_gear.SlotOf(plain) != GearSlot.None && _gear.CanWear(worn.Player, plain))
             && !(worn.Mercenary is { } him && _gear.MercenarySlotOf(plain, him.Class) != GearSlot.None && GearEvaluator.MercenaryCanWear(him, plain)))
             return null;
@@ -160,12 +167,14 @@ public sealed partial class CraftPlanner
         // looks at the same gear give the same answer.)
         var level = _data.SocketRules.LeastItemLevel(_gear.Difficulty);
         var random = new Random((int)kind.Id);
+        var itself = _worth.Of(plain, kind.RequiredLevel, worn);
         return Measure(Screened) is { } first && first.Expected >= WorthCrafting / 2 && Measure(Measured) is { } plan && plan.Expected >= WorthCrafting ? plan : null;
 
         CraftPlan? Measure(int rolls)
         {
             var better = _data.CraftRecipes.Rolls(recipe, kind, worn.Player.Level, level, rolls, random)
-                .Select(r => _worth.Of(r.Item, r.RequiredLevel, worn)).Where(g => g.Gain >= Better).ToList();
+                .Select(r => _worth.Of(r.Item, r.RequiredLevel, worn)).Select(g => g.ForMercenary == itself.ForMercenary ? g with { Gain = g.Gain - itself.Gain } : g)
+                .Where(g => g.Gain >= Better).ToList();
             return better.Count == 0 ? null
                 : new CraftPlan(recipe, [kind], (double)better.Count / rolls, better.Average(g => g.Gain), better.Count(g => g.ForMercenary) * 2 > better.Count);
         }

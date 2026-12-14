@@ -35,7 +35,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<FormerGear>(), sp.Get<ICharacterProfileProvider>(), sp.Late<IRestockPlan>(), sp.Get<FieldMode>(), sp.ReadHer()) { Crafts = sp.Get<CraftPlanner>() }, sp.Get<IGameClock>().Time, sp.Log<WishList>())
             {
                 GemsStack = () => panel.Value.Stash.Slots.Count > 0,
-                GivenUp = id => stash.Value.ToSell.Contains(id),
+                GivenUp = item => stash.Value.ToSell.Contains(item.Id),
             };
         });
         services.TryAddRole<IWishList, WishList>();

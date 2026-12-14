@@ -45,6 +45,9 @@ public sealed partial class ItemCrafter
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The bases of failed crafts forgotten (a new game: its unit ids are other items).</summary>
+    public void ForgetGame() => _refused.Clear();
+
     /// <summary>
     /// The best craft whose ingredients she has, made; then, unless it is something to put on first, the next. True when one
     /// was made (the visit then wears what is better and sells the rest).

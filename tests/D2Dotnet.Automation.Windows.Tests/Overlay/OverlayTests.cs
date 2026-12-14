@@ -352,7 +352,7 @@ public sealed class OverlayTests
     }
 
     // The game as a test sets it: every part from Snapshot.
-    private sealed class OverlayFakeState : IGameState
+    internal sealed class OverlayFakeState : IGameState
     {
         public GameSnapshot Snapshot { get; set; } = new();
 

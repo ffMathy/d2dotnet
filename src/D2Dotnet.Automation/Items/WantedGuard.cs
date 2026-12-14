@@ -44,7 +44,7 @@ public sealed partial class WantedGuard
 
     /// <summary>
     /// A wanted item that still gives way to a quest item: the shops sell keys, potions and scrolls again, and the two
-    /// lowest gems lie about everywhere.
+    /// lowest gems lie about everywhere. (Of these a potion gives way to any wanted item held with no other room.)
     /// </summary>
     public static bool GivesWay(Item item)
     {

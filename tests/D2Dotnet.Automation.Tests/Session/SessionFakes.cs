@@ -33,6 +33,9 @@ internal sealed class FakeGame : IGameReadSource
 
     public OpenMenus Menus { get; set; }
 
+    /// <summary>The keys bound; null: none is asked for.</summary>
+    public KeyBindings? Keys { get; set; }
+
     /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
     public Func<OpenMenus>? ReadMenus { get; set; }
 
@@ -51,6 +54,7 @@ internal sealed class FakeGame : IGameReadSource
         "Inventory" => Inventory,
         "Monsters" => Monsters,
         "Quests" => Quests,
+        "KeyBindings" when Keys is not null => Keys,
         "Menus" => ReadMenus?.Invoke() ?? Menus,
         "Widgets" => Widgets.ToDictionary(w => w, w => new Widget(w, true, true)),
         "IsInGame" or "PlayerInWorld" => Player is not null,

@@ -33,7 +33,7 @@ public sealed class OverlayLayoutTests
             var all = new TheoryData<int, int, string>();
             foreach (var (width, height) in Sizes)
             {
-                foreach (var menus in new[] { "none", "inventory", "stash", "both", "map" })
+                foreach (var menus in new[] { "none", "town", "inventory", "stash", "both", "map" })
                     all.Add(width, height, menus);
             }
 
@@ -41,10 +41,10 @@ public sealed class OverlayLayoutTests
         }
     }
 
-    private static OpenMenus Of(string menus) => menus switch { "inventory" => Inventory, "stash" => Stash, "both" => Both, "map" => Map, _ => None };
+    internal static OpenMenus Of(string menus) => menus switch { "inventory" => Inventory, "stash" => Stash, "both" => Both, "map" => Map, _ => None };
 
     // Where she stands with the panels open (her view moves, see WorldMarkers).
-    private static (int X, int Y) Her(int width, int height, OpenMenus menus) =>
+    internal static (int X, int Y) Her(int width, int height, OpenMenus menus) =>
         (width / 2 + (int)(WorldMarkers.PanelShift(menus) * height * 0.32), (int)(height * 0.46));
 
     [Theory]
@@ -120,17 +120,16 @@ public sealed class OverlayLayoutTests
         }
 
         using var renderer = new OverlayRenderer(GameFont());
-        renderer.Draw(g, new Size(width, height), Scene(menus, her));
+        renderer.Draw(g, new Size(width, height), Scene(menus, her, open));
         if (folder is not null)
             picture.Save(Path.Combine(folder, $"{width}x{height}-{open}.png"), ImageFormat.Png);
     }
 
-    private static byte[]? GameFont() => GoldenGame.IsInstalled ? GoldenGame.Install!.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf") : null;
+    internal static byte[]? GameFont() => GoldenGame.IsInstalled ? GoldenGame.Install!.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf") : null;
 
-    private static OverlayScene Scene(OpenMenus menus, (int X, int Y) her)
+    internal static OverlayScene Scene(OpenMenus menus, (int X, int Y) her, string open = "town")
     {
         var now = new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
-        ItemLine Item(string name, string @base, ItemQuality quality, string specs) => new(name, @base, quality, false, specs);
         return new OverlayScene
         {
             Now = now, Quest = "Terror's End", Step = "a Meteor on the Storm Casters", Why = "they stand between her and the last seal (Terror's End)",
@@ -144,25 +143,11 @@ public sealed class OverlayLayoutTests
                 Level = 63, Class = CharacterClass.Sorceress, Area = AreaId.ChaosSanctuary, Act = ActId.Act4, Difficulty = Difficulty.Nightmare, Gold = 123456,
                 Strength = new StatLine(65, 55), Dexterity = new StatLine(40, 34), Vitality = new StatLine(170, 170), Energy = new StatLine(85, 75),
                 UnspentStats = 5, Resists = new Resistances(64, 33, 30, -20),
-                Skills = [new(1, SkillId.FireBall, 24, "Fire"), new(1, SkillId.Meteor, 22, "Fire"), new(1, SkillId.FireBolt, 20, "Fire"), new(1, SkillId.FireMastery, 12, "Fire"),
-                    new(1, SkillId.Warmth, 5, "Fire"), new(2, SkillId.Teleport, 2, "Lightning"), new(2, SkillId.StaticField, 4, "Lightning"), new(3, SkillId.FrozenArmor, 2, "Cold")],
+                Skills = [new(1, SkillId.FireBall, 20, "Fire", 7), new(1, SkillId.Meteor, 20, "Fire", 7), new(1, SkillId.FireBolt, 12, "Fire", 10), new(1, SkillId.FireMastery, 1, "Fire", 7),
+                    new(1, SkillId.Warmth, 1, "Fire", 10), new(2, SkillId.Teleport, 1, "Lightning", 1), new(2, SkillId.StaticField, 4, "Lightning"), new(3, SkillId.FrozenArmor, 1, "Cold", 3),
+                    new(4, SkillId.BattleOrders, 0, "From items", 3)],
             },
-            Items = new ItemsPanelModel
-            {
-                Carried = [Item("Grand Charm", "", ItemQuality.Magic, "+27 to Life"), Item("Small Charm", "", ItemQuality.Magic, "Fire Resist +7%"), Item("Small Charm", "", ItemQuality.Magic, "Fire Resist +5%"),
-                    Item("Ring", "", ItemQuality.Rare, "Unidentified")],
-                Plain = ["14 Tome of Town Portal", "9 Tome of Identify", "Horadric Cube", "3 Key", "Ral Rune", "Antidote Potion"],
-                Belt = ["8 Super Healing Potion", "6 Super Mana Potion", "2 Full Rejuvenation Potion"],
-                Stashed = 27,
-                Worn = [new("Lore", "Helm", ItemQuality.Normal, true, "Defense 16 · +1 to All Skills · +10 to Energy · Lightning Resist +30% · Damage Reduced by 7 · +2 to Mana after each Kill · +2 to Light Radius · Socketed (2)"),
-                    Item("Amulet", "", ItemQuality.Magic, "All Resistances +21"),
-                    new("Stealth", "Hard Leather Armor", ItemQuality.Normal, true, "Defense 21 · +25% Faster Run/Walk · +25% Faster Cast Rate · +25% Faster Hit Recovery · +6 to Dexterity · Regenerate Mana 15% · Poison Resist +30% · Magic Damage Reduced by 3 · Socketed (2)"),
-                    new("Leaf", "Gnarled Staff", ItemQuality.Normal, true, "Damage 4-12 · Defense 126 · +3 to Fire Skills · Adds 5-30 fire damage · +3 to Fire Bolt · +3 to Warmth · +2 to Inferno · +3 to Blaze · Cold Resist +33% · +2 to Mana after each Kill · Socketed (2)"),
-                    Item("Manald Heal", "Ring", ItemQuality.Unique, "7% Mana stolen per hit · +10% Faster Cast Rate · Replenish Life +6 · +20 to Life · Regenerate Mana 20%"),
-                    Item("Ring", "", ItemQuality.Magic, "+63 to Mana"), Item("Sigon's Wrap", "Plated Belt", ItemQuality.Set, "Defense 8 · +20 to Life · Fire Resist +20%"),
-                    Item("Heavy Boots", "", ItemQuality.Magic, "Defense 6 · Fire Resist +32%"),
-                    Item("Magefist", "Light Gauntlets", ItemQuality.Unique, "Defense 24 · +1 to Fire Skills · +20% Faster Cast Rate · Adds 1-6 fire damage · Regenerate Mana 25%")],
-            },
+            Items = OverlayItems.Model, Wishes = OverlayItems.Wishes, InTown = open == "town",
         };
     }
 }

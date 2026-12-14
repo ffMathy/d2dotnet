@@ -564,6 +564,7 @@ public sealed partial class GameDatabase
         int[] weapons = [t.GetColumnIndex("itypea1"), t.GetColumnIndex("itypea2"), t.GetColumnIndex("itypea3")];
         int[] excluded = [t.GetColumnIndex("etypea1"), t.GetColumnIndex("etypea2")];
         var rows = GameRows(t, name).ToArray();
+        var element = t.GetColumnIndex("EType");
         // reqskill columns name the skill column: resolve them once every row's id is known.
         var idsByName = new Dictionary<string, SkillId>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in rows)
@@ -572,6 +573,7 @@ public sealed partial class GameDatabase
             SkillIdOf(t, r, id), t.GetString(r, name), t.GetString(r, charClass), t.GetString(r, desc),
             Flag(t, r, left), Flag(t, r, right))
         {
+            Element = element < 0 ? "" : t.GetString(r, element),
             Mana = Optional(t, r, mana),
             ManaPerLevel = Optional(t, r, lvlMana),
             ManaShift = Optional(t, r, shift),
@@ -754,7 +756,11 @@ public sealed partial class GameDatabase
         int index = t.GetRequiredColumnIndex("index"), id = t.FindColumn("*ID", "ID"), code = t.GetColumnIndex("code");
         var row = 0;
         var records = GameRows(t, index).Select(r => new UniqueItemInfo(id >= 0 ? t.ParseInt32(r, id) : row++, t.GetString(r, index),
-            code < 0 ? "" : t.GetString(r, code)) { RequiredLevel = t.GetInt32(r, "lvl req") }).ToArray();
+            code < 0 ? "" : t.GetString(r, code))
+        {
+            RequiredLevel = t.GetInt32(r, "lvl req"),
+            Properties = Group(t, r, Enumerable.Range(1, 12).Select(i => ($"prop{i}", $"par{i}", $"min{i}", $"max{i}"))),
+        }).ToArray();
         return new GameTable<int, UniqueItemInfo>(records, u => u.Index);
     }
 

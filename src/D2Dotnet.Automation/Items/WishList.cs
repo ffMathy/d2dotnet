@@ -83,7 +83,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     /// The unique and set items, former and later gear, the stash gave up for better ones (the stash service's, to be sold):
     /// wanted no more, unless they have become of use since. Null: none was.
     /// </summary>
-    public Func<UnitId, bool>? GivenUp { get; init; }
+    public Func<Item, bool>? GivenUp { get; init; }
 
     /// <inheritdoc/>
     public IReadOnlyDictionary<UnitId, Wish> Reasons => _reasons;
@@ -194,7 +194,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return new Wish(WishKind.Imbue, "for Charsi to imbue");
         if (CharmRules.IsGood(_of.Data, _of.Gear, item, now.Her.Class) && item.IsIdentified)
             return new Wish(WishKind.Charm, "its magic helps her while she carries it");
-        if (GivenUp?.Invoke(item.Id) == true)
+        if (GivenUp?.Invoke(item) == true)
             return null;
         if (LaterWish(item, now) is { } later)
             return later;
@@ -314,7 +314,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         if (LaterWorth(item, now) is not { } worth)
             return null;
         // (One for each slot, the best.)
-        var rivals = now.Items.Where(i => i.Id != item.Id && i.Location is ItemLocation.Inventory or ItemLocation.Stash && GivenUp?.Invoke(i.Id) != true
+        var rivals = now.Items.Where(i => i.Id != item.Id && i.Location is ItemLocation.Inventory or ItemLocation.Stash && GivenUp?.Invoke(i) != true
             && _of.Gear.SlotOf(i) == _of.Gear.SlotOf(item));
         if (rivals.Any(r => LaterWorth(r, now) is { } other && other.ForMercenary == worth.ForMercenary
                 && (other.Gain > worth.Gain || (other.Gain >= worth.Gain && r.Id.Value < item.Id.Value))))
