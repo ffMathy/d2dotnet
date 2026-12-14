@@ -1,0 +1,130 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace D2Dotnet.Automation.Tests.Town;
+
+/// <summary>
+/// The bag cleared into a stash that is laid out for it: every page before anything is given up, the things on a page moved
+/// before another page counts as full, and the worst for its cells sold for a better one.
+/// </summary>
+public sealed class StashPackingTests
+{
+    private static readonly UnitId Find = new(7);
+
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    [GoldenFact]
+    public async Task With_her_own_tab_and_the_first_page_full_the_next_of_five_pages_is_used_and_nothing_sold()
+    {
+        var bank = new Bank([Unique("plt", 7, 0, 0, ItemLocation.Inventory), .. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2),
+            .. Full(ItemLocation.SharedStash, 3)]);
+        bank.Game.Inventory = bank.Game.Inventory with { SharedStashPages = 5 };
+        Assert.False(await bank.Get<StashService>().ClearBagAsync());
+        Assert.Equal((ItemLocation.SharedStash, (byte)4), (bank.Where(Find), bank.Game.Inventory.Items.Single(i => i.Id == Find).Page));
+        Assert.Empty(bank.Get<StashService>().ToSell);
+
+        // And out again, from a page four turns on.
+        Assert.True(await bank.Get<StashService>().TakeAsync([bank.Game.Inventory.Items.Single(i => i.Id == Find)], "to look at"));
+        Assert.Equal(ItemLocation.Inventory, bank.Where(Find));
+    }
+
+    [GoldenFact]
+    public async Task A_page_with_room_in_pieces_is_laid_out_for_the_find()
+    {
+        // Columns of 2 by 2 caps, every second one out: 16 free cells and nowhere four high.
+        var pieces = Full(ItemLocation.Stash, 0).Where(i => i.Position is not ({ X: 0, Y: 0 } or { X: 4, Y: 4 })).ToList();
+        var bank = new Bank([Unique("plt", 7, 0, 0, ItemLocation.Inventory), .. pieces, .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        await bank.Get<StashService>().StoreTreasuresAsync();
+        Assert.Equal(ItemLocation.Stash, bank.Where(Find));
+        Assert.Equal(pieces.Count + 75 + 1, bank.Game.Inventory.Items.Count);
+        Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Location == ItemLocation.Cursor);
+        Assert.Empty(bank.Get<StashService>().ToSell);
+    }
+
+    [GoldenFact]
+    public async Task With_every_page_full_the_worst_make_way_for_a_better_one_and_are_sold_in_the_same_visit_and_a_worse_one_is_sold_itself()
+    {
+        Item[] stored = [.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)];
+        // (Not worn, for another class's strength: kept for its worth.)
+        var better = Unique("plt", 7, 0, 0, ItemLocation.Inventory, new Stat(StatId.AllSkills, 2), new Stat(StatId.Defense, 500));
+        var bank = new Bank([better, .. stored]);
+        Assert.True(await bank.Get<StashService>().ClearBagAsync());
+        Assert.Equal(ItemLocation.Stash, bank.Where(Find));
+        var sold = bank.Get<StashService>().ToSell;
+        Assert.InRange(sold.Count, 1, 4);
+        Assert.All(sold, s => Assert.Equal(ItemLocation.Inventory, bank.Where(s)));
+        Assert.All(sold, s => Assert.True(bank.Get<WantedGuard>().MaySell(bank.Game.Inventory.Items.Single(i => i.Id == s))));
+        Assert.Contains(TownTaskNames.Sell, TownVisitProfile.Full.Steps.Single(s => s.Task == TownTaskNames.ClearBag).IfChanged.Select(s => s.Task));
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public async Task She_leaves_with_charms_and_tools_alone(CharacterClass characterClass)
+    {
+        Item Carry(ItemId kind, uint id, int x, int y) => new()
+        {
+            Id = new UnitId(id), Class = kind, Info = Data.Items.Find(kind), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Inventory, Position = new Point(x, y),
+        };
+        var bank = new Bank(characterClass, [Carry(ItemId.HoradricCube, 1, 0, 0), Carry(ItemId.TomeOfTownPortal, 2, 2, 0), Carry(ItemId.TirRune, 3, 3, 0), Carry(ItemId.RalRune, 4, 4, 0),
+            Carry(ItemId.TirRune, 5, 5, 0), Unique("cap", 7, 0, 2, ItemLocation.Inventory)]);
+        await bank.Get<StashService>().ClearBagAsync();
+        Assert.Equal([ItemId.HoradricCube, ItemId.TomeOfTownPortal], bank.Game.Inventory.Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Class).OrderBy(c => c == ItemId.HoradricCube ? 0 : 1).ToArray(),
+            (a, b) => a == b);
+    }
+
+    [GoldenFact]
+    public async Task A_base_in_the_stash_is_taken_out_for_its_runeword()
+    {
+        // The staff on the third shared page, its runes in her own tab: both into the bag (no stacks here).
+        var staff = Of("sst", 7, new Stat(StatId.NumSockets, 2)) with { IsSocketed = true, Location = ItemLocation.SharedStash, Page = 3, Position = new Point(4, 4) };
+        Item Rune(ItemId kind, uint id, int x) => new()
+        {
+            Id = new UnitId(id), Class = kind, Info = Data.Items.Find(kind), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Stash, Position = new Point(x, 0),
+        };
+        var bank = new Bank(staff, Rune(ItemId.TirRune, 30, 0), Rune(ItemId.RalRune, 31, 1));
+        // (The runes go in by the game: here they are put on the base's cell, which the bank does not allow.)
+        await Assert.ThrowsAsync<InvalidOperationException>(() => bank.Get<RunewordCrafter>().MakeAllAsync());
+        Assert.Equal(ItemLocation.Inventory, bank.Where(Find));
+        Assert.Equal(ItemLocation.Inventory, bank.Where(new UnitId(31)));
+    }
+
+    [GoldenFact]
+    public async Task The_bag_is_laid_out_once_and_then_left()
+    {
+        var bank = new Bank(Unique("cap", 7, 4, 1, ItemLocation.Inventory), Unique("hlm", 8, 1, 2, ItemLocation.Inventory), Unique("plt", 9, 7, 0, ItemLocation.Inventory));
+        var packer = bank.Get<InventoryPacker>();
+        await packer.PackInventoryAsync(bank.Get<GameUi>());
+        var clicks = bank.Clicks;
+        Assert.True(clicks > 0);
+        Assert.True(InventoryRoom.HasReserve(bank.Game.Inventory.Items));
+        await packer.PackInventoryAsync(bank.Get<GameUi>());
+        Assert.Equal(clicks, bank.Clicks);
+    }
+
+    private static Item Of(string code, uint id, params Stat[] stats)
+    {
+        var info = Data.FindItem(code)!;
+        return new Item { Id = new UnitId(id), Class = info.Id, Info = info, Quality = ItemQuality.Normal, IsIdentified = true, Stats = new StatList(stats) };
+    }
+
+    // (None she can wear, now or soon: kept for what it is worth.)
+    private static Item Unique(string code, uint id, int x, int y, ItemLocation location, params Stat[] more) =>
+        Of(code, id, [new(StatId.LevelRequire, 90), new(StatId.Durability, 24), new(StatId.MaxDurability, 24), .. more.Any(s => s.Id == StatId.Defense) ? more : [new Stat(StatId.Defense, 3), .. more]])
+            with { Quality = ItemQuality.Unique, Location = location, Position = new Point(x, y) };
+
+    // Twenty-five unique caps of 2 by 2, all 100 cells.
+    private static IEnumerable<Item> Full(ItemLocation location, byte page) => Enumerable.Range(0, 25).Select(i =>
+        Unique("cap", 1000 + (uint)page * 100 + (uint)i, i % 5 * 2, i / 5 * 2, location) with { Page = page });
+}

@@ -22,8 +22,14 @@ public sealed class StashPanel
     /// <summary>The stash's tabs, left to right (bankexpansionlayouthd.json's BankTabs).</summary>
     public const int PersonalTab = 0, SharedTab = 1, GemsTab = 2, MaterialsTab = 3, RunesTab = 4;
 
-    /// <summary>The pages of the shared tab, turned with its arrows.</summary>
+    /// <summary>The pages the shared tab has at the least, turned with its arrows. (How many it has: <see cref="Inventory.SharedStashPages"/>.)</summary>
     public const int SharedPages = 3;
+
+    // (The most it can have: the arrow to the left clicked so often is at the first page, whichever was shown.)
+    private const int MostSharedPages = 5;
+
+    // The shared page shown, since the stash was opened and no other tab shown; null: not known.
+    private int? _page;
 
     private readonly GameUi _ui;
     private readonly IGameClock _clock;
@@ -56,9 +62,13 @@ public sealed class StashPanel
     /// <summary>Clicks a stash tab (the stash open).</summary>
     public async Task ShowTabAsync(int tab, CancellationToken cancellationToken = default)
     {
+        _page = null;
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(tab));
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab", cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The stash has just been opened: it shows the tab last shown, whichever that was.</summary>
+    public void Opened() => _page = null;
 
     /// <summary>
     /// Shows one of the shared tab's pages (the stash open): the tab, back to its first page (the game opens it on the
@@ -68,12 +78,26 @@ public sealed class StashPanel
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task ShowSharedPageAsync(int page, CancellationToken cancellationToken = default)
     {
-        await ShowTabAsync(SharedTab, cancellationToken).ConfigureAwait(false);
-        for (var i = 0; i < SharedPages - 1 + page; i++)
+        // (From the page shown when it is known; else back to the first, then on.)
+        var from = _page;
+        if (from is null)
         {
-            _ui.ClickLeftPanel(i < SharedPages - 1 ? _layout.SharedPageLeft : _layout.SharedPageRight);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "StashPanel.ShowSharedPage", cancellationToken).ConfigureAwait(false);
+            await ShowTabAsync(SharedTab, cancellationToken).ConfigureAwait(false);
+            for (var i = 0; i < MostSharedPages - 1; i++)
+                await TurnAsync(_layout.SharedPageLeft, cancellationToken).ConfigureAwait(false);
         }
+
+        // (Not known while it turns: cancelled half way, the next one starts anew.)
+        _page = null;
+        for (var at = from ?? 0; at != page; at += Math.Sign(page - at))
+            await TurnAsync(page > at ? _layout.SharedPageRight : _layout.SharedPageLeft, cancellationToken).ConfigureAwait(false);
+        _page = page;
+    }
+
+    private async Task TurnAsync((int X, int Y) arrow, CancellationToken cancellationToken)
+    {
+        _ui.ClickLeftPanel(arrow);
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "StashPanel.ShowSharedPage", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -82,6 +106,7 @@ public sealed class StashPanel
     /// </summary>
     public async Task ShowPersonalTabOnceOpenAsync(CancellationToken cancellationToken = default)
     {
+        Opened();
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(PersonalTab));
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
@@ -94,7 +119,7 @@ public sealed class StashPanel
     public (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
         _layout.StashGrid.CentreOfCells(cell, width, height);
 
-    /// <summary>The top-left cell of the first free place in the personal tab for an item of the size, or null.</summary>
+    /// <summary>The top-left cell of the place on a page where an item of the size leaves the most room, or null.</summary>
     public (int X, int Y)? FreePlace(IReadOnlyList<Item> stashed, int width, int height) =>
-        new ItemGrid(_layout.StashGrid.Columns, _layout.StashGrid.Rows, stashed).FreePlace(width, height);
+        Items.Packing.ItemPacking.PlaceOnPage(stashed, width, height);
 }

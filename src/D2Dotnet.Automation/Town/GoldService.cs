@@ -197,6 +197,7 @@ public sealed partial class GoldService
     {
         var stashed = _reader.ReadInventory().StashGold;
         var taken = 0;
+        _stash.Opened();
         foreach (var (tab, take) in Sources(sharedOnly ? [0, .. stashed.Skip(1)] : stashed, amount))
         {
             // (The game opens the stash on the tab last shown.)

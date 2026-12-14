@@ -74,6 +74,9 @@ public sealed partial class GearWearer
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>Lays the bag out for what comes off; null: it goes where there is room.</summary>
+    public ItemMover? Mover { get; init; }
+
     /// <summary>Told of what she takes off for something better, to be kept for a while; null: sold like any other.</summary>
     public FormerGear? Former { get; init; }
 
@@ -124,7 +127,8 @@ public sealed partial class GearWearer
         var old = equipped.First(e => _rules.SlotOf(e) == GearSlot.Weapon && !WeaponSkills.IsOnSwap(e));
         // (Room for it beside the pair: with none it would end on the ground, and the pair is not worth losing it.)
         var others = Carried().Where(i => pair.All(p => p.Id != i.Id)).ToList();
-        if (InventoryPanel.FreePlace(others, old.Info?.InventoryWidth ?? 2, old.Info?.InventoryHeight ?? 4) is null)
+        var (width, height) = ItemGrid.SizeOf(old);
+        if (Packing.ItemPacking.RoomInBag(others, width, height) is null)
         {
             Log(_logger, $"No room to put the {old.Class} down for the {pair[0].Class} and the {pair[1].Class}: it stays in hand.");
             return false;
@@ -134,6 +138,8 @@ public sealed partial class GearWearer
         var stashed = pair.Where(i => i.Location == ItemLocation.Stash).ToList();
         if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear together", cancellationToken).ConfigureAwait(false))
             return false;
+        if (Mover is { } mover)
+            await mover.RoomInBagAsync(ui, width, height, cancellationToken).ConfigureAwait(false);
         Item? Carry(UnitId id) => Carried().FirstOrDefault(i => i.Id == id);
         if (Carry(pair[0].Id) is not { } weapon || Carry(pair[1].Id) is null || !await WearAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
@@ -189,6 +195,22 @@ public sealed partial class GearWearer
         var slot = into ?? _rules.SlotOf(upgrade);
         var replaced = into is null ? _rules.Replaces(upgrade, player, equipped) : null;
         var rect = slot == GearSlot.Ring ? RingRects[RingIndex(replaced, equipped)] : QuestWeapons.SlotRects[slot];
+        // (What comes off goes where the upgrade lay, or with less room there than it takes elsewhere: the bag laid out for it
+        // first. A Spirit was made and not worn for want of room.)
+        if (Mover is { } mover)
+        {
+            var bag = Carried().Where(i => i.Id != upgrade.Id).ToList();
+            // (A two-handed weapon takes the shield off too.)
+            var comesOff = equipped.Where(e => !WeaponSkills.IsOnSwap(e) && (replaced is null ? _rules.SlotOf(e) == slot : e.Id == replaced.Id
+                || (upgrade.Info?.IsTwoHanded == true && _rules.SlotOf(e) is GearSlot.Weapon or GearSlot.Shield)));
+            foreach (var old in comesOff.OrderByDescending(e => ItemGrid.SizeOf(e) is var (w, h) ? w * h : 1))
+            {
+                var (width, height) = ItemGrid.SizeOf(old);
+                if (InventoryPanel.FreePlace(bag, width, height) is null && await mover.RoomInBagAsync(ui, width, height, cancellationToken).ConfigureAwait(false) is not null)
+                    upgrade = Carried().FirstOrDefault(i => i.Id == upgrade.Id) ?? upgrade;
+            }
+        }
+
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         ui.ClickRightPanel(_inventory.CentreOf(upgrade));
         if (!await WaitAsync(() => OnCursor()?.Id == upgrade.Id, 2, cancellationToken).ConfigureAwait(false))

@@ -24,6 +24,15 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The packer's own pieces, tested without a game or a panel. -->
+    <InternalsVisibleTo Include="D2Dotnet.Automation.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Items/Packing/find-sizes.csv" LogicalName="D2Dotnet.Automation.Items.Packing.find-sizes.csv" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../D2Dotnet/D2Dotnet.csproj" />
   </ItemGroup>
 </Project>

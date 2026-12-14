@@ -17,6 +17,9 @@ namespace D2Dotnet.Automation.Items;
 /// <summary>Her inventory put in order in town: packed, the key stacks merged, a block kept free for a really big item.</summary>
 public sealed partial class InventoryPacker
 {
+    /// <summary>Moves the items; null: the inventory is left as it lies.</summary>
+    public ItemMover? Mover { get; init; }
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly InventoryPanel _inventory;
@@ -51,63 +54,27 @@ public sealed partial class InventoryPacker
     }
 
     /// <summary>
-    /// The inventory packed for the most room: the items moved to the right, the biggest first, each to the rightmost
-    /// (then lowest) place it fits, so the free cells make one block on the left (scattered cells hold no 2 by 4 item).
-    /// Moves an item only when it goes further right; at most 24 moves.
+    /// The inventory laid out for the most of what she finds: the cube and the tomes in their place at the right edge, and
+    /// what else is worth a move (<see cref="Packing.ItemPacking"/>). Nothing is moved when nothing is won.
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task PackInventoryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        var opened = false;
+        var moves = Packing.ItemPacking.TidyBag(Carried());
+        if (moves.Count == 0 || Mover is not { } mover)
+            return;
         try
         {
-            for (var move = 0; move < 24; move++)
-            {
-                var carried = Carried();
-                (Item Item, (int X, int Y) To)? best = null;
-                foreach (var item in carried.OrderByDescending(i => (i.Info?.InventoryWidth ?? 1) * (i.Info?.InventoryHeight ?? 1)).ThenBy(i => i.Position.X))
-                {
-                    int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-                    var others = carried.Where(i => i.Id != item.Id).ToList();
-                    var places = ItemGrid.Inventory(others).Places(width, height)
-                        .OrderByDescending(p => p.X).ThenByDescending(p => p.Y).ToList();
-                    if (places.Count > 0 && places[0].X > item.Position.X)
-                    {
-                        best = (item, places[0]);
-                        break;
-                    }
-                }
-
-                if (best is not { } m)
-                    break;
-                if (!opened)
-                {
-                    _roles.Panels.ClosePanels();
-                    await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                    opened = true;
-                }
-
-                int w = m.Item.Info?.InventoryWidth ?? 1, h = m.Item.Info?.InventoryHeight ?? 1;
-                ui.ClickRightPanel(_inventory.CentreOf(m.Item));
-                if (!await WaitAsync(() => OnCursor()?.Id == m.Item.Id, 1.5, cancellationToken).ConfigureAwait(false))
-                    break;
-                ui.ClickRightPanel(_inventory.CentreOfCells(m.To, w, h));
-                if (!await WaitAsync(() => OnCursor() is null, 1.5, cancellationToken).ConfigureAwait(false))
-                {
-                    await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                    break;
-                }
-            }
-
-            if (opened)
-                Log(_logger, $"Inventory packed: {InventoryRoom.FreeCellsOf(Carried())} cells free, a 2x4 block {(InventoryRoom.HasReserve(Carried()) ? "free" : "not free")}.");
+            _roles.Panels.ClosePanels();
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await mover.InBagAsync(ui, moves, cancellationToken).ConfigureAwait(false);
+            Log(_logger, $"Inventory packed in {moves.Count} moves: {InventoryRoom.FreeCellsOf(Carried())} cells free, a 2x4 block {(InventoryRoom.HasReserve(Carried()) ? "free" : "not free")}.");
         }
         finally
         {
-            if (opened)
-                await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 

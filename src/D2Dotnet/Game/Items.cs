@@ -308,7 +308,10 @@ public sealed record Inventory
     /// <summary>The gold in the inventory.</summary>
     public int Gold { get; init; }
 
-    /// <summary>The gold in each stash tab: the personal tab, then the three shared tabs.</summary>
+    /// <summary>The pages the shared stash has: three, or (the game of late 2026) five.</summary>
+    public int SharedStashPages { get; init; } = 3;
+
+    /// <summary>The gold in each stash tab: the personal tab, then each page of the shared one.</summary>
     public IReadOnlyList<int> StashGold { get; init; } = [0, 0, 0, 0];
 
     /// <summary>

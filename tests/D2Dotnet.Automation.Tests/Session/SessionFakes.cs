@@ -36,6 +36,9 @@ internal sealed class FakeGame : IGameReadSource
     /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
     public Func<OpenMenus>? ReadMenus { get; set; }
 
+    /// <summary>Her keys.</summary>
+    public KeyBindings Keys { get; set; } = new() { Inventory = new KeyBinding(new Key(0x49, 0), default) };
+
     /// <summary>The widgets shown.</summary>
     public HashSet<string> Widgets { get; } = [];
 
@@ -51,6 +54,7 @@ internal sealed class FakeGame : IGameReadSource
         "Inventory" => Inventory,
         "Monsters" => Monsters,
         "Quests" => Quests,
+        "KeyBindings" => Keys,
         "Menus" => ReadMenus?.Invoke() ?? Menus,
         "Widgets" => Widgets.ToDictionary(w => w, w => new Widget(w, true, true)),
         "IsInGame" or "PlayerInWorld" => Player is not null,

@@ -43,9 +43,9 @@ public sealed class InventoryPanel
     public (int X, int Y) CentreOfCells((int X, int Y) cell, int width, int height) =>
         _layout.InventoryGrid.CentreOfCells(cell, width, height);
 
-    /// <summary>The top-left cell of the first free place an item of the size fits in among the carried items, or null.</summary>
+    /// <summary>The top-left cell of the place among the carried items where an item of the size leaves the most room for what she finds, or null.</summary>
     public static (int X, int Y)? FreePlace(IReadOnlyList<Item> items, int width, int height) =>
-        ItemGrid.Inventory(items).FreePlace(width, height, GridScan.ByRow);
+        Items.Packing.ItemPacking.PlaceInBag(items, width, height);
 
     /// <summary>Opens the inventory with its key (nothing when it is open), and waits for it.</summary>
     public async Task OpenAsync(CancellationToken cancellationToken = default)

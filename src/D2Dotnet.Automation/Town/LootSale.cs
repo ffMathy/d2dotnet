@@ -113,7 +113,7 @@ public sealed partial class LootSale
             }
 
             ui.ClickLeftPanel(ShopDropPoint);
-            if (await WaitAsync(() => OnCursor() is null && _reader.ReadInventory().Gold > gold, 2, cancellationToken).ConfigureAwait(false))
+            if (await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold)), 2, cancellationToken).ConfigureAwait(false))
             {
                 Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold.");
             }
@@ -125,6 +125,9 @@ public sealed partial class LootSale
             }
         }
     }
+
+    // A purse as full as her level lets it be (10,000 a level) takes no more gold: the item gone is all there is to see.
+    private bool Full(int gold) => gold >= _player.Player().Level * 10_000;
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

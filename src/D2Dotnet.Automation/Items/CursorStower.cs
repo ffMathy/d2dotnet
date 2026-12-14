@@ -94,7 +94,7 @@ public sealed partial class CursorStower
     }
 
     // The top-left cell of the first free place of the size in the inventory, or null.
-    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).FreePlace(width, height);
+    private static (int X, int Y)? FreeSpot(IReadOnlyList<Item> carried, int width, int height) => Packing.ItemPacking.PlaceInBag(carried, width, height);
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

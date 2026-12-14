@@ -18,6 +18,7 @@ public static class TownTaskWords
         TownTaskNames.GearMercenary => "giving her mercenary better gear",
         TownTaskNames.CubeUpgrades => "making better runes in the Horadric Cube",
         TownTaskNames.StoreTreasures => "putting rare finds in the stash",
+        TownTaskNames.ClearBag => "clearing her bag into the stash",
         TownTaskNames.FreeBeltForHealing => "making room in the belt for healing potions",
         TownTaskNames.HireMercenary => "seeing to her mercenary",
         TownTaskNames.RefillBelt => "filling the belt from her bag",

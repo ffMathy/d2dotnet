@@ -254,7 +254,8 @@ public sealed class TownRoutineTests
         Assert.Equal(
         [
             "PickUpCorpse", "LogCarried", "RecoverQuestItems [quest items left in the stash or cube, wanted carried]", "LogMakeableRunewords",
-            "Identify [unidentified items: to see whether they are worth keeping]", "TakeStashedUpgrades [stashed items that beat what she wears]",
+            "Identify [unidentified items: to see whether they are worth keeping]", "StoreTreasures [the bag cleared first: room for what she changes out of]",
+            "TakeStashedUpgrades [stashed items that beat what she wears]",
             "WearOldWeapon", "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "WearUpgrades [carried items that beat what she wears]", "WearSetGroup", "GearMercenary [items that beat what the mercenary wears]",
             "CubeUpgrades [surplus low runes: three into the next in the cube]",
@@ -269,7 +270,7 @@ public sealed class TownRoutineTests
             "InspectShops [gold to spare: the shops looked over for something better to wear]",
             "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
             "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords",
-            "StoreTreasures [what she has just replaced: kept in the stash]", "BuyPotions", "BuyKeys",
+            "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
     }

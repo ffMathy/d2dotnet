@@ -17,6 +17,15 @@ internal static class ItemRoles
     public static string StillWanted(IWishList wishes) => string.Join(", ", wishes.Open.Select(w => $"{w.What} {w.Reason}"));
     #endregion
 
+    #region IItemWorth
+    // A weapon's worth to a fighter counted double when the stash must choose.
+    public sealed class WeaponsFirst(IItemWorth worth, IItemEvaluator gear) : IItemWorth
+    {
+        public double WorthOf(Item item, MainPlayer player) =>
+            worth.WorthOf(item, player) * (gear.SlotOf(item) == GearSlot.Weapon ? 2 : 1);
+    }
+    #endregion
+
     #region ICountessTargets
     // The runeword a few Countess runs would finish, if any is worth them.
     public static string? Target(ICountessTargets targets) =>
