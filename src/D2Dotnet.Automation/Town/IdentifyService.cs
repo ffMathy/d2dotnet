@@ -80,22 +80,41 @@ public sealed partial class IdentifyService
         // (Out of sight too: the dialog walks to where the town's map places him, as for the vendors.)
         var inSight = _reader.ReadMonsters().FirstOrDefault(m => Cains.Contains(m.Class));
         var scrolls = Carried().Where(i => i.Class == ItemId.TomeOfIdentify).Sum(i => i.GetStat(StatId.Quantity) ?? 0);
-        if (!ByTome(unknown.Count, scrolls, inSight is null ? null : _roles.Player.Player().Position.DistanceTo(inSight.Position))
-            && (inSight?.Class ?? CainOf()) is { } cain)
+        var cain = inSight?.Class ?? CainOf();
+        if (ByTome(unknown.Count, scrolls, inSight is null ? null : _roles.Player.Player().Position.DistanceTo(inSight.Position)))
         {
-            bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
-            await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (AllKnown())
-            {
-                Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
+            if (await WithTheTomeAsync(ui, unknown, cancellationToken).ConfigureAwait(false) || cain is null)
                 return;
-            }
-
-            _roles.Proof.Failure("Deckard Cain did not identify the items: the tome instead.");
-            unknown = Unknown(Carried());
+            // (What the tome did not read is his after all.)
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await AtCainAsync(cain.Value, Unknown(Carried()), cancellationToken).ConfigureAwait(false);
+            return;
         }
 
+        if (cain is { } he)
+        {
+            if (await AtCainAsync(he, unknown, cancellationToken).ConfigureAwait(false))
+                return;
+            _roles.Proof.Failure("Deckard Cain did not identify the items: the tome instead.");
+        }
+
+        await WithTheTomeAsync(ui, Unknown(Carried()), cancellationToken).ConfigureAwait(false);
+    }
+
+    // At Deckard Cain, all at once; true when every one is known.
+    private async Task<bool> AtCainAsync(MonsterId cain, List<Item> unknown, CancellationToken cancellationToken)
+    {
+        bool AllKnown() => Carried().All(i => !unknown.Any(u => u.Id == i.Id) || i.IsIdentified);
+        await _shops.ChooseOptionByKeysAsync(cain, AllKnown, settle: 2, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (AllKnown())
+            Log(_logger, $"Identified {unknown.Count} items at Deckard Cain: {string.Join(", ", unknown.Select(i => $"{i.Quality} {i.Class}"))}.");
+        return AllKnown();
+    }
+
+    // With the tome, else a scroll, one by one; false when one could not be.
+    private async Task<bool> WithTheTomeAsync(GameUi ui, List<Item> unknown, CancellationToken cancellationToken)
+    {
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         foreach (var item in unknown)
         {
@@ -106,7 +125,7 @@ public sealed partial class IdentifyService
             if (tome is null)
             {
                 Log(_logger, "Nothing to identify with (no Tome or Scroll of Identify).");
-                return;
+                return false;
             }
 
             ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
@@ -126,8 +145,10 @@ public sealed partial class IdentifyService
                 await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
             }
 
-            return;
+            return false;
         }
+
+        return true;
     }
 
     private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
