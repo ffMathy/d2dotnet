@@ -97,7 +97,7 @@ public sealed class RoleRegistrationTests
         { typeof(IWaypointActivation), typeof(WaypointTraveler) }, { typeof(INewGames), typeof(GameSessionManager) }, { typeof(IItemEvaluator), typeof(GearEvaluator) },
         { typeof(INearbyLoot), typeof(LootCollector) }, { typeof(IQuestLoot), typeof(LootCollector) }, { typeof(IPickupReach), typeof(LootCollector) },
         { typeof(IObjectUse), typeof(ObjectInteractor) }, { typeof(INpcTalk), typeof(NpcInteractor) }, { typeof(INpcDialogOpener), typeof(NpcInteractor) },
-        { typeof(ITransmuter), typeof(HoradricCube) }, { typeof(ITownPortalTrips), typeof(TownPortalService) }, { typeof(ITownPortalHere), typeof(TownPortalService) },
+        { typeof(ITransmuter), typeof(HoradricCube) }, { typeof(IItemTransmuter), typeof(HoradricCube) }, { typeof(ITownPortalTrips), typeof(TownPortalService) }, { typeof(ITownPortalHere), typeof(TownPortalService) },
         { typeof(ITownHealer), typeof(TownHealer) }, { typeof(IMercenaryKindCheck), typeof(MercenaryService) }, { typeof(INearbyFight), typeof(AreaClearer) },
         { typeof(IPointSpender), typeof(PointSpender) },
     };
