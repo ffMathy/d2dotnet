@@ -30,9 +30,6 @@ public interface IAttackStrategy
     /// </summary>
     bool StopsAtFirstHit(MainPlayer player);
 
-    /// <summary>The same of the attack it would make at <paramref name="target"/> now (a Meteor falls on one behind its pack).</summary>
-    bool StopsAtFirstHit(MainPlayer player, Monster target) => StopsAtFirstHit(player);
-
     /// <summary>
     /// The resistance stat against the attack it would make now (fire for Fire Bolt...), or null for a physical
     /// attack. A monster with 100 or more there is immune to it.
@@ -51,6 +48,30 @@ public interface IAttackStrategy
 
     /// <summary>The skill selected last, for the log.</summary>
     SkillId? Selected { get; }
+}
+
+/// <summary>An attack that knows its skill by the target: a Meteor falls on one behind its pack, a bolt at its neighbour does not.</summary>
+/// <remarks>Beside an <see cref="IAttackStrategy"/>; one without it is asked of any target.</remarks>
+public interface IAttackByTarget
+{
+    /// <summary><see cref="IAttackStrategy.StopsAtFirstHit"/> of the attack it would make at <paramref name="target"/> now.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    bool StopsAtFirstHit(MainPlayer player, Monster target);
+}
+
+/// <summary>What is asked of any <see cref="IAttackStrategy"/>, by the target where it can tell.</summary>
+public static class AttackStrategyExtensions
+{
+    /// <summary>Whether the attack at <paramref name="target"/> now stops at the first monster it meets.</summary>
+    /// <param name="attack">The attack.</param>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    public static bool StopsAtFirstHit(this IAttackStrategy attack, MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(attack);
+        return (attack as IAttackByTarget)?.StopsAtFirstHit(player, target) ?? attack.StopsAtFirstHit(player);
+    }
 }
 
 /// <summary>Opens on a pack at a spot before she lands there (a Meteor where a teleport lands).</summary>
@@ -88,9 +109,16 @@ public interface IAttackTactics
     /// <summary>False when <paramref name="skill"/> is held back at <paramref name="target"/> (it is not chosen).</summary>
     bool Allows(SkillId skill, Monster? target);
 
-    /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>
-    SkillId? Prefers(MainPlayer player, Monster target) => null;
-
     /// <summary>Before the aim of an attack: a cast of its own (true), or nothing (false).</summary>
     Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A class's rule for the skill at a target before all others (a Meteor at one that stands still).</summary>
+/// <remarks>Beside an <see cref="IAttackTactics"/>; one without it prefers none.</remarks>
+public interface IAttackPreference
+{
+    /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    SkillId? Prefers(MainPlayer player, Monster target);
 }

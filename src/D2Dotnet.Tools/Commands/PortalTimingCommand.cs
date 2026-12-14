@@ -15,7 +15,7 @@ public sealed class PortalTimingCommand : GameCommand
     public override string Name => "run portal-timing";
 
     /// <inheritdoc />
-    public override string Usage => "[--times 20] [--area ColdPlains]: town portals opened and taken, each way of clicking on them as many times; the times of each part";
+    public override string Usage => "[--times 20] [--settle 9] [--area ColdPlains]: town portals opened and taken, each way of clicking on them as many times; the times of each part";
 
     /// <inheritdoc />
     protected override async Task<int> RunCoreAsync(GameSession session, DiagnosticArguments arguments, CancellationToken cancellationToken)
@@ -25,6 +25,7 @@ public sealed class PortalTimingCommand : GameCommand
         var (agent, output) = (session.Agent, session.Output);
         var portals = session.Services.GetRequiredService<TownPortalService>();
         var times = int.TryParse(arguments.Option("times"), out var asked) ? asked : 20;
+        var settle = int.TryParse(arguments.Option("settle"), out var seconds) ? seconds : 9;
         var area = Enum.Parse<AreaId>(arguments.Option("area") ?? nameof(AreaId.ColdPlains), ignoreCase: true);
         var ways = Enum.GetValues<PortalClicking>();
         var taken = ways.ToDictionary(w => w, _ => new List<PortalTimes>());
@@ -36,11 +37,10 @@ public sealed class PortalTimingCommand : GameCommand
             {
                 if (agent.State.Player.Area != area)
                     await agent.Travel.ToAsync(area, cancellationToken).ConfigureAwait(false);
-                // (Just come by one, the game takes her through no other: seconds that are not the click's.)
-                var since = session.Clock.Time.GetTimestamp();
-                while (agent.State.Player.HasState(StateId.JustPortaled) && session.Clock.Time.GetElapsedTime(since) < TimeSpan.FromSeconds(20))
-                    await session.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "PortalTiming", cancellationToken).ConfigureAwait(false);
-                output.WriteLine($"The game's refusal after a portal: {session.Clock.Time.GetElapsedTime(since).TotalSeconds:F1} s more.");
+                // (Just come by one, the game takes her through no other for some seconds, which are not the click's: 2.5 s and
+                // more from the sight of the next when it was cast 4 s after, 1 s when 9 s after. Its state JustPortaled stays
+                // on her for minutes and says nothing of it.)
+                await session.Clock.DelayAsync(TimeSpan.FromSeconds(settle), "PortalTiming", cancellationToken).ConfigureAwait(false);
                 portals.Clicking = ways[i % ways.Length];
                 if (await portals.TownPortalHomeAsync("timing the town portals", cancellationToken).ConfigureAwait(false) && portals.Last is { Cast: not null, Leaving: not null } last)
                     taken[portals.Clicking].Add(last);

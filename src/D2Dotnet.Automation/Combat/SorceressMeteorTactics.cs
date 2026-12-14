@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Combat;
 /// The Sorceress's Meteor round the skill table's attack: at what stands still, at a pack standing still,
 /// and at a pack where a teleport lands.
 /// </summary>
-public sealed class SorceressMeteorTactics : IAttackTactics, IPackOpener
+public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, IPackOpener
 {
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;

@@ -53,6 +53,9 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public int MakerRank { get; init; }
 
+    /// <summary>True when the monster blows up as it dies, at what stands beside it (the <c>deathDmg</c> column: the undead Fetishes, Flayers and Stygian Dolls, the siege beasts).</summary>
+    public bool ExplodesOnDeath { get; init; }
+
     /// <summary>
     /// True when the monster's hits drain mana (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>mana</c>):
     /// the Ghosts and the rest of the wraiths, the will-o'-wisps.

@@ -42,7 +42,7 @@ namespace D2Dotnet.Automation.Combat;
 /// Pressing a skill key in D2R puts the skill on the right mouse button. Skills are cast standing still (shift), so a
 /// miss does not walk the character into the pack.
 /// </remarks>
-public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
+public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCheck
 {
     // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
     // they are played).
@@ -406,7 +406,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
                 .ToList();
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
-            if (target is not null && Tactics?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
+            if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
                 return preferred;
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
             if (Tactics is { } tactics)

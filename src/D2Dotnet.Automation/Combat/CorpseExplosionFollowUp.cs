@@ -175,7 +175,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
 /// Meteor and the Necromancer's Corpse Explosion side by side, each doing nothing for a build without its skill): a skill
 /// is allowed when every one allows it, and the first that casts before the aim does.
 /// </summary>
-public sealed class AttackTacticsChain : IAttackTactics
+public sealed class AttackTacticsChain : IAttackTactics, IAttackPreference
 {
     private readonly IReadOnlyList<IAttackTactics> _tactics;
 
@@ -193,7 +193,7 @@ public sealed class AttackTacticsChain : IAttackTactics
     public bool Allows(SkillId skill, Monster? target) => _tactics.All(t => t.Allows(skill, target));
 
     /// <inheritdoc/>
-    public SkillId? Prefers(MainPlayer player, Monster target) => _tactics.Select(t => t.Prefers(player, target)).FirstOrDefault(s => s is not null);
+    public SkillId? Prefers(MainPlayer player, Monster target) => _tactics.OfType<IAttackPreference>().Select(t => t.Prefers(player, target)).FirstOrDefault(s => s is not null);
 
     /// <inheritdoc/>
     /// <remarks>(Stage 62: awaited in turn, the first that casts ending it, as Any did.)</remarks>

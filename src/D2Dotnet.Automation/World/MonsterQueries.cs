@@ -168,6 +168,14 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.IsSummoner == true;
     }
 
+    /// <summary>True when it blows up as it dies, at what stands beside it: not to be killed, nor let come, at arm's length.</summary>
+    /// <param name="monster">The monster.</param>
+    public bool ExplodesOnDeath(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.ExplodesOnDeath == true;
+    }
+
     /// <summary>What makes the makers goes first: 0 for one that makes none, higher the more kinds come out of it, one from the other (<see cref="Data.MonsterInfo.MakerRank"/>).</summary>
     /// <param name="monster">The monster.</param>
     public int MakerRank(Monster monster)

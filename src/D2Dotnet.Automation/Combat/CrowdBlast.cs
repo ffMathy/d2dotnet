@@ -101,13 +101,16 @@ public sealed class CrowdBlast : IAttackTactics
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
-            && ClosingIn(player, near).ToList() is var closing && closing.Count >= _options.Crowd)
+            && ClosingIn(player, near).ToList() is var closing && closing.Count >= _options.Crowd
+            // (Nor those that blow up as they die: dead at her feet, they are what kills her. The Durance of Hate, 2026-12-14,
+            // 10:30:03: four undead Stygian Dolls, 58% of her life to none within a second.)
+            && !closing.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, player.Position, $"at her own feet: {Kinds(closing)} closing in on her", cancellationToken).ConfigureAwait(false);
 
         if (_reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
                 .MinBy(m => m.Position.DistanceTo(player.Position)) is { } mercenary
             && _motion.StillFor(mercenary) is var still && still > _options.MercenaryStill
-            && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd)
+            && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
         return false;
     }

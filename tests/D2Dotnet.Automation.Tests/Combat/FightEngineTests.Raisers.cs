@@ -153,11 +153,11 @@ public sealed partial class FightEngineTests
         var f = new Fixture(GoldenGame.Install!.Data);
         f.Roles.Her = Fiery(f, mana: 1000);
         var (blast, input, motion) = BlastOf(f);
-        async Task<bool> Step(int off, int count, MonsterType type = MonsterType.Normal)
+        async Task<bool> Step(int off, int count, MonsterType type = MonsterType.Normal, MonsterId kind = MonsterId.Zombie)
         {
             f.World.Monsters.Clear();
             for (var i = 0; i < count; i++)
-                f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off, 100 + i), type: type));
+                f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off, 100 + i), type: type, kind: kind));
             motion.Read(f.World.Monsters);
             return await blast.BeforeAttackAsync(f.Roles.Her);
         }
@@ -181,6 +181,8 @@ public sealed partial class FightEngineTests
         Assert.True(await Step(0, 4)); // at her already
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
         Assert.False(await Come(4, MonsterType.Unique)); // a boss about: she steps away instead
+        motion.ForgetGame();
+        Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at her feet as they die
     }
 
     [GoldenFact]

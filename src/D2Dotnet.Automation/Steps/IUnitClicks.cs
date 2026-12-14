@@ -34,7 +34,12 @@ public interface IUnitClicks
     /// <param name="aim">Where the click aims, in original pixels from the unit's spot (else the targeter's own).</param>
     /// <param name="cancellationToken">Ends the click's waits early.</param>
     Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default);
+}
 
+/// <summary>Clicks one unit again and again, held as the hovered one all the while (through the game's memory).</summary>
+/// <remarks>Beside an <see cref="IUnitClicks"/>; without it the single clicks are made one after another.</remarks>
+public interface IRepeatedUnitClicks
+{
     /// <summary>
     /// Clicks <paramref name="unit"/> again and again, as fast as the input goes, until <paramref name="done"/> (asked before
     /// every click) or for <paramref name="atMost"/>: for one a click too many does no harm on and a click too early does
@@ -44,14 +49,7 @@ public interface IUnitClicks
     /// <param name="done">Whether it has worked (the area changes).</param>
     /// <param name="atMost">How long to go on.</param>
     /// <param name="cancellationToken">Ends it early.</param>
-    async Task<int> InteractUntilAsync(UnitRef unit, Func<bool> done, TimeSpan atMost, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(done);
-        var (clicks, since) = (0, System.Diagnostics.Stopwatch.StartNew());
-        for (; !done() && since.Elapsed < atMost; clicks++)
-            await InteractAsync(unit, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return clicks;
-    }
+    Task<int> InteractUntilAsync(UnitRef unit, Func<bool> done, TimeSpan atMost, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

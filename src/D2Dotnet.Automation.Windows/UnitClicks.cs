@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Windows;
 /// it, searched for on the screen (<see cref="ScreenSearchTargeter"/>). The screen is searched with the hook in only when
 /// a click asks for it (her corpse's fifth try).
 /// </summary>
-public sealed class UnitClicks : IUnitClicks
+public sealed class UnitClicks : IUnitClicks, IRepeatedUnitClicks
 {
     private readonly IUnitTargeter _targeter;
     private readonly IGameInput _input;
