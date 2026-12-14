@@ -42,8 +42,17 @@ public sealed class CouncilTactic : IBossTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var bot = _services;
-        await FightUntilAsync(() => !bot.ReadMonsters().Any(context.IsBoss), cancellationToken).ConfigureAwait(false);
-        return !bot.ReadMonsters().Any(context.IsBoss);
+        var seen = false;
+        // Not in sight and never seen, he may stand elsewhere round the temple: fought on, and not taken for killed.
+        bool Down()
+        {
+            var there = bot.ReadMonsters().Any(context.IsBoss);
+            seen |= there;
+            return seen && !there;
+        }
+
+        await FightUntilAsync(Down, cancellationToken).ConfigureAwait(false);
+        return Down();
     }
 
     /// <summary>

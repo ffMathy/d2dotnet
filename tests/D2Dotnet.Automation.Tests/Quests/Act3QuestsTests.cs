@@ -152,6 +152,15 @@ public sealed class Act3QuestsTests
     }
 
     [Fact]
+    public async Task A_council_member_never_seen_is_not_taken_for_killed()
+    {
+        var (bot, services, _) = World(AreaId.Travincal);
+        CouncilWorld(bot);
+
+        Assert.False(await new CouncilTactic(services).FightAsync(new BossContext(m => m.Class == MonsterId.Mephisto, "Mephisto", bot.Player())));
+    }
+
+    [Fact]
     public async Task The_Blackened_Temple_is_the_council_then_Cain_when_the_log_has_not_moved_on()
     {
         var (bot, services, log) = World(AreaId.KurastDocks);
