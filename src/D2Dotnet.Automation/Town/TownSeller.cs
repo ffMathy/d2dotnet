@@ -89,7 +89,7 @@ public sealed partial class TownSeller
         // keys, the gems for the cube, the best base for each runeword, gear for her and the mercenary. All else is sold: the
         // loot, the loose scrolls beside their tome, a runeword neither can use, a treasure a better one replaced in the stash.)
         var toSell = Carried().Where(i => i.Class != ItemId.Gold && _wishes.For(i) is null
-                && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique) || _stash.ToSell.Contains(i.Id))).ToList();
+                && (i.IsIdentified || i.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted) || _stash.ToSell.Contains(i.Id))).ToList();
         // Why gear that is neither worn nor sold is carried (a Plate Mail went round for an hour, six cells).
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem && _selling.ExplainOnce(i.Id)))
             Log(_logger, $"Carried, not sold: the {kept.Quality} {kept.Class}: {(_wishes.For(kept) is { } wish ? wish.Reason : "not identified yet")}.");
@@ -144,7 +144,7 @@ public sealed partial class TownSeller
     /// now, not carried until the inventory is full.
     /// </summary>
     public bool HasLeftoversToIdentify() =>
-        Carried().Any(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique);
+        Carried().Any(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted);
 
     /// <summary>The leftovers identified and sold.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>

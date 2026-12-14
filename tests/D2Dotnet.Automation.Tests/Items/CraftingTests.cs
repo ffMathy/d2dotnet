@@ -1,0 +1,263 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Town;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Items;
+
+/// <summary>
+/// The crafts of the Horadric Cube: the game's own recipes and affixes, which of them are worth making for whoever plays, the
+/// ingredients kept for them, and the craft made with these very items.
+/// </summary>
+public sealed class CraftingTests
+{
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    // ---- The recipes and the rolls ----
+
+    [GoldenFact]
+    public void The_recipes_are_the_game_s()
+    {
+        Assert.Equal(36, Data.CraftRecipes.All.Count);
+        var amulet = Recipe("Caster Amulet");
+        Assert.Equal((ItemId.RalRune, ItemId.PerfectAmethyst, 50, 50), (amulet.Rune, amulet.Gem, amulet.PlayerLevelPercent, amulet.ItemLevelPercent));
+        Assert.Contains(amulet.Properties, p => p is { Min: 5, Max: 10 } && p.Code.StartsWith("cast", StringComparison.Ordinal));
+        // (A belt of any tier; a rare one, or another kind, does not do.)
+        var belt = Recipe("Caster Belt");
+        Assert.All(new[] { "vbl", "zvb" }, code => Assert.True(Data.CraftRecipes.Takes(belt, Magic(code, 1))));
+        Assert.False(Data.CraftRecipes.Takes(belt, Magic("vbl", 1) with { Quality = ItemQuality.Rare }));
+        Assert.False(Data.CraftRecipes.Takes(belt, Magic("rin", 1)));
+    }
+
+    [Theory]
+    [InlineData(30, 0.4)]
+    [InlineData(31, 0)]
+    public void Below_item_level_31_one_affix_is_the_most_likely(int level, double one) => Assert.Equal(one, CraftRecipes.AffixCounts(level)[0]);
+
+    [Fact]
+    public void Four_affixes_are_certain_from_item_level_71()
+    {
+        Assert.Equal(0.2, CraftRecipes.AffixCounts(70)[3]);
+        Assert.Equal(1, CraftRecipes.AffixCounts(71)[3]);
+    }
+
+    [GoldenFact]
+    public void Two_class_skills_on_an_amulet_want_item_level_90_and_a_roll_asks_for_its_affixes_level()
+    {
+        var kind = Data.FindItem("amu")!;
+        bool Skills(int level) => Data.AffixTables.For(kind, AffixTables.AffixLevel(kind, level)).Any(a => a.Properties.Any(p => p is { Code: "sor", Min: 2 }));
+        Assert.False(Skills(89));
+        Assert.True(Skills(90));
+
+        // (Three or four affixes at item level 50 and more: 10 and 3 for each above the highest of them.)
+        var rolls = Data.CraftRecipes.Rolls(Recipe("Caster Amulet"), kind, 65, 67, 200, new Random(1));
+        Assert.All(rolls, r => Assert.InRange(r.RequiredLevel, 19, 98));
+        Assert.All(rolls, r => Assert.InRange(r.Item.GetStat(StatId.FasterCastRate) ?? 0, 5, 20));
+        Assert.True(rolls.Select(r => r.Item.Stats.Count).Distinct().Count() > 1);
+    }
+
+    // ---- What is worth making ----
+
+    [GoldenFact]
+    public void The_crafts_are_weighed_for_whoever_plays()
+    {
+        var (sorceress, barbarian) = (Planner(CharacterClass.Sorceress), Planner(CharacterClass.Barbarian));
+        Assert.NotEmpty(sorceress.Plans);
+        Assert.NotEmpty(barbarian.Plans);
+        Assert.All(sorceress.Plans.Concat(barbarian.Plans), p => Assert.True(p.Expected >= CraftPlanner.WorthCrafting));
+        // (The same runes, the same gear on both: what the crafts add is each one's own.)
+        static IEnumerable<string> Worth(CraftPlanner planner) => planner.Plans.Select(p => $"{p.Recipe.Name} {p.Expected:F1}").Order();
+        Assert.NotEqual(Worth(sorceress), Worth(barbarian));
+
+        static CraftPlanner Planner(CharacterClass characterClass)
+        {
+            var bank = new Bank(characterClass, [Cube, .. Every(ItemId.RalRune, 40), .. Every(ItemId.AmnRune, 50), Worn("amu", 60)]);
+            return Weighed(bank);
+        }
+    }
+
+    // A Field Plate is better than the mercenary's bare chest as it is: no craft is needed for that, so it is worth the same to
+    // him as when he wears a plain one.
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void A_craft_is_worth_what_it_adds_beyond_its_base_itself(CharacterClass characterClass)
+    {
+        var plate = Data.FindItem("fld")!;
+        var worn = Of("fld", 70) with { Location = ItemLocation.Mercenary, Stats = new StatList([new Stat(StatId.Defense, (plate.MinDefense + plate.MaxDefense) / 2)]) };
+        var (bare, dressed) = (Plan([]), Plan([worn]));
+        Assert.True(bare is { ForMercenary: true } && dressed is { ForMercenary: true });
+        Assert.Equal(dressed.Expected, bare.Expected, 1.0);
+
+        CraftPlan? Plan(Item[] wears)
+        {
+            // (She has her own armour, better than any of these.)
+            var own = Of("fld", 71) with { Location = ItemLocation.Equipped, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 2000), new Stat(StatId.MaxLife, 500)]) };
+            var bank = new Bank(characterClass, [Cube, own, .. wears]) { WithMercenary = true };
+            bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+            return bank.Get<CraftPlanner>().Weigh(Recipe("Safety Body"), plate);
+        }
+    }
+
+    [GoldenFact]
+    public void No_craft_is_planned_without_the_cube_or_a_rune_to_spare()
+    {
+        var all = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40)));
+        Assert.Contains(all.Plans, p => p.Recipe.Name == "Caster Amulet");
+        var noCube = Weighed(new Bank(Worn("amu", 60), Rune(ItemId.RalRune, 40)));
+        Assert.Empty(noCube.Plans);
+        // (Her only Ral is her Leaf's.)
+        var wanted = Weighed(new Bank(Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Rune(ItemId.TirRune, 41)));
+        Assert.DoesNotContain(wanted.Plans, p => p.Recipe.Rune == ItemId.RalRune);
+    }
+
+    [GoldenFact]
+    public void A_full_stash_changes_nothing_for_gear_of_no_use()
+    {
+        Item[] hers = [Cube, Worn("amu", 60) with { Stats = new StatList([new Stat(StatId.MaxLife, 20)]) }, Rune(ItemId.RalRune, 40)];
+        var useless = Enumerable.Range(100, 30).Select(n => Magic(n % 2 == 0 ? "amu" : "rin", (uint)n) with { Location = ItemLocation.Stash, Quality = ItemQuality.Normal, Stats = new StatList([new Stat(StatId.LightRadius, 1)]) });
+        string Crafts(Item[] items) => string.Join("; ", Weighed(new Bank(items)).Plans.Where(p => p.Recipe.Name.EndsWith("Amulet", StringComparison.Ordinal)));
+        Assert.NotEqual("", Crafts(hers));
+        Assert.Equal(Crafts(hers), Crafts([.. hers, .. useless]));
+    }
+
+    // ---- The ingredients ----
+
+    [GoldenFact]
+    public void What_a_craft_takes_is_wanted_one_base_and_three_jewels_at_most_and_never_sold()
+    {
+        var (first, second) = (Magic("amu", 20), Magic("amu", 21));
+        var jewels = Enumerable.Range(30, 4).Select(n => Magic("jew", (uint)n)).ToList();
+        var bank = new Bank([Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), first, second, .. jewels]);
+        var wishes = bank.Get<IWishList>();
+        Assert.Null(wishes.For(first)); // (not weighed yet)
+        Weighed(bank);
+        wishes.Refresh();
+        Assert.Equal(WishKind.Craft, wishes.For(first)?.Kind);
+        Assert.Null(wishes.For(second));
+        Assert.Equal(3, jewels.Count(j => wishes.For(j)?.Kind == WishKind.Craft));
+        Assert.Null(wishes.For(Magic("jew", 50) with { Location = ItemLocation.Ground }));
+        Assert.Contains(wishes.Open, o => o.Kind == WishKind.Craft && o.What == "a Perfect Amethyst");
+        var selling = bank.Get<SellPolicy>();
+        Assert.False(selling.IsToSell(first, bank.Game.Player!, [Worn("amu", 60)]));
+        Assert.True(selling.IsToSell(second, bank.Game.Player!, [Worn("amu", 60)]));
+        Assert.True(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessAmethyst));
+        Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.ChippedAmethyst)); // (the rejuvenations')
+        Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessTopaz));
+    }
+
+    [GoldenFact]
+    public void A_shop_s_magic_item_is_bought_only_as_the_last_thing_a_craft_lacks()
+    {
+        Item[] without = [Cube, Worn("amu", 60), Rune(ItemId.RalRune, 40), Of("gpv", 41)];
+        Assert.Null(Bought(without));
+        Assert.Equal(new UnitId(70), Bought([.. without, Magic("jew", 42)]));
+        Assert.Null(Bought([.. without, Magic("jew", 42), Magic("amu", 20)]));
+
+        static UnitId? Bought(Item[] items)
+        {
+            return Weighed(new Bank(items)).LastMissing([Of("amu", 69), Magic("amu", 70)], items)?.Base.Id;
+        }
+    }
+
+    [Fact]
+    public void A_craft_s_colour_is_combined_up_to_one_perfect_gem()
+    {
+        // (Emeralds: no base's sockets take them.)
+        bool Green(ItemId gem) => gem is >= ItemId.FlawedEmerald and <= ItemId.PerfectEmerald;
+        var owned = new Dictionary<ItemId, int> { [ItemId.FlawlessEmerald] = 3 };
+        Assert.Equal(ItemId.PerfectEmerald, CubeUpgrades.NextForSockets(owned, Green)?.Output);
+        owned[ItemId.PerfectEmerald] = 1;
+        Assert.Null(CubeUpgrades.NextForSockets(owned, Green));
+    }
+
+    // ---- The craft ----
+
+    [GoldenFact]
+    public async Task The_craft_is_made_of_these_very_items_in_the_cube_and_is_worn_or_sold_after()
+    {
+        var bank = new Bank([Cube with { Position = new Point(0, 0) }, Worn("amu", 60), Rune(ItemId.RalRune, 40) with { Position = new Point(2, 0) },
+            Of("gpv", 41) with { Position = new Point(3, 0) }, Magic("jew", 42) with { Position = new Point(4, 0) },
+            Magic("amu", 20) with { Position = new Point(5, 0) }, Magic("amu", 19) with { Position = new Point(6, 0), IsIdentified = false }]);
+        IReadOnlyList<UnitId> took = [];
+        bank.Cube = inside =>
+        {
+            took = [.. inside.Select(i => i.Id).OrderBy(i => i.Value)];
+            return Magic("amu", 77) with { Quality = ItemQuality.Crafted, Stats = new StatList([new Stat(StatId.FasterCastRate, 10), new Stat(StatId.MaxMana, 20)]) };
+        };
+        Weighed(bank);
+        Assert.True(await bank.Get<ItemCrafter>().CraftAsync());
+        // (Not the one not identified: what it is is not known yet.)
+        Assert.Equal([new UnitId(20), new UnitId(40), new UnitId(41), new UnitId(42)], took);
+        Assert.Equal(ItemLocation.Inventory, bank.Where(new UnitId(77)));
+        Assert.False(await bank.Get<ItemCrafter>().CraftAsync());
+    }
+
+    [GoldenFact]
+    public async Task The_cube_takes_the_item_asked_for_not_another_of_its_kind()
+    {
+        var (one, other) = (Magic("rin", 20) with { Position = new Point(2, 0) }, Magic("rin", 21) with { Position = new Point(3, 0) });
+        var bank = new Bank(Cube with { Position = new Point(0, 0) }, one, other) { };
+        bank.Cube = inside => inside.Single() with { Id = new UnitId(77), Quality = ItemQuality.Crafted };
+        var made = await bank.Get<IItemTransmuter>().TransmuteItemsAsync([other], "a ring", i => i.Quality == ItemQuality.Crafted);
+        Assert.Equal((new UnitId(77), ItemLocation.Inventory), (made.Id, made.Location));
+        Assert.Equal(ItemLocation.Inventory, bank.Where(one.Id));
+        Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Id == other.Id);
+        // Nothing made of it: told, not taken for made because one of the kind lies there.
+        bank.Cube = _ => null;
+        await Assert.ThrowsAsync<NavigationStuckException>(() => bank.Get<IItemTransmuter>().TransmuteItemsAsync([one], "a ring", i => i.Quality == ItemQuality.Crafted));
+    }
+
+    // ---- A crafted item is one like a rare one ----
+
+    [GoldenFact]
+    public void A_crafted_item_is_picked_up_weighed_and_sold_as_a_rare_one_is()
+    {
+        var crafted = Magic("rin", 20) with { Quality = ItemQuality.Crafted };
+        var rare = crafted with { Id = new UnitId(21), Quality = ItemQuality.Rare };
+        var bank = new Bank(Cube, Worn("rin", 61), Worn("rin", 62) with { Stats = new StatList([new Stat(StatId.MaxLife, 60)]) });
+        var (selling, gear, her) = (bank.Get<SellPolicy>(), bank.Get<GearEvaluator>(), bank.Game.Player!);
+        Assert.Equal(selling.WorthSelling([rare], her, []), selling.WorthSelling([crafted], her, []));
+        Assert.False(selling.IsToSell(crafted with { IsIdentified = false }, her, []));
+        Assert.Equal(gear.Score(rare with { IsIdentified = false }, her.Class), gear.Score(crafted with { IsIdentified = false }, her.Class));
+        Assert.Equal(gear.IsWorthPickingUp(rare, her, [], 0), gear.IsWorthPickingUp(crafted, her, [], 0));
+        bank.Game.Inventory = new Inventory { Items = [crafted with { IsIdentified = false }] };
+        Assert.True(bank.Get<TownSeller>().HasLeftoversToIdentify());
+    }
+
+    // ---- Fixture ----
+
+    // Everything weighed, for Hell's item levels (a slow machine takes more than one look for it).
+    private static CraftPlanner Weighed(Bank bank)
+    {
+        bank.Get<GearEvaluator>().Difficulty = Difficulty.Hell;
+        var planner = bank.Get<CraftPlanner>();
+        while (!planner.Refresh())
+        {
+        }
+
+        return planner;
+    }
+
+    private static CraftRecipe Recipe(string name) => Data.CraftRecipes.All.Single(r => r.Name == name);
+
+    private static Item Of(string code, uint id)
+    {
+        var info = Data.FindItem(code)!;
+        return new Item { Id = new UnitId(id), Class = info.Id, Info = info, Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Inventory, Stats = new StatList([]) };
+    }
+
+    private static Item Magic(string code, uint id) => Of(code, id) with { Quality = ItemQuality.Magic };
+
+    private static Item Worn(string code, uint id) => Magic(code, id) with { Location = ItemLocation.Equipped };
+
+    private static Item Cube => Of("box", 10);
+
+    private static Item Rune(ItemId rune, uint id) => Of(Data.Items.Find(rune)!.Code, id);
+
+    private static IEnumerable<Item> Every(ItemId rune, uint from) => Enumerable.Range(0, 4).Select(n => Rune(rune, from + (uint)n));
+}

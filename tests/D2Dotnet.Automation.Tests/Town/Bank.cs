@@ -82,7 +82,27 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             Cell(Layout.InventoryGrid, (_aim.X - 3840 - Layout.RightPanel.X, y - Layout.RightPanel.Y), ItemLocation.Inventory, 0);
     }
 
-    public void RightClick() => throw new InvalidOperationException("No right click is for these panels.");
+    /// <summary>What the cube's Transmute button makes of what is in it; null: nothing.</summary>
+    public Func<IReadOnlyList<Item>, Item?>? Cube { get; set; }
+
+    // (On the Horadric Cube it opens it.)
+    public void RightClick()
+    {
+        var y = _aim.Y - (int)Math.Round(2160 * Layout.LeftAnchor.Y);
+        var grid = Layout.InventoryGrid;
+        var at = new Point((_aim.X - 3840 - Layout.RightPanel.X - grid.X) / grid.Cell, (y - Layout.RightPanel.Y - grid.Y) / grid.Cell);
+        var cube = Game.Inventory.Items.Single(i => i.Class == ItemId.HoradricCube && i.Location == ItemLocation.Inventory).Position;
+        if (at.X < cube.X || at.X >= cube.X + 2 || at.Y < cube.Y || at.Y >= cube.Y + 2)
+            throw new InvalidOperationException("No right click is for anything but the cube.");
+        Game.Menus = Game.Menus with { Cube = true, Inventory = true };
+    }
+
+    private void Transmute()
+    {
+        var items = Game.Inventory.Items;
+        if (Cube?.Invoke([.. items.Where(i => i.Location == ItemLocation.Cube)]) is { } made)
+            Game.Inventory = new Inventory { Items = [.. items.Where(i => i.Location != ItemLocation.Cube), made with { Location = ItemLocation.Cube }] };
+    }
 
     public void ShiftLeftClick() => throw new InvalidOperationException("No Shift click is for these panels.");
 
@@ -126,6 +146,15 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
 
     private void LeftPanel((int X, int Y) at)
     {
+        if (Game.Menus.Cube)
+        {
+            if (at == Layout.CubeTransmute)
+                Transmute();
+            else
+                Cell(Layout.CubeGrid, at, ItemLocation.Cube, 0);
+            return;
+        }
+
         for (var tab = StashPanel.PersonalTab; tab <= StashPanel.RunesTab; tab++)
         {
             if (at == Layout.StashTabs.CentreOf(tab))

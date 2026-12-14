@@ -122,7 +122,7 @@ public sealed partial class StashService
     public IOutfits? Outfits { get; init; }
 
     // A unique or set item, what she wore before and keeps for now, what is for a few levels on, or a part of the best outfit, now or soon.
-    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear }
+    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear or WishKind.MercenaryGear or WishKind.Craft }
                                          || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
