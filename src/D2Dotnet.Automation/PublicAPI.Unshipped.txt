@@ -1803,6 +1803,8 @@ D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
 D2Dotnet.Automation.Quests.QuestCatalog.Rewards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
 D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.get -> bool
 D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.set -> void
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.get -> System.Action?
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.init -> void
 static D2Dotnet.Automation.Town.CubeUpgrades.FreeCells(D2Dotnet.Game.Inventory! inventory) -> int
 static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! inventory) -> bool
 D2Dotnet.Automation.World.ThreatTracker.CanReach(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool

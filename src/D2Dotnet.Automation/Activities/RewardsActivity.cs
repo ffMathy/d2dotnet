@@ -39,7 +39,7 @@ public sealed class RewardsActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    public override string Title => $"{_act}: every reward";
+    public override string Title => $"{Goals.Goals.ActName(_act)}: every reward";
 
     /// <inheritdoc/>
     public override QuestId Quest => Enum.GetValues<QuestId>().Last(q => q.Act() == _act);
