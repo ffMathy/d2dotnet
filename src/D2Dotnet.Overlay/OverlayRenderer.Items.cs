@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -12,7 +13,7 @@ namespace D2Dotnet.Overlay;
 public sealed partial class OverlayRenderer
 {
     // The game's silhouettes in empty slots, by its number for the place of the body.
-    private static readonly string[] Silhouettes = ["", "headarmor", "amulet", "chestarmor", "weapon", "shield", "ring", "ring", "belt", "boots", "glove", "weapon", "shield"];
+    private static readonly ImmutableArray<string> Silhouettes = ["", "headarmor", "amulet", "chestarmor", "weapon", "shield", "ring", "ring", "belt", "boots", "glove", "weapon", "shield"];
 
     private static readonly Color Lines = Color.FromArgb(150, 92, 76, 58), Lacking = Color.FromArgb(150, 110, 0, 0), Pointed = Color.FromArgb(255, 0, 62, 0);
 

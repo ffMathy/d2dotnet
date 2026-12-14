@@ -91,20 +91,23 @@ public sealed class ItemsViewTests
     }
 
     // A wand as the game itself told it on a screenshot of 14 December 2026, line for line.
-    private static Item Wand => Enumerable.Range(1, 2000).Select(suffix => new Item
+    private static Item Wand(ItemNames names) => Enumerable.Range(1, 2000).Select(suffix => new Item
     {
         Id = new UnitId(1), Class = ItemId.BurntWand, Info = GoldenGame.Install!.Data.Items.Find(ItemId.BurntWand), Quality = ItemQuality.Magic, IsIdentified = true, Location = ItemLocation.Inventory,
         Position = new D2Dotnet.Point(2, 0), Affixes = new ItemAffixes(0, 0, 0, suffix), BaseStats = OverlayItems.Stats((StatId.MinDamage, 8, 0), (StatId.MaxDamage, 18, 0)),
         Stats = OverlayItems.Stats((StatId.MinDamage, 8, 0), (StatId.MaxDamage, 18, 0), (StatId.Durability, 13, 0), (StatId.MaxDurability, 15, 0), (StatId.SingleSkill, 1, (int)SkillId.PoisonNova),
-            (StatId.ItemChargedSkill, (11 << 8) + 2, ((int)SkillId.Enchant << 6) + 1), (StatId.DamageUndead, 50, 0)),
-    }).First(i => new ItemNames(GoldenGame.Install!.Data).Name(i).EndsWith("of Enchantment", StringComparison.Ordinal));
+            (StatId.ItemChargedSkill, (11 << 8) + 2, ((int)SkillId.Enchant << 6) + 1)),
+    }).First(i => names.Name(i).EndsWith("of Enchantment", StringComparison.Ordinal));
 
     [GoldenFact]
     public void An_item_is_told_as_the_game_told_it()
     {
-        var wand = Assert.Single(new Possessions(GoldenGame.Install!.Data).Of(new Inventory { Items = [Wand] }, OverlayItems.Me).Carried);
+        var item = Wand(new ItemNames(GoldenGame.Install!.Data));
+        var wand = Assert.Single(new Possessions(GoldenGame.Install.Data).Of(new Inventory { Items = [item] }, OverlayItems.Me).Carried);
         Assert.Equal(["Burnt Wand of Enchantment", "One-Hand Damage: 8 to 18", "Durability: 13 of 15", "Required Strength: 25", "Required Level: 30", "Staff Class", "+1 to Poison Nova (Necromancer Only)",
             "Level 1 Enchant (2/11 Charges)", "+50% Damage to Undead", "", "in her bag"], TipWords.Of(wand).Select(l => string.Concat(l.Texts.Select(t => t.Text))));
+        // (A Sorceress is asked less for an affix of her own skill.)
+        Assert.Contains("Required Level: 48", new ItemDescriber(GoldenGame.Install.Data).Describe(item, new ItemReader { Class = CharacterClass.Barbarian }).Requirements.Select(r => r.Text));
         if (Environment.GetEnvironmentVariable("D2DOTNET_OVERLAY_PICTURES") is not { } folder)
             return;
         using var renderer = OverlayLayoutTests.Renderer();
@@ -112,7 +115,7 @@ public sealed class ItemsViewTests
         using var g = Graphics.FromImage(picture);
         g.Clear(Color.FromArgb(255, 58, 50, 40));
         var scene = Scene(2189, 1387, "none");
-        scene.Items = scene.Items! with { Carried = [wand with { Picture = new ItemArt(GoldenGame.Install.Data, GoldenGame.Install.Files).Of(Wand) }] };
+        scene.Items = scene.Items! with { Carried = [wand with { Picture = new ItemArt(GoldenGame.Install.Data, GoldenGame.Install.Files).Of(item) }] };
         renderer.Draw(g, picture.Size, scene);
         renderer.Pointer = Centre(renderer.View!.Spots.Single(s => s.Panel == ItemPanel.Bag), 2189, 1387);
         renderer.Draw(g, picture.Size, scene);

@@ -85,7 +85,7 @@ public sealed class ItemDescriberTests
         Assert.Equal(["Two-Hand Damage: 4 to 12", "Weapon Speed: -10"], leaf.Facts.Select(f => f.Text));
         Assert.Equal("Required Level: 19", leaf.Requirements[^1].Text);
         Assert.Equal(["+3 to Fire Skills", "Adds 5-30 fire damage", "+3 to Fire Bolt (Sorceress Only)", "+3 to Warmth (Sorceress Only)", "+3 to Inferno (Sorceress Only)",
-            "+112 Defense (Based on Character Level)", "Cold Resist +33%", "+2 to Mana after each Kill"], leaf.Modifiers);
+            "+112 Defense (Based on Character Level)", "Cold Resist +33%", "+2 to Mana after each Kill", "+50% Damage to Undead"], leaf.Modifiers);
         // (With nobody to tell it to, what it gives a level.)
         Assert.Contains("+2 Defense per level", Describer.Describe(staff with { Stats = new StatList(staff.Stats.Where(s => s.Id != StatId.Defense)) }).Modifiers);
     }

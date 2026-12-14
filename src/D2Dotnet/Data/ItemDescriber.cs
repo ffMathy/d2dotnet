@@ -16,6 +16,8 @@ public sealed class ItemDescriber
         StatId.Durability, StatId.MaxDurability, StatId.Quantity, StatId.NumSockets, StatId.AttackRate, StatId.VelocityPercent, StatId.LevelRequire,
     ];
 
+    private const int BluntToUndead = 50;
+
     private readonly GameDatabase _data;
     private readonly StatDescriber _words;
 
@@ -162,11 +164,11 @@ public sealed class ItemDescriber
         {
             ItemQuality.Unique => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
             ItemQuality.Set => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
-            _ => Names.AffixLevel(item) ?? 0,
+            _ => Names.AffixLevel(item, reader.Class) ?? 0,
         };
         var level = fillings.Select(f => _data.Items.Find(f.Item)?.RequiredLevel ?? 0).Concat([info.RequiredLevel, item.GetStat(StatId.LevelRequire) ?? 0, ofItself, OfSkills(item)]).Max();
         // (An affix that is not known can ask for more than the base: said so, not passed for the whole.)
-        var sure = known && (item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted) || Names.AffixLevel(item) is not null);
+        var sure = known && (item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted) || Names.AffixLevel(item, reader.Class) is not null);
         void Ask(string key, string fallback, int wanted, int? hers, string more = "")
         {
             if (wanted > 0)
@@ -196,11 +198,20 @@ public sealed class ItemDescriber
             .Concat(socketed.Where(s => !_data.Gems.ContainsKey(s.Class)).SelectMany(s => s.Stats))
             .GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.Value));
 
+        // Every blunt weapon (a mace, a staff, a wand) does half as much again to the undead: the game's own rule, no stat of
+        // the item. It adds it to what the item's magic gives, or tells it last.
+        var given = item.Stats.Where(s => !Facts.Contains(s.Id)).Select(s => Given(item, s, reader)).ToList();
+        var blunt = item.TypeCode is { } type && _data.IsItemType(type, "blun");
+        var told = given.FindIndex(s => s.Id == StatId.UndeadDamagePercent);
+        if (blunt && told >= 0)
+            given[told] = given[told] with { Value = given[told].Value + BluntToUndead };
+
         // (What raises the item itself comes first; the rest in the game's order.)
         return
         [
             .. ItemEnhancement.Lines(item, Sum(most: false), Sum(most: true), reader.Level, _words),
-            .. _words.Lines(item.Stats.Where(s => !Facts.Contains(s.Id)).Select(s => Given(item, s, reader)), reader.Level),
+            .. _words.Lines(given, reader.Level),
+            .. blunt && told < 0 ? _words.Lines([new Stat(StatId.UndeadDamagePercent, BluntToUndead)]) : [],
         ];
     }
 
