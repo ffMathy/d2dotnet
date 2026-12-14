@@ -54,6 +54,9 @@ public sealed class ShotsInFlight
 
         public DateTimeOffset? Burst { get; set; }
 
+        /// <summary>Where its missile was last seen.</summary>
+        public Point? Seen { get; set; }
+
         /// <summary>When it counts no more.</summary>
         public DateTimeOffset Over { get; set; } = arrives + ToBeRead;
     }
@@ -75,6 +78,7 @@ public sealed class ShotsInFlight
     // Those that should die of what is on its way: their life then, the share of it expected, and whether she has left them for another.
     // Gone: when the last of it was over with the monster still standing, and its life then.
     private readonly Dictionary<UnitId, (Monster Then, double Share, double OfBlasts, DateTimeOffset Since, bool Left, (DateTimeOffset At, int Life)? Gone)> _doomed = [];
+    private readonly Dictionary<UnitId, string> _ended = [];
     private int _counted, _died, _fromAbove, _fromAboveDied;
 
     // So long after the last of it is over, the life it took is looked for: told a survivor sooner, half of them were dead a
@@ -106,6 +110,7 @@ public sealed class ShotsInFlight
         _shots.Clear();
         _missiles.Clear();
         _doomed.Clear();
+        _ended.Clear();
         _aimed = null;
     }
 
@@ -163,25 +168,54 @@ public sealed class ShotsInFlight
 
         if (_shots.Count > 0)
         {
-            var flying = _reader.ReadMissiles().Select(m => m.Id).ToHashSet();
+            var flying = new Dictionary<UnitId, Point>();
+            foreach (var missile in _reader.ReadMissiles())
+                flying[missile.Id] = missile.Position;
             foreach (var shot in _shots.Where(s => s.Missile is not null))
             {
+                if (flying.TryGetValue(shot.Missile!.Value, out var seen))
+                    shot.Seen = seen;
                 if (shot.Spray is { } spray)
                 {
                     // (Gone, it has burst: early on a wall, else at the end of its way. What it sent out flies on.)
-                    if (shot.Burst is null && !flying.Contains(shot.Missile!.Value))
+                    if (shot.Burst is null && !flying.ContainsKey(shot.Missile!.Value))
                         (shot.Burst, shot.Over) = (now, now + SprayForecast.After(spray));
                     continue;
                 }
 
                 // (Gone is hit, that or something in its way; still there long after is past it.)
-                shot.Over = flying.Contains(shot.Missile!.Value) ? shot.Arrives + Late : shot.Over < now + ToBeRead ? shot.Over : now + ToBeRead;
+                shot.Over = flying.ContainsKey(shot.Missile!.Value) ? shot.Arrives + Late : shot.Over < now + ToBeRead ? shot.Over : now + ToBeRead;
             }
 
+            NoteHowTheyEnded(now);
             _shots.RemoveAll(s => s.Over <= now);
         }
 
         TellWhatBecameOfThem(player, now);
+    }
+
+    // Where the last shot at each that should die of it ended, for the line of one that lived: short of it on something in the way,
+    // past it, or at it (the look before a hit is up to a look's flight short).
+    private void NoteHowTheyEnded(DateTimeOffset now)
+    {
+        var over = _shots.Where(s => s.Over <= now && s.Spray is null && _doomed.ContainsKey(s.Target)).ToList();
+        if (over.Count == 0)
+            return;
+        var about = _reader.ReadMonsters();
+        foreach (var shot in over)
+        {
+            if (shot.Seen is not { } last)
+            {
+                _ended[shot.Target] = $"{shot.Skill}: its missile not seen";
+                continue;
+            }
+
+            var target = about.FirstOrDefault(m => m.Id == shot.Target);
+            var other = about.Where(m => m.Id != shot.Target && m.LifePercent > 0).MinBy(m => m.Position.DistanceTo(last));
+            _ended[shot.Target] = $"{shot.Skill}: last seen {last.DistanceTo(shot.From):F0} of {shot.At.DistanceTo(shot.From):F0} on its way, {last.DistanceTo(shot.At):F0} from where it was aimed"
+                + (target is null ? "" : $", {last.DistanceTo(target.Position):F0} from its target, which is {target.Position.DistanceTo(shot.At):F0} from there (mode {target.Mode})")
+                + (other is null ? "" : $"; the {other.Class} {other.Position.DistanceTo(last):F0} from it");
+        }
     }
 
     private Shot Off(MainPlayer player, (Monster Target, SkillId Skill, Point At, int Mana, Point From) aimed, DateTimeOffset now)
@@ -197,7 +231,7 @@ public sealed class ShotsInFlight
 
         var velocity = trait?.MissileVelocity ?? 0;
         var flight = velocity > 0 ? player.Position.DistanceTo(aimed.At) / (velocity * ShotLead.SubtilesPerVelocity) : 0;
-        var shot = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, _on.RadiusOf(aimed.Skill), now, now + TimeSpan.FromSeconds(flight));
+        var shot = new Shot(aimed.Target.Id, aimed.Skill, aimed.At, _on.RadiusOf(aimed.Skill), now, now + TimeSpan.FromSeconds(flight)) { From = player.Position };
         _shots.Add(shot);
         return shot;
     }
@@ -295,12 +329,13 @@ public sealed class ShotsInFlight
             if (alive && now - (gone?.At ?? now) < ToShow)
                 continue;
             _doomed.Remove(id);
+            _ended.Remove(id, out var ended);
             _counted++;
             var blast = ofBlasts > share / 2;
             if (blast)
                 _fromAbove++;
             if (alive)
-                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way ({ofBlasts:P0} from above), {gone!.Value.Life}% when it was over, {monster!.LifePercent}% now.");
+                Log($"{then.Class} {id.Value} lived through what was to kill it: {then.LifePercent}% of its life left then, {share:P0} of that on its way ({ofBlasts:P0} from above), {gone!.Value.Life}% when it was over, {monster!.LifePercent}% now." + (ended is null ? "" : $" The last shot, {ended}."));
             else
             {
                 _died++;
