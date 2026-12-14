@@ -262,12 +262,12 @@ public sealed class TownRoutineTests
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "HireMercenary [a mercenary wanted at her side: hired again if he is gone]", "RefillBelt [the belt refilled with potions]",
-            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "BuyPotions", "CloseDialog",
+            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "BuyPotions",
             "HireWithSaleGold [a mercenary wanted at her side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots: filled from the smith's goods]",
             // (Stage 47.)
             "Ammunition [her bow's arrows: a spare quiver carried, a full one in her other hand]",
-            "InspectShops [gold to spare: the shops looked over for something better to wear]",
+            "InspectShops [gold to spare: the shops looked over for something better to wear]", "CloseDialog",
             "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
             "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "CraftItems",
             "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys",
@@ -289,8 +289,8 @@ public sealed class TownRoutineTests
         }
 
         Assert.Equal("WearUpgrades", Follows("WearSetGroup"));
-        Assert.Equal("WearUpgrades", Follows("BuyMissingGear"));
-        Assert.Equal("WearUpgrades, GearMercenary", Follows("InspectShops"));
+        Assert.Equal("CloseDialog, WearUpgrades", Follows("BuyMissingGear"));
+        Assert.Equal("CloseDialog, WearUpgrades, GearMercenary", Follows("InspectShops"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("HuntBases"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("MakeRunewords"));
         Assert.Equal("WearUpgrades, GearMercenary", Follows("CraftItems"));

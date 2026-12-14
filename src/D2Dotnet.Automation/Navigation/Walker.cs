@@ -195,9 +195,11 @@ public sealed class Walker : IWalker
 
     private int Said(ThreatReport threat, int count)
     {
-        if (threat.Reason != _lastThreat)
+        // (Once for the same threat: its share of her life changes at every look.)
+        var kind = string.Concat(threat.Reason.Where(c => !char.IsDigit(c)));
+        if (kind != _lastThreat)
             Log($"The next landing is {(threat.Grade == ThreatGrade.Deadly ? "deadly" : "dangerous")} for her: {threat.Reason}.");
-        _lastThreat = threat.Reason;
+        _lastThreat = kind;
         return count;
     }
 
