@@ -52,7 +52,6 @@ internal sealed class BotOptions
 
     /// <summary>D2_FARM: gold farmed to before anything else (carried and stashed), or null.</summary>
     public int? FarmGold { get; set; }
-
     private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["--plan"] = nameof(Plan),
