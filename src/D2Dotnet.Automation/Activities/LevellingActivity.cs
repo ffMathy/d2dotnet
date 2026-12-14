@@ -142,6 +142,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             }
             var area = fresh[^1];
             LevellingIn = area;
+            // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
+            var (before, started) = (_roles.Reader.ReadMainPlayer(), System.Diagnostics.Stopwatch.StartNew());
             try
             {
                 if (area == AreaId.Tristram)
@@ -165,6 +167,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             {
                 if (_roles.Field is { } field)
                     field.Clearing = false;
+                if (Gained(before, _roles.Reader.ReadMainPlayer()) is { } gained)
+                    Log(_logger, $"Levelled in {area} for {started.Elapsed.TotalMinutes:F1} min: {gained}.");
             }
 
             if (_roles.Player.Player().Level < level)
@@ -173,6 +177,21 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    /// <summary>
+    /// The experience between two reads of her, and how much of her level that is, as a line of the log; null when one of
+    /// them shows no experience. (The stats hold where the level began and where the next one does.)
+    /// </summary>
+    public static string? Gained(MainPlayer? before, MainPlayer? after)
+    {
+        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
+            return null;
+        var line = $"{(long)now - was:+#,0;-#,0;0} experience";
+        return Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from && now >= from
+            ? $"{line} ({((long)now - was) * 100.0 / (to - from):F1}% of a level), {(now - from) * 100.0 / (to - from):F0}% of the way to {after!.Level + 1}"
+            : line;
     }
 
     private IReadOnlyList<AreaId> Choose(int characterLevel) => _areas.Choose(_context, characterLevel);

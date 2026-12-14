@@ -572,6 +572,17 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public void What_an_area_gave_is_told_in_experience_and_in_levels()
+    {
+        static MainPlayer At(int experience, params Stat[] more) => new() { Stats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Experience, experience), .. more]) };
+        Stat from = new(StatId.LastExp, 1000), to = new(StatId.NextExp, 3000);
+        Assert.Equal($"+{500:#,0} experience (25.0% of a level), 50% of the way to 59".Replace("25.0", $"{25.0:F1}"), LevellingActivity.Gained(At(1500, from, to), At(2000, from, to)));
+        Assert.Equal("+500 experience", LevellingActivity.Gained(At(1500), At(2000)));
+        Assert.Null(LevellingActivity.Gained(new MainPlayer(), At(2000)));
+        Assert.Null(LevellingActivity.Gained(At(1500), null));
+    }
+
+    [Fact]
     public async Task Every_area_explored_a_new_game_brings_the_monsters_back()
     {
         var (bot, levelling, _, _, _) = Levelling(AreaId.TamoeHighland);

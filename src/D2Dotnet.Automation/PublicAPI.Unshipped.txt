@@ -99,3 +99,4 @@ D2Dotnet.Automation.Items.GearStashPolicy.IsWorthRepairing(D2Dotnet.Game.Item! i
 D2Dotnet.Automation.Survival.SurvivalContext.Fights.get -> D2Dotnet.Automation.Characters.CombatKind?
 D2Dotnet.Automation.Survival.SurvivalContext.Fights.init -> void
 D2Dotnet.Automation.AgentTown.PortalBackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Activities.LevellingActivity.Gained(D2Dotnet.Game.MainPlayer? before, D2Dotnet.Game.MainPlayer? after) -> string?
