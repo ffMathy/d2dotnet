@@ -222,3 +222,5 @@ D2Dotnet.Automation.Town.TownPortalService.OwnPortalOneHopOff(D2Dotnet.Game.Main
 D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.get -> System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
 D2Dotnet.Automation.Survival.HopRest.BeforeHopInClearing.init -> void
 D2Dotnet.Automation.Town.TownPortalService.BringPortalAlongAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Combat.BossKite.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
+D2Dotnet.Automation.Combat.BossKite.Walked.init -> void

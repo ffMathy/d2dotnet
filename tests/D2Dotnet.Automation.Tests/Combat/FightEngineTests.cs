@@ -280,6 +280,23 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public async Task A_teleport_away_from_a_boss_goes_back_the_way_she_came()
+    {
+        var f = new Fixture();
+        var boss = Foe(1, new Point(105, 100), type: MonsterType.Unique);
+        f.World.Monsters.Add(boss);
+        f.Movement.Kind = MobilityKind.Blink;
+        var context = f.Context(boss);
+        var walked = new WalkedGround();
+        walked.Note(context.Player.Area, new Point(100, 135));
+        walked.Note(context.Player.Area, context.Player.Position);
+        Assert.Equal(TacticResult.Handled, await new BossKite(f.Monsters, f.Movement, f.Roles.Heart, f.Reporter, f.Lines) { Walked = walked }.TryAsync(context));
+        var to = Assert.Single(f.Movement.Moves).CastTo!.Value;
+        Assert.True(walked.Knows(context.Player.Area, to), $"{to}");
+        Assert.True(to.DistanceTo(boss.Position) >= 16);
+    }
+
+    [Fact]
     public async Task A_teleport_away_from_a_boss_is_logged_after_it()
     {
         var f = new Fixture();

@@ -538,7 +538,7 @@ public sealed class MapGrid
 
     // The directions a teleport search asks how far a hop gets in.
     private const int Directions = 16;
-    private static readonly (float X, float Y)[] Direction =
+    private static readonly System.Collections.Immutable.ImmutableArray<(float X, float Y)> Direction =
         [.. Enumerable.Range(0, Directions).Select(k => (MathF.Cos(k * MathF.Tau / Directions), MathF.Sin(k * MathF.Tau / Directions)))];
 
     // Octile distance: exact for eight-way steps on an empty grid, so A* stays optimal.

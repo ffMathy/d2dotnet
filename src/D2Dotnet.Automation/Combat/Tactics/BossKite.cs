@@ -39,6 +39,9 @@ public sealed class BossKite : IFightTactic
 
     private readonly TeleportPlanner? _casts;
 
+    /// <summary>Where she has been, if noted: a landing back there before one on new ground.</summary>
+    public WalkedGround? Walked { get; init; }
+
     /// <inheritdoc/>
     public int Order => 600;
 
@@ -64,8 +67,13 @@ public sealed class BossKite : IFightTactic
             session.BossKites++;
             // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
             // boss with a clear line back at it, else where the walk would have gone.
-            var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
-                    && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 40);
+            // Back where she came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:
+            // from the Chaos Sanctuary's entrance she hopped 70 steps into it, away from its first unique.)
+            bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= 16)
+                && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
+            var here = Walked?.Since(player.Area, player.Position) ?? int.MaxValue;
+            var far = (Walked is null ? null : grid.FindPathTo(player.Position, p => Far(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))
+                ?? grid.FindPathTo(player.Position, Far, maxLength: 40);
             var to = far is { Count: > 1 } ? far[^1] : escape[^1];
             // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
