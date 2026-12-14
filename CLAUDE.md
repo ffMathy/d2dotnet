@@ -22,6 +22,18 @@ Before deciding or building any rule about the game (gear, crafting, runewords, 
 current online guides for this version of it, more than one, and check their numbers against the game's own tables. Never
 decide from memory. Name the sources beside the rule or in the commit.
 
+## Every improvement is general: all classes, all builds
+
+An improvement asked for or found with one character (leading a moving target, dodging, potions, positions, gear, crafting)
+is always built for every class and build it could apply to:
+
+- Put it in the shared service or engine, driven by the game's tables (missile speeds, delays, radii, elements, item
+  types) and by the character's profile; never by a check on one class, or numbers of one skill in the code.
+- What truly differs per class or build goes into its profile as data, or into a small strategy behind a shared interface.
+- When the architecture cannot carry it generally, extend the architecture first. If something can only ever apply to one
+  build, say why beside it.
+- Test it with at least one other class or build than the one it was found with.
+
 ## Testing the SampleBot live: prove it with screenshots
 
 When the SampleBot is tested against the running game (a boss such as Blood Raven, a quest, town chores, any claim
