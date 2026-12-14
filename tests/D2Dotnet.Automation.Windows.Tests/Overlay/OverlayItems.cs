@@ -106,7 +106,7 @@ internal static class OverlayItems
                     At(ItemLocation.Stash, 1, ItemId.PerfectTopaz, ItemQuality.Normal, []), At(ItemLocation.Stash, 2, ItemId.PerfectTopaz, ItemQuality.Normal, []),
                     At(ItemLocation.Stash, 0, ItemId.PerfectRuby, ItemQuality.Normal, []),
                 ],
-                Belt = new Belt { Items = [.. Enumerable.Range(0, 8).Select(i => Put(ItemLocation.Belt, i % 4, i / 4, i < 5 ? ItemId.SuperHealingPotion : ItemId.SuperManaPotion, ItemQuality.Normal, []))], Equipped = ItemId.PlatedBelt },
+                Belt = new Belt { Items = [.. Enumerable.Range(0, 8).Select(i => Put(ItemLocation.Belt, i, 0, i < 5 ? ItemId.SuperHealingPotion : ItemId.SuperManaPotion, ItemQuality.Normal, []))], Equipped = ItemId.PlatedBelt },
             };
         }
     }
@@ -127,7 +127,7 @@ internal static class OverlayItems
         return new ItemsPanelModel
         {
             Worn = [.. ItemsView.Slots.Keys.Order().Select(p => Icon("Storm Loop", p == 4 ? 60 : 3, p))], Mercenary = [.. ItemsView.MercenarySlots.Keys.Order().Select(p => Icon("Havoc Song", 2, p))], HasMercenary = true,
-            Carried = [.. Enumerable.Range(0, 10).Select(x => Icon("Charm", 1, x, 0, 1, 3))], Belt = [.. Enumerable.Range(0, 16).Select(i => Icon("Potion", 0, i % 4, i / 4))], BeltRows = 4,
+            Carried = [.. Enumerable.Range(0, 10).Select(x => Icon("Charm", 1, x, 0, 1, 3))], Belt = [.. Enumerable.Range(0, 16).Select(i => Icon("Potion", 0, i))], BeltRows = 4,
             Stash = [.. Enumerable.Range(1, 80).Select(i => new Supply($"Perfect Topaz of the kind {i}", i))],
         };
     }

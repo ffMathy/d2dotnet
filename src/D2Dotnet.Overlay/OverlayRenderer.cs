@@ -141,7 +141,7 @@ public sealed partial class OverlayRenderer : IDisposable
             // lines, whose room is always kept (the panel does not jump as the reason changes).
             using var whyBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
             using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
-            g.DrawString(why.Length > 0 ? "why: " + why : "", _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, WhyHeight), wrap);
+            g.DrawString(why.Length > 0 ? "why: " + OverlayText.Words(why) : "", _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, WhyHeight), wrap);
             y += WhyHeight;
         }
         if (scene.Vitals is { } v)

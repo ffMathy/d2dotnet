@@ -233,7 +233,7 @@ public sealed partial class StatDescriber
 
     // "StunLength" and "stun_length" as "Stun Length".
     internal static string AsWords(string name) =>
-        Regex.Replace(Regex.Replace(name.Replace('_', ' '), "(?<=[a-z])(?=[A-Z0-9])", " "), @"\b[a-z]", m => m.Value.ToUpperInvariant());
+        NameWords.Of(Regex.Replace(name.Replace('_', ' '), @"\b[a-z]", m => m.Value.ToUpperInvariant()));
 
     private static string? Cell(ExcelTable table, string keyColumn, string key, string column)
     {
