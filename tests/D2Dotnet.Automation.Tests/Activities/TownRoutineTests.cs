@@ -262,7 +262,7 @@ public sealed class TownRoutineTests
             "StoreTreasures [unique and set items of no use now: kept in the stash]", "FreeBeltForHealing [belt rows wanted for healing potions]",
             "Repair [worn items lose durability: repairs before gold goes elsewhere]",
             "HireMercenary [a mercenary wanted at her side: hired again if he is gone]", "RefillBelt [the belt refilled with potions]",
-            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "CloseDialog",
+            "MergeKeys [key stacks put together before selling]", "Sell [loot of no use to her: sold for gold, room made]", "BuyPotions", "CloseDialog",
             "HireWithSaleGold [a mercenary wanted at her side: brought back with the sale's gold]",
             "BuyMissingGear [empty gear slots: filled from the smith's goods]",
             // (Stage 47.)

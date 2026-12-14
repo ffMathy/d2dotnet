@@ -1,3 +1,5 @@
+using D2Dotnet.Game;
+
 namespace D2Dotnet.Automation.Steps.Panels;
 
 /// <summary>
@@ -9,6 +11,9 @@ public sealed class PurchasePace
 {
     /// <summary>The last purchase's click; null: none yet.</summary>
     public DateTimeOffset? LastClick { get; set; }
+
+    /// <summary>Whose shop was opened last, whichever panel opened it: the one open, while one is.</summary>
+    internal MonsterId? OpenWith { get; set; }
 
     /// <summary>
     /// Whether a right click with Shift held buys more than one (a belt's worth of potions, a tome's of scrolls): false once
