@@ -15,8 +15,8 @@ namespace D2Dotnet.Automation;
 // step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the quests' services (the act quests' seams until stage 69, steps 15 and 16),
 // the town's roles and the goal runner, not resolved from a game scope (the ILegacyAgent seam, the town visit, the portal home
 // and the retreat until stage 69's step 20, is the ITownVisits, the ITownHealer, the ITownPortalTrips and the Retreat);
-// a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; the nouns with
-// nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync).
+// a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; a choice in an
+// NPC's menu is left out (Npcs.ChooseAsync: the menus' rows differ by NPC and quest, and the services that choose know theirs).
 
 /// <summary>
 /// The easy methods, grouped by noun: <see cref="Travel"/>, <see cref="Npcs"/>, <see cref="Combat"/>, <see cref="Items"/>,
@@ -40,9 +40,10 @@ public sealed class GameAgent
     /// <param name="retreat">Her retreat to town; null leaves <see cref="Town"/> without it.</param>
     /// <param name="runewords">The runeword planner; null leaves <see cref="Runewords"/> without plans.</param>
     /// <param name="crafter">The runeword crafter; null leaves <see cref="Runewords"/> unable to make one.</param>
+    /// <param name="portal">Where her town portal leads back to; null leaves <see cref="Town"/> without the way back.</param>
     public GameAgent(QuestServices services, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
         ITownVisits? visits = null, ITownHealer? healer = null, ITownPortalTrips? portals = null, Retreat? retreat = null,
-        RunewordPlanner? runewords = null, RunewordCrafter? crafter = null)
+        RunewordPlanner? runewords = null, RunewordCrafter? crafter = null, PortalTracker? portal = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -55,7 +56,7 @@ public sealed class GameAgent
         Npcs = new AgentNpcs(bot);
         Combat = new AgentCombat(bot);
         Items = new AgentItems(bot);
-        Town = new AgentTown(bot, visits, healer, portals, retreat);
+        Town = new AgentTown(bot, visits, healer, portals, retreat, portal);
         Runewords = new AgentRunewords(this, bot, runewords, crafter);
         Quests = new AgentQuests(this, catalog);
         Acts = new AgentActs(this, catalog);
@@ -265,9 +266,10 @@ public sealed class AgentTown
     private readonly ITownHealer? _healer;
     private readonly ITownPortalTrips? _portals;
     private readonly Retreat? _retreat;
+    private readonly PortalTracker? _portal;
 
-    internal AgentTown(QuestServices bot, ITownVisits? visits, ITownHealer? healer, ITownPortalTrips? portals, Retreat? retreat) =>
-        (_bot, _visits, _healer, _portals, _retreat) = (bot, visits, healer, portals, retreat);
+    internal AgentTown(QuestServices bot, ITownVisits? visits, ITownHealer? healer, ITownPortalTrips? portals, Retreat? retreat, PortalTracker? portal) =>
+        (_bot, _visits, _healer, _portals, _retreat, _portal) = (bot, visits, healer, portals, retreat, portal);
 
     /// <summary>To town when she is out, healed, then the visit of <paramref name="profile"/> (identify, sell, stash, restock...).</summary>
     public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
@@ -293,6 +295,17 @@ public sealed class AgentTown
     {
         cancellationToken.ThrowIfCancellationRequested();
         return Given(_portals).TownPortalHomeAsync("asked by a script", cancellationToken);
+    }
+
+    /// <summary>
+    /// From town back through the town portal she came home by, to where she cast it; true once there, false when there is
+    /// no portal to go back through (none taken in this game, or it no longer stands).
+    /// </summary>
+    public Task<bool> PortalBackAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var (portals, portal) = (Given(_portals), Given(_portal));
+        return portal.Area is { } there ? portals.TakePortalBackAsync(there, cancellationToken) : Task.FromResult(false);
     }
 
     /// <summary>To town by her retreat (a town portal, or the way back) and healed there, for <paramref name="reason"/>.</summary>

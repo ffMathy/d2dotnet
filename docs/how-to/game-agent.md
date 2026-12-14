@@ -20,10 +20,14 @@ is the call the goal runner's own activities make, so a script plays as the bot 
 | `Npcs` | `TalkToAsync` |
 | `Combat` | `ClearAreaAsync`, `KillAsync` |
 | `Items` | `PickUpNearbyAsync` |
-| `Town` | `VisitAsync`, `PortalHomeAsync`, `RetreatAsync` |
+| `Town` | `VisitAsync`, `PortalHomeAsync`, `PortalBackAsync`, `RetreatAsync` |
 | `Runewords` | `Best`, `ObtainAsync`, `ObtainBestAsync` |
 | `Quests`, `Acts` | `CompleteAsync` |
 | `Session` | `NewGameAsync` |
+
+To town in the middle of a level, and back through the same portal:
+
+[!code-csharp[](../samples/HowTo/AgentScripts.cs#TownAndBack)]
 
 ## Larger errands
 

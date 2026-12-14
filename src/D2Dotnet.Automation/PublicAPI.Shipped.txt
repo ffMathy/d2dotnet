@@ -1140,7 +1140,7 @@ D2Dotnet.Automation.GameAgent
 D2Dotnet.Automation.GameAgent.Acts.get -> D2Dotnet.Automation.AgentActs!
 D2Dotnet.Automation.GameAgent.Catalog.get -> D2Dotnet.Automation.Quests.QuestCatalog!
 D2Dotnet.Automation.GameAgent.Combat.get -> D2Dotnet.Automation.AgentCombat!
-D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Town.ITownVisits? visits = null, D2Dotnet.Automation.Town.ITownHealer? healer = null, D2Dotnet.Automation.Town.ITownPortalTrips? portals = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null) -> void
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Town.ITownVisits? visits = null, D2Dotnet.Automation.Town.ITownHealer? healer = null, D2Dotnet.Automation.Town.ITownPortalTrips? portals = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> void
 D2Dotnet.Automation.GameAgent.Items.get -> D2Dotnet.Automation.AgentItems!
 D2Dotnet.Automation.GameAgent.Npcs.get -> D2Dotnet.Automation.AgentNpcs!
 D2Dotnet.Automation.GameAgent.Quests.get -> D2Dotnet.Automation.AgentQuests!

@@ -44,7 +44,14 @@ internal static class GameAgentFakes
         public int ScrollsCarried() => throw new NotSupportedException("No scrolls are counted here.");
 
         public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException("No portal back is taken here.");
+            Task.FromResult(Back(destination));
+
+        private bool Back(AreaId destination)
+        {
+            Calls.Add($"portal back: {destination}");
+            bot.MoveTo(destination);
+            return true;
+        }
 
         public void ForgetPortal() => throw new NotSupportedException("No portal is forgotten here.");
 
@@ -148,8 +155,8 @@ internal static class GameAgentFakes
         }
 
         /// <summary>The agent with the town's roles, all <paramref name="town"/>'s, and the real retreat over them.</summary>
-        public GameAgent AgentWith(FakeTown town) => new(Services, Catalog, Runner, Context, town, town, town,
-            new Retreat(new RetreatOptions(), Bot.Clock, Services.Player, new Lazy<ITownPortalTrips>(town), new Lazy<ITraveler>(town), new Lazy<ITownHealer>(town)));
+        public GameAgent AgentWith(FakeTown town, PortalTracker? portal = null) => new(Services, Catalog, Runner, Context, town, town, town,
+            new Retreat(new RetreatOptions(), Bot.Clock, Services.Player, new Lazy<ITownPortalTrips>(town), new Lazy<ITraveler>(town), new Lazy<ITownHealer>(town)), portal: portal);
 
         public FakeQuestBot Bot { get; }
 

@@ -25,6 +25,18 @@ internal static class AgentScripts
     }
     #endregion
 
+    #region TownAndBack
+    /// <summary>Sold up and healed in the middle of a level, and back to where she was.</summary>
+    public static async Task SellAndGoOnAsync(GameAgent agent, CancellationToken cancellationToken)
+    {
+        var area = agent.State.Player.Area;
+        if (await agent.Town.PortalHomeAsync(cancellationToken))
+            await agent.Town.VisitAsync(TownVisitProfile.Selling, cancellationToken);
+        if (!await agent.Town.PortalBackAsync(cancellationToken))
+            await agent.Travel.ToAsync(area, cancellationToken);
+    }
+    #endregion
+
     #region Goals
     /// <summary>Larger errands: one quest, one act, a runeword.</summary>
     public static async Task ErrandsAsync(GameAgent agent, CancellationToken cancellationToken)

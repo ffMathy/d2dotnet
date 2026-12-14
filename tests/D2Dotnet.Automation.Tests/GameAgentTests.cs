@@ -127,6 +127,25 @@ public sealed class GameAgentTests
     }
 
     [Fact]
+    public async Task Town_PortalBackAsync_goes_back_to_where_she_cast_her_portal()
+    {
+        var rig = new Rig(AreaId.RogueEncampment);
+        var town = new FakeTown(rig.Bot);
+        var portal = new PortalTracker();
+        var agent = rig.AgentWith(town, portal);
+
+        // No portal of hers: nothing to go back through, and nothing clicked.
+        Assert.False(await agent.Town.PortalBackAsync());
+        Assert.Empty(town.Calls);
+
+        portal.Remember(AreaId.BlackMarsh);
+        Assert.True(await agent.Town.PortalBackAsync());
+        Assert.Equal(["portal back: BlackMarsh"], town.Calls);
+        Assert.Equal(AreaId.BlackMarsh, agent.State.Player.Area);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => rig.Agent.Town.PortalBackAsync());
+    }
+
+    [Fact]
     public async Task Session_NewGameAsync_starts_a_game_on_the_difficulty()
     {
         var rig = new Rig(AreaId.RogueEncampment);
