@@ -257,6 +257,17 @@ public sealed partial class FightEngineTests
         // Her gear is weighed for fire until then.
         Assert.Same(plan, plan.ForGear(Difficulty.Nightmare));
         Assert.Same(plan.AfterRespec, plan.ForGear(Difficulty.Hell));
+        Assert.Equal(Profiles.FireSorceress.Skills.Attacks, Profiles.OrbFireSorceress.AttacksForGear(Difficulty.Nightmare));
+        Assert.Equal(SkillId.FrozenOrb, Profiles.OrbFireSorceress.AttacksForGear(Difficulty.Hell)[0]);
+        Assert.Equal(Profiles.Hammerdin.Phases[^1].Skills.Attacks, Profiles.Hammerdin.AttacksForGear(Difficulty.Normal));
+
+        // And until she has a point in Frozen Orb she plays as before, a hop leaving the mana for her Meteor too.
+        var fire = Profiles.OrbFireSorceress.AsPlayed(Reset());
+        Assert.Equal(Profiles.FireSorceress.MobilityManaReserve, fire.MobilityManaReserve);
+        Assert.Same(Profiles.FireSorceress.Skills, fire.Skills);
+        var orb = Profiles.OrbFireSorceress.AsPlayed(Reset() with { Skills = new Dictionary<SkillId, SkillPoints> { [SkillId.FrozenOrb] = new(1, 0, 0) } });
+        Assert.Equal([SkillId.FrozenOrb, SkillId.FireBall], orb.MobilityManaReserve);
+
         // (The Hammerdin's, of Normal: for the hammers from the start, as before.)
         Assert.Same(Profiles.Hammerdin.Plan!.AfterRespec, Profiles.Hammerdin.Plan.ForGear(Difficulty.Normal));
     }

@@ -314,7 +314,11 @@ public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<S
 /// <param name="When">The skill whose points start the stage.</param>
 /// <param name="Style">How she stands to fight in it.</param>
 /// <param name="Skills">Her attack skills in it.</param>
-public sealed record CombatPhase(SkillId When, CombatStyle Style, SkillTable Skills);
+public sealed record CombatPhase(SkillId When, CombatStyle Style, SkillTable Skills)
+{
+    /// <summary>The spells a hop leaves the mana for in it (null: the profile's <see cref="CharacterProfile.MobilityManaReserve"/> all the same).</summary>
+    public IReadOnlyList<SkillId>? MobilityManaReserve { get; init; }
+}
 
 /// <summary>A build as data (docs/architecture.md, section 6.1). The default roles read it; only unusual mechanics need code.</summary>
 public sealed record CharacterProfile
@@ -423,11 +427,18 @@ public sealed record CharacterProfile
         for (var i = Phases.Count - 1; i >= 0; i--)
         {
             if (HasPoints(player, Phases[i].When))
-                return this with { Style = Phases[i].Style, Skills = Phases[i].Skills };
+                return this with { Style = Phases[i].Style, Skills = Phases[i].Skills, MobilityManaReserve = Phases[i].MobilityManaReserve ?? MobilityManaReserve };
         }
 
         return this;
     }
+
+    /// <summary>
+    /// The attacks her gear is weighed by on <paramref name="played"/>: those of the last of <see cref="Phases"/>, but the build's
+    /// own while its gear still waits for a later difficulty's reset (<see cref="BuildPlan.GearUntilRespec"/>).
+    /// </summary>
+    public IReadOnlyList<SkillId> AttacksForGear(Difficulty played) =>
+        Phases.Count == 0 || (Plan is { GearUntilRespec: true } plan && ReferenceEquals(plan.ForGear(played), plan)) ? Skills.Attacks : Phases[^1].Skills.Attacks;
 
     /// <summary>The aura she holds now: the first of <see cref="Auras"/> she has points in, or none.</summary>
     public SkillId? AuraFor(MainPlayer player)

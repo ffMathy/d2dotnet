@@ -1114,3 +1114,10 @@ static D2Dotnet.Automation.World.AreaThreat.operator ==(D2Dotnet.Automation.Worl
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.get -> System.Func<D2Dotnet.AreaId, bool>?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.init -> void
 D2Dotnet.Automation.Goals.PlaceDanger.PlaceDanger(D2Dotnet.Automation.World.IThreatAssessment! threats) -> void
+D2Dotnet.Automation.Interaction.LootCollector.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Interaction.LootCollector.Threats.init -> void
+D2Dotnet.Automation.Interaction.ShrineUser.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Interaction.ShrineUser.Threats.init -> void
+D2Dotnet.Automation.Characters.CharacterProfile.AttacksForGear(D2Dotnet.Difficulty played) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Characters.CombatPhase.MobilityManaReserve.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>?
+D2Dotnet.Automation.Characters.CombatPhase.MobilityManaReserve.init -> void
