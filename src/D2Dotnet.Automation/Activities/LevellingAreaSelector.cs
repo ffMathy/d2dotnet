@@ -120,23 +120,25 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     }
 
     /// <summary>
-    /// What a kill in <paramref name="area"/> gives her on average (<see cref="MonsterExperience"/>), its packs of uniques counted;
-    /// 0 without the tables.
+    /// What <paramref name="area"/> gives her when she has been all through it (<see cref="MonsterExperience"/>): its packs with a
+    /// leader (levels.txt, <see cref="LevelInfo.LeaderPacksIn"/>), and its ordinary monsters where those are fought at all
+    /// (<see cref="TooLowIn"/>); 0 without the tables.
     /// </summary>
     public double ExperienceOf(AreaId area, int characterLevel)
     {
         if (Experience is not { } tables || _data.Levels.Find(area) is not { } level)
             return 0;
         var difficulty = _act.Act.Difficulty;
-        double Of(MonsterId kind, MonsterType type) => tables.Of(kind, type, difficulty, level.MonsterLevelIn(difficulty), characterLevel);
-        return KindsOf?.Invoke(area, difficulty).Select(kind => (Of(kind, MonsterType.Normal) * (1 - Leaders)) + (Of(kind, MonsterType.Unique) * Leaders)).DefaultIfEmpty(0).Average() ?? 0;
+        double Average(MonsterType type) => KindsOf?.Invoke(area, difficulty)
+            .Select(kind => tables.Of(kind, type, difficulty, level.MonsterLevelIn(difficulty), characterLevel)).DefaultIfEmpty(0).Average() ?? 0;
+        return (level.LeaderPacksIn(difficulty) * PackOfALeader * Average(MonsterType.Unique))
+            + (TooLowIn(area, characterLevel).Count > 0 ? 0 : OrdinaryOnes * Average(MonsterType.Normal));
     }
 
-    // One in so many of an area's monsters is a unique or stands by one. (By the ordinary ones alone the Great Marsh passed for
-    // two thirds of the Durance of Hate at level 66; measured at each kill there, 14 December 2026: an ordinary one 252 to 874
-    // against 454 to 590, a unique and each by it 2,184 against 19,211. The share is an estimate: 743,302 experience of 68 fights in the
-    // Durance cleared whole at 65, where one by a unique gives some 48,000: 15 of them.)
-    private const double Leaders = 0.2;
+    // A leader and those by it, five kills alike; and the ordinary ones she fights in an area, about (22 to 110 a trip in run 2702
+    // and 2705). By the ordinary ones alone the Great Marsh passed for two thirds of the Durance of Hate at level 66; measured at
+    // each kill there, 14 December 2026: an ordinary one 252 to 874 against 454 to 590, one of a leader's 2,184 against 19,211.
+    private const double PackOfALeader = 5, OrdinaryOnes = 60;
 
     /// <summary>
     /// The ordinary monsters of <paramref name="area"/> when none of them gives her experience worth fighting for

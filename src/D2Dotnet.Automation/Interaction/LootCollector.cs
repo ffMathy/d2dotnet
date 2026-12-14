@@ -205,10 +205,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
             // ask can take a selling trip, awaited.)
             var wanted = new List<Item>();
+            var looked = Now();
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)))
                 if (QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
                     wanted.Add(i);
+            if ((Now() - looked).TotalMilliseconds is > 100 and var took)
+                Log($"Slow: weighing what lies on the ground took {took:F0} ms.");
             // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
             // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
             // and home by portal.) A quest's item is fetched all the same.
