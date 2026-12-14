@@ -220,9 +220,11 @@ public sealed partial class GameClock : IGameClock
     private SafePoint? PointOfThisFlow()
     {
         var thread = Thread.CurrentThread;
-        if (_flowPoint.Value is { Ended: false } flow && (flow.Thread == thread.ManagedThreadId || thread.IsThreadPoolThread))
+        if (_flowPoint.Value is { Ended: false } flow && (ReferenceEquals(flow.Owner, thread) || thread.IsThreadPoolThread))
             return flow;
-        return _safePoints.TryGetValue(thread.ManagedThreadId, out var point) ? point : null;
+        // (The very thread, not its id alone: the flow goes on after the thread that began it has ended, and the next
+        // thread started took that id. The hover writer did: it beat the bot's heartbeat, and its waits hid hers.)
+        return _safePoints.TryGetValue(thread.ManagedThreadId, out var point) && ReferenceEquals(point.Owner, thread) ? point : null;
     }
 
     // The thread a wait beginning here is shown on (WaitOn): the flow's (stage 60: an awaited wait on a pool thread is
@@ -327,6 +329,9 @@ public sealed partial class GameClock : IGameClock
         public SafePoint? Outer { get; } = outer;
 
         public int Thread { get; } = thread;
+
+        // The thread itself: held, its id is given to no other thread while the safe point stands.
+        public Thread Owner { get; } = System.Threading.Thread.CurrentThread;
 
         public SafePoint? FlowOuter { get; } = flowOuter;
 
