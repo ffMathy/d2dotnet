@@ -102,7 +102,7 @@ public sealed partial class RunewordPlanner : ISocketBases
     public bool KeepsGem(ItemId gem)
     {
         var (owned, worn) = Look();
-        var key = WantedKey(owned);
+        var key = WantedKey(owned, worn);
         if (_keptGems is not { } kept || kept.Key != key)
         {
             var rules = _data.SocketRules;
@@ -141,7 +141,7 @@ public sealed partial class RunewordPlanner : ISocketBases
     private RunewordPlan? LarzukBest()
     {
         var (owned, worn) = Look();
-        var key = WantedKey(owned);
+        var key = WantedKey(owned, worn);
         if (_larzukBest is { } kept && kept.Key == key && UtcNow - kept.At < WantedFor)
             return kept.Plan;
         var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty)).DistinctBy(k => k.Id);

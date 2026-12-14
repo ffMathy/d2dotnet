@@ -128,8 +128,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     /// <summary>
     /// True when the character meets the item's level (its base's, its own for a unique or set one, and what its magic adds),
-    /// strength and dexterity, by her own points: what gear gives her goes with the gear, as the staff taken off for a shield
-    /// would take the Strength the shield is worn by. (The base's strength and dexterity; magic changes to them are not counted.)
+    /// strength and dexterity, by her own points alone: whatever else she wears. With what the gear beside it gives:
+    /// <see cref="IsUpgrade"/>, <see cref="OutfitPlanner"/>.
     /// </summary>
     public bool CanWear(MainPlayer player, Item item)
     {
@@ -537,7 +537,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         if (!HoldsTwoHanded(equipped))
             return [];
         // (Khalim's Will is a weapon too, and not hers to keep in hand.)
-        var wearable = owned.Where(i => i.IsIdentified && !i.IsQuestItem && !KeepPolicy.IsBroken(i) && CanWear(player, i)).ToList();
+        var wearable = owned.Where(i => i.IsIdentified && !i.IsQuestItem && !KeepPolicy.IsBroken(i) && CanWear(player, i, equipped)).ToList();
         var shields = wearable.Where(i => SlotOf(i) == GearSlot.Shield).ToList();
         IReadOnlyList<Item> best = [];
         var bestGain = margin;
@@ -598,7 +598,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(equipped);
         ArgumentNullException.ThrowIfNull(owned);
         var candidates = owned.Where(i => i.Quality == ItemQuality.Set && i.IsIdentified && !equipped.Any(e => e.Id == i.Id)
-                                          && SlotOf(i) != GearSlot.None && CanWear(player, i) && _data.SetItems.Find(i.FileIndex) is not null).ToList();
+                                          && SlotOf(i) != GearSlot.None && CanWear(player, i, equipped) && _data.SetItems.Find(i.FileIndex) is not null).ToList();
         IReadOnlyList<Item> best = [];
         var bestGain = 0.0;
         foreach (var set in candidates.GroupBy(i => _data.SetItems.Find(i.FileIndex)!.Set))
@@ -688,8 +688,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ArgumentNullException.ThrowIfNull(item);
         return item.Info is { } info
                && (mercenary.GetStat(StatId.Level) ?? int.MaxValue) >= info.RequiredLevel
-               && (mercenary.GetStat(StatId.Strength) ?? int.MaxValue) >= info.RequiredStrength
-               && (mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue) >= info.RequiredDexterity;
+               && (mercenary.GetStat(StatId.Strength) ?? int.MaxValue) >= RequiredStrength(item)
+               && (mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue) >= RequiredDexterity(item);
     }
 
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
@@ -718,32 +718,6 @@ public sealed partial class GearEvaluator : IItemEvaluator
             return false;
         var worn = mercenaryWears.Where(w => MercenarySlotOf(w, mercenary.Class) == slot).Select(w => MercenaryScore(w) ?? 0).ToList();
         return worn.Count == 0 || score > worn.Max() + 1;
-    }
-
-    /// <summary>
-    /// True when the item (identified) can be worn and the worn set is clearly better with it (<see cref="Gain"/> above
-    /// <paramref name="margin"/>; an empty slot gains from anything wearable).
-    /// </summary>
-    public bool IsUpgrade(Item item, MainPlayer player, IReadOnlyList<Item> equipped, double margin = 1)
-    {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(equipped);
-        equipped = InHand(equipped);
-        var slot = SlotOf(item);
-        // Kept out by Strength alone, within 40 of hers (eight levels' points) and clearly better (8): Strength is raised
-        // for it from then on ("enough Strength for the gear"). (Stage 39: GearStrengthGoal's.)
-        Strength.Consider(this, item, player, equipped);
-
-        if (slot == GearSlot.None || !CanWear(player, item) || Gain(item, player, equipped) is not { } gain)
-            return false;
-        if (slot == GearSlot.Shield && equipped.Any(e => SlotOf(e) == GearSlot.Weapon && TakesBoth(player, e)))
-            return false;
-        var worn = equipped.Where(e => SlotOf(e) == slot).ToList();
-        // Anything wearable beats an empty slot (a belt adds potion rows even with no magic on it).
-        if (worn.Count == 0 || (slot == GearSlot.Ring && worn.Count < 2))
-            return true;
-        return gain > margin;
     }
 
     /// <summary>

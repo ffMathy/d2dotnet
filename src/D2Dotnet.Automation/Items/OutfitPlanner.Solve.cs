@@ -23,20 +23,23 @@ public sealed partial class OutfitPlanner
         public IReadOnlyList<string> WeaponsWanted { get; init; } = [];
 
         public bool TwoHandersInOneHand { get; init; }
+
+        // The points that may still go into Strength and Dexterity, the two together.
+        public int Points { get; init; }
     }
 
-    private Wearer Hers(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead)
+    private Wearer Hers(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead, int toSpend)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(items);
         var hands = _profiles.For(player).Hands;
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
-        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0) + levelsAhead * PointsALevel;
+        int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
         return new Wearer("her", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), _gear.Needs(player),
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
                 || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
         {
-            SlotOf = _gear.SlotOf, More = _gear.Extra, Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
+            Points = toSpend, SlotOf = _gear.SlotOf, More = _gear.Extra, Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
             WeaponsWanted = _gear.WeaponsWanted(player),
             TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Level > 0),
         };
@@ -78,9 +81,14 @@ public sealed partial class OutfitPlanner
 
     // (The needs are the same object while she has the same points, life and difficulty.)
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>
-        string.Create(CultureInfo.InvariantCulture, $"{wearer.Key} {wearer.Level} {wearer.Strength} {wearer.Dexterity} {wearer.TwoHandersInOneHand} "
+        string.Create(CultureInfo.InvariantCulture, $"{wearer.Key} {wearer.Level} {wearer.Strength} {wearer.Dexterity} {wearer.Points} {wearer.TwoHandersInOneHand} "
             + $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(wearer.Needs)} ")
-        + string.Join(' ', pieces.Concat(wearer.Charms).OrderBy(i => i.Id.Value).Select(i => $"{i.Id.Value:X}.{(int)i.Class}.{(IsWorn(i) ? "w" : "")}{i.Stats.Count}.{i.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1))}"));
+        + string.Join(' ', pieces.Concat(wearer.Charms).OrderBy(i => i.Id.Value).Select(i => $"{i.Id.Value:X}.{(int)i.Class}.{(IsWorn(i) ? "w" : "")}{i.Stats.Count}.{StampOf(i.Stats):X}"));
+
+    // (Not the plain sum of the stats: two rolls weighed under the same made-up id can have the same, and the one was answered
+    // with the other's outfit: a craft 57% or 56% better by what was asked before it.)
+    private static long StampOf(IEnumerable<Stat> stats) =>
+        stats.Aggregate(17L, (all, s) => unchecked((all * 1_000_003) ^ ((long)s.Id << 48) ^ ((long)s.Layer << 32) ^ (uint)s.Value));
 
     private static bool IsWorn(Item item) => item.Location is ItemLocation.Equipped or ItemLocation.Mercenary;
 
@@ -125,9 +133,9 @@ public sealed partial class OutfitPlanner
                 SetBonus = bits => Bonus(Sets(bits)),
                 CanWear = chosen => chosen.All(c => c.NeedsStrength == 0 && c.NeedsDexterity == 0) || InOrder(chosen.SelectMany(c => c.Items)) is not null,
             });
-            var ordered = InOrder(choices.SelectMany(c => c.Items)) ?? [];
+            var (ordered, put) = InOrder(choices.SelectMany(c => c.Items)) ?? ([], []);
             var off = ordered.Where(i => _wearer.SlotOf(i) == GearSlot.Weapon).Skip(1).FirstOrDefault();
-            return new Outfit(ordered, Worth(choices)) { OffHandWeapon = off };
+            return new Outfit(ordered, Worth(choices)) { OffHandWeapon = off, Lacks = put };
         }
 
         // What the outfit is worth by itself, without what keeps her from swapping for nothing.
@@ -231,16 +239,25 @@ public sealed partial class OutfitPlanner
 
         // The pieces in an order each can be put on in, with what those before it give; null when there is none. What an item
         // gives does not help itself; the weapon goes before what is beside it (a two-handed one must be out of the hands).
-        private List<Item>? InOrder(IEnumerable<Item> items)
+        // Where none can be put on, the points she may still spend go to the one that lacks the fewest.
+        private (List<Item> On, List<(Item For, PointsShort Short)> Put)? InOrder(IEnumerable<Item> items)
         {
             var left = items.OrderBy(i => _wearer.SlotOf(i) switch { GearSlot.Weapon => 1, GearSlot.Shield => 2, _ => 0 }).ToList();
-            var on = new List<Item>();
+            var (on, put, points) = (new List<Item>(), new List<(Item For, PointsShort Short)>(), _wearer.Points);
             var (strength, dexterity) = ((long)_wearer.Strength, (long)_wearer.Dexterity);
             while (left.Count > 0)
             {
                 var next = left.FindIndex(i => GearEvaluator.RequiredStrength(i) <= strength && GearEvaluator.RequiredDexterity(i) <= dexterity);
                 if (next < 0)
-                    return null;
+                {
+                    PointsShort Lacks(Item i) => new((int)Math.Max(0, GearEvaluator.RequiredStrength(i) - strength), (int)Math.Max(0, GearEvaluator.RequiredDexterity(i) - dexterity));
+                    if (points <= 0 || left.MinBy(i => Lacks(i).Total) is not { } nearest || Lacks(nearest) is var lacks && lacks.Total > points)
+                        return null;
+                    put.Add((nearest, lacks));
+                    (points, strength, dexterity) = (points - lacks.Total, strength + lacks.Strength, dexterity + lacks.Dexterity);
+                    continue;
+                }
+
                 var item = left[next];
                 left.RemoveAt(next);
                 on.Add(item);
@@ -248,7 +265,7 @@ public sealed partial class OutfitPlanner
                 dexterity += item.GetStat(StatId.Dexterity) ?? 0;
             }
 
-            return on;
+            return (on, put);
         }
     }
 }

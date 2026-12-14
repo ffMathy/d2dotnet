@@ -26,8 +26,9 @@ public sealed partial class GearStrengthGoal
     public int StrengthWanted { get; private set; }
 
     /// <summary>
-    /// Raises <see cref="StrengthWanted"/> for <paramref name="item"/> when it is kept out by Strength alone, within 40 of
-    /// hers and clearly better (8) than what she wears.
+    /// Raises <see cref="StrengthWanted"/> for <paramref name="item"/> when it is kept out by Strength alone, by no more than the
+    /// points of two levels, and is clearly better (8, and more than those points would be worth in Vitality) than what she wears.
+    /// A base only made up to weigh a runeword in is none: points go to what there is.
     /// </summary>
     public void Consider(GearEvaluator gear, Item item, MainPlayer player, IReadOnlyList<Item> equipped)
     {
@@ -35,21 +36,17 @@ public sealed partial class GearStrengthGoal
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(player);
         var slot = gear.SlotOf(item);
-        // Kept out by Strength alone, within 40 of hers (eight levels' points) and clearly better (8): Strength is raised
-        // for it from then on ("enough Strength for the gear").
-        if (slot != GearSlot.None && !gear.CanWear(player, item) && item.Info is { } needs && gear.IsForClass(item, player.Class)
-            && player.Level >= needs.RequiredLevel && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= needs.RequiredDexterity
-            && needs.RequiredStrength > StrengthWanted && WithinReach(player, item)
-            && gear.Gain(item, player, equipped) is >= 8)
+        // (It was raised for anything within 40 points: eight levels' Vitality, for a base she did not have.)
+        if (slot == GearSlot.None || RunewordPlanner.IsPlanned(item) || gear.ShortOf(player, item, equipped) is not { Strength: > 0, Dexterity: 0 } lacks
+            || lacks.Total > GearEvaluator.PointsToCome(player, GearEvaluator.LevelsForABase))
+            return;
+        var has = player.BaseStats.GetValue(StatId.Strength) ?? 0;
+        if (has + lacks.Strength > StrengthWanted && gear.Gain(item, player, equipped) is { } gain && gain >= Math.Max(8, lacks.Total * gear.PointWorth(player)))
         {
-            StrengthWanted = needs.RequiredStrength;
-            Log(_logger, $"Strength wanted: {needs.RequiredStrength} for a {item.Quality} {item.Class} (she has {player.BaseStats.GetValue(StatId.Strength) ?? 0}).");
+            StrengthWanted = has + lacks.Strength;
+            Log(_logger, $"Strength wanted: {StrengthWanted} for a {item.Quality} {item.Class} (she has {has}).");
         }
     }
-
-    /// <summary>True when the Strength the item asks for is within 40 of hers (eight levels' points).</summary>
-    internal static bool WithinReach(MainPlayer player, Item item) =>
-        item.Info is { } needs && needs.RequiredStrength - (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= 40;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
