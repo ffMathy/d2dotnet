@@ -199,6 +199,21 @@ public sealed class TownPortalTests
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
     }
 
+    [Theory]
+    [InlineData(ThreatGrade.Nuisance, true)]
+    [InlineData(ThreatGrade.Danger, false)]
+    public async Task A_pack_that_is_no_danger_to_her_does_not_close_her_portal(ThreatGrade grade, bool remembered)
+    {
+        var (service, legacy, game) = Make(new Combat.EngagementTests.Says(() => grade));
+        game.Player = FakeGame.Alive(AreaId.DisusedReliquary);
+        game.WaypointNear = true;
+        game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
+        game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
+        legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
+        Assert.True(await service.TownPortalHomeAsync("No room: to sell"));
+        Assert.Equal(remembered ? AreaId.DisusedReliquary : null, service.Tracker.Area);
+    }
+
     [Fact]
     public async Task Back_in_a_boss_s_level_another_portal_is_opened_at_once()
     {
@@ -284,7 +299,7 @@ public sealed class TownPortalTests
     private static GameObject Portal(uint id, Point at, string owner) =>
         new() { Id = new UnitId(id), Class = ObjectId.TownPortal, Position = at, Owner = owner, Mode = 2 };
 
-    private static (TownPortalService Service, Legacy Legacy, Game Game) Make()
+    private static (TownPortalService Service, Legacy Legacy, Game Game) Make(IThreatAssessment? threats = null)
     {
         var game = new Game { Player = FakeGame.Alive(AreaId.RogueEncampment) };
         var legacy = new Legacy(game);
@@ -305,7 +320,7 @@ public sealed class TownPortalTests
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
-            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear };
+            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);

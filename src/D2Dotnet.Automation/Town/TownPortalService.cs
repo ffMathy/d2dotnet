@@ -274,8 +274,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             _tracker.Remember(area);
     }
 
-    // (None with an act boss there: he is worn down through the portal, and walks after her anyway.)
-    private int BesetAt(Point portal) => _roles.Monsters.Enemies(portal, ClearToOpen).ToList() is var near && near.Exists(m => _options.AmbushBosses.Contains(m.Class)) ? 0 : near.Count;
+    // (None with an act boss there: he is worn down through the portal, and walks after her anyway. None either where the
+    // fight with them is no danger to her: five monsters said to take 3 % of her life closed the Disused Reliquary to her, the
+    // rest of her best area with it, 2026-12-14, 23:23:04.)
+    private int BesetAt(Point portal)
+    {
+        var near = _roles.Monsters.Enemies(portal, ClearToOpen).ToList();
+        return near.Exists(m => _options.AmbushBosses.Contains(m.Class))
+               || (near.Count > 0 && _roles.Threats is { } threats && !threats.Assess(Player(), portal, near, ThreatStay.Fighting).IsDanger) ? 0 : near.Count;
+    }
 
     // So many round a portal are a pack.
     private const int Crowd = 5;
