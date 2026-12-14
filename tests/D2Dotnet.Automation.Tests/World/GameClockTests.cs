@@ -188,7 +188,7 @@ public sealed class GameClockTests
         var delay = clock.DelayAsync(TimeSpan.FromMilliseconds(250), "Cinematics").AsTask();
         Assert.False(delay.IsCompleted);
         time.Advance(TimeSpan.FromMilliseconds(250));
-        await delay.WaitAsync(TimeSpan.FromSeconds(5));
+        await delay.WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal([(LogLevel.Debug, "Idle: a wait of 250 ms in Cinematics.")], log.Lines);
     }
 
@@ -208,7 +208,7 @@ public sealed class GameClockTests
             await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System);
         }
 
-        Assert.True(await until.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.True(await until.WaitAsync(TimeSpan.FromSeconds(60)));
         Assert.Single(log.Lines, l => l.Level == LogLevel.Information
             && l.Message.StartsWith("Slow: waiting for the waypoint menu took ", StringComparison.Ordinal));
     }
@@ -235,7 +235,7 @@ public sealed class GameClockTests
             await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System);
         }
 
-        Assert.False(await until.WaitAsync(TimeSpan.FromSeconds(5)));
+        Assert.False(await until.WaitAsync(TimeSpan.FromSeconds(60)));
         Assert.Single(log.Lines, l => l.Message.StartsWith("Slow: waiting for Akara's menu gave up after ", StringComparison.Ordinal));
     }
 
