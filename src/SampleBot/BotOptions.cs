@@ -50,6 +50,9 @@ internal sealed class BotOptions
     /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
     public int? HangSeconds { get; set; }
 
+    /// <summary>D2_FARM: gold farmed to before anything else (carried and stashed), or null.</summary>
+    public int? FarmGold { get; set; }
+
     private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["--plan"] = nameof(Plan),
@@ -91,7 +94,7 @@ internal sealed class BotOptions
         return [.. arguments];
     }
 
-    /// <summary>The environment's D2_RUN (a script, when not empty) and D2_HANG (seconds, when a whole number) as configuration.</summary>
+    /// <summary>The environment's D2_RUN (a script, when not empty), D2_HANG (seconds) and D2_FARM (gold; both when a whole number) as configuration.</summary>
     public static IEnumerable<KeyValuePair<string, string?>> FromEnvironment(Func<string, string?> variable)
     {
         ArgumentNullException.ThrowIfNull(variable);
@@ -99,5 +102,7 @@ internal sealed class BotOptions
             yield return new($"{Section}:{nameof(Run)}", run);
         if (variable("D2_HANG") is { Length: > 0 } hang && int.TryParse(hang, out var seconds))
             yield return new($"{Section}:{nameof(HangSeconds)}", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        if (variable("D2_FARM") is { Length: > 0 } farm && int.TryParse(farm, out var gold) && gold > 0)
+            yield return new($"{Section}:{nameof(FarmGold)}", gold.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

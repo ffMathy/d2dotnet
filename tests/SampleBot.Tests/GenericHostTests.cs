@@ -79,9 +79,11 @@ public sealed class GenericHostTests
     }
 
     [Fact]
-    public void D2_RUN_and_a_whole_D2_HANG_come_from_the_environment()
+    public void D2_RUN_and_a_whole_D2_HANG_and_D2_FARM_come_from_the_environment()
     {
-        var options = Bind([], new() { ["D2_RUN"] = "act 2", ["D2_HANG"] = "50" });
+        var options = Bind([], new() { ["D2_RUN"] = "act 2", ["D2_HANG"] = "50", ["D2_FARM"] = "45000" });
+
+        Assert.Equal(45_000, options.FarmGold);
 
         Assert.Equal("act 2", options.Run);
         Assert.Equal(50, options.HangSeconds);

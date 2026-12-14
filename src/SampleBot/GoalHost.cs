@@ -150,6 +150,9 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
                 // Her corpse first, wherever an earlier run left it.
                 await death.RecoverAtStartAsync(cancellationToken: cancellationToken);
                 provider.GetRequiredService<CorpseRecovery>().RememberGear();
+                // D2_FARM=<gold>: farmed first, then on with the quests.
+                if (options.FarmGold is { } farm)
+                    provider.GetRequiredService<IGoldRequests>().Request(farm, "what she is to buy");
                 if (command is not ({ } script, { } scriptArguments))
                     await quests.RunAsync(cancellationToken: cancellationToken);
                 else
