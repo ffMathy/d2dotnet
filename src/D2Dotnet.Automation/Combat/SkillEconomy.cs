@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -36,7 +37,7 @@ public sealed class SkillEconomy
 {
     // A cast's missiles that hit one that stands in it: a Blizzard's some 25 shards over a radius of 7, each hitting round
     // itself (the tables' numbers; an estimate by the area they cover, no guide gives a measured one).
-    private static readonly Dictionary<SkillId, double> HitsPerCast = new() { [SkillId.Blizzard] = 3 };
+    private static readonly FrozenDictionary<SkillId, double> HitsPerCast = new Dictionary<SkillId, double> { [SkillId.Blizzard] = 3 }.ToFrozenDictionary();
 
     // What mana costs her is a trip to town for a belt of potions: some 30 s for eight, each about half of her mana.
     private const double SecondsForABelt = 30, ManaOfABelt = 8 * 0.5;
@@ -84,11 +85,11 @@ public sealed class SkillEconomy
     }
 
     // Those that send one missile with the table's damage at the target (skills.txt's srvmissile, no sub-missiles that do the harm).
-    private static readonly HashSet<SkillId> Single =
-    [
+    private static readonly FrozenSet<SkillId> Single = new[]
+    {
         SkillId.FireBolt, SkillId.FireBall, SkillId.IceBolt, SkillId.IceBlast, SkillId.GlacialSpike, SkillId.Lightning, SkillId.ChainLightning,
         SkillId.BoneSpear, SkillId.BoneSpirit, SkillId.FireArrow, SkillId.ExplodingArrow, SkillId.ColdArrow, SkillId.IceArrow, SkillId.MagicArrow, SkillId.MiasmaBolt,
-    ];
+    }.ToFrozenSet();
 
     /// <summary>What one full cast of <paramref name="skill"/> takes off <paramref name="monster"/> on average, in points; 0 when it cannot hurt it.</summary>
     public double DamageTo(MainPlayer player, SkillId skill, Monster monster)

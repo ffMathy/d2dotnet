@@ -2,22 +2,18 @@
 // difficulty in turn (docs/architecture.md). Usage: dotnet run [-- [<flag>] [<D2R folder>]]; the flags are BotOptions'.
 // The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
 // told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
-// Press End to stop the bot (Ctrl+C stops the host, and the run with it).
-//
-// The composition root of section 9: the options from the configuration (the command line by its old flag names, D2_RUN
-// and D2_HANG), the GoalHost as the Generic Host's service, the SampleBot's choices in SampleBotServices; how it is all
-// done is the library's. The exit codes: 0 done, 1 not started or stopped by the host, 2 stopped or fled.
-using System.Runtime.Versioning;
+// Press End to stop the bot (Ctrl+C stops the host, and the run with it). The exit codes: 0 done, 1 not started or
+// stopped by the host, 2 stopped or fled. Here it is only put together: BotOptions, GoalHost, SampleBotServices.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-[assembly: SupportedOSPlatform("windows")]
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]
 
-if (args is ["--help" or "-h" or "help", ..]) // its README, which the program carries
+if (args is ["--help" or "-h" or "help", ..])
 {
-    Console.WriteLine(new StreamReader(typeof(BotOptions).Assembly.GetManifestResourceStream("README.md")!).ReadToEnd());
+    Console.WriteLine(new StreamReader(typeof(BotOptions).Assembly.GetManifestResourceStream("README.md")!).ReadToEnd()); // (which it carries)
     return 0;
 }
 
@@ -41,8 +37,7 @@ builder.Services
     .AddHostedService(sp => sp.GetRequiredService<GoalHost>());
 builder.ConfigureContainer(new DefaultServiceProviderFactory(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true }));
 
-// (RunAsync disposes the host as it ends.)
 var host = builder.Build();
 var goals = host.Services.GetRequiredService<GoalHost>();
-await host.RunAsync();
+await host.RunAsync();                                                  // (disposes the host as it ends)
 return await goals.ExitCodeAsync();                                     // 0 done, 1 not started or stopped, 2 stopped or fled

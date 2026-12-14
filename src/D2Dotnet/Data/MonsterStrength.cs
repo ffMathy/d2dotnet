@@ -31,6 +31,13 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
     public int LowersPhysical { get; init; }
 }
 
+/// <summary>A pack of a kind as the game places it (<see cref="MonsterStrength.PackOf"/>).</summary>
+/// <param name="Kind">The kind.</param>
+/// <param name="Count">How many of the kind stand together at the most.</param>
+/// <param name="Follower">The kind that follows them.</param>
+/// <param name="Followers">How many follow them at the most.</param>
+public sealed record MonsterPack(MonsterId Kind, int Count, MonsterId Follower, int Followers);
+
 /// <summary>One who stands in an area for certain, with its guards.</summary>
 /// <param name="Kind">Its class.</param>
 /// <param name="Type">A super unique, or an act boss's own.</param>
@@ -88,6 +95,13 @@ public sealed class MonsterStrength
     /// <param name="area">The area.</param>
     /// <param name="difficulty">The difficulty.</param>
     public ImmutableArray<MonsterId> MonstersOf(AreaId area, Difficulty difficulty) => _tables.Value.KindsIn(area, difficulty);
+
+    /// <summary>
+    /// A pack of a kind as the game places it (monstats.txt): so many of the kind together (<c>MaxGrp</c>), and those that
+    /// follow them (<c>minion1</c>, <c>PartyMax</c>: an Unraveler stands alone among his skeletons).
+    /// </summary>
+    /// <param name="monster">The kind.</param>
+    public MonsterPack PackOf(MonsterId monster) => _tables.Value.PackOf(monster);
 
     /// <summary>
     /// Who stands in the area for certain (<see cref="CertainMonsters"/>), each with the guards it brings: its kind, what it is,
@@ -239,6 +253,10 @@ public sealed class MonsterStrength
         /// <summary>The kind its guards are of: its own, or the one it is followed by (<c>minion1</c>: a De Seis's Doom Knights).</summary>
         public MonsterId GuardOf(MonsterId monster) =>
             _rows.TryGetValue(monster, out var row) && _codes.TryGetValue(_monsters.GetString(row, "minion1"), out var guard) ? guard : monster;
+
+        public MonsterPack PackOf(MonsterId monster) => _rows.TryGetValue(monster, out var row)
+            ? new(monster, Math.Max(1, _monsters.GetInt32(row, "MaxGrp")), GuardOf(monster), _codes.ContainsKey(_monsters.GetString(row, "minion1")) ? Math.Max(0, _monsters.GetInt32(row, "PartyMax")) : 0)
+            : new(monster, 1, monster, 0);
 
         public MonsterId? Find(string code) => _codes.TryGetValue(code, out var id) ? id : null;
 
