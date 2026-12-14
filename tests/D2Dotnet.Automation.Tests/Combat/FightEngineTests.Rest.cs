@@ -545,6 +545,38 @@ public sealed partial class FightEngineTests
         }
     }
 
+    // The walk up to her ends once Andariel's guards are in reach. With Blood Raven's, who are left for her, it ended at each
+    // step: twelve rounds gone in no time, and the quest without a shot at her.
+    [GoldenFact]
+    public async Task A_boss_who_makes_his_guards_is_walked_up_to_past_them()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.World.Monsters.Add(Foe(1, new Point(140, 100), kind: MonsterId.BloodRaven, type: MonsterType.SuperUnique, life: 32_768));
+        for (var i = 0; i < 4; i++)
+            f.World.Monsters.Add(Foe(2 + (uint)i, new Point(104, 98 + i)));
+        var fights = new List<uint>();
+        f.Roles.OnFight = (id, _) =>
+        {
+            fights.Add(id.Value);
+            f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
+        };
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, new StepByStep(f.Roles), f.Clock);
+
+        Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.BloodRaven, "Blood Raven", f.Roles.Her)));
+        Assert.Equal([1u], fights);
+    }
+
+    // Her walked a subtile at a time along the row, until what the walk is told to stop at.
+    private sealed class StepByStep(Roles roles) : IWalker
+    {
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default)
+        {
+            while (until?.Invoke() != true && roles.Her.Position.DistanceTo(target) > arriveWithin)
+                roles.Her = roles.Her with { Position = new Point(roles.Her.Position.X + 1, roles.Her.Position.Y) };
+            return Task.CompletedTask;
+        }
+    }
+
     // ---- Helpers ----
 
     // (The boss's walk and portal are not reached by these tests: built without their constructors.)

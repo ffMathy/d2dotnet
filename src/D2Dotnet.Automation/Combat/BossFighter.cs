@@ -262,10 +262,13 @@ internal sealed class BossRounds
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
         bool IsBoss(Monster m) => context.IsBoss(m);
+        // (None for one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them. Nor
+        // does the walk up to him stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
         IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
             var me = _player.Player();
-            return PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8, within);
+            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8, within);
+            return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
         Point? lastSeen = null;
         var waits = 0;
@@ -287,8 +290,7 @@ internal sealed class BossRounds
                 lastSeen = found.Position;
                 // His guards first, the nearest to her, while three or more of them are about. (Izual was shot at past
                 // twelve of them, who stopped the bolts and closed in: no hurt done to him in 36 s, and out at 29%.)
-                // (But one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them.)
-                if (Guards(found) is { Count: > 0 } guards && !_monsters.IsSummoner(found) && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
+                if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
                     if (guardFights.Count == 0)
                         Log($"{name} has guards about him: those first.");

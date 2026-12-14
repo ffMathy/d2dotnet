@@ -275,7 +275,7 @@ public sealed class QuestShapesTests
         Assert.Contains("Blood Raven not killed.", log.Lines);
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () =>
             await new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven", required: true).RunAsync());
-        Assert.Equal("Blood Raven is still alive.", stuck.Message);
+        Assert.Equal("Blood Raven is not killed: still alive, or not found.", stuck.Message);
     }
 
     [Fact]

@@ -402,7 +402,7 @@ public sealed partial class QuestSteps
         }
         else if (required)
         {
-            throw Fail($"{name} is still alive.");
+            throw Fail($"{name} is not killed: still alive, or not found.");
         }
         else
         {

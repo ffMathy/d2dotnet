@@ -56,10 +56,13 @@ public sealed class HopRestTests
     }
 
     [Fact]
-    public async Task Still_short_after_twenty_seconds_she_hops_on()
+    public async Task Still_short_after_twenty_seconds_she_looks_round_again_and_hops_on()
     {
         var beats = 0;
         _clock.OnWait = () => Her(50 + ++beats / 14, mana: 100);
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.Equal(20, Waited, 0.2);
+        // Looked round: the hop now, no other rest first.
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(20, Waited, 0.2);
     }
@@ -67,18 +70,23 @@ public sealed class HopRestTests
     [Fact]
     public async Task What_does_not_rise_with_no_potion_for_it_is_not_waited_for_again_until_something_changes()
     {
-        // No potion, and nothing that gives life back: given up on in a moment, and before the next hops not waited for.
-        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        // No potion, and nothing that gives life back: given up on in a moment (what is round her looked at again), and
+        // before the next hops not waited for.
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.InRange(Waited, 1, 2.5);
         var after = Waited;
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Her(life: 45, mana: 100);
+        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        // A point or two between the hops, a ring's: not worth standing for before each.
+        Her(life: 52, mana: 100);
         Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.Equal(after, Waited);
 
         // Her life up again and down: worth a look again.
         Her(life: 60, mana: 100);
-        Assert.False(await _rest.RestBeforeHopAsync(SkillId.Teleport));
+        Assert.True(await _rest.RestBeforeHopAsync(SkillId.Teleport));
         Assert.True(Waited > after);
     }
 

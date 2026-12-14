@@ -18,8 +18,8 @@ public interface IHopRest
 {
     /// <summary>
     /// Waits for life and mana enough to hop on, drinking for it, while no monster is near; true when she waited (what is
-    /// round her is to be looked at again before the hop: she is filled up, a monster came near or she is elsewhere), false
-    /// when there is nothing to wait for: at once, or once she is still short after the wait, and hops on as she is.
+    /// round her is to be looked at again before the hop), false at once when there is nothing to wait for, or when the last
+    /// wait left her short: she hops on as she is.
     /// </summary>
     /// <param name="hop">The blink she travels by.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
@@ -41,7 +41,8 @@ public sealed partial class HopRest : IHopRest
     /// <summary>The life (percent) below which she heals before she hops on.</summary>
     public const int LifeToHopOn = 65;
 
-    // How long life or mana is given to rise before it is taken not to (a point of mana comes back in about a second at the least; a potion's filling shows after 1.5 s at most).
+    // How long life or mana is given to rise before it is taken not to (a point of mana comes back in about a second at the
+    // least; a potion's filling shows after 1.5 s at most).
     private static readonly TimeSpan Still = TimeSpan.FromSeconds(1.5), PotionShows = TimeSpan.FromSeconds(2);
 
     // No monster nearer than this while she rests.
@@ -59,9 +60,13 @@ public sealed partial class HopRest : IHopRest
     private readonly ILogger _logger;
 
     // The life and the mana (points) at which a rest found them not to rise, with no potion for them: no rest is
-    // taken for them again until they are above it, or there is a potion (the same 20 s stood out before every hop).
+    // taken for them again until they are well above it (a twentieth of all she has: a point every two seconds, a ring's,
+    // had her stand 1.5 s before each hop), or there is a potion (the same 20 s stood out before every hop).
     private double _lifeStill = -1;
     private double _manaStill = -1;
+
+    // The last rest left her short: the next hop is made as she is, what is round her looked at again first.
+    private bool _onAsSheIs;
 
     /// <summary>The rest before a hop.</summary>
     /// <param name="player">Her, read anew.</param>
@@ -109,6 +114,12 @@ public sealed partial class HopRest : IHopRest
     /// <inheritdoc/>
     public async Task<bool> RestBeforeHopAsync(SkillId hop, CancellationToken cancellationToken = default)
     {
+        if (_onAsSheIs)
+        {
+            _onAsSheIs = false;
+            return false;
+        }
+
         var me = _player();
         if (_field.NoPotions || _acts.KnownAct?.Difficulty is not (Difficulty.Nightmare or Difficulty.Hell) || !ToWaitFor(me, hop) || Near(me))
             return false;
@@ -148,16 +159,18 @@ public sealed partial class HopRest : IHopRest
 
         var filled = !LifeShort(me) && !ManaShort(me, hop);
         Log(_logger, $"{(filled ? "Filled up" : came ? "Broke off filling up" : "Nothing more to fill up with")} before the next hop: life {me.LifePercent}%, mana {me.ManaPercent}%, in {(Now() - started).TotalSeconds:F1} s.");
-        // (Still short with the wait at its end, or nothing to drink: on all the same.)
-        return filled || came;
+        // (Still short with the wait at its end, or nothing to drink: on all the same, once what came about her meanwhile and
+        // where the hop lands are looked at again. The look before the wait is up to 20 s old.)
+        _onAsSheIs = !filled && !came;
+        return true;
     }
 
     // What there is a point in waiting for: short of it, and not found to stay where it is.
     private bool ToWaitFor(MainPlayer me, SkillId hop)
     {
-        if (LifeOf(me) > _lifeStill || PotionFor(PotionType.Healing, _drinker.LastHealing))
+        if (LifeOf(me) > _lifeStill + (me.GetStat(StatId.MaxLife) ?? 0) / 20 || PotionFor(PotionType.Healing, _drinker.LastHealing))
             _lifeStill = -1;
-        if (ManaOf(me) > _manaStill || PotionFor(PotionType.Mana, _drinker.LastMana))
+        if (ManaOf(me) > _manaStill + (me.GetStat(StatId.MaxMana) ?? 0) / 20 || PotionFor(PotionType.Mana, _drinker.LastMana))
             _manaStill = -1;
         return (LifeShort(me) && _lifeStill < 0) || (ManaShort(me, hop) && _manaStill < 0);
     }
