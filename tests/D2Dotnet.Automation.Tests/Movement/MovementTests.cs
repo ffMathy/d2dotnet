@@ -263,14 +263,14 @@ public sealed class MovementTests
 
     [Theory]
     [InlineData(false, 1500)]
-    [InlineData(true, 840)]
+    [InlineData(true, 810)]
     public async Task A_cast_that_does_not_move_her_fails_after_the_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (teleport, _, _, log) = Teleport(clock: clock);
         Assert.False(await teleport.TeleportToAsync(new Point(120, 100), quick: quick));
         Assert.StartsWith("No Teleport: cast at", log.Lines[^1], StringComparison.Ordinal);
-        // (60 ms at a time until the deadline: 1.5 s, or 0.8 s travelling.)
+        // (15 ms at a time until the deadline: 1.5 s, or 0.8 s travelling.)
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 
@@ -341,12 +341,30 @@ public sealed class MovementTests
         Assert.True(await teleport.TimedTeleportAsync(new Point(110, 100), ms));
         Assert.DoesNotContain("TimedTeleport", clock.Waits);
         Assert.True(await teleport.TimedTeleportAsync(new Point(120, 100), ms));
-        // (The first cast's 60 ms waited for her to move: 490 ms more of its animation, a Sorceress at 0% faster cast rate.)
+        // (The first cast's 15 ms waited for her to move: 535 ms more of its animation, a Sorceress at 0% faster cast rate.)
         Assert.Contains("TimedTeleport", clock.Waits);
-        Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(60));
-        Assert.Equal(120, ms.Value);
+        Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(15));
+        Assert.Equal(30, ms.Value);
         teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms.Value);
-        Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.06:F2} s, between hops {0.49:F2} s, 0 casts that did not move her ({0.0:F1} s).", log.Lines[^1]);
+        Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.015:F2} s, between hops {0.535:F2} s, 0 casts that did not move her ({0.0:F1} s)"
+            + "; between them, ms: the last cast's end 535.", log.Lines[^1]);
+    }
+
+    [Fact]
+    public async Task A_gap_with_a_stop_in_it_is_told_apart_from_the_pause_between_hops()
+    {
+        var clock = new FakeClock();
+        var (teleport, legacy, input, log) = Teleport(clock: clock);
+        input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
+        var ms = new StrongBox<double>(0.0);
+        await teleport.TimedTeleportAsync(new Point(110, 100), ms);
+        clock.Fake.Advance(TimeSpan.FromSeconds(3));
+        teleport.NotePart("a fight", stop: true);
+        await teleport.TimedTeleportAsync(new Point(120, 100), ms);
+        await teleport.TimedTeleportAsync(new Point(130, 100), ms);
+        teleport.EndTrip(new Point(130, 100), hops: 3, teleportMs: ms.Value);
+        Assert.Contains($"between hops {0.535:F2} s", log.Lines[^1], StringComparison.Ordinal);
+        Assert.Contains($", 1 stops of {3.0:F1} s; between them, ms: a fight 3000, the last cast's end 535.", log.Lines[^1], StringComparison.Ordinal);
     }
 
     // ---- LeapMobility (stage 46) ----
@@ -532,15 +550,15 @@ public sealed class MovementTests
     }
 
     [Theory]
-    [InlineData(false, 2040)]
-    [InlineData(true, 1320)]
+    [InlineData(false, 2010)]
+    [InlineData(true, 1305)]
     public async Task A_blade_warp_that_does_not_move_her_fails_after_its_longer_wait(bool quick, int waitedMs)
     {
         var clock = new FakeClock();
         var (warp, _, _, log) = BladeWarp(clock: clock);
         Assert.False(await warp.CastToAsync(new Point(120, 100), quick: quick));
         Assert.StartsWith("No Blade Warp: cast at", log.Lines[^1], StringComparison.Ordinal);
-        // (The blade flies before she warps: 2 s, or 1.3 s travelling, 60 ms at a time.)
+        // (The blade flies before she warps: 2 s, or 1.3 s travelling, 15 ms at a time.)
         Assert.Equal(TimeSpan.FromMilliseconds(waitedMs), clock.Time.GetUtcNow() - FakeClockStart);
     }
 

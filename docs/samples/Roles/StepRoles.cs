@@ -69,6 +69,15 @@ internal static class StepRoles
         clicks.ClickAsync(new UnitRef(UnitType.Object, chest.Id, chest.Position, "chest"), cancellationToken: cancellationToken);
     #endregion
 
+    #region IRepeatedUnitClicks
+    // Into a portal as soon as the game lets her: clicked on from the first sight of it, until she is elsewhere.
+    public static Task<int> EnterAsync(IRepeatedUnitClicks clicks, IGameState state, GameObject portal, CancellationToken cancellationToken)
+    {
+        var from = state.Player.Area;
+        return clicks.InteractUntilAsync(new UnitRef(UnitType.Object, portal.Id, portal.Position), () => state.Player.Area != from, TimeSpan.FromSeconds(3), cancellationToken);
+    }
+    #endregion
+
     #region IUnitTargeter
     // A monster held as the hovered unit while several casts go: each lands on it, wherever the cursor is.
     public static void CastTwiceAt(IUnitTargeter targeter, IGameInput input, Monster monster)

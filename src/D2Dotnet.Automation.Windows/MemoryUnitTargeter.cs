@@ -94,6 +94,30 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         return true;
     }
 
+    // Between two clicks of a run of them: two frames of the game, so each is seen.
+    private static readonly TimeSpan BetweenClicks = TimeSpan.FromMilliseconds(30);
+
+    /// <summary>
+    /// Left clicks on the unit one after another, held as the hovered unit all the while, until <paramref name="done"/> (asked
+    /// before each) or for <paramref name="atMost"/>. No wait before the first or after the last: one that comes too early
+    /// is followed by the next.
+    /// </summary>
+    /// <returns>The clicks made.</returns>
+    public async Task<int> InteractUntilAsync(UnitRef unit, Func<bool> done, TimeSpan atMost, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        var (clicks, until) = (0, _clock.Time.GetUtcNow() + atMost);
+        using var held = Hold(unit);
+        for (; !done() && _clock.Time.GetUtcNow() < until; clicks++)
+        {
+            _input.AimAt(_window.ToScreen(_playerPosition(), unit.Position, (0, -20)));
+            _input.LeftClick();
+            await _clock.DelayAsync(BetweenClicks, "ClickTargets.InteractUntil", cancellationToken).ConfigureAwait(false);
+        }
+
+        return clicks;
+    }
+
     /// <inheritdoc/>
     public IDisposable Hold(UnitRef unit) => Override.Holding(unit.Type, unit.Id);
 

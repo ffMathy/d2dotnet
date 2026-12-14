@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>How a try of an activity ended, as the level policy counts it.</summary>
 public enum TryOutcome
 {
-    /// <summary>Driven out: low life or mana, a flight to town to heal, too dangerous, or a death.</summary>
+    /// <summary>Driven out: low life, too dangerous, or a death.</summary>
     DrivenOut,
 
     /// <summary>Her mana and the potions for it spent, her life not in danger: to town for more.</summary>
@@ -17,6 +17,12 @@ public enum TryOutcome
 
     /// <summary>Driven out by a death: as <see cref="DrivenOut"/>, and counted against a levelling area whatever it gave.</summary>
     Died,
+
+    /// <summary>
+    /// To town to heal and back through the portal: what she killed stays dead. The default counts it as
+    /// <see cref="DrivenOut"/>.
+    /// </summary>
+    HealedInTown,
 }
 
 /// <summary>The level an activity needs now.</summary>

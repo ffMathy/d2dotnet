@@ -440,6 +440,31 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public void Driven_out_counts_as_a_hard_try_only_while_the_tries_give_next_to_nothing()
+    {
+        var rig = new PolicyRig();
+        var den = new QuestStep(QuestId.Act1DenOfEvil);
+        void Ends(TryOutcome outcome, int experience)
+        {
+            rig.Bot.Me = Her(8) with
+            {
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience), new Stat(StatId.LastExp, 1000), new Stat(StatId.NextExp, 2000)]),
+            };
+            rig.Policy.Record(den, outcome);
+            rig.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        Ends(TryOutcome.DrivenOut, 1000);
+        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level
+        Ends(TryOutcome.DrivenOut, 1200);
+        Ends(TryOutcome.DrivenOut, 1230); // next to nothing: the second
+        Ends(TryOutcome.DrivenOut, 1260); // (a twentieth since 1200, the two together)
+        Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+        Ends(TryOutcome.Died, 1400); // a death, whatever it gave
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    [Fact]
     public void Every_second_beating_by_the_boss_asks_a_level_more()
     {
         var rig = new PolicyRig();

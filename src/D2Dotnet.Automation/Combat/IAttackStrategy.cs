@@ -50,6 +50,31 @@ public interface IAttackStrategy
     SkillId? Selected { get; }
 }
 
+/// <summary>An attack that knows its skill by the target: a Meteor falls on one behind its pack, a bolt at its neighbour does not.</summary>
+/// <remarks>Default <see cref="SkillTableAttack"/>. Beside an <see cref="IAttackStrategy"/>; one without it is asked of any target.</remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackByTarget"/></example>
+public interface IAttackByTarget
+{
+    /// <summary><see cref="IAttackStrategy.StopsAtFirstHit"/> of the attack it would make at <paramref name="target"/> now.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    bool StopsAtFirstHit(MainPlayer player, Monster target);
+}
+
+/// <summary>What is asked of any <see cref="IAttackStrategy"/>, by the target where it can tell.</summary>
+public static class AttackStrategyExtensions
+{
+    /// <summary>Whether the attack at <paramref name="target"/> now stops at the first monster it meets.</summary>
+    /// <param name="attack">The attack.</param>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    public static bool StopsAtFirstHit(this IAttackStrategy attack, MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(attack);
+        return (attack as IAttackByTarget)?.StopsAtFirstHit(player, target) ?? attack.StopsAtFirstHit(player);
+    }
+}
+
 /// <summary>Opens on a pack at a spot before she lands there (a Meteor where a teleport lands).</summary>
 /// <remarks>
 /// Default <see cref="SorceressMeteorTactics"/>: a Meteor at the spot, for who has it. <see cref="NoPackOpener"/>
@@ -87,4 +112,15 @@ public interface IAttackTactics
 
     /// <summary>Before the aim of an attack: a cast of its own (true), or nothing (false).</summary>
     Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default);
+}
+
+/// <summary>A class's rule for the skill at a target before all others (a Meteor at one that stands still).</summary>
+/// <remarks>Default <see cref="SorceressMeteorTactics"/>. Beside an <see cref="IAttackTactics"/>; one without it prefers none.</remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackPreference"/></example>
+public interface IAttackPreference
+{
+    /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="target">The monster.</param>
+    SkillId? Prefers(MainPlayer player, Monster target);
 }

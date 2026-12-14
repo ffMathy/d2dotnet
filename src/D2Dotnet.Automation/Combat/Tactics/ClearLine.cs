@@ -65,8 +65,8 @@ public sealed class ClearLine : IFightTactic
         // one in front.
         // (Only for a target that matters more than the one in front, or when that one takes no harm from her: one plain
         // monster is as good as the next. In the Chaos Sanctuary, 2026-12-14, she stepped about 15 times in 80 s for a
-        // line past Doom Knights to the Venom Lords behind them, which burn worse, not casting, the pack closing in.)
-        if (_attack.StopsAtFirstHit(player)
+        // line past one plain monster to another behind it, not casting, the pack closing in.)
+        if (_attack.StopsAtFirstHit(player, monster)
             && _monsters.Enemies(player.Position, 40).ToList() is var around
             && MonsterQueries.InTheWay(player.Position, monster, around) is { } blocker)
         {

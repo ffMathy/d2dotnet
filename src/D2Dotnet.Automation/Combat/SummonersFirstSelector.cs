@@ -36,6 +36,9 @@ public sealed class SummonersFirstSelector : ITargetSelector
         _monsters = monsters;
     }
 
+    /// <summary>Which of them she can shoot, from here or from a hop away (null: those with a clear line).</summary>
+    public RaiserReach? Reach { get; init; }
+
     /// <inheritdoc/>
     public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
     {
@@ -46,7 +49,8 @@ public sealed class SummonersFirstSelector : ITargetSelector
             // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
             // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
             // her. One that comes into reach later ends another's fight: SummonerPriority.)
-            .OrderBy(m => _monsters.IsSummoner(m) && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
+            // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
+            .OrderByDescending(m => _monsters.MakerRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
             .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
             .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
             .ThenBy(m => player.Position.DistanceTo(m.Position))

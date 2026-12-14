@@ -72,10 +72,10 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, f.Blacklist.NoteUnhurt(AreaId.BloodMoor, MonsterId.Zombie)); // (the count started again)
     }
 
-    [Fact]
+    [GoldenFact]
     public async Task A_fight_with_no_attack_four_seconds_in_ends_as_no_shot_and_the_target_is_given_up()
     {
-        var f = new Fixture();
+        var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion));
         var wait = new Stub("wait", 100, [], TacticResult.Handled) { OnTry = _ => f.Clock.Fake.Advance(TimeSpan.FromSeconds(1)) };
         await f.Engine([wait]).FightAsync(new UnitId(1));
@@ -309,10 +309,10 @@ public sealed partial class FightEngineTests
 
     // ---- OutOfThePack, and a boss's guards first ----
 
-    [Fact]
+    [GoldenFact]
     public async Task A_pack_round_her_with_a_boss_about_is_hopped_out_of_and_the_fight_ended()
     {
-        var f = new Fixture();
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
         var boss = Foe(1, new Point(106, 100), type: MonsterType.Unique);
         f.World.Monsters.AddRange([boss, Foe(2, new Point(103, 100)), Foe(3, new Point(100, 103)), Foe(4, new Point(103, 103))]);
         f.Movement.Kind = MobilityKind.Blink;
@@ -326,6 +326,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await tactic.TryAsync(context));
         f.World.Monsters.RemoveRange(2, 2);
         Assert.Equal(TacticResult.Pass, await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(context));
+    }
+
+    // One undead Stygian Doll near her is enough: it blows up as it dies. A living one is not.
+    [GoldenTheory]
+    [InlineData(MonsterId.UndeadStygianDoll, true)]
+    [InlineData(MonsterId.StygianDoll, false)]
+    public async Task One_that_blows_up_as_it_dies_is_hopped_clear_of(MonsterId kind, bool hops)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        var doll = Foe(1, new Point(105, 100), kind: kind);
+        f.World.Monsters.Add(doll);
+        f.Movement.Kind = MobilityKind.Blink;
+        Assert.Equal(hops ? TacticVerdict.End : TacticVerdict.Pass, (await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(f.Context(doll))).Verdict);
+        Assert.Equal(hops ? 1 : 0, f.Movement.Blinks.Count);
     }
 
     [Fact]

@@ -1,0 +1,79 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Where one that raises or makes others (<see cref="MonsterQueries.IsSummoner"/>) can be shot from: from where she stands,
+/// or from a landing a hop away, clear of its pack. It stands behind them, so the line from here is rarely free; a walk to
+/// one leads through them.
+/// </summary>
+public sealed class RaiserReach
+{
+    private readonly MonsterQueries _monsters;
+    private readonly HazardService _hazards;
+    private readonly Func<MainPlayer, bool> _canHop;
+    private readonly Func<Point, Point, bool> _castReaches;
+
+    /// <summary>The landings a cast of hers reaches.</summary>
+    /// <param name="monsters">The enemies about.</param>
+    /// <param name="hazards">The fire on the ground, landed in by none.</param>
+    /// <param name="canHop">Whether she can hop now (a blink, the mana for it).</param>
+    /// <param name="castReaches">Whether a cast from the first spot lands on the second (the <c>TeleportPlanner</c>'s Reaches).</param>
+    public RaiserReach(MonsterQueries monsters, HazardService hazards, Func<MainPlayer, bool> canHop, Func<Point, Point, bool> castReaches)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(hazards);
+        ArgumentNullException.ThrowIfNull(canHop);
+        ArgumentNullException.ThrowIfNull(castReaches);
+        (_monsters, _hazards, _canHop, _castReaches) = (monsters, hazards, canHop, castReaches);
+    }
+
+    // How far a hop may be, how close to it she lands at the nearest, and how far from every other at the least.
+    private const int Hop = 24, Nearest = 9, Clear = 7;
+
+    /// <summary>True when she can shoot it: a free line from where she stands, or a landing with one.</summary>
+    public bool Reaches(MainPlayer player, Monster raiser, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Free(player.Position, raiser, Others(player, raiser), grid) || Landing(player, raiser, grid) is not null;
+    }
+
+    /// <summary>True when a bolt from where she stands meets neither a wall nor another monster on its way to it.</summary>
+    public bool ShotFrom(MainPlayer player, Monster raiser, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Free(player.Position, raiser, Others(player, raiser), grid);
+    }
+
+    /// <summary>The landing within a hop with a free line to it that is the farthest from the others; null when there is none, or she cannot hop.</summary>
+    public Point? Landing(MainPlayer player, Monster raiser, MapGrid grid)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(raiser);
+        ArgumentNullException.ThrowIfNull(grid);
+        if (player.Position.DistanceTo(raiser.Position) > Hop + RangedPositioning.CastRange || !_canHop(player))
+            return null;
+        var others = Others(player, raiser);
+        var fire = _hazards.GroundFire();
+        const int range = RangedPositioning.CastRange - 2;
+        var spots = from x in Enumerable.Range(-range / 2, range + 1)
+                    from y in Enumerable.Range(-range / 2, range + 1)
+                    let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
+                    where p.DistanceTo(raiser.Position) is >= Nearest and <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
+                          && grid.IsWalkable(p) && _castReaches(player.Position, p)
+                    let off = others.Select(o => o.Position.DistanceTo(p)).DefaultIfEmpty(Hop).Min()
+                    where off >= Clear
+                    orderby Math.Min(off, 14) descending, p.DistanceTo(player.Position)
+                    select p;
+        return spots.Where(p => !HazardService.InFire(p, fire) && Free(p, raiser, others, grid)).Select(p => (Point?)p).FirstOrDefault();
+    }
+
+    private List<Monster> Others(MainPlayer player, Monster raiser) =>
+        _monsters.Enemies(player.Position, Hop + RangedPositioning.CastRange + Clear).Where(m => m.Id != raiser.Id).ToList();
+
+    private static bool Free(Point from, Monster raiser, List<Monster> others, MapGrid grid) =>
+        from.DistanceTo(raiser.Position) <= RangedPositioning.CastRange && grid.IsLineClear(from, raiser.Position, RangedPositioning.MissileHalfWidth)
+        && MonsterQueries.InTheWay(from, raiser, others) is null;
+}

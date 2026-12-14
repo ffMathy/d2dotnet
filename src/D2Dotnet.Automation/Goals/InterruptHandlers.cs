@@ -85,8 +85,9 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         var errand = interrupt;
         // An errand (selling, repairs): to town by portal, and back to the quest. (Fleeing the act boss counts
         // as a beating.)
-        if (errand.Message.Contains("Life", StringComparison.Ordinal))
-            _levels.Record(context.Activity, TryOutcome.DrivenOut);
+        // (Told by the exception, not by its words: they were matched for "Life", and the survival controller's say "life".)
+        if (errand is NeedTownException { ForHerLife: true })
+            _levels.Record(context.Activity, TryOutcome.HealedInTown);
         else if (errand.Message.Contains("Mana", StringComparison.Ordinal))
             _levels.Record(context.Activity, TryOutcome.OutOfMana);
         try

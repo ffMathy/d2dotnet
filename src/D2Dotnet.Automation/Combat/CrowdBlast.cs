@@ -1,0 +1,162 @@
+using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>When a blast is called down on her own spot, or on her mercenary's (<see cref="CrowdBlast"/>).</summary>
+public sealed record CrowdBlastOptions
+{
+    /// <summary>The spells cast at a spot whose blast comes down a moment later and hurts neither her nor her mercenary, best first.</summary>
+    public IReadOnlyList<SkillId> Blasts { get; init; } = [SkillId.Meteor, SkillId.Blizzard];
+
+    /// <summary>So many it takes at the least: more than three.</summary>
+    public int Crowd { get; init; } = 4;
+
+    /// <summary>How near to her one closing in counts, in subtiles.</summary>
+    public int Near { get; init; } = 8;
+
+    /// <summary>How near one counts whether it comes closer or not: it is at her already.</summary>
+    public int AtArmsLength { get; init; } = 3;
+
+    /// <summary>How near to the mercenary one counts.</summary>
+    public int NearMercenary { get; init; } = 5;
+
+    /// <summary>How far from her the mercenary may be.</summary>
+    public int Reach { get; init; } = RangedPositioning.CastRange;
+
+    /// <summary>The mercenary has not moved for longer than this: he holds them where the blast falls.</summary>
+    public TimeSpan MercenaryStill { get; init; } = TimeSpan.FromSeconds(2);
+
+    /// <summary>The skill's level at the least (a level 1 Meteor hurts next to nothing, and its cast holds her there).</summary>
+    public int MinimumLevel { get; init; } = 10;
+}
+
+/// <summary>
+/// Monsters closing in on her, more than three: a blast called down on her own spot (a Meteor), where they stand when it
+/// falls. The same on her mercenary's, when he stands and holds them. Her spells hurt neither of them.
+/// </summary>
+public sealed class CrowdBlast : IAttackTactics
+{
+    private readonly GameReader _reader;
+    private readonly MonsterQueries _monsters;
+    private readonly MonsterMotionTracker _motion;
+    private readonly HeartbeatPlayer _player;
+    private readonly SkillMana _mana;
+    private readonly ISkillCaster _caster;
+    private readonly SkillKeyBinder _keys;
+    private readonly IScreenAim _aim;
+    private readonly IGameInput _input;
+    private readonly IGameClock _clock;
+    private readonly SkillCooldowns _cooldowns;
+    private readonly CrowdBlastOptions _options;
+    private readonly ILogger _logger;
+
+    /// <summary>The blasts of <paramref name="options"/>, cast at the ground.</summary>
+    /// <param name="reader">The mercenary.</param>
+    /// <param name="monsters">The enemies about and what they resist.</param>
+    /// <param name="motion">Which come closer, and how long the mercenary stood.</param>
+    /// <param name="player">Her, read afresh at a safe point.</param>
+    /// <param name="mana">Whether she has the mana.</param>
+    /// <param name="caster">Selects the spell by its key.</param>
+    /// <param name="keys">Binds the keys again when one did not select its spell.</param>
+    /// <param name="aim">The aim at the spot.</param>
+    /// <param name="input">The click.</param>
+    /// <param name="clock">The waits.</param>
+    /// <param name="cooldowns">The game's waits between two casts, shared with her attack.</param>
+    /// <param name="options">When (the defaults when null).</param>
+    /// <param name="logger">The log lines.</param>
+    public CrowdBlast(GameReader reader, MonsterQueries monsters, MonsterMotionTracker motion, HeartbeatPlayer player, SkillMana mana, ISkillCaster caster, SkillKeyBinder keys,
+        IScreenAim aim, IGameInput input, IGameClock clock, SkillCooldowns cooldowns, CrowdBlastOptions? options = null, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(motion);
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(caster);
+        ArgumentNullException.ThrowIfNull(keys);
+        ArgumentNullException.ThrowIfNull(aim);
+        ArgumentNullException.ThrowIfNull(input);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(cooldowns);
+        (_reader, _monsters, _motion, _player, _mana, _caster, _keys, _aim, _input, _clock, _cooldowns) =
+            (reader, monsters, motion, player, mana, caster, keys, aim, input, clock, cooldowns);
+        (_options, _logger) = (options ?? new CrowdBlastOptions(), logger ?? NullLogger.Instance);
+    }
+
+    /// <inheritdoc/>
+    public bool Allows(SkillId skill, Monster? target) => true;
+
+    /// <inheritdoc/>
+    public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (Blast(player) is not { } skill)
+            return false;
+        var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95).ToList();
+        // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
+        // Infector of Souls on his way, was her last.)
+        if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
+            && ClosingIn(player, near).ToList() is var closing && closing.Count >= _options.Crowd
+            // (Nor those that blow up as they die: dead at her feet, they are what kills her. The Durance of Hate, 2026-12-14,
+            // 10:30:03: four undead Stygian Dolls, 58% of her life to none within a second.)
+            && !closing.Any(_monsters.ExplodesOnDeath))
+            return await CastAsync(player, skill, player.Position, $"at her own feet: {Kinds(closing)} closing in on her", cancellationToken).ConfigureAwait(false);
+
+        if (_reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= _options.Reach)
+                .MinBy(m => m.Position.DistanceTo(player.Position)) is { } mercenary
+            && _motion.StillFor(mercenary) is var still && still > _options.MercenaryStill
+            && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
+            return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
+        return false;
+    }
+
+    /// <summary>Those of <paramref name="enemies"/> at her already, or near and nearer than a moment ago.</summary>
+    public IEnumerable<Monster> ClosingIn(MainPlayer player, IEnumerable<Monster> enemies)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(enemies);
+        return enemies.Where(m => m.Position.DistanceTo(player.Position) is var off
+            && (off <= _options.AtArmsLength || off <= _options.Near && _motion.ComesCloser(m, player.Position)));
+    }
+
+    // The best blast she knows well enough, has the mana for, and the game would cast now.
+    private SkillId? Blast(MainPlayer player) =>
+        _options.Blasts.Where(s => player.Skills.TryGetValue(s, out var points) && points.Level >= _options.MinimumLevel && !_cooldowns.Cooling(s)
+                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null))
+            .Select(s => (SkillId?)s).FirstOrDefault();
+
+    /// <summary>Casts <paramref name="skill"/> at a spot, whoever is there: true when her mana says it went.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="skill">The spell.</param>
+    /// <param name="at">The spot.</param>
+    /// <param name="why">What for, for the log line.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> CastAsync(MainPlayer player, SkillId skill, Point at, string why, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        await SkillTableAttack.SelectAsync(_caster, _keys, player, skill, cancellationToken).ConfigureAwait(false);
+        // Clicked on until her mana says it went (a click during the cast before is lost), half a second at the most.
+        var (before, cost, deadline) = (player.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));
+        var went = false;
+        while (!went && _clock.Time.GetUtcNow() < deadline)
+        {
+            _aim.Aim(_player.Player().Position, at, 0);
+            _input.RightClickStandingStill();
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CrowdBlast", cancellationToken).ConfigureAwait(false);
+            went = before - (_player.Player().GetStat(StatId.Mana) ?? 0) >= cost / 2;
+        }
+
+        if (went)
+            _cooldowns.Cast(skill);
+        CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall.");
+        return went;
+    }
+
+    private static string Kinds(IReadOnlyCollection<Monster> monsters) =>
+        string.Join(", ", monsters.GroupBy(m => m.Class).OrderByDescending(g => g.Count()).Select(g => $"{g.Count()} {g.Key}"));
+}

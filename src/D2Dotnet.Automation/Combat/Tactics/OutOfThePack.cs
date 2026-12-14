@@ -17,6 +17,8 @@ namespace D2Dotnet.Automation.Combat;
 // 01:35:43 the hop came with twelve on her already: their blows broke off two casts of it, dead from 69% in 3 s. So the hop
 // goes while they are still on their way. But not at every turn: hopping at three within 12, the shooting Burning Souls
 // among them, she fired one shot in 12 s.)
+// (One that blows up as it dies is out of a pack of its own: in the Durance of Hate four undead Stygian Dolls died beside her
+// and took 58% of her life within a second, 2026-12-14, 10:30:03. She shoots them from where she lands.)
 public sealed class OutOfThePack : IFightTactic
 {
     /// <summary>How near the enemies count, and how many are a pack she gets out of: her life going, no boss about.</summary>
@@ -77,17 +79,18 @@ public sealed class OutOfThePack : IFightTactic
         var player = context.Player;
         var now = _time.GetUtcNow().UtcDateTime;
         if (context.Session.PackHops >= MostHops || now - _last < (player.LifePercent < Hurt ? BetweenHurt : Between)
-            || _monsters.Enemies(player.Position, Close).Count(m => !IsWisp(m.Class)) is var pack && pack < PackByBoss)
+            || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
+            && close.Any(_monsters.ExplodesOnDeath) is var blast && !blast && pack < PackByBoss)
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
-        if (!boss && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        if (!boss && !blast && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _last = now;
         context.Session.PackHops++;
-        _reporter.Step = $"hopping out of {pack} monsters round her";
+        _reporter.Step = $"hopping {(blast ? "clear of one that blows up as it dies" : $"out of {pack} monsters round her")}";
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way she came" : ", new ground")}.");

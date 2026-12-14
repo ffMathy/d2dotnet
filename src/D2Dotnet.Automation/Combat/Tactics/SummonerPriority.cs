@@ -22,6 +22,9 @@ public sealed class SummonerPriority : IFightTactic
         (_monsters, _blacklist) = (monsters, blacklist);
     }
 
+    /// <summary>Which summoners she can shoot, from here or from a hop away (null: those with a free line).</summary>
+    public RaiserReach? Reach { get; init; }
+
     /// <inheritdoc/>
     public int Order => 500;
 
@@ -39,11 +42,15 @@ public sealed class SummonerPriority : IFightTactic
         // Only a summoner she can shoot: none of the others in the line to him (her bolts burst on them, and the fight
         // with him ends at once as no shot). Else she left each Flayer for a Flayer Shaman behind five of them, and
         // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
-        if (!_monsters.IsSummoner(monster) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
+        // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
+        var rank = _monsters.MakerRank(monster);
+        if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Any(m => _monsters.IsSummoner(m) && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
-                                      && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
-                                      && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))
+            && nearSummoners.Any(m => _monsters.MakerRank(m) > rank && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+                                      && !_blacklist.Hopeless(player, m)
+                                      && (Reach?.Reaches(player, m, context.Grid)
+                                          ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
+                                              && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
             return TacticResult.End("left for a summoner");
 
         return TacticResult.Pass;

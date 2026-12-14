@@ -36,6 +36,26 @@ public interface IUnitClicks
     Task InteractAsync(UnitRef unit, bool right = false, (int X, int Y)? aim = null, CancellationToken cancellationToken = default);
 }
 
+/// <summary>Clicks one unit again and again, held as the hovered one all the while (through the game's memory).</summary>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>UnitClicks</c>. Beside an <see cref="IUnitClicks"/>; without it the single
+/// clicks are made one after another.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IRepeatedUnitClicks"/></example>
+public interface IRepeatedUnitClicks
+{
+    /// <summary>
+    /// Clicks <paramref name="unit"/> again and again, as fast as the input goes, until <paramref name="done"/> (asked before
+    /// every click) or for <paramref name="atMost"/>: for one a click too many does no harm on and a click too early does
+    /// nothing on (a portal still rising). The clicks made.
+    /// </summary>
+    /// <param name="unit">The unit.</param>
+    /// <param name="done">Whether it has worked (the area changes).</param>
+    /// <param name="atMost">How long to go on.</param>
+    /// <param name="cancellationToken">Ends it early.</param>
+    Task<int> InteractUntilAsync(UnitRef unit, Func<bool> done, TimeSpan atMost, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// Told of each unit made the game's hovered unit for a click, before the click (an input that writes down what it sends,
 /// the SampleBot's <c>--record</c>).

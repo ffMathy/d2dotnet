@@ -122,21 +122,71 @@ public sealed class ObjectInteractor : IObjectUse
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
-            if (await ClickAsync(target, cancellationToken).ConfigureAwait(false))
+            for (var click = 0; click < ClicksFromOneSide; click++)
             {
-                var deadline = Now().AddSeconds(4);
-                while (until is not null && !until() && Now() < deadline)
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "UseObject", cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (until is null || until())
+                await StandAsync(cancellationToken).ConfigureAwait(false);
+                var (began, before) = (Now(), Player());
+                if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
+                {
+                    Log($"The {target.Class} at {target.Position} was never under the cursor (try {attempt + 1}).");
+                    break;
+                }
+
+                if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
                     return true;
-            }
-            else
-            {
-                Log($"The {target.Class} at {target.Position} was never under the cursor (try {attempt + 1}).");
+                // (What the click met, to tell why it did nothing.)
+                var (after, menus) = (Player(), _reader.ReadMenus());
+                Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): her mode {before.Mode} at the click and {after.Mode} now, "
+                    + $"{before.Position.DistanceTo(target.Position):F0} away then and {after.Position.DistanceTo(target.Position):F0} now, hovered {_reader.ReadHover()?.ToString() ?? "nothing"}, "
+                    + $"{(menus.IsAnyPanelOpen ? "a panel open" : "no panel open")}, the {target.Class}'s mode {target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}.");
             }
         }
 
         return false;
+    }
+
+    // Until she stands, the steps of the walk here over: clicked while she still ran, Lut Gholein's waypoint was only run
+    // onto (2 away at the click, on it a moment later, 09:56:57 of 2026-12-14), and nothing opened; once she stood, the same
+    // click opened it at once. (Half a second at the most: a blow or a curse can hold her in another mode.)
+    private async Task StandAsync(CancellationToken cancellationToken)
+    {
+        var until = Now() + Steps;
+        while (!Player().IsIdle && Now() < until)
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "UseObject.Stand", cancellationToken).ConfigureAwait(false);
+    }
+
+    private static readonly TimeSpan Steps = TimeSpan.FromMilliseconds(500);
+
+    // The clicks one spot gets before she comes at it from another side.
+    private const int ClicksFromOneSide = 2;
+
+    // A use that did not begin within this of its click (the click itself takes some 300 ms of it) never does; one over for
+    // this long without what it should bring brings nothing more; and the longest one lasts.
+    private static readonly TimeSpan UseBegins = TimeSpan.FromMilliseconds(700), UseOver = TimeSpan.FromMilliseconds(700), UseLasts = TimeSpan.FromSeconds(4);
+
+    // Until what the use should bring is there (null), or it is clear that it will not be (why). (Four seconds were waited
+    // whatever she did: at Lut Gholein's waypoint, 09:31:31 of 2026-12-14, she stood idle for all of them, the click lost.)
+    private async Task<string?> UsedAsync(Func<bool> until, DateTime began, CancellationToken cancellationToken)
+    {
+        DateTime? over = null;
+        var acted = false;
+        while (!until())
+        {
+            var now = Now();
+            if (!Player().IsIdle)
+                (acted, over) = (true, null);
+            else if (acted)
+                over ??= now;
+            if (!acted && now - began >= UseBegins)
+                return "she never moved for it";
+            if (over is { } since && now - since >= UseOver)
+                return "she moved, and it brought nothing";
+            if (now - began >= UseLasts)
+                return "she is still at it";
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "UseObject", cancellationToken).ConfigureAwait(false);
+        }
+
+        return null;
     }
 
     // How long after a click her blow may take to begin, how long one lasts at most, and how long the game takes to say so.

@@ -42,7 +42,7 @@ namespace D2Dotnet.Automation.Combat;
 /// Pressing a skill key in D2R puts the skill on the right mouse button. Skills are cast standing still (shift), so a
 /// miss does not walk the character into the pack.
 /// </remarks>
-public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
+public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCheck
 {
     // The attack skills of each class, strongest first: the profile's (stage 40; the other classes' tables come when
     // they are played).
@@ -104,6 +104,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
+        ArgumentNullException.ThrowIfNull(clock);
+        Casts = new SkillCooldowns(clock.Time);
         _melee = melee;
         _weapons = weapons;
         ArgumentNullException.ThrowIfNull(reader);
@@ -231,22 +233,27 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
 
     // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) Skills the game will not cast again for a while after a
     // cast (skills.txt's localdelay, in frames of 40 ms): cast once, not in a burst (the clicks after the first do nothing
-    // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast. No build
-    // before had one in its table.
+    // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast.
     private static readonly FrozenDictionary<SkillId, TimeSpan> Cooldowns = new Dictionary<SkillId, TimeSpan>()
     {
         [SkillId.Abyss] = TimeSpan.FromMilliseconds(30 * 40),
+        // (The Sorceress's: clicked on in bursts of 0.9 s, every cast of a burst after the first was refused.)
+        [SkillId.Meteor] = TimeSpan.FromMilliseconds(30 * 40),
+        [SkillId.Blizzard] = TimeSpan.FromMilliseconds(45 * 40),
     }.ToFrozenDictionary();
 
-    // When each skill with a cooldown was last cast.
-    private readonly Dictionary<SkillId, DateTime> _castAt = [];
+    // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
+    /// <summary>When each skill the game makes her wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
+    public SkillCooldowns Casts { get; init; }
 
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
     public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
 
     // True while the skill's cooldown since its last cast is not over.
-    private bool Cooling(SkillId skill) =>
-        Cooldowns.TryGetValue(skill, out var cooldown) && _castAt.TryGetValue(skill, out var at) && Now() < at + cooldown;
+    private bool Cooling(SkillId skill) => Casts.Cooling(skill);
+
+    /// <summary>The resistance that stops <paramref name="skill"/>; null for one with none.</summary>
+    public static StatId? ResistanceOf(SkillId skill) => TryResistance(skill, out var resistance) || Physical.Contains(skill) ? resistance : null;
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
     // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
@@ -255,6 +262,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
     /// <inheritdoc/>
     public StatId? ResistanceAgainst(MainPlayer player) =>
         Choose(player) is { } skill && TryResistance(skill, out var element) ? element : null;
+
+    /// <inheritdoc/>
+    public bool StopsAtFirstHit(MainPlayer player, Monster target) => Choose(player, target) is not { } skill || !PassOver.Contains(skill);
 
     /// <inheritdoc/>
     public bool StopsAtFirstHit(MainPlayer player) => Choose(player) is not { } skill || !PassOver.Contains(skill);
@@ -269,6 +279,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         var pausedBefore = GC.GetTotalPauseDuration();
         var skill = Choose(player, target);
         var choosing = watch.ElapsedMilliseconds;
+        // (How long one has stood still, with what is cast at it: the share of Meteors among them is read from these lines.)
+        if (Motion.StillFor(target) is var still && still > SorceressMeteorTactics.LongStill && TableOf(player).Contains(SkillId.Meteor))
+            Log($"{skill?.ToString() ?? "The staff"} at {target.Class} {target.Id.Value}, standing still for {still.TotalSeconds:F0} s"
+                + (skill == SkillId.Meteor ? "." : $" (no Meteor: {(Cooling(SkillId.Meteor) ? "cooling down" : !_mana.CanCast(player, SkillId.Meteor, false) ? "not the mana" : "not usable on it")})."));
         // At the height that puts this kind of monster under the cursor, so the cast goes at it; with the input hook in,
         // the cast goes at the target held as the hovered unit (below) wherever the cursor is, and the height is not
         // looked for on the screen (four hover probes for each new kind of monster: a second standing before the
@@ -278,7 +292,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
-        // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
+        // (A Meteor at her own feet, or on her mercenary's spot: the CrowdBlast's.)
         if (Tactics is { } before)
             await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
@@ -308,19 +322,23 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
+            var manaBefore = player.GetStat(StatId.Mana) ?? 0;
             while (true)
             {
                 _input.RightClickStandingStill();
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
+                var me = _player.Player();
                 if (Cooldowns.ContainsKey(chosen))
                 {
-                    _castAt[chosen] = Now();
+                    // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
+                    if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
+                        continue;
+                    Casts.Cast(chosen);
                     return;
                 }
 
-                var me = _player.Player();
                 _flinches.Note(me);
                 // Past the deadline: back to the fight's checks only while a cast is under way (they then overlap it),
                 // at most 600 ms later. (Ended on the deadline with her already standing, the checks before the next
@@ -387,6 +405,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
                 .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
                 .ToList();
             Lap("usable");
+            // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
+            if (target is not null && (Tactics as IAttackPreference)?.Prefers(player, target) is { } preferred && usable.Any(s => s.Skill == preferred))
+                return preferred;
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
             if (Tactics is { } tactics)
                 usable.RemoveAll(s => !tactics.Allows(s.Skill, target));
@@ -406,6 +427,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
             // (Not one it resists more than half of: run 2628, a Burning Dead in Nightmare, 75% fire resistance, 13 s of
             // Fire Bolts with 181 mana to spare for 15% of its life, its pack at her meanwhile.)
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
+                // (Nor one that raises the others: 17.5 s and 10 attacks, Fire Bolts among them, for half an Unraveler's life.)
+                && !_monsters.IsSummoner(target)
                 && usable.Where(s => Points(s.Skill) > 0 && HurtsWeakOnes(TryResistance(s.Skill, out var element) ? _monsters.Resistance(target, element) : 0)).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();

@@ -424,8 +424,11 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Abyss, attack.Choose(f.Roles.Her, foe));
         Assert.Equal(StatId.MagicResist, attack.ResistanceAgainst(f.Roles.Her));
         // One cast, not a burst: the clicks after it would do nothing while it cools down.
+        // (The first click is lost, the cast before not over yet: clicked on until her mana says it went.)
+        input.OnCast = () => f.Roles.Her = input.RightClicks < 2 ? f.Roles.Her
+            : f.Roles.Her with { Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, 900)]) };
         await attack.AttackAsync(f.Roles.Her, foe);
-        Assert.Equal(1, input.RightClicks);
+        Assert.Equal(2, input.RightClicks);
         // Cooling down: Miasma Chains; 1.2 s after the cast, Abyss again.
         Assert.Equal(SkillId.MiasmaChains, attack.Choose(f.Roles.Her, foe));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(1200));
@@ -776,6 +779,9 @@ public sealed partial class FightEngineTests
     {
         public int RightClicks { get; private set; }
 
+        /// <summary>What a cast does (nothing, when null).</summary>
+        public Action? OnCast { get; set; }
+
         public void AimAt((int X, int Y) screen)
         {
         }
@@ -790,7 +796,11 @@ public sealed partial class FightEngineTests
         {
         }
 
-        public void RightClickStandingStill() => RightClicks++;
+        public void RightClickStandingStill()
+        {
+            RightClicks++;
+            OnCast?.Invoke();
+        }
 
         public void PressKey(int virtualKey)
         {

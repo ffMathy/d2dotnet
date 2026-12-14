@@ -2,3 +2,5 @@
 D2Dotnet.Automation.Windows.WindowMessageInput.AimAtWorld((int X, int Y) screen) -> void
 static D2Dotnet.Automation.Windows.Interop.SendNotify(nint window, uint message, nint wParam, nint lParam) -> bool
 D2Dotnet.Automation.Windows.GameScreenshots.Dispose() -> void
+D2Dotnet.Automation.Windows.MemoryUnitTargeter.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Windows.UnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

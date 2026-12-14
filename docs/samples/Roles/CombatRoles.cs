@@ -77,6 +77,22 @@ public sealed class NoMeteorForOne : IAttackTactics
 }
 #endregion
 
+#region IAttackPreference
+// A Blizzard at every champion and unique, when it can be cast.
+public sealed class BlizzardForTheElite : IAttackPreference
+{
+    public SkillId? Prefers(MainPlayer player, Monster target) => target.IsElite ? SkillId.Blizzard : null;
+}
+#endregion
+
+#region IAttackByTarget
+// A spell that falls from above on the elite, a bolt at the rest: only the bolt is stopped by who stands between.
+public sealed class FromAboveOnTheElite : IAttackByTarget
+{
+    public bool StopsAtFirstHit(MainPlayer player, Monster target) => !target.IsElite;
+}
+#endregion
+
 #region IBossTactic
 // Andariel: antidotes drunk before the first cast would go here; then the plain fight.
 public sealed class AndarielTactic(IMonsterFight fight, IGameState state) : IBossTactic

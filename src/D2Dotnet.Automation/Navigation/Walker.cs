@@ -277,6 +277,47 @@ public sealed class Walker : IWalker
             : null;
     }
 
+    /// <summary>
+    /// The next landing when she can hop on at once from the one she stands on: on the teleport path she follows, no pack
+    /// about it, not where the trip ends, her life looked at and the mana for it there; null when the walk's whole round is
+    /// to be made first.
+    /// </summary>
+    // (The round, 0.2 s between two casts: the panels, the doors, the path on foot searched or joined, the route drawn, and
+    // her and the monsters read a dozen times over. None of it changes from one landing to the next; this is done while
+    // the cast before still ends.)
+    private async Task<Point?> NextHopOnAsync(MapGrid grid, WalkSession session, CastBlinkMobility blink, bool fight, CancellationToken cancellationToken)
+    {
+        var me = Player();
+        if (_explorer.Value.Exploring)
+            _explorer.Value.NotePassing(me.Position);
+        if (grid.LevelAt(me.Position) is null || me.Position.DistanceTo(session.Target) <= 2 * TeleportHop || _reader.ReadMenus().IsAnyPanelOpen
+            || !TeleportTravel(me) || Hopper() != blink)
+            return null;
+        blink.NotePart("whether to hop on");
+        if (NextTeleport(grid, session) is not { } next || TripEnds(next, session.Target, TeleportHop))
+            return null;
+        blink.NotePart("the next landing");
+        // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
+        if (fight && Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12))
+                .Count(m => next.DistanceTo(m.Position) <= PackWithin(Clearing) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)) >= (Clearing ? 2 : 4))
+            return null;
+        blink.NotePart("the landing looked at");
+        if (_rest?.Value is { } rest)
+        {
+            await rest.CheckAsync(cancellationToken).ConfigureAwait(false);
+            blink.NotePart("her life looked at");
+            if (fight && await rest.RestBeforeHopAsync(blink.Skill, cancellationToken).ConfigureAwait(false))
+            {
+                blink.NotePart("a rest", stop: true);
+                return null;
+            }
+
+            blink.NotePart("whether to rest");
+        }
+
+        return next;
+    }
+
     private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         CancellationToken cancellationToken)
     {
@@ -305,6 +346,7 @@ public sealed class Walker : IWalker
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
+                hopper?.NotePart("the route shown");
                 Step = $"{session.Words} (looking round)";
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
@@ -321,6 +363,7 @@ public sealed class Walker : IWalker
                 if (fight && !TeleportTravel(Player()))
                     await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
 
+                hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     return;
@@ -355,7 +398,9 @@ public sealed class Walker : IWalker
                     using (Timed($"finding the path to {target}"))
                         found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
                     (session.LastPath, session.LastPathAt) = (found, Now());
+                    hopper?.NotePart("the path looked for");
                 }
+                hopper?.NotePart("the path followed");
                 session.Path = found;
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
                 _walk.ShowRoute(path);
@@ -391,7 +436,12 @@ public sealed class Walker : IWalker
                 // hops never: in the Plains of Despair three Burning Souls took her from 100% to nothing in 5 s of hops, with
                 // not a potion drunk and the game not left.)
                 if (_rest?.Value is { } check && TeleportTravel(Player()))
+                {
+                    hopper?.NotePart("the path shown");
                     await check.CheckAsync(cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("her life looked at");
+                }
+
                 // A pack where the next hop lands: fought from here, not teleported into (in Nightmare's Tower Cellar
                 // she landed among the Countess's Dark Stalkers, and died from 89% in 3 s).
                 // Where the hop really lands: the teleport path's next landing (over walls and water), not the walking
@@ -417,6 +467,7 @@ public sealed class Walker : IWalker
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
+                        hopper?.NotePart("a way round a pack");
                         continue;
                     }
 
@@ -432,6 +483,7 @@ public sealed class Walker : IWalker
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     await _fight.Value.FightNearbyAsync(sight, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    hopper?.NotePart("a fight", stop: true);
                     continue;
                 }
 
@@ -439,9 +491,15 @@ public sealed class Walker : IWalker
                 // nothing is near. (Five hops to the Plains of Despair and three in it left 21% mana among three packs.)
                 if (fight && path.Count > TeleportHop && TeleportTravel(Player()) && _rest?.Value is { } rest)
                 {
+                    hopper?.NotePart("the landing looked at");
                     Step = $"{session.Words} (filling up before the next hop)";
                     if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
+                    {
+                        hopper?.NotePart("a rest", stop: true);
                         continue;
+                    }
+
+                    hopper?.NotePart("whether to rest");
                     Step = $"{session.Words} (teleporting)";
                 }
 
@@ -465,7 +523,20 @@ public sealed class Walker : IWalker
                         session.Failures = 0;
                         hops++;
                         hopsSince ??= Now();
-                        continue;
+                        // On along the same teleport path without the round above, as long as nothing asks for it.
+                        Point? refused = null;
+                        while (refused is null && until?.Invoke() != true
+                            && await NextHopOnAsync(grid, session, blink, fight, cancellationToken).ConfigureAwait(false) is { } further)
+                        {
+                            if (await blink.TimedHopAsync(further, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
+                                hops++;
+                            else
+                                refused = further;
+                        }
+
+                        if (refused is null)
+                            continue;
+                        landing = refused.Value;
                     }
 
                     _planner.RejectLanding(Player().Area, landing);

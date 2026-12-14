@@ -340,6 +340,98 @@ D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.set -> void
+D2Dotnet.Automation.Combat.RaiserReach
+static readonly D2Dotnet.Automation.Combat.SorceressMeteorTactics.LongStill -> System.TimeSpan
+D2Dotnet.Automation.Combat.ToTheRaiser
+D2Dotnet.Automation.World.MonsterQueries.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.World.MonsterQueries.Motion.init -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.ToTheRaiser(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.RaiserReach! reach, D2Dotnet.Automation.Combat.IAttackStrategy! attack, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.Order.get -> int
+D2Dotnet.Automation.Combat.ToTheRaiser.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.SummonerPriority.Reach.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.SummonerPriority.Reach.init -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.NotePart(string! part, bool stop = false) -> void
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Reach.get -> D2Dotnet.Automation.Combat.RaiserReach?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Reach.init -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Combat.RaiserReach.RaiserReach(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.HazardService! hazards, System.Func<D2Dotnet.Game.MainPlayer!, bool>! canHop, System.Func<D2Dotnet.Point, D2Dotnet.Point, bool>! castReaches) -> void
+D2Dotnet.Automation.Combat.RaiserReach.Reaches(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.RaiserReach.Landing(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> D2Dotnet.Point?
+D2Dotnet.Automation.Combat.MonsterMotionTracker.Read(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters) -> void
+D2Dotnet.Automation.Combat.RaiserReach.ShotFrom(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! raiser, D2Dotnet.Maps.MapGrid! grid) -> bool
+D2Dotnet.Automation.Combat.MonsterMotionTracker.StillFor(D2Dotnet.Game.Monster! monster) -> System.TimeSpan
+D2Dotnet.Automation.Combat.FightSession.RaiserHops.get -> int
+D2Dotnet.Automation.Combat.FightSession.RaiserHops.set -> void
+D2Dotnet.Automation.Combat.AttackTacticsChain.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Combat.CrowdBlast
+D2Dotnet.Automation.Combat.CrowdBlastOptions
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.ToString() -> string!
+static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator !=(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
+static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator ==(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.Equals(object? obj) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Equals(D2Dotnet.Automation.Combat.CrowdBlastOptions? other) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.<Clone>$() -> D2Dotnet.Automation.Combat.CrowdBlastOptions!
+D2Dotnet.Automation.Combat.CrowdBlastOptions.CrowdBlastOptions() -> void
+D2Dotnet.Automation.Combat.SkillCooldowns
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.get -> D2Dotnet.Automation.Combat.SkillCooldowns?
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.init -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.SkillCooldowns(System.TimeProvider! time) -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.Cast(D2Dotnet.SkillId skill) -> void
+static D2Dotnet.Automation.Combat.SkillTableAttack.ResistanceOf(D2Dotnet.SkillId skill) -> D2Dotnet.StatId?
+D2Dotnet.Automation.Combat.SkillCooldowns.Cooling(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Combat.CrowdBlast.CrowdBlast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillKeyBinder! keys, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.SkillCooldowns! cooldowns, D2Dotnet.Automation.Combat.CrowdBlastOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Blasts.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Blasts.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Crowd.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Crowd.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Near.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AtArmsLength.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AtArmsLength.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.NearMercenary.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.NearMercenary.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Reach.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Reach.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MercenaryStill.get -> System.TimeSpan
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MercenaryStill.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MinimumLevel.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MinimumLevel.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Near.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.BeforeAttackAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Combat.CrowdBlast.ClosingIn(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! enemies) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Combat.MonsterMotionTracker.ComesCloser(D2Dotnet.Game.Monster! monster, D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
+D2Dotnet.Automation.Combat.SkillTableAttack.Casts.init -> void
+D2Dotnet.Automation.Town.PortalClicking.OnceSeen = 1 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking.Repeated = 0 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking.OnceOpen = 2 -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.PortalTimes
+override D2Dotnet.Automation.Town.PortalTimes.ToString() -> string!
+static D2Dotnet.Automation.Town.PortalTimes.operator !=(D2Dotnet.Automation.Town.PortalTimes? left, D2Dotnet.Automation.Town.PortalTimes? right) -> bool
+static D2Dotnet.Automation.Town.PortalTimes.operator ==(D2Dotnet.Automation.Town.PortalTimes? left, D2Dotnet.Automation.Town.PortalTimes? right) -> bool
+override D2Dotnet.Automation.Town.PortalTimes.GetHashCode() -> int
+override D2Dotnet.Automation.Town.PortalTimes.Equals(object? obj) -> bool
+D2Dotnet.Automation.Town.PortalTimes.Equals(D2Dotnet.Automation.Town.PortalTimes? other) -> bool
+D2Dotnet.Automation.Town.PortalTimes.<Clone>$() -> D2Dotnet.Automation.Town.PortalTimes!
+D2Dotnet.Automation.Town.PortalTimes.PortalTimes() -> void
+D2Dotnet.Automation.Town.TownPortalService.Clicking.get -> D2Dotnet.Automation.Town.PortalClicking
+D2Dotnet.Automation.Town.TownPortalService.Clicking.set -> void
+D2Dotnet.Automation.Town.TownPortalService.Last.get -> D2Dotnet.Automation.Town.PortalTimes!
+D2Dotnet.Automation.Town.PortalTimes.Cast.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Cast.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Seen.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Seen.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Open.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Open.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Leaving.get -> System.DateTime?
+D2Dotnet.Automation.Town.PortalTimes.Leaving.init -> void
+D2Dotnet.Automation.Town.PortalTimes.Clicks.get -> int
+D2Dotnet.Automation.Town.PortalTimes.Clicks.init -> void
+D2Dotnet.Automation.World.MonsterQueries.MakerRank(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Combat.CrowdBlast.CastAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Point at, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 *REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.get -> System.Func<int>!
 *REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.init -> void
 *REMOVED*D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DefaultSurvivalPolicy(D2Dotnet.Automation.Survival.SurvivalOptions! options, System.Func<D2Dotnet.MonsterId, bool>! poisons) -> void
@@ -614,6 +706,15 @@ static D2Dotnet.Automation.Items.BeltNeeds.Of(D2Dotnet.Game.Belt! belt, System.C
 *REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 4 -> int
 *REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 6 -> int
 *REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 14 -> int
+D2Dotnet.Automation.Combat.AttackStrategyExtensions
+D2Dotnet.Automation.Combat.IAttackByTarget
+D2Dotnet.Automation.Combat.IAttackByTarget.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.IAttackPreference
+D2Dotnet.Automation.Combat.IAttackPreference.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Steps.IRepeatedUnitClicks
+D2Dotnet.Automation.Steps.IRepeatedUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.World.MonsterQueries.ExplodesOnDeath(D2Dotnet.Game.Monster! monster) -> bool
+static D2Dotnet.Automation.Combat.AttackStrategyExtensions.StopsAtFirstHit(this D2Dotnet.Automation.Combat.IAttackStrategy! attack, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
 D2Dotnet.Automation.Steps.Panels.PurchasePace
 D2Dotnet.Automation.Steps.Panels.PurchasePace.PurchasePace() -> void
 D2Dotnet.Automation.Steps.Panels.PurchasePace.LastClick.get -> System.DateTimeOffset?
@@ -689,3 +790,6 @@ D2Dotnet.Automation.Items.GearWearer.Former.get -> D2Dotnet.Automation.Items.For
 D2Dotnet.Automation.Items.GearWearer.Former.init -> void
 D2Dotnet.Automation.Town.StashService.Former.get -> D2Dotnet.Automation.Items.FormerGear?
 D2Dotnet.Automation.Town.StashService.Former.init -> void
+D2Dotnet.Automation.Goals.TryOutcome.HealedInTown = 3 -> D2Dotnet.Automation.Goals.TryOutcome
+D2Dotnet.Automation.World.NeedTownException.ForHerLife.get -> bool
+D2Dotnet.Automation.World.NeedTownException.ForHerLife.init -> void

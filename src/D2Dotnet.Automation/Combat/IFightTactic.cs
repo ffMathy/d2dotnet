@@ -135,6 +135,9 @@ public sealed class FightSession
     /// <summary>Hops out of a pack round her.</summary>
     public int PackHops { get; set; }
 
+    /// <summary>The hops to where one that raises the others can be shot, so far.</summary>
+    public int RaiserHops { get; set; }
+
     /// <summary>Moves away from a boss within 7.</summary>
     public int BossKites { get; set; }
 

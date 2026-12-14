@@ -360,7 +360,7 @@ public sealed partial class GameDatabase
     {
         var t = GetRequiredTable("monstats");
         int code = t.GetRequiredColumnIndex("Id"), nameKey = t.GetColumnIndex("NameStr");
-        int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn");
+        int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn"), explodes = t.GetColumnIndex("deathDmg");
         var skills = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex("Skill" + n)).Where(c => c >= 0).ToArray();
         var elements = Enumerable.Range(1, 3).Select(n => t.GetColumnIndex($"El{n}Type")).Where(c => c >= 0).ToArray();
         var records = GameRows(t, code).Select((r, i) =>
@@ -371,14 +371,19 @@ public sealed partial class GameDatabase
                 Ai = t.GetString(r, ai),
                 Spawn = spawned,
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
+                ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
                 ResistancesHell = ReadResistances(t, r, "(H)"),
             };
-        });
-        return new GameTable<MonsterId, MonsterInfo>(records, m => m.Id);
+        }).ToList();
+        var byCode = records.GroupBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        // (A chain back to itself, in a mod's tables, ends at what was met already.)
+        int Rank(MonsterInfo m, HashSet<string> met) =>
+            !m.IsSummoner || !met.Add(m.Code) ? 0 : 1 + (byCode.TryGetValue(m.Spawn, out var made) ? Rank(made, met) : 0);
+        return new GameTable<MonsterId, MonsterInfo>(records.Select(m => m with { MakerRank = Rank(m, new HashSet<string>(StringComparer.OrdinalIgnoreCase)) }), m => m.Id);
     }
 
     // A row's resistances in one difficulty: the Res* columns with the difficulty's suffix ("", "(N)", "(H)").
