@@ -120,6 +120,12 @@ public sealed partial class BaseHunter
     /// </summary>
     public static bool WorthALook(int gold, bool savingUp) => !savingUp && gold >= InspectFromGold;
 
+    /// <summary>
+    /// Whether every other town's shops are gone round for a runeword's base with this much gold: four minutes, worth it only
+    /// with 5,000 or more to spend. (Run 2649: five towns, with 2,665 of 17,770 to spend, and nothing bought.)
+    /// </summary>
+    public static bool WorthTheRound(int gold, bool savingUp) => WorthALook(gold, savingUp) && ShopBudget(gold) >= 5_000;
+
     // Gold farmed for something, or a dead mercenary waiting for his gold (before the farming for it has begun).
     private bool SavingUp() => _roles.Field.Farming || _mercenary.WaitsForGold();
 
@@ -258,7 +264,7 @@ public sealed partial class BaseHunter
     public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        if (UtcNow < NextHunt || !WorthALook(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
+        if (UtcNow < NextHunt || !WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
             return false;
         NextHunt = UtcNow.AddMinutes(30);
         var weighing = System.Diagnostics.Stopwatch.StartNew();

@@ -52,3 +52,4 @@ static D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.NearerThan(int atte
 static D2Dotnet.Automation.Persistence.HardTries.operator !=(D2Dotnet.Automation.Persistence.HardTries? left, D2Dotnet.Automation.Persistence.HardTries? right) -> bool
 static D2Dotnet.Automation.Persistence.HardTries.operator ==(D2Dotnet.Automation.Persistence.HardTries? left, D2Dotnet.Automation.Persistence.HardTries? right) -> bool
 static D2Dotnet.Automation.Town.HoradricCube.Missing(System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! inputs, System.Collections.Generic.IEnumerable<D2Dotnet.ItemId>! inCube) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>?
+static D2Dotnet.Automation.Items.BaseHunter.WorthTheRound(int gold, bool savingUp) -> bool

@@ -216,6 +216,13 @@ public sealed class TownServicesTests
     public void The_shops_are_not_looked_over_while_she_saves_up(int gold, bool savingUp, bool looks) =>
         Assert.Equal(looks, BaseHunter.WorthALook(gold, savingUp));
 
+    [Theory]
+    [InlineData(17_770, false, false)]
+    [InlineData(40_000, false, true)]
+    [InlineData(40_000, true, false)]
+    public void The_round_of_every_town_s_shops_waits_for_gold_to_spend(int gold, bool savingUp, bool goes) =>
+        Assert.Equal(goes, BaseHunter.WorthTheRound(gold, savingUp));
+
     // ---- RepairService ----
 
     [Theory]
