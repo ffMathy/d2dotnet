@@ -990,13 +990,9 @@ D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.get -> System.Func<D
 D2Dotnet.Automation.Movement.CastBlinkMobility.ClearLanding.init -> void
 D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.get -> System.Func<D2Dotnet.Point, D2Dotnet.Point, D2Dotnet.Point>?
 D2Dotnet.Automation.Movement.LeapMobility.ClearLanding.init -> void
-D2Dotnet.Automation.Navigation.FireDetour
-D2Dotnet.Automation.Navigation.Walker.Fire.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
-D2Dotnet.Automation.Navigation.Walker.Fire.init -> void
 D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.get -> System.Func<D2Dotnet.Automation.Combat.HazardService!>?
 D2Dotnet.Automation.Survival.FieldUpkeep.Hazards.init -> void
 static D2Dotnet.Automation.Combat.HazardService.WayOut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies) -> D2Dotnet.Point?
-static D2Dotnet.Automation.Navigation.FireDetour.Round(D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! fire) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!
 D2Dotnet.Automation.Characters.CharacterProfile.Hands.get -> D2Dotnet.Automation.Characters.HandRules!
 D2Dotnet.Automation.Characters.CharacterProfile.Hands.init -> void
 D2Dotnet.Automation.Characters.HandRules
@@ -1593,9 +1589,18 @@ D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.get -> System.Func<D2Dotne
 D2Dotnet.Automation.Items.GearEvaluator.ResistWorthOf.set -> void
 D2Dotnet.Automation.Items.ResistNeeds
 D2Dotnet.Automation.Items.ResistNeeds.For(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Game.ResistWorth
+D2Dotnet.Automation.Items.ResistNeeds.Scheduler.get -> System.Threading.Tasks.TaskScheduler!
+D2Dotnet.Automation.Items.ResistNeeds.Scheduler.init -> void
 D2Dotnet.Automation.Items.ResistNeeds.ResistNeeds(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IThreatAssessment! threats, D2Dotnet.Automation.World.IActMap! acts, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ResistNeeds!>? logger = null) -> void
 D2Dotnet.Automation.Items.WishList.Outfits.get -> D2Dotnet.Automation.Items.IOutfits?
 D2Dotnet.Automation.Items.WishList.Outfits.init -> void
+D2Dotnet.Automation.Combat.HazardService.Costs(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Maps.GroundCosts?
+D2Dotnet.Automation.Combat.HazardService.Difficulty.get -> System.Func<D2Dotnet.Difficulty>?
+D2Dotnet.Automation.Combat.HazardService.Difficulty.init -> void
+D2Dotnet.Automation.Navigation.Walker.Costs.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Maps.GroundCosts?>?
+D2Dotnet.Automation.Navigation.Walker.Costs.init -> void
+D2Dotnet.Automation.World.PlayerGrid.Costs.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Maps.GroundCosts?>?
+D2Dotnet.Automation.World.PlayerGrid.Costs.init -> void
 D2Dotnet.Automation.Combat.Engagement.WorthExperience(System.Func<D2Dotnet.Game.MainPlayer!>! her) -> System.Func<D2Dotnet.Game.Monster!, bool>!
 D2Dotnet.Automation.Survival.GoldHunt.ForgetGame() -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void

@@ -26,6 +26,9 @@ public enum MissileHazardKind
 /// <param name="Damage">What it does to someone in it.</param>
 public sealed record MissileHazard(string Name, MissileHazardKind Kind, Element? Element, int Reach, MissileDamage Damage)
 {
+    /// <summary>How long one is poisoned once out of it, in seconds (missiles.txt's or the skill's <c>ELen</c>); 0 for any other element.</summary>
+    public double PoisonedFor { get; init; }
+
     /// <summary>The resistance stat that takes from its damage, or null for none.</summary>
     public StatId? Resistance => Element switch
     {
@@ -46,13 +49,17 @@ public sealed class MissileDamage
 
     private readonly double _base;
     private readonly ImmutableArray<double> _perLevel;
-    private readonly double _scale;
+    private readonly double _scale, _hits;
 
-    internal MissileDamage(double atFirst, ImmutableArray<double> perLevel, double scale) => (_base, _perLevel, _scale) = (atFirst, perLevel, scale);
+    internal MissileDamage(double atFirst, ImmutableArray<double> perLevel, double scale, double hits) => (_base, _perLevel, _scale, _hits) = (atFirst, perLevel, scale, hits);
 
     /// <summary>The average damage a second standing in it (a hit every frame, 25 a second, unless the missile waits between hits), before resistance.</summary>
     /// <param name="level">The level it is cast at.</param>
-    public double PerSecond(int level)
+    public double PerSecond(int level) => PerHit(level) * _hits;
+
+    /// <summary>The average damage of one hit of it, before resistance.</summary>
+    /// <param name="level">The level it is cast at.</param>
+    public double PerHit(int level)
     {
         var sum = _base;
         for (var i = 0; i < Brackets.Length; i++)
@@ -273,6 +280,14 @@ public sealed class MissileHazards
     private static MissileHazard? Read(Tables tables, string name, int row)
     {
         var table = tables.Missiles;
+        if (Read(tables, name, row, table) is not { Element: Element.Poison } poison)
+            return Read(tables, name, row, table);
+        var skilled = tables.SkillRows.TryGetValue(table.GetString(row, "Skill"), out var skill);
+        return poison with { PoisonedFor = (skilled ? tables.Skills.GetInt32(skill, "ELen") : table.GetInt32(row, "ELen")) / 25.0 };
+    }
+
+    private static MissileHazard? Read(Tables tables, string name, int row, ExcelTable table)
+    {
         var velocity = table.GetInt32(row, "Vel");
         var frames = Frames(table.GetString(row, "Range"));
         if (frames < LastsAtLeast || velocity is < 0 or > SweepsAtMost)
@@ -329,6 +344,6 @@ public sealed class MissileHazards
         double Half(string a, string b) => (table.GetInt32(row, a) + table.GetInt32(row, b)) / 2.0;
         var perLevel = Enumerable.Range(1, 5).Select(i => Half($"{elemental.Least}{i}", $"{elemental.Most}{i}") + Half($"MinLevDam{i}", $"MaxLevDam{i}")).ToImmutableArray();
         return (SkillTraits.ElementOf(table.GetString(row, "EType")),
-            new MissileDamage(Half("EMin", "EMax") + Half(physical.Least, physical.Most), perLevel, Math.Pow(2, table.GetInt32(row, "HitShift")) / 256 * hits));
+            new MissileDamage(Half("EMin", "EMax") + Half(physical.Least, physical.Most), perLevel, Math.Pow(2, table.GetInt32(row, "HitShift")) / 256, hits));
     }
 }

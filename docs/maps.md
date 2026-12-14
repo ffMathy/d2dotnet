@@ -71,7 +71,7 @@ native memory pool freed when the call returns), and the tables and parsed tile 
 | `LevelExit` | `Destination` (`AreaId`), `Position` and `Kind` (warp or open border). |
 | `Shrine` | `Object` (`ObjectId`) and `Position`. |
 | `CollisionMap` | `Width`, `Height`, the raw flags by `[x, y]` or `[Point]`, `Cells`, `IsWalkable` and `IsCovered`. |
-| `MapGrid` | One or more levels in world subtiles: `IsWalkable`, `LevelAt`, `NearestWalkable` and `FindPath` (A* over eight directions, not cutting corners). |
+| `MapGrid` | One or more levels in world subtiles: `IsWalkable`, `LevelAt`, `NearestWalkable` and `FindPath` (A* over eight directions, not cutting corners). `With(GroundCosts)` is the same grid with every search weighed by what lies on the ground for a while (a fire, a poison cloud). |
 
 Units:
 

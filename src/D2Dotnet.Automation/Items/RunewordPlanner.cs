@@ -227,15 +227,15 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// <summary>The best runeword for a base with the runes owned (for her, or the mercenary), or null when none is worth making.</summary>
     public RunewordPlan? BestFor(Item @base, IReadOnlyDictionary<ItemId, int>? owned = null)
     {
-        owned ??= OwnedRunes();
-        var worn = ReadWorn();
+        var (runes, worn) = Look();
+        owned ??= runes;
         return BestFor(@base, owned, worn) is { } plan && !PassesOver(plan, owned, worn) ? plan : null;
     }
 
     /// <summary>The best runeword plan for each of the bases that has one, the runes and what is worn read once for them all.</summary>
     public List<RunewordPlan> BestFor(IEnumerable<Item> bases)
     {
-        var (owned, worn) = (OwnedRunes(), ReadWorn());
+        var (owned, worn) = Look();
         return bases.Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().Where(p => !PassesOver(p, owned, worn)).ToList();
     }
 
@@ -249,6 +249,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         _seen.Clear();
         _passedOver.Clear();
         _routes = null;
+        _look = null;
     }
 
     // ---- The game scope (stage 39's behaviour commit) ----
@@ -278,9 +279,25 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         public IReadOnlyList<MadeRuneword> His { get; init; } = [];
     }
 
-    private Worn ReadWorn()
+    // Her runes and what is worn, read again after a fifth of a second (as the outfits are): the wish list asks about every item
+    // she has, one after another, and each question read her whole inventory anew, some 7 ms of it with a full stash (run 2707).
+    private (Dictionary<ItemId, int> Owned, Worn Worn) Look()
     {
+        var now = UtcNow;
+        if (_look is { } look && now - look.At < LookedFor)
+            return (look.Owned, look.Worn);
         var inventory = _reader.ReadInventory();
+        var (owned, worn) = (OwnedRunes(inventory.Items), WornOf(inventory));
+        _look = (now, owned, worn);
+        return (owned, worn);
+    }
+
+    private static readonly TimeSpan LookedFor = TimeSpan.FromMilliseconds(200);
+
+    private (DateTime At, Dictionary<ItemId, int> Owned, Worn Worn)? _look;
+
+    private Worn WornOf(Inventory inventory)
+    {
         var player = _player();
         var (mercenary, wears) = ReadMercenary(player, inventory);
         var equipped = Outfits?.Best(player, inventory.Items).Pieces.ToList() ?? inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
@@ -380,18 +397,22 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// </summary>
     public IReadOnlyList<RunewordPlan> Wanted()
     {
-        var owned = OwnedRunes();
+        var (owned, worn) = Look();
         var key = WantedKey(owned);
         if (key == _wantedKey && UtcNow - _wantedAt < WantedFor)
             return _wanted;
-        var worn = ReadWorn();
         var level = KindsLevel(worn);
         var kinds = _data.Items.Where(i => i.Type.Length > 0 && i.MaxSockets > 0 && i.RequiredLevel <= level && !i.IsQuest).ToList();
         // (Each base weighed once, for the runeword that is best in it. It was weighed for every runeword, against every other
         // one, each time: 5 s the first time, half a second after.)
         var makeable = Makeable(owned);
+        // (Which runewords go in a type of item is asked once for all its kinds, and a kind neither of the two can use not weighed.)
+        var takes = new Dictionary<(string Type, int Sockets), List<RunewordInfo>>();
+        List<RunewordInfo> Takes(Item planned, int sockets) => takes.TryGetValue((planned.TypeCode ?? "", sockets), out var known) ? known
+            : takes[(planned.TypeCode ?? "", sockets)] = [.. makeable.Where(r => r.Runes.Count == sockets && Fits(r, planned))];
         var wanted = makeable.Select(r => r.Runes.Count).Distinct()
-            .SelectMany(sockets => kinds.Where(i => i.MaxSockets >= sockets).Select(i => BestFor(Planned(i, sockets), owned, worn, makeable)))
+            .SelectMany(sockets => kinds.Where(i => i.MaxSockets >= sockets).Select(i => Planned(i, sockets)).Where(b => Takes(b, sockets).Count > 0 && IsOfUse(b, worn))
+                .Select(b => BestFor(b, owned, worn, Takes(b, sockets))))
             .OfType<RunewordPlan>().GroupBy(p => p.Runeword.Key)
             // (Of two bases as good, the one that takes the least room in the bag.)
             .Select(g => g.MaxBy(p => (Math.Round(p.Gain), -CellsOf(p.Base)))!);
@@ -399,6 +420,10 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         LogShieldsStrength(worn);
         return _wanted;
     }
+
+    // Whether she or the mercenary could hold it at all.
+    private bool IsOfUse(Item @base, Worn worn) =>
+        _gear.CanWear(worn.Player, @base) || GearStrengthGoal.WithinReach(worn.Player, @base) || (worn.Mercenary is { } him && GearEvaluator.MercenaryCanWear(him, @base));
 
     // How long what is wanted is kept while the runes owned stay the same.
     private static readonly TimeSpan WantedFor = TimeSpan.FromMinutes(10);
@@ -429,8 +454,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
 
     private CountessRunewordPlan? TargetOf(Difficulty difficulty, double minGain, double maxRuns)
     {
-        var owned = OwnedRunes();
-        var worn = ReadWorn();
+        var (owned, worn) = Look();
         var level = KindsLevel(worn);
         CountessRunewordPlan? best = null;
         foreach (var runeword in _data.Runewords.Where(r => r.Enabled && r.Runes.Count > 0))

@@ -533,6 +533,8 @@ public sealed partial class CombatTests
 
         public List<Missile> Missiles { get; } = [];
 
+        public List<Monster> Corpses { get; } = [];
+
         public GameReader Reader(GameDatabase? data) =>
             new(new GameProcess(new NoMemory()), data ?? new GameDatabase(new NoFiles()), default(GameOffsets)) { Source = this };
 
@@ -542,6 +544,7 @@ public sealed partial class CombatTests
             "Monsters" => (object)Monsters.ToList(),
             // (Nearest first, as the game's read gives them.)
             "Missiles" => Missiles.OrderBy(m => m.Position.DistanceTo(player().Position)).ToList(),
+            "Corpses" => Corpses.ToList(),
             "IsInGame" or "PlayerInWorld" => true,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;
