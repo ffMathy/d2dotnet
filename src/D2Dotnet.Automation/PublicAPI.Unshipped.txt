@@ -1466,7 +1466,6 @@ D2Dotnet.Automation.Town.StashService.Mover.get -> D2Dotnet.Automation.Items.Ite
 D2Dotnet.Automation.Town.StashService.Mover.init -> void
 D2Dotnet.Automation.Town.StashService.StaysCarried.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Town.StashService.StaysCarried.init -> void
-D2Dotnet.Automation.Town.StashService.Values.init -> void
 const D2Dotnet.Automation.Town.TownTaskNames.ClearBag = "ClearBag" -> string!
 D2Dotnet.Automation.Town.MercenaryService.Outfits.get -> D2Dotnet.Automation.Items.OutfitPlanner?
 D2Dotnet.Automation.Town.MercenaryService.Outfits.init -> void
