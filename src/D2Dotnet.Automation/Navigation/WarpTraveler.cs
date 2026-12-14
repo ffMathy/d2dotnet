@@ -258,7 +258,7 @@ public sealed class WarpTraveler
             var aimAt = context.AimAt;
 
             // The click after one that took her nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
-            // close by fought and her life looked at before it. (Clicks aimed elsewhere from where she stood: 23 of 27
+            // close by fought and her life looked at before it: it is where she stands that fails it (WarpStand). (Clicks aimed elsewhere from where she stood: 23 of 27
             // took her nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
             // third level, 5 from them, she stood in an archer's fire through them: 100% to 25% in 12 s.)
             var before = Player().Position;
@@ -434,7 +434,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
     /// <inheritdoc />
     public int Order => 200;
 
-    // Nearer than this to the cover, a click on it takes her nowhere.
+    // Nearer than this to the cover, she steps off to where a straight walk leads to it (WarpStand).
     private const double TooNear = 3.9;
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
@@ -487,8 +487,9 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }
 
-        // Off it first when she opened it from closer than 4, as with a bare warp (see EnterWarpAsync): from there the click
-        // takes her nowhere. (The sewers' trap door: from 4 and more every click took her in, from 3 none of 15, 8 s each.)
+        // Off it first when she opened it from closer than 4, as with a bare warp (see EnterWarpAsync). (The sewers' trap door:
+        // from 3 east of it none of 15 clicks took her in, 8 s each; from 3 west of it the click did. Where she stands
+        // counts, not how near: WarpStand.)
         var me = _player.Player().Position;
         if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
         {
@@ -541,8 +542,8 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     public int Order => 300;
 
     /// <summary>
-    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took her nowhere (she stopped short,
-    /// beside it, and no click from there is taken).
+    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took her nowhere (a click from that
+    /// spot fails each time: another is wanted).
     /// </summary>
     /// <param name="attempt">The clicks before this one.</param>
     public static int NearerThan(int attempt) => attempt == 0 ? 5 : 7;
