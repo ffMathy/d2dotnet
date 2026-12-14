@@ -282,3 +282,30 @@ D2Dotnet.Automation.Quests.ActQuestRoles.Owed.init -> void
 D2Dotnet.Automation.Quests.QuestServices.KillUnitAsync(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.ActQuestRoles.Room.get -> D2Dotnet.Automation.Items.IRoomMaker?
 D2Dotnet.Automation.Quests.ActQuestRoles.Room.init -> void
+*REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.Npcs.get -> D2Dotnet.Automation.Interaction.INpcTalk!
+*REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.Npcs.init -> void
+D2Dotnet.Automation.Diagnostics.RewardsWaiting
+override D2Dotnet.Automation.Diagnostics.RewardsWaiting.ToString() -> string!
+static D2Dotnet.Automation.Diagnostics.RewardsWaiting.operator !=(D2Dotnet.Automation.Diagnostics.RewardsWaiting? left, D2Dotnet.Automation.Diagnostics.RewardsWaiting? right) -> bool
+static D2Dotnet.Automation.Diagnostics.RewardsWaiting.operator ==(D2Dotnet.Automation.Diagnostics.RewardsWaiting? left, D2Dotnet.Automation.Diagnostics.RewardsWaiting? right) -> bool
+override D2Dotnet.Automation.Diagnostics.RewardsWaiting.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.RewardsWaiting.Equals(object? obj) -> bool
+override sealed D2Dotnet.Automation.Diagnostics.RewardsWaiting.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+D2Dotnet.Automation.Diagnostics.RewardsWaiting.Equals(D2Dotnet.Automation.Diagnostics.RewardsWaiting? other) -> bool
+override D2Dotnet.Automation.Diagnostics.RewardsWaiting.<Clone>$() -> D2Dotnet.Automation.Diagnostics.RewardsWaiting!
+D2Dotnet.Automation.Diagnostics.RewardsWaiting.Deconstruct(out System.Collections.Generic.IReadOnlyList<string!>! Rewards) -> void
+D2Dotnet.Automation.Diagnostics.RewardsWaiting.Rewards.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Diagnostics.RewardsWaiting.Rewards.init -> void
+D2Dotnet.Automation.Quests.QuestRewards
+D2Dotnet.Automation.Diagnostics.RewardsWaiting.RewardsWaiting(System.Collections.Generic.IReadOnlyList<string!>! Rewards) -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Rewards.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Rewards.get -> D2Dotnet.Automation.Quests.QuestRewards!
+D2Dotnet.Automation.Quests.ActQuestRoles.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?
+D2Dotnet.Automation.Quests.ActQuestRoles.Folder.init -> void
+D2Dotnet.Automation.Quests.QuestRewards.QuestRewards(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+static D2Dotnet.Automation.Quests.QuestRewards.IsGivenOnAnAnvil(D2Dotnet.QuestId quest) -> bool
+D2Dotnet.Automation.Quests.QuestRewards.TalkAsync(D2Dotnet.MonsterId giver, int speech = 5, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Quests.QuestRewards.Waiting() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.QuestId>!
+D2Dotnet.Automation.Quests.QuestServices.Rewards.get -> D2Dotnet.Automation.Quests.QuestRewards!
+static D2Dotnet.Automation.Quests.QuestRewards.NameOf(D2Dotnet.QuestId quest) -> string!
+D2Dotnet.Automation.Quests.QuestRewards.Line() -> string!

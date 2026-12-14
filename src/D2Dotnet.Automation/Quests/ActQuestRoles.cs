@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -131,6 +132,9 @@ public sealed class ActQuestRoles
 
     /// <summary>Room made in the inventory before a reward falls; null: none is made.</summary>
     public IRoomMaker? Room { get; init; }
+
+    /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
+    public DataFolder? Folder { get; init; }
 
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }

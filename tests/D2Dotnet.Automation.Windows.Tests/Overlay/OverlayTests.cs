@@ -198,6 +198,23 @@ public sealed class OverlayTests
     }
 
     [Fact]
+    public void The_panel_names_the_rewards_still_waiting()
+    {
+        var bus = new AutomationEventBus();
+        using var panel = new CharacterPanel(new ActivityReporter(), bus);
+        var before = Compose(panel, new OverlayFakeState());
+        Assert.Equal("", before.Rewards);
+
+        bus.Publish(new RewardsWaiting(["Charsi's imbue", "Larzuk's sockets"]));
+        var scene = Compose(panel, new OverlayFakeState());
+        Assert.Equal("Rewards waiting: Charsi's imbue, Larzuk's sockets", scene.Rewards);
+        Assert.False(scene.SameAs(before));
+
+        bus.Publish(new RewardsWaiting([]));
+        Assert.Equal("", Compose(panel, new OverlayFakeState()).Rewards);
+    }
+
+    [Fact]
     public void The_character_is_read_once_a_second_and_kept_while_she_is_not_read()
     {
         using var panel = new CharacterPanel(new ActivityReporter(), new AutomationEventBus());

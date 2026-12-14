@@ -22,6 +22,9 @@ public sealed class OverlayScene
     /// <summary>Why she does it: the reason given for it, and the quest it serves.</summary>
     public string Why { get; set; } = "";
 
+    /// <summary>The quest rewards she has not collected yet ("Rewards waiting: Charsi's imbue"); empty: none.</summary>
+    public string Rewards { get; set; } = "";
+
     /// <summary>Her life and mana, in percent: the bars of the panel and the arcs of the halo.</summary>
     public OverlayVitals? Vitals { get; set; }
 
@@ -53,7 +56,7 @@ public sealed class OverlayScene
     /// </summary>
     public bool SameAs(OverlayScene? other) =>
         other is not null
-        && Quest == other.Quest && Step == other.Step && Why == other.Why && Equals(Character, other.Character)
+        && Quest == other.Quest && Step == other.Step && Why == other.Why && Rewards == other.Rewards && Equals(Character, other.Character)
         && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
 

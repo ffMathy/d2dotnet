@@ -14,6 +14,9 @@ internal sealed partial class FakeQuestBot
     /// <summary>The room made for a reward; null: none is.</summary>
     public Automation.Items.IRoomMaker? Room { get; set; }
 
+    /// <summary>Where what the quests remember is kept; null: nowhere.</summary>
+    public Automation.Persistence.DataFolder? Folder { get; set; }
+
     private UnitId? Wielded(UnitId? old)
     {
         OnWield?.Invoke();

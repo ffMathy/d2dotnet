@@ -108,7 +108,7 @@ public sealed class OverlayRenderer : IDisposable
         var why = scene.Why;
         var character = scene.Character;
         IReadOnlyList<string> facts = character?.Facts ?? [];
-        var height = pad + 24 + 22 + WhyHeight + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (character is null ? 0 : 22)
+        var height = pad + 24 + 22 + WhyHeight + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
                      + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
         // (Right of the mercenary's portrait, which the game draws in the top left corner.)
         var box = new Rectangle(80, top, width, height);
@@ -141,6 +141,13 @@ public sealed class OverlayRenderer : IDisposable
         foreach (var fact in facts)
         {
             g.DrawString(OverlayText.Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
+            y += 19;
+        }
+
+        if (scene.Rewards.Length > 0)
+        {
+            using var owed = new SolidBrush(gold);
+            g.DrawString(scene.Rewards, _small, owed, new RectangleF(box.X + pad, y, inner, 19), format);
             y += 19;
         }
 

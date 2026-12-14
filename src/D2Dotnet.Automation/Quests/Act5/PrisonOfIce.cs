@@ -67,7 +67,7 @@ public sealed class PrisonOfIce : QuestActivity
         }
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))
-            await bot.TalkToAsync(MonsterId.Malah, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.Rewards.TalkAsync(MonsterId.Malah, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({q.Status})");
     }
 

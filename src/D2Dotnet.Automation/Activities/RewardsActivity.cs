@@ -120,7 +120,7 @@ public sealed class RewardsActivity : QuestActivity
 
     private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
     {
-        await Services.TalkToAsync(Givers[quest], speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Services.Rewards.TalkAsync(Givers[quest], cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RewardsQuest.Talk", cancellationToken: cancellationToken).ConfigureAwait(false);
         return !Waiting(quest);
     }

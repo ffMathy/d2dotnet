@@ -291,6 +291,9 @@ public sealed class QuestServices
     /// <summary>The drops of the quests' bosses: picked up where they fell, gone back for when she had to leave.</summary>
     public BossLoot BossLoot => new(this);
 
+    /// <summary>The quests' rewards: the talks they are given in, and which still wait.</summary>
+    public QuestRewards Rewards => new(this, Acts.Folder);
+
     /// <summary><see cref="FightBossAsync"/>, and once he is dead his drop picked up where he fell.</summary>
     public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
         BossLoot.KillAsync(isBoss, name, watched => FightBossAsync(watched, name, cancellationToken), cancellationToken);

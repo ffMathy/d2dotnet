@@ -94,6 +94,7 @@ public sealed class Act5QuestsTests
             $"Rescue on Mount Arreat: to the cage at {new Point(1100, 1000)} (1 left after it).",
             $"Rescue on Mount Arreat: to the cage at {new Point(1300, 1000)} (0 left after it).",
             "Rescue on Mount Arreat: 2 cages opened; to Qual-Kehk.",
+            "Qual-Kehk gave nothing.",
         ], log.Lines);
         Assert.True(quest.IsDone(Context));
     }
@@ -134,6 +135,7 @@ public sealed class Act5QuestsTests
         [
             "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.",
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
+            "Malah gave ScrollOfResistance.",
         ], log.Lines);
         Assert.Equal(["PrisonOfIceQuest.Run", "PrisonOfIceQuest.Run"], bot.Clock.Waits);
         // (Not done while Malah's scroll is carried: the town's routine reads it.)

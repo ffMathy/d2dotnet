@@ -5782,6 +5782,14 @@ levels 59 to 61, each cause read in the log before it was changed:
   are. The stone set on the forge is seen (its mode is opened), so the second try in a game no longer stops at "Cain gave no
   Mephisto's Soulstone". From the last blow the reward is owed like a boss's drop; she fights while it is waited for, and a
   rune that lay there before is not taken for it. Once a difficulty: next seen live in Hell.
+- *Rewards given on an anvil are not talked for* (`QuestRewards.IsGivenOnAnAnvil`): Charsi's imbue, Larzuk's sockets and Anya's
+  name are taken by the `RewardsActivity` alone; the round of the givers talked to Larzuk and Anya eleven times in run 1059
+  with the reward waiting after each. Room is made before the talks that hand something over, three cells for Qual-Kehk's
+  Tal, Ral and Ort, two by two for Malah's scroll ([misc.json](https://raw.githubusercontent.com/blizzhackers/d2data/master/json/misc.json));
+  what came is told, and picked up when it lies at her feet.
+- *One line at each start says what is still owed* (`QuestRewards.Line`): "Rewards waiting: Charsi's imbue (needs a plain item
+  without sockets)" or "Rewards waiting: none", with what waited when she was last in each other difficulty
+  (`rewards-waiting-<character>[-<difficulty>].txt`). The panel has the same, by the event `RewardsWaiting`, while any waits.
 
 ### 12.3 Order and parallel work
 

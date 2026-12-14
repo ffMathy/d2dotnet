@@ -53,9 +53,6 @@ public sealed class ActivityPreparationRoles
     /// <summary>A dialog or shop left open by an earlier run, closed.</summary>
     public required INpcDialogOpener Dialogs { get; init; }
 
-    /// <summary>The talks with the givers of the rewards.</summary>
-    public required INpcTalk Npcs { get; init; }
-
     /// <summary>The act's town, and the way there by waypoint or on foot.</summary>
     public required ITraveler Traveler { get; init; }
 
@@ -97,6 +94,9 @@ public sealed class ActivityPreparationRoles
 
     /// <summary>The drop of a boss she had to leave behind, gone back for; null: none is.</summary>
     public BossLoot? BossLoot { get; init; }
+
+    /// <summary>The rewards' talks, and which still wait.</summary>
+    public required QuestRewards Rewards { get; init; }
 
     /// <summary>The town visit.</summary>
     public required ITownVisits Visits { get; init; }
@@ -196,12 +196,13 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         {
             var status = _roles.Reader.ReadQuests().GetValueOrDefault(quest.Quest);
             // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
-            if (quest.RewardGivers.Count == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
+            // (Nor one given on an anvil: run 1059 talked to Larzuk and Anya eleven times for nothing.)
+            if (quest.RewardGivers.Count == 0 || QuestRewards.IsGivenOnAnAnvil(quest.Quest) || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
                 || !_rewardsAsked.Add(quest.Quest))
                 continue;
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
-                await _roles.Npcs.TalkToAsync(giver, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Rewards.TalkAsync(giver, cancellationToken: cancellationToken).ConfigureAwait(false);
             _roles.QuestLog.Take($"{quest.Quest} reward");
         }
     }
@@ -274,6 +275,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation
             _statesLogged = true;
             var states = _roles.Reader.ReadQuests();
             Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+            Log(_roles.Rewards.Line());
             // How long the reads the fight repeats take (a slow one delays every reaction).
             var watch = System.Diagnostics.Stopwatch.StartNew();
             for (var i = 0; i < 20; i++)
@@ -311,6 +313,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
         await CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
             await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Retreat.QuickReturn = false;
