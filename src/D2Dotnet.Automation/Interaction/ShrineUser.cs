@@ -24,8 +24,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     private readonly MonsterQueries _monsters;
     private readonly IWalkState _walk;
     private readonly IActMap _act;
-    private readonly ObjectInteractor _objects;
-    private readonly LootCollector _loot;
+    private readonly IObjectUse _objects;
+    private readonly INearbyLoot _loot;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -42,7 +42,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     /// <param name="reader">The objects in sight and what lies on the ground.</param>
     /// <param name="clock">The wait for a chest's drop.</param>
     /// <param name="logger">The log lines.</param>
-    public ShrineUser(HeartbeatPlayer player, MonsterQueries monsters, IWalkState walk, IActMap act, ObjectInteractor objects, LootCollector loot, GameReader reader,
+    public ShrineUser(HeartbeatPlayer player, MonsterQueries monsters, IWalkState walk, IActMap act, IObjectUse objects, INearbyLoot loot, GameReader reader,
         IGameClock clock, ILogger<ShrineUser>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);

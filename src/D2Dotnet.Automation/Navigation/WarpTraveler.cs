@@ -86,7 +86,7 @@ public sealed class WarpTraveler
     private readonly AroundClearer _around;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IAreaTransitionWaiter _transitions;
@@ -110,7 +110,7 @@ public sealed class WarpTraveler
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="obstacles">What can be in the way of a warp.</param>
     /// <param name="logger">The log lines.</param>
-    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, Walker walker, GameReader reader, GameDatabase data,
+    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, IWalker walker, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IActivityReporter reporter, IEnumerable<IWarpObstacleHandler> obstacles,
         ILogger<WarpTraveler>? logger = null)
     {
@@ -452,11 +452,11 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly ILogger _logger;
 
     /// <summary>A handler that steps off the warp with <paramref name="walker"/>.</summary>
-    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, Walker walker, ILogger<StandingOnWarpObstacle>? logger = null)
+    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, IWalker walker, ILogger<StandingOnWarpObstacle>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);

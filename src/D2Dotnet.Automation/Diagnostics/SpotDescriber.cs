@@ -16,12 +16,12 @@ namespace D2Dotnet.Automation.Diagnostics;
 public sealed class SpotDescriber : ISpotDescriber
 {
     private readonly GameReader _reader;
-    private readonly ActMapCache _act;
+    private readonly IActMap _act;
 
     /// <summary>Names spots from what <paramref name="reader"/> reads and the act's map of <paramref name="act"/>.</summary>
     /// <param name="reader">The monsters, objects, items on the ground and the player.</param>
     /// <param name="act">The act's generated map: its levels' exits and presets.</param>
-    public SpotDescriber(GameReader reader, ActMapCache act)
+    public SpotDescriber(GameReader reader, IActMap act)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(act);

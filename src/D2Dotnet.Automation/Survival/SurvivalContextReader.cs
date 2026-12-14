@@ -19,7 +19,7 @@ public sealed class SurvivalContextReader
     private readonly GameReader _reader;
     private readonly RetreatOptions _retreatOptions;
     private readonly Func<MainPlayer, CharacterProfile> _profileOf;
-    private readonly ActMapCache _actMap;
+    private readonly IActMap _actMap;
     private readonly Retreat _retreat;
     private readonly FieldMode _fieldMode;
     private readonly TownPortalService _portals;
@@ -36,7 +36,7 @@ public sealed class SurvivalContextReader
     /// <param name="portals">Her own portal in the level.</param>
     /// <param name="monsters">The enemies near her.</param>
     /// <param name="plan">The belt's surplus healing potion.</param>
-    public SurvivalContextReader(GameReader reader, RetreatOptions retreatOptions, Func<MainPlayer, CharacterProfile> profileOf, ActMapCache actMap,
+    public SurvivalContextReader(GameReader reader, RetreatOptions retreatOptions, Func<MainPlayer, CharacterProfile> profileOf, IActMap actMap,
         Retreat retreat, FieldMode fieldMode, TownPortalService portals, MonsterQueries monsters, IRestockPlan plan)
     {
         ArgumentNullException.ThrowIfNull(reader);

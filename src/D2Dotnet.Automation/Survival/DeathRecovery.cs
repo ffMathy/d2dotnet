@@ -36,7 +36,7 @@ public sealed partial class DeathRecovery
     private readonly IAreaTransitionWaiter _transitions;
     private readonly DeathGuard _deathGuard;
     private readonly CorpseRecovery _corpses;
-    private readonly Func<GameSessionManager> _session;
+    private readonly Func<INewGames> _session;
     private readonly Func<MainPlayer> _player;
     private readonly Lazy<ITraveler> _traveler;
     private readonly Lazy<ITownHealer> _healer;
@@ -61,7 +61,7 @@ public sealed partial class DeathRecovery
     /// <param name="proof">A corpse's gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
     public DeathRecovery(GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions, DeathGuard deathGuard,
-        CorpseRecovery corpses, Func<GameSessionManager> session, Func<MainPlayer> player, Lazy<ITraveler> traveler, Lazy<ITownHealer> healer,
+        CorpseRecovery corpses, Func<INewGames> session, Func<MainPlayer> player, Lazy<ITraveler> traveler, Lazy<ITownHealer> healer,
         SceneDescriber scenes, IScreenshots screenshots, ProofTrail proof, ILogger<DeathRecovery>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(transitions);

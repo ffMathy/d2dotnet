@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Town;
 public sealed partial class TownHealer : ITownHealer
 {
     private readonly Func<MainPlayer> _player;
-    private readonly NpcInteractor _npcs;
+    private readonly INpcTalk _npcs;
     private readonly Action<string> _failure;
     private readonly ILogger _logger;
 
@@ -24,7 +24,7 @@ public sealed partial class TownHealer : ITownHealer
     /// <param name="npcs">The walk up to the healer and the talk.</param>
     /// <param name="failure">Logs a failure with a picture.</param>
     /// <param name="logger">Where its lines go.</param>
-    public TownHealer(Func<MainPlayer> player, NpcInteractor npcs, Action<string> failure, ILogger<TownHealer>? logger = null)
+    public TownHealer(Func<MainPlayer> player, INpcTalk npcs, Action<string> failure, ILogger<TownHealer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(npcs);

@@ -97,7 +97,7 @@ public static class WindowsGameInputServiceCollectionExtensions
 
         // What the game makes of the input while a walk stalls (was the SampleBot's StallInput and WatchInput).
         services.AddSingleton(sp => new StallDiagnostics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
-            sp.GetRequiredService<GameWindowAim>(), sp.GetRequiredService<GameWindow>(), hook as InputHook,
+            sp.GetRequiredService<IScreenAim>(), sp.GetRequiredService<GameWindow>(), hook as InputHook,
             sp.GetRequiredService<KeyBindingsCache>()));
         // (Stage 69, step 8: the walk watches a stall through the Steps' IStallWatch, was ILegacyMovement.WatchInput.)
         services.AddSingleton<IStallWatch>(sp => sp.GetRequiredService<StallDiagnostics>());

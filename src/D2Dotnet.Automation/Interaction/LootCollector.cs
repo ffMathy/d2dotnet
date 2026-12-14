@@ -35,7 +35,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
     private readonly Lazy<IRoomMaker> _room;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
@@ -65,7 +65,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Lazy<IRoomMaker> room, Walker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Lazy<IRoomMaker> room, IWalker walker, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {

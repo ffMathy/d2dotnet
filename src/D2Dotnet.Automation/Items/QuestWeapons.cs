@@ -60,7 +60,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     private readonly HeartbeatPlayer _player;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
-    private readonly GearEvaluator _items;
+    private readonly IItemEvaluator _items;
     private readonly IRoomMaker _room;
     private readonly ICursorClearer _cursor;
     private readonly PanelCloser _panels;
@@ -85,7 +85,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     /// <param name="proof">The trail's screenshots.</param>
     /// <param name="loot">The quest items kept and the items left lying (the LootCollector's).</param>
     /// <param name="logger">Where the lines go.</param>
-    public QuestWeapons(HeartbeatPlayer player, GameReader reader, IGameClock clock, GearEvaluator items, IRoomMaker room, ICursorClearer cursor,
+    public QuestWeapons(HeartbeatPlayer player, GameReader reader, IGameClock clock, IItemEvaluator items, IRoomMaker room, ICursorClearer cursor,
         PanelCloser panels, InventoryPanel inventory, GameUi ui, Lazy<ShopService> shops, ProofTrail proof, Lazy<LootCollector> loot,
         ILogger<QuestWeapons>? logger = null)
     {

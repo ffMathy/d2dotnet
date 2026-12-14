@@ -88,7 +88,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         // The scope of the game she is in: her class read, her profile chosen. Each new game opens its own.
         provider.GetRequiredService<CurrentGame>().OpenGameScope();
         // Every clock wait of this flow is a safe point of the bot's heartbeat; then the watchers start on it.
-        using var safePoints = provider.GetRequiredService<GameClock>().BeatOn(provider.GetRequiredService<WaitHeartbeat>());
+        using var safePoints = provider.GetRequiredService<IGameClock>().BeatOn(provider.GetRequiredService<WaitHeartbeat>());
         provider.GetRequiredService<GameWatchers>().Start();
         log.Activity.Write($"missiles.txt: {game.Data.Missiles.Count} classes; ground fire: {string.Join(", ", game.Data.Missiles.Values.Where(m => m.IsGroundFire).Select(m => m.Name))}.");
         provider.GetRequiredService<OverlayHost>().Start(provider.GetRequiredService<GameWindow>().Handle,
@@ -108,7 +108,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             return await probe.RunAsync(session, probeArguments, cancellationToken);
         if (options.QuestLog)
         {
-            provider.GetRequiredService<QuestLogProof>().Take("quest log");
+            provider.GetRequiredService<IQuestLogProof>().Take("quest log");
             return 0;
         }
 
@@ -128,7 +128,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         if (options.HangSeconds is { } hangSeconds)
         {
             log.Reporter.Step = $"a hang provoked for {hangSeconds} s (D2_HANG)";
-            provider.GetRequiredService<GameClock>().Sleep(TimeSpan.FromSeconds(hangSeconds), "Main");
+            provider.GetRequiredService<IGameClock>().Sleep(TimeSpan.FromSeconds(hangSeconds), "Main");
         }
 
         try
@@ -138,13 +138,13 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
                 var traveler = provider.GetRequiredService<ITraveler>();
                 if (provider.GetRequiredService<HeartbeatPlayer>().Player().Area != traveler.Town)
                     await traveler.TravelToAsync(traveler.Town, cancellationToken: cancellationToken);
-                await provider.GetRequiredService<TownHealer>().HealInTownAsync(cancellationToken: cancellationToken);
+                await provider.GetRequiredService<ITownHealer>().HealInTownAsync(cancellationToken: cancellationToken);
                 await provider.GetRequiredService<ITownVisits>().VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken);
             }
             else if (options.NewGame)
-                await provider.GetRequiredService<GameSessionManager>().NewGameAsync(cancellationToken: cancellationToken);
+                await provider.GetRequiredService<INewGames>().NewGameAsync(cancellationToken: cancellationToken);
             else if (options.SpendPoints)
-                await provider.GetRequiredService<PointSpender>().SpendPointsAsync(cancellationToken: cancellationToken);
+                await provider.GetRequiredService<IPointSpender>().SpendPointsAsync(cancellationToken: cancellationToken);
             else
             {
                 // Her corpse first, wherever an earlier run left it.
@@ -190,6 +190,6 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
                               + (quest is IQuestActivity counted ? $" ({reader.ReadQuests().GetValueOrDefault(counted.Quest)})" : ""));
         Console.WriteLine("  Quest log (every quest with a status): " + string.Join(", ", reader.ReadQuests().Where(q => q.Value != 0).Select(q => $"{q.Key}={q.Value}")));
         Console.WriteLine(quests.Next() is { } next ? $"Next: {QuestRunner.IdOf(next)}." : "Every quest the bot knows is done.");
-        Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", provider.GetRequiredService<LevellingAreaSelector>().GuideAreas(player.Level).Select(a => $"{a} ({levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");
+        Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", provider.GetRequiredService<ILevellingAreaSelector>().Choose(asked, player.Level).Select(a => $"{a} ({levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");
     }
 }

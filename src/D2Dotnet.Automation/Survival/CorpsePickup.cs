@@ -23,8 +23,8 @@ public sealed partial class CorpsePickup : ICorpsePickup
     private readonly WorldGrid _grid;
     private readonly Func<MainPlayer> _player;
     private readonly ISkillSelection _skills;
-    private readonly Walker _walker;
-    private readonly WalkMobility _walking;
+    private readonly IWalker _walker;
+    private readonly IStraightWalk _walking;
     private readonly IGameClock _clock;
     private readonly IUnitClicks _clicks;
     private readonly CorpseRecovery _corpses;
@@ -43,7 +43,7 @@ public sealed partial class CorpsePickup : ICorpsePickup
     /// <param name="corpses">The corpse's recovery, told when it is picked up.</param>
     /// <param name="failure">Logs a failure with a picture.</param>
     /// <param name="logger">Where its lines go.</param>
-    public CorpsePickup(GameReader reader, WorldGrid grid, Func<MainPlayer> player, ISkillSelection skills, Walker walker, WalkMobility walking,
+    public CorpsePickup(GameReader reader, WorldGrid grid, Func<MainPlayer> player, ISkillSelection skills, IWalker walker, IStraightWalk walking,
         IGameClock clock, IUnitClicks clicks, CorpseRecovery corpses, Action<string> failure, ILogger<CorpsePickup>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

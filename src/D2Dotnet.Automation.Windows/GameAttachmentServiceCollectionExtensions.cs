@@ -38,7 +38,7 @@ public static class GameAttachmentServiceCollectionExtensions
 
     // The game's window, as it is now.
     private static GameWindow WindowOf(IServiceProvider sp, GameAttachment attached) =>
-        GameWindow.Of(attached.Process.ProcessId, sp.GetRequiredService<GameClock>(), sp.GetRequiredService<ILogger<GameWindow>>());
+        GameWindow.Of(attached.Process.ProcessId, sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<ILogger<GameWindow>>());
 
     // The input to the game: window messages, the aim told through the hook. Under --plan or beside a running bot (no
     // hook: it only reads) none, every send refused.
@@ -49,7 +49,7 @@ public static class GameAttachmentServiceCollectionExtensions
         var generation = sp.GetRequiredService<GameStateGeneration>();
         if (attached.Hook is not { } hook)
             return new InstrumentedGameInput(new NoInput(), generation);
-        var input = new WindowMessageInput(to, hook, sp.GetRequiredService<GameClock>(), sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<InputStats>(),
+        var input = new WindowMessageInput(to, hook, sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<InputStats>(),
             sp.GetRequiredService<ILogger<WindowMessageInput>>());
         input.LetGoOfHeld();
         return new InstrumentedGameInput(input, generation);

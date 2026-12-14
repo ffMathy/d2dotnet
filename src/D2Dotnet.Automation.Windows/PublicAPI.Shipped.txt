@@ -97,7 +97,7 @@ D2Dotnet.Automation.Windows.SkillSelection.MakeLeftAttack() -> bool
 D2Dotnet.Automation.Windows.SkillSelection.OpenRight() -> bool
 D2Dotnet.Automation.Windows.SkillSelection.SkillSelection(D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Memory.GameReader! reader, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.SkillSelection!>? logger = null) -> void
 D2Dotnet.Automation.Windows.StallDiagnostics
-D2Dotnet.Automation.Windows.StallDiagnostics.StallDiagnostics(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Windows.GameWindowAim! aim, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook? hook, D2Dotnet.Automation.Steps.KeyBindingsCache! keys) -> void
+D2Dotnet.Automation.Windows.StallDiagnostics.StallDiagnostics(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Windows.GameWindow! window, D2Dotnet.Automation.Windows.InputHook? hook, D2Dotnet.Automation.Steps.KeyBindingsCache! keys) -> void
 D2Dotnet.Automation.Windows.StallDiagnostics.Watch() -> System.Func<D2Dotnet.Game.MainPlayer!, string!>!
 D2Dotnet.Automation.Windows.UnitClicks
 D2Dotnet.Automation.Windows.UnitClicks.ClickAsync(D2Dotnet.Automation.Steps.UnitRef unit, bool onScreen = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

@@ -18,7 +18,7 @@ public sealed class SeamCrosser
 {
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
@@ -34,7 +34,7 @@ public sealed class SeamCrosser
     /// <param name="walker">The walk over the border.</param>
     /// <param name="transitions">The wait for the game to say she is in.</param>
     /// <param name="logger">The log lines.</param>
-    public SeamCrosser(HeartbeatPlayer player, IActMap act, Walker walker, IAreaTransitionWaiter transitions,
+    public SeamCrosser(HeartbeatPlayer player, IActMap act, IWalker walker, IAreaTransitionWaiter transitions,
         ILogger<SeamCrosser>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);

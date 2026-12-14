@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// <see cref="GameWatchers.Start"/> runs there) stood in meanwhile, with the method that waited and how long it asked
 /// for ("waits: Shop.ChooseOption, 300 ms"). Moved from Bot.StartIdleLog.
 /// </summary>
-public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, InputStats inputs, ActivityLog log, GameClock clock)
+public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, InputStats inputs, ActivityLog log, IGameClock clock)
     : GameWatcher
 {
     /// <inheritdoc />

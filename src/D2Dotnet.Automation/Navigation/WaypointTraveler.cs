@@ -43,7 +43,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     private readonly Lazy<IObjectUse> _objects;
     private readonly Lazy<INpcDialogOpener> _dialogs;
     private readonly ProofTrail _proof;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IWaypointMenu _menu;
@@ -70,7 +70,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// <param name="memory">The waypoints and warps that failed her.</param>
     /// <param name="logger">The log lines.</param>
     public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Lazy<IObjectUse> objects,
-        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, Walker walker, GameReader reader, IGameClock clock,
+        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, IWalker walker, GameReader reader, IGameClock clock,
         IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
         ILogger<WaypointTraveler>? logger = null)
     {

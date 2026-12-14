@@ -144,10 +144,13 @@ public static partial class AutomationServiceCollectionExtensions
         // generator, which the host registers once the game is attached.
         services.TryAddSingleton(sp => new ActMapCache(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<MapGenerator>()).WhenGenerated(sp));
-        services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<ActMapCache>(), sp.GetRequiredService<GameReader>(),
+        services.TryAddSingleton(sp => new WorldGrid(sp.GetRequiredService<IActMap>(), sp.GetRequiredService<GameReader>(),
             sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<WorldGrid>>()));
-        // The act's map as the monster reads and the fight ask it (stage 69, step 9: was ILegacyCombat.Act and KnownAct).
+        // The act's map as the monster reads and the fight ask it (stage 69, step 9: was ILegacyCombat.Act and KnownAct), and
+        // the presets and the walkable ground as the quests ask them.
         services.TryAddSingleton<IActMap>(sp => sp.GetRequiredService<ActMapCache>());
+        services.TryAddRole<ILevelPresets, ActMapCache>();
+        services.TryAddRole<IWalkableGround, WorldGrid>();
 
         // The game's key bindings, read once and again after skills are bound (stage 69).
         services.TryAddSingleton(sp => new KeyBindingsCache(sp.GetRequiredService<GameReader>()));
@@ -203,9 +206,10 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new QuestLogProof(sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<KeyBindingsCache>(), sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IScreenshots>(),
             sp.GetRequiredService<ProofTrail>()));
+        services.TryAddRole<IQuestLogProof, QuestLogProof>();
 
         // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
-        services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<ActMapCache>()));
+        services.TryAddSingleton(sp => new SpotDescriber(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IActMap>()));
 
         // The navigation's memory and waits, the waypoints she has and the cinematics skipped (stage 69, step 12: were
         // hand-built by Bot): the ways that failed her (one a process, as the bot's was), the waits between areas over the

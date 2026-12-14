@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.World;
 /// </summary>
 public sealed partial class WorldGrid : IWalkableGround
 {
-    private readonly ActMapCache _maps;
+    private readonly IActMap _maps;
     private readonly GameReader _reader;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
@@ -30,7 +30,7 @@ public sealed partial class WorldGrid : IWalkableGround
     /// <param name="reader">Reads the game's collision of the rooms loaded round her.</param>
     /// <param name="time">The time (the system's when null).</param>
     /// <param name="logger">Where a room that differs from the map is logged.</param>
-    public WorldGrid(ActMapCache maps, GameReader reader, TimeProvider? time = null, ILogger<WorldGrid>? logger = null)
+    public WorldGrid(IActMap maps, GameReader reader, TimeProvider? time = null, ILogger<WorldGrid>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(maps);
         ArgumentNullException.ThrowIfNull(reader);

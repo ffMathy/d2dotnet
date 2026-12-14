@@ -29,7 +29,7 @@ public sealed class LevelExplorer : ILevelExplorer
     private readonly Lazy<IMercenaryKindCheck> _mercenary;
     private readonly Lazy<TownTripCheck> _trips;
     private readonly Lazy<INearbyFight> _fight;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
@@ -49,7 +49,7 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <param name="walker">The walks from room to room.</param>
     /// <param name="clock">The times.</param>
     /// <param name="logger">The log lines.</param>
-    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Lazy<INearbyFight> fight, Walker walker, IGameClock clock,
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Lazy<INearbyFight> fight, IWalker walker, IGameClock clock,
         ILogger<LevelExplorer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);

@@ -38,7 +38,7 @@ public sealed class TownTaskRoles
     /// <param name="ends">Where she is, her corpse in town, the close of a visit.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
-        RunewordPlanner runewords, LootCollector loot, QuestWeapons questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
+        RunewordPlanner runewords, LootCollector loot, IWeaponSwap questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
         GearWearer wearer, GearShopper gearShopper,
         InventoryPacker packer, BeltStocker beltStocker,
         TownSeller seller,
@@ -99,7 +99,7 @@ public sealed class TownTaskRoles
 
     internal LootCollector Loot { get; }
 
-    internal QuestWeapons QuestWeapons { get; }
+    internal IWeaponSwap QuestWeapons { get; }
 
     internal BeltRefiller Belt { get; }
 

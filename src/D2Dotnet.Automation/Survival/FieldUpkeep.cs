@@ -36,9 +36,9 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     private readonly MonsterQueries _monsters;
     private readonly SurvivalCheck _check;
     private readonly PotionDrinker _drinker;
-    private readonly Func<AreaClearer> _clearer;
+    private readonly Func<INearbyFight> _clearer;
     private readonly Func<MainPlayer> _player;
-    private readonly ActMapCache _actMap;
+    private readonly IActMap _actMap;
     private readonly ILogger _logger;
 
     /// <summary>The field's upkeep, reading the game through <paramref name="reader"/>.</summary>
@@ -55,7 +55,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// <param name="actMap">The act's difficulty.</param>
     /// <param name="logger">Where its lines go.</param>
     public FieldUpkeep(GameReader reader, IGameClock clock, IActivityReporter reporter, TownTripCheck townTrips, MercenaryTender mercenary,
-        MonsterQueries monsters, SurvivalCheck check, PotionDrinker drinker, Func<AreaClearer> clearer, Func<MainPlayer> player, ActMapCache actMap,
+        MonsterQueries monsters, SurvivalCheck check, PotionDrinker drinker, Func<INearbyFight> clearer, Func<MainPlayer> player, IActMap actMap,
         ILogger<FieldUpkeep>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

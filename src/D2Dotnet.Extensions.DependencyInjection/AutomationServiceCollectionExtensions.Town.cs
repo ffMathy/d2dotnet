@@ -59,9 +59,10 @@ public static partial class AutomationServiceCollectionExtensions
         // The shops (the purse, the trade opened, the buys), what to buy and the town's purchases.
         services.TryAddSingleton(sp => new ShopService(sp.Get<NpcDialog>(), sp.Get<VendorPanel>(), sp.Get<Func<GameUi, VendorPanel>>(), sp.Get<GameReader>(),
             sp.Get<MercenaryState>()));
+        services.TryAddRole<INpcMenu, ShopService>();
         services.TryAddSingleton<IRestockPlan>(sp => new ProfileRestockPlan(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(),
             sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>()));
-        services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<HoradricCube>(),
+        services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(),
             sp.Get<TownServiceRoles>(), sp.Log<RestockService>()));
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined
         // in the cube with the stash full.
@@ -72,7 +73,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()));
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()));
-        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<HoradricCube>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()));
+        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()));
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),
@@ -80,7 +81,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RepairService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<GoldService>(), sp.Get<TownServiceRoles>(),
             sp.Get<LootSale>(), sp.Get<FieldMode>(), sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<IGameInput>(), sp.Log<RepairService>()));
         services.TryAddRole<IRepairBudget, RepairService>();
-        services.TryAddSingleton(sp => new IdentifyService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
+        services.TryAddSingleton(sp => new IdentifyService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<INpcMenu>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<IdentifyService>()));
 
         // The mercenary: his kind, the hire, his gear; the look over the shops and the hunt for runeword bases; the runewords
@@ -102,7 +103,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new GearWearer(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(),
             sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<StashService>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
             sp.Log<GearWearer>()));
-        services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<GearEvaluator>(), sp.Get<ShopService>(),
+        services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<InventoryPacker>()));
@@ -118,7 +119,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TownTasks(
             new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<StashService>(), sp.Get<CubeUpgrades>(),
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
-                sp.Get<QuestWeapons>(), sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
+                sp.Get<IWeaponSwap>(), sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
                 sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()),
             sp.Get<Func<GameUi>>(), sp.Get<IActivityReporter>(), sp.Get<TownVisitState>()));
         services.TryAddRole<ITownVisits, TownTasks>();

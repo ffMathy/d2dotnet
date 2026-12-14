@@ -40,7 +40,7 @@ public sealed class ObjectInteractor : IObjectUse
     private readonly IWalkState _walk;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IGameClock _clock;
@@ -59,7 +59,7 @@ public sealed class ObjectInteractor : IObjectUse
     /// <param name="data">The objects' selection boxes.</param>
     /// <param name="clock">The wait for what the click should do.</param>
     /// <param name="logger">The log lines.</param>
-    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, IActMap act, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Walker walker,
+    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, IActMap act, IWalkState walk, IUnitClicks clicks, ProofTrail proof, IWalker walker,
         GameReader reader, GameDatabase data, IGameClock clock, ILogger<ObjectInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);

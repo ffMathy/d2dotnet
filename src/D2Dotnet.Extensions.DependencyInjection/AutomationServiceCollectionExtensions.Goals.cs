@@ -32,23 +32,28 @@ public static partial class AutomationServiceCollectionExtensions
     {
         // The quests' equipment clicks: an item onto a reward giver's anvil, a quest weapon worn for a moment and the one it
         // replaced worn again.
-        services.TryAddSingleton(sp => new QuestWeapons(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GearEvaluator>(), sp.Get<IRoomMaker>(),
+        services.TryAddSingleton(sp => new QuestWeapons(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<IRoomMaker>(),
             sp.Get<ICursorClearer>(), sp.Get<PanelCloser>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Late<ShopService>(), sp.Get<ProofTrail>(), sp.Late<LootCollector>(),
             sp.Log<QuestWeapons>()));
+        services.TryAddRole<IWeaponSwap, QuestWeapons>();
+        services.TryAddRole<IRewardAnvil, QuestWeapons>();
         services.TryAddSingleton<IWieldStore>(sp => new WieldFileStore(sp.Get<DataFolder>()));
-        services.TryAddSingleton(sp => new EquipmentService(sp.Get<HeartbeatPlayer>(), sp.Get<QuestWeapons>(), sp.Get<IWieldStore>(), sp.Log<EquipmentService>()));
+        services.TryAddSingleton(sp => new EquipmentService(sp.Get<HeartbeatPlayer>(), sp.Get<IWeaponSwap>(), sp.Get<IWieldStore>(), sp.Log<EquipmentService>()));
+
+        // The inventory and Charsi's imbue panel, as the quests click them.
+        services.TryAddSingleton<IQuestPanels>(sp => new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()));
 
         // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
         services.TryAddSingleton(sp =>
         {
             var game = sp.Get<CurrentGame>();
             return new QuestServices(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<IWalker>(), sp.Get<IPlayerGrid>(), sp.Get<ILevelExplorer>(),
-                sp.Get<INearbyFight>(), sp.Get<IBossFight>(), sp.Get<IObjectUse>(), sp.Get<ActMapCache>(), sp.Get<IQuestLoot>(), sp.Get<ICarriedItems>(), sp.Get<INpcTalk>(),
+                sp.Get<INearbyFight>(), sp.Get<IBossFight>(), sp.Get<IObjectUse>(), sp.Get<ILevelPresets>(), sp.Get<IQuestLoot>(), sp.Get<ICarriedItems>(), sp.Get<INpcTalk>(),
                 sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointActivation>(), sp.Get<ITransmuter>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(),
-                new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<WorldGrid>(), sp.Get<IWaypointRegistry>(),
-                    sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<ShopService>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
-                    sp.Get<QuestLogProof>(), sp.Get<QuestWeapons>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
-                    new QuestPanels(sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Get<PanelCloser>(), sp.Get<ImbuePanel>()), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()),
+                new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
+                    sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
+                    sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()),
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>());
         });
         // The catalogue of the quests (shared by the run and the agent).
@@ -110,7 +115,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Death = sp.Get<DeathRecovery>(),
                 Levelling = sp.Get<LevellingActivity>(),
                 Proof = sp.Get<ProofTrail>(),
-                QuestLog = sp.Get<QuestLogProof>(),
+                QuestLog = sp.Get<IQuestLogProof>(),
                 Screenshots = sp.Get<IScreenshots>(),
                 Events = sp.Get<IAutomationEvents>(),
             }, RunActivities(sp), sp.Log<ActivityPreparation>());

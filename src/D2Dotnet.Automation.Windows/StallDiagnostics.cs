@@ -16,7 +16,7 @@ public sealed class StallDiagnostics : IStallWatch
 {
     private readonly GameReader _reader;
     private readonly IGameInput _input;
-    private readonly GameWindowAim _aim;
+    private readonly IScreenAim _aim;
     private readonly GameWindow _window;
     private readonly InputHook? _hook;
     private readonly KeyBindingsCache _keys;
@@ -28,7 +28,7 @@ public sealed class StallDiagnostics : IStallWatch
     /// <param name="window">The game's window.</param>
     /// <param name="hook">The hook in the game (its counts of the game's reads), or null without one.</param>
     /// <param name="keys">The force move key.</param>
-    public StallDiagnostics(GameReader reader, IGameInput input, GameWindowAim aim, GameWindow window, InputHook? hook, KeyBindingsCache keys)
+    public StallDiagnostics(GameReader reader, IGameInput input, IScreenAim aim, GameWindow window, InputHook? hook, KeyBindingsCache keys)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);

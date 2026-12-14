@@ -82,7 +82,7 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     private readonly IPlayerGrid _grid;
     private readonly IActMap _act;
     private readonly Lazy<IObjectUse> _objects;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly IAreaTransitionWaiter _transitions;
 
     /// <summary>The leg into the Arcane Sanctuary by its portal.</summary>
@@ -92,7 +92,7 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     /// <param name="objects">The portal's click (the ObjectInteractor), taken late.</param>
     /// <param name="walker">The walk up to the portal.</param>
     /// <param name="transitions">The wait for the Sanctuary.</param>
-    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, Lazy<IObjectUse> objects, Walker walker, IAreaTransitionWaiter transitions)
+    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, Lazy<IObjectUse> objects, IWalker walker, IAreaTransitionWaiter transitions)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
@@ -137,11 +137,11 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
 /// <summary>A level with a waypoint the character lacks: that first, before going on (it never ends the hop).</summary>
 public sealed class ActivatePassingWaypointLeg : ITravelLeg
 {
-    private readonly WaypointTraveler _waypoints;
+    private readonly IWaypointActivation _waypoints;
 
     /// <summary>The waypoint of a level passed, activated.</summary>
     /// <param name="waypoints">The waypoints.</param>
-    public ActivatePassingWaypointLeg(WaypointTraveler waypoints)
+    public ActivatePassingWaypointLeg(IWaypointActivation waypoints)
     {
         ArgumentNullException.ThrowIfNull(waypoints);
         _waypoints = waypoints;
@@ -483,14 +483,14 @@ public sealed class WaypointHomeLeg : ITravelLeg
 public sealed class NewGameLeg : ITravelLeg
 {
     private readonly NewGameFallbackBudget _budget;
-    private readonly GameSessionManager _session;
+    private readonly INewGames _session;
     private readonly ILogger _logger;
 
     /// <summary>The leg by a new game when nothing else leads on.</summary>
     /// <param name="budget">The one new game a process may start for want of a route.</param>
     /// <param name="session">The new game.</param>
     /// <param name="logger">The log lines.</param>
-    public NewGameLeg(NewGameFallbackBudget budget, GameSessionManager session, ILogger<NewGameLeg>? logger = null)
+    public NewGameLeg(NewGameFallbackBudget budget, INewGames session, ILogger<NewGameLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(budget);
         ArgumentNullException.ThrowIfNull(session);

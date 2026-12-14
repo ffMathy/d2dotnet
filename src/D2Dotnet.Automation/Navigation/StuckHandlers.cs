@@ -217,12 +217,12 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
 {
     private readonly HeartbeatPlayer _player;
     private readonly GameReader _reader;
-    private readonly WalkMobility _walk;
+    private readonly IStraightWalk _walk;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>A handler that backs off with <paramref name="walk"/>.</summary>
-    public MercenaryInWayStuckHandler(HeartbeatPlayer player, GameReader reader, WalkMobility walk, IGameClock clock,
+    public MercenaryInWayStuckHandler(HeartbeatPlayer player, GameReader reader, IStraightWalk walk, IGameClock clock,
         ILogger<MercenaryInWayStuckHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -290,12 +290,12 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
 public sealed class SidestepStuckHandler : IStuckHandler
 {
     private readonly HeartbeatPlayer _player;
-    private readonly WalkMobility _walk;
+    private readonly IStraightWalk _walk;
     private readonly Random _random;
     private readonly ILogger _logger;
 
     /// <summary>A handler that steps aside with <paramref name="walk"/>, the side picked by <paramref name="random"/>.</summary>
-    public SidestepStuckHandler(HeartbeatPlayer player, WalkMobility walk, Random? random = null, ILogger<SidestepStuckHandler>? logger = null)
+    public SidestepStuckHandler(HeartbeatPlayer player, IStraightWalk walk, Random? random = null, ILogger<SidestepStuckHandler>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(walk);

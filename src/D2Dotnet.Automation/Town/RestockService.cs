@@ -22,7 +22,7 @@ public sealed partial class RestockService
     private readonly IGameClock _clock;
     private readonly ShopService _shops;
     private readonly IRestockPlan _plan;
-    private readonly HoradricCube _cube;
+    private readonly ITransmuter _cube;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
@@ -34,7 +34,7 @@ public sealed partial class RestockService
     /// <param name="cube">The Horadric Cube, for the rejuvenations.</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, HoradricCube cube,
+    public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, ITransmuter cube,
         TownServiceRoles roles, ILogger<RestockService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

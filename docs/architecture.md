@@ -174,11 +174,43 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 
 > Built so far (stage 69): `AddD2Automation`, `AddCharacterProfile(s)`, `AddWindowsGameInput` (it takes the hook of an
 > attached game), the `GameAgent`, the quests and every role interface. A role is replaced by registering one's own before
-> `AddD2Automation` (all its registrations are `TryAdd`); a list (the mobilities, the lifecycle handlers) is one
-> `IReadOnlyList<T>` registration; an activity joins the goal as a `PlacedActivity`, and the goal is an `IGoal` registration.
-> The samples below are the aim: the `Add...<T>` helpers of 4.1 and 4.4 and `AddGoal` are not built, the fight tactics and
-> the boss tactics are fixed lists of the registrations, and a host of one's own follows the SampleBot's `GoalHost`
-> (section 9).
+> `AddD2Automation` (all its registrations are `TryAdd`). Which registration to make depends on the role:
+>
+> - **By its interface.** Every role interface the library implements is registered (`RoleRegistrationTests` fails on one
+>   left out), and reaches every consumer that takes it. The policies and strategies have no other name, so one's own is the
+>   only one there is: `ISurvivalPolicy`, `IRestockPlan`, `IStashPolicy`, `IPickupPolicy`, `IImmunityPolicy`,
+>   `ITargetSelector`, `IBuffStrategy`, `ISummonStrategy`, `ILevellingPlan`, `IRequiredLevelPolicy`, `IQuestPanels`,
+>   `IWalkState`, `IPlayerGrid` and the stores. So are, though their class is registered too, the ones nobody asks by
+>   class: `IAttackStrategy`, `IHurtCheck`, `IMonsterFight`, `IBossFight`, `INearbyFight`, `IMovement`,
+>   `ILevellingAreaSelector`, `IActivitySelector`, `IActivityPreparation`, `IObjectUse`, `INpcTalk`, `INpcDialogOpener`,
+>   `ITownHealer`, `ITownVisits`, `ITransmuter`, `IWeaponSwap`, `IRewardAnvil`, `IPointSpender`, `ISpotDescriber`,
+>   `IQuestLogProof`, `ICountessTargets`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`.
+>   (One class under two interfaces, such as the attack's `IAttackStrategy` and `IHurtCheck`, is replaced under both.)
+> - **By its interface, in part.** A few services use more of a class than its interface has, and keep the library's own:
+>   `IWalker` (not the walk's own `WalkMobility`, `WalkState` and the overlay's route), `ITraveler` (not `WalkState`),
+>   `IStraightWalk` (not the `Walker`), `IWaypointActivation` (not the legs that travel by waypoint), `INewGames` (not the
+>   run's preparation), `IItemEvaluator` (not what asks of the mercenary's gear, the sets, the bases or the strength aimed
+>   at), `INpcMenu` (not the services that buy and sell), `IBeltRefill` (not the town's filling of the belt), `IPackOpener` (not
+>   the attack's own Meteor), the pick-up's `INearbyLoot`, `IQuestLoot` and `IPickupReach`, `ITownPortalTrips` and
+>   `ITownPortalHere`, `IMercenaryKindCheck`, `IRepairBudget`, `ILevellingProgress`, `ILevelExplorer`, `IFieldUpkeep`,
+>   `IGameState` and `IHeartbeat`.
+> - **By its concrete type.** To reach those services too, the class itself is registered first (`Walker`, `GearEvaluator`,
+>   `ShopService`, `LootCollector`...), made with one's own parts: the interfaces are aliases of that one instance. The
+>   services without a role interface (`FieldMode`, `MonsterQueries`, `StashService`, `SellPolicy`...) and the options
+>   records have only this way. These classes are sealed, so it changes what they are made with, not what they do.
+> - **As a list.** The mobilities (`IReadOnlyList<IMobility>`) and what is done around a new game
+>   (`IReadOnlyList<IGameLifecycleHandler>`) are one registration each, replaced whole; an activity joins the goal as a
+>   `PlacedActivity`, and the goal is an `IGoal` registration.
+> - **Not from outside, yet.** Fixed lists inside the registrations: the walk's chores (`IInterjection`), the ways out of a
+>   stall (`IStuckHandler`), the legs of a journey (`ITravelLeg`), what is in the way of a warp (`IWarpObstacleHandler`),
+>   the fight tactics (`IFightTactic`), what comes beside an attack (`IAttackTactics`), the boss tactics (`IBossTactic`),
+>   the heartbeat's guards (`IHeartbeatGuard`), the interrupt handlers (`IInterruptHandler`) and a visit's tasks
+>   (`ITownTask`). Another list means registering the class that holds it (`Walker`, `Traveler`, `WarpTraveler`,
+>   `FightEngine`, `SkillTableAttack`, `BossFighter`, `Heartbeat`, `GoalRunner`, `TownRoutine`). `IVisitedTown` is private to `TownTasks`:
+>   the visit under way, which nothing but its own routine asks.
+>
+> The samples below are the aim: the `Add...<T>` helpers of 4.1 and 4.4 and `AddGoal` are not built, and a host of one's own
+> follows the SampleBot's `GoalHost` (section 9).
 
 ### 4.1 A whole bot for any class
 
@@ -4476,7 +4508,7 @@ flowchart TB
     (the automation tests no longer need SampleBot). Fill `PublicAPI.Shipped.txt` as 0.1.0-preview.
     *Verify:* SampleBot under 400 lines (394); CI green on Linux and Windows; a live Normal playthrough with its trail
     (deferred, below).
-    *Done*, in two sittings of cleanup, then 23 steps. What each step moved, its departures and tests are in its own note
+    *Done*, in two sittings of cleanup, then 24 steps. What each step moved, its departures and tests are in its own note
     below; this is where it ended.
     *What went.* `PLAN.md`, the probes (the `d2dotnet` tool's commands are the only diagnostics), the quest classes of the
     SampleBot (`IQuest`, Quests.cs, QuestsAct2-5) and the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
@@ -4537,7 +4569,7 @@ flowchart TB
     quest of each act (side quests included) done in the catalogue's order, town visits, deaths recovered, gold farming and
     the Countess runs; the panel speaking as before; the Idle and Slow lines with no new stretch over 200 ms against stage
     1's baseline; CI green on Linux and Windows. (The steps' own lines below name what to look at in it, part by part.)
-    *The 23 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    *The 24 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
     step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
     `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
     `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
@@ -4552,7 +4584,8 @@ flowchart TB
     chores' own work moved; `ILegacyTown` retired); 20. `ILegacyGoalRunner` and `ILegacyAgent` (`QuestRunner` into the
     library; the Migration namespace gone); 21. `Bot` and the remaining statics deleted (the `GoalHost` composes the
     library); 22. the SampleBot down to its composition root; 23. stage 69 closed (layering without the seam exception,
-    PublicAPI, the test projects, the docs).
+    PublicAPI, the test projects, the docs); 24. every single-instance role registered by its interface, and a replaced role
+    reaching every consumer.
     *Conventions every step follows.* (a) A step moves a member verbatim, with its comments, into a public library type
     of the right layer, leaves a one-line forwarder on `Bot` only while a seam or a SampleBot file still calls it, and
     deletes the forwarder the moment its last caller moves. (b) From step 1 on, a role is registered in
@@ -5456,6 +5489,39 @@ flowchart TB
     *Step 23, reviewed:* the public API lists the same entries as before (but those marked removed), and the test methods
     and cases are all there (the "keeps none" checks gathered in one). Put back, which that one did not hold: no input, hook or window
     type of the SampleBot's own under any name, and none of its files reaching WinForms or the overlay directly (`SampleBotServicesTests`).
+    *Step 24, done.* Section 4 said a role is replaced by registering one's own first; that held for the interfaces
+    registered and for the consumers that asked by them, which was not all. (1) Registered now, as aliases of the one
+    instance: `ILevelPresets` (`ActMapCache`), `IWalkableGround` (`WorldGrid`), `INpcMenu` (`ShopService`),
+    `IQuestLogProof` (`QuestLogProof`), `IRewardAnvil` and `IWeaponSwap` (`QuestWeapons`), `IBeltRefill` (`BeltRefiller`)
+    and `ICountessTargets` (`RunewordPlanner`); and as roles of their own, made before inside another's factory with the same
+    arguments, `IQuestPanels` (`QuestPanels`) and `IImmunityPolicy` (`ProfileImmunityPolicy`). The factories that took the
+    classes for them (`ActQuestRoles` and `QuestServices`, `EquipmentService`, `BeltRefillInterjection`, the run's
+    `QuestLog`, `ImmuneTarget`, the SampleBot's `BossRun`) resolve the interfaces. (2) Where a service used only what the
+    interface has, its constructor, its field and its factory take the interface: `IWalker` (the boss tactics,
+    `LootCollector`, `NpcInteractor`, `ObjectInteractor`, `LevelExplorer`, `SeamCrosser`, `WarpTraveler`,
+    `StandingOnWarpObstacle`, `ArcaneSanctuaryLeg`, `WaypointTraveler`, `CorpsePickup`), `IStraightWalk` (two stuck
+    handlers, `CorpsePickup`), `ITraveler` (`NpcInteractor`), `IWaypointActivation` (`ActivatePassingWaypointLeg`),
+    `INewGames` (`NewGameLeg`, `DeathRecovery`), `IItemEvaluator` (`QuestWeapons`, `GearShopper`), `INearbyLoot` and
+    `IObjectUse` (`ShrineUser`), `INpcTalk` (`TownHealer`), `ITownHealer` (`GameSessionManager`), `INearbyFight`
+    (`FieldUpkeep`), `ITransmuter` (`RestockService`, `CubeUpgrades`), `ITownPortalHere` (`PortalFirstBossTactic`),
+    `INpcMenu` (`IdentifyService`), `IWeaponSwap` (`TownTaskRoles`), `IActMap` (`SpotDescriber`, `WorldGrid`,
+    `FieldUpkeep`, `SurvivalContextReader`), `IGameClock` (`IdleMonitor`, the entrance, the attached game's window and
+    input) and `IScreenAim` (`StallDiagnostics`); the `GoalHost` asks by interface too (`--plan`'s levelling areas through
+    `ILevellingAreaSelector.Choose`, which is `GuideAreas`). Every instance, lifetime, `Lazy<T>` and `Func<T>` is as it
+    was, so nothing she does changes.
+    Departures, and why: (a) no interface was widened, so the consumers that use more keep the class; section 4 lists them
+    and what that means for a replacement (`IMercenaryKindCheck` has none left to change: the two that resolve the
+    `MercenaryService`, `BaseHunter` and the town's tasks, ask for the hire and his gear). (b) `IVisitedTown` is not
+    registered: it is private to `TownTasks`. (c) The changed constructors are edited in `PublicAPI.Shipped.txt` (31
+    entries of D2Dotnet.Automation, one of .Windows), as step 23 did: nothing has been published; the Unshipped files stay
+    empty.
+    Tests: `RoleRegistrationTests` (the whole of `AddD2Automation` over stand-ins for the host's window and input, no game
+    installed: each alias the same instance as its class; an `IWalker` registered first is the one every consumer of the
+    interface holds, found by walking the roles' fields; the same for the quests' panels, the immunity's policy, the
+    presets and the NPC menus; and a public role interface the library implements without a registration fails, unless
+    listed with its reason: the fixed lists and chains, the markers, the optional and the host's). The goldens are
+    unchanged.
+    Deferred live check (step 24): a run starts and walks, talks, loots and shops as before (the wiring only changed).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

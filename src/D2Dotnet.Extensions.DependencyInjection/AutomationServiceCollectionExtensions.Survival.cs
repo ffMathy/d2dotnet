@@ -29,9 +29,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<GameUi>()));
         services.TryAddSingleton(sp => new BeltRefiller(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<IRestockPlan>(), sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Failed(), sp.Log<BeltRefiller>()));
+        services.TryAddRole<IBeltRefill, BeltRefiller>();
 
         // The survival check: the policy's decision, acted on, over the context read at each check.
-        services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<ActMapCache>(),
+        services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<IActMap>(),
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>()));
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()));
@@ -45,7 +46,7 @@ public static partial class AutomationServiceCollectionExtensions
                 moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
         });
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
-            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<AreaClearer>, sp.ReadHer(), sp.Get<ActMapCache>(), sp.Log<FieldUpkeep>()));
+            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Get<IActMap>(), sp.Log<FieldUpkeep>()));
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();
         services.TryAddSingleton<IHopRest>(sp => new HopRest(sp.Get<HeartbeatPlayer>().Player, sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<GameReader>(),
@@ -54,7 +55,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The retreat to town, and the areas it avoids; the healer talked to in town.
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
             sp.Late<ITownHealer>(), sp.Log<Retreat>()));
-        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<NpcInteractor>(), sp.Failed(), sp.Log<TownHealer>()));
+        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()));
         services.TryAddRole<ITownHealer, TownHealer>();
 
         // The trips to town a find or her gear starts (to sell, for repairs).
@@ -75,11 +76,11 @@ public static partial class AutomationServiceCollectionExtensions
         // life, a new game for the corpse, the corpse picked up.
         services.TryAddSingleton(sp => new CorpseRecovery(sp.Get<ICorpseStore>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Late<ICorpsePickup>(), sp.Get<ProofTrail>(),
             sp.Log<CorpseRecovery>()));
-        services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<Walker>(), sp.Get<WalkMobility>(),
+        services.TryAddSingleton(sp => new CorpsePickup(sp.Get<GameReader>(), sp.Get<WorldGrid>(), sp.ReadHer(), sp.Get<ISkillSelection>(), sp.Get<IWalker>(), sp.Get<IStraightWalk>(),
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
-            sp.Get<CorpseRecovery>(), sp.Get<GameSessionManager>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Late<ITownHealer>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
+            sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Late<ITownHealer>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
             sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()));
 
         // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
@@ -95,7 +96,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var proof = sp.Get<ProofTrail>();
             return new GameSessionManager(sp.Get<GameEntry>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(),
-                sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<TownHealer>(),
+                sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<ITownHealer>(),
                 moment => proof.Proof(moment), sp.Log<GameSessionManager>());
         });
         services.TryAddRole<INewGames, GameSessionManager>();

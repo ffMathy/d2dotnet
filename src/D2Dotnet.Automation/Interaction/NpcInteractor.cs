@@ -34,8 +34,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     private readonly IActMap _act;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly Walker _walker;
-    private readonly Traveler _traveler;
+    private readonly IWalker _walker;
+    private readonly ITraveler _traveler;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
@@ -55,7 +55,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     /// <param name="clock">The waits.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, Walker walker, Traveler traveler,
+    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, IWalker walker, ITraveler traveler,
         GameReader reader, IGameInput input, IGameClock clock, IActivityReporter reporter, ILogger<NpcInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);

@@ -42,7 +42,7 @@ public sealed partial class GameSessionManager : INewGames
     private readonly Lazy<INpcDialogOpener> _dialogs;
     private readonly IReadOnlyList<IGameLifecycleHandler> _handlers;
     private readonly PanelCloser _panels;
-    private readonly Lazy<TownHealer> _healer;
+    private readonly Lazy<ITownHealer> _healer;
     private readonly Action<string> _proof;
     private readonly ILogger _logger;
 
@@ -60,7 +60,7 @@ public sealed partial class GameSessionManager : INewGames
     /// <param name="proof">Pictures a key moment in the trail (leaving the game).</param>
     /// <param name="logger">The log lines.</param>
     public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions,
-        DeathRecovery death, Lazy<INpcDialogOpener> dialogs, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<TownHealer> healer,
+        DeathRecovery death, Lazy<INpcDialogOpener> dialogs, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<ITownHealer> healer,
         Action<string> proof, ILogger<GameSessionManager>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(panels);

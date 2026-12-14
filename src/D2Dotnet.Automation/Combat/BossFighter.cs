@@ -117,7 +117,7 @@ public sealed class PlainBossTactic : IBossTactic
     /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="logger">The log lines.</param>
     public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, Walker walker, ILogger? logger = null) =>
+        ProofTrail proof, IWalker walker, ILogger? logger = null) =>
         _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, logger);
 
     /// <inheritdoc/>
@@ -141,7 +141,7 @@ public sealed class PlainBossTactic : IBossTactic
 public sealed class PortalFirstBossTactic : IBossTactic
 {
     private readonly BossRounds _rounds;
-    private readonly TownPortalService _portals;
+    private readonly ITownPortalHere _portals;
     private readonly IReadOnlySet<AreaId> _hitAndRun;
     private readonly ILogger _logger;
 
@@ -157,8 +157,8 @@ public sealed class PortalFirstBossTactic : IBossTactic
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
     /// <param name="logger">The log lines.</param>
     public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, Walker walker,
-        TownPortalService portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
+        ProofTrail proof, IWalker walker,
+        ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
@@ -203,11 +203,11 @@ internal sealed class BossRounds
     private readonly IPlayerGrid _grid;
     private readonly IMonsterFight _monsterFight;
     private readonly ProofTrail _proof;
-    private readonly Walker _walker;
+    private readonly IWalker _walker;
     private readonly ILogger _logger;
 
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, Walker walker, ILogger? logger)
+        ProofTrail proof, IWalker walker, ILogger? logger)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);

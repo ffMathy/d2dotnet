@@ -21,7 +21,7 @@ public sealed partial class IdentifyService
 
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
-    private readonly ShopService _shops;
+    private readonly INpcMenu _shops;
     private readonly InventoryPanel _inventory;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
@@ -33,7 +33,7 @@ public sealed partial class IdentifyService
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public IdentifyService(GameReader reader, IGameClock clock, ShopService shops, InventoryPanel inventory, TownServiceRoles roles,
+    public IdentifyService(GameReader reader, IGameClock clock, INpcMenu shops, InventoryPanel inventory, TownServiceRoles roles,
         ILogger<IdentifyService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

@@ -31,7 +31,7 @@ public sealed partial class CubeUpgrades
     private const int MaxTransmutes = 60;
 
     private readonly GameReader _reader;
-    private readonly HoradricCube _cube;
+    private readonly ITransmuter _cube;
     private readonly StashService _stash;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
@@ -42,7 +42,7 @@ public sealed partial class CubeUpgrades
     /// <param name="stash">The stash, to take the inputs out.</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public CubeUpgrades(GameReader reader, HoradricCube cube, StashService stash, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
+    public CubeUpgrades(GameReader reader, ITransmuter cube, StashService stash, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(cube);

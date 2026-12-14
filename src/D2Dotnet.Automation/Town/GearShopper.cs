@@ -25,7 +25,7 @@ public sealed partial class GearShopper
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IGameClock _clock;
-    private readonly GearEvaluator _rules;
+    private readonly IItemEvaluator _rules;
     private readonly ShopService _shops;
     private readonly GoldService _gold;
     private readonly GearWearer _wearer;
@@ -44,7 +44,7 @@ public sealed partial class GearShopper
     /// <param name="weapons">The skills her weapon casts, read again once the quiver is worn.</param>
     /// <param name="roles">Her, the act's town, the shop closed, the failures and moments pictured.</param>
     /// <param name="logger">The log lines.</param>
-    public GearShopper(GameReader reader, GameDatabase data, IGameClock clock, GearEvaluator rules, ShopService shops, GoldService gold,
+    public GearShopper(GameReader reader, GameDatabase data, IGameClock clock, IItemEvaluator rules, ShopService shops, GoldService gold,
         GearWearer wearer, WeaponSkills weapons, TownServiceRoles roles, ILogger<GearShopper>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);

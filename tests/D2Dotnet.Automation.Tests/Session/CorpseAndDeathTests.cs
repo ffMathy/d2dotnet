@@ -244,7 +244,7 @@ public sealed class CorpseAndDeathTests
         Handler corpse = new(200, calls, "corpse"), keys = new(100, calls, "keys"), late = new(200, calls, "late"), portal = new(0, calls, "portal");
         var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(new NoDialogs()), [corpse, keys, late, portal],
             new D2Dotnet.Automation.Steps.Panels.PanelCloser(game.Reader, input, clock),
-            new Lazy<D2Dotnet.Automation.Town.TownHealer>(() => throw new InvalidOperationException("No healing here.")), _ => { });
+            new Lazy<D2Dotnet.Automation.Town.ITownHealer>(() => throw new InvalidOperationException("No healing here.")), _ => { });
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
     }
 

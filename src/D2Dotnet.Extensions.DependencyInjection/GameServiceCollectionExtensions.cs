@@ -55,7 +55,7 @@ public static class GameServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         services.TryAddSingleton(sp => new GameEntrance(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameEntryWindows>(),
-            sp.GetRequiredService<GameClock>(), sp.GetRequiredService<IChosenDifficultyStore>(), sp.GetRequiredService<ActivityLog>(),
+            sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IChosenDifficultyStore>(), sp.GetRequiredService<ActivityLog>(),
             sp.GetRequiredService<DataFolder>(), Console.Out, sp.GetRequiredService<ILogger<GameEntry>>()));
         return services;
     }

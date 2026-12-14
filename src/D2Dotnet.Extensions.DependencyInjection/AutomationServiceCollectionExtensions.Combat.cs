@@ -79,6 +79,15 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 
+        // What she does against a monster immune to her attack: her profile's fallbacks, with the mana for them, a corpse beside
+        // the target, the curse on the weapon swap.
+        services.TryAddSingleton<IImmunityPolicy>(sp =>
+        {
+            var (mana, swap) = (sp.Get<SkillMana>(), sp.Get<WeaponSwapCast>());
+            return new ProfileImmunityPolicy((her, skill) => mana.CanCast(her, skill, false), sp.Get<ICharacterProfileProvider>(),
+                sp.Get<CorpseExplosionFollowUp>().TakeCorpseNear, (_, skill) => swap.OnSwap(skill));
+        });
+
         // The fight of one monster: the tactics in order each tick, the attack on the target last.
         services.TryAddSingleton(sp => new FightEngine(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<ProofTrail>(), sp.Get<IScreenshots>(), sp.Late<IFieldUpkeep>(), sp.Late<IMercenaryKindCheck>(), sp.Get<IAttackStrategy>(),
@@ -90,9 +99,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<Walker>(), sp.Get<TownPortalService>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Log<PortalFirstBossTactic>()),
+                sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Log<PortalFirstBossTactic>()),
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
-                sp.Get<Walker>(), sp.Log<PlainBossTactic>()),
+                sp.Get<IWalker>(), sp.Log<PlainBossTactic>()),
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()));
         services.TryAddRole<IBossFight, BossFighter>();
         return services;
@@ -111,9 +120,7 @@ public static partial class AutomationServiceCollectionExtensions
         [
             new LightningDodge(hazards),
             new FireStep(hazards),
-            new ImmuneTarget(monsters, new ProfileImmunityPolicy((her, skill) => mana.CanCast(her, skill, false), profiles,
-                    sp.Get<CorpseExplosionFollowUp>().TakeCorpseNear, (_, skill) => swap.OnSwap(skill)), cast,
-                sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
+            new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>()),
