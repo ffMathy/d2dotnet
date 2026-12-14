@@ -123,10 +123,9 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddRole<IActivityPreparation, ActivityPreparation>();
 
-        // The goal: every quest of the difficulty, with the host's placed activities in their places, unless the host registered
-        // another; the goal runner, with its interrupt handlers (the run's and the agent's), and the run, a difficulty after
-        // the other.
-        services.TryAddSingleton(sp => Goals.CompleteDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));
+        // The goal: every quest of each difficulty in turn, with the host's placed activities in their places, unless the host
+        // registered another; the goal runner, with its interrupt handlers (the run's and the agent's), and the run.
+        services.TryAddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.Get<QuestCatalog>(), sp.GetServices<PlacedActivity>()));
         services.TryAddSingleton(sp =>
         {
             var (preparation, levels) = (sp.Get<IActivityPreparation>(), sp.Get<IRequiredLevelPolicy>());

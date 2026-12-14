@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Goals;
 // (the gold farming first, the Countess runs after Akara's respec), and, at this step, what the loop did round each try to
 // the ActivityPreparation. What it is made of (the farm runs, the levelling, the handlers) is the composition's.
 
-/// <summary>The quests in the order the bot does them, a difficulty after the other; it runs the first one that is not done.</summary>
+/// <summary>Runs the registered goal: the quests in the order the bot does them, the first one that is not done first.</summary>
 public sealed partial class QuestRunner
 {
     private readonly GoalRunner _runner;
@@ -22,9 +22,9 @@ public sealed partial class QuestRunner
     private readonly ActivityContext _context;
     private readonly ILogger _logger;
 
-    /// <summary>A run of <paramref name="goal"/> on each difficulty in turn.</summary>
+    /// <summary>A run of <paramref name="goal"/>.</summary>
     /// <param name="runner">Runs the goal's activities, with its interrupt handlers.</param>
-    /// <param name="goal">A difficulty's goal (<see cref="Goals.CompleteDifficulty"/>).</param>
+    /// <param name="goal">What she is after; with <see cref="Goals.CompleteEachDifficulty"/>, each difficulty in turn.</param>
     /// <param name="catalog">The quests, and the way on to the next difficulty.</param>
     /// <param name="activities">Every activity of the goal, in its order (the catalogue's with what is placed beside them).</param>
     /// <param name="preparation">What comes before each try: begun anew each difficulty; the last rewards collected.</param>
@@ -63,19 +63,30 @@ public sealed partial class QuestRunner
         return activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
     }
 
-    /// <summary>Runs every quest, then the next difficulty's, until Hell's are done. A stop goes on.</summary>
+    /// <summary>
+    /// Runs the goal until nothing is left to do for it, and collects the rewards. Only a
+    /// <see cref="Goals.CompleteEachDifficulty"/> goes on from there, to the next difficulty, until Hell's quests are done.
+    /// A stop goes on.
+    /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         _preparation.BeginRun();
         await _runner.RunAsync(_goal, _context, cancellationToken: cancellationToken).ConfigureAwait(false);
 
         await _preparation.CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (A goal of the host's own ends here: CompleteAct's was followed by a Nightmare game.)
+        if (_goal is not CompleteGameGoal { Next: { } next })
+        {
+            Log(_logger, $"Nothing is left to do for the goal: {_goal.Name}.");
+            return;
+        }
+
         Log(_logger, $"Every quest the bot knows is done ({string.Join(", ", Activities.Select(IdOf))}).");
 
         // The difficulty's end: Tyrael and his red portal, then the next difficulty (Normal, Nightmare, Hell), from its
         // first quest. (Stage 58: the library's Quests.Act5.NextDifficulty, moved verbatim; Hell's end returns. Stage 69:
         // the catalogue's.)
-        if (!await Catalog.NextDifficulty(QuestScope.AllQuests).AdvanceAsync(cancellationToken).ConfigureAwait(false))
+        if (!await next.AdvanceAsync(cancellationToken).ConfigureAwait(false))
             return;
         await RunAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }

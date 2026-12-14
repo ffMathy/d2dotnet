@@ -1121,7 +1121,7 @@ public static IServiceCollection AddSampleBot(this IServiceCollection services) 
     .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(...)))     // broke: gold before anything else
     .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(..., BossRuns.CountessForRunewordRunes, ...),
         a => a is RespecActivity))                                      // Countess runs after Akara's respec
-    .AddSingleton(sp => Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(),
+    .AddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(),
         sp.GetServices<PlacedActivity>()))                              // every quest, side quests included
     .AddD2Automation()                                                  // L1-L5, every default role (TryAdd)
     .AddCharacterProfiles();                                            // 8 classes; chosen from the game
@@ -1145,11 +1145,12 @@ await provider.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: ct)
 
 Where it differs from the first sketch, and why: the game's provider is not the host's, since which input is registered
 depends on whether the hook went in; the host gets no raw arguments (`BotOptions` turns the old flags into configuration,
-as a flag after a flag would be taken for its value); and the goal is one difficulty. `QuestRunner` goes on to the next
-difficulty itself (`NextDifficulty`, ready only when every quest of the one played is done) and runs the goal again.
+as a flag after a flag would be taken for its value); and the goal is each difficulty in turn (`CompleteEachDifficulty`):
+once nothing is left to do on one, `QuestRunner` goes on to the next and runs the goal again. Any other goal ends the run
+when none of its candidates is due.
 
 The library's goals (`Goals`): `CompleteGame(upTo, scope, catalog, extras)`, `CompleteDifficulty(scope, catalog, extras)`,
-`CompleteAct`, `ReachLevel`, `ObtainRuneword` and `Only`. The first two offer the catalogue's activities in order (the respec,
+`CompleteEachDifficulty`, `CompleteAct`, `ReachLevel`, `ObtainRuneword` and `Only`. The first three offer the catalogue's activities in order (the respec,
 the rewards and the waypoints among the quests) with the extras (`PlacedActivity`) in their places.
 
 The town routine, levelling and binding skills are not candidates. The selector puts levelling first when the
@@ -5482,7 +5483,8 @@ flowchart TB
     configuration); the game's provider is one of its own, built in the GoalHost once the game is attached, since which input is
     registered depends on the hook; `AddWindowsGameInput` takes the hook, and what the sketch gave it as options
     (`LaunchIfNotRunning`) is `GameAttachmentOptions`'; the gold farm and the Countess runs are `PlacedActivity` registrations, and
-    the goal is `CompleteDifficulty`.
+    the goal is `CompleteDifficulty` (since the final review `CompleteEachDifficulty`: only that goal goes on to the next difficulty,
+    which the run did after a goal of the host's own too).
     Tests: `GameEntranceTests` (a game already, the title screen's keys, an online character and an online game refused, no
     offline character to select, a look only, the pictures and the lines), `AttachedGameTests` (a second program of the name
     refused; without a hook every send refused, and written down when recorded), `GenericHostTests` (the watchers' order, thread and

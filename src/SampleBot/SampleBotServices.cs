@@ -46,7 +46,7 @@ internal static class SampleBotServices
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IBossFight>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()), a => a is RespecActivity))
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
-        .AddSingleton(sp => Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))
+        .AddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))
         // Everything else: the library's defaults (TryAdd: what is registered above is kept).
         .AddD2Automation()
         // The class profiles (stage 40): the one played chosen by the class read in the game, one scope per game.

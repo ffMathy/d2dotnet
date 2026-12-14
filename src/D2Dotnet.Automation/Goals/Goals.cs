@@ -69,6 +69,21 @@ public static class Goals
     }
 
     /// <summary>
+    /// Every quest of <paramref name="scope"/> on the difficulty she plays, with <paramref name="extras"/> in their places,
+    /// and then, run by a <see cref="QuestRunner"/>, the same on the next difficulty, until Hell's are done. The goal
+    /// <c>AddD2Automation</c> registers when there is no other.
+    /// </summary>
+    /// <remarks>
+    /// Unlike <see cref="CompleteGame"/>, whose last candidate is the next difficulty, the run goes on when nothing more can be
+    /// done on this one, its rewards collected and a new run begun on the next.
+    /// </remarks>
+    public static IGoal CompleteEachDifficulty(QuestScope scope, QuestCatalog catalog, IEnumerable<PlacedActivity>? extras = null)
+    {
+        ArgumentNullException.ThrowIfNull(catalog);
+        return new CompleteGameGoal(null, scope, catalog, extras?.ToList() ?? [], onToNext: true);
+    }
+
+    /// <summary>
     /// Every quest of <paramref name="act"/> in <paramref name="scope"/>, in order (its rewards, its waypoints and the way on
     /// to the next act among them), with <paramref name="extras"/> in their places.
     /// </summary>
@@ -115,8 +130,11 @@ public static class Goals
 // Every quest of the scope on the difficulty she plays, the extras in their places; then the next difficulty, when there
 // is one up to upTo (null: none, the difficulty alone). NextDifficulty's Readiness is Ready only when every quest of the
 // scope is done (section 9: being last is not its guard).
-internal sealed class CompleteGameGoal(Difficulty? upTo, QuestScope scope, QuestCatalog catalog, IReadOnlyList<PlacedActivity> extras) : IGoal
+internal sealed class CompleteGameGoal(Difficulty? upTo, QuestScope scope, QuestCatalog catalog, IReadOnlyList<PlacedActivity> extras, bool onToNext = false) : IGoal
 {
+    /// <summary>The way on to the next difficulty once the run has nothing left on this one; null when the goal ends there.</summary>
+    public Quests.Act5.NextDifficulty? Next => onToNext ? catalog.NextDifficulty(scope) : null;
+
     public string Name => (scope == QuestScope.AllQuests ? "Complete every quest" : "Complete the required quests")
                           + (upTo is { } last ? $" up to {last}" : $" of {catalog.Difficulty}");
 

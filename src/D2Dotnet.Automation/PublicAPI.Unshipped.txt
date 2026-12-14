@@ -82,3 +82,4 @@ D2Dotnet.Automation.Activities.LevellingRoles.Field.init -> void
 *REMOVED*static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool goldFarming, int? manaPercent) -> bool
 static D2Dotnet.Automation.Navigation.Walker.FightsBeforeHopping(bool clearing, bool travelling, bool fightableInReach) -> bool
 static D2Dotnet.Automation.Navigation.Walker.KeepsManaToFight(bool clearing, int? manaPercent) -> bool
+static D2Dotnet.Automation.Goals.Goals.CompleteEachDifficulty(D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!

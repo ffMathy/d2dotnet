@@ -178,7 +178,7 @@ public sealed class ActivityPreparationTests
             return true;
         };
         rig.Bot.On = Difficulty.Nightmare;
-        var goal = AllGoals.CompleteDifficulty(QuestScope.AllQuests, rig.Catalog, []);
+        var goal = AllGoals.CompleteEachDifficulty(QuestScope.AllQuests, rig.Catalog, []);
         var runner = new QuestRunner(rig.Runner, goal, rig.Catalog, rig.Catalog.All, rig.Preparation, rig.Context, log);
 
         Assert.Equal("Den", runner.Next()?.Title);
@@ -193,6 +193,43 @@ public sealed class ActivityPreparationTests
         Assert.Null(runner.Next());
         Assert.Equal(Difficulty.Hell, rig.Bot.On);
         Assert.Equal(Enumerable.Repeat("Every quest the bot knows is done (Act1DenOfEvil, Act2TheHoradricStaff, Act2TheHoradricStaff).", 2), log.Kept);
+    }
+
+    [Theory]
+    [InlineData("act")]
+    [InlineData("difficulty")]
+    [InlineData("game up to Nightmare")]
+    [InlineData("level 30")]
+    public async Task A_goal_of_one_s_own_ends_the_run_no_next_difficulty_begun(string kind)
+    {
+        var rig = new GameAgentFakes.Rig(AreaId.LutGholein);
+        rig.Bot.OnStart = _ => throw new InvalidOperationException("A game on the next difficulty was begun.");
+        rig.Bot.On = Difficulty.Nightmare;
+        var goal = kind switch
+        {
+            "act" => AllGoals.CompleteAct(ActId.Act1, QuestScope.AllQuests, rig.Catalog),
+            "difficulty" => AllGoals.CompleteDifficulty(QuestScope.AllQuests, rig.Catalog),
+            "game up to Nightmare" => AllGoals.CompleteGame(Difficulty.Nightmare, QuestScope.AllQuests, rig.Catalog),
+            _ => new OneActivity(rig.Den),
+        };
+        var log = new Lines<QuestRunner>();
+
+        await new QuestRunner(rig.Runner, goal, rig.Catalog, rig.Catalog.All, rig.Preparation, rig.Context, log).RunAsync();
+
+        Assert.True(goal.IsAchieved(rig.Context));
+        Assert.Equal(Difficulty.Nightmare, rig.Bot.On);
+        Assert.Single(rig.Preparation.Log, "begin run");
+        Assert.Equal("collect rewards", rig.Preparation.Log[^1]);
+        Assert.Equal([$"Nothing is left to do for the goal: {goal.Name}."], log.Kept);
+    }
+
+    private sealed class OneActivity(IActivity only) : IGoal
+    {
+        public string Name => "level 30";
+
+        public bool IsAchieved(ActivityContext context) => only.IsDone(context);
+
+        public IEnumerable<IActivity> Candidates(ActivityContext context) => [only];
     }
 
     [Fact]

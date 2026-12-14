@@ -14,8 +14,11 @@ namespace D2Dotnet.Automation.Goals;
 /// <summary>A desired end state that lists the activities that lead to it, in priority order.</summary>
 /// <remarks>
 /// The defaults are made by <see cref="Goals"/>; registered when nothing else is: every quest of the difficulty,
-/// with the <see cref="PlacedActivity"/>s in their places. Register one of your own before <c>AddD2Automation</c>,
-/// or run one with <see cref="GameAgent"/>'s <c>RunGoalAsync</c>.
+/// with the <see cref="PlacedActivity"/>s in their places, then the next one (<see cref="Goals.CompleteEachDifficulty"/>).
+/// Register one of your own before <c>AddD2Automation</c> and the <see cref="QuestRunner"/> runs it, or run one with
+/// <see cref="GameAgent"/>'s <c>RunGoalAsync</c>. The run ends when none of <see cref="Candidates"/> is due;
+/// <see cref="IsAchieved"/> is asked after it, and ends nothing: a goal with more candidates than it needs gives none once
+/// it is achieved.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/GoalRoles.cs" region="IGoal"/></example>
 public interface IGoal
@@ -23,10 +26,10 @@ public interface IGoal
     /// <summary>What she is after, as a player says it ("every quest up to Hell").</summary>
     string Name { get; }
 
-    /// <summary>True when there is nothing left to do for it.</summary>
+    /// <summary>True when it is reached: asked when its run has ended.</summary>
     bool IsAchieved(ActivityContext context);
 
-    /// <summary>The activities that lead to it, first the one to do first.</summary>
+    /// <summary>The activities that lead to it, first the one to do first; none once nothing more is to be done for it.</summary>
     IEnumerable<IActivity> Candidates(ActivityContext context);
 }
 

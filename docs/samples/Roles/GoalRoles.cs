@@ -115,12 +115,13 @@ public sealed class SellEverything(QuestServices services, ITownVisits town, IFu
 #endregion
 
 #region IGoal
-// Level 30: the act's quests are the way there.
+// Level 30: Normal's quests are the way there, and none is left to do once she is there.
 public sealed class LevelThirty(QuestCatalog catalog, IGameState state) : IGoal
 {
     public string Name => "level 30";
     public bool IsAchieved(ActivityContext context) => state.Player.Level >= 30;
-    public IEnumerable<IActivity> Candidates(ActivityContext context) => catalog.ForDifficulty(Difficulty.Normal, QuestScope.AllQuests);
+    public IEnumerable<IActivity> Candidates(ActivityContext context) =>
+        IsAchieved(context) ? [] : catalog.ForDifficulty(Difficulty.Normal, QuestScope.AllQuests);
 
     public static void Register(IServiceCollection services) => services.AddSingleton<IGoal, LevelThirty>();
 }
