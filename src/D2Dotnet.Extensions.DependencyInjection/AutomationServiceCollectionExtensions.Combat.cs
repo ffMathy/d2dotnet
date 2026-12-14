@@ -10,6 +10,7 @@ using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -39,7 +40,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>()));
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.
-        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>() });
+        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()));
         services.TryAddRole<INearbyFight, AreaClearer>();
@@ -66,7 +67,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
             sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>() });
-        services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time));
+        services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
@@ -75,13 +76,19 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each
         // does nothing for a build without its skill). The attack and its Meteor share one motion tracker.
+        services.TryAddSingleton(sp => new SkillEconomy(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
             sp.Get<MonsterMotionTracker>(), new AttackTacticsChain(sp.Get<FightBuffs>(), sp.Get<CrowdBlast>(), sp.Get<SorceressMeteorTactics>(), sp.Get<CorpseExplosionFollowUp>()),
             sp.Log<SkillTableAttack>(), sp.Get<ICharacterProfileProvider>(),
             new MeleeSwing(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(),
                 sp.Get<IGameInput>(), sp.Get<IGameClock>()),
-            sp.Get<WeaponSkills>()) { Casts = sp.Get<SkillCooldowns>() });
+            sp.Get<WeaponSkills>())
+        {
+            Casts = sp.Get<SkillCooldowns>(),
+            Economy = sp.Get<SkillEconomy>(),
+            Lead = new ShotLead(sp.Get<GameDatabase>().SkillTraits, sp.Get<MonsterMotionTracker>(), sp.Get<GameReader>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>().Time, sp.Log<ShotLead>()),
+        });
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 
@@ -136,7 +143,7 @@ public static partial class AutomationServiceCollectionExtensions
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),
-            new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers },
+            new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>() },
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },

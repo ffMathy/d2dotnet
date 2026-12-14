@@ -1,3 +1,4 @@
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
@@ -11,11 +12,15 @@ public sealed class SkillCooldowns
     private readonly TimeProvider _time;
     private readonly Dictionary<SkillId, DateTimeOffset> _castAt = [];
 
+    private readonly SkillTraits? _traits;
+
     /// <summary>The casts timed by <paramref name="time"/>.</summary>
-    public SkillCooldowns(TimeProvider time)
+    /// <param name="time">The clock.</param>
+    /// <param name="traits">How long each skill is at the spot it was cast at (the Meteor's fall alone when null).</param>
+    public SkillCooldowns(TimeProvider time, SkillTraits? traits = null)
     {
         ArgumentNullException.ThrowIfNull(time);
-        _time = time;
+        (_time, _traits) = (time, traits);
     }
 
     private readonly List<(SkillId Skill, Point At, DateTimeOffset Lands)> _falling = [];
@@ -26,8 +31,8 @@ public sealed class SkillCooldowns
         var now = _time.GetUtcNow();
         _castAt[skill] = now;
         _falling.RemoveAll(f => f.Lands <= now);
-        if (at is { } spot && FallOf(skill) is { Ticks: > 0 } fall)
-            _falling.Add((skill, spot, now + fall));
+        if (at is { } spot && CoverOf(skill) is { Ticks: > 0 } cover)
+            _falling.Add((skill, spot, now + cover));
     }
 
     /// <summary>
@@ -35,6 +40,18 @@ public sealed class SkillCooldowns
     /// meteorcenter's Range), whatever walked away meanwhile is missed.
     /// </summary>
     public static TimeSpan FallOf(SkillId skill) => skill == SkillId.Meteor ? TimeSpan.FromSeconds(2.4) : TimeSpan.Zero;
+
+    /// <summary>
+    /// How long after its cast whoever stands at its spot is seen to by it: until a Meteor is down, while a Blizzard rains
+    /// (<see cref="SkillTrait.AtItsSpot"/>).
+    /// </summary>
+    public TimeSpan CoverOf(SkillId skill) => _traits?.Find(skill)?.AtItsSpot is { Ticks: > 0 } cover ? cover : FallOf(skill);
+
+    // How far from its spot one is hit, in subtiles.
+    private const int Blast = 5;
+
+    /// <summary>True while one cast before, whichever skill, is still to come down (or rains) on the spot.</summary>
+    public bool SeenTo(Point at) => _falling.Any(f => f.Lands > _time.GetUtcNow() && f.At.DistanceTo(at) <= Blast);
 
     /// <summary>True while one cast before is still to come down within <paramref name="within"/> of the spot.</summary>
     public bool FallingOn(SkillId skill, Point at, int within) =>

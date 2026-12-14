@@ -1017,6 +1017,19 @@ profile helpers of `D2Dotnet.Automation.Characters`.)
 - "Her own missiles" (today `OwnFire` and `player.Class == Sorceress`, Bot.cs:2272-2284) becomes the profile's
   skills' missiles, from missiles.txt.
 
+#### What is cast at whom (since 14 December 2026)
+
+Four services decide it for every class and build, from the game's tables and her profile, never by a check on a class:
+
+| Service | What it decides | From |
+| --- | --- | --- |
+| `SkillEconomy` | Of her skills of one family (flying at the target, coming down on a spot, a blow), the one that takes the most life for the time and mana it costs, against this target | `SkillDamage` at the total `SkillLevels`, masteries and synergies; the target's life (`MonsterPowers`), resistances, defence and block; cast time and cooldown; mana weighs more the emptier her orb |
+| `ShotLead` | Where a missile meets a target on the move | missiles.txt's velocity, how the target moved |
+| `BlastForecast` | Where monsters will be when a blast comes down | `SkillTrait.AtItsSpot`, how they moved |
+| `CrowdBlast` | When a blast is called down: at her own feet or her mercenary's for a crowd; then one on each place where some stand still or a raiser stands, none twice while one is on its way, before others are shot at and unless one is close by; then where three or more will be | `SkillCooldowns.SeenTo`, options in `CrowdBlastOptions` |
+
+`SummonersFirstSelector` and `SummonerPriority` pass over a target while one of her blasts is on its way to it.
+
 ### 6.4 Movement without Teleport
 
 `WalkMobility` is always there. The walking path, door opening and the stuck chain already work for any class
