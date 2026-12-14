@@ -80,6 +80,8 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ILevellingQuests>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(), sp.Get<AreaDifficultyMemory>())
         {
             Safe = area => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<IPlaceDanger>().TooDangerous(her, area, sp.Get<IActMap>().Act.Difficulty) is null,
+            Experience = sp.Get<MonsterExperience>(),
+            KindsOf = (area, difficulty) => sp.Get<MonsterStrength>().MonstersOf(area, difficulty),
         });
         services.TryAddRole<ILevellingAreaSelector, LevellingAreaSelector>();
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),

@@ -45,6 +45,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IWalkState>(), sp.Get<IGameClock>(), RangedPositioning.MissileHalfWidth));
         // What monsters, and an area's, are to her, by the game's tables and her own stats.
         services.TryAddSingleton(sp => new MonsterStrength(sp.Get<GameDatabase>()));
+        services.TryAddSingleton(sp => new MonsterExperience(sp.Get<GameDatabase>()));
         services.TryAddSingleton<ThreatOptions>();
         services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
             sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>()));

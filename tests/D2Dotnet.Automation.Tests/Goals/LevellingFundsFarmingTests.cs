@@ -159,7 +159,10 @@ public sealed class LevellingFundsFarmingTests
         }
 
         public LevellingAreaSelector Selector(GameDatabase data, AreaDifficultyMemory memory) =>
-            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory) { Safe = Safe };
+            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory)
+            {
+                Safe = Safe, Experience = new MonsterExperience(data), KindsOf = new MonsterStrength(data).MonstersOf is var kinds ? (area, difficulty) => kinds(area, difficulty) : null,
+            };
 
         public Func<AreaId, bool>? Safe { get; set; }
 
@@ -717,6 +720,9 @@ public sealed class LevellingFundsFarmingTests
         bot.Safe = a => a is AreaId.CityOfTheDamned or AreaId.OuterSteppes;
         Assert.Equal(AreaId.CityOfTheDamned, bot.Selector(data, memory).Choose(Context(), 65)[^1]);
         Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
+        // (By what a kill gives her there: more than three times a kill in the act she is in.)
+        var gives = bot.Selector(data, memory);
+        Assert.True(gives.ExperienceOf(AreaId.CityOfTheDamned, 65) > 3 * gives.ExperienceOf(AreaId.DisusedReliquary, 65));
         // Nothing of it safe: the act she is in.
         bot.Safe = _ => false;
         Assert.DoesNotContain(bot.Selector(data, memory).Choose(Context(), 65), a => data.Levels.Find(a)!.Act == ActId.Act4);
