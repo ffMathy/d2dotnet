@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
@@ -94,6 +95,20 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
     public int PickupReach { get; set; } = 15;
 
+    /// <summary>
+    /// What the monsters near are to her (null: none at all may be within 10). With it, an item is picked up beside those that
+    /// are no danger to her while she does: a champion's drop lay there for one straggler.
+    /// </summary>
+    public Engagement? Engagement { get; init; }
+
+    /// <summary>The hunt for gold its time is told to (null: none).</summary>
+    public GoldHunt? Hunt { get; init; }
+
+    // Too much to stand at: monsters she could fight about the spot, that are a danger for the moment it takes.
+    private bool Beset(MainPlayer player, Point spot) =>
+        _monsters.Enemies(spot, Engagement is null ? 10 : 14).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
+        && (Engagement?.Of(player, spot, near, ThreatStay.Working).IsDanger ?? true);
+
     /// <summary>Quest items the bot picks up too (the Scroll of Inifuss, the Horadric Malus...).</summary>
     public HashSet<ItemId> QuestItems { get; } = [];
 
@@ -177,13 +192,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     {
         // (Gold farming: wider, Fire Ball kills at 20 and more, and their drops were left lying as she walked on.)
         range = Math.Max(range, PickupReach);
+        using var pickingUp = Hunt?.Doing(HuntWork.PickingUp);
         for (var picked = 0; picked < 12; picked++)
         {
             var player = Player();
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-            if (!_walk.Retreating && _monsters.Enemies(player.Position, 10).Any(m => !_monsters.IsImmune(player, m)))
+            if (!_walk.Retreating && Beset(player, player.Position))
                 return;
             var inventory = _reader.ReadInventory();
             // (Stage 64: the wanted ones found by a loop, each asked in the inventory's order as the LINQ filter did: the
@@ -198,7 +214,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // and home by portal.) A quest's item is fetched all the same.
             if (!_walk.Retreating)
                 wanted.RemoveAll(i => !QuestItems.Contains(i.Class) && !i.IsQuestItem
-                    && _monsters.Enemies(i.Position, 10).Any(m => !_monsters.IsImmune(player, m)));
+                    && Beset(player, i.Position));
             var item = wanted
                 // Quest items first (loot picked up before Khalim's Flail took its room).
                 .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1)
@@ -210,7 +226,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var step = _reporter.Step;
             if (player.Position.DistanceTo(item.Position) > 3)
                 await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
-            _reporter.Step = $"{step} (picking up {item.Class})";
+            _reporter.Step = $"{step} (picking up {item.Class}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
