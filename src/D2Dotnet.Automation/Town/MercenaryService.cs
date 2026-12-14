@@ -150,9 +150,6 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>Whether he was dead when the bot last ran; null: not remembered.</summary>
     public MercenaryDeathRecord? Deaths { get; init; }
 
-    // Tyrael did not bring him back though the gold was there: not asked again by this bot.
-    private bool _tyraelFailed;
-
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 
     /// <summary>True when the mercenary refused an item of the kind at his level: none bought for him.</summary>
@@ -381,11 +378,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             // Act 4's town hires none out, but Tyrael brings one back: asked first, there (the trip to Lut Gholein and back
             // is two loads, half a minute).
-            if (!swap && Hireling(home) is null && (State.MercenaryDead ?? geared) && !_tyraelFailed)
+            if (!swap && Hireling(home) is null && (State.MercenaryDead ?? geared))
             {
                 if (await ResurrectAsync(ui, TownNpcs.Of(home)!.Reviver, [1, 0], cancellationToken).ConfigureAwait(false) == Revival.Back)
                     return mercenaryWantsGold;
-                _tyraelFailed = true;
+                // (Once a visit: one failure, whatever it was, had every later visit go round by Lut Gholein until the bot started anew.)
                 Log(_logger, "Tyrael did not bring the mercenary back.");
             }
 

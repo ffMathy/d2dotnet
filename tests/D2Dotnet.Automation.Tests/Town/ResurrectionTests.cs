@@ -43,7 +43,7 @@ public sealed class ResurrectionTests : IDisposable
     }
 
     [Fact]
-    public async Task When_Tyrael_does_not_she_goes_to_Lut_Gholein_and_asks_him_no_more()
+    public async Task When_Tyrael_does_not_she_goes_to_Lut_Gholein_and_asks_him_again_at_the_next_visit()
     {
         var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 9, _folder) { Dead = true };
         await f.HireAsync();
@@ -51,7 +51,7 @@ public sealed class ResurrectionTests : IDisposable
         f.Talks.Clear();
         f.Service.NoHireUntil = DateTime.MinValue;
         await f.HireAsync();
-        Assert.DoesNotContain(MonsterId.Tyrael2, f.Talks);
+        Assert.Contains(MonsterId.Tyrael2, f.Talks);
     }
 
     [Fact]
