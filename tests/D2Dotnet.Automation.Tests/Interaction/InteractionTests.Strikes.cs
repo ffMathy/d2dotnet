@@ -59,4 +59,22 @@ public sealed partial class InteractionTests
 
         Assert.Equal(4, f.Navigation.Calls.Count);
     }
+
+    // Lut Gholein's waypoint: the first click lost, she stood for the four seconds it was waited on.
+    [Fact]
+    public async Task A_use_that_never_begins_is_clicked_again_at_once_from_where_she_stands()
+    {
+        var f = new Fixture();
+        f.Movement.Mode = 1;
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.Act2Waypoint, Position = new Point(102, 100), IsSelectable = true });
+        var clicks = 0;
+        f.Navigation.OnClick = _ => ++clicks > 0;
+        var began = f.Clock.Time.GetUtcNow();
+
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => clicks == 2));
+
+        Assert.Equal(2, f.Navigation.Calls.Count);
+        Assert.True(f.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(1));
+        Assert.Contains(f.ObjectLines.Lines, l => l.StartsWith("The click on the Act2Waypoint did nothing (she never moved for it", StringComparison.Ordinal));
+    }
 }
