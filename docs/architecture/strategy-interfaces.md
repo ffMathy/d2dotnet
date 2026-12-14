@@ -37,7 +37,8 @@ leaves her with charms, the cube, the tomes and keys, the potions of the restock
   what the base itself would add taken off. Worth it from 4 points a craft on average. Asked in town, worked out on a thread
   beside her play (the last answer counts until then, and nothing is crafted by an old one); a fixed number of rolls of fixed
   seeds, so the machine's load changes nothing; kept until her level, points or best outfit, the mercenary's, or what gear is
-  worth to them changes. The base's item level is not read: the least of the difficulty counts.
+  worth to them changes. Any kind of base worth it is taken, so one in hand is
+  not left for a better one to come, unless it would use up the only rune or gem and the better kind adds 4 points more. The base's item level is not read: the least of the difficulty counts.
 - *The ingredients* are on the wish list (`WishKind.Craft`): one base a recipe, three jewels, and the gem's colour combined up to
   one perfect one (`CubeUpgrades`; the chipped and plain ones stay the rejuvenations'). A shop's magic item is bought only as the
   last thing missing. Nothing is gambled: no code for the gambling screen, and an amulet costs more than a visit's budget.

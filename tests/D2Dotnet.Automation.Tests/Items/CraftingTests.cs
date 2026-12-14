@@ -186,6 +186,43 @@ public sealed class CraftingTests
         Assert.False(await bank.Get<ItemCrafter>().CraftAsync());
     }
 
+    // Run 2723: "a Safety Body for the mercenary ... of a magic Breast Plate", and the Breast Plate she found was sold. Only the
+    // better kinds of one (cubemain's "brs,mag,upg": Breast Plate, Cuirass, Great Hauberk) beat his Ancient Armor.
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void The_kinds_worth_making_are_told_and_a_base_in_hand_is_used_unless_it_takes_the_only_gem_or_rune(CharacterClass characterClass)
+    {
+        Item cuirass = Magic("xrs", 20), breast = Magic("brs", 21), hauberk = Magic("urs", 22);
+        Assert.Equal(["brs", "xrs", "urs"], Data.CraftRecipes.Bases(Recipe("Safety Body")).OrderBy(b => b.RequiredStrength).Select(b => b.Code));
+        var one = Planned(1, [Of("gpg", 41)], cuirass, breast);
+        var plan = one.Planner.Plans.Single(p => p.Recipe.Name == "Safety Body");
+        Assert.Equal("a magic Great Hauberk or Cuirass", plan.BaseWords);
+        Assert.Null(one.Planner.For(breast, one.Items));
+        // The only rune and gem wait for the Great Hauberk, which is still looked for; the Cuirass is kept.
+        Assert.Equal("Safety Body", one.Planner.For(cuirass, one.Items)?.Recipe.Name);
+        Assert.Null(Ready(one.Planner));
+        Assert.True(one.Planner.Missing(one.Items).Single(m => m.Plan == plan).Base);
+        // The better one in hand takes them.
+        Assert.Equal(hauberk.Id, Ready(Planned(1, [Of("gpg", 41)], cuirass, hauberk).Planner));
+        // With another rune, and the gems for another perfect one, what is in hand is made.
+        Item[] three = [Of("glg", 43), Of("glg", 44), Of("glg", 45)];
+        Assert.Equal(cuirass.Id, Ready(Planned(2, [Of("gpg", 41), .. three], cuirass).Planner));
+        Assert.Null(Ready(Planned(2, [Of("gpg", 41)], cuirass).Planner));
+        Assert.Null(Ready(Planned(1, [Of("gpg", 41), .. three], cuirass).Planner));
+
+        static UnitId? Ready(CraftPlanner planner) => planner.Ready(_ => true)?.Base.Id;
+
+        (CraftPlanner Planner, Item[] Items) Planned(int runes, Item[] gems, params Item[] bases)
+        {
+            var own = Of("fld", 71) with { Location = ItemLocation.Equipped, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 2000), new Stat(StatId.MaxLife, 500)]) };
+            var his = Of("aar", 72) with { Location = ItemLocation.Mercenary, Quality = ItemQuality.Magic, Stats = new StatList([new Stat(StatId.Defense, 240)]) };
+            Item[] items = [Cube, own, his, Magic("jew", 42), .. Enumerable.Range(0, runes).Select(n => Rune(ItemId.EthRune, 50 + (uint)n)), .. gems, .. bases];
+            var bank = new Bank(characterClass, items) { WithMercenary = true };
+            return (Weighed(bank), items);
+        }
+    }
+
     // ---- The ingredients ----
 
     [GoldenFact]
