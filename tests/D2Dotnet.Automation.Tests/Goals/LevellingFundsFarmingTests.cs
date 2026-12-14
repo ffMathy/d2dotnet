@@ -159,7 +159,9 @@ public sealed class LevellingFundsFarmingTests
         }
 
         public LevellingAreaSelector Selector(GameDatabase data, AreaDifficultyMemory memory) =>
-            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory);
+            new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory) { Safe = Safe };
+
+        public Func<AreaId, bool>? Safe { get; set; }
 
         public bool QuestDone(QuestId quest) => Done.Contains(quest);
 
@@ -701,6 +703,23 @@ public sealed class LevellingFundsFarmingTests
         memory.DrivenOut(easier[1], 34);
         memory.DrivenOut(easier[1], 34);
         Assert.DoesNotContain(easier[1], selector.EasierThan([AreaId.ChaosSanctuary, AreaId.RiverOfFlame], 34));
+    }
+
+    [GoldenFact]
+    public void Another_act_s_higher_monsters_are_levelled_on_where_they_are_safe_for_her()
+    {
+        var data = GoldenGame.Install!.Data;
+        var bot = new FakeLevelling { Me = Her(65, AreaId.KurastDocks), Town = AreaId.KurastDocks, Act = new() { Act = ActId.Act3, Difficulty = Difficulty.Nightmare } };
+        bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3, ActId.Act4]);
+        foreach (var level in data.Levels.Where(l => l.Act <= ActId.Act4))
+            bot.Waypoints.Add(level.Id);
+        var memory = new AreaDifficultyMemory(new MemoryStore());
+        bot.Safe = a => a is AreaId.CityOfTheDamned or AreaId.OuterSteppes;
+        Assert.Equal(AreaId.CityOfTheDamned, bot.Selector(data, memory).Choose(Context(), 65)[^1]);
+        Assert.DoesNotContain(AreaId.ChaosSanctuary, bot.Selector(data, memory).Choose(Context(), 65));
+        // Nothing of it safe: the act she is in.
+        bot.Safe = _ => false;
+        Assert.DoesNotContain(bot.Selector(data, memory).Choose(Context(), 65), a => data.Levels.Find(a)!.Act == ActId.Act4);
     }
 
     // ---- The funds requests and the selector ----
