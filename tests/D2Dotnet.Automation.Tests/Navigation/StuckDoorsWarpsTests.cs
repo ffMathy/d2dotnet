@@ -263,6 +263,16 @@ public sealed class StuckDoorsWarpsTests
     }
 
     [Fact]
+    public void After_a_click_that_took_her_nowhere_five_from_the_warp_is_too_near()
+    {
+        var f = new Fixture();
+        var off = f.Obstacles().OfType<StandingOnWarpObstacle>().Single();
+        WarpContext At(int attempt) => new(AreaId.SewersLevel2Act2, AreaId.SewersLevel3Act2, new LevelWarp(new UnitId(3), 23, new Point(100, 95)), attempt);
+        Assert.False(off.Applies(At(0)));
+        Assert.True(off.Applies(At(1)));
+    }
+
+    [Fact]
     public async Task Her_life_is_looked_at_before_every_hop()
     {
         // (The hops went on from 100% life to none, not a potion drunk: the check was the walk on foot's alone.)

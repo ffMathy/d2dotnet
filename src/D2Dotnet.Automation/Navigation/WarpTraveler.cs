@@ -193,7 +193,7 @@ public sealed class WarpTraveler
     public async Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default)
     {
         var start = Player().Area;
-        for (var attempt = 0; attempt < 3; attempt++)
+        for (var attempt = 0; attempt < 5; attempt++)
         {
             await _around.ClearAroundAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             var grid = _grid.GridHere();
@@ -251,32 +251,12 @@ public sealed class WarpTraveler
             var box = _data.Warps.Find(warp.Class)?.Selection;
             var aimAt = context.AimAt;
 
-            // (After a click that took her nowhere: the warp found on the screen, see ClickTargets.Click.)
-            // After a click that took her nowhere: the hooked click again, aimed elsewhere on the warp (the search on the
-            // screen never once found a warp under the cursor in 150 runs, and the sewers' stairs down in Nightmare took
-            // two minutes of it each time).
-            var aims = new (int X, int Y)[] { (0, -20), (0, 15), (0, -70), (-45, -30), (45, -30), (0, -120) };
-            var clicked = true;
-            if (attempt == 0)
-                clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
-            else
-            {
-                foreach (var aim in aims.Skip(1 + (attempt - 1) * 3).Take(3))
-                {
-                    var before = Player().Position;
-                    Log($"The warp to {destination}: the hooked click aimed {aim} from its spot.");
-                    await _clicks.InteractAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt), aim: aim, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _transitions.WaitWhileInAsync(start, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    // (What the click did, for the warps never entered: the Flayer Dungeon's stairs up, the Ancient
-                    // Tunnels' trapdoor, the Worldstone Keep's ways down.)
-                    if (Player().Area == start)
-                        Log($"  No way in: she stood at {before} ({before.DistanceTo(warp.Position):F0} from the warp), now at {Player().Position} "
-                            + $"({Player().Position.DistanceTo(warp.Position):F0}), mode {Player().Mode}; the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
-                    if (Player().Area != start)
-                        break;
-                }
-            }
-
+            // The click after one that took her nowhere is the same one, from further off (StandingOnWarpObstacle), the monsters
+            // close by fought and her life looked at before it. (Clicks aimed elsewhere from where she stood: 23 of 27
+            // took her nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
+            // third level, 5 from them, she stood in an archer's fire through them: 100% to 25% in 12 s.)
+            var before = Player().Position;
+            var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (clicked)
             {
                 await _transitions.WaitWhileInAsync(start, seconds: 8, stillFor: 1.2, cancellationToken).ConfigureAwait(false);
@@ -287,6 +267,9 @@ public sealed class WarpTraveler
                         LogOther(destination);
                     return;
                 }
+
+                Log($"  No way in: she stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode}; "
+                    + $"the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
             }
             else
             {
@@ -496,6 +479,13 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     /// <inheritdoc />
     public int Order => 300;
 
+    /// <summary>
+    /// How near the warp counts as standing on it: 5 at the first click, 7 after one that took her nowhere (she stopped short,
+    /// beside it, and no click from there is taken).
+    /// </summary>
+    /// <param name="attempt">The clicks before this one.</param>
+    public static int NearerThan(int attempt) => attempt == 0 ? 5 : 7;
+
     // After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so
     // her own figure does not cover it (the sewers' stairs down, Nightmare, two minutes of clicks 2 away, and
     // nothing under the cursor anywhere).
@@ -503,9 +493,9 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     {
         var warp = context.Warp;
         var me = _player.Player().Position;
-        if (me.DistanceTo(warp.Position) < 5
+        if (me.DistanceTo(warp.Position) < NearerThan(context.Attempt)
             && _grid.GridHere() is var offGrid
-            && offGrid.FindPathTo(me, p => p.DistanceTo(warp.Position) is >= 6 and <= 9
+            && offGrid.FindPathTo(me, p => p.DistanceTo(warp.Position) >= 6 + Math.Min(2, context.Attempt) && p.DistanceTo(warp.Position) <= 9 + Math.Min(2, context.Attempt)
                 && p.X + p.Y > warp.Position.X + warp.Position.Y + 4, maxLength: 40) is { Count: > 1 } off)
             return (offGrid, off);
         return null;
@@ -515,7 +505,7 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
     public bool Applies(WarpContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _player.Player().Position.DistanceTo(context.Warp.Position) < 5;
+        return _player.Player().Position.DistanceTo(context.Warp.Position) < NearerThan(context.Attempt);
     }
 
     /// <inheritdoc />
