@@ -1,0 +1,328 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>The numbers of <see cref="ThreatAssessment"/>.</summary>
+public sealed record ThreatOptions
+{
+    /// <summary>The share of her life from which monsters are no longer harmless.</summary>
+    public double Nuisance { get; init; } = 0.06;
+
+    /// <summary>
+    /// The share of her life from which they are a danger. (A quarter: her potions are drunk at 75%, so what costs less is
+    /// made up by one, and the walk goes on.)
+    /// </summary>
+    public double Danger { get; init; } = 0.25;
+
+    /// <summary>The share of her life from which they are deadly: what is left after it is one bad second.</summary>
+    public double Deadly { get; init; } = 0.6;
+
+    /// <summary>
+    /// How long a landing on the way has her, in seconds: a cast (0.3 s), the next one begun and one more for a click that
+    /// was refused. (The hops of run 2697: 0.27 to 0.34 s a cast, 0.11 to 0.13 between two.)
+    /// </summary>
+    public double PassingSeconds { get; init; } = 1.5;
+
+    /// <summary>How long an item, a chest or a portal has her. (Run 2697: an item 1 to 1.5 s, a chest 2 to 3, a portal 2.5.)</summary>
+    public double WorkingSeconds { get; init; } = 2.5;
+
+    /// <summary>How long a rest has her (the belt filled 1.5 s, mana waited for 5 to 20).</summary>
+    public double RestingSeconds { get; init; } = 6;
+
+    /// <summary>The longest fight looked ahead to, in seconds.</summary>
+    public double LongestFight { get; init; } = 15;
+
+    /// <summary>
+    /// What a kill takes beside the casts, in seconds: turning to it, the shot's flight. (The logs: 2.6 s a normal monster in
+    /// the Sewers at one to two casts, 1.3 s the median in the Tower.)
+    /// </summary>
+    public double PerKillSeconds { get; init; } = 0.7;
+
+    /// <summary>A swing or a cast, in seconds (13 to 16 frames of 25).</summary>
+    public double AttackSeconds { get; init; } = 0.6;
+
+    /// <summary>How many swing at her at once: the spots round one subtile.</summary>
+    public int RoundHer { get; init; } = 8;
+
+    /// <summary>
+    /// The share of her whole life a blow has to take to stop her cast (the game's twelfth), and the seconds it costs: hit
+    /// recovery of 9 to 15 frames. Enough of them and she is held where she stands.
+    /// </summary>
+    public (double Share, double Seconds) Flinch { get; init; } = (1 / 12.0, 0.45);
+
+    /// <summary>
+    /// What each unique modifier (monumod.txt) makes of the blows of the pack round it. Cursed: its Amplify Damage doubles
+    /// what is physical, three hits in four; Extra Strong: 150% more; an aura (Might, Fanaticism, Conviction) half again; an
+    /// enchantment adds its element to each blow; Multiple Shots: more of the bolts meet her.
+    /// </summary>
+    public IReadOnlyDictionary<MonsterMod, double> Mods { get; init; } = new Dictionary<MonsterMod, double>
+    {
+        [MonsterMod.Cursed] = 1.75, [MonsterMod.ExtraStrong] = 1.8, [MonsterMod.AuraEnchanted] = 1.5, [MonsterMod.ExtraFast] = 1.2,
+        [MonsterMod.FireEnchanted] = 1.3, [MonsterMod.ColdEnchanted] = 1.3, [MonsterMod.SpectralHit] = 1.3, [MonsterMod.MultipleShots] = 1.8,
+        [MonsterMod.Fanatic] = 1.5, [MonsterMod.Possessed] = 1.3, [MonsterMod.Berserk] = 1.8,
+    }.ToFrozenDictionary();
+
+    /// <summary>
+    /// How many an area's pack is taken to be: what is at her at once where packs stand close. (Run 2697 at the packs where
+    /// she landed: 4 to 14, 5 to 8 the most often.)
+    /// </summary>
+    public int AreaPack { get; init; } = 8;
+
+    /// <summary>The bolts of a lightning-enchanted one that meet her at each of her attacks on it.</summary>
+    public double ShockBolts { get; init; } = 2;
+}
+
+/// <summary>
+/// The threat of monsters from the game's tables (<see cref="MonsterStrength"/>) and her own stats: what each blow takes of
+/// her, how often it hits, how soon each is at her and how many can be, for as long as she means to stay.
+/// </summary>
+/// <remarks>
+/// The rules of a blow are the game's as Maxroll's "Hit Chance Mechanics" has them: the chance to hit is 200% of
+/// rating / (rating + defence) times level / (level + level), 5 to 95%; a shield's block, at most 75%, is its chance times
+/// (Dexterity - 15) / (2 x level). Resistances are the character screen's, the difficulty's penalty off them
+/// (<see cref="GearValue.ShownResist"/>). Her mercenary and summons, who take some of the blows, are not counted.
+/// </remarks>
+public sealed class ThreatAssessment : IThreatAssessment
+{
+    private readonly GameDatabase _data;
+    private readonly MonsterStrength _strength;
+    private readonly IActMap _acts;
+    private readonly MonsterQueries _monsters;
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly Func<MainPlayer, double> _healing;
+    private readonly ThreatOptions _options;
+    private readonly Lazy<SkillDamage> _skills;
+
+    /// <summary>The threat by the tables of <paramref name="data"/>.</summary>
+    /// <param name="data">The game's tables.</param>
+    /// <param name="strength">What each monster does and stands.</param>
+    /// <param name="acts">The difficulty.</param>
+    /// <param name="monsters">The monsters' resistances, and which drain mana or shock.</param>
+    /// <param name="profiles">Her attacks, and whether she lives on mana.</param>
+    /// <param name="healing">What the potions in her belt give her a second (null: not counted).</param>
+    /// <param name="options">The numbers.</param>
+    public ThreatAssessment(GameDatabase data, MonsterStrength strength, IActMap acts, MonsterQueries monsters, ICharacterProfileProvider profiles,
+        Func<MainPlayer, double>? healing = null, ThreatOptions? options = null)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(strength);
+        ArgumentNullException.ThrowIfNull(acts);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(profiles);
+        (_data, _strength, _acts, _monsters, _profiles) = (data, strength, acts, monsters, profiles);
+        _healing = healing ?? (static _ => 0);
+        _options = options ?? new ThreatOptions();
+        _skills = new(() => new SkillDamage(data));
+    }
+
+    /// <inheritdoc/>
+    public ThreatReport Assess(MainPlayer her, Point spot, IReadOnlyCollection<Monster> monsters, ThreatStay stay)
+    {
+        ArgumentNullException.ThrowIfNull(her);
+        ArgumentNullException.ThrowIfNull(monsters);
+        if (monsters.Count == 0)
+            return ThreatReport.None;
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        var areaLevel = _data.Levels.Find(her.Area)?.MonsterLevelIn(difficulty) ?? 0;
+        // (Those who curse curse first: what they leave of her resistances is what all the others hit.)
+        var cursers = monsters.Where(m => spot.DistanceTo(m.Position) <= MonsterStrength.ShotReach).Select(m => _strength.Of(m.Class, difficulty, areaLevel, m.Type)).OfType<MonsterMight>().ToList();
+        var target = new Target(her, difficulty, cursers.Select(c => c.LowersResistances).DefaultIfEmpty(0).Max(), cursers.Select(c => c.LowersPhysical).DefaultIfEmpty(0).Max());
+        // (A leader's curse, aura or strength is its pack's: the strongest of them counts for all.)
+        var mods = monsters.SelectMany(m => m.Mods).Distinct().Select(m => (Mod: (MonsterMod)m, Factor: _options.Mods.GetValueOrDefault((MonsterMod)m, 1))).ToList();
+        var pack = mods.Count == 0 ? 1 : mods.Aggregate(1.0, (all, m) => all * m.Factor);
+        var fast = mods.Any(m => m.Mod == MonsterMod.ExtraFast) ? 1.5 : 1;
+        var foes = monsters.Select(m => FoeOf(m, target, spot, difficulty, areaLevel, pack, fast, stay == ThreatStay.Fighting ? her : null)).ToList();
+
+        var seconds = stay switch
+        {
+            ThreatStay.Passing => _options.PassingSeconds,
+            ThreatStay.Working => _options.WorkingSeconds,
+            ThreatStay.Resting => _options.RestingSeconds,
+            _ => Math.Min(_options.LongestFight, foes.Sum(f => f.KillSeconds)),
+        };
+        // Held where she stands by the blows that stop a cast: the more of them, the longer what she came for takes.
+        var held = Math.Min(0.8, AtHer(foes, seconds).Sum(f => f.Flinches) * _options.Flinch.Seconds);
+        seconds /= 1 - held;
+        var near = AtHer(foes, seconds);
+        // (In a fight they die one by one: each strikes for half of it, about.)
+        var share = stay == ThreatStay.Fighting && foes.Count > 1 ? 0.5 + 0.5 / foes.Count : 1;
+        var lost = near.Sum(f => f.PerSecond * Math.Max(0, seconds - f.Arrives)) * share;
+        // A long stay is eased by what she drinks meanwhile; a short one is over before a potion works.
+        if (stay is ThreatStay.Fighting or ThreatStay.Resting)
+            lost = Math.Max(lost * 0.3, lost - _healing(her) * seconds);
+
+        var life = Math.Max(1, target.Life);
+        var most = near.Count > 0 ? near.Max(f => f.HardestBlow) : 0;
+        var taken = lost / life;
+        var grade = taken >= _options.Deadly || most >= life ? ThreatGrade.Deadly
+            : taken >= _options.Danger || most >= life * _options.Danger * 2 ? ThreatGrade.Danger
+            : taken >= _options.Nuisance ? ThreatGrade.Nuisance
+            : ThreatGrade.Harmless;
+        // Burned out of her mana she can neither hop on nor fight: worse than the life it costs, for who lives on it.
+        var drained = _profiles.For(her).UsesMana && near.Any(f => f.DrainsMana && f.Arrives < seconds);
+        if (drained && grade is ThreatGrade.Harmless or ThreatGrade.Nuisance && stay != ThreatStay.Passing)
+            grade++;
+
+        var worst = near.MaxBy(f => f.PerSecond);
+        var perSecond = near.Sum(f => f.PerSecond);
+        return new ThreatReport(grade, taken, perSecond, seconds,
+            $"{(monsters.Count == 1 ? "one" : monsters.Count)} near, {Math.Min(999, taken * 100):F0}% of her life in {seconds:F1} s"
+            + (worst is null ? "" : $", most of it from {worst.Monster.Class}{(worst.Monster.Type is MonsterType.Normal or MonsterType.Minion ? "" : $", a {worst.Monster.Type.ToString().ToLowerInvariant()}")}")
+            + (held > 0.2 ? ", their blows holding her there" : "") + (drained ? ", her mana burned" : "")
+            + (target.Cursed ? ", cursed" : "")
+            + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")));
+    }
+
+    /// <inheritdoc/>
+    public AreaThreat AssessArea(MainPlayer her, AreaId area)
+    {
+        ArgumentNullException.ThrowIfNull(her);
+        var there = her with { Area = area };
+        // (A pack of its kind each, as the game places them: those that reach her first before the rest of them.)
+        var packs = _strength.MonstersOf(area, _acts.KnownAct?.Difficulty ?? Difficulty.Normal)
+            .Select(kind => Assess(there, her.Position, Group(her.Position, kind, _options.AreaPack, MonsterType.Normal, 0), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
+        var encounter = _strength.CertainIn(_data, area).Select(certain =>
+        {
+            Monster[] all = [.. Group(her.Position, certain.Kind, 1, certain.Type, 0).Select(m => m with { Mods = certain.Mods }),
+                .. Group(her.Position, certain.Guard, certain.Guards, MonsterType.Minion, 1)];
+            var report = Assess(there, her.Position, all, ThreatStay.Fighting);
+            return report with { Reason = $"{certain.Name}: {report.Reason}" };
+        }).MaxBy(r => r.LifeShare);
+        return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
+    }
+
+    private static Monster[] Group(Point about, MonsterId kind, int count, MonsterType type, int from) =>
+    [
+        .. Enumerable.Range(from, count).Select(i => new Monster { Id = new UnitId((uint)i + 1), Class = kind, Type = type, Position = new Point(about.X + 4 + i, about.Y) }),
+    ];
+
+    // Who is at her within the time: everything that shoots, and as many of those that swing as find room round her.
+    private List<Foe> AtHer(List<Foe> foes, double seconds) =>
+        [.. foes.Where(f => f.Shoots && f.Arrives < seconds), .. foes.Where(f => !f.Shoots && f.Arrives < seconds).OrderByDescending(f => f.PerSecond * (seconds - f.Arrives)).Take(_options.RoundHer)];
+
+    private Foe FoeOf(Monster monster, Target target, Point spot, Difficulty difficulty, int areaLevel, double pack, double fast, MainPlayer? fighter)
+    {
+        var distance = spot.DistanceTo(monster.Position);
+        var drains = _monsters.DrainsMana(monster);
+        if (_strength.Of(monster.Class, difficulty, areaLevel, monster.Type) is not { } powers)
+            // (One the tables do not have, a mod's: a twentieth of her life a second once at her.)
+            return new Foe(monster, distance / 6, false, target.MaxLife / 20.0, 0, target.MaxLife / 20.0, drains, 3);
+        double perSecond = 0, flinches = 0, hardest = 0;
+        foreach (var blow in powers.Blows)
+        {
+            var chance = blow.IsSpell ? 0.8 : target.HitChance(blow.AttackRating, powers.Level);
+            var damage = target.Takes(blow) * pack;
+            perSecond += chance * damage;
+            hardest = Math.Max(hardest, damage);
+            if (damage >= target.MaxLife * _options.Flinch.Share)
+                flinches += chance;
+        }
+
+        var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length);
+        (perSecond, flinches) = (perSecond * each, flinches * each);
+        var shoots = powers.Reach > MonsterStrength.SwingReach;
+        var speed = Math.Max(1, powers.Speed * SubtilesPerVelocity * fast);
+        var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
+        if (powers.Speed <= 0 && distance > powers.Reach)
+            arrives = double.PositiveInfinity;
+        var kill = 0.0;
+        if (fighter is not null)
+        {
+            kill = KillSeconds(fighter, monster, powers);
+            if (_monsters.IsDeadly(monster))
+                perSecond += _options.ShockBolts * target.Takes(new MonsterBlow(0, 0, [(Element.Lightning, powers.LevelDamage)])) / _options.AttackSeconds;
+        }
+
+        return new Foe(monster, arrives, shoots, perSecond, flinches, hardest, drains, kill);
+    }
+
+    // The tables' velocity in subtiles a second (a character's run of 9: 9 a second), and a shot's flight.
+    private const double SubtilesPerVelocity = 1.0, ShotSpeed = 20;
+
+    /// <summary>How long she needs to kill the monster with her best attack, in seconds.</summary>
+    private double KillSeconds(MainPlayer her, Monster monster, MonsterMight powers)
+    {
+        double best = 0;
+        foreach (var attack in _profiles.For(her).Skills.Attacks)
+        {
+            var level = her.Skills.TryGetValue(attack, out var points) ? points.Level : 0;
+            if (level == 0)
+                continue;
+            var resists = SkillTableAttack.ResistanceOf(attack) is { } stat ? Math.Clamp(_monsters.Resistance(monster, stat), -100, 100) : 0;
+            var damage = _skills.Value.At(attack, level, s => her.Skills.TryGetValue(s, out var p) ? p.Level : 0);
+            var mastery = her.Skills.Where(s => _skills.Value.MasteryOf(s.Key) is { Pierces: false } of && of.Element == _data.SkillTraits.Find(attack)?.Element)
+                .Sum(s => _skills.Value.Mastery(s.Key, s.Value.Level));
+            best = Math.Max(best, damage * (1 + mastery / 100.0) * (1 - resists / 100.0));
+        }
+
+        var swing = ((her.GetStat(StatId.MinDamage) ?? 1) + (her.GetStat(StatId.MaxDamage) ?? 2)) / 2.0 * (1 + (her.GetStat(StatId.Strength) ?? 0) / 100.0)
+            * (1 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), 0, 100) / 100.0);
+        best = Math.Max(1, Math.Max(best, swing));
+        var life = powers.Life * Math.Clamp(monster.LifePercent ?? 100, 1, 100) / 100.0;
+        return Math.Min(_options.LongestFight, _options.PerKillSeconds + Math.Ceiling(life / best) * _options.AttackSeconds);
+    }
+
+    private sealed record Foe(Monster Monster, double Arrives, bool Shoots, double PerSecond, double Flinches, double HardestBlow, bool DrainsMana, double KillSeconds);
+
+    // Her, as a blow meets her.
+    private sealed class Target
+    {
+        private readonly MainPlayer _her;
+        private readonly Difficulty _difficulty;
+        private readonly double _defense, _block;
+
+        private readonly int _cursed, _amplified;
+
+        public Target(MainPlayer her, Difficulty difficulty, int cursed, int amplified)
+        {
+            (_her, _difficulty, _cursed, _amplified) = (her, difficulty, cursed, amplified);
+            var dexterity = Stat(StatId.Dexterity);
+            Level = Math.Max(1, her.Level);
+            _defense = Math.Max(0, Stat(StatId.Defense) + dexterity / 4.0);
+            _block = Stat(StatId.ChanceToBlock) is > 0 and var chance ? Math.Clamp(chance * (dexterity - 15) / (2.0 * Level), 0, 75) / 100 : 0;
+            MaxLife = Math.Max(1, Stat(StatId.MaxLife) is > 0 and var most ? most : 40 + 2 * Level);
+            Life = Stat(StatId.Life) is > 0 and var life ? life : MaxLife;
+        }
+
+        public int Level { get; }
+
+        public bool Cursed => _cursed + _amplified > 0;
+
+        public double MaxLife { get; }
+
+        public double Life { get; }
+
+        private int Stat(StatId stat) => _her.GetStat(stat) ?? 0;
+
+        public double HitChance(double rating, int level) =>
+            Math.Clamp(2 * rating / (rating + _defense) * level / (level + Level), 0.05, 0.95) * (1 - _block);
+
+        public double Takes(MonsterBlow blow)
+        {
+            var physical = Math.Max(0, blow.Physical * (1 - (Math.Clamp(Stat(StatId.DamageReduced), 0, 50) - _amplified) / 100.0) - Stat(StatId.NormalDamageReduction));
+            foreach (var (element, damage) in blow.Elemental)
+            {
+                var (resist, raised, absorbed) = element switch
+                {
+                    Element.Fire => (StatId.FireResist, StatId.MaxFireResist, StatId.AbsorbFirePercent),
+                    Element.Cold => (StatId.ColdResist, StatId.MaxColdResist, StatId.AbsorbColdPercent),
+                    Element.Lightning => (StatId.LightningResist, StatId.MaxLightningResist, StatId.AbsorbLightningPercent),
+                    Element.Poison => (StatId.PoisonResist, StatId.MaxPoisonResist, (StatId?)null),
+                    _ => (StatId.MagicResist, StatId.MaxMagicResist, (StatId?)StatId.AbsorbMagicPercent),
+                };
+                var shown = element == Element.Magic ? Math.Min(75, Stat(resist)) : GearValue.ShownResist(Stat(resist), Stat(raised), _difficulty) - _cursed;
+                var through = damage * (1 - Math.Clamp(shown, -100, 95) / 100.0);
+                // (What is absorbed heals as much as it stops.)
+                physical += Math.Max(0, through * (1 - 2 * (absorbed is { } a ? Math.Clamp(Stat(a), 0, 40) : 0) / 100.0)
+                    - (element == Element.Poison ? 0 : Stat(StatId.MagicDamageReduction)));
+            }
+
+            return physical;
+        }
+    }
+}

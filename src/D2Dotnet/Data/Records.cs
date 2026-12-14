@@ -109,6 +109,9 @@ public readonly record struct Resistances(int Physical, int Magic, int Fire, int
 /// <param name="MonsterCode">The monster class it is (the <c>Class</c> column, a <see cref="MonsterInfo.Code"/>).</param>
 public sealed record SuperUniqueInfo(int Index, string Code, string NameKey, string MonsterCode)
 {
+    /// <summary>How many guards it brings, at the most (<c>MaxGrp</c>).</summary>
+    public int Guards { get; init; }
+
     /// <summary>
     /// Its unique modifiers (the <c>Mod1</c> to <c>Mod3</c> columns, monumod.txt ids, 0 for none): 8 magic resistant,
     /// 9 fire enchanted, 17 lightning enchanted, 18 cold enchanted, and so on.
