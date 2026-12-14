@@ -388,6 +388,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     return;
                 aim = now;
                 Observe([now]);
+                Motion.Read([now]); // (one that stopped meanwhile is not led any more)
                 lead = Lead?.For(me, now, chosen);
                 AimAt(me);
             }

@@ -38,8 +38,8 @@ public sealed class SkillEconomy
     // itself (the tables' numbers; an estimate by the area they cover, no guide gives a measured one).
     private static readonly Dictionary<SkillId, double> HitsPerCast = new() { [SkillId.Blizzard] = 3 };
 
-    // Maximum mana comes back by itself in this many seconds (without what items add).
-    private const double ManaBackIn = 120;
+    // What mana costs her is a trip to town for a belt of potions: some 30 s for eight, each about half of her mana.
+    private const double SecondsForABelt = 30, ManaOfABelt = 8 * 0.5;
 
     private readonly GameDatabase _data;
     private readonly MonsterQueries _monsters;
@@ -196,8 +196,8 @@ public sealed class SkillEconomy
     public SkillWeight? Last { get; private set; }
 
     /// <summary>
-    /// What a point of mana is worth in seconds: the time it takes to come back, the more the emptier she is. With a full
-    /// orb it costs nothing to spend, near the end of it every point does.
+    /// What a point of mana is worth in seconds: its share of a trip to town for a belt of potions, the more the emptier
+    /// she is. With a full orb it costs nothing to spend: it comes back by itself.
     /// </summary>
     public static double SecondsPerMana(MainPlayer player)
     {
@@ -206,7 +206,7 @@ public sealed class SkillEconomy
         if (most <= 0)
             return 0;
         var empty = 1 - Math.Clamp((player.GetStat(StatId.Mana) ?? 0) / (double)most, 0, 1);
-        return ManaBackIn / most / (1 + (player.GetStat(StatId.ManaRecoveryBonus) ?? 0) / 100.0) * empty * empty * empty;
+        return SecondsForABelt / (ManaOfABelt * most) * empty * empty;
     }
 
     private Dictionary<SkillId, Cells> ReadCells()
