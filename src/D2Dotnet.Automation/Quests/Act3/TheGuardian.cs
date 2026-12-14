@@ -90,7 +90,10 @@ public sealed class HellGate : QuestActivity
     public override QuestId Quest => QuestId.Act3TheGuardian;
 
     /// <inheritdoc/>
-    public override bool WaitsForGuideLevel => false;
+    public override string LogName => "Act3HellGate";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => Services.HasBeenInAct(ActId.Act4);

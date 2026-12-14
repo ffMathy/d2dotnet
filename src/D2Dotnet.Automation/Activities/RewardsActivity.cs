@@ -45,6 +45,12 @@ public sealed class RewardsActivity : QuestActivity
     public override QuestId Quest => Enum.GetValues<QuestId>().Last(q => q.Act() == _act);
 
     /// <inheritdoc/>
+    public override string LogName => $"{_act}Rewards";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => Pending().Count == 0;
 
     private List<QuestId> Pending()

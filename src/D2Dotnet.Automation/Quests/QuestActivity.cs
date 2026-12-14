@@ -430,11 +430,15 @@ public abstract class QuestActivity : IQuestActivity
     /// <summary>The quest's name as the quest log shows it, for the panel.</summary>
     public virtual string Title => QuestTitles.Of(Quest);
 
-    /// <summary>The quest's id, for the log's lines ("Trying Act1DenOfEvil again.").</summary>
+    /// <summary>The quest's id, for the log's lines ("Trying Act1DenOfEvil again."); an errand's own name ("Act4Waypoints").</summary>
     public virtual string LogName => Quest.ToString();
 
     /// <inheritdoc/>
-    public virtual bool WaitsForGuideLevel => true;
+    public virtual bool IsErrand => false;
+
+    // (The way to Act 5's waypoints waited for the level Diablo is fought at.)
+    /// <inheritdoc/>
+    public virtual bool WaitsForGuideLevel => !IsErrand;
 
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];

@@ -381,7 +381,7 @@ public sealed class Act4QuestsTests
             typeof(TravelEast),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act4TerrorsEnd, all[^1].Quest);
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()

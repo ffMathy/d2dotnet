@@ -342,7 +342,7 @@ public sealed class Act2QuestsTests
             QuestId.Act2TheSevenTombs,
         ], all.Select(q => q.Quest));
         Assert.Equal(["The Horadric Cube", "The Staff of Kings"], all.OfType<FetchQuest>().Take(2).Select(q => q.Title));
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area)

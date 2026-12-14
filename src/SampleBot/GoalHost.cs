@@ -186,7 +186,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         Console.WriteLine("  Skills: " + string.Join(", ", player.Skills.Where(s => s.Value.Level > 0).Select(s => $"{s.Key} {s.Value.Level}")));
         foreach (var quest in quests.Activities)
             Console.WriteLine($"  {QuestRunner.IdOf(quest)}: {(quest.IsDone(asked) ? "done" : "to do")}"
-                              + (quest is IQuestActivity counted ? $" ({reader.ReadQuests().GetValueOrDefault(counted.Quest)})" : ""));
+                              + (quest is IQuestActivity { IsErrand: false } counted ? $" ({reader.ReadQuests().GetValueOrDefault(counted.Quest)})" : ""));
         Console.WriteLine("  Quest log (every quest with a status): " + string.Join(", ", reader.ReadQuests().Where(q => q.Value != 0).Select(q => $"{q.Key}={q.Value}")));
         Console.WriteLine(quests.Next() is { } next ? $"Next: {QuestRunner.IdOf(next)}." : "Every quest the bot knows is done.");
         Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", provider.GetRequiredService<ILevellingAreaSelector>().Choose(asked, player.Level).Select(a => $"{a} ({levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");

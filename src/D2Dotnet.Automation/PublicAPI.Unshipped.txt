@@ -211,3 +211,17 @@ const D2Dotnet.Automation.World.WalkedGround.Near = 8 -> int
 D2Dotnet.Automation.Navigation.WalkSession.Crossing.get -> bool
 D2Dotnet.Automation.Navigation.WalkSession.Hopped(int stepsLeft) -> void
 D2Dotnet.Automation.Navigation.WalkSession.OnFoot(int steps) -> void
+*REMOVED*override D2Dotnet.Automation.Quests.Act3.HellGate.WaitsForGuideLevel.get -> bool
+*REMOVED*override D2Dotnet.Automation.Quests.TravelEast.WaitsForGuideLevel.get -> bool
+override D2Dotnet.Automation.Activities.CollectWaypointsActivity.LogName.get -> string!
+override D2Dotnet.Automation.Activities.CollectWaypointsActivity.IsErrand.get -> bool
+override D2Dotnet.Automation.Activities.RewardsActivity.LogName.get -> string!
+override D2Dotnet.Automation.Activities.RewardsActivity.IsErrand.get -> bool
+override D2Dotnet.Automation.Activities.RespecActivity.LogName.get -> string!
+override D2Dotnet.Automation.Activities.RespecActivity.IsErrand.get -> bool
+D2Dotnet.Automation.Activities.IQuestActivity.IsErrand.get -> bool
+override D2Dotnet.Automation.Quests.TravelEast.LogName.get -> string!
+override D2Dotnet.Automation.Quests.TravelEast.IsErrand.get -> bool
+virtual D2Dotnet.Automation.Quests.QuestActivity.IsErrand.get -> bool
+override D2Dotnet.Automation.Quests.Act3.HellGate.LogName.get -> string!
+override D2Dotnet.Automation.Quests.Act3.HellGate.IsErrand.get -> bool

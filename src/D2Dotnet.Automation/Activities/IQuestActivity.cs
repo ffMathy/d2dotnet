@@ -20,4 +20,11 @@ public interface IQuestActivity : IActivity
     /// boss (the boat, the Hell Gate), which shares the boss quest's id.
     /// </summary>
     bool WaitsForGuideLevel { get; }
+
+    /// <summary>
+    /// True for an errand that only goes with a quest (an act's rewards, its waypoints, the way on to the next act): it has
+    /// its own <see cref="IActivity.LogName"/>, its own count of tries and no boss level of the quest's. False: it is the
+    /// quest, or a part of it, and its tries count with the quest's.
+    /// </summary>
+    bool IsErrand => false;
 }

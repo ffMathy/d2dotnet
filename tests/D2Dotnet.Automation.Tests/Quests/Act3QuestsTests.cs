@@ -558,7 +558,7 @@ public sealed class Act3QuestsTests
         ], all.Take(11).Select(q => q.Quest));
         Assert.Equal(QuestId.Act3TheGuardian, all[^1].Quest);
         Assert.Equal(["Khalim's Eye", "Khalim's Brain", "Khalim's Heart"], all.OfType<FetchQuest>().Select(q => q.Title));
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area)
@@ -607,7 +607,7 @@ public sealed class Act3QuestsTests
     };
 
     // Her moves: kept in the calls, and she stands there.
-    private sealed class Mover(FakeQuestBot bot) : IMovement
+    internal sealed class Mover(FakeQuestBot bot) : IMovement
     {
         public IReadOnlyList<SkillId> RequiredSkills => [];
 

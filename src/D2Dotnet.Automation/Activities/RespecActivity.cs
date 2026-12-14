@@ -41,6 +41,12 @@ public sealed class RespecActivity : QuestActivity
     // reward, Energy above 45), not a Sorceress's Energy alone; a build without one never respecs, as no other class did.
     // (Only the Den of Evil's reward is taken here: Akara's reset is the only one this quest knows.)
     /// <inheritdoc/>
+    public override string LogName => "Act1Respec";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Used() || Services.Player() is not { } player
         || !Wanted(Services.Profile, player, Services.Difficulty, reward => Services.QuestState(reward).IsCompleted());

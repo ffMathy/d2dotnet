@@ -5744,6 +5744,15 @@ levels 59 to 61, each cause read in the log before it was changed:
   run, and from two trips on an area that gives under 60% a minute of the best one's rate is left for it, with a new game
   when nothing better is left. Mephisto's lair is no place to level.
 
+**Quest rewards (2026-12-14, `behaviour:` commits)**
+
+- *An errand has its own name and tries* (`IQuestActivity.IsErrand`). The rewards, the waypoints, the way on and Akara's respec
+  went under the id of the quest they go with: `--plan` listed "Act4TerrorsEnd" four times, "to do" beside "done", and a
+  failed trip for a waypoint counted as a beating by Diablo. Now "Act4Rewards", "Act4Waypoints", "Act4ToHarrogath",
+  "Act3HellGate", "Act1Respec": their own hard tries, and no boss level of the quest's. The parts of one quest (Khalim's, the
+  staff's) are no errands: their tries count together as before. The golden list says so of each errand ("not waiting for the
+  guide's level"), and nothing else in it changed.
+
 ### 12.3 Order and parallel work
 
 Stages 1-16 run strictly in order. In phase D, 21 and 22 can run beside 20. In phase E, the town stages (37-39)

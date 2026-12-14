@@ -503,7 +503,7 @@ public sealed class Act5QuestsTests
             typeof(RewardsActivity), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act5EveOfDestruction, all[^1].Quest);
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area = AreaId.Harrogath)
