@@ -139,6 +139,9 @@ public sealed partial class BaseHunter
         }
     }
 
+    /// <summary>What she wants now: no base bought when one as good lies in the stash. Null: only what she carries is asked.</summary>
+    public IWishList? Wishes { get; init; }
+
     private readonly DataFolder? _folder;
     private readonly ShopSocketRecord _seen;
     private readonly BaseHuntPatience _patience;
@@ -250,7 +253,7 @@ public sealed partial class BaseHunter
                 }
 
                 _seen.Save();
-                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1), cancellationToken).ConfigureAwait(false);
+                bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
                 if (forBasesOnly)
                     continue;
 

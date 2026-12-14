@@ -374,7 +374,13 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     /// over the chance per run each), the runeword in its best base kind clearly better (<paramref name="minGain"/>) than
     /// what she or the mercenary wears. Null when there is none.
     /// </summary>
-    public CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30)
+    public CountessRunewordPlan? CountessTarget(Difficulty difficulty, double minGain, double maxRuns = 30) =>
+        AimedAt = TargetOf(difficulty, minGain, maxRuns);
+
+    /// <summary>The runeword last chosen to hunt the runes of (<see cref="CountessTarget"/>), for the wish list; null when none was worth it.</summary>
+    public CountessRunewordPlan? AimedAt { get; private set; }
+
+    private CountessRunewordPlan? TargetOf(Difficulty difficulty, double minGain, double maxRuns)
     {
         var owned = OwnedRunes();
         var worn = ReadWorn();

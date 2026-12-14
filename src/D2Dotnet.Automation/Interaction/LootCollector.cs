@@ -213,6 +213,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             _reporter.Step = $"{step} (picking up {item.Class})";
             if (QuestItems.Contains(item.Class) || item.IsQuestItem)
                 await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
+            if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
+                && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
+                return;
 
             // Not while she still casts (the teleport onto it): the game takes no click then.
             for (var castUntil = Now() + CastLasts; Player().Mode == Casting && Now() < castUntil;)

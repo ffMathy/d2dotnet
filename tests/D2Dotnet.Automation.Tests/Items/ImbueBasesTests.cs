@@ -63,7 +63,8 @@ public sealed class ImbueBasesTests
         Assert.Same(host.GetRequiredService<IImbueBases>(), host.GetRequiredService<BaseHunter>().ImbueBases);
         Assert.Same(host.GetRequiredService<IImbueBases>(), host.GetRequiredService<QuestServices>().Acts.ImbueBases);
         Assert.Equal(carried.Id, host.GetRequiredService<IImbueBases>().ForCharsi()?.Id);
-        Assert.True(host.GetRequiredService<SellPolicy>().Keeps!(carried));
+        Assert.NotNull(host.GetRequiredService<IWishList>().For(carried));
+        Assert.False(host.GetRequiredService<WantedGuard>().MaySell(carried));
     }
 
     [GoldenFact]

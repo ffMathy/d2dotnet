@@ -89,7 +89,7 @@ public sealed class CompositionRootTests
     public void The_lifecycle_handlers_are_one_list_in_the_bot_s_order()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
-        Assert.Equal([nameof(GameScopeOnEntry), nameof(PortalTracker), nameof(MercenaryService), nameof(RunewordPlanner), nameof(SellPolicy), "OldGameForgotten", nameof(SkillKeyBinder), nameof(CorpsePickupHandler)],
+        Assert.Equal([nameof(GameScopeOnEntry), nameof(PortalTracker), nameof(MercenaryService), nameof(RunewordPlanner), nameof(SellPolicy), nameof(WishList), "OldGameForgotten", nameof(SkillKeyBinder), nameof(CorpsePickupHandler)],
             bot.Get<IReadOnlyList<IGameLifecycleHandler>>().Select(h => h.GetType().Name));
         Assert.Same(bot.Get<MercenaryService>(), bot.Get<IReadOnlyList<IGameLifecycleHandler>>()[2]);
     }

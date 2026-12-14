@@ -33,6 +33,9 @@ public sealed partial class CubeUpgrades
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
+    /// <summary>What she wants now: the runes of a runeword aimed at are left. Null: <see cref="Reserve"/> of each alone.</summary>
+    public Items.IWishList? Wishes { get; init; }
+
     private readonly GameReader _reader;
     private readonly ITransmuter _cube;
     private readonly StashService _stash;
@@ -66,11 +69,15 @@ public sealed partial class CubeUpgrades
     /// The next recipe the runes and gems owned (by kind, carried and stashed) make, with <see cref="Reserve"/> of the
     /// main input left over; the gem a rune wants may be the last of its kind.
     /// </summary>
-    public static CubeUpgrade? Next(IReadOnlyDictionary<ItemId, int> owned, IReadOnlySet<CubeUpgrade>? skipped = null)
+    public static CubeUpgrade? Next(IReadOnlyDictionary<ItemId, int> owned, IReadOnlySet<CubeUpgrade>? skipped = null) => NextKeeping(owned, _ => 0, skipped);
+
+    /// <summary>As <see cref="Next(IReadOnlyDictionary{ItemId, int}, IReadOnlySet{CubeUpgrade}?)"/>, with no fewer left than <paramref name="needed"/> says are wanted.</summary>
+    public static CubeUpgrade? NextKeeping(IReadOnlyDictionary<ItemId, int> owned, Func<ItemId, int> needed, IReadOnlySet<CubeUpgrade>? skipped)
     {
         ArgumentNullException.ThrowIfNull(owned);
+        ArgumentNullException.ThrowIfNull(needed);
         return Recipes.FirstOrDefault(r => skipped?.Contains(r) != true
-            && owned.GetValueOrDefault(r.Main) >= Reserve + 3 && (r.Gem is not { } gem || owned.GetValueOrDefault(gem) >= 1));
+            && owned.GetValueOrDefault(r.Main) >= Math.Max(Reserve, needed(r.Main)) + 3 && (r.Gem is not { } gem || owned.GetValueOrDefault(gem) >= 1));
     }
 
     /// <summary>
@@ -108,7 +115,7 @@ public sealed partial class CubeUpgrades
             var items = _reader.ReadInventory().Items;
             var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
-            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, sockets.KeepsGem, skipped) : null) ?? (full ? Next(owned, skipped) : null);
+            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, sockets.KeepsGem, skipped) : null) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
             if (recipe is null)
                 break;
 

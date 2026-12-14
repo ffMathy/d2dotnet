@@ -29,6 +29,9 @@ public sealed partial class StashService
     /// <summary>What she wore before and keeps for now: stashed as the treasures are, taken back when better again, taken out to be sold when its time is over.</summary>
     public FormerGear? Former { get; init; }
 
+    /// <summary>What she wants now: never taken out to be sold; gear for later is stashed, and taken back once she can wear it. Null: none is known.</summary>
+    public IWishList? Wishes { get; init; }
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly LibraryStashPanel _panel;
@@ -79,7 +82,7 @@ public sealed partial class StashService
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var mercenary = Mercenary();
         var mercenaryWears = inventory.Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && IsHerKeep(i)).ToList();
+        var stashed = inventory.Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && (IsHerKeep(i) || Wishes?.For(i) is { Kind: WishKind.Gear or WishKind.MercenaryGear })).ToList();
         if (!_summarized)
         {
             _summarized = true;
@@ -107,7 +110,7 @@ public sealed partial class StashService
     }
 
     // A unique or set item, or what she wore before and keeps for now.
-    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true;
+    private bool IsHerKeep(Item item) => _items.IsTreasure(item) || Former?.Holds(item) == true || Wishes?.For(item) is { Kind: WishKind.LaterGear };
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
     public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
@@ -395,6 +398,8 @@ public sealed partial class StashService
         var worth = Worth(better, player);
         var worse = stashed
             .Where(i => _items.IsTreasure(i) && !i.IsQuestItem && !i.IsRuneword && Worth(i, player) < worth
+                        // (Not what is of use now, or soon.)
+                        && Wishes?.For(i) is null or { Kind: WishKind.Treasure }
                         && FreePlace(stashed.Where(s => s.Id != i.Id).ToList(), width, height) is not null)
             .MinBy(i => Worth(i, player));
         if (worse is null)

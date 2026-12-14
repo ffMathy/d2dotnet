@@ -1,0 +1,159 @@
+using System.Text.RegularExpressions;
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Architecture;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Town;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Items;
+
+/// <summary>
+/// The wish list: what each thing she has is wanted for, how many of a kind, and that what is wanted is neither sold nor
+/// dropped, whoever asks. ("Clearing out the inventory should not mean selling or removing stuff the bot needs.")
+/// </summary>
+public sealed class WishListTests
+{
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    [GoldenFact]
+    public void Of_the_bases_for_one_runeword_the_best_is_kept_and_a_second_is_sold()
+    {
+        var (runes, first, second) = (Runes(ItemId.TirRune, ItemId.RalRune), Base("sst", 2, 20, 0), Base("sst", 2, 21, 1));
+        // (She holds more than a plain staff: as it is, neither is worn.)
+        var held = Of("dir", 9, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
+        var bank = new Bank([.. runes, first, second, held]);
+        var wishes = bank.Get<IWishList>();
+        bank.Get<GearEvaluator>().IsRunewordBase ??= bank.Get<WishList>().IsWantedBase;
+        Assert.Equal(new Wish(WishKind.Base, "a base for her Leaf"), wishes.For(first));
+        Assert.Null(wishes.For(second));
+        // One more on the ground is none of hers either; without the runes none is wanted.
+        Assert.False(bank.Get<WishList>().IsWantedBase(second with { Id = new UnitId(30), Location = ItemLocation.Ground }));
+        Assert.False(new Bank(first).Get<WishList>().IsWantedBase(first));
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Amazon)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Armour_she_can_wear_a_few_levels_on_is_kept_the_best_one_and_far_off_none(CharacterClass characterClass)
+    {
+        Item Crown(uint id, int levels, int resist) => Of("crn", id, new Stat(StatId.Defense, 45), new Stat(StatId.LevelRequire, levels), new Stat(StatId.LightningResist, resist),
+            new Stat(StatId.FireResist, resist), new Stat(StatId.MaxLife, resist)) with { Quality = ItemQuality.Rare, Location = ItemLocation.Inventory };
+        var worn = Of("cap", 8, new Stat(StatId.Defense, 3)) with { Location = ItemLocation.Equipped };
+        // (She is level 58; a crown asks for 29 or so of itself.)
+        var itself = Data.FindItem("crn")!.RequiredLevel;
+        var (soon, lesser, far) = (Crown(20, 62 - itself, 40), Crown(21, 62 - itself, 20), Crown(22, 80 - itself, 60));
+        var wishes = new Bank(characterClass, [worn, soon, lesser, far]).Get<IWishList>();
+        Assert.Equal(new Wish(WishKind.LaterGear, "better than what she wears, in a few levels"), wishes.For(soon));
+        Assert.Null(wishes.For(lesser));
+        Assert.Null(wishes.For(far));
+    }
+
+    [GoldenFact]
+    public void Keys_and_gems_are_wanted_up_to_a_number_and_the_rest_may_be_sold()
+    {
+        Item Keys(uint id, int size) => Of("key", id, new Stat(StatId.Quantity, size)) with { Location = ItemLocation.Inventory };
+        var (twelve, five) = (Keys(20, 12), Keys(21, 5));
+        var gems = Enumerable.Range(30, 4).Select(i => Of("gcv", (uint)i) with { Location = ItemLocation.Inventory }).ToList();
+        var bank = new Bank([twelve, five, .. gems]);
+        var wishes = bank.Get<IWishList>();
+        Assert.Equal(WishKind.Key, wishes.For(twelve)?.Kind);
+        Assert.Null(wishes.For(five));
+        var stacked = bank.Get<StashPanel>().Stash.Slots.Count > 0;
+        Assert.Equal(stacked ? 4 : 2, gems.Count(g => wishes.For(g) is not null));
+        Assert.Equal(WishKind.Key, wishes.Reasons[twelve.Id].Kind);
+        Assert.False(wishes.Reasons.ContainsKey(five.Id));
+    }
+
+    [GoldenFact]
+    public async Task What_is_wanted_is_refused_by_the_sale_itself_whoever_chose_it()
+    {
+        var (rune, tome, junk) = (Runes(ItemId.TirRune)[0], Of("tbk", 40) with { Location = ItemLocation.Inventory, Position = new Point(4, 0) },
+            Of("clb", 41) with { Location = ItemLocation.Inventory, Position = new Point(6, 0) });
+        var worn = Of("crs", 42, new Stat(StatId.AllSkills, 3)) with { Quality = ItemQuality.Rare, Location = ItemLocation.Equipped };
+        var bank = new Bank(rune, tome, junk, worn);
+        await bank.Get<LootSale>().SellInOpenShopAsync(bank.Get<GameUi>(), [rune, tome]);
+        Assert.Equal(0, bank.Clicks);
+        Assert.Equal(ItemLocation.Inventory, bank.Where(rune.Id));
+        Assert.True(bank.Get<WantedGuard>().MaySell(junk));
+    }
+
+    [GoldenFact]
+    public void For_room_nothing_wanted_is_given_up_and_for_a_quest_item_only_what_a_shop_sells_again()
+    {
+        // A bag of runes, full but for a stack of keys.
+        var runes = Enumerable.Range(0, 39).Select(i => Runes(ItemId.TirRune)[0] with { Id = new UnitId(100 + (uint)i), Position = new Point(i % 10, i / 10) });
+        var key = Of("key", 50, new Stat(StatId.Quantity, 12)) with { Location = ItemLocation.Inventory, Position = new Point(9, 3) };
+        var bank = new Bank([.. runes, key]);
+        Assert.Null(bank.Get<InventoryKeeper>().GivenUpFor(1, 1));
+        Assert.Equal(key.Id, bank.Get<InventoryKeeper>().GivenUpFor(1, 1, dropKept: true)?.Id);
+        Assert.Null(bank.Get<InventoryKeeper>().GivenUpFor(2, 2, dropKept: true));
+        Assert.False(bank.Get<WantedGuard>().MayDrop(runes.First(), forQuestItem: true));
+    }
+
+    [GoldenFact]
+    public void A_rune_of_the_runeword_aimed_at_is_not_cubed_up()
+    {
+        var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 5 };
+        Assert.Equal(ItemId.TalRune, CubeUpgrades.Next(owned)?.Main);
+        Assert.Null(CubeUpgrades.NextKeeping(owned, rune => rune == ItemId.TalRune ? 3 : 0, skipped: null));
+    }
+
+    [GoldenFact]
+    public void What_she_looks_for_is_open_until_she_has_it()
+    {
+        var bank = new Bank(Runes(ItemId.TirRune, ItemId.RalRune));
+        var wishes = bank.Get<IWishList>();
+        wishes.Refresh();
+        Assert.Contains(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for her Leaf");
+        Assert.Contains(wishes.Open, o => o.Kind == WishKind.Key);
+        bank.Game.Inventory = new Inventory { Items = [.. bank.Game.Inventory.Items, Base("sst", 2, 20, 0)] };
+        wishes.Refresh();
+        Assert.DoesNotContain(wishes.Open, o => o.Kind == WishKind.Base && o.Reason == "for her Leaf");
+        Assert.Equal("for her Leaf", wishes.Reasons[new UnitId(300)].Reason);
+    }
+
+    // ---- No way round the guard ----
+
+    /// <summary>
+    /// An item is dropped by a click on the ground with it on the cursor, and sold by a click on the shop's goods: both are in
+    /// one place each, behind the guard. A new sale or drop written elsewhere fails here.
+    /// </summary>
+    [Fact]
+    public void Nothing_is_sold_or_dropped_but_through_the_guard()
+    {
+        // (The pick-up's plain click is on gold it walks to.)
+        string[] clicks = ["WantedGuard.cs", "LootCollector.cs"];
+        var found = new List<string>();
+        foreach (var file in ArchitectureRule.SourcesOf(["D2Dotnet.Automation", "D2Dotnet.Automation.Windows", "SampleBot"]))
+        {
+            var (name, text) = (Path.GetFileName(file), File.ReadAllText(file));
+            var folder = Path.GetFileName(Path.GetDirectoryName(file));
+            if (folder is "Items" or "Town" or "Interaction" && Regex.IsMatch(text, @"\binput\.LeftClick\(\)", RegexOptions.IgnoreCase) && !clicks.Contains(name))
+                found.Add($"{name}: a click that may drop the held item (WantedGuard.DropHeld)");
+            if (text.Contains("ShopDropPoint", StringComparison.Ordinal) && name != "LootSale.cs")
+                found.Add($"{name}: a sale (LootSale.SellInOpenShopAsync)");
+        }
+
+        Assert.True(found.Count == 0, string.Join(Environment.NewLine, found));
+        var sale = File.ReadAllText(ArchitectureRule.SourcesOf(["D2Dotnet.Automation"]).Single(f => Path.GetFileName(f) == "LootSale.cs"));
+        Assert.True(sale.IndexOf("MaySell(", StringComparison.Ordinal) is > 0 and var asked && asked < sale.IndexOf("ClickLeftPanel(ShopDropPoint)", StringComparison.Ordinal));
+        Assert.Contains("MayDrop(", File.ReadAllText(ArchitectureRule.SourcesOf(["D2Dotnet.Automation"]).Single(f => Path.GetFileName(f) == "InventoryKeeper.cs")), StringComparison.Ordinal);
+    }
+
+    private static Item Of(string code, uint id, params Stat[] stats)
+    {
+        var info = Data.FindItem(code)!;
+        return new Item { Id = new UnitId(id), Class = info.Id, Info = info, Quality = ItemQuality.Normal, IsIdentified = true, Stats = new StatList(stats) };
+    }
+
+    private static Item Base(string code, int sockets, uint id, int x) =>
+        Of(code, id, new Stat(StatId.NumSockets, sockets)) with { IsSocketed = true, Location = ItemLocation.Inventory, Position = new Point(5 + x, 0) };
+
+    private static Item[] Runes(params ItemId[] runes) =>
+        [.. runes.Select((r, i) => new Item { Id = new UnitId(300 + (uint)i), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, IsIdentified = true, Location = ItemLocation.Inventory, Position = new Point(i, 3) })];
+}

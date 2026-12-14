@@ -146,7 +146,11 @@ public sealed class TownTasks : ITownVisits
                 "her corpse lies in town", "no corpse of hers in town"),
             new ChoresTask(this, Names.LogCarried, Do(_ => roles.Packer.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.LogMakeableRunewords, Do(_ => roles.Runewords.LogMakeable())),
+            new ChoresTask(this, Names.LogMakeableRunewords, Do(_ =>
+            {
+                roles.Runewords.LogMakeable();
+                roles.Ends.RefreshWishes();
+            })),
             new ChoresTask(this, Names.Identify, Do((v, cancellationToken) => roles.Identifier.IdentifyAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken))),
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back, the one remembered, after the forge as
@@ -174,7 +178,13 @@ public sealed class TownTasks : ITownVisits
             new InspectShopsTask(this, roles.BaseHunter),
             new HuntBasesTask(this, roles.BaseHunter),
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
-            new ChoresTask(this, Names.MakeRunewords, Changes((_, cancellationToken) => roles.RunewordCrafter.MakeAllAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.MakeRunewords, Changes(async (_, cancellationToken) =>
+            {
+                var made = await roles.RunewordCrafter.MakeAllAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (made)
+                    roles.Ends.RefreshWishes();
+                return made;
+            })),
             new ChoresTask(this, Names.BuyPotions, Do((v, cancellationToken) => roles.Restock.BuyPotionsAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.BuyKeys, Do((v, cancellationToken) => roles.Restock.BuyKeysAtKeyVendorAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do((v, cancellationToken) => roles.Seller.IdentifyLeftoversAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),

@@ -1,0 +1,406 @@
+using System.Collections.Concurrent;
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+/// <summary>What the wish list is worked out from: her plans, each the owner of its own part.</summary>
+/// <param name="Reader">What she has, the mercenary and the quests.</param>
+/// <param name="Data">The item types and the runewords.</param>
+/// <param name="Gear">What an item is worth to her and to the mercenary.</param>
+/// <param name="Runewords">The runewords aimed at, their bases and the gems kept for sockets.</param>
+/// <param name="Imbue">The item Charsi's imbue is for.</param>
+/// <param name="Former">What she wore before.</param>
+/// <param name="Profiles">What her build keeps carried.</param>
+/// <param name="Plan">The supplies she travels with (asked on first use: the plan reads what she carries).</param>
+/// <param name="Field">Gold farming's no-potion rule.</param>
+/// <param name="Player">Her, read anew.</param>
+public sealed record WishSources(GameReader Reader, GameDatabase Data, GearEvaluator Gear, RunewordPlanner Runewords, IImbueBases Imbue, FormerGear Former,
+    ICharacterProfileProvider Profiles, Lazy<IRestockPlan> Plan, FieldMode Field, Func<MainPlayer> Player);
+
+/// <summary>
+/// The wish list over her plans: nothing is decided here that a plan decides, it is only asked in one place. Her quest items,
+/// tomes and cube; the keys, potions and scrolls of the restock plan; runes and gems; the best base for each runeword her
+/// runes make, and the item for Charsi's imbue; what she or the mercenary would wear, now or within ten levels; what she
+/// wore before; good charms; unique and set items until the stash gives the worst of them up.
+/// </summary>
+public sealed partial class WishList : IWishList, IGameLifecycleHandler
+{
+    /// <summary>Gear is kept for later when she can wear it within this many levels (a day's play at the most).</summary>
+    public const int LevelsAhead = 10;
+
+    // What gear for later must add over what is worn now: as a runeword is worth making.
+    private const double WorthWaitingFor = RunewordPlanner.WorthMaking;
+
+    // Keys beyond a full stack's worth are clutter. (Three stacks, 34 keys, took three cells. Kept until twelve are, not the
+    // first stack only: two single keys picked up, unmerged, one was sold, and with it the next locked chest.)
+    private const int KeysWanted = 12;
+
+    // With no stacking tabs, the gems carried for the cube's rejuvenations; and the rejuvenations kept while none is drunk.
+    private const int GemsWanted = 2, RejuvenationsWhileFarming = 2;
+
+    // What was answered is kept while what it was worked out from stays the same, this long at most (a quest done).
+    private static readonly TimeSpan AnswersFor = TimeSpan.FromSeconds(10);
+
+    private readonly WishSources _of;
+    private readonly TimeProvider _time;
+    private readonly ILogger _logger;
+    private readonly ConcurrentDictionary<UnitId, Wish> _reasons = new();
+    private readonly Dictionary<Item, Wish?> _answers = new(ReferenceEqualityComparer.Instance);
+    private (int Stamp, DateTimeOffset At)? _answered;
+    private (string Of, Monster Mercenary, IReadOnlyList<Item> Wears)? _mercenary;
+    private IReadOnlyList<RunewordPlan>? _ownBases;
+    private IReadOnlyList<RunewordPlan> _aimed = [];
+    private volatile IReadOnlyList<OpenWish> _open = [];
+
+    /// <summary>The wish list over <paramref name="sources"/>.</summary>
+    /// <param name="sources">Her plans.</param>
+    /// <param name="time">How long an answer is kept.</param>
+    /// <param name="logger">The log lines: a wish added, a wish met.</param>
+    public WishList(WishSources sources, TimeProvider time, ILogger<WishList>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(sources);
+        ArgumentNullException.ThrowIfNull(time);
+        (_of, _time) = (sources, time);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    /// <summary>True when the stash's gems and runes tabs take a gem (then any number of them is wanted); null: they do not.</summary>
+    public Func<bool>? GemsStack { get; init; }
+
+    /// <summary>
+    /// The unique and set items, former and later gear, the stash gave up for better ones (the stash service's, to be sold):
+    /// wanted no more, unless they have become of use since. Null: none was.
+    /// </summary>
+    public Func<Item, bool>? GivenUp { get; init; }
+
+    /// <inheritdoc/>
+    public IReadOnlyDictionary<UnitId, Wish> Reasons => _reasons;
+
+    /// <inheritdoc/>
+    public IReadOnlyList<OpenWish> Open => _open;
+
+    /// <inheritdoc/>
+    public Wish? For(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        var now = Fresh();
+        if (!_answers.TryGetValue(item, out var wish))
+            _answers[item] = wish = Judge(item, now);
+        if (wish is null)
+            _reasons.TryRemove(item.Id, out _);
+        else if (!RunewordPlanner.IsPlanned(item))
+            _reasons[item.Id] = wish;
+        return wish;
+    }
+
+    /// <inheritdoc/>
+    public int Needed(ItemId rune) =>
+        _aimed.Concat(_of.Runewords.AimedAt is { } countess ? [countess.Plan] : []).DistinctBy(p => p.Runeword.Key).Sum(p => p.Runeword.Runes.Count(r => r == rune));
+
+    /// <summary>
+    /// The runeword base rule alone: whether <paramref name="item"/> is wanted as a runeword's base (the gear rules ask it of
+    /// every item, so it asks nothing of them in turn).
+    /// </summary>
+    public bool IsWantedBase(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return BaseWish(item, Fresh()) is not null;
+    }
+
+    // ---- What an item is wanted for ----
+
+    // What every answer is worked out from, read once.
+    private sealed record Now(IReadOnlyList<Item> Items, MainPlayer Her, IReadOnlyList<Item> Worn, Monster? Mercenary, IReadOnlyList<Item> Wears, int Stamp)
+    {
+        public IEnumerable<Item> Carried => Items.Where(i => i.Location == ItemLocation.Inventory);
+    }
+
+    // Read now; the answers kept are forgotten once anything they were worked out from has changed.
+    private Now Fresh()
+    {
+        var now = ReadNow();
+        if (_answered is not { } answered || answered.Stamp != now.Stamp || _time.GetUtcNow() - answered.At > AnswersFor)
+        {
+            _answers.Clear();
+            (_ownBases, _answered) = (null, (now.Stamp, _time.GetUtcNow()));
+        }
+
+        return now;
+    }
+
+    private Now ReadNow()
+    {
+        var items = _of.Reader.ReadInventory().Items;
+        var her = _of.Player();
+        var wears = items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
+        // (Dead or out of sight, the mercenary still wants what he wanted: his body is gone from memory, and what he wears with it.)
+        if (_of.Reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } alive)
+            _mercenary = (her.Name, alive, wears);
+        var his = _mercenary is { } known && known.Of == her.Name ? known : default;
+        var stamp = new HashCode();
+        foreach (var i in items)
+        {
+            if (i.Location is ItemLocation.Ground or ItemLocation.Vendor)
+                continue;
+            stamp.Add(i.Id);
+            stamp.Add(i.Location);
+            stamp.Add(i.IsIdentified);
+        }
+
+        stamp.Add(her.Level);
+        stamp.Add(her.BaseStats.GetValue(StatId.Strength));
+        stamp.Add(her.BaseStats.GetValue(StatId.Dexterity));
+        stamp.Add(_of.Field.NoPotions);
+        stamp.Add(his.Mercenary?.Id);
+        return new Now(items, her, items.Where(i => i.Location == ItemLocation.Equipped).ToList(), his.Mercenary, his.Wears ?? [], stamp.ToHashCode());
+    }
+
+    private Wish? Judge(Item item, Now now)
+    {
+        if (item.IsQuestItem)
+            return new Wish(WishKind.Quest, "needed for a quest");
+        if (item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube)
+            return new Wish(WishKind.Tool, "always carried");
+        if (SupplyWish(item, now) is { } supply)
+            return supply;
+        if (item.IsPotion || item.Class is ItemId.Gold or ItemId.Key or ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal)
+            return null;
+        if (KeepPolicy.IsRune(item))
+            return new Wish(WishKind.Rune, RuneReason(item.Class));
+        if (CubeRecipes.IsGem(item.Class))
+            return GemWish(item, now);
+        // (What she and the mercenary wear is theirs as long as they wear it.)
+        if (item.Location == ItemLocation.Equipped)
+            return new Wish(WishKind.Gear, "she wears it");
+        if (item.Location == ItemLocation.Mercenary)
+            return new Wish(WishKind.MercenaryGear, "the mercenary wears it");
+        if (GearWish(item, now) is { } gear)
+            return gear;
+        if (BaseWish(item, now) is { } @base)
+            return @base;
+        if (_of.Imbue.ForCharsi()?.Id == item.Id || _of.Imbue.Best([item]) is not null)
+            return new Wish(WishKind.Imbue, "for Charsi to imbue");
+        if (CharmRules.IsGood(_of.Data, _of.Gear, item, now.Her.Class) && item.IsIdentified)
+            return new Wish(WishKind.Charm, "its magic helps her while she carries it");
+        if (GivenUp?.Invoke(item) == true)
+            return null;
+        if (LaterWish(item, now) is { } later)
+            return later;
+        if (_of.Former.Holds(item))
+            return new Wish(WishKind.FormerGear, $"worn before: kept until she has gained {FormerGear.LevelsOfProof} levels without it");
+        return KeepPolicy.IsTreasure(item)
+            ? new Wish(WishKind.Treasure, item.IsIdentified ? $"a {(item.Quality == ItemQuality.Set ? "set" : "unique")} item, kept while the stash has room" : "not identified yet")
+            : null;
+    }
+
+    private Wish? SupplyWish(Item item, Now now)
+    {
+        var plan = _of.Plan.Value;
+        // The strongest first, the others after: the number wanted is counted off from there.
+        bool AmongTheBest(Func<Item, bool> kind, int wanted) =>
+            kind(item) && now.Carried.Count(i => i.Id != item.Id && kind(i) && (i.Class > item.Class || (i.Class == item.Class && i.Id.Value < item.Id.Value))) < wanted;
+        if (item.Class == ItemId.Key)
+        {
+            int Size(Item key) => key.GetStat(StatId.Quantity) ?? 1;
+            var before = now.Carried.Where(k => k.Class == ItemId.Key && k.Id != item.Id && (Size(k) > Size(item) || (Size(k) == Size(item) && k.Id.Value < item.Id.Value))).Sum(Size);
+            return before < KeysWanted ? new Wish(WishKind.Key, "keys for the locked chests") : null;
+        }
+
+        if (item.IsAntidotePotion)
+            return AmongTheBest(i => i.IsAntidotePotion, plan.Antidotes()) ? new Wish(WishKind.Supply, "against poison") : null;
+        if (item.IsThawingPotion)
+            return AmongTheBest(i => i.IsThawingPotion, plan.Thawings()) ? new Wish(WishKind.Supply, "against Duriel's cold") : null;
+        if (item.IsRejuvenationPotion)
+            return !_of.Field.NoPotions || AmongTheBest(i => i.IsRejuvenationPotion, RejuvenationsWhileFarming) ? new Wish(WishKind.Supply, "for when she is nearly dead") : null;
+        if (item.IsHealingPotion || item.IsManaPotion)
+        {
+            if (item.Location == ItemLocation.Belt)
+                return new Wish(WishKind.Supply, "drunk from the belt");
+            // (Three of each go into the cube for a rejuvenation.)
+            var forCube = !_of.Field.NoPotions && plan.WantsCubeRejuvenation(toBuy: false) ? 3 * Math.Max(0, plan.Rejuvenations - plan.RejuvenationsCarried()) : 0;
+            var spare = _of.Field.NoPotions ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
+            if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, Math.Max(spare, forCube)))
+                return new Wish(WishKind.Supply, forCube > 0 ? "for a rejuvenation potion from the Horadric Cube" : "a spare for the belt");
+            return null;
+        }
+
+        if (item.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal)
+            return KeepPolicy.IsLooseScroll(item, now.Carried, full: false) ? null : new Wish(WishKind.Supply, "read, while she has no tome for it");
+        return null;
+    }
+
+    private string RuneReason(ItemId rune) =>
+        _aimed.FirstOrDefault(p => p.Runeword.Runes.Contains(rune)) is { } plan ? $"for {Whose(plan)}" : "for a runeword, or three of them for a better rune in the Horadric Cube";
+
+    private Wish? GemWish(Item gem, Now now)
+    {
+        if (_of.Runewords.KeepsGem(gem.Class))
+            return new Wish(WishKind.Gem, "for sockets from the Horadric Cube");
+        if (!gem.IsChippedGem && !gem.IsStandardGem)
+            return new Wish(WishKind.Gem, "for the Horadric Cube");
+        return GemsStack?.Invoke() == true
+               || now.Carried.Count(i => i.Id != gem.Id && (i.IsChippedGem || i.IsStandardGem)
+                   && ((i.IsStandardGem && !gem.IsStandardGem) || (i.IsStandardGem == gem.IsStandardGem && i.Id.Value < gem.Id.Value))) < GemsWanted
+            ? new Wish(WishKind.Gem, "for a rejuvenation potion from the Horadric Cube")
+            : null;
+    }
+
+    // The best base for each runeword, for her and for the mercenary: one is enough (two where the cube's roll decides).
+    private Wish? BaseWish(Item item, Now now)
+    {
+        if (!RunewordPlanner.IsPlain(item) || !_of.Runewords.IsWorthyBase(item) || _of.Runewords.BestFor(item) is not { } plan)
+            return null;
+        _ownBases ??= _of.Runewords.BestFor(now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
+            && RunewordPlanner.IsPlain(i) && i.Info?.MaxSockets > 0));
+        var own = now.Items.Any(i => i.Id == item.Id && i.Location is not (ItemLocation.Ground or ItemLocation.Vendor));
+        var better = _ownBases.Where(p => p.Base.Id != item.Id && p.Runeword.Key == plan.Runeword.Key && p.ForMercenary == plan.ForMercenary
+            && (p.Gain > plan.Gain || (p.Gain >= plan.Gain && (!own || p.Base.Id.Value < item.Id.Value))));
+        return better.Sum(p => p.Chance) >= 1 ? null : new Wish(WishKind.Base, $"a base for {Whose(plan)}");
+    }
+
+    private static string Whose(RunewordPlan plan) => $"{(plan.ForMercenary ? "the mercenary's" : "her")} {plan.Runeword.Name}";
+
+    private Wish? GearWish(Item item, Now now)
+    {
+        var gear = _of.Gear;
+        var forHim = now.Mercenary is { } mercenary && gear.IsMercenaryUpgrade(item, mercenary, now.Wears);
+        if (gear.SlotOf(item) is not GearSlot.None)
+        {
+            if (gear.IsUpgrade(item, now.Her, now.Worn))
+                return new Wish(WishKind.Gear, "better than what she wears");
+            if (gear.IsWorthRepairing(item, now.Her, now.Worn))
+                return new Wish(WishKind.Gear, "better than what she wears, once it is repaired");
+            // (A weapon and a shield better together than the staff she holds, each nothing beside it alone; a set's items too.)
+            var owned = now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.Id != item.Id).Append(item).ToList();
+            if (gear.PairOfHands(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
+                return new Wish(WishKind.Gear, "a weapon and a shield, better together than what she holds");
+            if (item.Quality == ItemQuality.Set && gear.SetGroup(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
+                return new Wish(WishKind.Gear, "better than what she wears together with the rest of its set");
+        }
+
+        if (forHim)
+            return new Wish(WishKind.MercenaryGear, "better than what the mercenary wears");
+        // (Stage 47: a spare quiver for her bow, the wand waiting for her weapon swap.)
+        if (WeaponSkills.Keeps(_of.Data, now.Items, item))
+            return new Wish(WishKind.Gear, "the ammunition her weapon shoots");
+        if (SwapCurses.Keeps(_of.Profiles.For(now.Her), now.Her, item))
+            return new Wish(WishKind.Gear, "its curse, for her weapon swap");
+        // (With no mercenary there to ask, a runeword she could wear waits for him.)
+        if (item.IsRuneword && gear.SlotOf(item) != GearSlot.None && !TownSeller.RunewordOfNoUse(gear.CanWear(now.Her, item), upgrade: false, now.Mercenary is null ? null : forHim))
+            return new Wish(WishKind.MercenaryGear, "a runeword the next mercenary may wear");
+        return null;
+    }
+
+    // ---- Gear for later ----
+
+    private Wish? LaterWish(Item item, Now now)
+    {
+        if (LaterWorth(item, now) is not { } worth)
+            return null;
+        // (One for each slot, the best.)
+        var rivals = now.Items.Where(i => i.Id != item.Id && i.Location is ItemLocation.Inventory or ItemLocation.Stash && GivenUp?.Invoke(i) != true
+            && _of.Gear.SlotOf(i) == _of.Gear.SlotOf(item));
+        if (rivals.Any(r => LaterWorth(r, now) is { } other && other.ForMercenary == worth.ForMercenary
+                && (other.Gain > worth.Gain || (other.Gain >= worth.Gain && r.Id.Value < item.Id.Value))))
+            return null;
+        return new Wish(WishKind.LaterGear, (worth.ForMercenary ? "better than what the mercenary wears" : "better than what she wears") + ", in a few levels");
+    }
+
+    // The Dexterity her build gives her by then: what she has, or its targets on the way (an Amazon's; a Sorceress's has none).
+    private int DexterityAhead(MainPlayer her) =>
+        (_of.Profiles.For(her).AsPlayed(her).Plan is { } plan ? plan.Stats.Concat(plan.AfterRespec?.Stats ?? []) : [])
+            .Where(t => t.Stat == StatId.Dexterity && t.FromLevel <= her.Level + LevelsAhead).Select(t => t.UpTo)
+            .Append(her.BaseStats.GetValue(StatId.Dexterity) ?? 0).Max();
+
+    // What an item she (or the mercenary) cannot wear yet adds once worn, and whose it is; null: nothing, or not soon.
+    private (double Gain, bool ForMercenary)? LaterWorth(Item item, Now now)
+    {
+        var gear = _of.Gear;
+        if (!item.IsIdentified || item.IsQuestItem || item.Info is not { } info || gear.RequiredLevel(item) is not { } level || KeepPolicy.IsBroken(item))
+            return null;
+        if (gear.SlotOf(item) != GearSlot.None && gear.IsForClass(item, now.Her.Class) && !gear.CanWear(now.Her, item) && level <= now.Her.Level + LevelsAhead
+            && GearStrengthGoal.WithinReach(now.Her, item) && info.RequiredDexterity <= DexterityAhead(now.Her)
+            && gear.Gain(item, now.Her, now.Worn) is { } gain && gain >= WorthWaitingFor)
+            return (gain, false);
+        if (now.Mercenary is not { } him || gear.MercenarySlotOf(item, him.Class) is var slot && slot == GearSlot.None || GearEvaluator.MercenaryCanWear(him, item)
+            || info.RequiredLevel > (him.GetStat(StatId.Level) ?? 0) + LevelsAhead || gear.MercenaryScore(item) is not { } score)
+            return null;
+        var worn = now.Wears.Where(w => gear.MercenarySlotOf(w, him.Class) == slot).Select(w => gear.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
+        return score - worn >= WorthWaitingFor ? (score - worn, true) : null;
+    }
+
+    // ---- What she is still looking for ----
+
+    /// <inheritdoc/>
+    public void Refresh()
+    {
+        var now = ReadNow();
+        var plans = _of.Runewords.Wanted();
+        // (The runeword worth most to her, and to him: one base each is looked for at a time.)
+        _aimed = [.. plans.Where(p => !p.ForMercenary).Take(1).Concat(plans.Where(p => p.ForMercenary).Take(1))];
+        var open = new List<OpenWish>();
+        _ownBases = _of.Runewords.BestFor(now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
+            && RunewordPlanner.IsPlain(i) && i.Info?.MaxSockets > 0));
+        foreach (var plan in _aimed.Where(p => !_ownBases.Any(b => b.Runeword.Key == p.Runeword.Key && b.ForMercenary == p.ForMercenary)))
+            open.Add(new OpenWish(WishKind.Base, $"a {plan.Base.Info?.Name ?? plan.Base.Class.ToString()} with {plan.Runeword.Runes.Count} sockets, or the like", $"for {Whose(plan)}"));
+        if (_of.Runewords.AimedAt is { } countess)
+        {
+            var owned = _of.Runewords.OwnedRunes(now.Items);
+            foreach (var rune in countess.Plan.Runeword.Runes.GroupBy(r => r).Select(g => (Rune: g.Key, Missing: g.Count() - owned.GetValueOrDefault(g.Key))).Where(r => r.Missing > 0))
+                open.Add(new OpenWish(WishKind.Rune, $"{rune.Rune.ToString().Replace("Rune", "", StringComparison.Ordinal)} rune", $"for {Whose(countess.Plan)}", rune.Missing));
+        }
+
+        if ((_of.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade) & QuestStatus.RewardPending) != 0 && _of.Imbue.ForCharsi() is null)
+            open.Add(new OpenWish(WishKind.Imbue, "a plain helm, gloves, belt or boots", "for Charsi to imbue"));
+        var plan2 = _of.Plan.Value;
+        var keys = now.Carried.Where(i => i.Class == ItemId.Key).Sum(k => k.GetStat(StatId.Quantity) ?? 1);
+        if (keys < plan2.MinKeys)
+            open.Add(new OpenWish(WishKind.Key, "keys", "for the locked chests", plan2.MinKeys - keys));
+        if (!_of.Field.NoPotions && plan2.Rejuvenations - plan2.RejuvenationsCarried() is > 0 and var rejuvenations)
+            open.Add(new OpenWish(WishKind.Supply, "rejuvenation potions", "for when she is nearly dead", rejuvenations));
+        foreach (var added in open.Where(o => !_open.Any(b => b.What == o.What && b.Reason == o.Reason)))
+            Log(_logger, $"On her wish list now: {(added.Count > 1 ? $"{added.Count} " : "")}{added.What}, {added.Reason}.");
+        foreach (var met in _open.Where(o => !open.Any(b => b.What == o.What && b.Reason == o.Reason)))
+            Log(_logger, $"Off her wish list: {met.What}, {met.Reason}.");
+        _open = open;
+        // (Each thing she has judged again, for the panel; what has left her hands is forgotten.)
+        _answered = null;
+        foreach (var gone in _reasons.Keys.Except(now.Items.Select(i => i.Id)).ToList())
+            _reasons.TryRemove(gone, out _);
+        foreach (var item in now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.Cube))
+        {
+            var before = _reasons.GetValueOrDefault(item.Id);
+            if (For(item) is { } wish && wish != before && wish.Kind is WishKind.Base or WishKind.Imbue or WishKind.LaterGear)
+                Log(_logger, $"Kept: the {WantedGuard.NameOf(item)}, {wish.Reason}.");
+        }
+    }
+
+    // ---- The game scope ----
+
+    /// <inheritdoc/>
+    public int Order => 0;
+
+    /// <inheritdoc/>
+    public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default) => default;
+
+    /// <inheritdoc/>
+    public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
+    {
+        // (Unit ids are another game's items. What is looked for is hers, not the game's: kept.)
+        _reasons.Clear();
+        _answers.Clear();
+        _answered = null;
+        return default;
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}

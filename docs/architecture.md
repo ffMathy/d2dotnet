@@ -365,6 +365,11 @@ public sealed class CarefulSurvival(SurvivalOptions options, GameDatabase data) 
 > | `IRewardPolicy` | `RewardsActivity` |
 > | `IWorldGrid` | `WorldGrid`, behind `IPlayerGrid` and `IWalkableGround` |
 
+**The wish list.** `IWishList` (`WishList`) is the one answer to "does she want this, and why": it asks the plans there are
+(gear, runewords, cube, imbue, restock, former gear) and adds none. Whatever picks up, stashes, swaps, sells, drops, cubes or
+buys asks it, and `WantedGuard` stands before the two clicks an item is lost by (the shop's and the ground's), refusing one
+that is wanted. A test fails when another file clicks there.
+
 Conventions for every role:
 
 - One context parameter per method (`FightContext`, `MoveContext`, `TownContext`...), so a parameter can be added
