@@ -206,7 +206,7 @@ public sealed partial class FightEngineTests
         var (attack, _) = AttackOf(f, aim, targeter);
         attack.Motion.Read([Foe(1, new Point(112, 94))]);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
-        var foe = Foe(1, new Point(112, 97));
+        var foe = Foe(1, new Point(112, 97), life: Monster.FullLife);
         f.World.Monsters.Add(foe);
         attack.Motion.Read([foe]);
         await attack.AttackAsync(f.Roles.Her, foe);
