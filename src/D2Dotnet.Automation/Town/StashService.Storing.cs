@@ -210,7 +210,13 @@ public sealed partial class StashService
 
     // What she keeps is for the wish list to say, and with it IOutfits.Keeps: a good shield waits for its sword, whatever she
     // holds now. Anything wanted goes before anything that is not.
-    private bool IsWantedGear(Item item) => Wishes?.For(item) is { Kind: WishKind.Gear or WishKind.MercenaryGear or WishKind.LaterGear };
+    // (A runeword some mercenary to come may wear is no more than a treasure: nothing makes way for it.)
+    private bool IsWantedGear(Item item) => Wishes?.For(item) switch
+    {
+        { Kind: WishKind.Gear or WishKind.LaterGear } => true,
+        { Kind: WishKind.MercenaryGear } => Mercenary() is not null,
+        _ => false,
+    };
 
     private bool IsUnwanted(Item item) => Wishes?.For(item) is null or { Kind: WishKind.Treasure };
 
