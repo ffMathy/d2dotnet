@@ -105,6 +105,9 @@ public sealed partial class RestockService
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
         var vendor = ShopService.PotionVendor(_roles.Town);
+        // (What she goes for: opened at the end of a visit for nothing she then bought, 10 s, 2026-12-14, 22:40:06.)
+        Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
+                     + $"{(_plan.WantsCubeRejuvenation() ? ", potions for the cube's rejuvenation" : "")}{(_roles.Carried.KeysCarried() < _plan.MinKeys ? ", keys" : "")}.");
         // (Who opened the shop closes it: the one she has just sold in stays open for the look over its goods that comes next.
         // Closed here, it was opened again at once, 3 s, 2026-12-14, 22:25:07.)
         var foundOpen = _shops.IsOpen();

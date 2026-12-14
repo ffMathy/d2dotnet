@@ -34,8 +34,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     // A beat later than this after the last belongs to another stretch (a load, a new game).
     private static readonly TimeSpan Lost = TimeSpan.FromSeconds(5);
 
-    // Farther than anybody runs between two beats: a hop. An arm's length. The share of her life from which a fall is a blow, not a trickle (poison, burning ground).
-    private const int Hop = 7, Arm = 4;
+    // Farther than anybody runs between two beats: a hop. An arm's length. How far off a living monster is read for certain. The share of her life from which a fall is a blow, not a trickle (poison, burning ground).
+    private const int Hop = 7, Arm = 4, Loaded = 25;
     private const double Blow = 0.01;
 
     private readonly Lock _gate = new();
@@ -77,8 +77,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                 var near = all.Where(m => m.IsEnemy && m.Position.DistanceTo(her.Position) <= ThreatTracker.FightRange).ToList();
                 if (_pack is null && near.Count > 0)
                     _pack = new Pack(now, her);
+                _pack?.Fallen(her, all);
                 _pack?.Seen(now, her, near, fell, dead ? null : threats);
-                _pack?.Fallen(all);
             }
 
             if (dead)
@@ -104,7 +104,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private readonly Dictionary<UnitId, (MonsterId Class, DateTimeOffset Struck)> _met = [];
         private readonly Dictionary<string, double> _by = [];
         private readonly HashSet<UnitId> _killed = [];
-        private HashSet<UnitId> _near = [];
+        private Dictionary<UnitId, Point> _near = [];
         private double _life = her.GetStat(StatId.Life) ?? 0, _lowest = her.GetStat(StatId.Life) ?? 0;
         private double _lost, _trickled, _hardest, _seconds, _nearSeconds, _armSeconds, _strikingSeconds;
         private int _blows, _hops, _largest;
@@ -164,7 +164,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
                     _by["nobody seen striking"] = _by.GetValueOrDefault("nobody seen striking") + fell;
             }
 
-            _near = [.. near.Select(m => m.Id)];
+            _near = near.DistinctBy(m => m.Id).ToDictionary(m => m.Id, m => m.Position);
             if (near.Count > 0)
                 LastNear = now;
             if (near.Count > _largest && threats is not null)
@@ -174,8 +174,10 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             }
         }
 
-        // Those of them that lie dead or fall now: a pack passed by has none, one fought to the end all.
-        public void Fallen(IReadOnlyList<Monster> all) => _killed.UnionWith(all.Where(m => m.Mode is 0 or 12 && _met.ContainsKey(m.Id)).Select(m => m.Id));
+        // Those near her at the last look and no longer among the living, where she would still see them: a pack passed by has
+        // none, one fought to the end all. (The game's list of monsters has the living alone.)
+        public void Fallen(MainPlayer her, IReadOnlyList<Monster> living) =>
+            _killed.UnionWith(_near.Where(n => n.Value.DistanceTo(her.Position) <= Loaded && living.All(m => m.Id != n.Key)).Select(n => n.Key));
 
         // Their blows, shots and spells: A1, A2, the cast, S1 to S4 and a sequence of them.
         private static bool Strikes(Monster monster) => monster.Mode is 4 or 5 or 7 or 8 or 9 or 10 or 11 or 14;

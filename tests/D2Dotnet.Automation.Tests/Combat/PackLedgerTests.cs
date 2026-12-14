@@ -24,12 +24,12 @@ public class PackLedgerTests
         Beat(800, Monsters(3, striking: 1));
         Beat(950, Monsters(3, striking: 1));
         Beat(700, Monsters(2, striking: 1));
-        Beat(698, [.. Monsters(1, striking: 0), Monsters(3, striking: 0)[2] with { Mode = 12, Stats = StatList.Empty }]);
+        Beat(698, Monsters(1, striking: 0));
         for (var i = 0; i < 20; i++)
             Beat(698, []);
 
         var line = Assert.Single(_lines.Logged);
-        Assert.Contains("over: met 3, killed 1, most near 3, still near 0", line, StringComparison.Ordinal);
+        Assert.Contains("over: met 3, killed 3, most near 3, still near 0", line, StringComparison.Ordinal);
         Assert.Contains("Said: 500 life (50%)", line, StringComparison.Ordinal);
         Assert.Contains("Was: 452 life (45% of 1000)", line, StringComparison.Ordinal);
         Assert.Contains("blows 2, hardest 250, trickled 2, from 1000 to lowest 698", line, StringComparison.Ordinal);
@@ -56,6 +56,16 @@ public class PackLedgerTests
         var line = Assert.Single(_lines.Logged);
         Assert.Contains("nobody seen striking 100", line, StringComparison.Ordinal);
         Assert.Contains("hops 1,", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Those_she_left_behind_are_not_killed()
+    {
+        Beat(1000, Monsters(4, striking: 0));
+        Beat(1000, [], x: 160);
+        for (var i = 0; i < 20; i++)
+            Beat(1000, [], x: 160);
+        Assert.Contains("met 4, killed 0,", Assert.Single(_lines.Logged), StringComparison.Ordinal);
     }
 
     [Fact]
