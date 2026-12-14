@@ -124,6 +124,11 @@ public readonly record struct Resistances(int Fire, int Cold, int Lightning, int
 /// <summary>A skill with points on the skill card.</summary>
 /// <param name="Page">Its tree: skilldesc.txt's <c>SkillPage</c>, 1 to 3.</param>
 /// <param name="Skill">The skill.</param>
-/// <param name="Level">Its level, bonuses counted.</param>
+/// <param name="Level">The points spent on it.</param>
 /// <param name="Tree">The tree's name in the game's tables (charstats' <c>StrSkillTab</c>), or empty when it has none.</param>
-public readonly record struct SkillLine(int Page, SkillId Skill, int Level, string Tree);
+/// <param name="Added">What items (and a shrine) add to the points spent.</param>
+public readonly record struct SkillLine(int Page, SkillId Skill, int Level, string Tree, int Added = 0)
+{
+    /// <summary>The level it works at: the points spent and what items add.</summary>
+    public int Total => Level + Added;
+}

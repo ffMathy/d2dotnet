@@ -71,8 +71,8 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
     }
 
     /// <summary>
-    /// The class's own skills with points, by skill tree (skilldesc SkillPage), the trees in order and the highest first in
-    /// each. (Stage 42 of docs/architecture.md: the tree's name the game's for every class, charstats' StrSkillTab of the
+    /// The skills she has, each with the points spent and what items add (<see cref="SkillLevels"/>), by skill tree
+    /// (skilldesc SkillPage), the trees in order and the highest first in each. (Stage 42 of docs/architecture.md: the tree's name the game's for every class, charstats' StrSkillTab of the
     /// page: "Fire", "Poison and Bone", "Offensive Auras".)
     /// </summary>
     public IReadOnlyList<SkillLine> Skills(MainPlayer me)
@@ -80,14 +80,20 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         ArgumentNullException.ThrowIfNull(me);
         if (_data is not { } data)
             return [];
-        return me.Skills.Where(k => k.Value.Level > 0)
-            .Select(k => (Skill: k.Key, k.Value.Level, Info: data.Skills.Find(k.Key)))
-            .Where(k => k.Info is { CharacterClass.Length: > 0 } && data.SkillDescriptions.Find(k.Info.Description) is { Page: > 0 })
-            .Select(k => (k.Skill, k.Level, Page: data.SkillDescriptions.Find(k.Info!.Description)!.Page))
-            .OrderBy(k => k.Page).ThenByDescending(k => k.Level).ThenBy(k => k.Skill.ToString())
-            .Select(k => new SkillLine(k.Page, k.Skill, k.Level, data.Localization.GetSkillTreeName(me.Class, k.Page) ?? ""))
+        // (One no point is spent on counts when an item gives it: Enigma's Teleport, under a heading of its own for another class's.)
+        return me.Skills.Keys.Concat(me.Stats.Where(s => s.Id == StatId.NonClassSkill).Select(s => (SkillId)s.Layer)).Distinct()
+            .Select(k => (Skill: k, Level: me.Skills.TryGetValue(k, out var points) ? points.Level : 0, Total: SkillLevels.Total(data, me, k), Info: data.Skills.Find(k)))
+            .Where(k => k.Total > 0 && k.Info is { CharacterClass.Length: > 0 } && data.SkillDescriptions.Find(k.Info.Description) is { Page: > 0 })
+            .Select(k => (k.Skill, k.Level, k.Total, Page: IsOf(me.Class, k.Info!) ? data.SkillDescriptions.Find(k.Info!.Description)!.Page : FromItems))
+            .OrderBy(k => k.Page).ThenByDescending(k => k.Total).ThenBy(k => k.Skill.ToString())
+            .Select(k => new SkillLine(k.Page, k.Skill, k.Level, k.Page == FromItems ? "From items" : data.Localization.GetSkillTreeName(me.Class, k.Page) ?? "", k.Total - k.Level))
             .ToList();
     }
+
+    // After the class's three trees.
+    private const int FromItems = 4;
+
+    private static bool IsOf(CharacterClass characterClass, SkillInfo skill) => characterClass.ToString().StartsWith(skill.CharacterClass, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Stops listening for the activities.</summary>
     public void Dispose()

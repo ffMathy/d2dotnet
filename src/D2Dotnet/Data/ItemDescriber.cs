@@ -1,234 +1,239 @@
 using System.Collections.Immutable;
-using System.Globalization;
-using System.Text.RegularExpressions;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Data;
 
 /// <summary>
-/// An item in the game's own words: its name, and what it gives a line at a time ("+20% Faster Cast Rate"), from
-/// itemstatcost.txt's descriptions (<c>descpriority</c>, <c>descfunc</c>, <c>descstrpos</c>...) and the string tables,
-/// in the language of <see cref="GameDatabase.Localization"/>.
+/// An item in the game's own words, whole: its name and colour, its defense, damage, block and durability, what it asks
+/// for, what sits in its sockets and everything it gives a line at a time ("+20% Faster Cast Rate"), from the game's
+/// tables (<see cref="StatDescriber"/>, <see cref="ItemNames"/>) in the language of <see cref="GameDatabase.Localization"/>.
 /// </summary>
-/// <remarks>
-/// Damage and defense come first, as on the game's tooltip, then the stats by the game's priority. A pair of least and
-/// most damage is one line, four equal resistances or attributes are one, and a stat the game does not describe is left out.
-/// </remarks>
-public sealed partial class ItemDescriber
+public sealed class ItemDescriber
 {
-    private sealed record Description(int Priority, int Function, string Positive, string Negative, string Second);
-
-    // The pairs shown as one line "Adds a-b ... Damage": the least, the most, and the string of the game's line.
-    private static readonly ImmutableArray<(StatId Least, StatId Most, string Key, string Fallback)> Damages =
+    // Told as facts of the item, not as something it gives.
+    private static readonly ImmutableArray<StatId> Facts =
     [
-        (StatId.FireMinDamage, StatId.FireMaxDamage, "strModFireDamageRange", "Adds %d-%d Fire Damage"),
-        (StatId.LightningMinDamage, StatId.LightningMaxDamage, "strModLightningDamageRange", "Adds %d-%d Lightning Damage"),
-        (StatId.ColdMinDamage, StatId.ColdMaxDamage, "strModColdDamageRange", "Adds %d-%d Cold Damage"),
-        (StatId.MagicMinDamage, StatId.MagicMaxDamage, "strModMagicDamageRange", "Adds %d-%d Magic Damage"),
-    ];
-
-    private static readonly ImmutableArray<StatId> Resistances = [StatId.FireResist, StatId.ColdResist, StatId.LightningResist, StatId.PoisonResist];
-    private static readonly ImmutableArray<StatId> Attributes = [StatId.Strength, StatId.Dexterity, StatId.Vitality, StatId.Energy];
-
-    // Told first and in other words than a modifier's, or of no use to a reader.
-    private static readonly ImmutableArray<StatId> ToldApart =
-    [
-        StatId.Defense, StatId.MinDamage, StatId.MaxDamage, StatId.TwoHandedMinDamage, StatId.TwoHandedMaxDamage,
-        StatId.AttackRate, StatId.VelocityPercent, StatId.PoisonMinDamage, StatId.PoisonMaxDamage, StatId.ChanceToBlock,
+        StatId.Durability, StatId.MaxDurability, StatId.Quantity, StatId.NumSockets, StatId.AttackRate, StatId.VelocityPercent, StatId.LevelRequire,
     ];
 
     private readonly GameDatabase _data;
-    private readonly Lazy<IReadOnlyDictionary<StatId, Description>> _descriptions;
+    private readonly StatDescriber _words;
 
     /// <summary>Descriptions from <paramref name="data"/>'s tables and strings.</summary>
     public ItemDescriber(GameDatabase data)
     {
         ArgumentNullException.ThrowIfNull(data);
-        _data = data;
-        _descriptions = new(Load);
+        (_data, Names, _words) = (data, new ItemNames(data), new StatDescriber(data));
     }
 
-    /// <summary>The item's name: a unique's or set piece's own ("Magefist"), a runeword's ("Leaf"), else its base's ("Grand Charm").</summary>
-    public string Name(Item item)
+    /// <summary>What items are called.</summary>
+    public ItemNames Names { get; }
+
+    /// <summary>The item told whole.</summary>
+    /// <param name="item">The item.</param>
+    /// <param name="reader">Who it is told to: its requirements are held against her and its per-level stats worked out at her level.</param>
+    /// <param name="socketed">What sits in its sockets (<see cref="Item.SocketedIn"/>), in their order; a runeword's runes are known without.</param>
+    public ItemDescription Describe(Item item, ItemReader? reader = null, IReadOnlyList<Item>? socketed = null)
     {
         ArgumentNullException.ThrowIfNull(item);
-        var words = _data.Localization;
-        if (item.IsRuneword && Runeword(item) is { } runeword)
-            return words.Translate(runeword.Key, "item-runes.json") is { Length: > 0 } made && made != runeword.Key ? made : runeword.Name;
-        var own = !item.IsIdentified ? null : item.Quality switch
+        reader ??= new ItemReader();
+        socketed ??= [];
+        var known = item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality;
+        var runeword = Names.Runeword(item);
+        var fillings = socketed.Count > 0 || runeword is null
+            ? socketed.Select(s => new ItemSocket(s.Class, Names.Name(s))).ToList()
+            : runeword.Runes.Select(r => new ItemSocket(r, Names.Of(r))).ToList();
+        var piece = known && item.Quality == ItemQuality.Set ? _data.SetItems.Find(item.FileIndex) : null;
+        return new ItemDescription
         {
-            ItemQuality.Unique => _data.UniqueItems.Find(item.FileIndex)?.Name,
-            ItemQuality.Set => _data.SetItems.Find(item.FileIndex)?.Name,
-            _ => null,
+            Name = Names.Name(item),
+            Base = Names.Base(item),
+            Tone = ItemNames.ToneOf(item),
+            Set = piece is null ? "" : StatDescriber.Plain(_data.Localization.Translate(piece.Set) ?? piece.Set),
+            IsIdentified = known,
+            Facts = FactsOf(item, reader, known),
+            Requirements = RequirementsOf(item, reader, fillings, known),
+            Modifiers = known ? ModifiersOf(item, reader, runeword, piece, fillings, socketed) : [],
+            SetBonuses = piece is null ? [] : BonusesOf(item, piece, reader),
+            Sockets = Math.Max(item.GetStat(StatId.NumSockets) ?? 0, fillings.Count),
+            Socketed = fillings,
+            ItemLevel = item.ItemLevel,
         };
-        return Plain(own is { Length: > 0 } ? words.Translate(own, "item-names.json") ?? own : Base(item));
     }
 
-    /// <summary>The base item's name ("Light Gauntlets").</summary>
-    public string Base(Item item)
+    private List<ItemFact> FactsOf(Item item, ItemReader reader, bool known)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        return Plain(_data.Localization.GetItemName(item.Class) ?? item.Info?.Name ?? item.Class.ToString());
+        var facts = new List<ItemFact>();
+        int Now(StatId stat) => item.GetStat(stat) ?? 0;
+        // (The game keeps the most above the least when only the least is raised.)
+        int Most(StatId least, StatId most) => Math.Max(Now(least) + 1, Now(most));
+        bool Raised(StatId stat) => item.BaseStats.GetValue(stat) is { } own && own != Now(stat);
+        void Tell(string key, string fallback, StatId raisedBy, params object[] values) => facts.Add(new ItemFact(_words.Text(key, fallback, values), Raised(raisedBy)));
+        if (!known)
+            facts.Add(new ItemFact(_words.Text("ItemStats1b", "Unidentified"), Bad: true));
+        if (HasDefense(item))
+            Tell("ItemStats1h", "Defense: %d", StatId.Defense, Now(StatId.Defense));
+        // (A bonus to damage on armour or a ring has no damage of its own to raise: it is told as a bonus.)
+        if (item.BaseStats.GetValue(StatId.MaxDamage) is > 0)
+            Tell("ItemStats1l", "One-Hand Damage: %d to %d", Raised(StatId.MinDamage) ? StatId.MinDamage : StatId.MaxDamage, Now(StatId.MinDamage), Most(StatId.MinDamage, StatId.MaxDamage));
+        if (item.BaseStats.GetValue(StatId.TwoHandedMaxDamage) is > 0)
+            Tell("ItemStats1m", "Two-Hand Damage: %d to %d", StatId.TwoHandedMaxDamage, Now(StatId.TwoHandedMinDamage), Most(StatId.TwoHandedMinDamage, StatId.TwoHandedMaxDamage));
+        if (item.BaseStats.GetValue(StatId.ThrowMaxDamage) is > 0)
+            Tell("strItemStatThrowDamageRange", "Throw Damage: %d to %d", StatId.ThrowMaxDamage, Now(StatId.ThrowMinDamage), Most(StatId.ThrowMinDamage, StatId.ThrowMaxDamage));
+        // (The game adds what the class blocks of itself, and stops at 75.)
+        if (item.BaseStats.GetValue(StatId.ChanceToBlock) is > 0)
+            Tell("ItemStats1r", "Chance to Block: %d%%", StatId.ChanceToBlock, Math.Min(75, Now(StatId.ChanceToBlock) + BlockOf(reader.Class)));
+        if (item is { TypeCode: { } type, Info: { MaxDamage: > 0 } info })
+        {
+            if (reader.Class == CharacterClass.Paladin && _data.IsItemType(type, "shld"))
+                facts.Add(new ItemFact(_words.Text("ItemStats1o", "Smite Damage: %d to %d", info.MinDamage, info.MaxDamage)));
+            if (reader.Class == CharacterClass.Assassin && _data.IsItemType(type, "boot"))
+                facts.Add(new ItemFact(_words.Text("ModStre10k", "Kick Damage: %d to %d", info.MinDamage, info.MaxDamage)));
+        }
+
+        if (item.IsBroken)
+            facts.Add(new ItemFact($"Broken, {_words.Text("ItemStats1d", "Durability: %i of %i", 0, Now(StatId.MaxDurability))}", Bad: true));
+        else if (Now(StatId.MaxDurability) > 0 && !item.Stats.Contains(StatId.Indestructible))
+            Tell("ItemStats1d", "Durability: %i of %i", StatId.MaxDurability, Now(StatId.Durability), Now(StatId.MaxDurability));
+        if (Now(StatId.Quantity) is > 0 and var quantity)
+            facts.Add(new ItemFact(item.Info is { MaxStack: > 0 and var stack }
+                ? _words.Text("ItemStats1i", "Quantity: %d of %d", quantity, Math.Max(quantity, stack + Now(StatId.ExtraStack))) : $"Quantity: {quantity}"));
+        // (A base's own: a heavy armour slows, a quick weapon swings faster; the stored speed counts down.)
+        if (Now(StatId.AttackRate) is not 0 and var rate)
+            facts.Add(new ItemFact($"Weapon Speed: {rate:+0;-0}"));
+        if (Now(StatId.VelocityPercent) is not 0 and var slower)
+            facts.Add(new ItemFact($"Run/Walk Speed: {slower:+0;-0}%"));
+        if (item.IsEthereal)
+            facts.Add(new ItemFact(_words.Text("strethereal", "Ethereal (Cannot be Repaired)"), Raised: true));
+        return facts;
     }
 
-    /// <summary>What the item gives, a line each, in the game's order; empty for one that gives nothing (a potion, a gem, a key).</summary>
-    public IReadOnlyList<string> Lines(Item item)
+    // Defense of its own (armour), or given it by magic (a staff, a ring).
+    private static bool HasDefense(Item item) =>
+        item.BaseStats.GetValue(StatId.Defense) is > 0 || (item.Info is null or { Kind: ItemKind.Armor } && item.GetStat(StatId.Defense) is > 0);
+
+    private int BlockOf(CharacterClass? characterClass)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        if (!item.IsIdentified && item.Quality is not (ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality))
-            return ["Unidentified"];
-        var lines = new List<string>();
-        int? Of(StatId stat) => item.GetStat(stat);
-        if (Of(StatId.TwoHandedMaxDamage) is > 0 and var most)
-            lines.Add($"Damage {Of(StatId.TwoHandedMinDamage) ?? 0}-{most}");
-        else if (Of(StatId.MaxDamage) is > 0 and var one)
-            lines.Add(Of(StatId.MinDamage) is { } least and > 0 && least <= one ? $"Damage {least}-{one}" : $"+{one} to Maximum Damage");
-        if (Of(StatId.Defense) is > 0 and var defense)
-            lines.Add($"Defense {defense}");
+        if (characterClass is not { } of || _data.GetTable("charstats") is not { } table || !table.HasColumn("BlockFactor"))
+            return 0;
+        var row = Enumerable.Range(0, table.RowCount).FirstOrDefault(r => string.Equals(table.GetString(r, 0), of.ToString(), StringComparison.OrdinalIgnoreCase), -1);
+        return row < 0 ? 0 : table.GetInt32(row, "BlockFactor");
+    }
 
-        var left = item.Stats.Where(s => s.Value != 0 && !ToldApart.Contains(s.Id)).ToList();
-        var told = new List<(int Priority, string Text)>();
-        foreach (var (least, highest, key, fallback) in Damages)
+    private List<ItemRequirement> RequirementsOf(Item item, ItemReader reader, IReadOnlyList<ItemSocket> fillings, bool known)
+    {
+        var asks = new List<ItemRequirement>();
+        if (item.Info is not { } info)
+            return asks;
+        if (_data.ClassOf(info.Type) is { Length: > 0 } only && StatDescriber.ClassOf(only) is { } itsClass)
+            asks.Add(new ItemRequirement(_words.OnlyOf(itsClass), reader.Class is null || reader.Class == itsClass));
+
+        var ofItself = !known ? 0 : item.Quality switch
         {
-            if (left.Where(s => s.Id == least).Select(s => (int?)s.Value).FirstOrDefault() is not { } low
-                || left.Where(s => s.Id == highest).Select(s => (int?)s.Value).FirstOrDefault() is not { } high)
-                continue;
-            left.RemoveAll(s => s.Id == least || s.Id == highest);
-            told.Add((Priority(highest), low == high
-                ? Single(highest, high) ?? Format(_data.Localization.Get(key) ?? fallback, low, high)
-                : Format(_data.Localization.Get(key) ?? fallback, low, high)));
+            ItemQuality.Unique => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
+            ItemQuality.Set => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
+            _ => Names.AffixLevel(item) ?? 0,
+        };
+        var level = fillings.Select(f => _data.Items.Find(f.Item)?.RequiredLevel ?? 0).Concat([info.RequiredLevel, item.GetStat(StatId.LevelRequire) ?? 0, ofItself]).Max();
+        // (An affix that is not known can ask for more than the base: said so, not passed for the whole.)
+        var sure = known && (item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted) || Names.AffixLevel(item) is not null);
+        void Ask(string key, string fallback, int wanted, int? hers, string more = "")
+        {
+            if (wanted > 0)
+                asks.Add(new ItemRequirement(_words.Text(key, fallback, wanted) + more, hers is null || hers >= wanted));
         }
 
-        Together(left, told, Resistances, "strModAllResistances", "All Resistances +%d");
-        Together(left, told, Attributes, "Moditem2allattrib", "+%d to all Attributes");
-        foreach (var stat in left)
-        {
-            if (Describe(stat) is { Length: > 0 } text)
-                told.Add((Priority(stat.Id), text));
-        }
+        var percent = 100 + (item.GetStat(StatId.Requirements) ?? 0);
+        int Asked(int own) => own <= 0 ? 0 : own * percent / 100 - (item.IsEthereal ? 10 : 0);
+        Ask("ItemStats1p", "Required Level: %d", level > 1 ? level : 0, reader.Level, sure ? "" : " or more");
+        Ask("ItemStats1e", "Required Strength: %d", Asked(info.RequiredStrength), reader.Strength);
+        Ask("ItemStats1f", "Required Dexterity: %d", Asked(info.RequiredDexterity), reader.Dexterity);
+        return asks;
+    }
 
-        // (The sort is stable: stats of one priority stay as the item lists them.)
-        lines.AddRange(told.OrderByDescending(t => t.Priority).Select(t => t.Text));
+    private List<string> ModifiersOf(Item item, ItemReader reader, RunewordInfo? runeword, SetItemInfo? piece, IReadOnlyList<ItemSocket> fillings, IReadOnlyList<Item> socketed)
+    {
+        if (_data.Gems.TryGetValue(item.Class, out var gem))
+            return GemLines(gem);
+        // What is known of where its stats come from, to tell what is folded into its defense and damage.
+        var own = runeword?.Properties ?? piece?.Properties ?? (item.Quality == ItemQuality.Unique ? _data.UniqueItems.Find(item.FileIndex)?.Properties : null) ?? [];
+        var sources = own.Concat(fillings.SelectMany(f => _data.Gems.TryGetValue(f.Item, out var filling) ? InPlace(filling, item) : [])).ToList();
+        Dictionary<StatId, int> Sum(bool most) => sources.SelectMany(p => PropertyStats.Of(_data, p, most))
+            .Concat(socketed.Where(s => !_data.Gems.ContainsKey(s.Class)).SelectMany(s => s.Stats))
+            .GroupBy(s => s.Id).ToDictionary(g => g.Key, g => g.Sum(s => s.Value));
+
+        // (What raises the item itself comes first; the rest in the game's order.)
+        return
+        [
+            .. ItemEnhancement.Lines(item, Sum(most: false), Sum(most: true), reader.Level, _words),
+            .. _words.Lines(item.Stats.Where(s => !Facts.Contains(s.Id)).Select(s => Given(item, s, reader)), reader.Level),
+        ];
+    }
+
+    // What of a stat the item's magic gives, as the game stores it; 0 for what is told elsewhere.
+    private static Stat Given(Item item, Stat stat, ItemReader reader)
+    {
+        var @base = item.BaseStats.GetValue(stat.Id) ?? 0;
+        var armed = item.BaseStats.Any(s => ItemEnhancement.IsDamage(s.Id) && s.Value > 0);
+        return stat with
+        {
+            Value = stat.Id switch
+            {
+                // (Of a staff or a ring; what it gives per level is in it too, and told apart.)
+                StatId.Defense => HasDefense(item) ? 0 : Math.Max(0, stat.Value - ItemEnhancement.ByLevel(item, StatId.DefensePerLevel, reader.Level)),
+                StatId.ChanceToBlock => stat.Value - @base,
+                _ when armed && ItemEnhancement.IsDamage(stat.Id) => 0,
+                // (A flat bonus to damage is put on all three damages: told once.)
+                StatId.TwoHandedMinDamage or StatId.ThrowMinDamage when item.Stats.Contains(StatId.MinDamage) => 0,
+                StatId.TwoHandedMaxDamage or StatId.ThrowMaxDamage when item.Stats.Contains(StatId.MaxDamage) => 0,
+                _ => item.RawStats.TryGet(stat.Id, stat.Layer, out var raw) ? raw.Value : Stored(stat),
+            },
+        };
+    }
+
+    // A stat as the game stores it, worked back from the number the reader made of it (for one read before the stored one was kept).
+    private static int Stored(Stat stat) => stat.Id switch
+    {
+        StatId.ColdLength or StatId.PoisonLength => stat.Value * 25,
+        StatId.ReplenishDurability => -1,
+        StatId.LifePerLevel or StatId.ManaPerLevel => stat.Value * 2048,
+        StatId.DeadlyStrikePerLevel => (int)Math.Round(stat.Value * .8),
+        StatId.AttackRatingUndeadPerLevel => stat.Value * 2,
+        StatId.RegenStaminaPerLevel => stat.Value / 10,
+        StatId.MagicFindPerLevel or StatId.ExtraGoldPerLevel or StatId.DamageDemonPerLevel or StatId.DamageUndeadPerLevel or StatId.DefensePerLevel
+            or StatId.MaxDamagePerLevel or StatId.MaxDamagePercentPerLevel or StatId.StrengthPerLevel or StatId.DexterityPerLevel
+            or StatId.VitalityPerLevel or StatId.ThornsPerLevel => stat.Value * 8,
+        _ => stat.Value,
+    };
+
+    // What a gem or rune gives where the item is worn.
+    private IReadOnlyList<ItemProperty> InPlace(GemInfo gem, Item item) =>
+        item.Info?.Kind == ItemKind.Weapon ? gem.Weapon : item.TypeCode is { } type && _data.IsItemType(type, "shld") ? gem.Shield : gem.Helm;
+
+    // A gem's or rune's lines, as its tooltip has them: what it gives in a weapon, a helm or armour, a shield.
+    private List<string> GemLines(GemInfo gem)
+    {
+        string In(IReadOnlyList<ItemProperty> gives) => string.Join(", ", _words.Lines(gives.SelectMany(p => PropertyStats.Of(_data, p))));
+        string Place(string key, string fallback) => _words.Text(key, fallback).TrimEnd(':');
+        var (weapons, armour, shields) = (In(gem.Weapon), In(gem.Helm), In(gem.Shield));
+        var (inHelms, inArmour, inShields) = (Place("GemXp1", "Helms"), Place("GemXp4", "Armor"), Place("GemXp2", "Shields"));
+        var lines = new List<string> { $"{Place("GemXp3", "Weapons")}: {weapons}" };
+        if (armour == shields)
+            lines.Add($"{inHelms}, {inArmour}, {inShields}: {armour}");
+        else
+            lines.AddRange([$"{inHelms}, {inArmour}: {armour}", $"{inShields}: {shields}"]);
         return lines;
     }
 
-    // The four of them equal: one line instead of four, as the game's tooltip has it.
-    private void Together(List<Stat> left, List<(int, string)> told, ImmutableArray<StatId> stats, string key, string fallback)
+    // "+20 to Life (2 Items)". One the item already gives (as many are worn) is among its stats.
+    private List<ItemSetBonus> BonusesOf(Item item, SetItemInfo piece, ItemReader reader)
     {
-        var values = stats.Select(id => left.Where(s => s.Id == id).Select(s => s.Value).FirstOrDefault()).Distinct().ToList();
-        if (values is not [not 0])
-            return;
-        left.RemoveAll(s => stats.Contains(s.Id));
-        told.Add((Priority(stats[0]), Format(_data.Localization.Get(key) ?? fallback, values[0])));
+        var worn = reader.WornOfSet?.Invoke(piece.Set) ?? 0;
+        var own = piece.Properties.SelectMany(p => PropertyStats.Of(_data, p)).Select(s => (s.Id, s.Layer)).ToHashSet();
+        return piece.Bonuses
+            .Select(b => (b.Worn, Stats: PropertyStats.Of(_data, b.Property).ToList()))
+            .Where(b => b.Stats.Count > 0 && !b.Stats.TrueForAll(s => !own.Contains((s.Id, s.Layer)) && item.Stats.Contains(s.Id, s.Layer)))
+            .SelectMany(b => _words.Lines(b.Stats, reader.Level).Select(line => new ItemSetBonus($"{line} ({b.Worn} Items)", worn >= b.Worn)))
+            .ToList();
     }
-
-    private int Priority(StatId stat) => _descriptions.Value.GetValueOrDefault(stat)?.Priority ?? 0;
-
-    private string? Single(StatId stat, int value) => Describe(new Stat(stat, value));
-
-    private string? Describe(Stat stat)
-    {
-        if (stat.Id == StatId.NumSockets)
-            return $"Socketed ({stat.Value})";
-        if (_descriptions.Value.GetValueOrDefault(stat.Id) is not { } how)
-            return null;
-        var text = stat.Value < 0 && how.Negative.Length > 0 ? how.Negative : how.Positive;
-        if (_data.Localization.Get(text) is not { Length: > 0 } words)
-            return null;
-        var (skill, level) = (stat.Layer >> 6, stat.Layer & 63);
-        var line = how.Function switch
-        {
-            // A class's skills: the string is the class's own ("+%d to Sorceress Skill Levels").
-            13 => $"+{stat.Value} to {(CharacterClass)stat.Layer} Skill Levels",
-            14 => $"+{stat.Value} to {_data.Localization.GetSkillTreeName((CharacterClass)(stat.Layer >> 3), PageOfTab(stat.Layer)) ?? "Class"} Skills",
-            15 => Format(words, stat.Value, level, Skill(skill)),
-            16 => Format(words, stat.Value, Skill(stat.Layer)),
-            24 => $"Level {level} {Skill(skill)} ({stat.Value & 0xFF}/{stat.Value >> 8} Charges)",
-            27 or 28 => $"+{stat.Value} to {Skill(stat.Layer)}",
-            // By type of monster, by the time of day: not worth a line.
-            17 or 18 or 22 or 23 => null,
-            _ => Format(words, stat.Value),
-        };
-        // (Its only second string is "(Based on Character Level)"; the value is what one level gives.)
-        return how.Second.Length > 0 && line is not null ? $"{line} per level" : line;
-    }
-
-    // charstats.txt's tabs (0 to 2) name the pages of skilldesc.txt in order.
-    private static int PageOfTab(int layer) => (layer & 7) + 1;
-
-    private string Skill(int id)
-    {
-        var skill = _data.Skills.Find((SkillId)id);
-        var key = skill is null ? null : _data.GetTable("skilldesc") is { } table ? SkillNameKey(table, skill.Description) : null;
-        return (key is null ? null : _data.Localization.Get(key, "skills.json")) is { Length: > 0 } name ? Plain(name) : skill?.Name ?? $"skill {id}";
-    }
-
-    private static string? SkillNameKey(ExcelTable table, string description)
-    {
-        var (row, name) = (table.GetColumnIndex("skilldesc"), table.GetColumnIndex("str name"));
-        if (row < 0 || name < 0)
-            return null;
-        for (var r = 0; r < table.RowCount; r++)
-        {
-            if (string.Equals(table.GetString(r, row), description, StringComparison.OrdinalIgnoreCase))
-                return table.GetString(r, name);
-        }
-
-        return null;
-    }
-
-    // The runeword the stats are of: of those that go into the base, the one whose own stats the item has all of, the one with most.
-    private RunewordInfo? Runeword(Item item) =>
-        _data.Runewords.Where(r => r.Enabled && r.Types.Any(t => _data.IsItemType(item.TypeCode ?? "", t)))
-            .Select(r => (Word: r, Stats: _data.StatsOf(r.Properties)))
-            .Where(r => r.Stats.Count > 0 && r.Stats.All(s => item.Stats.Contains(s.Id, s.Layer)))
-            .OrderByDescending(r => r.Stats.Count).Select(r => r.Word).FirstOrDefault();
-
-    private IReadOnlyDictionary<StatId, Description> Load()
-    {
-        var found = new Dictionary<StatId, Description>();
-        if (_data.GetTable("itemstatcost") is not { } table || !table.HasColumn("descfunc"))
-            return found;
-        int stat = table.GetColumnIndex("Stat"), priority = table.GetColumnIndex("descpriority"), function = table.GetColumnIndex("descfunc");
-        int positive = table.GetColumnIndex("descstrpos"), negative = table.GetColumnIndex("descstrneg"), second = table.GetColumnIndex("descstr2");
-        string Text(int row, int column) => column < 0 ? "" : table.GetString(row, column);
-        for (var row = 0; row < table.RowCount; row++)
-        {
-            if (_data.StatIds.TryGetValue(table.GetString(row, stat), out var id) && Text(row, positive).Length > 0)
-                found.TryAdd(id, new Description(table.ParseInt32(row, priority), table.ParseInt32(row, function), Text(row, positive), Text(row, negative), Text(row, second)));
-        }
-
-        return found;
-    }
-
-    /// <summary>
-    /// A string of the game's with its places filled: C's printf marks ("%+d", "%d%%", "%s"), as many as there are values
-    /// for, and without the colour codes ("ÿc3") and line breaks. "%+d" gives a sign; one that has "+" before "%d" keeps it for
-    /// a value above 0 only.
-    /// </summary>
-    internal static string Format(string text, params object[] values)
-    {
-        var next = 0;
-        var filled = Mark().Replace(text, mark =>
-        {
-            if (mark.Value == "%%")
-                return "%";
-            if (next >= values.Length)
-                return "";
-            var value = values[next++];
-            if (value is not int number)
-                return string.Format(CultureInfo.InvariantCulture, "{0}", value);
-            var digits = number.ToString(CultureInfo.InvariantCulture);
-            return mark.Value.Contains('+', StringComparison.Ordinal) && number >= 0 ? "+" + digits : digits;
-        });
-        return Plain(filled);
-    }
-
-    private static string Plain(string text) => Colour().Replace(text, "").Replace('\n', ' ').Trim();
-
-    [GeneratedRegex(@"%%|\+?%[+]?\d*[dsiu]")]
-    private static partial Regex Mark();
-
-    [GeneratedRegex("ÿc.|\\[\\w+\\]")]
-    private static partial Regex Colour();
 }
