@@ -45,8 +45,19 @@ public sealed class HoveredUnitOverride : IDisposable
         var changed = _record is not { } old || !old.AsSpan().SequenceEqual(record);
         _record = record;
         // The game takes it on its next frame: a moment for the first write before a click.
-        if (changed)
+        if (!changed)
+            return;
+        try
+        {
             _clock.Sleep(TimeSpan.FromMilliseconds(20), "HoverOverride.Hold");
+        }
+        catch
+        {
+            // (A wait is a safe point: a death or a stop thrown here left the dead monster's id written on, through the new
+            // game's walks, as the caller had no scope yet to release.)
+            Release();
+            throw;
+        }
     }
 
     /// <summary>The game picks the hovered unit from the cursor again.</summary>

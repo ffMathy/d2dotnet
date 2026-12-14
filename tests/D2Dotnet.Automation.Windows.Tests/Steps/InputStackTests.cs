@@ -1,3 +1,7 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
@@ -52,6 +56,38 @@ public sealed class InputStackTests
             .Select(f => Path.GetRelativePath(src, f).Replace('\\', '/'))
             .ToList();
         Assert.Equal(["D2Dotnet.Automation.Windows/InputHook.cs"], hooks);
+    }
+
+    // A death or a stop thrown at the safe point of Hold's own wait: the unit was written on for good.
+    [Fact]
+    public void A_hold_interrupted_in_its_wait_holds_nothing()
+    {
+        var clock = new GameClock(TimeProvider.System, options: new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.Zero });
+        var memory = new CountedWrites();
+        using var hovered = new HoveredUnitOverride(memory, 0x1000, clock);
+        using (clock.BeatOn(new DyingHeart()))
+            Assert.Throws<CharacterDiedException>(() => hovered.Holding(UnitType.Monster, new UnitId(77)));
+
+        Thread.Sleep(50); // (the write it was in the middle of)
+        var written = memory.Count;
+        Thread.Sleep(150);
+        Assert.Equal(written, memory.Count);
+    }
+
+    private sealed class CountedWrites : IProcessMemoryWriter
+    {
+        private int _count;
+
+        public int Count => Volatile.Read(ref _count);
+
+        public void Write(nuint address, byte[] data) => Interlocked.Increment(ref _count);
+    }
+
+    private sealed class DyingHeart : IHeartbeat
+    {
+        public DateTimeOffset LastBeat => DateTimeOffset.MinValue;
+
+        public void Beat() => throw new CharacterDiedException(AreaId.BloodMoor, default);
     }
 
     [Fact]
