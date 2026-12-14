@@ -163,7 +163,8 @@ public sealed class StashAndSaleTests
         var shield = Of("lrg", 81, new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
         var helms = Enumerable.Range(0, 8).Select(i => Of("skp", 90 + (uint)i) with { Location = ItemLocation.Inventory, Position = new Point(1 + i / 2 * 2, i % 2 * 2) }).ToList();
         IEnumerable<Item> stash = stashFull ? [.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)] : [];
-        var bank = new Bank([sword, shield, Dagger(skills: 0), .. helms, .. stash]);
+        var bank = new Bank([sword, shield, Dagger(skills: 0), .. helms, .. stash]) { BagStaysOpen = true };
+        bank.Game.Menus = new OpenMenus { Inventory = true };
         var before = bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet();
 
         await bank.Get<GearWearer>().WearUpgradesAsync(bank.Get<GameUi>());
@@ -272,7 +273,10 @@ public sealed class StashAndSaleTests
 
         public void RightClickStandingStill() => throw new InvalidOperationException("No cast is for these panels.");
 
-        public void PressKey(int virtualKey) => Game.Menus = default;
+        // (Closed: the stash. The bag stays open for the clicks of a swap, whose key no test's game reads.)
+        public bool BagStaysOpen { get; init; }
+
+        public void PressKey(int virtualKey) => Game.Menus = new OpenMenus { Inventory = BagStaysOpen };
 
         public void ShiftPressKey(int virtualKey) => throw new InvalidOperationException("No Shift key is for these panels.");
 
