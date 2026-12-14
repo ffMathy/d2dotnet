@@ -1,4 +1,5 @@
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.World;
 
@@ -45,7 +46,11 @@ public sealed class ThreatTracker
     }
 
     /// <summary>A new game: its unit ids are other monsters.</summary>
-    public void ForgetGame() => _lastSeenAt.Clear();
+    public void ForgetGame()
+    {
+        _lastSeenAt.Clear();
+        _reached.Clear();
+    }
 
     /// <summary>How near a monster is fought, in subtiles: monsters nearer than this are fought (Bot.FightRange, moved).</summary>
     public const int FightRange = 18;
@@ -55,6 +60,42 @@ public sealed class ThreatTracker
 
     /// <summary>Which monsters are worth stopping for now, made anew at each look (null: those worth their experience).</summary>
     public Func<MainPlayer, Func<Monster, bool>>? Worth { get; init; }
+
+    // What CanReach answered last for each monster, from where to where and when (a door opened since changes it).
+    private readonly Dictionary<UnitId, (Point From, Point To, bool Reached, DateTime When)> _reached = [];
+
+    /// <summary>
+    /// True when a fight with <paramref name="monster"/> can begin from where she stands: a clear line to it, or a way there not
+    /// over twice <see cref="FightRange"/>. One behind a wall and far round is left by the fight, so nothing is to wait for it.
+    /// </summary>
+    /// <remarks>
+    /// (The Ruined Fane, 2026-12-14, 21:13 to 21:18: 225 hops to and fro in five minutes. At one end something she came for was
+    /// within 18 behind a wall: she did not hop on, and the fight left it; ten steps on foot round the wall it was out of reach,
+    /// and she hopped back.)
+    /// </remarks>
+    /// <param name="me">Her, as just read.</param>
+    /// <param name="monster">The monster.</param>
+    public bool CanReach(MainPlayer me, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(me);
+        ArgumentNullException.ThrowIfNull(monster);
+        if (_grid.KnownGrid is not { } grid)
+            return true;
+        if (_reached.TryGetValue(monster.Id, out var last) && last.From == me.Position && last.To == monster.Position && Now() - last.When < TimeSpan.FromSeconds(1))
+            return last.Reached;
+        var reached = InReach(grid, me.Position, monster.Position, _missileHalfWidth);
+        _reached[monster.Id] = (me.Position, monster.Position, reached, Now());
+        return reached;
+    }
+
+    /// <summary>The same on <paramref name="grid"/>, from one spot to another, for a missile <paramref name="missileHalfWidth"/> wide to each side.</summary>
+    public static bool InReach(MapGrid grid, Point from, Point to, float missileHalfWidth)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
+        // a wall, takes seconds each.)
+        return grid.IsLineClear(from, to, missileHalfWidth) || grid.FindPathTo(from, p => p.DistanceTo(to) <= 2, maxLength: 2 * FightRange) is not null;
+    }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 

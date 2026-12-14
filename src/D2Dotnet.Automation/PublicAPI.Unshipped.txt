@@ -1805,3 +1805,5 @@ D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.get -> bool
 D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.set -> void
 static D2Dotnet.Automation.Town.CubeUpgrades.FreeCells(D2Dotnet.Game.Inventory! inventory) -> int
 static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! inventory) -> bool
+D2Dotnet.Automation.World.ThreatTracker.CanReach(D2Dotnet.Game.MainPlayer! me, D2Dotnet.Game.Monster! monster) -> bool
+static D2Dotnet.Automation.World.ThreatTracker.InReach(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point from, D2Dotnet.Point to, float missileHalfWidth) -> bool
