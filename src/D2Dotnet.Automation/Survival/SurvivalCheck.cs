@@ -149,7 +149,7 @@ public sealed partial class SurvivalCheck
             };
             var decision = _policy.Evaluate(full);
             if (decision.BeltPotion is { } potion)
-                Drink(decision, full, potion);
+                Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
             // (Not again while she is on her way out already: the waits of the way to town and of leaving the game beat too.)
             else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil)
                 Flee(decision, full);

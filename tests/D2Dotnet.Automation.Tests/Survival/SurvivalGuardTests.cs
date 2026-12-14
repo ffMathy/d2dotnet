@@ -28,6 +28,15 @@ public sealed class SurvivalGuardTests
     [InlineData("short ones, her read between")]
     public Task Her_life_falling_in_a_wait_is_drunk_for_within_300_ms(string kind) => Task.Run(async () =>
     {
+        // (The quickest of some: a loaded machine's timers come late now and then, a wait without the guard never drinks.)
+        var quickest = TimeSpan.MaxValue;
+        for (var attempt = 0; attempt < 4 && quickest > AtMost; attempt++)
+            quickest = await DrunkAfterAsync(kind) is var after && after < quickest ? after : quickest;
+        Assert.True(quickest <= AtMost, $"first drunk {quickest} after it fell");
+    });
+
+    private static async Task<TimeSpan> DrunkAfterAsync(string kind)
+    {
         using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
@@ -59,8 +68,8 @@ public sealed class SurvivalGuardTests
         }
 
         Assert.NotEmpty(f.Input.Keys);
-        Assert.True(f.Input.Keys.First().At - f.FellAt <= AtMost + TimeSpan.FromMilliseconds(150), $"first drunk {f.Input.Keys.First().At - f.FellAt} after it fell"); // (a loaded test host's timers)
-    });
+        return f.Input.Keys.First().At - f.FellAt;
+    }
 
     [Fact]
     public Task A_flight_ends_the_wait_and_is_not_thrown_again_on_her_way_out() => Task.Run(async () =>
