@@ -1127,3 +1127,10 @@ D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
 D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Experience.get -> D2Dotnet.Data.MonsterExperience?
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Experience.init -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.ExperienceOf(D2Dotnet.AreaId area, int characterLevel) -> double
+D2Dotnet.Automation.Activities.LevellingAreaSelector.KindsOf.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.MonsterId>!>?
+D2Dotnet.Automation.Activities.LevellingAreaSelector.KindsOf.init -> void
+D2Dotnet.Automation.World.MonsterQueries.ExperienceWorth(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double?
+const D2Dotnet.Automation.World.MonsterQueries.WorthFightingFor = 0.4 -> double

@@ -161,7 +161,7 @@ public sealed class LevellingFundsFarmingTests
         public LevellingAreaSelector Selector(GameDatabase data, AreaDifficultyMemory memory) =>
             new(this, this, Heart, this, this, data, GuideLevellingPlan.Instance, memory)
             {
-                Safe = Safe, Experience = new MonsterExperience(data), KindsOf = new MonsterStrength(data).MonstersOf is var kinds ? (area, difficulty) => kinds(area, difficulty) : null,
+                Safe = Safe, Experience = new MonsterExperience(data), KindsOf = (area, difficulty) => new MonsterStrength(data).MonstersOf(area, difficulty),
             };
 
         public Func<AreaId, bool>? Safe { get; set; }
