@@ -94,7 +94,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
             Stats = new StatList([.. her.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist)),
                 new Stat(StatId.FireResist, 63 + 40), new Stat(StatId.ColdResist, -9 + 40), new Stat(StatId.LightningResist, 26 + 40), new Stat(StatId.PoisonResist, 21 + 40)]),
         };
-        var threats = ThreatAssessmentTests.Threat(Difficulty.Nightmare);
+        var threats = ThreatAssessmentTests.Threat(Difficulty.Nightmare, healing: 31);
         var danger = new PlaceDanger(threats);
         foreach (var area in (AreaId[])[AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.Travincal, AreaId.OuterSteppes, AreaId.PlainsOfDespair, AreaId.CityOfTheDamned,
             AreaId.RiverOfFlame, AreaId.ChaosSanctuary, AreaId.BloodyFoothills, AreaId.FrigidHighlands, AreaId.FrozenRiver, AreaId.HallsOfVaught, AreaId.ThroneOfDestruction])

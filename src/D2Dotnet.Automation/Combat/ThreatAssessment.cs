@@ -73,6 +73,22 @@ public sealed record ThreatOptions
     /// </summary>
     public int AreaPack { get; init; } = 8;
 
+    /// <summary>
+    /// The share of the blows aimed round her that she takes herself: her mercenary has some, she moves, they wait for each
+    /// other. (Measured: three to eight in the Nightmare tombs took 11 to 93 life a second of her in run 2697 where every blow
+    /// would be 60 to 170; the packs of the Chaos Sanctuary 125 to 270 in run 2699, where it would be 323.)
+    /// </summary>
+    public double TakesHerself { get; init; } = 0.6;
+
+    /// <summary>
+    /// The share of a fight that those who swing are at one who fights from afar: she steps away from them as they come. None of
+    /// it keeps her from those who shoot or curse.
+    /// </summary>
+    public double CaughtByMelee { get; init; } = 0.5;
+
+    /// <summary>How far off a fight begins for one who fights from afar, when her attack reaches that far, in subtiles.</summary>
+    public int OpensAt { get; init; } = 14;
+
     /// <summary>The bolts of a lightning-enchanted one that meet her at each of her attacks on it.</summary>
     public double ShockBolts { get; init; } = 2;
 }
@@ -164,7 +180,8 @@ public sealed class ThreatAssessment : IThreatAssessment
             : taken >= _options.Nuisance ? ThreatGrade.Nuisance
             : ThreatGrade.Harmless;
         // Burned out of her mana she can neither hop on nor fight: worse than the life it costs, for who lives on it.
-        var drained = _profiles.For(her).UsesMana && near.Any(f => f.DrainsMana && f.Arrives < seconds);
+        // (The mana burned goes with the life taken: what barely scratches her burns next to nothing.)
+        var drained = taken >= _options.Nuisance / 2 && _profiles.For(her).UsesMana && near.Any(f => f.DrainsMana && f.Arrives < seconds);
         if (drained && grade is ThreatGrade.Harmless or ThreatGrade.Nuisance && stay != ThreatStay.Passing)
             grade++;
 
@@ -185,21 +202,25 @@ public sealed class ThreatAssessment : IThreatAssessment
         var there = her with { Area = area };
         // (A pack of its kind each, as the game places them: those that reach her first before the rest of them.)
         var packs = _strength.MonstersOf(area, _acts.KnownAct?.Difficulty ?? Difficulty.Normal)
-            .Select(kind => Assess(there, her.Position, Group(her.Position, kind, _options.AreaPack, MonsterType.Normal, 0), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
+            .Select(kind => Assess(there, her.Position, Group(her, kind, _options.AreaPack, MonsterType.Normal, 0), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
         var encounter = _strength.CertainIn(_data, area).Select(certain =>
         {
-            Monster[] all = [.. Group(her.Position, certain.Kind, 1, certain.Type, 0).Select(m => m with { Mods = certain.Mods }),
-                .. Group(her.Position, certain.Guard, certain.Guards, MonsterType.Minion, 1)];
+            Monster[] all = [.. Group(her, certain.Kind, 1, certain.Type, 0).Select(m => m with { Mods = certain.Mods }),
+                .. Group(her, certain.Guard, certain.Guards, MonsterType.Minion, 1)];
             var report = Assess(there, her.Position, all, ThreatStay.Fighting);
             return report with { Reason = $"{certain.Name}: {report.Reason}" };
         }).MaxBy(r => r.LifeShare);
         return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
     }
 
-    private static Monster[] Group(Point about, MonsterId kind, int count, MonsterType type, int from) =>
+    private bool FromAfar(MainPlayer her) => _profiles.For(her).Style.Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
+
+    private Monster[] Group(MainPlayer her, MonsterId kind, int count, MonsterType type, int from) =>
     [
-        .. Enumerable.Range(from, count).Select(i => new Monster { Id = new UnitId((uint)i + 1), Class = kind, Type = type, Position = new Point(about.X + 4 + i, about.Y) }),
+        .. Enumerable.Range(from, count).Select(i => new Monster { Id = new UnitId((uint)i + 1), Class = kind, Type = type, Position = new Point(her.Position.X + OpensAt(her) + i, her.Position.Y) }),
     ];
+
+    private int OpensAt(MainPlayer her) => FromAfar(her) ? Math.Clamp(_profiles.For(her).Style.CastRange, 4, _options.OpensAt) : 4;
 
     // Who is at her within the time: everything that shoots, and as many of those that swing as find room round her.
     private List<Foe> AtHer(List<Foe> foes, double seconds) =>
@@ -223,9 +244,10 @@ public sealed class ThreatAssessment : IThreatAssessment
                 flinches += chance;
         }
 
-        var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length);
-        (perSecond, flinches) = (perSecond * each, flinches * each);
         var shoots = powers.Reach > MonsterStrength.SwingReach;
+        var each = powers.BlowsPerSecond / Math.Max(1, powers.Blows.Length) * _options.TakesHerself
+            * (fighter is not null && !shoots && FromAfar(fighter) ? _options.CaughtByMelee : 1);
+        (perSecond, flinches) = (perSecond * each, flinches * each);
         var speed = Math.Max(1, powers.Speed * SubtilesPerVelocity * fast);
         var arrives = Math.Max(0, distance - powers.Reach) / speed + (shoots ? Math.Min(distance, powers.Reach) / ShotSpeed : 0);
         if (powers.Speed <= 0 && distance > powers.Reach)

@@ -1121,3 +1121,9 @@ D2Dotnet.Automation.Interaction.ShrineUser.Threats.init -> void
 D2Dotnet.Automation.Characters.CharacterProfile.AttacksForGear(D2Dotnet.Difficulty played) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 D2Dotnet.Automation.Characters.CombatPhase.MobilityManaReserve.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>?
 D2Dotnet.Automation.Characters.CombatPhase.MobilityManaReserve.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void
