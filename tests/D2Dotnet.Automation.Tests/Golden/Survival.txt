@@ -528,14 +528,14 @@
 #23 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Afflicted: LeaveGame "Life is at 18% with 4 monsters about."
 #24 fight in TowerCellarLevel5 (level 56) life 100% mana 100% Steady: Continue
 #24 fight in TowerCellarLevel5 (level 56) life 100% mana 3% Steady: DrinkMana (need Mana, belt column 4)
-#24 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: DrinkHealing (need Healing, belt column 2)
-#24 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Steady: DrinkMana (need Mana, belt column 4)
+#24 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Steady: LeaveGame "Hemmed in: life is at 55% with 14 monsters about."
+#24 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Steady: LeaveGame "Hemmed in: life is at 55% with 14 monsters about."
 #24 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Steady: LeaveGame "Life is at 33% with 14 monsters about, a boss close."
 #24 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Steady: LeaveGame "Life is at 33% with 14 monsters about, a boss close."
 #24 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Steady: LeaveGame "Life is at 18% with 14 monsters about, a boss close."
 #24 fight in TowerCellarLevel5 (level 56) life 18% mana 3% Steady: LeaveGame "Life is at 18% with 14 monsters about, a boss close."
-#24 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Falling: DrinkHealing (need Healing, belt column 2)
-#24 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Falling: Continue
+#24 fight in TowerCellarLevel5 (level 56) life 55% mana 100% Falling: LeaveGame "Hemmed in: life is at 55% with 14 monsters about."
+#24 fight in TowerCellarLevel5 (level 56) life 55% mana 3% Falling: LeaveGame "Hemmed in: life is at 55% with 14 monsters about."
 #24 fight in TowerCellarLevel5 (level 56) life 33% mana 100% Falling: LeaveGame "Life is at 33% with 14 monsters about, a boss close."
 #24 fight in TowerCellarLevel5 (level 56) life 33% mana 3% Falling: LeaveGame "Life is at 33% with 14 monsters about, a boss close."
 #24 fight in TowerCellarLevel5 (level 56) life 18% mana 100% Falling: LeaveGame "Life is at 18% with 14 monsters about, a boss close."
