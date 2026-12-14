@@ -11,10 +11,10 @@ namespace D2Dotnet.Automation.Characters;
 // the life and mana a point of Vitality and Energy gives from GearEvaluator.NeedsOf (stage 42). SorceressProfileTests hold them equal. The comments
 // moved with the tables.
 //
-// Generic is what every other class plays with today, per class, so that a profile asked for any class gives the old
-// answers: no attack table (the right skill), no build (points left unspent), the mercenary of KindFor, the belt and
+// Generic is what every other class played with then, per class, so that a profile asked for any class gave the old
+// answers (since stage 50 every class has its own, Builtin, and Generic is only the fallback for one without): no attack table (the right skill), no build (points left unspent), the mercenary of KindFor, the belt and
 // caster flag of the caster predicate. (The section's GenericProfile, melee at range 3 and stats to Strength then
-// Vitality, would change how those classes play: it comes in its own behaviour: commit with the first such class.)
+// Vitality, would have changed how those classes play: it is below since stage 43, for a class the library has no name for.)
 
 /// <summary>The built-in profiles.</summary>
 public static class Profiles
@@ -867,9 +867,8 @@ public static class Profiles
     /// mercenary; three columns of healing and one of mana.
     /// </summary>
     /// <remarks>
-    /// (Stage 43 of docs/architecture.md. The eight classes of today keep <see cref="Generic"/>, the old answers per
-    /// class, until their own profile comes (stages 44 to 50): giving them this one would change how they play, which
-    /// those stages prove live.)
+    /// (Stage 43 of docs/architecture.md. The classes the library names never play it: they kept <see cref="Generic"/>,
+    /// the old answers per class, until their own profiles came at stages 44 to 50, <see cref="Builtin"/>.)
     /// </remarks>
     public static CharacterProfile GenericProfile(CharacterClass characterClass) => new()
     {

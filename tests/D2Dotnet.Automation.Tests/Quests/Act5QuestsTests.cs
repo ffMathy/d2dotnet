@@ -6,7 +6,7 @@ using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act5;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
-// (The SampleBot's forwarder of the same name is global until stage 69.)
+// (The SampleBot's forwarder of the same name was global until stage 69; the alias is what the tests still say.)
 using EndOfDifficulty = D2Dotnet.Automation.Quests.Act5.TheEnd;
 
 namespace D2Dotnet.Automation.Tests.Quests;

@@ -5534,6 +5534,10 @@ flowchart TB
     The wait names `TownChores.*` and `SkillBinder.Bind` are kept on purpose, though their classes are gone: the idle log
     compares with stage 1's baseline by name.
     Deferred live check (step 25): none of its own (no code changed).
+    *Step 25, reviewed:* every line the step changed in the code is a comment, so no behaviour changed. One comment was
+    wrong (the corpse's pickup and the healer turned asynchronous at stage 64, not 63: `DeathRecovery`), and some still told the
+    old state as present: the fallback profiles and the profile's slots, the activity's context, `IMovement`, the restock's
+    `UsesMana`, two names of `Bot`'s gone, and two comments in the tests. Comments again, nothing of its own to check live.
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

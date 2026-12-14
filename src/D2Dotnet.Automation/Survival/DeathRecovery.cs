@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Survival;
 // principle 6).
 // Stage 62: ComeBackAsync, RespawnAsync and RecoverAtStartAsync, the Esc's waits, the wait for the area and the loading
 // screen's awaited, a token passed down; the new game, the pickup and the healer were still the bot's then,
-// synchronous until stage 63.
+// synchronous until stage 63 (the new game) and stage 64 (the pickup and the healer).
 // Stage 69 (step 7): ILegacyDeath retired. What the recovery did through the bot is given to it: her (the heartbeat's read,
 // Bot.Player), the town (the Traveler's, Bot.Town), the healer (the TownHealer's), a death's surroundings (the
 // SceneDescriber), its picture (the screenshots, Bot.Screenshot) and a lost corpse's failure (the ProofTrail's, Bot.Failure).

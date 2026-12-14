@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Characters;
 // CharacterBuild since stage 69), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
 // layout (ProfileRestockPlan.BeltLayout), the mana kept for the attack after a Teleport today's Fire Ball and Meteor
 // (Bot.CanCast), her own fire on the ground today's OwnFire (HazardService, stage 41), the life and mana a point of
-// Vitality and Energy gives today's GearEvaluator.NeedsOf numbers, the spares today's ProfileRestockPlan's (stage 42). The slots the other classes need (a pre-attack, a boss skill, phases by level, a respec by level and
-// quest) come with the first profile that uses them (stages 43 to 50), so nothing here is a table nobody reads.
+// Vitality and Energy gives today's GearEvaluator.NeedsOf numbers, the spares today's ProfileRestockPlan's (stage 42). The slots the other classes need (phases by level, a respec by level and
+// quest...) came with the first profile that uses them (stages 43 to 50), so nothing here is a table nobody reads.
 
 /// <summary>How a build fights.</summary>
 public enum CombatKind

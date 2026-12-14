@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Activities;
 // shape, and why: RunAsync (asynchronous since stage 64, like every step round it: the walks, the fights, the town
 // tasks) returns no outcome (the runner asks IsDone after it, as QuestRunner.Run asked the quest, so a check that throws does
 // so where it did); a LogName beside the Title (the log's lines name a quest by its id: "Trying Act1DenOfEvil again.").
-// The context carries the reporter only for now: the difficulty, the act and the catalogue come with the activities
-// that read them (stages 52 to 58).
+// The context carries the reporter only: the difficulty, the act and the catalogue are given to the activities and goals
+// that read them (QuestServices, stages 52 to 59).
 
 /// <summary>Whether an activity can run now.</summary>
 public enum ReadinessKind
@@ -40,7 +40,7 @@ public readonly record struct Readiness(ReadinessKind Kind, string Reason)
     public bool IsReady => Kind == ReadinessKind.Ready;
 }
 
-/// <summary>What every activity of a run shares: for now, the reporter the reasons go to.</summary>
+/// <summary>What every activity of a run shares: the reporter the reasons go to.</summary>
 public sealed class ActivityContext
 {
     /// <summary>A context whose reasons go to <paramref name="reporter"/>.</summary>

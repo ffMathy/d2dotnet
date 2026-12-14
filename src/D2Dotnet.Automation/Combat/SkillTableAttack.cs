@@ -144,7 +144,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
     private void Observe(IEnumerable<Monster> monsters) => Motion.Observe(monsters);
 
     /// <summary>
-    /// The attack skills of the class's built-in profile, strongest first (none for a class without a table yet). (Stage
+    /// The attack skills of the class's built-in profile, strongest first (none for a class without a table). (Stage
     /// 40: the static callers, the bind list and the gear's weights given no provider, read the built-in profiles.)
     /// </summary>
     public static IReadOnlyList<SkillId> AttackSkillsOf(CharacterClass characterClass) =>

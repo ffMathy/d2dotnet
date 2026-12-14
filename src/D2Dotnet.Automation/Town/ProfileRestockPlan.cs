@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Town;
 // Stage 38 of docs/architecture.md: the SampleBot's Shop.cs decisions of what to buy (PotionsWanted, ManaMissing,
 // Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, and the numbers SpareHealing, SpareMana,
 // MinimumSpareMana, MinKeys and Rejuvenations), moved verbatim with their comments. The caster predicate (Sorceress,
-// Necromancer, Warlock: Shop.cs's three copies) is UsesMana here, until the profile's UsesMana (stage 42). The purse is the
+// Necromancer, Warlock: Shop.cs's three copies) became UsesMana here (the profile's since stage 42). The purse is the
 // VendorPanel's (carried and stashed), read the same way. Stage 42: UsesMana is her class's profile's, the belt's columns
 // its BeltLayout (a boss's special potions taking the last column, a mana column kept) and the spares its SpareHealing
 // and SpareMana; the constants below are the numbers the built-in profiles carry.

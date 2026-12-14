@@ -55,7 +55,7 @@ public sealed class DefaultSurvivalPolicy(SurvivalOptions options, Func<MonsterI
         var mana = c.Mana;
         var leaveBelowHere = options.LeaveBelow.For(c.Difficulty);
 
-        // Close to dying with monsters about: out of the game (see Bot.ExitAndRetry), which is at once, so only at a
+        // Close to dying with monsters about: out of the game (see GameSessionManager.ExitAndRetryAsync), which is at once, so only at a
         // quarter of the life.
         // On the way to town by portal (fleeing a pack): out of the game if it gets that close all the same.
         // (On the way to her own portal standing in a boss's level, a few steps: on down to a tenth, since leaving the

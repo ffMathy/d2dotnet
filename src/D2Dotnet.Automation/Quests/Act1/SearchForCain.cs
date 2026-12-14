@@ -46,7 +46,7 @@ public sealed class SearchForCain : QuestActivity
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.ScrollOfInifuss];
 
-    // Rakanishu, lightning enchanted, guards the Cairn Stones: the bot leaves him alone below Bot.DeadlyBelowLevel. The
+    // Rakanishu, lightning enchanted, guards the Cairn Stones: the bot leaves him alone below MonsterQueries.DeadlyBelowLevel. The
     // levelling guides send characters to Tristram from about level 5, so the quest comes as early as that allows.
     /// <inheritdoc/>
     public override int MinimumLevel(ActivityContext context) => MonsterQueries.DeadlyBelowLevel;
