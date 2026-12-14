@@ -1,0 +1,76 @@
+{{!The site's own page (the rest is DocFX's default and modern templates): the header, the pages' tree, the article and its contents.}}
+{{!include(/^public/.*/)}}
+{{!include(favicon.ico)}}
+{{!include(favicon.svg)}}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    {{#redirect_url}}
+    <meta http-equiv="refresh" content="0;URL='{{redirect_url}}'">
+    {{/redirect_url}}
+    {{^redirect_url}}
+    <title>{{#title}}{{title}}{{/title}}{{^title}}{{>partials/title}}{{/title}} | {{_appTitle}}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    {{#description}}<meta name="description" content="{{description}}">{{/description}}
+    <meta name="site:rel" content="{{_rel}}">
+    <meta name="site:toc" content="{{_tocRel}}">
+    <link rel="icon" type="image/svg+xml" href="{{_rel}}favicon.svg">
+    <link rel="stylesheet" href="{{_rel}}public/docfx.min.css">
+    <link rel="stylesheet" href="{{_rel}}public/site.css">
+    <script>
+      document.documentElement.setAttribute('data-bs-theme', { light: 'light', dark: 'dark' }[localStorage.getItem('theme')] || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'))
+    </script>
+    <script type="module" src="./{{_rel}}public/docfx.min.js"></script>
+    <script type="module" src="./{{_rel}}public/site.js"></script>
+    {{/redirect_url}}
+  </head>
+  {{^redirect_url}}
+  <body data-layout="{{layout}}" data-yaml-mime="{{yamlmime}}">
+    <a class="skip" href="#article">Skip to the text</a>
+    <div class="notice" role="note">{{{_notice}}}</div>
+    <header class="top">
+      <a class="brand" href="{{_rel}}index.html">{{_appName}}</a>
+      <nav class="main" aria-label="Main">
+        <a data-part="Guides" href="{{_rel}}how-to/index.html">Guides</a>
+        <a data-part="How it works" href="{{_rel}}explanation/layers.html">How it works</a>
+        <a data-part="API" href="{{_rel}}api/D2Dotnet.Automation.html">API</a>
+        <a data-part="All pages" href="{{_rel}}all-pages.html">All pages</a>
+      </nav>
+      <button class="find" type="button" aria-label="Search the docs" aria-keyshortcuts="/ Control+K">
+        <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14.5 14.5"/></svg>
+        <span>Search the docs</span><kbd>/</kbd>
+      </button>
+      <button class="theme" type="button" aria-label="Switch between light and dark">
+        <svg aria-hidden="true" viewBox="0 0 18 18"><circle cx="9" cy="9" r="7"/><path d="M9 2a7 7 0 0 1 0 14z"/></svg>
+      </button>
+      <button class="menu" type="button" aria-label="Open the menu" aria-expanded="false" aria-controls="pages">
+        <svg aria-hidden="true" viewBox="0 0 18 18"><path d="M2 4h14M2 9h14M2 14h14"/></svg>
+      </button>
+    </header>
+    <div class="page">
+      <nav id="pages" class="pages" aria-label="Pages"><noscript><a href="{{_rel}}toc.html">The list of pages</a></noscript></nav>
+      <main id="article">
+        <nav id="crumbs" class="crumbs" aria-label="Breadcrumb"></nav>
+        <details id="contents-phone" class="contents-phone" hidden><summary>On this page</summary></details>
+        <article data-uid="{{uid}}">
+          {{!body}}
+        </article>
+        <section id="related" class="related" hidden><h2>Related</h2></section>
+        <nav id="next" class="next" aria-label="Previous and next" hidden></nav>
+        {{#docurl}}<p class="edit"><a href="{{docurl}}">Edit this page on GitHub</a></p>{{/docurl}}
+      </main>
+      <aside id="contents" class="contents" aria-label="On this page"></aside>
+    </div>
+    <dialog id="search" class="search" aria-label="Search the docs">
+      <form method="dialog">
+        <svg aria-hidden="true" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.6"/><path d="M10.6 10.6 14.5 14.5"/></svg>
+        <input id="query" type="text" inputmode="search" autocomplete="off" spellcheck="false" placeholder="Search the docs" aria-label="Search the docs" role="combobox" aria-expanded="true" aria-controls="found">
+        <button value="close" aria-label="Close the search"><kbd>Esc</kbd></button>
+      </form>
+      <div id="found" role="listbox" aria-label="Results"></div>
+      <p class="keys"><span><kbd>↑</kbd> <kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>/</kbd> or <kbd>Ctrl K</kbd> from any page</span></p>
+    </dialog>
+  </body>
+  {{/redirect_url}}
+</html>

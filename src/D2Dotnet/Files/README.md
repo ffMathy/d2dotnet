@@ -34,8 +34,8 @@ finally
 
 The CASC reader uses no third-party library at run time. It is written in C# from CascLib's source
 (see [Sources](#sources)), and its TVFS parser (`Casc/TvfsManifest.cs`) is a port of CascLib's
-`CascRootFile_TVFS.cpp`, so CascLib's MIT licence applies to it: see [`Casc/LICENSE-CascLib`](Casc/LICENSE-CascLib)
-and [THIRD-PARTY-NOTICES.md](../../../THIRD-PARTY-NOTICES.md). The Jenkins hash is a port of `lookup3.c`, which is
+`CascRootFile_TVFS.cpp`, so CascLib's MIT licence applies to it: see [`Casc/LICENSE-CascLib`](https://github.com/ffMathy/d2dotnet/blob/main/src/D2Dotnet/Files/Casc/LICENSE-CascLib)
+and [THIRD-PARTY-NOTICES.md](https://github.com/ffMathy/d2dotnet/blob/main/THIRD-PARTY-NOTICES.md). The Jenkins hash is a port of `lookup3.c`, which is
 public domain.
 
 ## Paths
