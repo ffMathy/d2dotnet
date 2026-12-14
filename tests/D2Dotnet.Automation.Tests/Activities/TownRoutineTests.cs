@@ -268,7 +268,8 @@ public sealed class TownRoutineTests
             "Ammunition [her bow's arrows: a spare quiver carried, a full one in her other hand]",
             "InspectShops [gold to spare: the shops looked over for something better to wear]",
             "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
-            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "BuyPotions", "BuyKeys",
+            "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords",
+            "StoreTreasures [what she has just replaced: kept in the stash]", "BuyPotions", "BuyKeys",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
     }

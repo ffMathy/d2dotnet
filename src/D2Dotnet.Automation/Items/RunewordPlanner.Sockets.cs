@@ -163,8 +163,9 @@ public sealed partial class RunewordPlanner : ISocketBases
         var (owned, worn) = (OwnedRunes(), ReadWorn());
         var rules = _data.SocketRules;
         var least = rules.LeastItemLevel(_gear.Difficulty);
+        var makeable = Makeable(owned);
         return kinds.DistinctBy(k => k.Id).Where(k => k.MaxSockets > 0)
             .SelectMany(k => Enumerable.Range(0, rules.Caps(k, least).DefaultIfEmpty(0).Max() + 1).Select(n => Planned(k, n)))
-            .Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
+            .Select(b => BestFor(b, owned, worn, makeable)).OfType<RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
     }
 }

@@ -51,11 +51,11 @@
 #0 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
 #1 town in LutGholein (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
 #2 town in KurastDocks (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint
-#8 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#8 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
 #16 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
 #18 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
 #19 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
-#27 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
+#27 town in RogueEncampment (level 56): next To LutGholein with Warriv; with the Countess runs waiting To LutGholein with Warriv
 #28 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
 #29 town in RogueEncampment (level 56): next Countess runes for Hearth; with the Countess runs waiting To LutGholein with Warriv
 #30 town in KurastDocks (level 56): next Countess runes for Hearth; with the Countess runs waiting Act1: every waypoint

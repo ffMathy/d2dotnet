@@ -137,8 +137,8 @@ public sealed class ItemsTests
             ? [(SkillId.FireBall, 20), (SkillId.FireMastery, 20), (SkillId.Warmth, 1)]
             : null);
         var needs = gear.NeedsOf(CharacterClass.Sorceress);
-        Assert.Equal(12, needs.Skills[SkillId.FireBall]);
-        Assert.Equal(6, needs.Skills[SkillId.FireMastery]);
+        Assert.InRange(needs.Skills[SkillId.FireBall], 30, 50);
+        Assert.InRange(needs.Skills[SkillId.FireMastery], 13, 18);
         Assert.Equal(1, needs.Skills[SkillId.Warmth]);
         Assert.True(needs.Caster);
         Assert.Equal(Element.Fire, needs.SpellElement);

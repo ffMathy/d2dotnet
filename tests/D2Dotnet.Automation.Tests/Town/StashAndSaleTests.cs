@@ -93,7 +93,72 @@ public sealed class StashAndSaleTests
         Assert.NotEqual(CarriedItem, sold);
     }
 
+    /// <summary>Her Leaf staff, off for a dagger and a shield, was sold at the same visit (14 December 2026, run 2684).</summary>
+    [GoldenFact]
+    public async Task The_staff_she_has_just_replaced_is_stashed_not_sold_and_comes_back_when_better()
+    {
+        var hisHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
+        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        var bank = new Bank(staff, dagger, hisHelm) { WithMercenary = true };
+        bank.Get<FormerGear>().Replaced([staff], dagger);
+        await bank.Get<TownSeller>().SellAsync(bank.Get<GameUi>());
+        Assert.Equal(0, bank.DialogsAsked);
+        await bank.Get<StashService>().StoreTreasuresAsync();
+        Assert.Equal(ItemLocation.Stash, bank.Where(CarriedItem));
+
+        // (A bot started anew knows it by its file. The dagger worse than it was thought: the staff is taken out to be worn.)
+        bank = new Bank(staff with { Id = new UnitId(70), Location = ItemLocation.Stash }, Dagger(skills: 0)) { Files = bank.Files };
+        await bank.Get<StashService>().TakeUpgradesAsync();
+        Assert.Equal(ItemLocation.Inventory, bank.Where(new UnitId(70)));
+        Assert.Empty(bank.Get<StashService>().ToSell);
+    }
+
+    [GoldenFact]
+    public async Task What_she_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
+    {
+        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        var bank = new Bank(staff with { Location = ItemLocation.Stash }, dagger);
+        bank.Get<FormerGear>().Replaced([staff], dagger);
+        bank.Level(59);
+        await bank.Get<StashService>().TakeUpgradesAsync();
+        Assert.Equal(ItemLocation.Stash, bank.Where(CarriedItem));
+        bank.Level(60);
+        await bank.Get<StashService>().TakeUpgradesAsync();
+        Assert.Equal(ItemLocation.Inventory, bank.Where(CarriedItem));
+        Assert.Equal([CarriedItem], bank.Get<StashService>().ToSell);
+
+        var full = new Bank([staff, dagger, .. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        full.Get<FormerGear>().Replaced([staff], dagger);
+        await full.Get<StashService>().StoreTreasuresAsync();
+        Assert.Equal(ItemLocation.Inventory, full.Where(CarriedItem));
+        Assert.False(full.Get<FormerGear>().Holds(staff));
+        Assert.Empty(full.Get<StashService>().ToSell);
+    }
+
+    [GoldenFact]
+    public void Only_one_former_weapon_is_kept_the_better_and_none_that_was_clearly_worse()
+    {
+        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        var former = new Bank(staff, dagger).Get<FormerGear>();
+        var wand = Of("wnd", 30, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic };
+        former.Replaced([wand], dagger);
+        Assert.False(former.Holds(wand));
+        former.Replaced([staff], dagger);
+        var better = Of("cst", 31, new Stat(StatId.AllSkills, 6)) with { Quality = ItemQuality.Magic };
+        former.Replaced([better], dagger);
+        Assert.True(former.Holds(better));
+        Assert.Equal([staff], former.LetGo([staff, better]));
+        // Worn again, it is former gear no more.
+        former.Replaced([dagger], better);
+        Assert.False(former.Holds(better));
+    }
+
     // ---- The items ----
+
+    private static Item Staff() => Data.RunewordCatalog.Simulate(Data.Runewords.First(r => r.Name == "Leaf"), RunewordPlanner.Planned(Data.FindItem("cst")!, 2), GemSlot.Weapon)
+        with { Id = CarriedItem, Location = ItemLocation.Inventory, Position = new Point(0, 0) };
+
+    private static Item Dagger(int skills) => Of("dir", 71, new Stat(StatId.AllSkills, skills)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
 
     private static Item Of(string code, uint id, params Stat[] stats)
     {
@@ -135,8 +200,13 @@ public sealed class StashAndSaleTests
             Game.Inventory = new Inventory { Items = items };
             _provider = TestHost.Over(Game, services => services.AddSingleton(Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
                 .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
-                .AddSingleton<IActMap>(this));
+                .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)));
         }
+
+        // (What is kept of her across runs: each bank's own.)
+        public string Files { get; init; } = Directory.CreateTempSubdirectory("bank").FullName;
+
+        public void Level(int level) => Game.Player = Game.Player! with { BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]) };
 
         public FakeGame Game { get; } = new();
 

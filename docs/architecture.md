@@ -3154,7 +3154,7 @@ flowchart TB
     for classes without a build. `CharacterProfile` gained `LifePerVitality` and `ManaPerEnergy` (NeedsOf's class tables,
     the Fire Sorceress's 2 and 2), and `BeltLayout` the spares `SpareHealing` and `SpareMana` (6 and 14 for every class, as
     before; the restock plan's, the gold's and the sale's numbers read them). The gear's `SpellElement` is the element
-    (`SkillTraits`, skills.txt's EType) most of her build's main attacks share (the maxed attacks, weighed 12), and
+    (`SkillTraits`, skills.txt's EType) most of her build's main attacks share (the maxed attacks, weighed 12; since 14 December 2026 by the damage a level adds, `SkillWorth`), and
     `ElementSkills` the weights of the skill pages those attacks are on: Fire and her fire page (42) for the Fire
     Sorceress, as before. The belt's columns are `ProfileRestockPlan.LayoutOf(profile.Belt, special)`: a boss's antidotes or
     thawing potions take the last column and a mana column stays before it (healing, healing, mana, the special one, for

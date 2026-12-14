@@ -34,17 +34,21 @@ public sealed class SynergyWeightTests
     public void Each_build_s_attacks_weigh_most_and_what_only_feeds_them_least(CharacterClass characterClass, SkillId[] attacks, SkillId[] feeds)
     {
         var needs = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default).NeedsOf(characterClass);
-        Assert.All(attacks, s => Assert.Equal(12, needs.Skills[s]));
+        // (A level of one, the damage it adds: 1.5% of it at least, a main attack among several the least.)
+        Assert.All(attacks, s => Assert.True(needs.Skills[s] > 8, $"{s}: {needs.Skills[s]:F1}"));
         Assert.All(feeds, s => Assert.Equal(1, needs.Skills[s]));
     }
 
     [GoldenFact]
-    public void A_mastery_an_aura_and_a_buff_keep_their_weight()
+    public void A_mastery_weighs_the_damage_it_adds_and_an_aura_and_a_buff_half_an_attack()
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
-        Assert.Equal(6, gear.NeedsOf(CharacterClass.Sorceress).Skills[SkillId.FireMastery]);
-        Assert.Equal(6, gear.NeedsOf(CharacterClass.Paladin).Skills[SkillId.Concentration]);
-        Assert.Equal(6, gear.NeedsOf(CharacterClass.Druid).Skills[SkillId.Hurricane]);
+        // (Fire Mastery at 20, 163%: 7 more a level, 2.6% of her damage, at 600 life 15 points.)
+        Assert.InRange(gear.NeedsOf(CharacterClass.Sorceress).Skills[SkillId.FireMastery], 13, 18);
+        var paladin = gear.NeedsOf(CharacterClass.Paladin).Skills;
+        Assert.Equal(paladin[SkillId.BlessedHammer] / 2, paladin[SkillId.Concentration], 6);
+        var druid = gear.NeedsOf(CharacterClass.Druid).Skills;
+        Assert.Equal(druid[SkillId.Tornado] / 2, druid[SkillId.Hurricane], 6);
     }
 
     /// <summary>The staff she wore on 14 December (Leaf, score 240 of which 72 for Fire Bolt) against a Spirit.</summary>
@@ -60,7 +64,7 @@ public sealed class SynergyWeightTests
             Class = CharacterClass.Sorceress, Stats = new StatList([new Stat(StatId.Level, 59)]),
             BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 25)]),
         };
-        Assert.InRange(gear.Score(leaf, CharacterClass.Sorceress)!.Value, 100, 175);
+        Assert.InRange(gear.Score(leaf, CharacterClass.Sorceress)!.Value, 200, 260);
         Assert.True(gear.Gain(spirit, her, [leaf with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }]) > 100);
     }
 

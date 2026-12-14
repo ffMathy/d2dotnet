@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Tests.Golden;
@@ -79,12 +80,15 @@ public sealed class PairOfHandsTests
             Inventory = new Inventory { Items = [Leaf(), Weapon("bsd", 2, allSkills: 1) with { Position = new Point(0, 0) }, Pledge(3) with { Position = new Point(2, 0) }] },
         };
         var hands = new Hands(game, shieldGoesOn);
-        using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window()));
+        using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
+            .AddSingleton(new DataFolder(Directory.CreateTempSubdirectory("pair").FullName)));
         provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         hands.Learn(provider.GetRequiredService<GameUi>(), provider.GetRequiredService<InventoryPanel>());
         Assert.Equal(shieldGoesOn, await provider.GetRequiredService<GearWearer>().WearPairAsync(provider.GetRequiredService<GameUi>()));
         ItemId[] worn = [ItemId.BroadSword, shieldGoesOn ? ItemId.LargeShield : Leaf().Class];
         Assert.Equal(worn, hands.Worn);
+        // Her staff is kept for now, not sold at the same visit; back in hand it is no former gear.
+        Assert.Equal(shieldGoesOn, provider.GetRequiredService<FormerGear>().Holds(game.Inventory.Items.Single(i => i.Id == Leaf().Id)));
     }
 
     // ---- Fixture ----

@@ -142,7 +142,7 @@ public sealed partial class SkillTraits
     [GeneratedRegex(@"skill\('([^']+)'\.blvl\)", RegexOptions.CultureInvariant)]
     private static partial Regex BaseLevels();
 
-    private static Element? ElementOf(string type) => type.ToLowerInvariant() switch
+    internal static Element? ElementOf(string type) => type.ToLowerInvariant() switch
     {
         "fire" => Element.Fire,
         "cold" => Element.Cold,

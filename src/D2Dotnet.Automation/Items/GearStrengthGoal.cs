@@ -39,13 +39,17 @@ public sealed partial class GearStrengthGoal
         // for it from then on ("enough Strength for the gear").
         if (slot != GearSlot.None && !gear.CanWear(player, item) && item.Info is { } needs && gear.IsForClass(item, player.Class)
             && player.Level >= needs.RequiredLevel && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= needs.RequiredDexterity
-            && needs.RequiredStrength > StrengthWanted && needs.RequiredStrength - (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= 40
+            && needs.RequiredStrength > StrengthWanted && WithinReach(player, item)
             && gear.Gain(item, player, equipped) is >= 8)
         {
             StrengthWanted = needs.RequiredStrength;
             Log(_logger, $"Strength wanted: {needs.RequiredStrength} for a {item.Quality} {item.Class} (she has {player.BaseStats.GetValue(StatId.Strength) ?? 0}).");
         }
     }
+
+    /// <summary>True when the Strength the item asks for is within 40 of hers (eight levels' points).</summary>
+    internal static bool WithinReach(MainPlayer player, Item item) =>
+        item.Info is { } needs && needs.RequiredStrength - (player.BaseStats.GetValue(StatId.Strength) ?? 0) <= 40;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

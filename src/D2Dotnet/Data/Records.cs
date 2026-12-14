@@ -382,6 +382,9 @@ public sealed record GemInfo(ItemId Item, IReadOnlyList<ItemProperty> Weapon, IR
 /// <param name="Code">Its base item's code.</param>
 public sealed record SetItemInfo(int Index, string Name, string Set, string Code)
 {
+    /// <summary>The level it asks for (the <c>lvl req</c> column), above its base's.</summary>
+    public int RequiredLevel { get; init; }
+
     /// <summary>Its own properties (prop1 to prop9), which it has worn alone.</summary>
     public IReadOnlyList<ItemProperty> Properties { get; init; } = [];
 
@@ -399,4 +402,8 @@ public sealed record SetItemInfo(int Index, string Name, string Set, string Code
 public sealed record SetInfo(string Name, IReadOnlyList<(int Worn, ItemProperty Property)> Partial, IReadOnlyList<ItemProperty> Full);
 
 /// <summary>A unique item (uniqueitems.txt) by its index, which the item's data holds.</summary>
-public sealed record UniqueItemInfo(int Index, string Name, string Code);
+public sealed record UniqueItemInfo(int Index, string Name, string Code)
+{
+    /// <summary>The level it asks for (the <c>lvl req</c> column), above its base's.</summary>
+    public int RequiredLevel { get; init; }
+}

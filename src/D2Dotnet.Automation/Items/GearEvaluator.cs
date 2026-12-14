@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Collections.Frozen;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Characters;
@@ -103,8 +104,13 @@ public sealed class GearEvaluator : IItemEvaluator
     public GearSlot SlotOf(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.TypeCode is not { } type)
-            return GearSlot.None;
+        return item.TypeCode is { } type ? _slots.GetOrAdd(type, SlotOf) : GearSlot.None;
+    }
+
+    private readonly ConcurrentDictionary<string, GearSlot> _slots = new(StringComparer.Ordinal);
+
+    private GearSlot SlotOf(string type)
+    {
         foreach (var (code, slot) in SlotTypes)
         {
             if (_data.IsItemType(type, code))
@@ -114,17 +120,30 @@ public sealed class GearEvaluator : IItemEvaluator
         return GearSlot.None;
     }
 
-    /// <summary>True when the character meets the item's level, strength and dexterity (the base item's; magic changes to them are not counted).</summary>
+    /// <summary>
+    /// True when the character meets the item's level (its base's, its own for a unique or set one, and what its magic adds),
+    /// strength and dexterity, by her own points: what gear gives her goes with the gear, as the staff taken off for a shield
+    /// would take the Strength the shield is worn by. (The base's strength and dexterity; magic changes to them are not counted.)
+    /// </summary>
     public bool CanWear(MainPlayer player, Item item)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(item);
         return item.Info is { } info
                && IsForClass(item, player.Class)
-               && player.Level >= info.RequiredLevel
+               && player.Level >= RequiredLevel(item, info)
                && (player.BaseStats.GetValue(StatId.Strength) ?? 0) >= info.RequiredStrength
                && (player.BaseStats.GetValue(StatId.Dexterity) ?? 0) >= info.RequiredDexterity;
     }
+
+    // (A unique asks for far more than its base: one picked up above her level passed for wearable, and was clicked on and put
+    // back at every visit.)
+    private int RequiredLevel(Item item, ItemInfo info) => Math.Max(info.RequiredLevel, item.Quality switch
+    {
+        ItemQuality.Unique when item.IsIdentified => _data.UniqueItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
+        ItemQuality.Set when item.IsIdentified => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
+        _ => 0,
+    }) + (item.GetStat(StatId.LevelRequire) ?? 0);
 
     /// <summary>True when the class may use the item: it has no class of its own (a Wolf Head is for druids only).</summary>
     public bool IsForClass(Item item, CharacterClass characterClass)
@@ -153,45 +172,58 @@ public sealed class GearEvaluator : IItemEvaluator
     public Difficulty Difficulty { get; set; } = Difficulty.Normal;
 
     /// <summary>
-    /// What the class wants from gear: the skills of its build (a level of its main attacks worth most), its spell
-    /// element and skill pages, whether it casts. (The old weighing counted a +3 to any one skill, Ice Bolt too, and
-    /// resistances past the cap as much as below it: three lightning rings looked better than a fire one.)
+    /// What the class wants from gear once its build is done: the skills of its build, a level of each by the damage it adds
+    /// (<see cref="SkillWorth"/>), its spell element and skill pages, whether it casts. What a character weighs her own gear
+    /// by is <see cref="NeedsOf(MainPlayer)"/>.
     /// </summary>
     public GearNeeds NeedsOf(CharacterClass characterClass)
     {
+        var plan = (_buildSkills(characterClass) ?? []).GroupBy(s => s.Skill).ToDictionary(g => g.Key, g => g.Max(s => s.Level));
+        return NeedsOf(characterClass, _attackSkills(characterClass).Where(plan.ContainsKey), plan, SkillWorth.UsualLife);
+    }
+
+    /// <summary>
+    /// What she wants from gear now: as her class's build, but by the points she has spent, the attacks she has of it (the
+    /// strongest she plays with while she has none of its main ones) and her own life.
+    /// </summary>
+    public GearNeeds NeedsOf(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var points = player.Skills.Where(s => s.Value.Level > 0).ToDictionary(s => s.Key, s => (int)s.Value.Level);
+        var attacks = _attackSkills(player.Class).Where(points.ContainsKey).Concat(_profiles.For(player).AsPlayed(player).Skills.Attacks.Where(points.ContainsKey)).ToList();
+        // (Nothing of it yet: the build's end. Her life without gear, which wearing other gear does not change: with it, two
+        // sets of unlike life could each look better while the other is worn.)
+        return attacks.Exists(Damage.Deals)
+            ? NeedsOf(player.Class, attacks, points, player.BaseStats.GetValue(StatId.MaxLife) is { } life and > 0 ? life : SkillWorth.UsualLife)
+            : NeedsOf(player.Class);
+    }
+
+    // The needs of the class's build with these attacks, points and life. (The old weighing counted a +3 to any one skill, Ice
+    // Bolt too, and resistances past the cap as much as below it: three lightning rings looked better than a fire one.)
+    private GearNeeds NeedsOf(CharacterClass characterClass, IEnumerable<SkillId> attacks, Dictionary<SkillId, int> points, double life)
+    {
         // (Stage 42 of docs/architecture.md: her profile's UsesMana; was a Sorceress, a Necromancer or a Warlock.)
         var profile = _profiles.For(characterClass);
-        var caster = profile.UsesMana;
-        var skills = new Dictionary<SkillId, double>();
-        if (_buildSkills(characterClass) is { } build)
-        {
-            var attacks = _attackSkills(characterClass);
-            var synergies = FeedsOnly(build, attacks, profile);
-            foreach (var (skill, level) in build)
-            {
-                // Its main attacks (maxed, cast all the time) most; a mastery or a maxed skill less; a one-point utility little.
-                // (A skill maxed for what it adds to them as little: see FeedsOnly.)
-                var weight = synergies.Contains(skill) ? 1 : attacks.Contains(skill) && level >= 20 ? 12 : level >= 20 ? 6 : attacks.Contains(skill) ? 3 : 1;
-                skills[skill] = Math.Max(skills.GetValueOrDefault(skill), weight);
-            }
-        }
+        var ranks = Ranks(characterClass, profile);
+        var main = attacks.Where(a => ranks.GetValueOrDefault(a) == MainAttack).ToList();
+        var worth = new SkillWorth(Damage, _data.SkillTraits, main.Count > 0 ? main : attacks.Where(Damage.Deals).Take(1), ranks.Keys, s => points.GetValueOrDefault(s), life);
+        // A main attack's level, a mastery's: the damage it adds. What the tables do not put in damage (an aura, a buff, an
+        // attack not learned yet): by its rank beside a main attack's.
+        var skills = ranks.ToDictionary(r => r.Key, r => worth.Of(r.Key) ?? (r.Value <= 1 || !worth.Known ? r.Value : worth.OfAttack * r.Value / MainAttack));
 
         // The skill pages of the build's maxed skills (skilldesc.txt SkillPage), as the game numbers them: class × 3 + page − 1.
         var tabs = new Dictionary<int, double>();
-        foreach (var (skill, weight) in skills.Where(s => s.Value >= 6))
+        foreach (var (skill, weight) in skills.Where(s => ranks[s.Key] >= Maxed || worth.Of(s.Key) is not null))
         {
-            if (_data.Skills.Find(skill) is { } info && _data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description)
-            {
-                var tab = (int)characterClass * 3 + description.Page - 1;
+            if (TabOf(characterClass, skill) is { } tab)
                 tabs[tab] = tabs.GetValueOrDefault(tab) + weight;
-            }
         }
 
-        var (element, elementTabs) = SpellElementOf(characterClass, skills);
+        var (element, elementTabs) = SpellElementOf(characterClass, ranks);
         return new GearNeeds
         {
             Class = characterClass,
-            Caster = caster,
+            Caster = profile.UsesMana,
             Skills = skills,
             SkillTabs = tabs,
             // (Stage 42: her build's element, Fire for the Fire Sorceress; was Fire for any Sorceress.)
@@ -199,12 +231,42 @@ public sealed class GearEvaluator : IItemEvaluator
             // (Her fire page: +3 to Fire Skills on Leaf counted for Teleport and Charged Bolt too.) (Stage 42: the pages of
             // her main attacks of the element, the Fire Sorceress's fire page; was a Sorceress's first page.)
             ElementSkills = elementTabs.Sum(tabs.GetValueOrDefault),
+            ElementDamagePercent = element is { } more && worth.Known ? worth.MorePercent(more) : 1.5,
+            ElementPiercePercent = element is { } less && worth.Known ? worth.LessResistance(less) : 2,
             Difficulty = Difficulty,
             // (Stage 42: her profile's; were the class tables, which Profiles.Generic keeps.)
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,
         };
     }
+
+    // The ranks of a build's skills: its main attacks (maxed, cast all the time), what it maxes beside them (a mastery, an
+    // aura), its other attacks, and a one-point utility.
+    private const int MainAttack = 12;
+    private const int Maxed = 6;
+    private const int OtherAttack = 3;
+
+    private Dictionary<SkillId, int> Ranks(CharacterClass characterClass, CharacterProfile profile)
+    {
+        var ranks = new Dictionary<SkillId, int>();
+        if (_buildSkills(characterClass) is not { } build)
+            return ranks;
+        var attacks = _attackSkills(characterClass);
+        var synergies = FeedsOnly(build, attacks, profile);
+        foreach (var (skill, level) in build)
+        {
+            // (A skill maxed for what it adds to the attacks counts as little as a utility: see FeedsOnly.)
+            var rank = synergies.Contains(skill) ? 1 : attacks.Contains(skill) && level >= 20 ? MainAttack : level >= 20 ? Maxed : attacks.Contains(skill) ? OtherAttack : 1;
+            ranks[skill] = Math.Max(ranks.GetValueOrDefault(skill), rank);
+        }
+
+        return ranks;
+    }
+
+    private int? TabOf(CharacterClass characterClass, SkillId skill) =>
+        _data.Skills.Find(skill) is { } info && _data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description
+            ? (int)characterClass * 3 + description.Page - 1
+            : null;
 
     // The skills of the build maxed only for their synergy to its main attacks: the game counts the points spent in them
     // (skills.txt: skill('Fire Bolt'.blvl)), so a level of them from an item adds nothing to what she casts. A maxed skill
@@ -229,12 +291,12 @@ public sealed class GearEvaluator : IItemEvaluator
     }
 
     // Her spell element (stage 42 of docs/architecture.md): the element (SkillTraits, skills.txt's EType) of the main
-    // attacks of her build, the maxed ones she casts all the time (weighed 12 above), the one most of them share (the
+    // attacks of her build, the maxed ones she casts all the time, the one most of them share (the
     // first of the build's order on a tie); none without a build, or when they have no element. With it, the skill tabs
     // those attacks are on (class × 3 + page − 1), whose levels a "+1 to the element's skills" raises.
-    private (Element? Element, IReadOnlyList<int> Tabs) SpellElementOf(CharacterClass characterClass, Dictionary<SkillId, double> skills)
+    private (Element? Element, IReadOnlyList<int> Tabs) SpellElementOf(CharacterClass characterClass, Dictionary<SkillId, int> ranks)
     {
-        var main = skills.Where(s => s.Value >= 12)
+        var main = ranks.Where(s => s.Value >= MainAttack)
             .Select(s => (Skill: s.Key, Element: _data.SkillTraits.Find(s.Key)?.Element))
             .Where(s => s.Element is not null)
             .ToList();
@@ -242,10 +304,8 @@ public sealed class GearEvaluator : IItemEvaluator
             return (null, []);
         var element = main.GroupBy(s => s.Element!.Value).OrderByDescending(g => g.Count()).First().Key;
         var tabs = main.Where(s => s.Element == element)
-            .Select(s => _data.Skills.Find(s.Skill) is { } info && _data.SkillDescriptions.Find(info.Description) is { Page: > 0 } description
-                ? (int)characterClass * 3 + description.Page - 1
-                : -1)
-            .Where(t => t >= 0)
+            .Select(s => TabOf(characterClass, s.Skill))
+            .OfType<int>()
             .Distinct()
             .ToList();
         return (element, tabs);
@@ -254,8 +314,10 @@ public sealed class GearEvaluator : IItemEvaluator
     // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
     private GearNeeds MercenaryNeeds()
     {
+        if (_mercenaryNeeds is { } known && known.Difficulty == Difficulty)
+            return known;
         var generic = Profiles.Generic(CharacterClass.Barbarian);
-        return new GearNeeds
+        return _mercenaryNeeds = new GearNeeds
         {
             Class = CharacterClass.Barbarian,
             Caster = generic.UsesMana,
@@ -269,8 +331,30 @@ public sealed class GearEvaluator : IItemEvaluator
         };
     }
 
+    private GearNeeds? _mercenaryNeeds;
+
     private GearNeeds Needs(CharacterClass characterClass) =>
         _needs.TryGetValue((characterClass, Difficulty), out var needs) ? needs : _needs[(characterClass, Difficulty)] = NeedsOf(characterClass);
+
+    // Her own needs, worked out anew when she has spent a point, gained life or changed difficulty. (Asked for every item
+    // weighed: the player read last is told by her lists first.)
+    private GearNeeds Needs(MainPlayer player)
+    {
+        if (_hers is { } hers && hers.Difficulty == Difficulty && ReferenceEquals(hers.Skills, player.Skills) && ReferenceEquals(hers.Stats, player.BaseStats) && hers.Needs.Class == player.Class)
+            return hers.Needs;
+        var key = $"{player.BaseStats.GetValue(StatId.MaxLife)} {string.Join(' ', player.Skills.Where(s => s.Value.Level > 0).OrderBy(s => s.Key).Select(s => $"{(int)s.Key}:{s.Value.Level}"))}";
+        var needs = _hers is { } before && before.Difficulty == Difficulty && before.Key == key && before.Needs.Class == player.Class ? before.Needs : NeedsOf(player);
+        _hers = new Hers(player.Skills, player.BaseStats, Difficulty, key, needs);
+        return needs;
+    }
+
+    private sealed record Hers(IReadOnlyDictionary<SkillId, SkillPoints> Skills, StatList Stats, Difficulty Difficulty, string Key, GearNeeds Needs);
+
+    private Hers? _hers;
+
+    private SkillDamage Damage => _damage ??= new SkillDamage(_data);
+
+    private SkillDamage? _damage;
 
     /// <summary>
     /// How good the item is for the class on its own (null while it is not identified, when its magic is unknown):
@@ -334,11 +418,16 @@ public sealed class GearEvaluator : IItemEvaluator
     public double ValueOf(IReadOnlyCollection<Item> worn, CharacterClass characterClass)
     {
         ArgumentNullException.ThrowIfNull(worn);
+        return ValueOf(worn, Needs(characterClass));
+    }
+
+    private double ValueOf(IReadOnlyCollection<Item> worn, GearNeeds needs, Dictionary<Item, double>? known = null)
+    {
         var items = worn.Where(e => !KeepPolicy.IsBroken(e)).ToList();
         var value = items.Sum(Extra);
         if (SetBonus(items) is { } bonus)
             items.Add(bonus);
-        return GearValue.Of(items, Needs(characterClass)) + value;
+        return GearValue.Of(items, needs, i => known is not null && known.TryGetValue(i, out var own) ? own : GearValue.WithoutResistances(i, needs)) + value;
     }
 
     /// <summary>The bonuses of the set items among the items, as one made-up item (null for none).</summary>
@@ -387,8 +476,28 @@ public sealed class GearEvaluator : IItemEvaluator
                 fit = WeaponFitWorth;
         }
 
-        return ValueOf(after, player.Class) - ValueOf(equipped, player.Class) + fit;
+        var needs = Needs(player);
+        var now = WeighedNow(equipped, needs);
+        return ValueOf(after, needs, now.Own) - now.Value + fit;
     }
+
+    // What she wears now, weighed once for all that is weighed against it (items never change, so the same ones weigh the same).
+    private WornNow WeighedNow(IReadOnlyList<Item> equipped, GearNeeds needs)
+    {
+        if (_now is not { } now || !ReferenceEquals(now.Needs, needs) || now.Worn.Length != equipped.Count || now.Worn.Where((item, i) => !ReferenceEquals(item, equipped[i])).Any())
+        {
+            var own = new Dictionary<Item, double>(ReferenceEqualityComparer.Instance);
+            foreach (var item in equipped)
+                own[item] = GearValue.WithoutResistances(item, needs);
+            _now = now = new WornNow([.. equipped], needs, ValueOf(equipped, needs, own), own);
+        }
+
+        return now;
+    }
+
+    private sealed record WornNow(Item[] Worn, GearNeeds Needs, double Value, Dictionary<Item, double> Own);
+
+    private WornNow? _now;
 
     /// <summary>
     /// The one-handed weapon and the shield among <paramref name="owned"/> clearly better together than the two-handed weapon
@@ -653,7 +762,7 @@ public sealed class GearEvaluator : IItemEvaluator
             return null;
         if (worn.Count == 1)
             return worn[0];
-        var needs = Needs(player.Class);
+        var needs = Needs(player);
         var rest = equipped.Where(e => !KeepPolicy.IsBroken(e)).ToList();
         return worn.MaxBy(e => KeepPolicy.IsBroken(e) ? double.MaxValue : GearValue.Gain(upgrade, rest, needs, e));
     }
