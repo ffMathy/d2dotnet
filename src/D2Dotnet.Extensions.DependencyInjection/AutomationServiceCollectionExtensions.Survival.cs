@@ -33,7 +33,8 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The survival check: the policy's decision, acted on, over the context read at each check.
         services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<IActMap>(),
-            sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>()));
+            sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
+            { HeldUp = sp.Get<HeldUpWatch>() });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()));
 

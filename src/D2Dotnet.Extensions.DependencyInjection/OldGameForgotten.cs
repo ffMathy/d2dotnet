@@ -42,6 +42,7 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<ChaosSanctuaryProgress>().ForgetGame();
         services.GetRequiredService<WalkedGround>().ForgetGame();
         services.GetRequiredService<EquipmentService>().ForgetGame();
+        services.GetRequiredService<GearWearer>().ForgetGame();
         services.GetRequiredService<QuestServices>().BossLoot.ForgetGame();
         return default;
     }

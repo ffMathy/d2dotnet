@@ -611,6 +611,41 @@ public sealed partial class FightEngineTests
         Assert.InRange((f.Now - started).TotalSeconds, 2.9, 4);
     }
 
+    // The Infector of Souls's Venom Lords, immune like him: she stood among ten of them, 11 from him, and died of it.
+    [Fact]
+    public async Task She_gets_off_the_boss_s_guards_when_nothing_of_hers_hurts_them_either()
+    {
+        var f = new Fixture();
+        f.World.Monsters.Add(Foe(1, new Point(88, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
+        f.World.Monsters.Add(Foe(3, new Point(90, 100), kind: MonsterId.Guard, life: 32_768));
+        f.Roles.Unhurt.Add(new UnitId(1));
+        for (var i = 0u; i < 4; i++)
+        {
+            f.World.Monsters.Add(Foe(10 + i, new Point(98, 97 + (int)(2 * i)), life: 32_768));
+            f.Roles.Unhurt.Add(new UnitId(10 + i));
+        }
+
+        var walks = new Lands(f.Roles);
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, walks, CharacterProfileProvider.Default, f.Reporter, f.Clock);
+        f.Clock.OnWait = () => f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
+        Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Infector of Souls"));
+        var off = Assert.Single(walks.To);
+        Assert.All(f.World.Monsters.Where(m => m.Id.Value >= 10), m => Assert.True(m.Position.DistanceTo(off) >= OutOfThePack.Clear));
+    }
+
+    // She is where she was to go at once.
+    private sealed class Lands(Roles roles) : IWalker
+    {
+        public List<Point> To { get; } = [];
+
+        public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null, CancellationToken cancellationToken = default)
+        {
+            To.Add(target);
+            roles.Her = roles.Her with { Position = target };
+            return Task.CompletedTask;
+        }
+    }
+
     [Fact]
     public void She_steps_off_a_boss_who_is_on_her_to_where_he_is_still_in_sight()
     {

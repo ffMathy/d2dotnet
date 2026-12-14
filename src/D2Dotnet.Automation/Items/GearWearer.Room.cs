@@ -50,10 +50,17 @@ public sealed partial class GearWearer
     }
 
     // What was put in the stash to make room for a swap and belongs in the bag (a runeword's base): taken back after it.
-    private readonly List<UnitId> _putAway = [];
+    private readonly HashSet<UnitId> _putAway = [];
 
     // The set's pieces being worn one by one: none of them is put away for another.
     private HashSet<UnitId> _group = [];
+
+    /// <summary>A new game: its unit ids are other items.</summary>
+    public void ForgetGame()
+    {
+        _putAway.Clear();
+        _group.Clear();
+    }
 
     // Room in the bag for what `room` asks: with too little, what she keeps goes to the stash, then the loot is sold, then the
     // rest of the gear goes to the stash too; never the items of `swap`. False when there is still too little: nothing is put on.
@@ -72,7 +79,7 @@ public sealed partial class GearWearer
         {
             var before = Carried();
             await _stash.StoreAsync(keep, also: i => _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem, cancellationToken).ConfigureAwait(false);
-            _putAway.AddRange(before.Select(i => i.Id).Except(Carried().Select(i => i.Id)));
+            _putAway.UnionWith(before.Select(i => i.Id).Except(Carried().Select(i => i.Id)));
         }
 
         if (room())

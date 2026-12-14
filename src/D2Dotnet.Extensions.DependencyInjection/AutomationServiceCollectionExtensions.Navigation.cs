@@ -91,6 +91,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The journeys from level to level and act to act, by the first leg of a hop that takes her on.
         services.TryAddSingleton(sp => new Traveler(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), [
+            new HeldUpLeg(sp.Get<HeldUpWatch>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<HeldUpLeg>()),
             new CrossActLeg(sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Get<WaypointTraveler>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<CrossActLeg>()),
             new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IWalker>(), sp.Get<IAreaTransitionWaiter>()),
             new ActivatePassingWaypointLeg(sp.Get<IWaypointActivation>()),

@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
@@ -95,6 +96,9 @@ public sealed record SurvivalContext
 
     /// <summary>True on the way to town (a retreat under way).</summary>
     public bool Retreating { get; init; }
+
+    /// <summary>How long of the last seconds the bot was kept from running, when that is too long to fight (<see cref="HeldUpWatch"/>); else zero.</summary>
+    public TimeSpan HeldUp { get; init; }
 
     /// <summary>True while gold farming without potions (the cheap ones it bought are drunk; with none left, away).</summary>
     public bool NoPotions { get; init; }

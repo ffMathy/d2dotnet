@@ -72,6 +72,24 @@ public sealed class DefaultSurvivalPolicyTests
 
     private static Belt Strengths => BeltOf(Minor, Greater, Super);
 
+    /// <summary>76% life among fourteen Apparitions, waits of 50 ms taking up to 516: dead three seconds later, nothing pressed (14 December 2026, 13:36:02).</summary>
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Held_up_she_leaves_a_fight_whatever_her_life(CharacterClass @class)
+    {
+        var fight = InNightmare(Context(life: 76, belt: Strengths, enemies: Pack(14), @class: @class)) with { TownPortals = 5 };
+        Assert.False(Policy.Evaluate(fight).Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame);
+        var heldUp = Policy.Evaluate(fight with { HeldUp = TimeSpan.FromSeconds(1.5) });
+        Assert.True(heldUp.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame);
+        Assert.Contains("the computer is too busy", heldUp.Reason, StringComparison.Ordinal);
+        Assert.Equal(SurvivalAction.Retreat, Policy.Evaluate(fight with { Life = 100, LifeSeen = [new LifeReading(Now, 100)], HeldUp = TimeSpan.FromSeconds(1) }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(fight with { TownPortals = 0, HeldUp = TimeSpan.FromSeconds(1) }).Action);
+        // With nothing about, or on her way to town already, it is nothing to leave for.
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(Context() with { HeldUp = TimeSpan.FromSeconds(2) }).Action);
+        Assert.Equal(SurvivalAction.Continue, Policy.Evaluate(Context(enemies: Pack(3)) with { Retreating = true, HeldUp = TimeSpan.FromSeconds(1) }).Action);
+    }
+
     [Fact]
     public void Full_life_with_nothing_about_goes_on()
     {

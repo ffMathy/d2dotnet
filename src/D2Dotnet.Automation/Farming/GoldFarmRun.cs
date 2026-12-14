@@ -16,17 +16,15 @@ namespace D2Dotnet.Automation.Farming;
 /// <summary>When and where gold is farmed.</summary>
 public sealed class GoldFarmOptions
 {
-    /// <summary>The gold farmed to when nothing dearer is asked for.</summary>
+    /// <summary>What repairs and potions take of her when she is broke.</summary>
     public const int DefaultStopAt = 5_000;
 
-    // Everything waits for gold: below 1,000 past level 10, farmed to 5,000 before anything else (quests, rewards,
-    // waypoints, the Leaf staff); then played on until it falls below 10,000 again.
-    // (5,000, not 50,000: the user's call; the Leaf staff costs about 1,000.)
+    // Everything waits for gold below 1,000 past level 10 (quests, rewards, waypoints): no repair, no potion.
 
     /// <summary>Farming starts below this much gold (carried and stashed).</summary>
     public int StartBelow { get; set; } = 1_000;
 
-    /// <summary>The gold farmed to (the <see cref="IFundsRequests"/> floor).</summary>
+    /// <summary>What she is to have for repairs and potions when broke (how far it is farmed: <see cref="FundsGoal"/>).</summary>
     public int StopAt { get; set; } = DefaultStopAt;
 
     /// <summary>Not below this level.</summary>
@@ -99,6 +97,9 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private readonly Dictionary<AreaId, int> _poorRounds = [];
     private (Difficulty Difficulty, int Level) _countedAt;
 
+    // Her gold when last read, for the title.
+    private int _held;
+
     // The round before: its spot, the gold she had at its start, and whether it was cleared to the end.
     private (AreaId Spot, int Gold, bool Cleared)? _lastRound;
 
@@ -128,7 +129,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     }
 
     /// <inheritdoc/>
-    public string Title => $"Gold farming (to {_funds.Target:N0})";
+    public string Title => _funds is IFundsGoal { Goal: { } goal } ? $"Gold for {goal.ForWhat}: {_held:N0} of {goal.Target:N0} ({goal.Needed:N0} needed)" : "Gold farming";
 
     /// <inheritdoc/>
     public string LogName => "GoldFarming";
@@ -148,10 +149,12 @@ public sealed partial class GoldFarmRun : IFundsActivity
         if (_roles.Reader.ReadMainPlayer() is not { } player || player.Level < _options.FromLevel)
             return true;
         var gold = Gold();
-        if (!_funds.Farming && (gold < _options.StartBelow || (_funds.Open is not null && gold < _funds.Target)))
+        // Broke: what she pays for then is the repairs and potions.
+        if (!_funds.Farming && _funds.Open is null && gold < _options.StartBelow)
+            _funds.Request(_options.StopAt, "repairs and potions");
+        if (_funds.Open is not null && gold < _funds.Target)
         {
             _funds.BeginFarming();
-            Log(_logger, $"Gold: {gold}: farming gold until {_funds.Target}.");
         }
         else if (_funds.Open is not null && gold >= _funds.Target)
         {
@@ -208,7 +211,7 @@ public sealed partial class GoldFarmRun : IFundsActivity
     private int Gold()
     {
         var inventory = _roles.Reader.ReadInventory();
-        return inventory.Gold + inventory.StashGold.Sum();
+        return _held = inventory.Gold + inventory.StashGold.Sum();
     }
 
     private int MonsterLevel(AreaId area) =>

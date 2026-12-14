@@ -13,8 +13,8 @@ namespace D2Dotnet.Automation.Town;
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="IGoldRequests"/></example>
 public interface IGoldRequests
 {
-    /// <summary>Asks for gold farming until <paramref name="gold"/> (at least the floor), for <paramref name="forWhat"/>.</summary>
-    /// <param name="gold">The gold to farm to.</param>
+    /// <summary>Asks for gold farming for <paramref name="forWhat"/>, which costs <paramref name="gold"/>.</summary>
+    /// <param name="gold">What it costs: how much more is farmed is the farming's own rule.</param>
     /// <param name="forWhat">What it is for, as a player says it ("a mercenary").</param>
     void Request(int gold, string forWhat);
 

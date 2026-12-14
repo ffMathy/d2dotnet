@@ -708,43 +708,56 @@ public sealed class LevellingFundsFarmingTests
     [Fact]
     public void What_is_bought_is_not_farmed_for_any_more()
     {
-        var funds = new FundsRequests(5_000);
+        var funds = new FundsRequests();
         funds.Request(26_230, "the mercenary's resurrection");
         funds.Bought("a mercenary");
         Assert.NotNull(funds.Open);
         funds.Bought("the mercenary's resurrection");
         Assert.Null(funds.Open);
-        Assert.Equal(5_000, funds.Target);
 
-        // Bought while it is farmed for: the farming goes on to the usual floor only.
+        // Bought while it is farmed for: the farming is over.
         funds.Request(26_230, "the mercenary's resurrection");
         funds.BeginFarming();
         funds.Bought("the mercenary's resurrection");
-        Assert.True(funds.Farming);
-        Assert.Equal(5_000, funds.Target);
+        Assert.False(funds.Farming);
+        Assert.Equal((null, 0), (funds.Goal, funds.Target));
     }
 
+    [Theory]
+    [InlineData(50_000, 20_000, 3, 10_650_000, 110_000)] // the user's example
+    [InlineData(50_000, 20_000, 1, 10_650_000, 50_000)]
+    [InlineData(50_000, 20_000, 3, 80_000, 80_000)] // no more than purse and stash hold
+    [InlineData(50_000, 20_000, 3, 30_000, 50_000)] // and never less than the thing costs
+    [InlineData(50_000, 50_000, 3, 10_650_000, 50_000)]
+    [InlineData(50_000, 343_098, 3, 10_650_000, 343_098)] // nothing missing, nothing farmed
+    public void The_goal_is_what_she_has_and_what_is_missing_three_times(int needed, int had, double times, long holds, int target) =>
+        Assert.Equal(target, FundsGoal.For("a base", needed, had, times, holds).Target);
+
     [Fact]
-    public void A_request_opens_once_raises_the_target_and_ends_when_farmed()
+    public void A_goal_is_fixed_as_its_farming_starts_and_stands_for_one_named_purchase()
     {
         var logger = new ListLogger<FundsRequests>();
-        var funds = new FundsRequests(5_000, logger);
-        Assert.Null(funds.Open);
-        Assert.Equal(5_000, funds.Target);
+        var gold = 20_000;
+        var funds = new FundsRequests(0, logger) { Held = () => (gold, 10_000_000) };
+        Assert.Equal((null, 0), (funds.Open, funds.Target));
         funds.Request(12_000, "a mercenary");
-        funds.Request(15_000, "the mercenary's resurrection");
-        Assert.Equal(new FundsRequest(15_000, "a mercenary"), funds.Open);
-        Assert.Equal([$"Gold farming first: a mercenary (to {12_000:N0})."], logger.Lines);
+        funds.Request(50_000, "a Monarch for Spirit");
+        funds.Request(15_000, "a mercenary");
+        Assert.Equal(new FundsRequest(50_000, "a Monarch for Spirit"), funds.Open);
         funds.BeginFarming();
         Assert.True(funds.Farming);
         Assert.Null(funds.Open);
-        // While farming: the target raised, nothing opened.
-        funds.Request(20_000, "something dearer");
+        Assert.Equal(new FundsGoal("a Monarch for Spirit", 50_000, 20_000, 110_000), funds.Goal);
+        Assert.Equal($"Gold for a Monarch for Spirit: {20_000:N0} of {110_000:N0} ({50_000:N0} needed).", logger.Lines[^1]);
+        // It does not grow as she earns, nor by what is asked for meanwhile.
+        gold = 60_000;
+        funds.Request(55_000, "a Monarch for Spirit");
+        funds.Request(200_000, "something dearer");
+        Assert.Equal(110_000, funds.Target);
         Assert.Null(funds.Open);
-        Assert.Equal(20_000, funds.Target);
         funds.Satisfied();
         Assert.False(funds.Farming);
-        Assert.Equal(5_000, funds.Target);
+        Assert.Equal((null, null, 0), (funds.Open, funds.Goal, funds.Target));
     }
 
     [Fact]
@@ -916,30 +929,33 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
-    public void Gold_farming_starts_below_a_thousand_from_level_11_and_ends_at_the_target()
+    public void Gold_is_farmed_for_repairs_when_broke_and_for_a_named_purchase_only()
     {
         var bot = new FakeFarming { GoldHeld = 900, Me = Her(10) };
-        var funds = new FundsRequests();
+        var funds = new FundsRequests(0) { Held = () => (bot.GoldHeld, 10_000_000) };
         var logger = new ListLogger<GoldFarmRun>();
         var run = bot.GoldFarm(new GameDatabase(new NoFiles()), funds, logger);
         Assert.True(run.IsDone(Context()));
         bot.Me = Her(11);
         Assert.False(run.IsDone(Context()));
-        Assert.Equal($"Gold farming (to {5_000:N0})", run.Title);
-        bot.GoldHeld = 4_999;
+        Assert.Equal($"Gold for repairs and potions: {900:N0} of {13_200:N0} ({5_000:N0} needed)", run.Title);
+        bot.GoldHeld = 13_199;
         Assert.False(run.IsDone(Context()));
-        bot.GoldHeld = 5_000;
+        bot.GoldHeld = 13_200;
         Assert.True(run.IsDone(Context()));
-        Assert.Equal(["Gold: 900: farming gold until 5000.", "Gold: 5000: done farming."], logger.Lines);
+        Assert.Equal(["Gold: 13200: done farming."], logger.Lines);
 
-        // A purchase waiting: farmed to its price; one already affordable is dropped.
+        // With nothing to buy, none is farmed, however little more she has than nothing.
+        bot.GoldHeld = 1_000;
+        Assert.True(run.IsDone(Context()));
+
+        // A purchase waiting: farmed for; one already affordable is dropped.
         funds.Request(12_000, "a mercenary");
         bot.GoldHeld = 8_000;
         Assert.False(run.IsDone(Context()));
-        Assert.Equal($"Gold farming (to {12_000:N0})", run.Title);
-        bot.GoldHeld = 12_000;
+        Assert.Equal($"Gold for a mercenary: {8_000:N0} of {20_000:N0} ({12_000:N0} needed)", run.Title);
+        bot.GoldHeld = 20_000;
         Assert.True(run.IsDone(Context()));
-        Assert.Equal(5_000, funds.Target);
         funds.Request(6_000, "a cheap thing");
         Assert.True(run.IsDone(Context()));
         Assert.Null(funds.Open);
@@ -952,6 +968,7 @@ public sealed class LevellingFundsFarmingTests
         var bot = new FakeFarming { GoldHeld = 100, Me = Her(20) };
         bot.ActsBeenIn.UnionWith([ActId.Act2, ActId.Act3]);
         var run = bot.GoldFarm(GoldenGame.Install!.Data, new FundsRequests());
+        Assert.False(run.IsDone(Context()));
         await run.RunAsync(Context());
         // Two acts below the latest (Act 3): Act 1's Pit, both its levels.
         Assert.Equal(
@@ -1075,12 +1092,12 @@ public sealed class LevellingFundsFarmingTests
         var funds = services.GetRequiredService<FundsRequests>();
         Assert.Same(funds, services.GetRequiredService<IFundsRequests>());
         Assert.Same(funds, services.GetRequiredService<IGoldRequests>());
-        Assert.Equal(GoldFarmOptions.DefaultStopAt, funds.Target);
+        Assert.Equal(0, funds.Target);
+        Assert.NotNull(funds.Held);
         // Its farming is on the field's mode, which the repairs read.
-        funds.BeginFarming();
-        Assert.True(services.GetRequiredService<FieldMode>().Farming);
-        funds.Satisfied();
-        Assert.False(services.GetRequiredService<FieldMode>().Farming);
+        // (Asked for straight: the gold she has is read from a game, and there is none here.)
+        Assert.Same(funds, services.GetRequiredService<IFundsGoal>());
+        Assert.Same(services.GetRequiredService<FieldMode>(), funds.FieldMode);
         Assert.Same(services.GetRequiredService<AreaDifficultyMemory>(), services.GetRequiredService<AreaDifficultyMemory>());
     }
 

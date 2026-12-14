@@ -52,6 +52,9 @@ public sealed class SurvivalContextReader
             (reader, retreatOptions, profileOf, actMap, retreat, fieldMode, portals, monsters, plan);
     }
 
+    /// <summary>Whether something holds the bot up; null: never asked.</summary>
+    public HeldUpWatch? HeldUp { get; init; }
+
     // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
     /// <summary>The survival context read now for <paramref name="player"/>, without the life seen and the potions' times.</summary>
     /// <param name="player">Her, as just read.</param>
@@ -83,6 +86,7 @@ public sealed class SurvivalContextReader
             Enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)],
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
+            HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,
             HealingSurplus = () => _plan.Surplus(inventory.Belt, PotionType.Healing),
         };
     }

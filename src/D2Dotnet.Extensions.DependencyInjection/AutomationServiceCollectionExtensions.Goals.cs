@@ -147,7 +147,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The library's easy methods (stage 59) over the catalogue, run by the same runner, so a script's activity gets the
         // town chores before it and the same interrupt handlers.
         services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(), sp.Get<ITownVisits>(),
-            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()));
+            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
         return services;
     }
 

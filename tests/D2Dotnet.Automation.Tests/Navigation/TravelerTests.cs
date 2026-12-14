@@ -31,7 +31,7 @@ public sealed class TravelerTests
         // (The order is each leg's constant: read without building their services.)
         Type[] precedence =
         [
-            typeof(CrossActLeg), typeof(ArcaneSanctuaryLeg), typeof(ActivatePassingWaypointLeg), typeof(TownPortalHomeLeg),
+            typeof(HeldUpLeg), typeof(CrossActLeg), typeof(ArcaneSanctuaryLeg), typeof(ActivatePassingWaypointLeg), typeof(TownPortalHomeLeg),
             typeof(PortalBackLeg), typeof(WaypointShortcutLeg), typeof(RouteLeg), typeof(RedPortalLeg), typeof(NoRoutePortalHomeLeg),
             typeof(WaypointHomeLeg), typeof(NewGameLeg),
         ];

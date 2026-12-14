@@ -59,6 +59,9 @@ public sealed partial class GameClock : IGameClock
         Options = options ?? new ClockOptions();
     }
 
+    /// <summary>Told of every wait, for whether something holds the bot up; null: nobody is.</summary>
+    public HeldUpWatch? HeldUp { get; init; }
+
     /// <summary>How the clock waits: whether its waits beat the heartbeat (stage 23), and how often.</summary>
     public ClockOptions Options { get; }
 
@@ -442,6 +445,7 @@ public sealed partial class GameClock : IGameClock
 
     private void Measured(string why, TimeSpan asked, TimeSpan took)
     {
+        HeldUp?.Waited(asked, took);
         if (asked >= SlowThreshold)
             LogIdle(_logger, asked.TotalMilliseconds, why);
         if (asked != Timeout.InfiniteTimeSpan && took - asked > SlowThreshold)

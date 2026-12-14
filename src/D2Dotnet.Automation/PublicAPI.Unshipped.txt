@@ -875,3 +875,50 @@ D2Dotnet.Automation.Items.GearWearer.SellLoot.get -> System.Func<D2Dotnet.Automa
 D2Dotnet.Automation.Items.GearWearer.SellLoot.init -> void
 static D2Dotnet.Automation.Items.GearWearer.ComesOff(D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Game.Item! upgrade, D2Dotnet.Game.Item? replaced, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! equipped) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
 static D2Dotnet.Automation.Items.GearWearer.HasRoom(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! incoming) -> bool
+D2Dotnet.Automation.Farming.FundsGoal
+D2Dotnet.Automation.Farming.FundsGoal.<Clone>$() -> D2Dotnet.Automation.Farming.FundsGoal!
+D2Dotnet.Automation.Farming.FundsGoal.Deconstruct(out string! ForWhat, out int Needed, out int Had, out int Target) -> void
+D2Dotnet.Automation.Farming.FundsGoal.Equals(D2Dotnet.Automation.Farming.FundsGoal? other) -> bool
+D2Dotnet.Automation.Farming.FundsGoal.ForWhat.get -> string!
+D2Dotnet.Automation.Farming.FundsGoal.ForWhat.init -> void
+D2Dotnet.Automation.Farming.FundsGoal.FundsGoal(string! ForWhat, int Needed, int Had, int Target) -> void
+D2Dotnet.Automation.Farming.FundsGoal.Had.get -> int
+D2Dotnet.Automation.Farming.FundsGoal.Had.init -> void
+D2Dotnet.Automation.Farming.FundsGoal.Needed.get -> int
+D2Dotnet.Automation.Farming.FundsGoal.Needed.init -> void
+D2Dotnet.Automation.Farming.FundsGoal.Target.get -> int
+D2Dotnet.Automation.Farming.FundsGoal.Target.init -> void
+D2Dotnet.Automation.Farming.FundsRequests.Goal.get -> D2Dotnet.Automation.Farming.FundsGoal?
+D2Dotnet.Automation.Farming.FundsRequests.Held.get -> System.Func<(int Gold, long Holds)>?
+D2Dotnet.Automation.Farming.FundsRequests.Held.init -> void
+D2Dotnet.Automation.Farming.FundsRequests.TimesMissing.get -> double
+D2Dotnet.Automation.Farming.FundsRequests.TimesMissing.init -> void
+D2Dotnet.Automation.Farming.IFundsGoal
+D2Dotnet.Automation.Farming.IFundsGoal.Goal.get -> D2Dotnet.Automation.Farming.FundsGoal?
+D2Dotnet.Automation.Navigation.HeldUpLeg
+D2Dotnet.Automation.Navigation.HeldUpLeg.HeldUpLeg(D2Dotnet.Automation.World.HeldUpWatch! watch, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.HeldUpLeg!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.HeldUpLeg.Order.get -> int
+D2Dotnet.Automation.Navigation.HeldUpLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HealingTrips.get -> int
+D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HealingTrips.set -> void
+D2Dotnet.Automation.Survival.SurvivalContext.HeldUp.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalContext.HeldUp.init -> void
+D2Dotnet.Automation.Survival.SurvivalContextReader.HeldUp.get -> D2Dotnet.Automation.World.HeldUpWatch?
+D2Dotnet.Automation.Survival.SurvivalContextReader.HeldUp.init -> void
+D2Dotnet.Automation.World.GameClock.HeldUp.get -> D2Dotnet.Automation.World.HeldUpWatch?
+D2Dotnet.Automation.World.GameClock.HeldUp.init -> void
+D2Dotnet.Automation.World.HeldUpWatch
+D2Dotnet.Automation.World.HeldUpWatch.HeldUpWatch(System.TimeProvider! time) -> void
+D2Dotnet.Automation.World.HeldUpWatch.IsHeldUp.get -> bool
+D2Dotnet.Automation.World.HeldUpWatch.Lately.get -> System.TimeSpan
+D2Dotnet.Automation.World.HeldUpWatch.Waited(System.TimeSpan asked, System.TimeSpan took) -> void
+override D2Dotnet.Automation.Farming.FundsGoal.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Farming.FundsGoal.GetHashCode() -> int
+override D2Dotnet.Automation.Farming.FundsGoal.ToString() -> string!
+static D2Dotnet.Automation.Farming.FundsGoal.For(string! forWhat, int needed, int had, double timesMissing, long holds) -> D2Dotnet.Automation.Farming.FundsGoal!
+static D2Dotnet.Automation.Farming.FundsGoal.operator !=(D2Dotnet.Automation.Farming.FundsGoal? left, D2Dotnet.Automation.Farming.FundsGoal? right) -> bool
+static D2Dotnet.Automation.Farming.FundsGoal.operator ==(D2Dotnet.Automation.Farming.FundsGoal? left, D2Dotnet.Automation.Farming.FundsGoal? right) -> bool
+static readonly D2Dotnet.Automation.World.HeldUpWatch.TooLong -> System.TimeSpan
+static readonly D2Dotnet.Automation.World.HeldUpWatch.Within -> System.TimeSpan
+D2Dotnet.Automation.GameAgent.Levelling.get -> D2Dotnet.Automation.Activities.LevellingActivity?
+D2Dotnet.Automation.GameAgent.Levelling.init -> void

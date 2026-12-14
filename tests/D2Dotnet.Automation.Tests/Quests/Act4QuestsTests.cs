@@ -312,6 +312,19 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
+    public async Task Hurt_she_is_healed_in_town_before_a_seal_that_calls_a_boss_is_opened()
+    {
+        var (bot, services, _) = World();
+        SealsWorld(bot);
+        bot.Put("MainPlayer", bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 40 * 256), new Stat(StatId.MaxLife, 100 * 256)]) });
+        var tactic = new DiabloSealsTactic(services);
+        var need = await Assert.ThrowsAsync<NeedTownException>(async () => await tactic.FightAsync(TerrorsEnd.Diablo(bot.Player())));
+        Assert.Equal("40% life, too little for Lord De Seis: healed in town before his seal is opened.", need.Message);
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("UseObject", StringComparison.Ordinal));
+        Assert.Equal(1, services.Acts.Sanctuary.HealingTrips);
+    }
+
+    [Fact]
     public async Task Back_from_town_the_seals_open_and_their_dead_are_not_gone_to_again()
     {
         var (bot, services, _) = World();

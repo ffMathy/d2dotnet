@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 
@@ -133,6 +134,17 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 return null;
             return Rejuvenate($"{what}, on the way to town")
                 ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late.");
+        }
+
+        // The bot itself held up (the machine busy, a stall): what it does comes a second or more late, and between two looks at
+        // her life she dies from three quarters of it. Out of the fight while there is the time: by portal when she lives till it
+        // stands even held up as much again, else out of the game. (The way back out of town waits for it to be over.)
+        if (c.HeldUp > TimeSpan.Zero)
+        {
+            var late = $"the computer is too busy, the bot was held up {Seconds(c.HeldUp):F1} s of the last {Seconds(HeldUpWatch.Within):F0}";
+            return (PortalClose(c) || c.TownPortals > 0) && LifeAfter(v, WayToTown(c) + Seconds(c.HeldUp), threat.Loss, best) >= threat.Blow
+                ? new SurvivalDecision(SurvivalAction.Retreat, $"{what}; {late}: to town until it is not.") { FleeToTown = true }
+                : new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}; {late}: out of the game.");
         }
 
         // Beside a boss in a hit-and-run level, her portal standing or a scroll for a new one: the way to town, judged by what

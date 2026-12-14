@@ -29,7 +29,8 @@ public sealed class MercenaryBossFight
     // Out of sight for less than Following, the mercenary is on his way: he comes after her a moment later than her hop.
     // (One read without him was his death, and cost one of the two trips to town for him.)
     // No life off the boss for this long: the mercenary does not get him down (his life comes back as fast).
-    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5),
+        OffAgain = TimeSpan.FromSeconds(1);
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -126,6 +127,19 @@ public sealed class MercenaryBossFight
                 {
                     loggedAt = now;
                     Log($"{name}: {boss.LifePercent}% life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from it, she {me.Position.DistanceTo(boss.Position):0}.");
+                }
+
+                // On her are those she cannot hurt, the boss's own guard among them: nothing thins them out, so off at once to
+                // the ground farthest from them all. (The Infector of Souls's Venom Lords, Nightmare, 2026-12-14, 14:08:55: she
+                // stood among ten of them for the second it took, dead from 75%; only how near the boss was had been looked at.)
+                if (about.Count(m => m.IsEnemy && m.LifePercent > 0 && m.Position.DistanceTo(me.Position) <= Close && _monsters.IsImmune(me, m)) >= OutOfThePack.PackByBoss
+                    && now - stepped > OffAgain
+                    && OutOfThePack.Landing(_grid.GridHere(), me.Position, [.. about.Where(m => m.IsEnemy && m.LifePercent > 0).Select(m => m.Position)]) is { } clear)
+                {
+                    stepped = now;
+                    Log($"{name}: those about him are on her (life {me.LifePercent}%): off them, {clear.DistanceTo(me.Position):0} away.");
+                    await _walker.WalkToAsync(_grid.GridHere(), clear, arriveWithin: 3, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    continue;
                 }
 
                 // What she can hurt about her: hers to fight, so that he is left to the boss.
