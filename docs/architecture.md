@@ -32,7 +32,7 @@ Contents:
 | # | Goal | Measured by |
 |---|------|-------------|
 | G1 | **High reuse, patterns where they fit.** One home for each piece of knowledge. | The map's 14 cross-file duplications each collapse to one type: 7 copies of teleport-else-walk, 4 copies of grid fitting, 5 NPC tables, 2 potion paths, 6 new-game paths, 3 skill-bind lists, 7 caster predicates that disagree, and about 12 ad hoc files. |
-| G2 | **Easy to understand.** A newcomer learns one picture. | Five layers and one rule: a layer calls only the layers below it. The folder tree is the architecture. No file over 800 lines. |
+| G2 | **Easy to understand.** A newcomer learns one picture. | Five layers and one rule: a layer calls only the layers below it. The folder tree is the architecture. No file of the automation, the overlay, the tools or the bot over 800 lines (`FileSizeTests`); the core library's map engine is a line-for-line port, kept as its source is. |
 | G3 | **The library holds the HOW, the bot the WHAT.** | The SampleBot is under 400 lines: its composition root, its options and two small activities. Everything the map tags `kind: capability` is in the library. |
 | G4 | **Idiomatic .NET DI.** Users inject their own strategies. | `services.AddD2Automation()` registers every default with `TryAdd`/`TryAddEnumerable`, so a user's registration wins. Async APIs take `CancellationToken` last. Waits go through `TimeProvider`; logs through `ILogger<T>`. |
 | G5 | **Any character class**, the Warlock included. | One `CharacterProfile` record per build, with profiles for all 8 classes. A class nobody wrote a profile for still plays through `GenericProfile`. No `CharacterClass.Sorceress` test survives outside `Profiles/Sorceress.cs`. |
@@ -211,50 +211,65 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 >   `FightEngine`, `SkillTableAttack`, `BossFighter`, `Heartbeat`, `GoalRunner`, `TownRoutine`). `IVisitedTown` is private to `TownTasks`:
 >   the visit under way, which nothing but its own routine asks.
 >
-> The samples below are the aim: the `Add...<T>` helpers of 4.1 and 4.4 and `AddGoal` are not built, and a host of one's own
-> follows the SampleBot's `GoalHost` (section 9).
+> The samples below are compiled (`docs/samples`; `DocsTests` holds this section to it). The `Add...<T>` helpers and `AddGoal`
+> first planned here were not built: the registrations above do what they were for.
 
 ### 4.1 A whole bot for any class
 
 ```csharp
-using D2Dotnet;
-using D2Dotnet.Automation.Goals;
-using D2Dotnet.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
+using var game = GameInstall.Open(@"C:\Program Files (x86)\Diablo II Resurrected");
+using var log = new RunLog(Console.Out);
+using var attached = GameAttachment.Attach(new() { InstanceName = "MyBot" }, game.Data,
+    new DataFolder(DataFolder.DefaultPath()), log.Activity, log.Loggers);
+if (attached is null)
+    return 1; // (the console says why: another bot running, no game, no hook)
 
-var builder = Host.CreateApplicationBuilder(args);
-builder.Services
-    .AddD2Dotnet(@"C:\Program Files (x86)\Diablo II Resurrected")
-    .AddD2Automation()                 // every layer and every default role, all TryAdd
-    .AddWindowsGameInput()             // hook, window messages, memory targeting
-    .AddCharacterProfiles()            // 8 class profiles; the one used is read from the game
-    .AddGoal(Goals.CompleteGame(upTo: Difficulty.Hell, QuestScope.AllQuests));
-builder.Services.AddHostedService<GoalHost>();
-await builder.Build().RunAsync();
+using var bot = new ServiceCollection()
+    .AddRunLog(log).AddD2Dotnet(game).AddAttachedGame(attached)
+    .AddSingleton(new ClockOptions { BeatOnWait = true })
+    .AddD2Automation().AddCharacterProfiles().AddGameEntrance()
+    .BuildServiceProvider();
+
+if (await bot.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) is null)
+    return 1;
+bot.GetRequiredService<CurrentGame>().OpenGameScope();
+using var safePoints = bot.GetRequiredService<IGameClock>().BeatOn(bot.GetRequiredService<WaitHeartbeat>());
+try
+{
+    await bot.GetRequiredService<QuestRunner>().RunAsync(cancellationToken: cancellationToken);
+}
+catch (AutomationStoppedException stopped) // (End pressed, or the run gave up: it says why)
+{
+    Console.WriteLine(stopped.Message);
+    return 2;
+}
 ```
+
+([Getting started](getting-started.md) has the `using` lines and what each step does.) A bot that runs in a Generic Host wraps
+this in a `BackgroundService`, as the SampleBot's `GoalHost` does (`src/SampleBot/GoalHost.cs`, section 9).
 
 ### 4.2 The easy methods: `GameAgent`
 
 `GameAgent` is a facade grouped by noun, so the methods can be found by typing `agent.`. It is resolved from the
-game scope, or reached as `ctx.Agent` inside an activity.
+game's provider.
 
 ```csharp
-GameAgent agent = scope.ServiceProvider.GetRequiredService<GameAgent>();
+GameAgent agent = bot.GetRequiredService<GameAgent>();             // (the provider of section 4.1)
 
-await agent.Travel.ToAsync(AreaId.BlackMarsh, ct);                  // waypoint, portal, warps or walking
+await agent.Travel.ToAsync(AreaId.BlackMarsh, ct);                 // waypoint, portal, warps or walking
 await agent.Travel.WalkToAsync(MonsterId.Akara, ct);               // an NPC, by who it is
 await agent.Npcs.TalkToAsync(MonsterId.Akara, ct);                 // travels to her town if needed
-await agent.Npcs.ChooseAsync(MonsterId.Akara, MenuOption.Trade, ct);
 await agent.Combat.ClearAreaAsync(radius: 20, ct);
 await agent.Combat.KillAsync(MonsterId.BloodRaven, ct);            // the IBossTactic for this boss and build
-await agent.Items.PickUpNearbyAsync(ct);
+await agent.Items.PickUpNearbyAsync(range: 15, ct);
+await agent.Town.PortalHomeAsync(ct);
 await agent.Town.VisitAsync(TownVisitProfile.Full, ct);            // heal, identify, sell, stash, restock...
-await agent.Town.PortalHomeAsync(ct);  await agent.Town.PortalBackAsync(ct);
+await agent.Town.PortalBackAsync(ct);                              // through the portal she came home by
 RunewordPlan? plan = agent.Runewords.Best();                       // best makeable for what she owns
-await agent.Runewords.ObtainAsync(Runeword.Insight, forMercenary: true, ct);
+await agent.Runewords.ObtainAsync("Insight", forMercenary: true, ct);
 await agent.Runewords.ObtainBestAsync(ct);
 await agent.Quests.CompleteAsync(QuestId.Act1SistersBurialGrounds, ct);
-await agent.Acts.CompleteAsync(ActId.Act2, ct);                    // every quest of the act, in order
+await agent.Acts.CompleteAsync(ActId.Act2, cancellationToken: ct); // every quest of the act, in order
 await agent.Session.NewGameAsync(Difficulty.Nightmare, ct);
 MainPlayer me = agent.State.Player;                                // pure read, no side effects
 ```
@@ -266,45 +281,66 @@ by calling `agent.RunAsync(activity, ct)`, which runs the interrupt chain (secti
 ### 4.3 Writing a quest
 
 ```csharp
-namespace D2Dotnet.Automation.Quests.Act1;
-
-/// <summary>Sisters' Burial Grounds: kill Blood Raven, report to Kashya.</summary>
-public sealed class SistersBurialGrounds : QuestActivity
+/// <summary>Radament killed in the sewers, then Atma told.</summary>
+public sealed class RadamentsLairMyWay(QuestServices services) : QuestActivity(services)
 {
-    public override QuestId Quest => QuestId.Act1SistersBurialGrounds;
-    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Kashya];
+    public override QuestId Quest => QuestId.Act2RadamentsLair;
 
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken ct)
-    {
-        await q.Agent.Travel.ToAsync(AreaId.BurialGrounds, ct);
-        await q.Agent.Combat.KillAsync(MonsterId.BloodRaven, ct);
-        await q.Agent.Npcs.TalkToAsync(MonsterId.Kashya, ct);
-    }
+    public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Atma];
+
+    public override int MinimumLevel(ActivityContext context) => 14;
+
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) =>
+        q.Steps
+            .Travel(AreaId.SewersLevel3Act2)
+            .KillBoss(MonsterId.Radament, required: true)
+            .PickUp()
+            .Proof("Radament dead")
+            .DeliverTo(MonsterId.Atma, done: () => IsDone(q.Context))
+            .RunAsync(cancellationToken);
 }
 ```
 
-Quests of a common shape use `QuestSteps`, which replaces the three copies of fetch-from-a-container
-(`FetchQuestItem`, `KhalimPartQuest`, `Act3.FetchFrom`) and the hand-written visit-every-preset loops:
+The steps of `QuestSteps` replace the three copies of fetch-from-a-container (`FetchQuestItem`, `KhalimPartQuest`,
+`Act3.FetchFrom`) and the hand-written visit-every-preset loops. A whole quest of a common shape is a class the library has:
 
 ```csharp
-protected override Task RunQuestAsync(QuestContext q, CancellationToken ct) =>
-    q.Steps
-     .Travel(AreaId.HallsOfTheDeadLevel3)              // the Horadric Cube's chest
-     .ClearAround(ObjectId.HoradricCubeChest, radius: 15)
-     .FetchFrom(ObjectId.HoradricCubeChest, ItemId.HoradricCube)
-     .RunAsync(ct);
+/// <summary>The Horadric Cube fetched from its chest in the Halls of the Dead: a shape the library has.</summary>
+public sealed class TheCubeMyWay(QuestServices services)
+    : FetchQuest(services, QuestId.Act2TheHoradricStaff, AreaId.HallsOfTheDeadLevel3, ObjectId.HoradricCubeChest, ItemId.HoradricCube)
+{
+    public override bool IsDone(ActivityContext context) => Services.HasItem(ItemId.HoradricCube);
+}
 ```
 
 ### 4.4 Injecting a strategy
 
+Everything is registered before `AddD2Automation`, which keeps what is there (a profile after `AddCharacterProfiles`):
+
 ```csharp
-services.AddCharacterProfile(CharacterClass.Barbarian, Profiles.WhirlwindBarbarian);   // replace a build
-services.AddMobility<LeapMobility>();             // joins Walk and Teleport; chosen per hop by score
-services.AddFightTactic<WhirlwindThroughPack>();  // AppliesTo(profile) picks the builds it serves
-services.AddBossTactic<OneAncientAtATime>();      // beats AncientsTactic by priority when CanUse is true
-services.AddTownTask<GambleWhenRich>();           // joins the town pipeline at its Order
-services.Replace(ServiceDescriptor.Scoped<ISurvivalPolicy, CarefulSurvival>());
-services.Configure<SurvivalOptions>(o => o.LeaveBelow = new(Normal: 30, Nightmare: 45, Hell: 55));
+public static IServiceCollection AddMyChoices(this IServiceCollection services) => services
+    .AddSingleton(new SurvivalOptions { LeaveBelow = new(Normal: 30, Nightmare: 45, Hell: 55) })   // a policy's numbers
+    .AddSingleton<ISurvivalPolicy, CarefulSurvival>()      // a role, by its interface
+    .AddMyBossTactics()                                    // a list one class holds: the BossFighter, with yours in it
+    .AddMyTownVisits()                                     // the town visits with a task of one's own
+    .AddMyQuest()                                          // a PlacedActivity: a quest of one's own in the goal
+    .AddD2Automation()                                     // the library's, for what is not registered yet
+    .AddCharacterProfiles()
+    .AddCharacterProfile(ClassProfiles.BlizzardSorceress); // a build: the last one of a class is the one played
+```
+
+A role of one's own takes what it needs in its constructor, the library's default included:
+
+```csharp
+/// <summary>The library's survival, and out of a game at half her life whatever it says.</summary>
+public sealed class CarefulSurvival(SurvivalOptions options, GameDatabase data) : ISurvivalPolicy
+{
+    private readonly DefaultSurvivalPolicy _rules = new(options, data);
+
+    public SurvivalDecision Evaluate(SurvivalContext context) => context.Life < 50 && context.Difficulty == Difficulty.Hell
+        ? new SurvivalDecision(SurvivalAction.LeaveGame, "half her life gone in Hell")
+        : _rules.Evaluate(context);
+}
 ```
 
 ## 5. Strategy interfaces

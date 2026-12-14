@@ -10,8 +10,6 @@
     <RootNamespace>D2Dotnet.Automation</RootNamespace>
     <Description>Automation for Diablo II: Resurrected on top of D2Dotnet: world reads, input steps, movement, navigation, combat, survival, town, items, activities, quests and goals, each a strategy you may replace.</Description>
     <IsPackable>true</IsPackable>
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview</VersionSuffix>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 

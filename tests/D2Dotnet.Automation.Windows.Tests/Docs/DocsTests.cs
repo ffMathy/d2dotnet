@@ -7,10 +7,12 @@ using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Docs.Samples;
 using D2Dotnet.Docs.Samples.HowTo;
 using D2Dotnet.Docs.Samples.Roles;
 using D2Dotnet.Game;
@@ -104,15 +106,27 @@ public sealed partial class DocsTests
     [Fact]
     public void The_READMEs_code_is_compiled_too()
     {
+        foreach (var readme in new[] { Readme, PackageReadme })
+            AssertCompiled(Path.GetFileName(readme), Read(readme));
+    }
+
+    // (Section 4 is what a bot writer is shown: it once had Add methods that were never built and a call that did nothing.)
+    [Fact]
+    public void The_architectures_public_API_is_compiled_too()
+    {
+        var text = Read(Path.Combine(Docs, "architecture.md"));
+        var from = text.IndexOf("\n## 4. ", StringComparison.Ordinal);
+        AssertCompiled("architecture.md, section 4", text[from..text.IndexOf("\n## 5. ", from, StringComparison.Ordinal)]);
+    }
+
+    private static void AssertCompiled(string name, string text)
+    {
         var samples = Directory.EnumerateFiles(Path.Combine(Docs, "samples"), "*.cs", SearchOption.AllDirectories)
             .Where(f => !BuildOutput(f)).Select(f => Squeezed(Read(f))).ToList();
-        foreach (var readme in new[] { Readme, PackageReadme })
-        {
-            var blocks = Fenced.Matches(Read(readme));
-            Assert.NotEmpty(blocks);
-            foreach (Match found in blocks)
-                Assert.True(samples.Any(s => s.Contains(Squeezed(found.Groups[1].Value))), $"{Path.GetFileName(readme)}: not in docs/samples:\n{found.Groups[1].Value}");
-        }
+        var blocks = Fenced.Matches(text);
+        Assert.NotEmpty(blocks);
+        foreach (Match found in blocks)
+            Assert.True(samples.Any(s => s.Contains(Squeezed(found.Groups[1].Value))), $"{name}: not in docs/samples:\n{found.Groups[1].Value}");
     }
 
     [Fact]
@@ -153,6 +167,15 @@ public sealed partial class DocsTests
         Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
         Assert.NotEmpty(provider.GetServices<PlacedActivity>());
         Assert.NotNull(provider.GetRequiredService<QuestRunner>());
+    }
+
+    [Fact]
+    public void The_architectures_choices_win_over_the_librarys()
+    {
+        using var provider = Provider(s => s.AddMyChoices());
+        Assert.IsType<CarefulSurvival>(provider.GetRequiredService<ISurvivalPolicy>());
+        Assert.Equal(30, provider.GetRequiredService<SurvivalOptions>().LeaveBelow.Normal);
+        Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
     }
 
     [Theory]

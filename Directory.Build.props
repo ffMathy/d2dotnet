@@ -10,6 +10,11 @@
     <NoWarn>$(NoWarn);CS1591</NoWarn>
     <Authors>d2dotnet contributors</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <!-- One version for every package: a preview until the API settles. (The packages depend on each other by it.) -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>preview</VersionSuffix>
+    <PackageProjectUrl>https://github.com/ffMathy/d2dotnet</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/ffMathy/d2dotnet</RepositoryUrl>
   </PropertyGroup>
 
   <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">

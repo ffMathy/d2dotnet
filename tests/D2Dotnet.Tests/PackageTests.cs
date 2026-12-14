@@ -58,6 +58,35 @@ public class PackageTests
     }
 
     /// <summary>
+    /// Every package, the core library included, has the one version of Directory.Build.props, a preview, and says where it
+    /// comes from (the core library had no version, so it would have shipped as a stable 1.0.0 beside its previews).
+    /// </summary>
+    [Fact]
+    public void EveryPackage_HasTheOnePreviewVersion_AndTheRepository()
+    {
+        var shared = XDocument.Load(Path.Combine(RepoRoot, "Directory.Build.props"));
+        string? Property(string property) => shared.Descendants(property).Select(e => e.Value).SingleOrDefault();
+        Assert.StartsWith("0.", Property("VersionPrefix"), StringComparison.Ordinal);
+        Assert.Equal("preview", Property("VersionSuffix"));
+        Assert.Equal("https://github.com/ffMathy/d2dotnet", Property("RepositoryUrl"));
+        Assert.Equal("https://github.com/ffMathy/d2dotnet", Property("PackageProjectUrl"));
+
+        var projects = Directory.EnumerateDirectories(Path.Combine(RepoRoot, "src")).SelectMany(d => Directory.EnumerateFiles(d, "*.csproj")).ToArray();
+        Assert.Contains(projects, p => Path.GetFileName(p) == "D2Dotnet.csproj");
+        Assert.All(projects, p => Assert.DoesNotContain(XDocument.Load(p).Descendants(),
+            e => e.Name.LocalName is "Version" or "VersionPrefix" or "VersionSuffix" or "PackageVersion"));
+    }
+
+    /// <summary>The diagnostic commands are run from the repository: a .NET tool cannot target net10.0-windows (NETSDK1146).</summary>
+    [Fact]
+    public void TheTools_AreNoPackage()
+    {
+        var project = XDocument.Load(Path.Combine(RepoRoot, "src", "D2Dotnet.Tools", "D2Dotnet.Tools.csproj"));
+        Assert.Equal("false", project.Descendants("IsPackable").Single().Value);
+        Assert.Empty(project.Descendants("PackAsTool"));
+    }
+
+    /// <summary>
     /// The automation packages (docs/architecture.md, section 3.1) sit beside the library, never inside it (so the
     /// licence list above stays the library's own), are packed as previews, track their public surface, and take
     /// only the dependencies section 3.1 gives each: none of them references Microsoft.Extensions.Hosting.
@@ -66,7 +95,7 @@ public class PackageTests
     [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions")]
     [InlineData("D2Dotnet.Automation.Windows", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     [InlineData("D2Dotnet.Extensions.DependencyInjection",
-        "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Logging,Microsoft.Extensions.Options,Microsoft.Extensions.Options.ConfigurationExtensions")]
+        "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Logging")]
     [InlineData("D2Dotnet.Overlay", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     public void EachAutomationPackage_SitsBesideTheLibrary_AsAPreview_WithItsPublicApiTracked(string name, string packages)
     {
@@ -75,8 +104,6 @@ public class PackageTests
         string? Property(string property) => project.Descendants(property).Select(e => e.Value).SingleOrDefault();
 
         Assert.Equal("true", Property("IsPackable"));
-        Assert.Equal("preview", Property("VersionSuffix"));
-        Assert.StartsWith("0.", Property("VersionPrefix"), StringComparison.Ordinal);
 
         var references = project.Descendants("PackageReference")
             .Select(e => (string?)e.Attribute("Include") ?? "")

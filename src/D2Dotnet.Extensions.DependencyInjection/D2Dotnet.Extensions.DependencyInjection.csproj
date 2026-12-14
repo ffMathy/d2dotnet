@@ -1,17 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
     Registration of D2Dotnet.Automation in Microsoft.Extensions.DependencyInjection (docs/architecture.md, section 3.1):
-    AddD2Dotnet, AddD2Automation, AddCharacterProfiles, AddActivity<T> and the other Add methods, GameScopeFactory.
-    Never references Microsoft.Extensions.Hosting.
-    Created empty at stage 7 of the migration (section 12.2); later stages move code in.
+    AddD2Dotnet, AddD2Automation, AddCharacterProfiles and AddCharacterProfile, what goes round a run (AddRunLog,
+    AddGameEntrance, AddGameWatchers, AddProofTrail), GameScopeFactory and CurrentGame. The options are plain records in
+    the container, not M.E.Options. Never references Microsoft.Extensions.Hosting.
   -->
   <PropertyGroup>
     <AssemblyName>D2Dotnet.Extensions.DependencyInjection</AssemblyName>
     <RootNamespace>D2Dotnet.Extensions.DependencyInjection</RootNamespace>
-    <Description>Registers D2Dotnet.Automation and its strategies in Microsoft.Extensions.DependencyInjection, with options bound from configuration.</Description>
+    <Description>Registers D2Dotnet.Automation and its strategies in Microsoft.Extensions.DependencyInjection: every default, each replaced by registering your own first.</Description>
     <IsPackable>true</IsPackable>
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview</VersionSuffix>
     <IsAotCompatible>true</IsAotCompatible>
   </PropertyGroup>
 
@@ -24,8 +22,6 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.16" />
     <PackageReference Include="Microsoft.Extensions.Logging" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Options" Version="10.0.16" />
-    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="10.0.16" />
   </ItemGroup>
 
   <ItemGroup>

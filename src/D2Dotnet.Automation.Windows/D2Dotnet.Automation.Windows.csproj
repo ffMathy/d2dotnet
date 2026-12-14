@@ -11,8 +11,6 @@
     <RootNamespace>D2Dotnet.Automation.Windows</RootNamespace>
     <Description>The Windows side of D2Dotnet.Automation: input to Diablo II: Resurrected as window messages and an in-game hook, units targeted through the game's memory, never the real mouse or keyboard.</Description>
     <IsPackable>true</IsPackable>
-    <VersionPrefix>0.1.0</VersionPrefix>
-    <VersionSuffix>preview</VersionSuffix>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
