@@ -223,7 +223,7 @@ public static partial class AutomationServiceCollectionExtensions
         // reader and the clock, the waypoints over the waypoint store and her as Bot.Player() read her, the cinematics over
         // the reader, the input and the clock.
         services.TryAddSingleton<NavigationMemory>();
-        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()));
+        services.TryAddSingleton(sp => new AreaTransitionWaiter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameClock>(), sp.GetService<ILogger<AreaTransitionWaiter>>()) { Monsters = sp.Late<MonsterQueries>() });
         services.TryAddSingleton(sp =>
         {
             var player = sp.GetRequiredService<HeartbeatPlayer>();
@@ -305,7 +305,11 @@ public static partial class AutomationServiceCollectionExtensions
         var arrival = services.GetRequiredService<AreaArrivalGuard>();
         var stuck = services.GetRequiredService<StuckWatchdog>();
         var stop = services.GetRequiredService<StopKeyGuard>();
-        var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>()], state);
+        var input = new Lazy<InstrumentedGameInput?>(() => services.GetService<IGameInput>() as InstrumentedGameInput);
+        // (Her potions and her flight at every wait: the survival check needs the game's tables, which a host that only reads the
+        // game does not register.)
+        IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true)];
+        var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>(), .. survival], state);
         if (services.GetService<IScreenshots>() is not null)
         {
             var trail = services.GetRequiredService<ProofTrail>();

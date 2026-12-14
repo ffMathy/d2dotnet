@@ -103,7 +103,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
-            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>() });
+            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>() });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each
@@ -194,7 +194,7 @@ public static partial class AutomationServiceCollectionExtensions
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()),
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()), profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()),
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Motion = sp.Get<MonsterMotionTracker>(), Clock = clock },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles),
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()), profiles, ForCombatKinds.RangedKinds),
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),

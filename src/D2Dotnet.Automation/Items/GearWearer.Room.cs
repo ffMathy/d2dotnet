@@ -49,6 +49,11 @@ public sealed partial class GearWearer
         return true;
     }
 
+    // The same, with the bag laid out anew for one thing when that gives it a place.
+    private bool Fits(IReadOnlyList<Item> carried, IReadOnlyList<Item> incoming) =>
+        HasRoom(carried, incoming) || Mover is not null && incoming is [var one] && ItemGrid.SizeOf(one) is var (width, height)
+            && Packing.ItemPacking.RoomInBag(carried, width, height) is not null;
+
     // What was put in the stash to make room for a swap and belongs in the bag (a runeword's base): taken back after it.
     private readonly HashSet<UnitId> _putAway = [];
 

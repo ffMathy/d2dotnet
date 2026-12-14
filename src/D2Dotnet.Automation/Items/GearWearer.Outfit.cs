@@ -28,7 +28,7 @@ public sealed partial class GearWearer
         _group = best.Pieces.Select(p => p.Id).ToHashSet();
         var shield = old.Find(o => _rules.SlotOf(o) == GearSlot.Shield);
         if (shield is not null && on.TrueForAll(p => _rules.SlotOf(p) != GearSlot.Shield) && best.OffHandWeapon is null
-            && !await MakeRoomAsync(ui, on, [shield], () => HasRoom(Carried().Where(i => !best.Holds(i.Id)), [shield]), cancellationToken).ConfigureAwait(false))
+            && !await MakeRoomAsync(ui, on, [shield], () => Fits([.. Carried().Where(i => !best.Holds(i.Id))], [shield]), cancellationToken).ConfigureAwait(false))
             return;
 
         Log(_logger, $"Better worn together: {outfits.Difference(worn, best)} (the outfit {best.Worth - worn.Worth:+0;-0}).");

@@ -1582,6 +1582,20 @@ static D2Dotnet.Automation.Items.Wish.operator ==(D2Dotnet.Automation.Items.Wish
 static D2Dotnet.Automation.Items.WishSources.operator !=(D2Dotnet.Automation.Items.WishSources? left, D2Dotnet.Automation.Items.WishSources? right) -> bool
 static D2Dotnet.Automation.Items.WishSources.operator ==(D2Dotnet.Automation.Items.WishSources? left, D2Dotnet.Automation.Items.WishSources? right) -> bool
 static D2Dotnet.Automation.Town.CubeUpgrades.NextKeeping(System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned, System.Func<D2Dotnet.ItemId, int>! needed, System.Collections.Generic.IReadOnlySet<D2Dotnet.Data.CubeUpgrade!>? skipped) -> D2Dotnet.Data.CubeUpgrade?
+D2Dotnet.Automation.Items.GearWearer.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Items.GearWearer.Mover.init -> void
+D2Dotnet.Automation.Items.InventoryPacker.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Items.InventoryPacker.Mover.init -> void
+D2Dotnet.Automation.Items.ItemMover
+D2Dotnet.Automation.Items.ItemMover.ItemMover(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.StashPanel! stash, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemMover!>? logger = null) -> void
+D2Dotnet.Automation.Items.ItemMover.RoomInBagAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(int X, int Y)?>!
+D2Dotnet.Automation.Steps.Panels.StashPanel.Opened() -> void
+D2Dotnet.Automation.Town.StashService.ClearBagAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.StashService.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Town.StashService.Mover.init -> void
+D2Dotnet.Automation.Town.StashService.StaysCarried.get -> System.Func<D2Dotnet.Game.Item!, bool>?
+D2Dotnet.Automation.Town.StashService.StaysCarried.init -> void
+const D2Dotnet.Automation.Town.TownTaskNames.ClearBag = "ClearBag" -> string!
 D2Dotnet.Automation.Town.MercenaryService.Outfits.get -> D2Dotnet.Automation.Items.OutfitPlanner?
 D2Dotnet.Automation.Town.MercenaryService.Outfits.init -> void
 const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1.17 -> double
@@ -1686,3 +1700,20 @@ D2Dotnet.Automation.Interaction.ShrineUser.Field.init -> void
 D2Dotnet.Automation.Movement.CastBlinkMobility.Aside(string! part) -> System.IDisposable!
 D2Dotnet.Automation.Survival.FieldMode.LeavesPlainChests.get -> bool
 D2Dotnet.Automation.Survival.FieldMode.LeavesPlainChests.set -> void
+D2Dotnet.Automation.Combat.Approach.Clock.get -> D2Dotnet.Automation.World.IGameClock?
+D2Dotnet.Automation.Combat.Approach.Clock.init -> void
+D2Dotnet.Automation.Combat.Approach.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.Combat.Approach.Motion.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Strength.get -> D2Dotnet.Data.MonsterStrength?
+D2Dotnet.Automation.Combat.CrowdBlast.Strength.init -> void
+D2Dotnet.Automation.Navigation.AroundClearer.ClearWayInAsync(D2Dotnet.Point spot, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.World.ThreatReport!>!
+D2Dotnet.Automation.Steps.InstrumentedGameInput.UnderWay.get -> bool
+D2Dotnet.Automation.Survival.SurvivalCheck.CheckAtBeat(D2Dotnet.Game.MainPlayer! player) -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.DueAtBeat.get -> bool
+D2Dotnet.Automation.Survival.SurvivalGuard
+D2Dotnet.Automation.Survival.SurvivalGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.Survival.SurvivalGuard.Order.get -> int
+D2Dotnet.Automation.Survival.SurvivalGuard.SurvivalGuard(System.Lazy<D2Dotnet.Automation.Survival.SurvivalCheck!>! check, System.Func<bool>? busy = null) -> void
+static readonly D2Dotnet.Automation.Survival.SurvivalCheck.AtLeastEvery -> System.TimeSpan
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.Monsters.get -> System.Lazy<D2Dotnet.Automation.World.MonsterQueries!>?
+D2Dotnet.Automation.Navigation.AreaTransitionWaiter.Monsters.init -> void

@@ -99,11 +99,13 @@ public sealed partial class LootSale
         ArgumentNullException.ThrowIfNull(toSell);
         foreach (var item in toSell)
         {
+            var phases = new PhaseTimes(_clock.Time);
             var gold = _reader.ReadInventory().Gold;
             // Where the item is now (selling moves nothing, but the list read before may be stale).
             var now = Carried().FirstOrDefault(i => i.Id == item.Id) ?? item;
             if (!_guard.MaySell(now))
                 continue;
+            phases.Ended("whether it may go");
             ui.ClickRightPanel(_inventory.CentreOf(now));
             if (!await WaitAsync(() => OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false))
             {
@@ -112,6 +114,7 @@ public sealed partial class LootSale
                 continue;
             }
 
+            phases.Ended("picked up");
             // (Clicked again while it is still in hand: the second sale of a visit, right after the first, did not take in five of
             // five, 2026-12-14, and a Reflex Bow of 11,386 gold went out of the shop again, for a trip of its own.)
             var (clicks, sold, started) = (0, false, _clock.Time.GetTimestamp());
@@ -119,12 +122,20 @@ public sealed partial class LootSale
             {
                 clicks++;
                 ui.ClickLeftPanel(ShopDropPoint);
-                sold = await WaitAsync(() => OnCursor() is null && _reader.ReadInventory().Gold > gold, 0.7, cancellationToken).ConfigureAwait(false);
+                sold = await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold)), 0.7, cancellationToken).ConfigureAwait(false);
+            }
+
+            // (Three sales took three seconds, 2026-12-14, 19:10:31: each part of one is told.)
+            string Took()
+            {
+                phases.Ended("dropped on the shop");
+                return $" ({phases})";
             }
 
             if (sold)
             {
                 Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold"
+                    + Took()
                     + (clicks > 1 ? $", at click {clicks}, {_clock.Time.GetElapsedTime(started).TotalMilliseconds:0} ms after the first." : "."));
             }
             else
@@ -138,6 +149,9 @@ public sealed partial class LootSale
 
     // The clicks on the shop with one item in hand.
     private const int DropClicks = 4;
+
+    // A purse as full as her level lets it be (10,000 a level) takes no more gold: the item gone is all there is to see.
+    private bool Full(int gold) => gold >= _player.Player().Level * 10_000;
 
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 

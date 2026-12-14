@@ -185,9 +185,9 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         // (Gems, keys, loose scrolls and good charms too, dearly, before a quest item is left lying: Khalim's Flail,
         // 2x3, found no place free of them, and the game was left with it on the ground. Tomes, the cube and quest
         // items never.)
-        // (Nothing on the wish list goes, but to a quest item what a shop sells again: WantedGuard.GivesWay.)
+        // (Nothing on the wish list goes, but spare potions, and to a quest item what else a shop sells again: WantedGuard.GivesWay.)
         double? Cost(Item i) =>
-            _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.GivesWay(i)) ? null
+            _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.GivesWay(i)) && !WantedGuard.IsSparePotion(i) ? null
             : i.IsQuestItem || KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
             : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
             : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2

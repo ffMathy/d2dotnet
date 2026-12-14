@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps;
@@ -221,6 +222,7 @@ public sealed class WarpTraveler
                 && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300)
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
+                await WayInAsync(warp.Position, destination, cancellationToken).ConfigureAwait(false);
                 _reporter.Step = $"walking to the way into {destination}";
                 await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {destination}", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
@@ -230,6 +232,8 @@ public sealed class WarpTraveler
                     return;
                 }
             }
+
+            await WayInAsync(warp.Position, destination, cancellationToken).ConfigureAwait(false);
 
             // (Stage 31: a lever that opens the way, a trap door or stairs over it, her standing on it and a town portal
             // on it are the obstacle handlers, tried here in that order.)
@@ -285,6 +289,13 @@ public sealed class WarpTraveler
 
         _proof.Failure($"Could not find the entrance to {destination} near {around}.");
         throw new NavigationStuckException($"Could not find the entrance to {destination} near {around}.");
+    }
+
+    // What guards the way in fought first; still deadly: another place, not the click.
+    private async Task WayInAsync(Point warp, AreaId destination, CancellationToken cancellationToken)
+    {
+        if (await _around.ClearWayInAsync(warp, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
+            throw new TooDangerousException($"The way into {destination} is guarded: {guarded.Reason}. Not taking it.");
     }
 
     private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);
@@ -501,7 +512,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
         var coverBox = _data.Objects.Find(cover.Class)?.Selection;
         if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, cover.Id, cover.Position, $"Object:{(int)cover.Class}", coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
         {
-            await _transitions.WaitWhileInAsync(start, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _transitions.WaitWhileInAsync(start, seconds: 8, stillFor: 1.2, cancellationToken).ConfigureAwait(false);
             await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
             var now = _player.Player().Area;
             if (now != start)

@@ -84,9 +84,9 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         Assert.Equal("Diablo waits: cold resistance 0, 75 wanted", policy.Why(diablo));
     }
 
-    // By the game's own tables, as she was at the two deaths there: the Sanctuary waits, the Durance does not.
+    // By the game's own tables, as she was at the two deaths there: the Sanctuary waits, and the Durance for its dolls; the tombs do not.
     [GoldenFact]
-    public void The_chaos_sanctuary_waits_for_her_and_the_durance_does_not()
+    public void The_chaos_sanctuary_and_the_durance_wait_for_her_and_the_tombs_do_not()
     {
         var her = ThreatAssessmentTests.Sorceress65(AreaId.KurastDocks);
         her = her with
@@ -104,8 +104,9 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
             threats.AssessArea(her, AreaId.ChaosSanctuary);
         output.WriteLine($"one place's assessment: {watch.ElapsedMilliseconds / 10.0} ms");
         Assert.NotNull(danger.TooDangerous(her, AreaId.ChaosSanctuary, Difficulty.Nightmare));
-        Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel1, Difficulty.Nightmare));
-        Assert.Null(danger.TooDangerous(her, AreaId.DuranceOfHateLevel2, Difficulty.Nightmare));
+        Assert.NotNull(danger.TooDangerous(her, AreaId.DuranceOfHateLevel1, Difficulty.Nightmare));
+        Assert.NotNull(danger.TooDangerous(her, AreaId.DuranceOfHateLevel2, Difficulty.Nightmare));
+        Assert.Null(danger.TooDangerous(her, AreaId.TalRashasTomb1, Difficulty.Nightmare));
     }
 
     private sealed class Level(int level) : IRequiredLevelPolicy

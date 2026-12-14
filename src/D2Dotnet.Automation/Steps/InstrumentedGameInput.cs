@@ -10,6 +10,14 @@ namespace D2Dotnet.Automation.Steps;
 /// </summary>
 public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput
 {
+    private int _underWay;
+
+    /// <summary>
+    /// True while one of its actions is being sent: between a button's press and its release, or with Shift held for it. Nothing
+    /// else is sent meanwhile (a belt's key with Shift held gives the potion to the mercenary).
+    /// </summary>
+    public bool UnderWay => Volatile.Read(ref _underWay) > 0;
+
     public void AimAt((int X, int Y) screen) => input.AimAt(screen);
 
     public void AimAtWorld((int X, int Y) screen) => input.AimAtWorld(screen);
@@ -30,24 +38,28 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {
+        Interlocked.Increment(ref _underWay);
         try
         {
             return input.Peek(screen, read);
         }
         finally
         {
+            Interlocked.Decrement(ref _underWay);
             generation.Advance();
         }
     }
 
     private void Sent(Action send)
     {
+        Interlocked.Increment(ref _underWay);
         try
         {
             send();
         }
         finally
         {
+            Interlocked.Decrement(ref _underWay);
             generation.Advance();
         }
     }

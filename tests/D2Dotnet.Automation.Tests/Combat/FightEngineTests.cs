@@ -379,6 +379,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(hops ? 1 : 0, f.Movement.Blinks.Count);
     }
 
+    // Others all about, so that nothing is 19 clear nor 13: she gets away from the blast all the same.
+    [GoldenFact]
+    public async Task One_that_blows_up_is_hopped_away_from_though_no_landing_is_clear_of_all()
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        var doll = Foe(1, new Point(105, 100), kind: MonsterId.UndeadStygianDoll);
+        f.World.Monsters.Add(doll);
+        for (var i = 0; i < 12; i++)
+            f.World.Monsters.Add(Foe((uint)(i + 2), new Point(100 + (int)(26 * Math.Cos(i * Math.PI / 6)), 100 + (int)(26 * Math.Sin(i * Math.PI / 6)))));
+        f.Movement.Kind = MobilityKind.Blink;
+        Assert.Equal(TacticVerdict.End, (await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(f.Context(doll))).Verdict);
+        Assert.True(Assert.Single(f.Movement.Blinks).Item1.DistanceTo(doll.Position) > D2Dotnet.Data.MonsterStrength.BlastReach + 1);
+    }
+
     [Fact]
     public void A_hop_out_lands_where_a_cast_reaches()
     {

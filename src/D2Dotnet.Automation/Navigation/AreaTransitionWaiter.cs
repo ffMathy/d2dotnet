@@ -57,6 +57,14 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>
+    /// The enemies near her: with any within 10, a click that has not set her off in 0.4 s has taken her nowhere, and she sees to
+    /// them instead (null: the full time is waited whoever is there).
+    /// </summary>
+    public Lazy<MonsterQueries>? Monsters { get; init; }
+
+    private const double StillBesideThem = 0.4;
+
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     // After a warp's click: until the player is out of the level, a loading screen (however long) not counting as
@@ -77,7 +85,8 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
             }
             else if (me is not null && me.Position.DistanceTo(spot) > 1)
                 (spot, since) = (me.Position, Now());
-            else if (stillFor is { } still && Now() - since > TimeSpan.FromSeconds(still))
+            else if (stillFor is { } still && Now() - since is var stood && (stood > TimeSpan.FromSeconds(still)
+                     || stood > TimeSpan.FromSeconds(StillBesideThem) && me is not null && Monsters?.Value.Enemies(me.Position, 10).Any() == true))
                 return;
             await _clock.DelayAsync(Poll, "WaitWhileIn", cancellationToken).ConfigureAwait(false);
         }

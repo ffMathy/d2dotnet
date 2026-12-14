@@ -226,6 +226,14 @@ public sealed partial class FightEngineTests
         Assert.False(await Come(4, MonsterType.Unique)); // a boss about: she steps away instead
         motion.ForgetGame();
         Assert.False(await Step(0, 4, kind: MonsterId.UndeadStygianDoll)); // those blow up at her feet as they die
+        // Nor with one such near, whoever the others are: the cast would hold her there.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        f.World.Monsters.Clear();
+        f.World.Monsters.AddRange([.. Enumerable.Range(1, 4).Select(i => Foe((uint)i, new Point(100, 98 + i))), Foe(9, new Point(95, 100), kind: MonsterId.UndeadStygianDoll)]);
+        motion.Read(f.World.Monsters);
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        f.World.Monsters.RemoveAt(4);
+        Assert.True(await blast.BeforeAttackAsync(f.Roles.Her));
     }
 
     // (Run 2707, 14 December 2026: 279 as the round began, 299 at the click, 270 after it, the Meteor on its way and "not cast" told.)

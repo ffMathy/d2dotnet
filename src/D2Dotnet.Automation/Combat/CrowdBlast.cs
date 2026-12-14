@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
@@ -116,6 +117,12 @@ public sealed class CrowdBlast : IAttackTactics
     /// <inheritdoc/>
     public bool Allows(SkillId skill, Monster? target) => true;
 
+    /// <summary>How fast the tables say each comes: no blast is cast with one about to blow up at her (null: only those near already).</summary>
+    public MonsterStrength? Strength { get; init; }
+
+    // What a hop takes after the cast.
+    private const double HopTakes = 0.3;
+
     /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
@@ -127,6 +134,11 @@ public sealed class CrowdBlast : IAttackTactics
         if (Blast(player) is not { } skill)
             return false;
         var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95 && Shots?.Enough(player, m) != true).ToList();
+        // (The cast holds her where she stands: one that blows up as it dies is there before she could hop. Durance of Hate 1,
+        // 2026-12-14: a Meteor begun with a doll 11 off, which it ran in half a second.)
+        if (_monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
+            .Any(m => OutOfThePack.BlowsUpOnHer(_monsters, Strength, m, m.Position.DistanceTo(player.Position), player.CastingFrames / 25.0 + HopTakes)))
+            return false;
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)

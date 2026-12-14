@@ -22,6 +22,12 @@
 buys asks it, and `WantedGuard` stands before the two clicks an item is lost by (the shop's and the ground's), refusing one
 that is wanted. A test fails when another file clicks there.
 
+**Bag and stash.** `Items/Packing` is pure: `GridPacker` puts an item where the most of what she finds still fits after it,
+tried over the same runs of finds in the sizes she really finds (`find-sizes.csv`), and finds the fewest moves that make room,
+each into cells free at that moment. `ItemMover` clicks them. `StashService` fills every page of the stash before it lays one
+out anew, and lays every page out anew before what neither the wish list nor `IOutfits.Keeps` wants makes way for a better find. A town visit
+leaves her with charms, the cube, the tomes and keys, the potions of the restock plan and what a quest's reward waits for.
+
 Conventions for every role:
 
 - One context parameter per method (`FightContext`, `MoveContext`, `TownContext`...), so a parameter can be added

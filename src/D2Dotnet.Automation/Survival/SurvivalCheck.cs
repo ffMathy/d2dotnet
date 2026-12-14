@@ -106,6 +106,73 @@ public sealed partial class SurvivalCheck
         ArgumentNullException.ThrowIfNull(player);
         Checks++;
         LastDecision = null;
+        var outer = _checking;
+        (_checking, _lastCheck) = (true, Now());
+        try
+        {
+            await DecideAndActAsync(player, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            (_checking, _lastCheck) = (outer, Now());
+        }
+    }
+
+    /// <summary>
+    /// The check made at a heartbeat, by the <see cref="SurvivalGuard"/>: for whatever waits without asking (a warp's click, a
+    /// portal, a townsperson, a load, a pick-up), so no wait leaves her without her potions and the flight rules. Nothing when a
+    /// check was made within <see cref="AtLeastEvery"/>. Only what needs no wait of its own is done: a potion from the belt, or the
+    /// flight (thrown, which ends the wait).
+    /// </summary>
+    /// <param name="player">Her, as the beat read her.</param>
+    // (Travincal, Nightmare, 2026-12-14, 19:22:39: the click on the stairs to the Durance, the council between her and them, then
+    // 5.6 s in WaitWhileIn, 80% to dead in their hydras' fire, a rejuvenation in the belt all the while: potions were only
+    // looked at between two steps.)
+    public void CheckAtBeat(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (!DueAtBeat)
+            return;
+        _checking = true;
+        try
+        {
+            Checks++;
+            var context = _reader.Read(player);
+            _vitals.Add(ReadingOf(context), context.Area);
+            LogBigBlow(player, context);
+            var now = context.Now;
+            var full = context with
+            {
+                LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
+                Timers = _drinker.Timers,
+                Drunk = [.. _drinker.Drunk],
+            };
+            var decision = _policy.Evaluate(full);
+            if (decision.BeltPotion is { } potion)
+                Drink(decision, full, potion);
+            // (Not again while she is on her way out already: the waits of the way to town and of leaving the game beat too.)
+            else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil)
+                Flee(decision, full);
+        }
+        finally
+        {
+            (_checking, _lastCheck) = (false, Now());
+        }
+    }
+
+    /// <summary>True when nobody looks at her life now or did within <see cref="AtLeastEvery"/>.</summary>
+    public bool DueAtBeat => !_checking && Now() - _lastCheck >= AtLeastEvery;
+
+    /// <summary>How long at most between two looks at her life, whatever is waited for.</summary>
+    public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(200);
+
+    // A check is under way (its own reads and waits beat the heart too), when the last one ended, and until when a flight just
+    // thrown is taken to be under way.
+    private bool _checking;
+    private DateTime _lastCheck = DateTime.MinValue, _underWayUntil = DateTime.MinValue;
+
+    private async Task DecideAndActAsync(MainPlayer player, CancellationToken cancellationToken)
+    {
         var context = _reader.Read(player);
         _vitals.Add(ReadingOf(context), context.Area);
         LogBigBlow(player, context);
@@ -143,16 +210,9 @@ public sealed partial class SurvivalCheck
                 AskedFor(decision, c);
                 LastDecision = decision;
                 return true;
-            case SurvivalAction.Retreat:
-                AskedFor(decision, c);
-                LastDecision = decision;
-                if (decision.FleeToTown)
-                    _drinker.FledToTown(now);
-                throw new NeedTownException(decision.Reason ?? $"Life is at {life}%.") { ForHerLife = true };
-            case SurvivalAction.LeaveGame:
-                AskedFor(decision, c);
-                LastDecision = decision;
-                throw new LowLifeException(decision.Reason ?? $"Life is at {life}%.");
+            case SurvivalAction.Retreat or SurvivalAction.LeaveGame:
+                Flee(decision, c);
+                return true;
             case SurvivalAction.WaitForMana:
                 AskedFor(decision, c);
                 LastDecision = decision;
@@ -177,6 +237,28 @@ public sealed partial class SurvivalCheck
         // A healing, mana or rejuvenation potion: the key of its belt column. (Nothing was waited for since the read: it is there.)
         if (decision.BeltPotion is not { } potion)
             return false;
+        Drink(decision, c, potion);
+        return true;
+    }
+
+    // To town or out of the game: thrown, whatever is under way.
+    private void Flee(SurvivalDecision decision, SurvivalContext c)
+    {
+        AskedFor(decision, c);
+        LastDecision = decision;
+        var reason = decision.Reason ?? $"Life is at {c.Life}%.";
+        _underWayUntil = Now() + (decision.Action == SurvivalAction.Retreat ? TimeSpan.FromSeconds(3) : TimeSpan.FromSeconds(15));
+        if (decision.Action != SurvivalAction.Retreat)
+            throw new LowLifeException(reason);
+        if (decision.FleeToTown)
+            _drinker.FledToTown(c.Now);
+        throw new NeedTownException(reason) { ForHerLife = true };
+    }
+
+    // The belt's key, and what is remembered of it.
+    private void Drink(SurvivalDecision decision, SurvivalContext c, Item potion)
+    {
+        var (now, life, mana) = (c.Now, c.Life, c.Mana);
         AskedFor(decision, c);
         _drinker.DrinkFromBelt(potion);
         if (decision.Emergency)
@@ -191,7 +273,6 @@ public sealed partial class SurvivalCheck
         }
 
         LastDecision = decision;
-        return true;
     }
 
     // The potion asked for marks its time, drunk or not: a second healing (or mana) potion is not asked for while the

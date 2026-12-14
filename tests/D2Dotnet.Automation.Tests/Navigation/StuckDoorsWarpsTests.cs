@@ -466,6 +466,13 @@ public sealed class StuckDoorsWarpsTests
         await waiter.WaitWhileInAsync(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
         Assert.InRange((clock.Time.GetUtcNow() - Start).TotalSeconds, 1.2, 1.4);
 
+        // With monsters beside her, sooner: she sees to them.
+        var beside = FakeGame.NoCombatQueries(world.Reader);
+        world.Monsters.Add(new Monster { Id = new UnitId(7), Class = MonsterId.Zombie, Position = player.Position, Stats = new StatList([new Stat(StatId.Life, 100)]) });
+        var from = clock.Time.GetUtcNow();
+        await new AreaTransitionWaiter(world.Reader, clock) { Monsters = new(beside) }.WaitWhileInAsync(AreaId.BloodMoor, seconds: 8, stillFor: 1.2);
+        Assert.InRange((clock.Time.GetUtcNow() - from).TotalSeconds, 0.4, 0.6);
+
         var waits = 0;
         clock.OnWait = () =>
         {

@@ -119,7 +119,7 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
-    public async Task What_she_wore_before_is_sold_two_levels_later_and_carried_on_while_the_stash_has_no_room()
+    public async Task What_she_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
     {
         var (staff, dagger) = (Staff(), Dagger(skills: 4));
         var bank = new Bank(staff with { Location = ItemLocation.Stash }, dagger);
@@ -136,7 +136,7 @@ public sealed class StashAndSaleTests
         full.Get<FormerGear>().Replaced([staff], dagger);
         await full.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Inventory, full.Where(CarriedItem));
-        Assert.True(full.Get<FormerGear>().Holds(staff));
+        Assert.False(full.Get<FormerGear>().Holds(staff));
         Assert.Empty(full.Get<StashService>().ToSell);
     }
 

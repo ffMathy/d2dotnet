@@ -151,7 +151,7 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void The_chaos_sanctuary_is_too_dangerous_for_her_and_the_durance_is_not()
+    public void The_chaos_sanctuary_and_the_durance_are_too_dangerous_for_her_and_the_tombs_are_not()
     {
         // (2026-12-14: killed three times in and before the Nightmare Chaos Sanctuary at level 65, twice beside a seal boss and
         // his guards: fire 63 and cold -9 on her screen, 14 and -58 under their Lower Resist.)
@@ -159,12 +159,18 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         var sanctuary = Area(sorceress, AreaId.ChaosSanctuary);
         Assert.Equal(ThreatGrade.Deadly, sanctuary.Encounter.Grade);
         Assert.Contains("cursed", sanctuary.Packs.Reason, StringComparison.Ordinal);
-        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.TalRashasTomb1 })
+        // (The Durance for its dolls alone, which run at 19.5 a second and blow up for a sixth of their own life: 124 to 204 of
+        // hers each, 21 of the 52 killed near her; two deaths in it and on the way to it within an hour, 2026-12-14.)
+        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2 })
         {
             var threat = Area(sorceress, durance);
-            Assert.True(threat.Worst.Grade < ThreatGrade.Deadly, threat.Worst.Reason);
+            Assert.Equal(ThreatGrade.Deadly, threat.Packs.Grade);
+            Assert.Contains("Doll", threat.Packs.Reason, StringComparison.Ordinal);
             Assert.Same(ThreatReport.None, threat.Encounter);
         }
+
+        var tomb = Area(sorceress, AreaId.TalRashasTomb1);
+        Assert.True(tomb.Worst.Grade < ThreatGrade.Deadly, tomb.Worst.Reason);
     }
 
     [GoldenFact]
