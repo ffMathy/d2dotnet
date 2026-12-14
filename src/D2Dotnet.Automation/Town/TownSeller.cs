@@ -73,6 +73,16 @@ public sealed partial class TownSeller
     public static MonsterId BuyerIn(AreaId town) => TownNpcs.Of(town)?.Buyer ?? MonsterId.Larzuk;
 
     /// <summary>
+    /// Whether a carried runeword is of no use: not to the mercenary, and she cannot wear it, or wears better (then only
+    /// with the mercenary there to ask about). (A Helm's and a Hard Leather's, worn once and replaced, were carried for ever.)
+    /// </summary>
+    /// <param name="canWear">Whether she can wear it.</param>
+    /// <param name="upgrade">Whether it is better than what she wears.</param>
+    /// <param name="mercenaryUpgrade">Whether it is better than what the mercenary wears; null when he is not there.</param>
+    public static bool RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) =>
+        mercenaryUpgrade != true && (!canWear || (!upgrade && mercenaryUpgrade == false));
+
+    /// <summary>
     /// Sells the carried items that are not kept, worn, supplies or upgrades, at the town's vendor: picks each up and
     /// drops it on the shop. Only while total gold is below <see cref="SellPolicy.SellingBelowGold"/>, unless the
     /// inventory is nearly full.
@@ -124,11 +134,12 @@ public sealed partial class TownSeller
         // as a runeword for hours, six cells, and her armour could not come off for Charsi's imbue): sold.
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
         var mercenaryWears = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList();
-        var useless = Carried().Where(i => i.IsRuneword && _rules.SlotOf(i) != GearSlot.None && !_rules.CanWear(player, i)
-                                           && (mercenary is null || !_rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
+        var useless = Carried().Where(i => i.IsRuneword && _rules.SlotOf(i) != GearSlot.None
+                                           && RunewordOfNoUse(_rules.CanWear(player, i), _rules.IsUpgrade(i, player, equipped),
+                                               mercenary is null ? null : _rules.IsMercenaryUpgrade(i, mercenary, mercenaryWears))
                                            && toSell.All(t => t.Id != i.Id)).ToList();
         foreach (var item in useless)
-            Log(_logger, $"The runeword {item.Class} is of no use to her (she cannot wear it) or the mercenary: sold.");
+            Log(_logger, $"The runeword {item.Class} is of no use to her (she wears better, or cannot wear it) or the mercenary: sold.");
         toSell.AddRange(useless);
         // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
         var swapped = Carried().Where(i => _stash.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();

@@ -203,7 +203,12 @@ public sealed partial class StashService
                 // so the better one goes in its place.
                 if (!await SwapOutWorseAsync(item, stashed, width, height, player, cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
-                    _roles.Proof.Failure($"The stash has no room for the {item.Quality} {item.Class}, and nothing stashed is worth less: carried on.");
+                    // The one worth least is the one sold, stashed or carried. (The mark of one taken out to be sold is gone
+                    // with a new game: a Unique BreastPlate worth nothing was carried on from then, six cells.)
+                    var least = !item.IsRuneword && WorthLeast(Worth(item, player), stashed.Where(_items.IsTreasure).Select(s => Worth(s, player)));
+                    if (least)
+                        ToSell.Add(item.Id);
+                    _roles.Proof.Failure($"The stash has no room for the {item.Quality} {item.Class}{(least ? ", worth no more than anything in it: to be sold." : ": carried on.")}");
                     continue;
                 }
 
@@ -313,6 +318,11 @@ public sealed partial class StashService
         new ItemGrid(HdLayout.Default.StashGrid.Columns, HdLayout.Default.StashGrid.Rows, stashed).FreePlace(width, height);
 
     private Task<bool> WaitAsync(Func<bool> condition, double seconds, CancellationToken cancellationToken) => TownWaits.WaitAsync(_clock, condition, seconds, "StashPanel.Wait", cancellationToken);
+
+    /// <summary>Whether a treasure worth <paramref name="worth"/> is worth no more than any of the <paramref name="stashed"/> (with none stashed, it is not judged).</summary>
+    /// <param name="worth">What it is worth.</param>
+    /// <param name="stashed">What each stashed treasure is worth.</param>
+    public static bool WorthLeast(double worth, IEnumerable<double> stashed) => stashed.DefaultIfEmpty(double.NegativeInfinity).Min() >= worth;
 
     // What a treasure is worth: the more of what it is worth to her and to a mercenary.
     private double Worth(Item item, MainPlayer player) =>

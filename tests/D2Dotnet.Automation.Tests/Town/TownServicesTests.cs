@@ -216,6 +216,23 @@ public sealed class TownServicesTests
     public void The_shops_are_not_looked_over_while_she_saves_up(int gold, bool savingUp, bool looks) =>
         Assert.Equal(looks, BaseHunter.WorthALook(gold, savingUp));
 
+    [Fact]
+    public void With_the_stash_full_the_treasure_worth_least_is_sold_though_it_is_the_one_carried()
+    {
+        Assert.True(StashService.WorthLeast(0, [0, 30, 12]));
+        Assert.False(StashService.WorthLeast(13, [0, 30, 12]));
+        Assert.False(StashService.WorthLeast(0, []));
+    }
+
+    [Theory]
+    [InlineData(false, false, null, true)]   // cannot wear it, no mercenary
+    [InlineData(true, true, false, false)]   // just made, better than what she wears (a Leaf was once sold so)
+    [InlineData(true, false, false, true)]   // worn once, replaced by a better one
+    [InlineData(true, false, null, false)]   // perhaps the mercenary's: he is dead now
+    [InlineData(false, false, true, false)]  // the mercenary's
+    public void A_runeword_is_sold_when_neither_has_a_use_for_it(bool canWear, bool upgrade, bool? mercenaryUpgrade, bool sold) =>
+        Assert.Equal(sold, TownSeller.RunewordOfNoUse(canWear, upgrade, mercenaryUpgrade));
+
     [Theory]
     [InlineData(17_770, false, false)]
     [InlineData(40_000, false, true)]
