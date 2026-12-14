@@ -611,12 +611,12 @@ public sealed class LevellingFundsFarmingTests
     {
         var (bot, _, areas, memory, logger) = Levelling(AreaId.BlackMarsh, AreaId.TamoeHighland);
         var imbue = new Errand(bot);
-        var levelling = new LevellingActivity(bot.Roles, areas, memory, logger) { Errands = () => [imbue] };
+        var levelling = new LevellingActivity(bot.Roles, areas, memory, logger) { Errands = () => [imbue], ErrandDone = () => bot.Log.Add("told") };
         bot.LevelAfterExploring[AreaId.TamoeHighland] = 11;
         bot.LevelAfterExploring[AreaId.BlackMarsh] = 12;
         await levelling.LevelUpAsync(12);
         // (At first she has no boots for it.)
-        Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "imbue", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
+        Assert.Equal(["travel TamoeHighland", "explore TamoeHighland", "points", "imbue", "told", "travel BlackMarsh", "explore BlackMarsh", "points"], bot.Log);
     }
 
     private sealed class Errand(FakeLevelling bot) : IActivity

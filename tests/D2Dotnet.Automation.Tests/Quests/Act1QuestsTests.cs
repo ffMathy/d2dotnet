@@ -376,7 +376,7 @@ public sealed class Act1QuestsTests
         bot.AnvilWorks = true;
         var rewards = new RewardsActivity(services, new Wearable(), ActId.Act1);
 
-        Assert.Equal("Act1: every reward", rewards.Title);
+        Assert.Equal("Act 1: every reward", rewards.Title);
         Assert.Equal(QuestId.Act1SistersToTheSlaughter, rewards.Quest);
         Assert.False(rewards.IsDone(Context));
         await rewards.RunAsync(Context);
@@ -431,7 +431,7 @@ public sealed class Act1QuestsTests
         var failed = new HashSet<AreaId>();
         var waypoints = new CollectWaypointsActivity(services, ActId.Act1, failed);
 
-        Assert.Equal("Act1: every waypoint", waypoints.Title);
+        Assert.Equal("Act 1: every waypoint", waypoints.Title);
         Assert.False(waypoints.IsDone(Context));
         await waypoints.RunAsync(Context);
 
