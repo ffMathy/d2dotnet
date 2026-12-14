@@ -57,6 +57,30 @@ public sealed class InventoryTests
     }
 
     [Fact]
+    public void AnItemsSocketsItsLevelItsAffixesAndItsStoredStats()
+    {
+        var image = WithPlayers();
+        var stats = image.ItemStats(fullStats: [new RawStat(StatId.LifePerLevel, 2560), new RawStat(StatId.MaxLife, 20 << 8)]);
+        var helm = image.AddItem(0, 10, 1, MainId, quality: 4, flags: 0x810, statsEx: stats);
+        var data = image.Memory.ReadU64(helm + 0x10);
+        image.Memory.WriteU32(data + 0x38, 45);
+        image.Memory.WriteU32(data + 0x48, 7); // the first magic prefix
+        image.Memory.WriteU64(helm + 0x90, image.Memory.Alloc(0x100));
+        var rune = image.AddItem(0, 11, 6, MainId, bucket: 1);
+        image.SetInventoryList(helm, rune);
+        image.AddItem(0, 12, 1, MainId, bucket: 2);
+
+        var items = Read(image).Items.ToDictionary(i => i.Id.Value);
+        Assert.Equal(new UnitId(10), items[11].SocketedIn);
+        Assert.Null(items[10].SocketedIn);
+        Assert.Equal((45, 7), (items[10].ItemLevel, items[10].Affixes?.MagicPrefix));
+        // (1.25 life a level, of which the rescaled stat keeps the whole point.)
+        Assert.Equal(2560, items[10].RawStats.GetValue(StatId.LifePerLevel));
+        Assert.Null(items[10].RawStats.GetValue(StatId.MaxLife));
+        Assert.Equal(((int?)null, (ItemAffixes?)null), (items[12].ItemLevel, items[12].Affixes));
+    }
+
+    [Fact]
     public void Equipped_ByTheMercenary_IsMercenary_ByAnyoneElse_LeftOut()
     {
         var image = WithPlayers();

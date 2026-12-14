@@ -114,7 +114,9 @@ public sealed class RunewordsMadeTests
     };
 
     private static Item Made(string runeword, string code, int sockets, GemSlot slot) => Data.RunewordCatalog.Simulate(
-        Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem(code)!, sockets), slot) with { Id = new UnitId(3) };
+        Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem(code)!, sockets), slot) is var made
+        // (As the game keeps it: the percent on its defense or damage is in those, and no stat to be read.)
+        ? made with { Id = new UnitId(3), Stats = new StatList([.. made.Stats.Where(s => s.Id is not (StatId.EnhancedDefense or StatId.EnhancedDamage or StatId.EnhancedDamageMax))]) } : throw new InvalidOperationException();
 
     private static (RunewordPlanner Planner, ItemsGame Game) Planner(MainPlayer her, IReadOnlyList<ItemId> runes, params Item[] more)
     {

@@ -80,8 +80,9 @@ public sealed partial class OverlayRenderer : IDisposable
         DrawStrip(g, layout, scene, gold);
         DrawChip(g, layout, scene, gold);
         DrawSkills(g, layout, scene, gold);
-        DrawItems(g, layout, scene, gold);
         DrawEvents(g, layout, scene);
+        // (Last: they take what room the others leave.)
+        DrawItems(g, layout, scene, gold);
         g.Restore(state);
         g.SmoothingMode = SmoothingMode.Default;
     }
@@ -215,12 +216,12 @@ public sealed partial class OverlayRenderer : IDisposable
     }
 
     // The skill card in the top right corner: her class's skills with points, by tree (a heading each), every skill's level as
-    // a bar of 20 and its figure (past 20 with bonuses, the bar full and the figure gold).
+    // a bar and its figure, "27 (20 spent)": the points spent in the tree's colour, what items add to them in green.
     private void DrawSkills(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
         if (scene.Character is not { Skills.Count: > 0 } character)
             return;
-        var skills = character.Skills.Select(s => (s.Page, Name: OverlayText.Pretty(s.Skill.ToString()), s.Level, s.Tree)).ToList();
+        var skills = character.Skills;
         const int pad = 12, width = OverlayLayout.CardWidth, row = 18, heading = 22;
         var trees = skills.GroupBy(s => (s.Page, s.Tree)).ToList();
         var height = pad + 22 + trees.Count * heading + skills.Count * row + pad - 4;
@@ -230,8 +231,10 @@ public sealed partial class OverlayRenderer : IDisposable
         Panel(g, box, gold);
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
         var y = top + pad - 2f;
-        using (var brush = new SolidBrush(gold))
-            g.DrawString($"Skills · {skills.Sum(s => s.Level)} levels", _title, brush, box.X + pad, y);
+        using var title = new SolidBrush(gold);
+        using var added = new SolidBrush(Color.FromArgb(120, 220, 100));
+        using var spentInk = new SolidBrush(Color.FromArgb(160, 150, 130));
+        g.DrawString($"Skills · {skills.Sum(s => s.Level)} points spent", _title, title, box.X + pad, y);
         y += 22;
         using var nameInk = new SolidBrush(Color.FromArgb(235, 230, 215));
         using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
@@ -247,20 +250,20 @@ public sealed partial class OverlayRenderer : IDisposable
             using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
                 g.DrawLine(rule, box.X + pad + 12 + g.MeasureString(treeName, _small).Width + 4, y + 11, box.Right - pad, y + 11);
             y += heading;
-            foreach (var (_, name, level, _) in tree)
+            foreach (var skill in tree)
             {
-                const int nameWidth = 150, figure = 30;
-                g.DrawString(name, _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
-                // Twenty segments, filled to the level.
+                const int nameWidth = 150, figure = 102;
+                g.DrawString(OverlayText.Pretty(skill.Skill.ToString()), _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
                 var barX = box.X + pad + nameWidth;
                 var barWidth = width - 2 * pad - nameWidth - figure;
-                var segment = (barWidth - 19 * 2) / 20f;
-                using var fill = new SolidBrush(Color.FromArgb(level > 20 ? 240 : 210, colour));
-                for (var i = 0; i < 20; i++)
-                    g.FillRectangle(i < level ? fill : dim, barX + i * (segment + 2), y + 6, segment, 7);
-                using var ink = new SolidBrush(level >= 20 ? gold : Color.WhiteSmoke);
-                var text = level.ToString();
-                g.DrawString(text, _small, ink, box.Right - pad - g.MeasureString(text, _small).Width + 4, y);
+                var most = (float)Math.Max(20, skills.Max(s => s.Total));
+                using var fill = new SolidBrush(Color.FromArgb(220, colour));
+                g.FillRectangle(dim, barX, y + 6, barWidth, 7);
+                g.FillRectangle(fill, barX, y + 6, barWidth * skill.Level / most, 7);
+                g.FillRectangle(added, barX + barWidth * skill.Level / most, y + 6, barWidth * skill.Added / most, 7);
+                g.DrawString($"{skill.Total}", _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
+                if (skill is { Added: > 0, Level: > 0 })
+                    g.DrawString($"({skill.Level} spent)", _small, spentInk, barX + barWidth + 30, y);
                 y += row;
             }
         }
@@ -339,13 +342,13 @@ public sealed partial class OverlayRenderer : IDisposable
     private void DrawEvents(Graphics g, OverlayLayout layout, OverlayScene scene)
     {
         var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
-        if (events.Length == 0)
-            return;
         const int width = OverlayLayout.CardWidth, row = 18, pad = 8;
-        var height = events.Length * row + 2 * pad;
-        if (layout.Place(OverlaySide.Left, height, 2 * pad + row, fromBottom: true) is not { } box)
+        // (The room of all of them is kept, so the item cards do not move as events come and go.)
+        if (layout.Place(OverlaySide.Left, Contributors.EventFeed.Most * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
             return;
-        events = events[^Math.Min(events.Length, (box.Height - 2 * pad) / row)..];
+        events = events[^Math.Min(events.Length, (room.Height - 2 * pad) / row)..];
+        var height = events.Length * row + 2 * pad;
+        var box = room with { Y = room.Bottom - height, Height = height };
         var (left, top) = (box.X, box.Y);
         using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
         g.FillRectangle(back, box);
@@ -426,6 +429,7 @@ public sealed partial class OverlayRenderer : IDisposable
     /// <summary>Lets the fonts go.</summary>
     public void Dispose()
     {
+        DisposeItems();
         _title.Dispose();
         _font.Dispose();
         _small.Dispose();

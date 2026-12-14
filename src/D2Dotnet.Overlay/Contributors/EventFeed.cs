@@ -13,7 +13,7 @@ namespace D2Dotnet.Overlay.Contributors;
 /// </summary>
 public sealed class EventFeed : IOverlayContributor, IDisposable
 {
-    private const int Kept = 5;
+    internal const int Most = 5;
     private readonly Queue<OverlayEvent> _events = new();
     private readonly Lock _lock = new();
     private readonly TimeProvider _time;
@@ -39,7 +39,7 @@ public sealed class EventFeed : IOverlayContributor, IDisposable
             lock (_lock)
             {
                 _events.Enqueue(new OverlayEvent(_time.GetUtcNow().UtcDateTime, happened.Text, happened.Color));
-                while (_events.Count > Kept)
+                while (_events.Count > Most)
                     _events.Dequeue();
             }
         }
