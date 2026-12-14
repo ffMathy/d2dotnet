@@ -202,6 +202,9 @@ public sealed class Walker : IWalker
     /// </summary>
     public bool HitWhileWalking { get; set; }
 
+    /// <summary>The dangerous ground near her, as <see cref="Combat.HazardService.GroundFire"/> gives it, for the way on foot round it; null: not looked at.</summary>
+    public Func<IReadOnlyList<Point>>? Fire { get; init; }
+
     /// <summary>Notes that she was hit on the way: the walk fights back after this step.</summary>
     public void NoteHitWhileWalking() => HitWhileWalking = true;
 
@@ -421,6 +424,9 @@ public sealed class Walker : IWalker
                 hopper?.NotePart("the path followed");
                 session.Path = found;
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
+                // On foot, round the fire on the way (a hop's landing is kept off it by the hop itself).
+                if (Fire is { } fire && !TeleportTravel(Player()))
+                    path = FireDetour.Round(grid, path, fire());
                 _walk.ShowRoute(path);
                 session.OnFoot(path.Count);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that

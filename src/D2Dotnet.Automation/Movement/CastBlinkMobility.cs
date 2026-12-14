@@ -75,6 +75,12 @@ public abstract partial class CastBlinkMobility : IMobility
         _logger = logger ?? NullLogger.Instance;
     }
 
+    /// <summary>
+    /// Where a hop from the first spot to the second lands instead when the second is dangerous ground (fire, poison); asked of
+    /// every hop, whatever it is for. Null: landings are taken as they are.
+    /// </summary>
+    public Func<Point, Point, Point>? ClearLanding { get; init; }
+
     /// <summary>The skill cast.</summary>
     public abstract SkillId Skill { get; }
 
@@ -184,6 +190,8 @@ public abstract partial class CastBlinkMobility : IMobility
         }
 
         var start = player.Position;
+        if (ClearLanding is { } clear)
+            point = clear(start, point);
         // (Raw: the cursor where the point is, on screen or not: what the game makes of one off screen, measured.)
         if (raw)
             _input.AimAtWorld(_aim.ToScreen(start, point));
