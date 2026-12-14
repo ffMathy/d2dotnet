@@ -75,7 +75,8 @@ public sealed class CompositionRootTests
         Assert.NotNull(bot.Get<TeleportMobility>().ClearLanding);
         Assert.NotNull(bot.Get<BladeWarpMobility>().ClearLanding);
         Assert.NotNull(bot.Get<LeapMobility>().ClearLanding);
-        Assert.NotNull(bot.Get<Walker>().Fire);
+        Assert.NotNull(bot.Get<Walker>().Costs);
+        Assert.NotNull(Assert.IsType<PlayerGrid>(bot.Get<IPlayerGrid>()).Costs);
     }
 
     [GoldenFact]

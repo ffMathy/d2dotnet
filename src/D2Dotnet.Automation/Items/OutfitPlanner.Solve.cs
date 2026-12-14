@@ -84,7 +84,7 @@ public sealed partial class OutfitPlanner
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>
         string.Create(CultureInfo.InvariantCulture, $"{wearer.Key} {wearer.Level} {wearer.Strength} {wearer.Dexterity} {wearer.TwoHandersInOneHand} "
             + $"{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(wearer.Needs)} ")
-        + string.Join(' ', pieces.Concat(wearer.Charms).Select(i => $"{i.Id.Value:X}.{(int)i.Class}.{(IsWorn(i) ? "w" : "")}{i.Stats.Count}.{i.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1))}"));
+        + string.Join(' ', pieces.Concat(wearer.Charms).OrderBy(i => i.Id.Value).Select(i => $"{i.Id.Value:X}.{(int)i.Class}.{(IsWorn(i) ? "w" : "")}{i.Stats.Count}.{i.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1))}"));
 
     private static bool IsWorn(Item item) => item.Location is ItemLocation.Equipped or ItemLocation.Mercenary;
 

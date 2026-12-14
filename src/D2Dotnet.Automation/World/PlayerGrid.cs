@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.World;
@@ -46,7 +47,17 @@ public sealed class PlayerGrid : IPlayerGrid
     }
 
     /// <inheritdoc/>
-    public MapGrid GridHere() => _grid.GridHere(_player.Player().Area);
+    public MapGrid GridHere()
+    {
+        var her = _player.Player();
+        return _grid.GridHere(her.Area).With(Costs?.Invoke(her));
+    }
+
+    /// <summary>
+    /// What the dangerous ground near her costs a path (<see cref="Combat.HazardService.Costs"/>), weighed in every search over
+    /// <see cref="GridHere"/>'s grid: walks, approaches, kites, landings; null: not weighed.
+    /// </summary>
+    public Func<MainPlayer, GroundCosts?>? Costs { get; init; }
 
     /// <inheritdoc/>
     public string StallFlags(Point from, Point to) => _grid.StallFlags(_player.Player().Area, from, to);

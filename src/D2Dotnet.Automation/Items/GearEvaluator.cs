@@ -366,7 +366,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     // build, as the Barbarian's needs were before he had one.)
     private double? Score(Item item, GearNeeds needs)
     {
-        if (!item.IsIdentified && item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted)
+        if (IsUnknown(item))
             return null;
         // Broken (no durability left: the stat is gone): worth nothing worn, so anything for the slot replaces it.
         if (KeepPolicy.IsBroken(item))
@@ -400,9 +400,15 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public double? Gain(Item item, MainPlayer player, IReadOnlyList<Item> equipped)
     {
         ArgumentNullException.ThrowIfNull(player);
-        if (Score(item, player.Class) is null)
+        if (IsUnknown(item))
             return null;
-        return GainOf([item], player, equipped);
+        // (Whether it is an upgrade, and then by how much, is asked one after the other, for thousands of bases.)
+        var needs = Needs(player);
+        if (_gain is { } last && ReferenceEquals(last.Item, item) && ReferenceEquals(last.Her, player) && ReferenceEquals(last.Worn, equipped) && ReferenceEquals(last.Needs, needs))
+            return last.Gain;
+        var gain = GainOf([item], player, equipped);
+        _gain = new Weighed(item, player, equipped, needs, gain);
+        return gain;
     }
 
     /// <summary>
@@ -546,14 +552,13 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public IReadOnlyList<string> WeaponsWanted(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var played = _profiles.For(player).AsPlayed(player);
-        foreach (var skill in played.Skills.Attacks)
-        {
-            if (player.Skills.TryGetValue(skill, out var points) && points.Level > 0)
-                return WeaponSkills.WeaponsFor(_data, skill);
-        }
-
-        return [];
+        // (Asked for each of thousands of weapons weighed for the same her.)
+        if (_wanted is { } known && ReferenceEquals(known.Her, player))
+            return known.Types;
+        var skill = _profiles.For(player).AsPlayed(player).Skills.Attacks.Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0).Cast<SkillId?>().FirstOrDefault();
+        var types = skill is { } first ? WeaponSkills.WeaponsFor(_data, first) : [];
+        _wanted = new(player, types);
+        return types;
     }
 
     // True when the weapon among the items is of one of the types wanted.

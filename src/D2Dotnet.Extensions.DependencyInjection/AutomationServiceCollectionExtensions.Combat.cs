@@ -24,15 +24,19 @@ public static partial class AutomationServiceCollectionExtensions
     // What the best healing potion in her belt gives her a second.
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
-        var (reader, time, effects) = (sp.Get<GameReader>(), sp.Get<IGameClock>().Time, new PotionEffects(sp.Get<GameDatabase>()));
-        // (Read once a second: it walks every item of the game, and a choice of a landing asks for the threat at each of many spots.)
-        (DateTimeOffset At, double Rate)? last = null;
+        var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
+        // (Read once a second at most: an area is weighed pack by pack, and an act's areas one after another. Read for each, the
+        // 740 packs of Act 3 had her stand 5 s by the stash, her inventory some 7 ms to read: run 2707. Asked on another thread too, so kept whole.)
+        var time = sp.Get<IGameClock>().Time;
+        Tuple<DateTimeOffset, CharacterClass, double>? known = null;
         return her =>
         {
             var now = time.GetUtcNow();
-            if (last is not { } known || now - known.At is var ago && (ago >= TimeSpan.FromSeconds(1) || ago < TimeSpan.Zero))
-                last = known = (now, reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max());
-            return known.Rate;
+            if (Volatile.Read(ref known) is { } before && before.Item2 == her.Class && (now - before.Item1).Duration() < TimeSpan.FromSeconds(1))
+                return before.Item3;
+            var best = reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+            Volatile.Write(ref known, Tuple.Create(now, her.Class, best));
+            return best;
         };
     }
 
@@ -67,6 +71,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
         {
             Monsters = sp.Get<MonsterQueries>(),
+            Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.
@@ -108,7 +113,7 @@ public static partial class AutomationServiceCollectionExtensions
         // does nothing for a build without its skill). The attack and its Meteor share one motion tracker.
         services.TryAddSingleton(sp => new SkillOnTarget(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
         services.TryAddSingleton(sp => new ShotsInFlight(sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<IGameClock>().Time,
-            () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()));
+            () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()) { Motion = sp.Get<MonsterMotionTracker>() });
         services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().Expected });
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),

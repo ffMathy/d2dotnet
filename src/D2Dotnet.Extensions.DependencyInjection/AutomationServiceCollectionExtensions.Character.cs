@@ -29,7 +29,10 @@ public static partial class AutomationServiceCollectionExtensions
         // What the bot thinks of items (stage 39: the library's GearEvaluator; stage 40: the build's skills and the attack
         // skills from the class's profile). (Its difficulty and runeword bases are set when an act's map is generated.)
         // (The threats are asked on first use: they know her monsters and potions, which know her gear.)
-        services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>()));
+        services.TryAddSingleton(sp => new ResistNeeds(sp.Get<GameDatabase>(), sp.Get<IThreatAssessment>(), sp.Get<IActMap>(), sp.Log<ResistNeeds>())
+        {
+            Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
+        });
         services.TryAddSingleton(sp =>
         {
             var needs = sp.Late<ResistNeeds>();

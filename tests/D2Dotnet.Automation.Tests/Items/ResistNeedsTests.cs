@@ -17,7 +17,7 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
     {
         foreach (var her in new[] { ThreatAssessmentTests.Sorceress65(AreaId.Harrogath), ThreatAssessmentTests.Barbarian65(AreaId.Harrogath) })
         {
-            var needs = new ResistNeeds(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare));
+            var needs = Needs();
             var seen = new List<ResistWorth>();
             foreach (var town in new[] { AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath })
             {
@@ -27,7 +27,7 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
                 Assert.True(worth.Fire >= 0.6 && worth.Cold >= 0.6 && worth.Lightning >= 0.6 && worth.Poison >= 0.3);
                 // (Other gear on, the same answer.)
                 var bare = her with { Area = town, Stats = new StatList(her.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist))) };
-                Assert.Equal(worth, new ResistNeeds(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare)).For(bare));
+                Assert.Equal(worth, Needs().For(bare));
                 seen.Add(worth);
             }
 
@@ -35,6 +35,47 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
             // Diablo's act burns: the fire of its demons before its cold.
             Assert.True(seen[3].Fire > seen[3].Cold);
         }
+    }
+
+    private static ResistNeeds Needs(TaskScheduler? scheduler = null) =>
+        new(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare)) { Scheduler = scheduler ?? new Held(atOnce: true) };
+
+    // What is worked out beside her play, done where the test says.
+    private sealed class Held(bool atOnce) : TaskScheduler
+    {
+        public List<Task> Waiting { get; } = [];
+
+        public void Run() => Waiting.ForEach(t => TryExecuteTask(t));
+
+        protected override void QueueTask(Task task)
+        {
+            if (atOnce)
+                TryExecuteTask(task);
+            else
+                Waiting.Add(task);
+        }
+
+        protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => false;
+
+        protected override IEnumerable<Task>? GetScheduledTasks() => Waiting;
+    }
+
+    // (Run 2707, 17:51:05: five seconds by the stash while a whole act's packs were weighed.)
+    [GoldenFact]
+    public void She_does_not_wait_for_it()
+    {
+        var beside = new Held(atOnce: false);
+        var needs = Needs(beside);
+        var her = ThreatAssessmentTests.Barbarian65(AreaId.PandemoniumFortress);
+        Assert.Equal(ResistWorth.Usual, needs.For(her));
+        Assert.Equal(ResistWorth.Usual, needs.For(her));
+        Assert.Single(beside.Waiting);
+        beside.Run();
+        var worth = needs.For(her);
+        Assert.Equal(Needs().For(her), worth);
+        Assert.NotEqual(ResistWorth.Usual, worth);
+        // (The next act: the last one's until its own is known.)
+        Assert.Equal(worth, needs.For(her with { Area = AreaId.Harrogath }));
     }
 
     [GoldenFact]

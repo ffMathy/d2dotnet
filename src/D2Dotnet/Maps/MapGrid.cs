@@ -11,7 +11,7 @@ namespace D2Dotnet.Maps;
 /// step needs both subtiles beside it to be walkable. <see cref="Block"/> adds obstacles the collision map does not
 /// hold; a grid with blocks is not thread-safe.
 /// </remarks>
-public sealed class MapGrid
+public sealed partial class MapGrid
 {
     private static readonly ImmutableArray<(int Dx, int Dy, float Cost)> Steps =
     [
@@ -45,6 +45,7 @@ public sealed class MapGrid
         _walkable = new byte[Bounds.Width * Bounds.Height];
         _live = new int[_walkable.Length];
         Array.Fill(_live, NotLive);
+        (_blocked, _opened) = ([], []);
     }
 
     /// <summary>The levels of the grid.</summary>
@@ -120,8 +121,8 @@ public sealed class MapGrid
     public ushort? LiveFlags(Point world) =>
         Inside(world) && _live[IndexOf(world)] is var live && live != NotLive ? (ushort)live : null;
 
-    private readonly HashSet<Point> _blocked = [];
-    private readonly HashSet<Point> _opened = [];
+    private readonly HashSet<Point> _blocked;
+    private readonly HashSet<Point> _opened;
 
     /// <summary>
     /// Lays a room's collision as the running game holds it over the grid (a room read from the game's memory: its
@@ -469,7 +470,7 @@ public sealed class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(at + dx, new Point(current.X + dx, current.Y)) || !IsWalkable(at + dy * width, new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next));
+                var nextCost = currentCost + stepCost + (extra is null ? 0 : ExtraOf(i, next)) + (_costs?[next] ?? 0);
                 if (nextCost >= cost[i])
                     continue;
                 cost[i] = nextCost;
@@ -495,6 +496,12 @@ public sealed class MapGrid
     public IReadOnlyList<Point>? FindPathTo(Point from, Func<Point, bool> isGoal, float maxLength = float.PositiveInfinity)
     {
         ArgumentNullException.ThrowIfNull(isGoal);
+        // (What it costs to get there is no reason to call it out of reach: then the shortest way, whatever lies on it.)
+        return SearchTo(from, isGoal, maxLength) ?? (_costs is null || float.IsPositiveInfinity(maxLength) ? null : With(null).SearchTo(from, isGoal, maxLength));
+    }
+
+    private IReadOnlyList<Point>? SearchTo(Point from, Func<Point, bool> isGoal, float maxLength)
+    {
         if (NearestWalkable(from) is not { } start)
             return null;
 
@@ -521,7 +528,7 @@ public sealed class MapGrid
                 if (dx != 0 && dy != 0 && (!IsWalkable(new Point(current.X + dx, current.Y)) || !IsWalkable(new Point(current.X, current.Y + dy))))
                     continue;
 
-                var nextCost = currentCost + stepCost;
+                var nextCost = currentCost + stepCost + (_costs?[next] ?? 0);
                 var i = Index(next);
                 if (nextCost >= cost[i] || nextCost > maxLength)
                     continue;
@@ -663,7 +670,7 @@ public sealed class MapGrid
 
         void Relax(Point a, Point b, float atA)
         {
-            var c = atA + 1 + PerSubtile * Length(a, b);
+            var c = atA + 1 + PerSubtile * Length(a, b) + (b == goal ? 0 : LandingCost(b));
             if (cost.TryGetValue(b, out var known) && known <= c)
                 return;
             cost[b] = c;
@@ -683,6 +690,10 @@ public sealed class MapGrid
         ArgumentNullException.ThrowIfNull(path);
         if (path.Count < 3)
             return path;
+        // (What lies on it up to each point: a straight line is not drawn through a fire the path goes round.)
+        var dear = _costs is null ? null : new float[path.Count];
+        for (var k = 1; dear is not null && k < path.Count; k++)
+            dear[k] = dear[k - 1] + _costs![path[k]];
         var result = new List<Point> { path[0] };
         var i = 0;
         while (i < path.Count - 1)
@@ -690,7 +701,7 @@ public sealed class MapGrid
             var j = i + 1;
             for (var k = Math.Min(path.Count - 1, i + StraightenAhead); k > i + 1; k--)
             {
-                if (IsWalkClear(path[i], path[k]))
+                if (IsWalkClear(path[i], path[k]) && (dear is null || LineCost(_costs!, path[i], path[k]) <= dear[k] - dear[i] + 0.01f))
                 {
                     j = k;
                     break;

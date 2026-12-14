@@ -102,6 +102,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         {
             _refused.Add(piece);
             _known.Clear();
+            _asked.Clear();
         }
     }
 
@@ -164,6 +165,7 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
         lock (_lock)
         {
             _known.Clear();
+            _asked.Clear();
             _refused.Clear();
             _read = null;
         }
@@ -175,7 +177,39 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     /// <param name="player">Her.</param>
     /// <param name="items">The items; those not hers to wear are passed over.</param>
     /// <param name="levelsAhead">As she will be so many levels on, the points of those levels in what the gear asks.</param>
-    public Outfit Best(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead = 0) => Solve(Hers(player, items, levelsAhead));
+    public Outfit Best(MainPlayer player, IReadOnlyList<Item> items, int levelsAhead = 0)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        // (Every item of the stash is asked about by the same read, one after another: not even the question is made up again.)
+        var asked = new Question(player, items, _gear.Needs(player), levelsAhead);
+        lock (_lock)
+        {
+            if (_asked.Find(a => a.Of.Same(asked)) is { Best: { } before })
+                return before;
+        }
+
+        var best = Solve(Hers(player, items, levelsAhead));
+        lock (_lock)
+        {
+            if (_asked.Count >= QuestionsKept)
+                _asked.RemoveAt(0);
+            _asked.Add((asked, best));
+        }
+
+        return best;
+    }
+
+    // What was asked, by the very read it was asked of.
+    private readonly record struct Question(MainPlayer Player, IReadOnlyList<Item> Items, GearNeeds Needs, int LevelsAhead)
+    {
+        public bool Same(Question other) =>
+            ReferenceEquals(Items, other.Items) && ReferenceEquals(Player, other.Player) && ReferenceEquals(Needs, other.Needs) && LevelsAhead == other.LevelsAhead;
+    }
+
+    // (Now and a few levels on, for this read and the one before it.)
+    private const int QuestionsKept = 4;
+
+    private readonly List<(Question Of, Outfit? Best)> _asked = [];
 
     /// <summary>What <paramref name="pieces"/> add for her to what can be made of <paramref name="items"/>.</summary>
     public OutfitGain Adds(IReadOnlyList<Item> pieces, MainPlayer player, IReadOnlyList<Item> items)

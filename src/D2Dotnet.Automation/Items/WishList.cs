@@ -57,7 +57,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly ConcurrentDictionary<UnitId, Wish> _reasons = new();
-    private readonly Dictionary<Item, Wish?> _answers = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<Asked, Wish?> _answers = [];
     private (int Stamp, DateTimeOffset At)? _answered;
     private (string Of, Monster Mercenary, IReadOnlyList<Item> Wears)? _mercenary;
     private IReadOnlyList<RunewordPlan>? _ownBases;
@@ -99,8 +99,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     {
         ArgumentNullException.ThrowIfNull(item);
         var now = Fresh();
-        if (!_answers.TryGetValue(item, out var wish))
-            _answers[item] = wish = Judge(item, now);
+        var asked = new Asked(item.Id, item.Class, PlaceOf(item), item.IsIdentified, item.Stats.Count, item.Stats.Sum(s => (long)s.Value * ((int)s.Id + 1)), GivenUp?.Invoke(item) == true);
+        if (!_answers.TryGetValue(asked, out var wish))
+            _answers[asked] = wish = Judge(item, now);
         if (wish is null)
             _reasons.TryRemove(item.Id, out _);
         else if (!RunewordPlanner.IsPlanned(item))
@@ -128,12 +129,24 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     private sealed record Now(IReadOnlyList<Item> Items, MainPlayer Her, IReadOnlyList<Item> Worn, Monster? Mercenary, IReadOnlyList<Item> Wears, int Stamp)
     {
         public IEnumerable<Item> Carried => Items.Where(i => i.Location == ItemLocation.Inventory);
+
+        // What Charsi's imbue is for, asked once for all the items judged by this read.
+        public required Lazy<UnitId?> ForCharsi { get; init; }
+
+        // The potions wanted for the cube's rejuvenations (three of each go into one): the plan reads what she carries for it.
+        public required Lazy<int> ForCube { get; init; }
+
+        // The weapon and shield among what she has that are better together than what she holds.
+        public required Lazy<IReadOnlyList<Item>> Pair { get; init; }
     }
 
-    // Read now; the answers kept are forgotten once anything they were worked out from has changed.
+    // As read a moment ago; the answers kept are forgotten once anything they were worked out from has changed. (Every item
+    // she has is asked about, one after another: her inventory read anew for each was a second of standing with a full stash.)
     private Now Fresh()
     {
-        var now = ReadNow();
+        if (_read is not { } read || _time.GetUtcNow() - read.At >= ReadFor)
+            _read = read = (_time.GetUtcNow(), ReadNow());
+        var now = read.Now;
         if (_answered is not { } answered || answered.Stamp != now.Stamp || _time.GetUtcNow() - answered.At > AnswersFor)
         {
             _answers.Clear();
@@ -142,6 +155,18 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
 
         return now;
     }
+
+    // An item as it was asked about, whichever read it comes from.
+    private readonly record struct Asked(UnitId Id, ItemId Class, ItemLocation Place, bool Identified, int Stats, long Sum, bool GivenUp);
+
+    // Gear is worth the same in her bag and in the stash: carried from one to the other nothing is judged anew. (A plain piece
+    // not: Charsi's imbue is for one she carries.)
+    private ItemLocation PlaceOf(Item item) =>
+        item.Location == ItemLocation.Stash && _of.Gear.SlotOf(item) != GearSlot.None && !RunewordPlanner.IsPlain(item) ? ItemLocation.Inventory : item.Location;
+
+    private static readonly TimeSpan ReadFor = TimeSpan.FromMilliseconds(200);
+
+    private (DateTimeOffset At, Now Now)? _read;
 
     private Now ReadNow()
     {
@@ -153,21 +178,29 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             _mercenary = (her.Name, alive, wears);
         var his = _mercenary is { } known && known.Of == her.Name ? known : default;
         var stamp = new HashCode();
-        foreach (var i in items)
+        // (By id: the order they are read in is no change.)
+        foreach (var i in items.OrderBy(i => i.Id.Value))
         {
             if (i.Location is ItemLocation.Ground or ItemLocation.Vendor)
                 continue;
             stamp.Add(i.Id);
-            stamp.Add(i.Location);
+            stamp.Add(PlaceOf(i));
+            stamp.Add(GivenUp?.Invoke(i) == true);
             stamp.Add(i.IsIdentified);
         }
 
         stamp.Add(her.Level);
         stamp.Add(her.BaseStats.GetValue(StatId.Strength));
         stamp.Add(her.BaseStats.GetValue(StatId.Dexterity));
+        stamp.Add(_of.Gear.Needs(her).Resist);
         stamp.Add(_of.Field.NoPotions);
         stamp.Add(his.Mercenary?.Id);
-        return new Now(items, her, items.Where(i => i.Location == ItemLocation.Equipped).ToList(), his.Mercenary, his.Wears ?? [], stamp.ToHashCode());
+        var worn = items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+        return new Now(items, her, worn, his.Mercenary, his.Wears ?? [], stamp.ToHashCode()) {
+            ForCharsi = new(() => _of.Imbue.ForCharsi()?.Id),
+            ForCube = new(() => !_of.Field.NoPotions && _of.Plan.Value.WantsCubeRejuvenation(toBuy: false) ? 3 * Math.Max(0, _of.Plan.Value.Rejuvenations - _of.Plan.Value.RejuvenationsCarried()) : 0),
+            Pair = new(() => _of.Gear.PairOfHands(her, worn, items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash))),
+        };
     }
 
     private Wish? Judge(Item item, Now now)
@@ -193,7 +226,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return gear;
         if (BaseWish(item, now) is { } @base)
             return @base;
-        if (_of.Imbue.ForCharsi()?.Id == item.Id || _of.Imbue.Best([item]) is not null)
+        if (now.ForCharsi.Value == item.Id || _of.Imbue.Best([item]) is not null)
             return new Wish(WishKind.Imbue, "for Charsi to imbue");
         if (CharmRules.IsGood(_of.Data, _of.Gear, item, now.Her.Class) && item.IsIdentified)
             return new Wish(WishKind.Charm, "its magic helps her while she carries it");
@@ -236,8 +269,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         {
             if (item.Location == ItemLocation.Belt)
                 return new Wish(WishKind.Supply, "drunk from the belt");
-            // (Three of each go into the cube for a rejuvenation.)
-            var forCube = !_of.Field.NoPotions && plan.WantsCubeRejuvenation(toBuy: false) ? 3 * Math.Max(0, plan.Rejuvenations - plan.RejuvenationsCarried()) : 0;
+            var forCube = now.ForCube.Value;
             var spare = _of.Field.NoPotions ? 0 : item.IsHealingPotion ? plan.SpareHealing : plan.SpareMana;
             if (AmongTheBest(i => item.IsHealingPotion ? i.IsHealingPotion : i.IsManaPotion, Math.Max(spare, forCube)))
                 return new Wish(WishKind.Supply, forCube > 0 ? "for a rejuvenation potion from the Horadric Cube" : "a spare for the belt");
@@ -294,7 +326,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 return new Wish(WishKind.Gear, "better than what she wears, once it is repaired");
             // (A weapon and a shield better together than the staff she holds, each nothing beside it alone; a set's items too.)
             var owned = now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.Id != item.Id).Append(item).ToList();
-            if (gear.PairOfHands(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
+            var pair = now.Items.Contains(item, ReferenceEqualityComparer.Instance) && item.Location is ItemLocation.Inventory or ItemLocation.Stash
+                ? now.Pair.Value : gear.PairOfHands(now.Her, now.Worn, owned);
+            if (pair.Any(p => p.Id == item.Id))
                 return new Wish(WishKind.Gear, "a weapon and a shield, better together than what she holds");
             if (item.IsIdentified && Outfits?.Best().Holds(item.Id) == true)
                 return new Wish(WishKind.Gear, "part of the best she can wear together");
@@ -358,7 +392,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     /// <inheritdoc/>
     public void Refresh()
     {
-        var now = ReadNow();
+        _read = null;
+        var now = Fresh();
         var plans = _of.Runewords.Wanted();
         // (The runeword worth most to her, and to him: one base each is looked for at a time.)
         _of.Crafts?.Refresh();
@@ -427,7 +462,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         // (Unit ids are another game's items. What is looked for is hers, not the game's: kept.)
         _reasons.Clear();
         _answers.Clear();
-        _answered = null;
+        (_answered, _read) = (null, null);
         return default;
     }
 

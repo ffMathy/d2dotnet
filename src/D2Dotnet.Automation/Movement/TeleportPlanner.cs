@@ -140,6 +140,9 @@ public sealed partial class TeleportPlanner
             // panel, 1.9 s.)
             if (next >= 0 && next < plan.Count && !Reaches(at, plan[next]))
                 next = -1;
+            // (A fire fell on a landing ahead since: worked out again, once for each that did.)
+            if (next >= 0 && Burning(grid, plan.Skip(next)) is var burns)
+                (next, _weighed) = (burns > _weighed + 1 ? -1 : next, Math.Min(_weighed, burns));
         }
 
         if (next < 0)
@@ -165,6 +168,7 @@ public sealed partial class TeleportPlanner
             }
 
             (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
+            _weighed = Burning(grid, found);
             Log(_logger, $"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
                 + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walkSteps} steps; found in {(long)tookMs} ms.");
             next = 0;
@@ -202,6 +206,7 @@ public sealed partial class TeleportPlanner
             .Where(p => p.DistanceTo(target) >= least && p.DistanceTo(target) <= most && p.DistanceTo(at) <= _options.Reach
                 && CanTeleportBy(p.X - at.X, p.Y - at.Y, halfWidth) && !_badLandings.Contains((area, p)) && grid.IsWalkable(p) && grid.IsLineClear(p, target))
             .OrderBy(p => monsters.Count(m => m.DistanceTo(p) <= 10))
+            .ThenBy(p => grid.Costs is { } costs ? (int)costs[p] : 0)
             .ThenByDescending(p => monsters.Count == 0 ? -p.DistanceTo(at) : monsters.Min(m => m.DistanceTo(p)))
             .Select(p => (Point?)p).FirstOrDefault();
     }
@@ -234,6 +239,7 @@ public sealed partial class TeleportPlanner
             return false;
         Log(_logger, $"Round the {monsters.Count} monsters in sight: {found.Count} hops instead of {left}, the next at {found[0]}; found in {(long)_clock.Time.GetElapsedTime(watch).TotalMilliseconds} ms.");
         (_teleportPath, _teleportFrom) = (found, at);
+        _weighed = Burning(grid, found);
         return true;
     }
 
@@ -246,6 +252,11 @@ public sealed partial class TeleportPlanner
         _badLandings.Add((area, landing));
         _teleportPath = null;
     }
+
+    // What lies on the landings, the last one left out: she lands there whatever lies on it.
+    private static float Burning(MapGrid grid, IEnumerable<Point> landings) => grid.Costs?.Sum(landings.SkipLast(1)) ?? 0;
+
+    private float _weighed;
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 

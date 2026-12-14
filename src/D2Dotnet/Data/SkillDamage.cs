@@ -89,6 +89,20 @@ public sealed partial class SkillDamage
     }
 
     /// <summary>
+    /// How far a cast's damage strays from its middle either way, as a share of it: 0.1 for one that does 90 to 110. 0 for a
+    /// skill with no damage of its own.
+    /// </summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="level">Its level.</param>
+    public double SwingOf(SkillId skill, int level)
+    {
+        if (level < 1 || !_rows.TryGetValue(skill, out var row))
+            return 0;
+        double least = row.Min.At(level) + row.ElementMin.At(level), most = row.Max.At(level) + row.ElementMax.At(level);
+        return least + most <= 0 ? 0 : Math.Clamp((most - least) / (most + least), 0, 1);
+    }
+
+    /// <summary>
     /// The element <paramref name="skill"/> is the mastery of (Fire Mastery, Cold Mastery), or null for a skill that is
     /// none; with whether it lowers the enemies' resistance instead of adding to the damage.
     /// </summary>

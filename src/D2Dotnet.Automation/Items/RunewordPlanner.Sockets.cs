@@ -101,13 +101,13 @@ public sealed partial class RunewordPlanner : ISocketBases
     // even chances or better: in Nightmare the amethysts, for the four of a Spirit's sword or an Insight's polearm.)
     public bool KeepsGem(ItemId gem)
     {
-        var owned = OwnedRunes();
+        var (owned, worn) = Look();
         var key = WantedKey(owned);
         if (_keptGems is not { } kept || kept.Key != key)
         {
             var rules = _data.SocketRules;
             var least = rules.LeastItemLevel(_gear.Difficulty);
-            var level = KindsLevel(ReadWorn());
+            var level = KindsLevel(worn);
             var wanted = Wanted();
             var gems = SocketRules.Recipes.Where(recipe => wanted.Any(p => Without(owned, [recipe.First, recipe.Second, .. p.Runeword.Runes]) is not null
                     && _data.Items.Any(k => !k.IsQuest && k.RequiredLevel <= level && rules.RecipeFor(k) == recipe
@@ -140,11 +140,11 @@ public sealed partial class RunewordPlanner : ISocketBases
     // The best runeword Larzuk's sockets would make in a plain base any vendor sells (worked out with the wanted ones).
     private RunewordPlan? LarzukBest()
     {
-        var key = WantedKey(OwnedRunes());
+        var (owned, worn) = Look();
+        var key = WantedKey(owned);
         if (_larzukBest is { } kept && kept.Key == key && UtcNow - kept.At < WantedFor)
             return kept.Plan;
         var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty)).DistinctBy(k => k.Id);
-        var (owned, worn) = (OwnedRunes(), ReadWorn());
         var best = sold.Select(k => BestForPlain(Planned(k, 0), owned, worn, anyForLarzuk: true)).OfType<RunewordPlan>()
             .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
         _larzukBest = (key, UtcNow, best);
@@ -160,7 +160,7 @@ public sealed partial class RunewordPlanner : ISocketBases
     public IReadOnlyList<RunewordPlan> WantedAmong(IEnumerable<ItemInfo> kinds)
     {
         ArgumentNullException.ThrowIfNull(kinds);
-        var (owned, worn) = (OwnedRunes(), ReadWorn());
+        var (owned, worn) = Look();
         var rules = _data.SocketRules;
         var least = rules.LeastItemLevel(_gear.Difficulty);
         var makeable = Makeable(owned);

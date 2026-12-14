@@ -182,7 +182,10 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new HeartbeatPlayer(sp.GetRequiredService<IGameState>(), sp.GetRequiredService<Heartbeat>()));
         // The grid of the level she stands in (stage 69, step 8: was ILegacyMovement.GridHere and StallFlags, the bot's
         // WorldGrid.GridHere(Player().Area)).
-        services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>()));
+        services.TryAddSingleton<IPlayerGrid>(sp => new PlayerGrid(sp.GetRequiredService<WorldGrid>(), sp.GetRequiredService<HeartbeatPlayer>())
+        {
+            Costs = her => sp.GetRequiredService<HazardService>().Costs(her),
+        });
 
         // The curses she cast lately and the monsters given up on (stage 69, step 9: were hand-built by Bot), over the
         // clock.

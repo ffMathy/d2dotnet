@@ -22,8 +22,17 @@ public sealed class LetThemRun : IFightTactic
     private readonly MonsterMotionTracker _motion;
     private readonly ICharacterProfileProvider _profiles;
 
+    // It has run when it is this much farther from where she stands than it was: not one walking about far off, nor one she hopped from.
+    private const int Gone = 3;
+
+    // Her own steps of so many subtiles and more: a hop, after which its running is looked at anew.
+    private const int Hop = 6;
+
     // Where the target stood when she could last hit it, in the fight under way.
     private (UnitId Id, Point At)? _reached;
+
+    // Where the target was first seen since she last hopped, and she.
+    private (UnitId Id, Point At, Point Her)? _seen;
 
     /// <summary>The rule.</summary>
     /// <param name="runaways">Those that ran.</param>
@@ -50,6 +59,9 @@ public sealed class LetThemRun : IFightTactic
             return new(TacticResult.Pass);
         var reach = _profiles.For(player).Style.Kind == CombatKind.Melee ? MeleeReach : RangedPositioning.CastRange;
         var off = player.Position.DistanceTo(monster.Position);
+        if (_seen is not { } known || known.Id != monster.Id || known.Her.DistanceTo(player.Position) >= Hop || player.Position.DistanceTo(known.At) > off)
+            _seen = known = (monster.Id, monster.Position, player.Position);
+        var ran = off - player.Position.DistanceTo(known.At) >= Gone;
         var hidden = !context.Grid.IsLineClear(player.Position, monster.Position);
         if (off <= reach && !hidden)
         {
@@ -62,7 +74,7 @@ public sealed class LetThemRun : IFightTactic
         var runs = _motion.VelocityOf(monster) is { } v && off > 0
             && (v.X * (monster.Position.X - player.Position.X) + v.Y * (monster.Position.Y - player.Position.Y)) / off >= Runs;
         // (Round a corner but near: it is had at the next step, unless it runs on.)
-        if (!left && !(runs && off > reach / 2.0))
+        if (!ran || (!left && !(runs && off > reach / 2.0)))
             return new(TacticResult.Pass);
         // (Out of sight within her reach it is back when it is half as near.)
         _runaways.RanOff(monster.Id, off > reach ? reach : reach / 2);

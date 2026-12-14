@@ -245,8 +245,8 @@ public sealed class Walker : IWalker
     /// </summary>
     public bool HitWhileWalking { get; set; }
 
-    /// <summary>The dangerous ground near her, as <see cref="Combat.HazardService.GroundFire"/> gives it, for the way on foot round it; null: not looked at.</summary>
-    public Func<IReadOnlyList<Point>>? Fire { get; init; }
+    /// <summary>What the dangerous ground near her costs a path, as <see cref="Combat.HazardService.Costs"/> gives it; null: not looked at.</summary>
+    public Func<MainPlayer, GroundCosts?>? Costs { get; init; }
 
     /// <summary>Notes that she was hit on the way: the walk fights back after this step.</summary>
     public void NoteHitWhileWalking() => HitWhileWalking = true;
@@ -446,6 +446,10 @@ public sealed class Walker : IWalker
                         grid.Open(door.Position, radius: 2);
                 }
 
+                // What burns or poisons the ground now (the grid was given at the walk's start), for every search of this round.
+                if (Costs is { } costs)
+                    grid = grid.With(costs(Player()));
+
                 // Not fighting (a retreat): keep away from the monsters where the map leaves room.
                 var dangers = fight ? [] : Enemies(Player().Position, 40).Select(m => m.Position).ToList();
                 IReadOnlyList<Point>? found = null;
@@ -463,16 +467,16 @@ public sealed class Walker : IWalker
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))
-                        found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.FindPath(at, target);
-                    (session.LastPath, session.LastPathAt) = (found, Now());
+                        found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.With(null).FindPath(at, target);
+                    (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
                 }
                 hopper?.NotePart("the path followed");
                 session.Path = found;
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
-                // On foot, round the fire on the way (a hop's landing is kept off it by the hop itself).
-                if (Fire is { } fire && !TeleportTravel(Player()))
-                    path = FireDetour.Round(grid, path, fire());
+                // On foot, round what burns on the way where that is worth it (the teleport path weighs its landings itself).
+                if (!TeleportTravel(Player()))
+                    path = RoundHazards(grid, session, path);
                 _walk.ShowRoute(path);
                 session.OnFoot(path.Count);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
@@ -636,7 +640,7 @@ public sealed class Walker : IWalker
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
                     await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
-                Step = $"{session.Words} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
@@ -659,6 +663,30 @@ public sealed class Walker : IWalker
             }
         }
     }
+
+    // The path looked at again when a hazard fell on what is left of it since it was last weighed, else kept as it is.
+    private IReadOnlyList<Point> RoundHazards(MapGrid grid, WalkSession session, IReadOnlyList<Point> path)
+    {
+        var now = grid.Costs?.Sum(path.Skip(1)) ?? 0;
+        if (now <= session.Weighed + 0.5f)
+            return path;
+        HazardDetour way;
+        using (Timed("the way round what burns"))
+            way = HazardDetour.Of(grid, path);
+        if (way.What is not { } what)
+            return path;
+        var takes = $"would take some {Math.Max(1, way.Cost * 100 / HazardPrice.StepsPerLife):F0}% of her life";
+        if (way.IsRound)
+            Log($"Round {what}: {way.StepsMore} steps more; through it {takes}.");
+        else if (way.Cost >= WorthALine)
+            Log($"Through {what}: it {takes}, less than the way round is worth.");
+        session.Round = way.IsRound ? what : null;
+        (session.LastPath, session.Weighed) = (way.Path, grid.Costs!.Sum(way.Path.Skip(1)));
+        return way.Path;
+    }
+
+    // (A crossing cheaper than this, some 2% of her life, is not worth a line.)
+    private const float WorthALine = 3;
 
     // How much a subtile near monsters costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.
     // The monsters on the next 25 steps of the path (within 2 of it), and a way round them (each subtile within 2 of one
@@ -700,7 +728,7 @@ public sealed class Walker : IWalker
             return null;
         // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
         // them, the whole Chaos Sanctuary was searched, 0.9 s.)
-        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f);
+        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
         var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
         return (blocking.Count, clear ? around : null);
     }

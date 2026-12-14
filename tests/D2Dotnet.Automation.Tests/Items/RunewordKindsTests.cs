@@ -102,7 +102,7 @@ public sealed class RunewordKindsTests
         };
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         gear.Difficulty = Difficulty.Nightmare;
-        return new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, TimeProvider.System, lines)
+        return new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, new EverLater(), lines)
         {
             Outfits = new OutfitPlanner(game.Reader, Data, gear, CharacterProfileProvider.Default, () => game.Player!, TimeProvider.System),
         };
