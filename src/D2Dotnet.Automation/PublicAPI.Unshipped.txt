@@ -778,3 +778,6 @@ D2Dotnet.Automation.Diagnostics.PhaseTimes
 D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.AreaTransitionWaiter!>? logger = null) -> void
 *REMOVED*D2Dotnet.Automation.Navigation.AreaTransitionWaiter.AreaTransitionWaiter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock) -> void
 D2Dotnet.Automation.Diagnostics.PhaseTimes.PhaseTimes(System.TimeProvider! time) -> void
+D2Dotnet.Automation.Goals.TryOutcome.HealedInTown = 3 -> D2Dotnet.Automation.Goals.TryOutcome
+D2Dotnet.Automation.World.NeedTownException.ForHerLife.get -> bool
+D2Dotnet.Automation.World.NeedTownException.ForHerLife.init -> void

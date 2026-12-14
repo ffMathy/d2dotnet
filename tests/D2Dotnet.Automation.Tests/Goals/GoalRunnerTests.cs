@@ -290,14 +290,14 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
-    public async Task A_flight_for_life_or_mana_counts_as_driven_out()
+    public async Task A_flight_for_her_life_is_told_by_the_exception_not_its_words()
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
-        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%: to town to heal."));
+        a.Runs.Enqueue(() => new NeedTownException("30% life, losing 90 a second: to town to heal.") { ForHerLife = true });
         a.Runs.Enqueue(() => null);
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
-        Assert.Contains("DrivenOut Andariel", rig.Log);
+        Assert.Contains("HealedInTown Andariel", rig.Log);
     }
 
     [Fact]
@@ -305,11 +305,12 @@ public sealed class GoalRunnerTests
     {
         var rig = new Rig();
         var a = rig.Activity("Andariel");
-        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%."));
+        a.Runs.Enqueue(() => new NeedTownException("Life is at 30%.") { ForHerLife = true });
         a.Runs.Enqueue(() => null);
         rig.Preparation.RetreatThrows = () => new LowLifeException("Life is at 10%.");
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
-        Assert.Equal(2, rig.Log.Count(l => l == "DrivenOut Andariel"));
+        Assert.Single(rig.Log, l => l == "HealedInTown Andariel");
+        Assert.Single(rig.Log, l => l == "DrivenOut Andariel");
         Assert.Contains("exit: Life is at 10%.", rig.Log);
     }
 

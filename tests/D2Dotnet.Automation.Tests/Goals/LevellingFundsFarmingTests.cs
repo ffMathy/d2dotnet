@@ -440,6 +440,30 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public void Healed_in_town_counts_as_a_hard_try_only_when_the_try_gave_next_to_nothing()
+    {
+        var rig = new PolicyRig();
+        var den = new QuestStep(QuestId.Act1DenOfEvil);
+        void Ends(TryOutcome outcome, int experience)
+        {
+            rig.Bot.Me = Her(8) with
+            {
+                Stats = new StatList([new Stat(StatId.Level, 8), new Stat(StatId.Experience, experience), new Stat(StatId.LastExp, 1000), new Stat(StatId.NextExp, 2000)]),
+            };
+            rig.Policy.Record(den, outcome);
+            rig.Time.Advance(TimeSpan.FromSeconds(61));
+        }
+
+        Ends(TryOutcome.DrivenOut, 1000);
+        Ends(TryOutcome.HealedInTown, 1100); // a tenth of a level: what she killed stays dead
+        Ends(TryOutcome.HealedInTown, 1200);
+        Ends(TryOutcome.HealedInTown, 1201); // next to nothing: the second
+        Assert.Equal(1, rig.Policy.RequiredLevel(den, Context()));
+        Ends(TryOutcome.DrivenOut, 1400); // the game left: all is back, whatever it gave
+        Assert.Equal(9, rig.Policy.RequiredLevel(den, Context()));
+    }
+
+    [Fact]
     public void Every_second_beating_by_the_boss_asks_a_level_more()
     {
         var rig = new PolicyRig();

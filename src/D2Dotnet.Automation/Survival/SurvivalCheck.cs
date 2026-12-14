@@ -145,7 +145,7 @@ public sealed partial class SurvivalCheck
                 LastDecision = decision;
                 if (decision.FleeToTown)
                     _drinker.FledToTown(now);
-                throw new NeedTownException(decision.Reason ?? $"Life is at {life}%.");
+                throw new NeedTownException(decision.Reason ?? $"Life is at {life}%.") { ForHerLife = true };
             case SurvivalAction.LeaveGame:
                 AskedFor(decision, c);
                 LastDecision = decision;

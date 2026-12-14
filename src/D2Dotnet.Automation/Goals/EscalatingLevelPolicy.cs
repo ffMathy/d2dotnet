@@ -113,7 +113,26 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // Act 4 and the Durance of Hate came off the list at 58 in half an hour, several at full life with the mana gone.)
         if (outcome == TryOutcome.OutOfMana && _levelling.Levelling)
             return;
-        CountBossBeating(activity, outcome == TryOutcome.Died);
+        // Healed in town and back through the portal, with something gained since the last try: progress, as each round is
+        // that wears a boss down. Leaving the game (it brings all back) and a death count whatever they gave.
+        // (Terror's End in Nightmare asked for five levels more after 17 tries: three were deaths, a third of them trips to
+        // town she came back from, the killed still dead.)
+        var worthIt = GainedSinceLastTry(activity) >= AreaDifficultyMemory.WorthAFlight && outcome == TryOutcome.HealedInTown;
+        CountBossBeating(activity, outcome == TryOutcome.Died, worthIt);
+    }
+
+    // Her as she was at the end of each activity's last try.
+    private readonly Dictionary<string, MainPlayer> _atLastTry = [];
+
+    // The part of a level she gained since the last try of it ended; 0 at the first.
+    private double GainedSinceLastTry(IActivity activity)
+    {
+        var key = KeyOf(activity);
+        if (_reader.ReadMainPlayer() is not { } now)
+            return 0;
+        var share = Activities.LevellingActivity.GainOf(_atLastTry.GetValueOrDefault(key), now).LevelShare;
+        _atLastTry[key] = now;
+        return share;
     }
 
     // The level the hard tries ask for (0 when none).
@@ -135,7 +154,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             (_hardTries[kept.Quest], _hardTriedAt[kept.Quest]) = (kept.Tries, kept.Level);
     }
 
-    private void CountHardTry(IActivity quest, bool died)
+    private void CountHardTry(IActivity quest, bool died, bool worthIt)
     {
         // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
         // her out at once); the next easier one is levelled in until she gains a level.
@@ -171,6 +190,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
             return;
         LoadHardTries(player);
+        if (worthIt)
+        {
+            Log(_logger, $"{NameOf(quest)}: healed in town after a try that gave enough: not counted as driven out.");
+            return;
+        }
+
         _lastBeating[key] = Now;
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
@@ -180,11 +205,11 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             Log(_logger, $"{NameOf(quest)}: driven out {tries} times; levelling to {_hardTriedAt[key] + tries / 3} first.");
     }
 
-    private void CountBossBeating(IActivity quest, bool died)
+    private void CountBossBeating(IActivity quest, bool died, bool worthIt)
     {
         if (BossLevel(quest) == 0)
         {
-            CountHardTry(quest, died);
+            CountHardTry(quest, died, worthIt);
             return;
         }
 
@@ -196,7 +221,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
             // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
             if (player is not null)
-                CountHardTry(quest, died);
+                CountHardTry(quest, died, worthIt);
             return;
         }
         // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a

@@ -81,6 +81,9 @@ public sealed class NeedTownException : AutomationInterruptedException
         : base(reason)
     {
     }
+
+    /// <summary>True when her life sends her (to be healed), not an errand (selling, repairs).</summary>
+    public bool ForHerLife { get; init; }
 }
 
 /// <summary>

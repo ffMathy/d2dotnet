@@ -208,7 +208,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         fresh.Any(a => _memory.RateOf(a) is null) ? fresh.Last(a => _memory.RateOf(a) is null) : fresh.MaxBy(a => _memory.RateOf(a));
 
     // The experience between two reads of her, and the part of her level it is (0 when they do not show it).
-    private static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
+    internal static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
     {
         static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
         if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
