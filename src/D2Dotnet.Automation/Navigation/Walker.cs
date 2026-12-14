@@ -128,7 +128,9 @@ public sealed class Walker : IWalker
     // is the walk state's, the movement the IMovement given.)
     /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
     /// <param name="me">Her, as just read.</param>
-    public bool TeleportTravel(MainPlayer me) => Engagement is { Purpose: FieldPurpose.Prizes } ? HopsAfterPrizes(me) :
+    public bool TeleportTravel(MainPlayer me) => Current?.KeepsToFoot != true && Hops(me);
+
+    private bool Hops(MainPlayer me) => Engagement is { Purpose: FieldPurpose.Prizes } ? HopsAfterPrizes(me) :
         // (As long as there is the mana for a cast: low mana is no reason to walk; it comes back on its own, no potion
         // drunk for teleporting.)
         // (Gold farming keeps half of her mana for the fights: there every potion is paid for out of what is earned, and a
@@ -140,7 +142,7 @@ public sealed class Walker : IWalker
         // (A level cleared for its monsters the same: levelling and the quests that clear one. Run 2658, 04:24, levelling in
         // Travincal: 58 rooms in 80 s, hopping past everything, 2 kills, every mana potion gone; "driven out" at 4% mana.)
         && !FightsBeforeHopping(_fieldMode?.NoPotions == true || Clearing, _walkState.Travelling, Enemies(me.Position, ThreatTracker.FightRange)
-            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && !PassesBy(me, m)));
+            .Any(m => !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && !PassesBy(me, m) && _threats.CanReach(me, m)));
 
     // The level is only crossed for something in it, and her attacks hardly hurt this one (FieldMode.Passing): not stopped
     // for. (The Chaos Sanctuary's Venom Lords to a Fire Sorceress: four fifths resisted, 2,900 life each.)
@@ -173,7 +175,7 @@ public sealed class Walker : IWalker
 
     private bool HopsAfterPrizes(MainPlayer me) =>
         !_walkState.Retreating && !(me.ManaPercent < HuntingManaKept) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
-        && !Enemies(me.Position, ThreatTracker.FightRange).Any(m => Engagement!.IsWanted(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m));
+        && !Enemies(me.Position, ThreatTracker.FightRange).Any(m => Engagement!.IsWanted(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(me, m) && _threats.CanReach(me, m));
 
     /// <summary>
     /// How many monsters a hop would land her among when they are to be gone round or fought first; 0 when the hop is made. On
@@ -400,6 +402,7 @@ public sealed class Walker : IWalker
         // her bolts): three, then the hop is taken all the same.
         var packsAhead = 0;
         var roundPacks = 0;
+        var refusal = ""; // (why she went on foot last, though she travels by hops)
         var lastPack = (Landing: default(Point), Count: int.MaxValue);
         // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
         // session's OverWalls, stage 31.)
@@ -612,13 +615,14 @@ public sealed class Walker : IWalker
                         session.Failures = 0;
                         hops++;
                         hopsSince ??= Now();
+                        EndToAndFro(session, hops, refusal);
                         // On along the same teleport path without the round above, as long as nothing asks for it.
                         Point? refused = null;
                         while (refused is null && until?.Invoke() != true
                             && await NextHopOnAsync(grid, session, blink, fight, cancellationToken).ConfigureAwait(false) is { } further)
                         {
                             if (await blink.TimedHopAsync(further, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
-                                hops++;
+                                EndToAndFro(session, ++hops, refusal);
                             else
                                 refused = further;
                         }
@@ -641,6 +645,7 @@ public sealed class Walker : IWalker
                     session.Failures = 0;
                     hops++;
                     hopsSince ??= Now();
+                    EndToAndFro(session, hops, refusal);
                     continue;
                 }
 
@@ -649,10 +654,12 @@ public sealed class Walker : IWalker
                     await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
                 hopper?.NotePart("a door on the way");
                 Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                refusal = hops > 0 ? WhyOnFoot() : "";
                 if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
                     hopper?.NotePart("steps on foot");
+                    EndToAndFro(session, hops, refusal);
                 }
                 else
                 {
@@ -672,6 +679,36 @@ public sealed class Walker : IWalker
                 hopper.EndTrip(target, hops, teleportMs.Value);
             }
         }
+    }
+
+    // After a move that got her on: two there and two back over the same ground is told at once, and why she went on foot in
+    // between, and the rest of the way is walked; on foot already, there is no way on from here.
+    private void EndToAndFro(WalkSession session, int hops, string why)
+    {
+        if (!session.ToAndFro.Moved(Player().Position))
+            return;
+        var told = $"{session.ToAndFro} on the way to {session.Target}";
+        if (session.KeepsToFoot || hops == 0)
+        {
+            Log($"{told}, on foot.");
+            if (!_walkState.Retreating)
+                throw new NavigationStuckException($"{told}.");
+            return;
+        }
+
+        Log($"{told}: hopping on was refused ({(why.Length > 0 ? why : "no landing on from there")}); the rest of this way is walked.");
+        session.KeepsToFoot = true;
+    }
+
+    // Why she goes on foot now, for EndToAndFro's line; empty when she could hop.
+    private string WhyOnFoot()
+    {
+        var me = Player();
+        if (Hops(me))
+            return "";
+        return Enemies(me.Position, ThreatTracker.FightRange).FirstOrDefault(m => Engagement?.IsWanted(m) != false && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)) is { } held
+            ? $"{held.Class} {held.Id.Value} {me.Position.DistanceTo(held.Position):F0} away is to be fought first"
+            : $"{me.ManaPercent}% mana";
     }
 
     // The path looked at again when a hazard fell on what is left of it since it was last weighed, else kept as it is.

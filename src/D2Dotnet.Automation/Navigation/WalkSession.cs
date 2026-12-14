@@ -66,6 +66,12 @@ public sealed class WalkSession
             _stepsBefore = null;
     }
 
+    /// <summary>Her hops and her steps on foot undid one another: the rest of this walk is on foot, and kept to.</summary>
+    internal bool KeepsToFoot { get; set; }
+
+    /// <summary>Whether the moves of this walk undo one another.</summary>
+    internal ToAndFro ToAndFro { get; } = new();
+
     /// <summary>The steps in a row that did not get her on (10 and she is stuck).</summary>
     public int Failures { get; set; }
 
