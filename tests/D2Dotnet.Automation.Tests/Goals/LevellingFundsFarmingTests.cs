@@ -997,7 +997,7 @@ public sealed class LevellingFundsFarmingTests
 
     private static readonly ActivityContext GoalContext = new(new ActivityReporter());
 
-    // (Stage 69: moved from GoalsTests, which went to SampleBot.Tests with the quest fakes.)
+    // (Stage 69: moved from GoalsTests.)
     [Fact]
     public void ReachLevel_levels_until_her_level_is_reached()
     {

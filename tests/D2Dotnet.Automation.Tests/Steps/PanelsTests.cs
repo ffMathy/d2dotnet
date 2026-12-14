@@ -16,7 +16,7 @@ using D2Dotnet.Automation.Steps.Panels;
 /// the SampleBot's GameUi, InventoryPanel, StashPanel and TownChores held; the clicks land where they landed (the
 /// left and right panels' anchors, the scale by the window's height when no calibration is kept, the kept one when it
 /// is); the stash's slots parse from its layout file; the gold dialog presses and types what TownChores did, its
-/// waits named by its caller; and the SampleBot keeps no GameUi of its own.
+/// waits named by its caller.
 /// </summary>
 public sealed partial class PanelsTests
 {

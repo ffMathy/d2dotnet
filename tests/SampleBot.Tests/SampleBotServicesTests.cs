@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.DependencyInjection;
@@ -42,6 +43,23 @@ public sealed class SampleBotServicesTests
                      "Bot", "IQuest", "QuestRunner", "ClickTargets", "SyncBridge", "HostedCommands",
                  })
             Assert.DoesNotContain(old, names);
+    }
+
+    /// <summary>Nor a new one of its own under another name: no input, no window, and the overlay reached only by <c>AddOverlay</c>.</summary>
+    [Fact]
+    public void It_has_no_input_and_no_window_of_its_own()
+    {
+        Assert.DoesNotContain(typeof(GoalHost).Assembly.GetTypes(),
+            t => typeof(IGameInput).IsAssignableFrom(t) || typeof(IInputHook).IsAssignableFrom(t) || typeof(System.Windows.Forms.Control).IsAssignableFrom(t));
+        var sources = ArchitectureRule.SourcesOf("SampleBot").ToList();
+        Assert.NotEmpty(sources);
+        foreach (var file in sources)
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("Overlay.Quest =", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("Overlay.Start(", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("System.Windows.Forms", text, StringComparison.Ordinal);
+        }
     }
 
     [Fact]

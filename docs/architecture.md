@@ -5453,6 +5453,9 @@ flowchart TB
     `NoMutableStaticsTests` stays in SampleBot.Tests (the one output with every assembly) and now reads D2Dotnet.Tools too.
     The golden files are unchanged. Built inside the repository: D2Dotnet.Automation.Tests (971), D2Dotnet.Automation.Windows.Tests
     (281), SampleBot.Tests (34) and D2Dotnet.Tests without the Maps oracles (704) pass.
+    *Step 23, reviewed:* the public API lists the same entries as before (but those marked removed), and the test methods
+    and cases are all there (the "keeps none" checks gathered in one). Put back, which that one did not hold: no input, hook or window
+    type of the SampleBot's own under any name, and none of its files reaching WinForms or the overlay directly (`SampleBotServicesTests`).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

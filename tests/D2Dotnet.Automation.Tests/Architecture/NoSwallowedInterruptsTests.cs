@@ -11,8 +11,8 @@ namespace D2Dotnet.Automation.Tests.Architecture;
 /// (<c>catch</c>, <c>catch (Exception)</c>) takes them too, unless its filter lets them pass: it must carry
 /// <c>when (e is not AutomationInterruptedException)</c> (the family's base), or a filter that rejects each interrupt by
 /// name, or one that accepts only named exceptions that are none of them (<c>when (e is IOException or
-/// UnauthorizedAccessException)</c>). Read over the automation sources: the SampleBot (where the automation code is until
-/// it moves) and the automation projects. Only the goal layer (<c>D2Dotnet.Automation.Goals</c>: the GoalRunner and its
+/// UnauthorizedAccessException)</c>). Read over the automation sources: the SampleBot
+/// and the automation projects. Only the goal layer (<c>D2Dotnet.Automation.Goals</c>: the GoalRunner and its
 /// <c>IInterruptHandler</c>s) catches an interrupt by name; the catches by name elsewhere that stage 51 found (each a
 /// recovery round one step, a walk tried another way when stuck, a stop caught to log it) are listed and may only go.
 /// Enforcing from stage 51.
