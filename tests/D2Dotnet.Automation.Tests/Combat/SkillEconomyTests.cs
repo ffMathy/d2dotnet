@@ -33,8 +33,10 @@ public sealed partial class FightEngineTests
                 new Stat(StatId.Dexterity, 100), new Stat(StatId.MinDamage, 20), new Stat(StatId.MaxDamage, 60)]),
             Skills = skills.ToDictionary(s => s.Skill, s => new SkillPoints((ushort)s.Points, 0, 0)).ToFrozenDictionary(),
         };
-        return (f, new SkillEconomy(f.Data, f.Monsters, f.Mana, () => difficulty));
+        return (f, new SkillEconomy(new SkillOnTarget(f.Data, f.Monsters, () => difficulty), f.Monsters, f.Mana));
     }
+
+    private static SkillOnTarget OnTarget(Fixture f) => new(f.Data, f.Monsters, () => Difficulty.Nightmare);
 
     private static Monster Left(Monster monster, int percent) => monster with { Stats = new StatList([new Stat(StatId.Life, Monster.FullLife * percent / 100)]) };
 
@@ -65,8 +67,9 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.FireBall, economy.Best(f.Roles.Her, SkillId.FireBall, foe, all));
         Assert.Equal(SkillId.GlacialSpike, economy.Best(f.Roles.Her, SkillId.FireBall, fireproof, all));
         Assert.Equal(SkillId.Blizzard, economy.Best(f.Roles.Her, SkillId.Meteor, fireproof, all));
-        Assert.Equal(SkillFamily.AtItsSpot, economy.FamilyOf(SkillId.Meteor));
-        Assert.Null(economy.FamilyOf(SkillId.FrozenOrb)); // its many bolts are not in the table's damage
+        Assert.Equal(SkillFamily.AtItsSpot, OnTarget(f).FamilyOf(SkillId.Meteor));
+        Assert.Equal(SkillFamily.Spraying, OnTarget(f).FamilyOf(SkillId.FrozenOrb));
+        Assert.Null(OnTarget(f).FamilyOf(SkillId.ChargedBolt)); // its many bolts are not in the table's damage
     }
 
     [GoldenFact]
@@ -74,15 +77,15 @@ public sealed partial class FightEngineTests
     {
         var (f, economy) = Economic(Difficulty.Nightmare, CharacterClass.Amazon, 40, 200, 200, (SkillId.FireArrow, 10), (SkillId.ExplodingArrow, 10));
         var foe = Left(Foe(1, new Point(112, 100), MonsterId.Skeleton), 100);
-        var power = economy.PowerOf(f.Roles.Her, foe)!;
-        Assert.InRange(economy.ChanceToHit(f.Roles.Her, foe), 0.05, 0.95);
+        var power = OnTarget(f).PowerOf(f.Roles.Her, foe)!;
+        Assert.InRange(OnTarget(f).ChanceToHit(f.Roles.Her, foe), 0.05, 0.95);
         Assert.True(power.Defense > 0);
-        Assert.True(economy.DamageTo(f.Roles.Her, SkillId.FireArrow, foe) > 0);
+        Assert.True(OnTarget(f).DamageTo(f.Roles.Her, SkillId.FireArrow, foe) > 0);
         // One ten levels on hits more often.
         var later = f.Roles.Her with { Stats = new StatList([.. f.Roles.Her.Stats.Where(s => s.Id != StatId.Level), new Stat(StatId.Level, 50)]) };
-        Assert.True(economy.ChanceToHit(later, foe) > economy.ChanceToHit(f.Roles.Her, foe));
-        Assert.Equal(SkillFamily.Flying, economy.FamilyOf(SkillId.FireArrow));
-        Assert.Equal(SkillFamily.Blow, economy.FamilyOf(SkillId.Bash));
+        Assert.True(OnTarget(f).ChanceToHit(later, foe) > OnTarget(f).ChanceToHit(f.Roles.Her, foe));
+        Assert.Equal(SkillFamily.Flying, OnTarget(f).FamilyOf(SkillId.FireArrow));
+        Assert.Equal(SkillFamily.Blow, OnTarget(f).FamilyOf(SkillId.Bash));
     }
 
     [Fact]

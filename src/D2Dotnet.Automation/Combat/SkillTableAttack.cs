@@ -254,6 +254,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>The aim ahead of targets on the move; none: every cast goes at the target itself.</summary>
     public ShotLead? Lead { get; init; }
 
+    /// <summary>Her shots on their way: no more are sent at a target than it needs (null: a burst goes on until it is dead).</summary>
+    public ShotsInFlight? Shots { get; init; }
+
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
     public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
 
@@ -356,8 +359,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
             var manaBefore = player.GetStat(StatId.Mana) ?? 0;
+            Shots?.Aimed(_player.Player(), chosen, aim, lead?.At ?? aim.Position, starts: true);
             while (true)
             {
+                Shots?.Aimed(player, chosen, aim, lead?.At ?? aim.Position);
                 _input.RightClickStandingStill();
                 if (lead is not null)
                     Lead?.Shot(aim, chosen, lead);
@@ -369,6 +374,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (Cooldowns.ContainsKey(chosen))
                 {
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
+                    // (Against the most she had since: what she regained meanwhile hid the cost of a cast that had gone.)
+                    manaBefore = Math.Max(manaBefore, me.GetStat(StatId.Mana) ?? 0);
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
                     Casts.Cast(chosen, aim.Position);
@@ -388,6 +395,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == aim.Id) is not { } now || now.LifePercent == 0)
                     return;
                 if (clearAtStart && _monsters.Enemies(me.Position, 3).Any())
+                    return;
+                // (Looked at with each click: the shots that kill it are on their way, and the next would be wasted.)
+                Shots?.Look(me);
+                if (Shots?.Enough(me, now) == true)
                     return;
                 aim = now;
                 Observe([now]);

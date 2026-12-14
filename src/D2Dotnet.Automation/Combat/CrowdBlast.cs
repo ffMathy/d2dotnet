@@ -110,6 +110,9 @@ public sealed class CrowdBlast : IAttackTactics
         (_options, _logger) = (options ?? new CrowdBlastOptions(), logger ?? NullLogger.Instance);
     }
 
+    /// <summary>Her shots on their way: no blast is called down for those they will kill (null: none is known of).</summary>
+    public ShotsInFlight? Shots { get; init; }
+
     /// <inheritdoc/>
     public bool Allows(SkillId skill, Monster? target) => true;
 
@@ -120,7 +123,7 @@ public sealed class CrowdBlast : IAttackTactics
         LogHowItWent();
         if (Blast(player) is not { } skill)
             return false;
-        var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95).ToList();
+        var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95 && Shots?.Enough(player, m) != true).ToList();
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
