@@ -4510,7 +4510,7 @@ flowchart TB
     (the automation tests no longer need SampleBot). Fill `PublicAPI.Shipped.txt` as 0.1.0-preview.
     *Verify:* SampleBot under 400 lines (394); CI green on Linux and Windows; a live Normal playthrough with its trail
     (deferred, below).
-    *Done*, in two sittings of cleanup, then 24 steps. What each step moved, its departures and tests are in its own note
+    *Done*, in two sittings of cleanup, then 26 steps. What each step moved, its departures and tests are in its own note
     below; this is where it ended.
     *What went.* `PLAN.md`, the probes (the `d2dotnet` tool's commands are the only diagnostics), the quest classes of the
     SampleBot (`IQuest`, Quests.cs, QuestsAct2-5) and the static forwarders (`LevellingGuide`, `ItemRules`, `RuneUpgrades`,
@@ -4544,7 +4544,8 @@ flowchart TB
     overlay's). Between the actions: `Movement.IStraightWalk`; `Navigation.ITraveler`, `IWalker`, `ILevelExplorer`,
     `IWaypointActivation`; `Combat.IMonsterFight`, `INearbyFight`, `IBossFight`; `Interaction.IObjectUse`, `IObjectReach`, `INpcTalk`,
     `INearbyLoot`, `IPickupReach`, `IQuestLoot`, `INearbyObjects`, `ICinematics`; `Survival.IFieldUpkeep`, `IBeltRefill`, `ICorpsePickup`,
-    `IManaTopUp`; `Items.ICarriedItems`, `IRoomMaker`, `ICursorClearer`, `IWeaponSwap`, `IRewardAnvil`, `ICountessTargets`;
+    `IManaTopUp`, `IHopRest` (the walk asks for a rest, life and mana filled up where nothing is near, before a hop);
+    `Items.ICarriedItems`, `IRoomMaker`, `ICursorClearer`, `IWeaponSwap`, `IRewardAnvil`, `ICountessTargets`;
     `Town.ITownHealer`, `ITownPortalHere`, `ITownVisits`, `ITransmuter`, `INpcMenu`, `IGoldRequests`, `IRepairBudget`,
     `IMercenaryKindCheck` (the town asks the farming for gold without knowing it); `Session.INewGames`; `Build.IPointSpender`;
     `Diagnostics.ISpotDescriber`, `Steps.Panels.IQuestLogProof`, `Quests.IQuestPanels`. In the activities and goals:
@@ -4554,7 +4555,7 @@ flowchart TB
     exemptions, each with its reason in the test: a `[ThreadStatic]` field (one call's state on one thread, set and put back
     around it) and the constant arrays of the map generator's line-for-line port of libd2 (`D2Dotnet.Maps.Engine`). Every
     static table is frozen or immutable; `SavedCharacters.Folder` is read only.
-    *The public API.* All of it is in `PublicAPI.Shipped.txt` as 0.1.0-preview: D2Dotnet.Automation 4449 entries, .Windows 162,
+    *The public API.* All of it is in `PublicAPI.Shipped.txt` as 0.1.0-preview: D2Dotnet.Automation 4468 entries, .Windows 162,
     the DI extensions 50, the Overlay 270; the `PublicAPI.Unshipped.txt` files are empty (a new public member goes there).
     Nothing has been published, so what 0.1.0-preview listed and no longer exists was taken out, not marked removed.
     *The tests* are split by what they need, not only by OS: D2Dotnet.Automation.Tests (net10.0, also the Linux CI job),
@@ -4571,7 +4572,7 @@ flowchart TB
     quest of each act (side quests included) done in the catalogue's order, town visits, deaths recovered, gold farming and
     the Countess runs; the panel speaking as before; the Idle and Slow lines with no new stretch over 200 ms against stage
     1's baseline; CI green on Linux and Windows. (The steps' own lines below name what to look at in it, part by part.)
-    *The 25 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    *The 26 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
     step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
     `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
     `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
@@ -4587,7 +4588,8 @@ flowchart TB
     library; the Migration namespace gone); 21. `Bot` and the remaining statics deleted (the `GoalHost` composes the
     library); 22. the SampleBot down to its composition root; 23. stage 69 closed (layering without the seam exception,
     PublicAPI, the test projects, the docs); 24. every single-instance role registered by its interface, and a replaced role
-    reaching every consumer; 25. the comments and this text that still told the old state as the present.
+    reaching every consumer; 25. the comments and this text that still told the old state as the present;
+    26. the public API of the late `behaviour:` commits shipped, and this text true again.
     *Conventions every step follows.* (a) A step moves a member verbatim, with its comments, into a public library type
     of the right layer, leaves a one-line forwarder on `Bot` only while a seam or a SampleBot file still calls it, and
     deletes the forwarder the moment its last caller moves. (b) From step 1 on, a role is registered in
@@ -5538,6 +5540,14 @@ flowchart TB
     wrong (the corpse's pickup and the healer turned asynchronous at stage 64, not 63: `DeathRecovery`), and some still told the
     old state as present: the fallback profiles and the profile's slots, the activity's context, `IMovement`, the restock's
     `UsesMana`, two names of `Bot`'s gone, and two comments in the tests. Comments again, nothing of its own to check live.
+    *Step 26, done.* No code changed. The `behaviour:` commits made beside the last steps (the smith and a broken item worth
+    repairing, the rest before a hop, the route round packs, a fight left early, the price the game shows) had left 31 lines in
+    D2Dotnet.Automation's `PublicAPI.Unshipped.txt`. They are in `PublicAPI.Shipped.txt` now, as at step 23: the 25 new entries
+    in their sorted place, and the six marked `*REMOVED*` (the old constructors of `RepairService`, `WalkerRoles`,
+    `FightEngine` and `OncomingThreatInterjection`, the old `BuyThisAsync` of `ShopService` and `VendorPanel`) taken out, as
+    nothing has been published. That makes 4468 entries, and every Unshipped file is empty again. The text above counts them,
+    and names `Survival.IHopRest` among the role interfaces.
+    Deferred live check (step 26): none of its own (no code changed).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.
