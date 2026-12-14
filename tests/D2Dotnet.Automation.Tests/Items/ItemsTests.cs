@@ -25,7 +25,7 @@ public sealed class ItemsTests
 {
     private static GameDatabase Data => GoldenGame.Install!.Data;
 
-    [Theory]
+    [GoldenTheory]
     [InlineData(ItemId.ChippedRuby)]
     [InlineData(ItemId.Ruby)]
     [InlineData(ItemId.FlawlessRuby)]
