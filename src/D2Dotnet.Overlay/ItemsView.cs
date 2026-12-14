@@ -159,11 +159,12 @@ internal sealed class ItemsView
     public RectangleF Cells(int x, int y, int width = 1, int height = 1) =>
         Place(ItemPanel.Bag, new RectangleF(Grid.X + x * GameCell, Grid.Y + y * GameCell, width * GameCell, height * GameCell));
 
-    /// <summary>A cell of the belt: its column, and its row from the bottom.</summary>
-    public RectangleF BeltCell(int x, int y)
+    /// <summary>A cell of the belt by the game's number for it: 0 to 3 the bottom row, 4 to 7 the one above it, and so on.</summary>
+    public RectangleF BeltCell(int place)
     {
+        var (row, x) = Math.DivRem(place, BeltColumns);
         var box = _panels[ItemPanel.Belt];
-        return new RectangleF(box.X + x * Cell, box.Bottom - (y + 1) * Cell, Cell, Cell);
+        return new RectangleF(box.X + x * Cell, box.Bottom - (row + 1) * Cell, Cell, Cell);
     }
 
     /// <summary>
@@ -205,7 +206,7 @@ internal sealed class ItemsView
                 _spots.AddRange(items.Mercenary.Where(i => MercenarySlots.ContainsKey(i.X)).Select(i => new ItemSpot(Place(ItemPanel.Mercenary, MercenarySlots[i.X]), i, ItemPanel.Mercenary)));
             if (_panels.TryGetValue(ItemPanel.Belt, out var belt))
             {
-                _spots.AddRange(items.Belt.Select(i => new ItemSpot(BeltCell(i.X, i.Y), i, ItemPanel.Belt)));
+                _spots.AddRange(items.Belt.Select(i => new ItemSpot(BeltCell(i.X), i, ItemPanel.Belt)));
                 var right = belt.X + BeltColumns * Cell + 6;
                 var line = Math.Min(Row + 6, belt.Height);
                 if (items.InHand is { } held)

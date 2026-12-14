@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay;
@@ -9,9 +10,8 @@ namespace D2Dotnet.Overlay;
 /// <summary>The overlay's words: the game's names and the bot's steps said as a player would.</summary>
 public static class OverlayText
 {
-    /// <summary>Names as words: "Act3KhalimsWill" -> "Act 3 Khalims Will", "FlayerJungle" -> "Flayer Jungle", "Act3" -> "Act 3".</summary>
-    public static string Pretty(string text) =>
-        Regex.Replace(text, @"(?<=[a-z])(?=[A-Z0-9])|(?<=[0-9])(?=[A-Z])", " ");
+    /// <summary>Names as words: "Act3KhalimsWill" -> "Act 3 Khalim's Will", "FlayerJungle" -> "Flayer Jungle", "Act3" -> "Act 3".</summary>
+    public static string Pretty(string text) => NameWords.Of(text);
 
     /// <summary>
     /// An event's text with the game's names as words, their trailing number dropped: "Killed CouncilMember2" ->
@@ -26,12 +26,12 @@ public static class OverlayText
     /// </summary>
     /// <param name="step">The step reported.</param>
     /// <param name="menus">The game's menus now.</param>
+    /// <param name="loading">Whether an area is loading (<see cref="LoadWatch"/>; the menus' own flag is also up at a teleport).</param>
     /// <param name="dead">Whether she lies dead.</param>
-    public static string Now(string step, OpenMenus menus, bool dead)
+    public static string Now(string step, OpenMenus menus, bool loading, bool dead)
     {
         ArgumentNullException.ThrowIfNull(step);
-        // (The flag is set for a moment at each teleport too: not while she fights or hops.)
-        if (menus.LoadingScreen && !Regex.IsMatch(step, "^(fighting|hopping|out of) |\\(teleporting\\)$"))
+        if (loading)
             return "waiting for the game to load";
         if (dead)
             return "dead: back to town next";

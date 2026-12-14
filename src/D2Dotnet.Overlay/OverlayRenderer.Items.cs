@@ -115,7 +115,7 @@ public sealed partial class OverlayRenderer
             for (var x = 0; x < ItemsView.BeltColumns; x++)
             {
                 for (var y = 0; y < items!.BeltRows; y++)
-                    DrawCell(g, view.BeltCell(x, y));
+                    DrawCell(g, view.BeltCell(y * ItemsView.BeltColumns + x));
             }
 
             if (view.Stash.Width > 0)
