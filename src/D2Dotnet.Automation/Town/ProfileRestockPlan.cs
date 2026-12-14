@@ -172,13 +172,16 @@ public sealed class ProfileRestockPlan : IRestockPlan
             + inventory.Belt.Items.Count(i => i.IsRejuvenationPotion);
     }
 
+    /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
+    public Items.ISocketBases? SocketBases { get; init; }
+
     /// <summary>
     /// A rejuvenation to make: the cube and a chipped or standard gem carried, fewer than Rejuvenations, room to work.
     /// (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
     /// </summary>
     public bool WantsCubeRejuvenation(bool toBuy = true) =>
         _carried.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
-        && Carried().Any(i => i.IsChippedGem || i.IsStandardGem) && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
+        && Carried().Any(i => (i.IsChippedGem || i.IsStandardGem) && SocketBases?.KeepsGem(i.Class) != true) && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
 
     private bool BossAhead(QuestId quest, bool inItsAct) =>
         inItsAct && !_reader.ReadQuests().GetValueOrDefault(quest).IsGoalMet();

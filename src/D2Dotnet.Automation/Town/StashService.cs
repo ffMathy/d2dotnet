@@ -23,6 +23,9 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 public sealed partial class StashService
 {
+    /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
+    public Items.ISocketBases? SocketBases { get; init; }
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly LibraryStashPanel _panel;
@@ -183,7 +186,7 @@ public sealed partial class StashService
         stack.AddRange(runes.Where(r => r.Class is ItemId.TirRune or ItemId.RalRune).GroupBy(r => r.Class).SelectMany(g => g.Skip(1)));
         // Gems but two chipped or standard ones (the cube's rejuvenations take one): stashed too.
         var gems = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && CubeRecipes.IsGem(i.Class)).ToList();
-        var forRejuvenations = gems.Where(g => g.IsChippedGem || g.IsStandardGem).Take(2).ToList();
+        var forRejuvenations = gems.Where(g => (g.IsChippedGem || g.IsStandardGem) && SocketBases?.KeepsGem(g.Class) != true).Take(2).ToList();
         stack.AddRange(gems.Where(g => !forRejuvenations.Contains(g)));
         // Runes and gems left in the personal tab (stashed before the gems and runes tabs were used): moved to them.
         var loose = _panel.Stash.Slots.Count > 0

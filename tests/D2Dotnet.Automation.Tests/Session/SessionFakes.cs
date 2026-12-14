@@ -28,6 +28,9 @@ internal sealed class FakeGame : IGameReadSource
     /// <summary>The monsters about her (stage 69, step 17: the levelling and the farm runs read them).</summary>
     public List<Monster> Monsters { get; } = [];
 
+    /// <summary>The quests (none begun unless set).</summary>
+    public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
+
     public OpenMenus Menus { get; set; }
 
     /// <summary>The menus as they are at each read, instead of <see cref="Menus"/>.</summary>
@@ -47,7 +50,7 @@ internal sealed class FakeGame : IGameReadSource
         "Players" => (object)Players.ToList(),
         "Inventory" => Inventory,
         "Monsters" => Monsters,
-        "Quests" => new Dictionary<QuestId, QuestStatus>(),
+        "Quests" => Quests,
         "Menus" => ReadMenus?.Invoke() ?? Menus,
         "Widgets" => Widgets.ToDictionary(w => w, w => new Widget(w, true, true)),
         "IsInGame" or "PlayerInWorld" => Player is not null,

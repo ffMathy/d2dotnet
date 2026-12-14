@@ -51,7 +51,10 @@ public sealed class RewardsActivity : QuestActivity
     {
         var bot = Services;
         return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue())
-                                      && (bot.QuestState(q) & QuestStatus.RewardPending) != 0).ToList();
+                                      && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
+                                      // (Larzuk's sockets keep until she has the base they are for: once given they are gone, and
+                                      // any item without sockets was handed over, her worn helmet first.)
+                                      && !(q == QuestId.Act5SiegeOnHarrogath && bot.Acts.SocketBases?.ForLarzuk() is null)).ToList();
     }
 
     /// <inheritdoc/>
@@ -73,11 +76,8 @@ public sealed class RewardsActivity : QuestActivity
                 // (Not a socketed one: the anvil refuses it. Her worn Hard Leather Armor was taken off, put on the anvil, and
                 // came back as it was, the reward still waiting, at every restart.)
                 QuestId.Act1ToolsOfTheTrade => await Services.AnvilAsync(quest, Givers[quest], "Charsi's imbue", Imbuable, cancellationToken: cancellationToken).ConfigureAwait(false),
-                // (Any item without sockets: she carried no normal one, and wore none; a magic, rare, set or unique one
-                // gets one or two.)
-                // (Weapons and armour only: an amulet was handed over, and refused.)
-                QuestId.Act5SiegeOnHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets",
-                    i => !i.IsSocketed && _items.SlotOf(i) is GearSlot.Head or GearSlot.Torso or GearSlot.Weapon or GearSlot.Shield, cancellationToken: cancellationToken).ConfigureAwait(false),
+                QuestId.Act5SiegeOnHarrogath => Services.Acts.SocketBases?.ForLarzuk() is { } forHim
+                    && await Services.AnvilAsync(quest, Givers[quest], "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken: cancellationToken).ConfigureAwait(false),
                 QuestId.Act5BetrayalOfHarrogath => await Services.AnvilAsync(quest, Givers[quest], "Anya's personalizing",
                     i => i.Quality is ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique, cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await TalkAsync(quest, cancellationToken).ConfigureAwait(false),

@@ -241,6 +241,26 @@ public sealed record ItemTypeInfo(int Index, string Name, string Code, string Eq
     /// 47 of docs/architecture.md.)
     /// </summary>
     public string Shoots { get; init; } = "";
+
+    /// <summary>
+    /// The most sockets an item of the type can have by its item level: up to the first level, up to the second, above it
+    /// (the <c>MaxSockets1</c> to <c>MaxSockets3</c> and <c>MaxSocketsLevelThreshold1</c> and <c>2</c> columns; a classic
+    /// table's <c>MaxSock1</c>, <c>MaxSock25</c> and <c>MaxSock40</c>). The base's own <see cref="ItemInfo.MaxSockets"/> caps
+    /// it too: see <see cref="SocketRules"/>.
+    /// </summary>
+    public SocketsByLevel MaxSockets { get; init; }
+}
+
+/// <summary>The most sockets of an item type by item level (itemtypes.txt).</summary>
+/// <param name="Low">The most up to <paramref name="LowUpTo"/>.</param>
+/// <param name="LowUpTo">The last item level of the first bracket (25).</param>
+/// <param name="Middle">The most up to <paramref name="MiddleUpTo"/>.</param>
+/// <param name="MiddleUpTo">The last item level of the second bracket (40).</param>
+/// <param name="High">The most above that.</param>
+public readonly record struct SocketsByLevel(int Low, int LowUpTo, int Middle, int MiddleUpTo, int High)
+{
+    /// <summary>The most at <paramref name="itemLevel"/>.</summary>
+    public int At(int itemLevel) => itemLevel <= LowUpTo ? Low : itemLevel <= MiddleUpTo ? Middle : High;
 }
 
 /// <summary>A skill: a row of skills.txt.</summary>

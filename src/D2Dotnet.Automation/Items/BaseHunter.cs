@@ -70,6 +70,7 @@ public sealed partial class BaseHunter
         DataFolder? folder = null)
     {
         _folder = folder;
+        _seen = new ShopSocketRecord(folder);
         _profiles = profiles;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -135,6 +136,8 @@ public sealed partial class BaseHunter
     }
 
     private readonly DataFolder? _folder;
+    private readonly ShopSocketRecord _seen;
+    private uint? _seenIn;
     private readonly Dictionary<StoreKey, DateTime> _nextHunts = [];
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
@@ -166,7 +169,10 @@ public sealed partial class BaseHunter
     /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
     /// </summary>
-    public async Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default)
+    public Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default) =>
+        InspectAsync(ui, now, GearVendors(), cancellationToken);
+
+    private async Task<bool> InspectAsync(GameUi ui, bool now, IEnumerable<MonsterId> vendors, CancellationToken cancellationToken)
     {
         var inventory = _reader.ReadInventory();
         // (Its own mark, 10,000: gold farming stops at 5,000 now, and shopping from there spent it all.)
@@ -185,7 +191,10 @@ public sealed partial class BaseHunter
         int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - ShopService.RepairReserve);
         Log(_logger, $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
-        foreach (var vendor in GearVendors())
+        if (_seenIn != LookedOverIn)
+            _seen.ForgetGame();
+        _seenIn = LookedOverIn;
+        foreach (var vendor in vendors)
         {
             var open = vendor == ShopService.PotionVendor(_roles.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!open)
@@ -214,12 +223,18 @@ public sealed partial class BaseHunter
                                        && (_rules.MercenaryScore(g) ?? 0) >= HisWorn(_rules.MercenarySlotOf(g, mercenary.Class)) + 5)
                         .GroupBy(g => _rules.MercenarySlotOf(g, mercenary.Class)).SelectMany(s => s.OrderByDescending(g => _rules.MercenaryScore(g) ?? 0).Take(AffordableTries));
                 // A base for the best runeword her runes make, unless one as good is carried already.
-                var carriedPlan = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
-                    .Max(p => (double?)p.Gain) ?? 0;
-                var socketed = goods.Where(g => g.Quality is ItemQuality.Normal or ItemQuality.Superior && _runewords.Sockets(g) is > 0).ToList();
-                var planned = _runewords.BestFor(socketed);
-                foreach (var seen in socketed)
-                    _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
+                // (A plain one too, while Larzuk's reward waits or the cube's recipe is at hand.)
+                var carriedPlan = CarriedPlan();
+                var plain = goods.Where(RunewordPlanner.IsPlain).ToList();
+                var planned = _runewords.BestFor(plain);
+                foreach (var seen in plain.Where(g => _rules.SlotOf(g) != GearSlot.None))
+                {
+                    _seen.Saw(vendor, _rules.Difficulty, seen, _runewords.Sockets(seen) ?? 0);
+                    if (_runewords.Sockets(seen) is > 0 || planned.Exists(p => p.Base.Id == seen.Id))
+                        _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
+                }
+
+                _seen.Save();
                 var basePlan = planned
                     .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
                 if (basePlan is not null)
@@ -295,34 +310,72 @@ public sealed partial class BaseHunter
     /// <summary>
     /// The runeword bases worth having (see <see cref="RunewordPlanner.Wanted"/>: clearly better than what she or the
     /// mercenary wears, and than the best base carried) looked for in the shops of every other town she has reached, by
-    /// waypoint, at most every 30 minutes; then back to this town. True when something was bought.
+    /// waypoint, at most every 30 minutes; then back to this town. Only the vendors who can have such a base are asked
+    /// (<see cref="ShopSupply"/>: nobody sells a Voulge in Nightmare, two a Broad Sword), and one seen with twenty of a kind
+    /// and never the sockets wanted is not asked for it again (<see cref="ShopSocketRecord"/>). True when something was
+    /// bought.
     /// </summary>
     public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
-        if (UtcNow < NextHunt || !WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), SavingUp()))
+        var gold = inventory.Gold + inventory.StashGold.Sum();
+        if (UtcNow < NextHunt || !WorthALook(gold, SavingUp()))
             return false;
         NextHunt = UtcNow.AddMinutes(30);
         var weighing = System.Diagnostics.Stopwatch.StartNew();
-        var carriedBest = _runewords.BestFor(Carried().Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _runewords.Sockets(i) is > 0))
-            .Max(p => (double?)p.Gain) ?? 0;
-        var worth = _runewords.Wanted().Where(p => p.Gain >= ShopGain && p.Gain > carriedBest + 1).ToList();
-        if (worth.Count == 0)
-            return false;
-        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", worth.OrderBy(p => p.ForMercenary))}. Looking in every town's shops.");
         var home = _roles.Town;
+        var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
+            .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
+        var (all, round) = Round(shops.Select(s => s.Vendor), gold);
+        if (all.Count == 0)
+            return false;
+        Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
+                     + (round.Count == 0 ? "No shop of another town can have one she can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
+        if (round.Count == 0)
+            return false;
         var bought = false;
-        AreaId[] towns = [AreaId.RogueEncampment, AreaId.LutGholein, AreaId.KurastDocks, AreaId.PandemoniumFortress, AreaId.Harrogath];
-        foreach (var town in towns.Where(t => t != home && _data.Levels.Find(t)?.Act is { } act && _waypoints.HasBeenInAct(act, _roles.Act.Act.Act)))
+        foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
-            await _traveler.Value.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            bought |= await InspectShopsAsync(ui, now: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _traveler.Value.TravelToAsync(town.Key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
         }
 
         if (_roles.Town != home)
             await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
         return bought;
     }
+
+    /// <summary>
+    /// The runewords wanted for which a base could be anywhere, and what each of <paramref name="vendors"/> is asked for: the
+    /// kinds it sells in this difficulty that a runeword clearly better than the best base carried goes in. A plain base she
+    /// can have sockets put in is there for certain where the shop always has the kind: worth a look's gold; one that must
+    /// have its sockets already only a chance: worth the round's (<see cref="WorthTheRound"/>).
+    /// </summary>
+    public (IReadOnlyList<RunewordPlan> All, IReadOnlyDictionary<MonsterId, IReadOnlyList<string>> Asked) Round(IEnumerable<MonsterId> vendors, int gold)
+    {
+        var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
+        bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
+        var all = _runewords.Wanted().Where(Worth).ToList();
+        var asked = vendors.Distinct().ToList();
+        var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
+        all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
+        var round = new Dictionary<MonsterId, IReadOnlyList<string>>();
+        foreach (var vendor in asked)
+        {
+            var sold = _data.ShopSupply.SoldBy(vendor, difficulty).Select(k => k.Id).ToHashSet();
+            var kinds = plans.Where(p => sold.Contains(p.Base.Class) && (p.Route != SocketRoute.Socketed
+                    ? WorthALook(gold, savingUp: false) && _data.ShopSupply.AlwaysSells(vendor, difficulty, p.Base.Class)
+                    : WorthTheRound(gold, savingUp: false) && _seen.MayHave(vendor, difficulty, p.Base.Class, p.Runeword.Runes.Count)))
+                .Select(p => $"{p.Base.Info?.Name ?? p.Base.Class.ToString()} for {p.Runeword.Name}").Distinct().Take(3).ToList();
+            if (kinds.Count > 0)
+                round[vendor] = kinds;
+        }
+
+        return (all, round);
+    }
+
+    // What the best base she carries would give.
+    private double CarriedPlan() => _runewords.BestFor(Carried().Where(RunewordPlanner.IsPlain)).Max(p => (double?)p.Gain) ?? 0;
 
     // The town's vendors of weapons and armour: the smith, the potion seller (staves, wands and orbs: Akara, Ormus,
     // Jamella), Drognan (Lut Gholein's staves and orbs), and the gamblers' shops of plain gear (Elzix, Asheara, Anya).

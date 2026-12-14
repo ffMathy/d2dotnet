@@ -302,6 +302,16 @@ public sealed class GameDatabase
 
     private RunewordCatalog? _runewordCatalog;
 
+    /// <summary>How many sockets an item can have, and how it gets them (see <see cref="Data.SocketRules"/>).</summary>
+    public SocketRules SocketRules => _socketRules ??= new SocketRules(this);
+
+    private SocketRules? _socketRules;
+
+    /// <summary>What each town's vendors sell of plain gear (see <see cref="Data.ShopSupply"/>).</summary>
+    public ShopSupply ShopSupply => _shopSupply ??= new ShopSupply(this);
+
+    private ShopSupply? _shopSupply;
+
     /// <summary>The chances of treasureclassex.txt's drops (see <see cref="Data.TreasureClassOdds"/>).</summary>
     public TreasureClassOdds TreasureClassOdds => _treasureClassOdds ??= new TreasureClassOdds(this);
 
@@ -506,9 +516,14 @@ public sealed class GameDatabase
         int equiv1 = t.GetColumnIndex("Equiv1"), equiv2 = t.GetColumnIndex("Equiv2");
         var classColumn = t.GetColumnIndex("Class");
         var shoots = t.GetColumnIndex("Shoots");
+        int low = t.FindColumn("MaxSockets1", "MaxSock1"), middle = t.FindColumn("MaxSockets2", "MaxSock25"), high = t.FindColumn("MaxSockets3", "MaxSock40");
+        int lowUpTo = t.GetColumnIndex("MaxSocketsLevelThreshold1"), middleUpTo = t.GetColumnIndex("MaxSocketsLevelThreshold2");
         var records = GameRows(t, name).Select((r, i) => new ItemTypeInfo(
             i, t.GetString(r, name), t.GetString(r, code), t.GetString(r, equiv1), t.GetString(r, equiv2),
-            Flag(t, r, throwable), Flag(t, r, beltable)) { Class = t.GetString(r, classColumn), Shoots = shoots < 0 ? "" : t.GetString(r, shoots) });
+            Flag(t, r, throwable), Flag(t, r, beltable)) { Class = t.GetString(r, classColumn), Shoots = shoots < 0 ? "" : t.GetString(r, shoots),
+                MaxSockets = new SocketsByLevel(Optional(t, r, low), lowUpTo < 0 ? 25 : Optional(t, r, lowUpTo), Optional(t, r, middle),
+                    middleUpTo < 0 ? 40 : Optional(t, r, middleUpTo), Optional(t, r, high)),
+            });
         return new GameTable<string, ItemTypeInfo>(records, it => it.Code.Length > 0 ? it.Code : null, StringComparer.Ordinal);
     }
 

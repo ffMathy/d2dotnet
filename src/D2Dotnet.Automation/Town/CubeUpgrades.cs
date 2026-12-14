@@ -30,6 +30,9 @@ public sealed partial class CubeUpgrades
     // The most transmutes in a town visit (each about 8 s; the first visit has the most to do).
     private const int MaxTransmutes = 60;
 
+    /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
+    public Items.ISocketBases? SocketBases { get; init; }
+
     private readonly GameReader _reader;
     private readonly ITransmuter _cube;
     private readonly StashService _stash;
@@ -71,7 +74,19 @@ public sealed partial class CubeUpgrades
     }
 
     /// <summary>
-    /// With the stash full, combines the surplus runes and gems, carried and stashed. The cube must be carried; the
+    /// The next step to the perfect gem a base's sockets want: three of a grade of a colour kept for it, while there is no
+    /// perfect one of the colour yet (the highest grade first; none is held back).
+    /// </summary>
+    public static CubeUpgrade? NextForSockets(IReadOnlyDictionary<ItemId, int> owned, Func<ItemId, bool> keeps, IReadOnlySet<CubeUpgrade>? skipped = null)
+    {
+        ArgumentNullException.ThrowIfNull(owned);
+        ArgumentNullException.ThrowIfNull(keeps);
+        return Recipes.Reverse().FirstOrDefault(r => skipped?.Contains(r) != true && CubeRecipes.IsGem(r.Main) && owned.GetValueOrDefault(r.Main) >= 3 && keeps(r.Main)
+            && !SocketRules.Recipes.Any(s => r.Main < s.Gem && r.Main >= s.Gem - 4 && owned.GetValueOrDefault(s.Gem) > 0));
+    }
+
+    /// <summary>
+    /// The gems on the way to the perfect one a base's sockets want combined; with the stash full, also combines the surplus runes and gems, carried and stashed. The cube must be carried; the
     /// inputs go in a recipe at a time, taken from the stash when not carried.
     /// </summary>
     public async Task RunAsync(CancellationToken cancellationToken = default)
@@ -79,9 +94,11 @@ public sealed partial class CubeUpgrades
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
         var free = StashFreeCells(_reader.ReadInventory().Items);
-        if (free >= FullBelow)
+        var full = free < FullBelow;
+        if (full)
+            Log(_logger, $"The stash is full ({free} cells free): runes and gems combined in the cube.");
+        else if (SocketBases is null)
             return;
-        Log(_logger, $"The stash is full ({free} cells free): runes and gems combined in the cube.");
         var made = 0;
         // Recipes whose inputs could not be had (no room in the inventory to take them from the stash): left out, and
         // tried again once another has freed cells.
@@ -91,7 +108,7 @@ public sealed partial class CubeUpgrades
             var items = _reader.ReadInventory().Items;
             var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
-            var recipe = Next(owned, skipped);
+            var recipe = (SocketBases is { } sockets ? NextForSockets(owned, sockets.KeepsGem, skipped) : null) ?? (full ? Next(owned, skipped) : null);
             if (recipe is null)
                 break;
 
@@ -115,7 +132,7 @@ public sealed partial class CubeUpgrades
                 }
             }
 
-            Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({owned.GetValueOrDefault(recipe.Main)} {recipe.Main} owned, {Reserve} kept).");
+            Log(_logger, $"The Horadric Cube: {string.Join(", ", recipe.Inputs)} into a {recipe.Output} ({owned.GetValueOrDefault(recipe.Main)} {recipe.Main} owned).");
             try
             {
                 await _cube.TransmuteAsync(recipe.Inputs, recipe.Output, makeRoom: false, cancellationToken: cancellationToken).ConfigureAwait(false);

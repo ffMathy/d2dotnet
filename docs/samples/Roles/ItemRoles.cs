@@ -41,6 +41,11 @@ internal static class ItemRoles
         room.MakeRoomForAsync(width: 2, height: 3, keepPotions: true, cancellationToken: cancellationToken);
     #endregion
 
+    #region ISocketBases
+    // Whether Larzuk's reward has a base to go to now.
+    public static bool ToLarzuk(ISocketBases bases) => bases.ForLarzuk() is not null;
+    #endregion
+
     #region IStashPolicy
     public static bool KeepForLater(IStashPolicy stash, Item item) => stash.IsTreasure(item) || stash.IsCharm(item);
     #endregion

@@ -1,0 +1,170 @@
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Items;
+
+// A plain base (normal, no sockets) as the base of a runeword: what Larzuk's reward or the Horadric Cube makes of it. The
+// item level is not read from the game, so a base counts only when every level it can have in this difficulty gives it the
+// sockets wanted.
+public sealed partial class RunewordPlanner : ISocketBases
+{
+    /// <summary>The least chance of the sockets wanted for which a base goes into the cube with its runes and perfect gem.</summary>
+    public const double LeastCubeChance = 0.5;
+
+    // Larzuk's sockets go to a base whose runeword adds at least this much of what the best one a shop sells would.
+    private const double LarzukShare = 0.9;
+
+    // What can be done to a plain base now: read again after this long (every plain item in sight is asked about).
+    private static readonly TimeSpan RoutesFor = TimeSpan.FromSeconds(2);
+
+    private (bool Larzuk, IReadOnlySet<ItemId> Gems)? _routes;
+    private DateTime _routesAt;
+    private bool _larzukLogged;
+
+    /// <summary>A normal or superior item that is no runeword: what a base is, with sockets or without.</summary>
+    public static bool IsPlain(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return item.Quality is ItemQuality.Normal or ItemQuality.Superior && !item.IsRuneword;
+    }
+
+    /// <summary>The cube's socket recipe for a base of the kind; null when it has none.</summary>
+    public SocketRecipe? RecipeFor(ItemInfo kind) => _data.SocketRules.RecipeFor(kind);
+
+    /// <inheritdoc/>
+    public Item? ForLarzuk()
+    {
+        if (!Routes().Larzuk)
+            return null;
+        var best = BestFor(_reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory && IsPlain(i)))
+            .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
+        if (best is null && !_larzukLogged)
+            Log(_logger, "Larzuk's sockets wait: she carries no plain base that gets exactly the sockets of the best runeword her runes make"
+                         + (LarzukBest() is { } wanted ? $" ({wanted.Runeword.Name} in a {wanted.Base.Info?.Name ?? wanted.Base.Class.ToString()} would)." : "."));
+        _larzukLogged = best is null;
+        return best?.Base;
+    }
+
+    // The ways open now: Larzuk's reward waiting, and the socket recipes' perfect gems at hand with the cube.
+    private (bool Larzuk, IReadOnlySet<ItemId> Gems) Routes()
+    {
+        if (_routes is { } kept && UtcNow - _routesAt < RoutesFor)
+            return kept;
+        var larzuk = (_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0;
+        var items = _reader.ReadInventory().Items;
+        var gems = items.Any(i => i.Class == ItemId.HoradricCube && i.Location == ItemLocation.Inventory)
+            ? items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
+                .Select(i => i.Class).Where(c => SocketRules.Recipes.Any(r => r.Gem == c)).ToHashSet()
+            : [];
+        (_routes, _routesAt) = ((larzuk, gems), UtcNow);
+        return (larzuk, gems);
+    }
+
+    // The best runeword for a plain base by Larzuk's sockets (certain, so before the cube's roll), else by the cube's.
+    private RunewordPlan? BestForPlain(Item @base, IReadOnlyDictionary<ItemId, int> owned, Worn worn, bool anyForLarzuk = false)
+    {
+        if (!IsPlain(@base) || @base.Info is not { MaxSockets: > 1 } kind)
+            return null;
+        var routes = Routes();
+        if (!routes.Larzuk && routes.Gems.Count == 0)
+            return null;
+        var rules = _data.SocketRules;
+        var caps = rules.Caps(kind, rules.LeastItemLevel(_gear.Difficulty));
+        if (routes.Larzuk && caps is [var most] && BestSocketed(@base, Planned(kind, most), owned, worn) is { } larzuk
+            && (anyForLarzuk || larzuk.Gain >= LarzukShare * (LarzukBest()?.Gain ?? 0)))
+            return larzuk with { Route = SocketRoute.Larzuk };
+
+        // (The cube takes a normal one only, no superior; the runes it takes are not the runeword's.)
+        if (@base.Quality != ItemQuality.Normal || rules.RecipeFor(kind) is not { } recipe || !routes.Gems.Contains(recipe.Gem)
+            || Without(owned, [recipe.First, recipe.Second]) is not { } left)
+            return null;
+        RunewordPlan? best = null;
+        for (var sockets = 2; sockets <= caps.DefaultIfEmpty(0).Max(); sockets++)
+        {
+            var chance = caps.Min(c => SocketRules.CubeChance(c, sockets));
+            if (chance >= LeastCubeChance && BestSocketed(@base, Planned(kind, sockets), left, worn) is { } plan
+                && plan.Gain * chance > (best is null ? WorthMaking : best.Gain * best.Chance) && LeavesTheBest(plan, left))
+                best = plan with { Route = SocketRoute.Cube, Chance = chance };
+        }
+
+        return best;
+    }
+
+    // Whether the runes left after the recipe's and the plan's still make the best runeword wanted, when that is better: the
+    // recipe's Amn or Ral is not worth the mercenary's Insight.
+    private bool LeavesTheBest(RunewordPlan plan, IReadOnlyDictionary<ItemId, int> left) =>
+        Wanted().FirstOrDefault() is not { } best || best.Gain <= plan.Gain || best.Runeword == plan.Runeword
+        || (Without(left, plan.Runeword.Runes) is { } rest && Without(rest, best.Runeword.Runes) is not null);
+
+    /// <inheritdoc/>
+    // (Of the colour of a recipe whose runes she has beside those of a runeword wanted, for a kind that gets its sockets at
+    // even chances or better: in Nightmare the amethysts, for the four of a Spirit's sword or an Insight's polearm.)
+    public bool KeepsGem(ItemId gem)
+    {
+        var owned = OwnedRunes();
+        var key = WantedKey(owned);
+        if (_keptGems is not { } kept || kept.Key != key)
+        {
+            var rules = _data.SocketRules;
+            var least = rules.LeastItemLevel(_gear.Difficulty);
+            var level = KindsLevel(ReadWorn());
+            var wanted = Wanted();
+            var gems = SocketRules.Recipes.Where(recipe => wanted.Any(p => Without(owned, [recipe.First, recipe.Second, .. p.Runeword.Runes]) is not null
+                    && _data.Items.Any(k => !k.IsQuest && k.RequiredLevel <= level && rules.RecipeFor(k) == recipe
+                        && rules.Caps(k, least).Min(c => SocketRules.CubeChance(c, p.Runeword.Runes.Count)) >= LeastCubeChance
+                        && Fits(p.Runeword, Planned(k, p.Runeword.Runes.Count)))))
+                .Select(r => r.Gem).ToHashSet();
+            _keptGems = kept = (key, gems);
+        }
+
+        // (The grades of a colour follow one another, chipped to perfect.)
+        return kept.Gems.Any(perfect => gem <= perfect && gem >= perfect - 4);
+    }
+
+    private (string Key, IReadOnlySet<ItemId> Gems)? _keptGems;
+
+    // The runes without those taken; null when some are not there.
+    private static Dictionary<ItemId, int>? Without(IReadOnlyDictionary<ItemId, int> owned, IEnumerable<ItemId> taken)
+    {
+        var left = new Dictionary<ItemId, int>(owned);
+        foreach (var rune in taken)
+        {
+            if (left.GetValueOrDefault(rune) == 0)
+                return null;
+            left[rune]--;
+        }
+
+        return left;
+    }
+
+    // The best runeword Larzuk's sockets would make in a plain base any vendor sells (worked out with the wanted ones).
+    private RunewordPlan? LarzukBest()
+    {
+        var key = WantedKey(OwnedRunes());
+        if (_larzukBest is { } kept && kept.Key == key && UtcNow - kept.At < WantedFor)
+            return kept.Plan;
+        var sold = TownNpcs.All.SelectMany(t => t.GearShops).Distinct().SelectMany(v => _data.ShopSupply.SoldBy(v, _gear.Difficulty)).DistinctBy(k => k.Id);
+        var (owned, worn) = (OwnedRunes(), ReadWorn());
+        var best = sold.Select(k => BestForPlain(Planned(k, 0), owned, worn, anyForLarzuk: true)).OfType<RunewordPlan>()
+            .Where(p => p.Route == SocketRoute.Larzuk).MaxBy(p => p.Gain);
+        _larzukBest = (key, UtcNow, best);
+        return best;
+    }
+
+    private (string Key, DateTime At, RunewordPlan? Plan)? _larzukBest;
+
+    /// <summary>
+    /// What a base of each of <paramref name="kinds"/> would be wanted for, as a shop can sell it: with each number of sockets
+    /// the kind can have here, and plain when Larzuk or the cube can give it sockets now. The best first.
+    /// </summary>
+    public IReadOnlyList<RunewordPlan> WantedAmong(IEnumerable<ItemInfo> kinds)
+    {
+        ArgumentNullException.ThrowIfNull(kinds);
+        var (owned, worn) = (OwnedRunes(), ReadWorn());
+        var rules = _data.SocketRules;
+        var least = rules.LeastItemLevel(_gear.Difficulty);
+        return kinds.DistinctBy(k => k.Id).Where(k => k.MaxSockets > 0)
+            .SelectMany(k => Enumerable.Range(0, rules.Caps(k, least).DefaultIfEmpty(0).Max() + 1).Select(n => Planned(k, n)))
+            .Select(b => BestFor(b, owned, worn)).OfType<RunewordPlan>().OrderByDescending(p => p.Gain).ToList();
+    }
+}

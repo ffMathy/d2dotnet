@@ -133,7 +133,7 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profiles.FireSorceress,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => throw new NotSupportedException("The quests ask not what hurts a monster."))),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this),
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     public T Read<T>(string read) => (T)(read switch
@@ -429,6 +429,12 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
 
     public bool AnvilWorks { get; set; }
 
+    /// <summary>What the last anvil was asked to take.</summary>
+    public Func<Item, bool>? AnvilFits { get; private set; }
+
+    /// <summary>Who tells the base Larzuk's sockets are for, set before the services are made.</summary>
+    public ISocketBases? SocketBases { get; set; }
+
     public Action? OnNewGame { get; set; }
 
     public Action? OnWalkWithoutFighting { get; set; }
@@ -573,6 +579,7 @@ internal sealed class FakeQuestBot : IGameReadSource, ITraveler, IWalker, IPlaye
     public bool Anvil(QuestId quest, MonsterId giver, string what, Func<Item, bool> fits)
     {
         Calls.Add($"Anvil {quest} {giver} {what}");
+        AnvilFits = fits;
         if (!AnvilWorks)
             return false;
         SetQuest(quest, QuestStatus.RewardGranted);

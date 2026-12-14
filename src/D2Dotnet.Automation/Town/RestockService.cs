@@ -278,6 +278,9 @@ public sealed partial class RestockService
             Log(_logger, $"Keys: {before} -> {_roles.Carried.KeysCarried()}.");
     }
 
+    /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
+    public Items.ISocketBases? SocketBases { get; init; }
+
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
@@ -290,7 +293,7 @@ public sealed partial class RestockService
         if (!_plan.WantsCubeRejuvenation(toBuy: false))
         {
             if (_roles.Carried.HasItem(ItemId.HoradricCube) && _plan.RejuvenationsCarried() < _plan.Rejuvenations)
-                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem in the inventory.");
+                Log(_logger, $"No rejuvenation from the cube: {_plan.RejuvenationsCarried()} carried, no chipped or standard gem to spare in the inventory.");
             return;
         }
 
@@ -299,7 +302,10 @@ public sealed partial class RestockService
             var carried = Carried();
             var healing = carried.Where(i => i.IsHealingPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationHealingPotions).ToList();
             var mana = carried.Where(i => i.IsManaPotion).OrderBy(i => i.Class).Take(CubeRecipes.RejuvenationManaPotions).ToList();
-            var gem = carried.FirstOrDefault(i => i.IsChippedGem) ?? carried.First(i => i.IsStandardGem);
+            // (Not one of the colour kept for a base's sockets.)
+            var gems = carried.Where(i => SocketBases?.KeepsGem(i.Class) != true).ToList();
+            if ((gems.Find(i => i.IsChippedGem) ?? gems.Find(i => i.IsStandardGem)) is not { } gem)
+                return;
             if (healing.Count < CubeRecipes.RejuvenationHealingPotions || mana.Count < CubeRecipes.RejuvenationManaPotions)
             {
                 Log(_logger, $"No rejuvenation from the cube: {healing.Count} healing and {mana.Count} mana potions in the inventory (3 of each wanted).");

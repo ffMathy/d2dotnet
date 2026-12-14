@@ -26,10 +26,22 @@ namespace D2Dotnet.Automation.Items;
 /// <param name="ForMercenary">True when it is for the mercenary.</param>
 public sealed record RunewordPlan(RunewordInfo Runeword, Item Base, double Gain, bool ForMercenary)
 {
+    /// <summary>How the base gets its sockets.</summary>
+    public SocketRoute Route { get; init; }
+
+    /// <summary>The chance that it gets the ones the runeword needs (1 but in the cube).</summary>
+    public double Chance { get; init; } = 1;
+
     /// <inheritdoc />
     public override string ToString() =>
         $"{Runeword.Name} ({string.Join(" ", Runeword.Runes.Select(r => r.ToString().Replace("Rune", "", StringComparison.Ordinal)))}) in a {Base.Class}"
-        + $" for {(ForMercenary ? "the mercenary" : "her")}, {Gain:+0;-0}";
+        + $" for {(ForMercenary ? "the mercenary" : "her")}, {Gain:+0;-0}"
+        + Route switch
+        {
+            SocketRoute.Larzuk => $", with Larzuk's {Runeword.Runes.Count} sockets",
+            SocketRoute.Cube => $", with {Runeword.Runes.Count} sockets from the cube (chance {Chance:P0})",
+            _ => "",
+        };
 }
 
 /// <summary>A runeword the Countess can finish: the plan as if made, the runes it still needs, and about how many runs they take.</summary>
@@ -205,6 +217,7 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     {
         _refused.Clear();
         _seen.Clear();
+        _routes = null;
     }
 
     // ---- The game scope (stage 39's behaviour commit) ----
@@ -252,11 +265,17 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         // (A base that took no rune: left alone, else it is picked up, tried and dropped every town visit.)
         if (_refused.Contains(@base.Id))
             return null;
+        return Sockets(@base) == 0 ? BestForPlain(@base, owned, worn) : BestSocketed(@base, @base, owned, worn);
+    }
+
+    // The best runeword in the base as it is once it has its sockets (the base itself, or one made up with them).
+    private RunewordPlan? BestSocketed(Item @base, Item socketed, IReadOnlyDictionary<ItemId, int> owned, Worn worn)
+    {
         var (player, equipped, mercenary, wears) = worn;
         RunewordPlan? best = null;
-        foreach (var runeword in Makeable(owned).Where(r => Fits(r, @base)))
+        foreach (var runeword in Makeable(owned).Where(r => Fits(r, socketed)))
         {
-            var made = Made(runeword, @base);
+            var made = Made(runeword, socketed);
             // (A runeword asks for the highest level of its base and its runes: a Spirit's Amn is level 25.)
             var level = _data.RunewordCatalog.RequiredLevel(runeword, @base);
             // (An upgrade as any item is: a shield is none while a two-handed staff is worn; Ancients' Pledge came first.)
@@ -289,8 +308,8 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public IReadOnlyList<RunewordPlan> Wanted()
     {
         var owned = OwnedRunes();
-        var key = string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
-        if (key == _wantedKey && UtcNow - _wantedAt < TimeSpan.FromMinutes(10))
+        var key = WantedKey(owned);
+        if (key == _wantedKey && UtcNow - _wantedAt < WantedFor)
             return _wanted;
         var worn = ReadWorn();
         var level = KindsLevel(worn);
@@ -308,6 +327,11 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
         (_wanted, _wantedKey, _wantedAt) = (wanted.OrderByDescending(p => p.Gain).ToList(), key, UtcNow);
         return _wanted;
     }
+
+    // How long what is wanted is kept while the runes owned stay the same.
+    private static readonly TimeSpan WantedFor = TimeSpan.FromMinutes(10);
+
+    private static string WantedKey(Dictionary<ItemId, int> owned) => string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"));
 
     /// <summary>
     /// The chance that one Countess run drops the rune, at the difficulty: her "Countess Rune" treasure class (three
@@ -355,10 +379,10 @@ public sealed partial class RunewordPlanner : IGameLifecycleHandler, ICountessTa
     public bool IsWorthyBase(Item item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (item.Quality is not (ItemQuality.Normal or ItemQuality.Superior) || item.IsRuneword || Sockets(item) is not > 0)
+        if (!IsPlain(item) || Sockets(item) is not { } sockets)
             return false;
         var plan = BestFor(item);
-        if (item.Location == ItemLocation.Ground)
+        if (item.Location == ItemLocation.Ground && (sockets > 0 || plan is not null))
             LogSeen(item, plan, "On the ground");
         return plan is not null;
     }

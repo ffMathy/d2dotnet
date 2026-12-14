@@ -116,6 +116,9 @@ public sealed class ActQuestRoles
     /// <summary>An item handed to a reward giver's anvil.</summary>
     public IRewardAnvil Anvil { get; }
 
+    /// <summary>The base Larzuk's sockets are for; null: his reward is left waiting.</summary>
+    public ISocketBases? SocketBases { get; init; }
+
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }
 

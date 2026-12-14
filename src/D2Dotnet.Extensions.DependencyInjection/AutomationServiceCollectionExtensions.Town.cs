@@ -61,19 +61,19 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<MercenaryState>()));
         services.TryAddRole<INpcMenu, ShopService>();
         services.TryAddSingleton<IRestockPlan>(sp => new ProfileRestockPlan(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(),
-            sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>()));
+            sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>()) { SocketBases = sp.Get<ISocketBases>() });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(),
-            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()));
+            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>() });
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined
         // in the cube with the stash full.
         services.TryAddSingleton(sp => new HoradricCube(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<CubePanel>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<HoradricCube>()));
         services.TryAddRole<ITransmuter, HoradricCube>();
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
-            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()));
+            sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { SocketBases = sp.Get<ISocketBases>() });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()));
-        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()));
+        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>() });
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),
@@ -94,7 +94,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<RunewordPlanner>(), sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(), sp.Get<IWaypointRegistry>(), sp.Log<BaseHunter>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()));
         services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<StashService>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()));
+            sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()) { Cube = sp.Get<ITransmuter>() });
 
         // The chores' own work (stage 69, step 19): carried upgrades worn, a set's items, the wand on the weapon swap; an empty
         // slot filled from the smith's goods, her bow's arrows; the inventory in order (packed, the keys merged, a block kept

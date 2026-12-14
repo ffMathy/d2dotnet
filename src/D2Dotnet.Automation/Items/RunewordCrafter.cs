@@ -26,6 +26,9 @@ public sealed partial class RunewordCrafter
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
+    /// <summary>The cube, for the sockets of a plain base; null: only bases with their sockets are used.</summary>
+    public ITransmuter? Cube { get; init; }
+
     /// <summary>The crafter over the planner's plans.</summary>
     /// <param name="reader">The inventory.</param>
     /// <param name="clock">The waits.</param>
@@ -59,10 +62,19 @@ public sealed partial class RunewordCrafter
         for (var round = 0; round < 4; round++)
         {
             var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
-            var plan = carried.Where(i => i.Quality is ItemQuality.Normal or ItemQuality.Superior && !i.IsRuneword && _planner.Sockets(i) is > 0)
-                .Select(i => _planner.BestFor(i)).OfType<RunewordPlan>().MaxBy(p => p.Gain);
+            // (A plain one for Larzuk's reward waits for him.)
+            var plan = _planner.BestFor(carried.Where(RunewordPlanner.IsPlain))
+                .Where(p => p.Route == SocketRoute.Socketed || (p.Route == SocketRoute.Cube && Cube is not null && carried.Count(i => i.Class == p.Base.Class) == 1))
+                .MaxBy(p => p.Gain * p.Chance);
             if (plan is null)
                 return made;
+            if (plan.Route == SocketRoute.Cube)
+            {
+                if (!await SocketInCubeAsync(plan, cancellationToken).ConfigureAwait(false))
+                    return made;
+                continue;
+            }
+
             Log(_logger, $"Runeword: making {plan}.");
             if (!await MakeAsync(plan, cancellationToken: cancellationToken).ConfigureAwait(false))
                 return made;
@@ -73,27 +85,69 @@ public sealed partial class RunewordCrafter
     }
 
     /// <summary>
+    /// In town: <paramref name="plan"/>'s plain base through the Horadric Cube with its recipe's two runes and perfect gem, for
+    /// sockets. True when it came back with some, the wanted count or not: what it is good for then is planned anew (another
+    /// runeword, or sold). Once only: the recipe takes no base with sockets.
+    /// </summary>
+    public async Task<bool> SocketInCubeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        if (Cube is null || plan.Base.Info is not { } kind || _planner.RecipeFor(kind) is not { } recipe)
+            return false;
+        Log(_logger, $"Runeword: {plan}: the {kind.Name} into the cube with {string.Join(", ", recipe.Inputs)}.");
+        if (!await TakeAsync(recipe.Inputs, "for sockets in the cube", cancellationToken).ConfigureAwait(false))
+            return false;
+        try
+        {
+            await Cube.TransmuteAsync([kind.Id, .. recipe.Inputs], kind.Id, makeRoom: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+        catch (NavigationStuckException stuck)
+        {
+            _roles.Proof.Failure($"Sockets for the {kind.Name} from the cube failed: {stuck.Message}");
+            _planner.Refuse(plan.Base.Id);
+            return false;
+        }
+
+        var back = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == kind.Id);
+        if (back is not { IsSocketed: true })
+        {
+            _roles.Proof.Failure($"The {kind.Name} came out of the cube without sockets: it is left alone from now on.");
+            _planner.Refuse(back?.Id ?? plan.Base.Id);
+            return false;
+        }
+
+        _planner.RememberSockets(back);
+        Log(_logger, $"Runeword: the cube gave the {kind.Name} {_planner.Sockets(back)} sockets ({plan.Runeword.Runes.Count} wanted for {plan.Runeword.Name}, a chance of {plan.Chance:P0}).");
+        _roles.Proof.Proof($"sockets from the cube: {kind.Name}");
+        return true;
+    }
+
+    // The items into the inventory: those carried first, the rest from the stash.
+    private async Task<bool> TakeAsync(IEnumerable<ItemId> wanted, string why, CancellationToken cancellationToken)
+    {
+        var items = _reader.ReadInventory().Items;
+        var fromStash = new List<Item>();
+        foreach (var group in wanted.GroupBy(r => r))
+        {
+            var missing = group.Count() - items.Count(i => i.Location == ItemLocation.Inventory && i.Class == group.Key);
+            fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
+        }
+
+        if (fromStash.Count == 0 || await _stash.TakeAsync(fromStash, why, cancellationToken).ConfigureAwait(false))
+            return true;
+        _roles.Proof.Failure($"Runeword: could not take the {string.Join(", ", fromStash.Select(i => i.Class))} {why} from the stash.");
+        return false;
+    }
+
+    /// <summary>
     /// In town: <paramref name="plan"/>'s runeword made in its carried base: the runes taken from the stash, put in in order.
     /// True when the base is the runeword after them. (Public from stage 59, for the GameAgent's runeword asked by name.)
     /// </summary>
     public async Task<bool> MakeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
-        // The runes into the inventory: those carried first, the rest from the stash.
-        var items = _reader.ReadInventory().Items;
-        var carried = items.Where(i => i.Location == ItemLocation.Inventory && KeepPolicy.IsRune(i)).ToList();
-        var fromStash = new List<Item>();
-        foreach (var group in plan.Runeword.Runes.GroupBy(r => r))
-        {
-            var missing = group.Count() - carried.Count(i => i.Class == group.Key);
-            fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
-        }
-
-        if (fromStash.Count > 0 && !await _stash.TakeAsync(fromStash, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
-        {
-            _roles.Proof.Failure($"Runeword: could not take the runes for {plan.Runeword.Name} from the stash.");
+        if (!await TakeAsync(plan.Runeword.Runes, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
             return false;
-        }
 
         foreach (var rune in plan.Runeword.Runes)
         {

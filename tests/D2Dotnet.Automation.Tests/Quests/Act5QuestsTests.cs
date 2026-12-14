@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Quests.Act5;
+using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 // (The SampleBot's forwarder of the same name was global until stage 69; the alias is what the tests still say.)
@@ -37,6 +38,35 @@ public sealed class Act5QuestsTests
         Assert.Equal(1, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Larzuk], quest.RewardGivers);
         Assert.IsAssignableFrom<D2Dotnet.Automation.Quests.ClearAreaQuest>(quest);
+    }
+
+    [GoldenFact]
+    public async Task Larzuk_s_sockets_wait_for_a_base_and_go_to_it_alone()
+    {
+        var bases = new OneBase();
+        var bot = new FakeQuestBot(AreaId.Harrogath) { Database = GoldenGame.Install!.Data, SocketBases = bases, AnvilWorks = true };
+        bot.SetQuest(QuestId.Act5SiegeOnHarrogath, QuestStatus.RewardPending);
+        // Worn and carried without sockets, but no base: handed over once, both were as good as any.
+        bot.CarryItem(new Item { Id = new UnitId(70), Class = ItemId.Mask, Quality = ItemQuality.Rare, Location = ItemLocation.Equipped });
+        var sword = new Item { Id = new UnitId(71), Class = ItemId.BroadSword, Quality = ItemQuality.Normal, Location = ItemLocation.Inventory };
+        bot.CarryItem(sword);
+        var rewards = new RewardsActivity(bot.Services(), new Wearable(), ActId.Act5);
+        Assert.True(rewards.IsDone(Context));
+
+        bases.Base = sword;
+        Assert.False(rewards.IsDone(Context));
+        await rewards.RunAsync(Context);
+        Assert.Contains("Anvil Act5SiegeOnHarrogath Larzuk Larzuk's sockets", bot.Calls);
+        Assert.True(rewards.IsDone(Context));
+        Assert.True(bot.AnvilFits!(sword));
+        Assert.False(bot.AnvilFits(sword with { Id = new UnitId(72) }));
+    }
+
+    private sealed class OneBase : ISocketBases
+    {
+        public Item? Base { get; set; }
+
+        public Item? ForLarzuk() => Base;
     }
 
     // ---- The Rescue on Mount Arreat ----

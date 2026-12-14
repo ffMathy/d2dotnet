@@ -89,6 +89,7 @@ public sealed class RoleRegistrationTests
         { typeof(ILevelPresets), typeof(ActMapCache) }, { typeof(IActMap), typeof(ActMapCache) }, { typeof(IWalkableGround), typeof(WorldGrid) },
         { typeof(INpcMenu), typeof(ShopService) }, { typeof(IQuestLogProof), typeof(QuestLogProof) }, { typeof(IRewardAnvil), typeof(QuestWeapons) },
         { typeof(IWeaponSwap), typeof(QuestWeapons) }, { typeof(IBeltRefill), typeof(BeltRefiller) }, { typeof(ICountessTargets), typeof(RunewordPlanner) },
+        { typeof(ISocketBases), typeof(RunewordPlanner) },
         { typeof(IWalker), typeof(Walker) }, { typeof(ITraveler), typeof(Traveler) }, { typeof(IStraightWalk), typeof(WalkMobility) },
         { typeof(IWaypointActivation), typeof(WaypointTraveler) }, { typeof(INewGames), typeof(GameSessionManager) }, { typeof(IItemEvaluator), typeof(GearEvaluator) },
         { typeof(INearbyLoot), typeof(LootCollector) }, { typeof(IQuestLoot), typeof(LootCollector) }, { typeof(IPickupReach), typeof(LootCollector) },

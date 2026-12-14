@@ -129,7 +129,9 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     {
         ArgumentNullException.ThrowIfNull(fits);
         var player = _player.Player();
-        bool Imbuable(Item i) => fits(i) && _items.SlotOf(i) != GearSlot.None && _items.CanWear(player, i) && !i.IsQuestItem;
+        // (Larzuk's base may be the mercenary's polearm: she need not have the strength for it.)
+        bool Imbuable(Item i) => fits(i) && _items.SlotOf(i) != GearSlot.None && !i.IsQuestItem
+            && (quest == QuestId.Act5SiegeOnHarrogath || _items.CanWear(player, i));
         var inventory = _reader.ReadInventory();
         var item = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && Imbuable(i)).MaxBy(i => _items.Score(i, player.Class) ?? 0);
         if (item is null && inventory.Items.Where(i => i.Location == ItemLocation.Equipped && Imbuable(i))

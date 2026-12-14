@@ -36,6 +36,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new RunewordPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ISocketCountStore>(),
             sp.ReadHer(), sp.Get<IGameClock>().Time, sp.Log<RunewordPlanner>()));
         services.TryAddRole<ICountessTargets, RunewordPlanner>();
+        services.TryAddRole<ISocketBases, RunewordPlanner>();
 
         // The skill hotkeys, bound through the game's memory (stage 20); without the hook nothing is bound.
         services.TryAddSingleton(sp => new SkillHotkeys(sp.Get<GameReader>(), sp.GetService<IProcessMemoryWriter>(), sp.ReadHer(), sp.Get<IGameClock>(),

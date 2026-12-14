@@ -52,6 +52,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
         ("D2Dotnet.Automation/Navigation/LevelExplorer.cs", "NavigationStuckException", 1),  // a room of the level skipped
         ("D2Dotnet.Automation/Navigation/TravelLegs.cs", "NavigationStuckException", 1),     // a town portal after a stuck leg
         ("D2Dotnet.Automation/Navigation/WarpTraveler.cs", "NavigationStuckException", 2),   // another warp, another exit
+        ("D2Dotnet.Automation/Items/RunewordCrafter.cs", "NavigationStuckException", 1),     // the sockets' transmute that failed
         ("D2Dotnet.Automation/Town/CubeUpgrades.cs", "NavigationStuckException", 1),         // a transmute that failed
         ("D2Dotnet.Automation/Town/RestockService.cs", "NavigationStuckException", 1),       // the rejuvenation's transmute that failed
     ];
