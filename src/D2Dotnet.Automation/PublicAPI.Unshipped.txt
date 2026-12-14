@@ -802,3 +802,4 @@ D2Dotnet.Automation.Town.RestockService.Stash.init -> void
 D2Dotnet.Automation.Town.TownPortalRoles.WaypointNear.get -> System.Func<D2Dotnet.AreaId, bool>!
 D2Dotnet.Automation.Town.TownPortalRoles.WaypointNear.init -> void
 static D2Dotnet.Automation.Survival.FieldUpkeep.StaysForMana(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! near, System.Func<D2Dotnet.Game.Monster!, bool>! immune) -> bool
+D2Dotnet.Automation.Items.BaseHuntPatience.AsksNew(D2Dotnet.Automation.Persistence.StoreKey her, System.Collections.Generic.IEnumerable<string!>! asks) -> bool
