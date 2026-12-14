@@ -336,10 +336,13 @@ public sealed partial class FightEngineTests
         var walked = new WalkedGround();
         walked.Note(AreaId.ChaosSanctuary, new Point(96, 130));
         walked.Note(AreaId.ChaosSanctuary, me);
-        bool Known(Point p) => walked.Knows(AreaId.ChaosSanctuary, p);
-        Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Known) is { Y: > 110 } back && Known(back));
+        int? Since(Point p) => walked.Since(AreaId.ChaosSanctuary, p);
+        Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Since) is { Y: > 110 } back && Since(back) is not null);
+        // What she was driven onto since is known too, but not the way back.
+        walked.Note(AreaId.ChaosSanctuary, new Point(124, 98));
+        Assert.True(OutOfThePack.Landing(grid, me, enemies, known: Since) is { Y: > 110 });
         // None clear of them back there: the farthest, as before.
-        Assert.Equal(OutOfThePack.Landing(grid, me, enemies), OutOfThePack.Landing(grid, me, enemies, known: _ => false));
+        Assert.Equal(OutOfThePack.Landing(grid, me, enemies), OutOfThePack.Landing(grid, me, enemies, known: _ => null));
     }
 
     [Fact]

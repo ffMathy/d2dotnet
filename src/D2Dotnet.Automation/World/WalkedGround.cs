@@ -55,10 +55,16 @@ public sealed class WalkedGround : IHeartbeatGuard
     }
 
     /// <summary>Whether <paramref name="spot"/> in <paramref name="area"/> is within <see cref="Near"/> of where she has been.</summary>
-    public bool Knows(AreaId area, Point spot)
+    public bool Knows(AreaId area, Point spot) => Since(area, spot) is not null;
+
+    /// <summary>
+    /// How early she first came within <see cref="Near"/> of <paramref name="spot"/> in <paramref name="area"/>, as a number
+    /// that is lower the earlier (0: where she came in); null when never.
+    /// </summary>
+    public int? Since(AreaId area, Point spot)
     {
         lock (_gate)
-            return _ways.TryGetValue(area, out var ways) && ways.Exists(w => Off(spot, w.From, w.To) <= Near);
+            return _ways.TryGetValue(area, out var ways) && ways.FindIndex(w => Off(spot, w.From, w.To) <= Near) is var first and >= 0 ? first : null;
     }
 
     /// <summary>All of it forgotten: a new game, its levels laid out or filled anew.</summary>

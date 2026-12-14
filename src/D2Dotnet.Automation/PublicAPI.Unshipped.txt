@@ -56,7 +56,7 @@ static D2Dotnet.Automation.Navigation.WarpStand.Reaches(D2Dotnet.Maps.MapGrid! g
 D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
 D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
 D2Dotnet.Automation.Movement.TeleportPlanner.Reaches(D2Dotnet.Point from, D2Dotnet.Point to) -> bool
-static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, bool>? known = null) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null) -> D2Dotnet.Point?
 static D2Dotnet.Automation.Navigation.Walker.BackOnto(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 static D2Dotnet.Automation.Town.StashService.WorthLeast(double worth, System.Collections.Generic.IEnumerable<double>! stashed) -> bool
 static D2Dotnet.Automation.Town.TownSeller.RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) -> bool
@@ -213,3 +213,4 @@ D2Dotnet.Automation.Navigation.WalkSession.Hopped(int stepsLeft) -> void
 D2Dotnet.Automation.Navigation.WalkSession.OnFoot(int steps) -> void
 static D2Dotnet.Automation.Navigation.Walker.PackWithin(bool tripEnds) -> int
 static D2Dotnet.Automation.Navigation.Walker.TripEnds(D2Dotnet.Point landing, D2Dotnet.Point target, int hop) -> bool
+D2Dotnet.Automation.World.WalkedGround.Since(D2Dotnet.AreaId area, D2Dotnet.Point spot) -> int?

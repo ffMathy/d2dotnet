@@ -397,11 +397,13 @@ public sealed class Walker : IWalker
                 // (Stage 50: a blink that crosses no wall (Blade Warp) hops along the walking path, not the teleport path.)
                 if (fight && TeleportTravel(Player()) && path.Count > 8
                     && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
+                    // (Clearing a level, every landing is a place she fights at: two about it are shot from here. The Chaos
+                    // Sanctuary, run 2670: her first hop in it landed within 8 of a unique Oblivion Knight and his three.)
                     // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
-                    && TripEnds(reach[^1], target, TeleportHop) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
+                    && (Clearing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
                     && Enemies(Player().Position, sight).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
-                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))) is var waiting && waiting >= 4
+                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))) is var waiting && waiting >= (Clearing ? 2 : 4)
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is

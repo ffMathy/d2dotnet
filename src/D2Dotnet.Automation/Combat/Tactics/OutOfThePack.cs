@@ -83,7 +83,7 @@ public sealed class OutOfThePack : IFightTactic
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
         if (!boss && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p),
-                _walked is null ? null : p => _walked.Knows(player.Area, p)) is not { } to)
+                _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _last = now;
         context.Session.PackHops++;
@@ -97,14 +97,15 @@ public sealed class OutOfThePack : IFightTactic
     /// <summary>
     /// The walkable landing within a hop of <paramref name="at"/> that is the farthest from every one of
     /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not, and before all one on ground
-    /// she has been over (the ground ahead only looks empty); null when none is <see cref="Clear"/> from them all.
+    /// she has been over, what she came to first before the rest (the ground ahead only looks empty, and what she was driven
+    /// onto a moment ago is no way back); null when none is <see cref="Clear"/> from them all.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where she stands.</param>
     /// <param name="enemies">Where they stand.</param>
     /// <param name="reached">Whether a cast reaches a landing (any, when null).</param>
-    /// <param name="known">Whether she has been there (not asked, when null).</param>
-    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, bool>? known = null)
+    /// <param name="known">How early she came there first, lower the earlier; null: never (not asked, when null).</param>
+    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
@@ -115,7 +116,7 @@ public sealed class OutOfThePack : IFightTactic
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
             .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
             .Where(l => l.Off >= Clear).OrderByDescending(l => l.Off).ToList();
-        if (known is not null && landings.Where(l => known(l.At)).ToList() is { Count: > 0 } back)
+        if (known is not null && landings.Select(l => (Landing: l, Since: known(l.At))).Where(l => l.Since is not null).OrderBy(l => l.Since).Select(l => l.Landing).ToList() is { Count: > 0 } back)
             landings = back;
         landings = landings.Take(40).ToList();
         if (landings.Count == 0)
