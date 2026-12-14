@@ -440,6 +440,22 @@ public sealed class WalkerTests
         Assert.Equal(hopsOn, walker.TeleportTravel(movement.Player()));
     }
 
+    [Fact]
+    public void One_behind_a_wall_is_gone_to_where_it_is_in_a_clear_line()
+    {
+        // (A wall from 93 to 96 with a gap at its lower end.)
+        var cells = new ushort[200 * 200];
+        for (var y = 0; y < 150; y++)
+            for (var x = 93; x < 96; x++)
+                cells[y * 200 + x] = CollisionMap.BlockPlayer;
+        var grid = new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
+        var (her, monster) = (new Point(85, 100), new Point(102, 100));
+        Assert.False(ThreatTracker.InReach(grid, her, monster, 0.75f));
+        var spot = Assert.IsType<Point>(LevelExplorer.SpotToFightFrom(grid, her, monster));
+        Assert.True(spot.X >= 93 && spot.DistanceTo(monster) <= 15 && grid.IsLineClear(spot, monster, 0.75f));
+        Assert.Null(LevelExplorer.SpotToFightFrom(Walled(93, 96), her, monster));
+    }
+
     // A walker at 20 who hops, and a pack of four at 100 on her way to 180; where she landed, and the fights asked for.
     private static (Walker Walker, MoveWorld Movement, List<Point> Landings, Func<List<string>> Fights) Beside(int resisted, bool passing, Func<int, Point>? lands = null)
     {
