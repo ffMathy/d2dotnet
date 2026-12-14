@@ -171,16 +171,19 @@ public sealed partial class TownTripCheck
     }
 
     /// <summary>
-    /// In town before she goes out again: what she carries identified and sold or stashed, when some of it is not identified yet
-    /// or the sale is worth it, and it is not what the last sale left. Nothing to be done out of town.
+    /// In town before she goes out again: what she carries identified and sold or stashed, when there is no more room for two
+    /// large finds (a suit of armour beside the 2 by 4 block kept free), and some of it is not identified yet or the sale is
+    /// worth it. What the last sale left does not count. Nothing to be done out of town.
     /// </summary>
     // (2026-12-14, 23:22:56: a new round begun with four pieces not even identified; three seconds into her best area there was
-    // no room for a rune, back to town, and the area lost.)
+    // no room for a rune, back to town, and the area lost. Not at every round: they last 80 s, and this visit 20.)
     public async Task EmptyTheBagAsync(CancellationToken cancellationToken = default)
     {
         if (!_player.Player().Area.IsTown() || Selling is not { } selling)
             return;
         var items = _reader.ReadInventory().Items;
+        if (InventoryRoom.FitsKeepingReserve(items, 2, 3))
+            return;
         var loot = items.Where(i => i.Location == ItemLocation.Inventory && !_keptAtLastTrip.Contains(i.Id)).ToList();
         // (Nobody knows what one not identified is worth, to sell or to wear.)
         if (!loot.Exists(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)

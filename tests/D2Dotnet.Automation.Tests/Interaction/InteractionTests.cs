@@ -241,7 +241,7 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public async Task In_town_before_a_round_the_bag_is_emptied_once_and_only_of_what_sells()
+    public async Task In_town_before_a_round_the_bag_is_emptied_when_room_runs_short_once_and_only_of_what_sells()
     {
         var f = new Fixture();
         using var host = TestHost.Over(new FakeGame(), _ => { });
@@ -252,10 +252,13 @@ public sealed partial class InteractionTests
         var visits = 0;
         f.Rules.OnSellingVisit = () => visits++;
         Item found = new() { Id = new UnitId(901), Class = ItemId.Cap, Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
-        f.Scene.Inventory = new Inventory { Items = [.. Fill().Take(5), found] };
+        f.Scene.Inventory = new Inventory { Items = [.. Fill(except: Block(8, 0, 2, 4)), found] };
         await trips.EmptyTheBagAsync(); // in the field
-        Assert.Equal(0, visits);
         f.Movement.Area = AreaId.RogueEncampment;
+        f.Scene.Inventory = new Inventory { Items = [.. Fill(except: Block(6, 0, 4, 4)), found] };
+        await trips.EmptyTheBagAsync(); // room enough for the round
+        Assert.Equal(0, visits);
+        f.Scene.Inventory = new Inventory { Items = [.. Fill(except: Block(8, 0, 2, 4)), found] };
         await trips.EmptyTheBagAsync();
         await trips.EmptyTheBagAsync(); // kept after the sale: not for sale
         Assert.Equal(1, visits);
