@@ -217,14 +217,24 @@ and a throwing contributor leaves only its part out; `Throttled`; `AddOverlay`'s
 kept; no overlay left in the SampleBot), `OverlayStepTests` over `OverlayText`, `PackageTests` with D2Dotnet.Overlay.
 The solution compiles; the new, architecture, host, package and NoRealInput tests pass. Built and unit-tested only, as
 this run asked.
-Later (the item cards): what she has on her is one view, the same in a town and where she fights: `Possessions` makes an
-`ItemCard` of every item she wears, the mercenary wears and she carries (`Data.ItemDescriber`: every stat in the game's
-words, what the game folds into damage and defense worked out again by `ItemEnhancement`), the plain things counted.
-`ItemCards` writes them as lines that are broken, never cut (`CardWriter`), `CardPages` lays them in the columns
-`OverlayLayout.Columns` finds free at the sides, the middle kept clear, in pages that turn by themselves; a page is
-drawn once and copied each frame. A word on an item (why it is kept) comes from any registered `IItemNotes`. `Wishes` says there why an
-item is kept, and puts the `IWishList`'s single wishes together by what they are for: a row to a goal (a runeword with its
-base and runes, had or missing), on the first card. The skill
+Later (the item view): what she has on her is one view, the same in a town and where she fights, as the game's inventory
+has it and not as text: `Possessions` makes an `ItemIcon` of every item she wears, the mercenary wears and she carries
+(`Data.ItemDescriber`: every stat in the game's words, what the game folds into damage and defense worked out again by
+`ItemEnhancement`), at the game's place for it. `ItemsView` is the pure part: the game's slots and grid (its layout files,
+in the pixels of a 2160 high screen) at the largest size at which every part has room (`OverlayLayout.PlaceAll`: the sides,
+the middle kept clear), and what is at a point. Worn things are only in the slots of the figure (the mercenary has four),
+the bag is a part of its own with its own title. The renderer draws each part once, with the game's own panel, silhouettes
+and sockets (`Data.InterfaceArt`, read from the installed game, never in the repository), and copies it each frame.
+
+What the user's pointer is on is told as the game tells it (`Tooltip`, `TipWords`): its title font, colours, sizes and
+order of lines, over the item and pushed back on to the screen. The font is an OpenType one with PostScript outlines,
+which GDI+ does not load: `GlyphFont` takes its outlines from GDI. Where the pointer is, `UserPointer` reads from Windows
+in the overlay's process (the input hook answers only the game, so the bot's aim never shows here), every 15 ms, and only
+where no other window covers the game; a frame is drawn again only when it came to or left something. Nothing moves the
+pointer, and the window still lets every click through. Not as in the game: the hints for keys are left out; under the
+rule stands where the item is, what its sockets hold and why it is kept (any registered `IItemNotes`: `Wishes` for what
+the `IWishList` wants); a weapon's speed is its own number, not the game's word for it, which depends on who swings it.
+The wish card is a row of small pictures to a goal, had on green and missing on red, its words in the tooltip. The skill
 card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
 
 Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
