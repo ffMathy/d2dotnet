@@ -383,6 +383,42 @@ public sealed class GearEvaluator : IItemEvaluator
     }
 
     /// <summary>
+    /// The one-handed weapon and the shield among <paramref name="owned"/> clearly better together than the two-handed weapon
+    /// she holds, though neither may be alone (a shield cannot go with a staff at all, and a plain sword is no match for one).
+    /// Empty when there is no such pair, or the weapon alone is as good a step (the shield follows it into the free hand).
+    /// </summary>
+    /// <param name="player">Her.</param>
+    /// <param name="equipped">What she wears.</param>
+    /// <param name="owned">What she has to wear instead: carried or stashed.</param>
+    /// <param name="margin">What the pair must add to the set.</param>
+    public IReadOnlyList<Item> PairOfHands(MainPlayer player, IReadOnlyList<Item> equipped, IEnumerable<Item> owned, double margin = 8)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(equipped);
+        ArgumentNullException.ThrowIfNull(owned);
+        if (!HoldsTwoHanded(equipped))
+            return [];
+        // (Khalim's Will is a weapon too, and not hers to keep in hand.)
+        var wearable = owned.Where(i => i.IsIdentified && !i.IsQuestItem && !KeepPolicy.IsBroken(i) && CanWear(player, i)).ToList();
+        var shields = wearable.Where(i => SlotOf(i) == GearSlot.Shield).ToList();
+        IReadOnlyList<Item> best = [];
+        var bestGain = margin;
+        foreach (var weapon in shields.Count == 0 ? [] : wearable.Where(i => SlotOf(i) == GearSlot.Weapon && i.Info?.IsTwoHanded != true))
+        {
+            if (IsUpgrade(weapon, player, equipped, margin))
+                continue;
+            foreach (var shield in shields)
+                if (GainOf([weapon, shield], player, equipped) is { } gain && gain > bestGain)
+                    (best, bestGain) = ([weapon, shield], gain);
+        }
+
+        return best;
+    }
+
+    /// <summary>True when the weapon in her hand takes both.</summary>
+    public bool HoldsTwoHanded(IReadOnlyList<Item> equipped) => InHand(equipped).Any(e => SlotOf(e) == GearSlot.Weapon && e.Info?.IsTwoHanded == true);
+
+    /// <summary>
     /// What a weapon her attack is cast with is worth over one it is not (stage 47: a bow when her arrows have the points,
     /// though the javelins she starts with weigh more): about a good item's worth.
     /// </summary>

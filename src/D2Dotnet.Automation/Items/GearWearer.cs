@@ -93,10 +93,57 @@ public sealed partial class GearWearer
             var equipped = Equipped();
             var upgrade = Carried().Where(i => _rules.IsUpgrade(i, player, equipped)).MaxBy(i => _rules.Gain(i, player, equipped));
             if (upgrade is null)
+            {
+                await WearPairAsync(ui, cancellationToken).ConfigureAwait(false);
                 return;
+            }
+
             if (!await WearAsync(ui, upgrade, cancellationToken: cancellationToken).ConfigureAwait(false))
                 return;
         }
+    }
+
+    /// <summary>
+    /// A one-handed weapon and a shield, carried or stashed, clearly better together than the two-handed weapon she holds
+    /// (<see cref="GearEvaluator.PairOfHands"/>): the weapon first, then the shield, in one go. The shield not worn: the old
+    /// weapon back. True when both are worn.
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> WearPairAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        var player = _roles.Player.Player();
+        var equipped = Equipped();
+        var pair = _rules.PairOfHands(player, equipped, _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash));
+        if (pair.Count == 0)
+            return false;
+        var old = equipped.First(e => _rules.SlotOf(e) == GearSlot.Weapon && !WeaponSkills.IsOnSwap(e));
+        // (Room for it beside the pair: with none it would end on the ground, and the pair is not worth losing it.)
+        var others = Carried().Where(i => pair.All(p => p.Id != i.Id)).ToList();
+        if (InventoryPanel.FreePlace(others, old.Info?.InventoryWidth ?? 2, old.Info?.InventoryHeight ?? 4) is null)
+        {
+            Log(_logger, $"No room to put the {old.Class} down for the {pair[0].Class} and the {pair[1].Class}: it stays in hand.");
+            return false;
+        }
+
+        Log(_logger, $"The {pair[0].Class} and the {pair[1].Class} together are better than the {old.Class} (the set {_rules.GainOf(pair, player, equipped):+0;-0}).");
+        var stashed = pair.Where(i => i.Location == ItemLocation.Stash).ToList();
+        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear together", cancellationToken).ConfigureAwait(false))
+            return false;
+        Item? Carry(UnitId id) => Carried().FirstOrDefault(i => i.Id == id);
+        if (Carry(pair[0].Id) is not { } weapon || Carry(pair[1].Id) is null || !await WearAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return false;
+        if (Carry(pair[1].Id) is { } shield && await WearAsync(ui, shield, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Proof("a weapon and a shield worn together");
+            return true;
+        }
+
+        Log(_logger, $"The {pair[1].Class} could not be worn: the {old.Class} in hand again.");
+        if (Carry(old.Id) is { } back)
+            await WearAsync(ui, back, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return false;
     }
 
     /// <summary>
@@ -161,7 +208,9 @@ public sealed partial class GearWearer
         if (OnCursor() is { } off)
         {
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
-            await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
+            // (Bigger than the upgrade, it may not fit there: into any room there is, else the next click drops it.)
+            if (!await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false))
+                await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log(_logger, $"Wearing {upgrade.Quality} {upgrade.Class} instead of {off.Class}.");
         }
         else

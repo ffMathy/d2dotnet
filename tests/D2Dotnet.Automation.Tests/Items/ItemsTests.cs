@@ -336,6 +336,24 @@ public sealed class ItemsTests
     }
 
     [GoldenFact]
+    public void His_Insight_goes_in_the_first_polearm_with_four_sockets_and_in_another_only_when_clearly_better()
+    {
+        var (planner, _, game) = Planner(InsightRunes);
+        game.Player = Her(CharacterClass.Sorceress, level: 59, strength: 30);
+        game.Monsters = [Guard];
+        // (The best kind wanted is another; a Voulge at hand is taken for all that.)
+        Assert.NotEqual(ItemId.Voulge, planner.Wanted().First(p => p.Runeword.Name == "Insight").Base.Class);
+        var plan = planner.BestFor(Base("vou", 4));
+        Assert.Equal(("Insight", true), (plan?.Runeword.Name, plan?.ForMercenary));
+        // A staff takes Insight, but he does not; a spear he does, but it takes none.
+        Assert.DoesNotContain(new[] { planner.BestFor(Base("cst", 4)), planner.BestFor(Base("bst", 4)), planner.BestFor(Base("spr", 4)) }, p => p is { ForMercenary: true, Runeword.Name: "Insight" });
+        // With one in hand, the same again is nothing.
+        var worn = planner.Made(plan!.Runeword, Base("vou", 4)) with { Id = new UnitId(31), Location = ItemLocation.Mercenary };
+        game.Inventory = new Inventory { Items = [.. InsightRunes, worn] };
+        Assert.Null(planner.BestFor(Base("vou", 4)));
+    }
+
+    [GoldenFact]
     public void A_runeword_asks_for_its_runes_level_too()
     {
         // (Spirit: Tal Thul Ort Amn; the Crystal Sword is level 0, its Amn 25.)

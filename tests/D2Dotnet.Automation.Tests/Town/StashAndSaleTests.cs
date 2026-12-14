@@ -41,6 +41,23 @@ public sealed class StashAndSaleTests
     }
 
     [GoldenFact]
+    public async Task A_weapon_and_a_shield_to_be_worn_together_are_not_sold_and_the_shield_alone_is()
+    {
+        Item Made(string runeword, string code, uint id, GemSlot slot, int sockets) => Data.RunewordCatalog.Simulate(
+            Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem(code)!, sockets), slot) with { Id = new UnitId(id) };
+        var staff = Made("Leaf", "cst", 20, GemSlot.Weapon, 2) with { Location = ItemLocation.Equipped };
+        var shield = Made("Ancients' Pledge", "lrg", 21, GemSlot.Shield, 3) with { Location = ItemLocation.Inventory, Position = new Point(0, 0) };
+        var sword = Of("bsd", 22, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(3, 0) };
+        var both = new Bank(staff, shield, sword) { WithMercenary = true };
+        await both.Get<TownSeller>().SellAsync(both.Get<GameUi>());
+        Assert.Equal(0, both.DialogsAsked);
+
+        var alone = new Bank(staff, shield) { WithMercenary = true };
+        await alone.Get<TownSeller>().SellAsync(alone.Get<GameUi>());
+        Assert.NotEqual(0, alone.DialogsAsked);
+    }
+
+    [GoldenFact]
     public async Task A_broken_treasure_worth_repairing_is_carried_to_the_smith_not_stashed_or_sold()
     {
         var bank = new Bank([Broken("hlm") with { Quality = ItemQuality.Set }, Worn("skp"), .. Full(ItemLocation.Stash, 0)]);

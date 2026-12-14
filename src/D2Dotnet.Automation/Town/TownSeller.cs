@@ -147,6 +147,10 @@ public sealed partial class TownSeller
         // Stashed treasures a better one replaced (taken out of the full stash): sold, whatever the rules say of them.
         var swapped = Carried().Where(i => _stash.ToSell.Contains(i.Id) && toSell.All(t => t.Id != i.Id)).ToList();
         toSell.AddRange(swapped);
+        // (A weapon and a shield better together than the staff she holds, each nothing beside it alone: to be worn at the next
+        // full visit.)
+        var pair = _rules.PairOfHands(player, equipped, _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash));
+        toSell.RemoveAll(i => pair.Any(p => p.Id == i.Id));
         // (Not with the 2x4 block taken either: a normal Plate Mail was carried for hours, nine cells free around it, and
         // her armour could not come off for Charsi's imbue, nor a big item be picked up. Nor with a big item to sell: the
         // block was free at the selling, and the potions bought after it filled it.)

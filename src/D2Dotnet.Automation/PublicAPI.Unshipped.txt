@@ -143,3 +143,8 @@ D2Dotnet.Automation.Town.RestockService.SocketBases.init -> void
 D2Dotnet.Automation.Town.StashService.SocketBases.get -> D2Dotnet.Automation.Items.ISocketBases?
 D2Dotnet.Automation.Town.StashService.SocketBases.init -> void
 static D2Dotnet.Automation.Town.CubeUpgrades.NextForSockets(System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned, System.Func<D2Dotnet.ItemId, bool>! keeps, System.Collections.Generic.IReadOnlySet<D2Dotnet.Data.CubeUpgrade!>? skipped = null) -> D2Dotnet.Data.CubeUpgrade?
+D2Dotnet.Automation.Items.GearEvaluator.HoldsTwoHanded(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped) -> bool
+D2Dotnet.Automation.Items.GearEvaluator.PairOfHands(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! owned, double margin = 8) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.GearWearer.WearPairAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.RunewordPlan.Partner.get -> D2Dotnet.Game.Item?
+D2Dotnet.Automation.Items.RunewordPlan.Partner.init -> void

@@ -187,7 +187,7 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 >   class: `IAttackStrategy`, `IHurtCheck`, `IMonsterFight`, `IBossFight`, `INearbyFight`, `IMovement`,
 >   `ILevellingAreaSelector`, `IActivitySelector`, `IActivityPreparation`, `IObjectUse`, `INpcTalk`, `INpcDialogOpener`,
 >   `ITownHealer`, `ITownVisits`, `ITransmuter`, `IWeaponSwap`, `IRewardAnvil`, `IPointSpender`, `ISpotDescriber`,
->   `IQuestLogProof`, `ICountessTargets`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
+>   `IQuestLogProof`, `ICountessTargets`, `ISocketBases`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
 >   `ICarriedItems`, `ICursorClearer`, `IRoomMaker`, `ICorpsePickup`, `IManaTopUp`, `INearbyObjects`, `IObjectReach`,
 >   `IWaypointRegistry`, `IWaypointMenu`, `ICinematics`, `IAreaTransitionWaiter`, `ISkillHotkeys`, `ISkillCaster`.
 >   (One class under two interfaces, such as the attack's `IAttackStrategy` and `IHurtCheck`, is replaced under both.)
@@ -5684,6 +5684,30 @@ flowchart TB
     `dotnet run --project src/D2Dotnet.Tools` runs it, as the README says.
     Deferred live check: the link to the site (ffmathy.github.io/d2dotnet), 404 until stage 70's deploy; and the README's bot,
     which is the same check as Getting started's at stage 70.
+
+**Gear and runewords, `behaviour:` commits after stage 71** (the gear investigation of 14 December 2026, her Leaf worn at
+level 59 with the runes of a Spirit and an Insight in the stash):
+- *A synergy weighs as one.* `SkillTrait.Synergies` (skills.txt's `skill('Fire Bolt'.blvl)`: the points spent only) tells
+  `GearEvaluator` which maxed skills only feed an attack: weight 1, not 12. The golden ItemRules changed with it.
+- *No wanted base left lying.* `IItemEvaluator.IsBase` makes one as valuable to `DefaultPickupPolicy` as a rare;
+  `RunewordPlanner` plans for a dead mercenary as he was last seen in the run, asks for the highest level of the base and its
+  runes, and logs each base seen once a game (`LogSeen`).
+- *Sockets* (`D2Dotnet.Data.SocketRules`, `RunewordPlan.Route`): a base can have the least of its own `gemsockets` and its
+  type's `MaxSockets1` to `3` by item level. The item level is not read, so a plain base counts only when every level of the
+  difficulty gives the sockets wanted. Larzuk's reward (`ISocketBases.ForLarzuk`, asked by `RewardsActivity` through
+  `ActQuestRoles.SocketBases`) waits for such a base whose runeword is within a tenth of the best a shop's base would make;
+  the cube's recipe (`RunewordCrafter.SocketInCubeAsync`) is used at even chances or better, with the better runeword's runes
+  left. `ISocketBases.KeepsGem` keeps the recipe's colour from the rejuvenations (`ProfileRestockPlan`, `RestockService`,
+  `StashService`), and `CubeUpgrades.NextForSockets` combines it up to one perfect gem, the stash full or not.
+- *Shops* (`D2Dotnet.Data.ShopSupply`, `BaseHunter.Round`): the vendor columns after `NightmareUpgrade` and `HellUpgrade` say
+  who can have a kind; only they are visited, and one seen with twenty of a kind and never the sockets (`ShopSocketRecord`,
+  `shop-sockets.txt`) is not asked for it again. A plain base a shop always has is worth a look's gold, not a round's.
+- *A pair of hands* (`GearEvaluator.PairOfHands`, `RunewordPlan.Partner`, `GearWearer.WearPairAsync`): a one-handed weapon and
+  a shield she owns weighed together against a two-handed weapon, worn weapon first, the old one back when the shield fails.
+
+Sources: the installed game's tables, https://maxroll.gg/d2/items/sockets (the caps, Larzuk, the cube's rolls) and
+https://locbones.github.io/D2R_DataGuide/ (the vendor columns). Deferred live check: the log's "On the ground:", "In ...'s
+shop:", "Larzuk's sockets wait:", "Asking ... for a ..." and "the cube gave the ..." lines, each against a screenshot.
 
 ### 12.3 Order and parallel work
 
