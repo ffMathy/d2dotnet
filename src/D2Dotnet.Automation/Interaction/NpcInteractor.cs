@@ -185,6 +185,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through.");
+                    _reporter.Step = $"listening to {npc}";
                     return true;
                 }
 

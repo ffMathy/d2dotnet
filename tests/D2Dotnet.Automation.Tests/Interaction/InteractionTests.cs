@@ -496,6 +496,7 @@ public sealed class InteractionTests
         f.Movement.Mode = 1;
         Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara, speechIsEnough: true));
         Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
+        Assert.Equal("listening to Akara", f.Reporter!.Step);
     }
 
     [Fact]
@@ -661,7 +662,7 @@ public sealed class InteractionTests
             Scene = new Scene(Movement);
             var reader = Scene.Reader;
             var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
-            var reporter = new ActivityReporter(Clock.Time);
+            var reporter = Reporter = new ActivityReporter(Clock.Time);
             var moves = new MovementTests.Input();
             var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
             var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
@@ -681,6 +682,8 @@ public sealed class InteractionTests
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines);
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines);
         }
+
+        public ActivityReporter? Reporter { get; }
 
         public MoveWorld Movement { get; } = new() { Mode = 2 };
 
