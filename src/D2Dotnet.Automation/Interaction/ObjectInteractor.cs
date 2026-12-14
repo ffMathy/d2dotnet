@@ -124,6 +124,7 @@ public sealed class ObjectInteractor : IObjectUse
 
             for (var click = 0; click < ClicksFromOneSide; click++)
             {
+                await StandAsync(cancellationToken).ConfigureAwait(false);
                 var (began, before) = (Now(), Player());
                 if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
                 {
@@ -143,6 +144,18 @@ public sealed class ObjectInteractor : IObjectUse
 
         return false;
     }
+
+    // Until she stands, the steps of the walk here over: clicked while she still ran, Lut Gholein's waypoint was only run
+    // onto (2 away at the click, on it a moment later, 09:56:57 of 2026-12-14), and nothing opened; once she stood, the same
+    // click opened it at once. (Half a second at the most: a blow or a curse can hold her in another mode.)
+    private async Task StandAsync(CancellationToken cancellationToken)
+    {
+        var until = Now() + Steps;
+        while (!Player().IsIdle && Now() < until)
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "UseObject.Stand", cancellationToken).ConfigureAwait(false);
+    }
+
+    private static readonly TimeSpan Steps = TimeSpan.FromMilliseconds(500);
 
     // The clicks one spot gets before she comes at it from another side.
     private const int ClicksFromOneSide = 2;

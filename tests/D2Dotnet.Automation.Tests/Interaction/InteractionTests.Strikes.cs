@@ -77,4 +77,24 @@ public sealed partial class InteractionTests
         Assert.True(f.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(1));
         Assert.Contains(f.ObjectLines.Lines, l => l.StartsWith("The click on the Act2Waypoint did nothing (she never moved for it", StringComparison.Ordinal));
     }
+
+    [Fact]
+    public async Task An_object_is_clicked_once_she_stands_not_while_she_still_runs_up_to_it()
+    {
+        var f = new Fixture();
+        f.Scene.Objects.Add(new GameObject { Id = new UnitId(100), Class = ObjectId.Act2Waypoint, Position = new Point(102, 100), IsSelectable = true });
+        // Running for 100 ms more; a click meanwhile is only a run onto it.
+        var stands = f.Clock.Time.GetUtcNow().AddMilliseconds(100);
+        f.Movement.Mode = 3;
+        f.Clock.OnWait = () => f.Movement.Mode = f.Clock.Time.GetUtcNow() >= stands ? 5u : 3u;
+        var opened = false;
+        f.Navigation.OnClick = _ =>
+        {
+            opened = f.Movement.Mode == 5;
+            return true;
+        };
+
+        Assert.True(await f.Objects.UseObjectAsync(ObjectId.Act2Waypoint, until: () => opened));
+        Assert.Single(f.Navigation.Calls);
+    }
 }
