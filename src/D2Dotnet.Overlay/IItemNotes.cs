@@ -3,8 +3,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay;
 
 /// <summary>
-/// A word on an item for whoever watches, shown on its card: why it is kept ("kept for Spirit"). Register one to have it
-/// shown; without any the cards show none.
+/// A word on an item for whoever watches, shown under what the game tells of it: why it is kept ("kept for Spirit"). Register one to have it
+/// shown; without any none is shown.
 /// </summary>
 public interface IItemNotes
 {

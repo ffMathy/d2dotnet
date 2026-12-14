@@ -33,7 +33,7 @@ public sealed class OverlayLayoutTests
             var all = new TheoryData<int, int, string>();
             foreach (var (width, height) in Sizes)
             {
-                foreach (var menus in new[] { "none", "town", "inventory", "stash", "both", "map" })
+                foreach (var menus in new[] { "none", "inventory", "stash", "both", "map" })
                     all.Add(width, height, menus);
             }
 
@@ -119,15 +119,20 @@ public sealed class OverlayLayoutTests
                 g.FillRectangle(grey, (float)(part.X * layout.Scale), (float)(part.Y * layout.Scale), (float)(part.Width * layout.Scale), (float)(part.Height * layout.Scale));
         }
 
-        using var renderer = new OverlayRenderer(GameFont());
-        renderer.Draw(g, new Size(width, height), Scene(menus, her, open));
+        using var renderer = Renderer();
+        renderer.Draw(g, new Size(width, height), Scene(menus, her));
         if (folder is not null)
             picture.Save(Path.Combine(folder, $"{width}x{height}-{open}.png"), ImageFormat.Png);
     }
 
+    /// <summary>A renderer in the game's fonts and with its pictures, where it is installed.</summary>
+    internal static OverlayRenderer Renderer() => GoldenGame.IsInstalled
+        ? new OverlayRenderer(GameFont(), GoldenGame.Install!.Files.ReadFile("data/hd/ui/fonts/exocetblizzardot-medium.otf")) { Art = new D2Dotnet.Data.InterfaceArt(GoldenGame.Install.Files) }
+        : new OverlayRenderer();
+
     internal static byte[]? GameFont() => GoldenGame.IsInstalled ? GoldenGame.Install!.Files.ReadFile("data/hd/ui/fonts/formal436bt.ttf") : null;
 
-    internal static OverlayScene Scene(OpenMenus menus, (int X, int Y) her, string open = "town")
+    internal static OverlayScene Scene(OpenMenus menus, (int X, int Y) her)
     {
         var now = new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
         return new OverlayScene
@@ -147,7 +152,7 @@ public sealed class OverlayLayoutTests
                     new(1, SkillId.Warmth, 1, "Fire", 10), new(2, SkillId.Teleport, 1, "Lightning", 1), new(2, SkillId.StaticField, 4, "Lightning"), new(3, SkillId.FrozenArmor, 1, "Cold", 3),
                     new(4, SkillId.BattleOrders, 0, "From items", 3)],
             },
-            Items = OverlayItems.Model, Wishes = OverlayItems.Wishes, InTown = open == "town",
+            Items = OverlayItems.Model, Wishes = OverlayItems.Wishes,
         };
     }
 }

@@ -71,7 +71,7 @@ public sealed class ItemArt
     }
 
     // "SpA1", a version, the first frame's width at 6, the sheet's width and height at 8 and 12, the pixels from 0x28.
-    private static ItemPicture? Read(byte[]? file)
+    internal static ItemPicture? Read(byte[]? file)
     {
         if (file is not { Length: > HeaderSize } || !file.AsSpan(0, 4).SequenceEqual("SpA1"u8))
             return null;

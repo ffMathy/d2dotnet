@@ -34,6 +34,9 @@ public sealed record ItemReader(int? Level = null, int? Strength = null, int? De
 {
     /// <summary>How many pieces of a set (setitems.txt's <c>set</c>) are worn, for the bonuses they bring; null: none.</summary>
     public Func<string, int>? WornOfSet { get; init; }
+
+    /// <summary>Whether a piece of a set is worn, for the list of them; null: none is.</summary>
+    public Func<SetItemInfo, bool>? WearsPiece { get; init; }
 }
 
 /// <summary>A plain fact of an item ("Defense: 148").</summary>
@@ -51,6 +54,11 @@ public sealed record ItemRequirement(string Text, bool Met);
 /// <param name="Text">It, in the game's words.</param>
 /// <param name="Active">True when as many are worn.</param>
 public sealed record ItemSetBonus(string Text, bool Active);
+
+/// <summary>A piece of a set, as the tooltip of any piece of it lists them.</summary>
+/// <param name="Name">Its name ("Sigon's Guard").</param>
+/// <param name="Worn">True when it is worn (green on the game's tooltip, red when not).</param>
+public sealed record ItemSetPiece(string Name, bool Worn);
 
 /// <summary>A filled socket.</summary>
 /// <param name="Item">What sits in it.</param>
@@ -75,10 +83,25 @@ public sealed record ItemDescription
     /// <summary>False when what it gives is not known yet.</summary>
     public bool IsIdentified { get; init; } = true;
 
+    /// <summary>What is done with a charm or a thing for sockets ("Keep in Inventory to Gain Bonus"); empty for anything else.</summary>
+    public string Hint { get; init; } = "";
+
+    /// <summary>The kind of weapon ("Staff Class"); empty for anything else.</summary>
+    public string WeaponClass { get; init; } = "";
+
+    /// <summary>"Ethereal (Cannot be Repaired), Socketed (4)", what of it holds; empty when neither does.</summary>
+    public string State { get; init; } = "";
+
+    /// <summary>True for an ethereal one.</summary>
+    public bool IsEthereal { get; init; }
+
+    /// <summary>The set's pieces, in the set's order; empty when it is of none.</summary>
+    public IReadOnlyList<ItemSetPiece> SetPieces { get; init; } = [];
+
     /// <summary>Defense, damage, block, durability, quantity.</summary>
     public IReadOnlyList<ItemFact> Facts { get; init; } = [];
 
-    /// <summary>Level, strength, dexterity, class.</summary>
+    /// <summary>Class, dexterity, strength, level: in the game's order.</summary>
     public IReadOnlyList<ItemRequirement> Requirements { get; init; } = [];
 
     /// <summary>What it gives, a line each, in the game's order.</summary>
@@ -92,9 +115,6 @@ public sealed record ItemDescription
 
     /// <summary>What sits in its sockets, in order, as far as it is known.</summary>
     public IReadOnlyList<ItemSocket> Socketed { get; init; } = [];
-
-    /// <summary>The item level, when known.</summary>
-    public int? ItemLevel { get; init; }
 
     /// <summary>True when there is nothing to tell but its name and number: a potion, a scroll, a key.</summary>
     public bool IsPlain => IsIdentified && Modifiers.Count + Requirements.Count + Sockets + SetBonuses.Count == 0 && !Facts.Any(f => f.Bad);

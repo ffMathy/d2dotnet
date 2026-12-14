@@ -185,9 +185,6 @@ public sealed record Item
     /// <summary>For an item in a socket (<see cref="ItemLocation.Socket"/>), the item it sits in; null when that is not known.</summary>
     public UnitId? SocketedIn { get; init; }
 
-    /// <summary>The item level (what it could roll when it dropped), 1 to 99; null when it does not read as one.</summary>
-    public int? ItemLevel { get; init; }
-
     /// <summary>The affixes that name a magic, rare or crafted item, as its data numbers them; null when it has none.</summary>
     public ItemAffixes? Affixes { get; init; }
 

@@ -13,7 +13,8 @@ namespace D2Dotnet.Overlay;
 /// data/hd/ui/fonts/formal436bt.ttf) and the title font (Exocet, exocetblizzardot-medium.otf). The combined design
 /// (proposals A, B and C): a quest strip along the top, a small chip under it (the quest, the step, life and mana, the
 /// status), a halo round her (life and mana arcs, what she does now above her head), the monsters near her marked, the
-/// last events at the bottom left, and the path as a trail of rings. The skills and what she has on her stand at the right.
+/// last events at the bottom left, and the path as a trail of rings. The skills stand at the right, her items and the
+/// mercenary's as the game's inventory has them where there is room, with the game's tooltip of the one the user's pointer is on.
 /// Where each card goes, and how large it is drawn, is the <see cref="OverlayLayout"/>'s: round the game's own interface at
 /// every size of the window.
 /// </summary>
@@ -24,6 +25,7 @@ public sealed partial class OverlayRenderer : IDisposable
     private readonly Font _title;
     private readonly Font _font;
     private readonly Font _small;
+    private readonly GlyphFont _letters;
 
     /// <summary>A renderer in the fonts of <paramref name="textFont"/> and <paramref name="titleFont"/> (Georgia without).</summary>
     public OverlayRenderer(byte[]? textFont = null, byte[]? titleFont = null)
@@ -33,6 +35,7 @@ public sealed partial class OverlayRenderer : IDisposable
         _title = title is null ? Pixels("Georgia", 14.7f, FontStyle.Bold) : new Font(title, 16f, FontStyle.Regular, GraphicsUnit.Pixel);
         _font = text is null ? Pixels("Georgia", 13.3f) : new Font(text, 14.7f, FontStyle.Regular, GraphicsUnit.Pixel);
         _small = text is null ? Pixels("Georgia", 12f) : new Font(text, 12.7f, FontStyle.Regular, GraphicsUnit.Pixel);
+        _letters = new GlyphFont(titleFont, _small.FontFamily);
     }
 
     // (In pixels of the cards' units, not points: the layout scales them with the window, not the screen's dpi.)
@@ -343,7 +346,7 @@ public sealed partial class OverlayRenderer : IDisposable
     {
         var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
         const int width = OverlayLayout.CardWidth, row = 18, pad = 8;
-        // (The room of all of them is kept, so the item cards do not move as events come and go.)
+        // (The room of all of them is kept, so the items do not move as events come and go.)
         if (layout.Place(OverlaySide.Left, Contributors.EventFeed.Most * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
             return;
         events = events[^Math.Min(events.Length, (room.Height - 2 * pad) / row)..];
