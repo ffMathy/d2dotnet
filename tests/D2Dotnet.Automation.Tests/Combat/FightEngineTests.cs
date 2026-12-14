@@ -328,6 +328,22 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(context));
     }
 
+    // Nightmare's Doom Knights and a fire sorceress: they are never thinned out, so out at once, at full life, no boss about.
+    [GoldenTheory]
+    [InlineData(true, 3, 1)]
+    [InlineData(true, 2, 0)]
+    [InlineData(false, 3, 0)]
+    public async Task Three_she_cannot_hurt_round_her_are_hopped_out_of_at_full_life(bool immune, int count, int hops)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        f.World.Monsters.AddRange(Enumerable.Range(1, count).Select(i => Foe((uint)i, new Point(102 + i, 100))));
+        if (immune)
+            f.World.Monsters.ForEach(m => f.Roles.Unhurt.Add(m.Id));
+        f.Movement.Kind = MobilityKind.Blink;
+        await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(f.Context(Foe(9, new Point(115, 100))));
+        Assert.Equal(hops, f.Movement.Blinks.Count);
+    }
+
     // One undead Stygian Doll near her is enough: it blows up as it dies. A living one is not.
     [GoldenTheory]
     [InlineData(MonsterId.UndeadStygianDoll, true)]

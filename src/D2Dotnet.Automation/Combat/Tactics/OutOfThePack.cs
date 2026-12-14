@@ -84,7 +84,10 @@ public sealed class OutOfThePack : IFightTactic
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
-        if (!boss && !blast && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        // (So many that none of her attacks hurts: they are never thinned out, so out at once, her life full or not. Nightmare's
+        // Doom Knights at the Chaos Sanctuary's door, 2026-12-14: 100% life to 59% within 3 s beside them.)
+        var unhurt = close.Count(m => _monsters.IsImmune(player, m)) >= PackByBoss;
+        if (!boss && !blast && !unhurt && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Landing(context.Grid, player.Position, near.Select(m => m.Position).ToList(), _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;

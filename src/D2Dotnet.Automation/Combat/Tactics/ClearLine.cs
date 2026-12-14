@@ -79,6 +79,11 @@ public sealed class ClearLine : IFightTactic
                 return TacticResult.Handled;
             }
 
+            // (Never one that none of her attacks hurts: the Chaos Sanctuary, 2026-12-14 12:10:01, the staff at a Doom Knight, 3 s
+            // in the middle of his pack, 69% life to 58%. Another target, or on.)
+            if (_monsters.IsImmune(player, blocker))
+                return TacticResult.End("one she cannot hurt in the way");
+
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, blocker, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;

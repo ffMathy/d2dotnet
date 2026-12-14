@@ -167,6 +167,9 @@ public sealed class Walker : IWalker
     /// </summary>
     public static int PackWithin(bool tripEnds) => tripEnds ? 16 : 8;
 
+    // Act IV's trapped souls: in the walls, they come after nobody (the monsters she cannot hurt that walk do, and count where she lands).
+    private static bool InTheWall(Monster monster) => monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2;
+
     // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
     private const int MostRoundPacks = 8;
 
@@ -299,7 +302,7 @@ public sealed class Walker : IWalker
         blink.NotePart("the next landing");
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
         if (fight && Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12))
-                .Count(m => next.DistanceTo(m.Position) <= PackWithin(Clearing) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id)) >= (Clearing ? 2 : 4))
+                .Count(m => next.DistanceTo(m.Position) <= PackWithin(Clearing) && !InTheWall(m) && !_blacklist.GivenUp(m.Id)) >= (Clearing ? 2 : 4))
             return null;
         blink.NotePart("the landing looked at");
         if (_rest?.Value is { } rest)
@@ -456,14 +459,15 @@ public sealed class Walker : IWalker
                     // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
                     && (Clearing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
-                    && Enemies(Player().Position, sight).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
-                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))) is var waiting && waiting >= (Clearing ? 2 : 4)
+                    && Enemies(Player().Position, sight).Where(m => !InTheWall(m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))).ToList() is var pack
+                    && pack.Count is var waiting && waiting >= (Clearing ? 2 : 4)
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
                     // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
                     // three packs, and died there three times in two hours.)
-                    if (!ends && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    // (Clearing too, round those none of her attacks hurts: they count where she lands, and are not fought.)
+                    if ((!ends || pack.Any(m => _monsters.IsImmune(Player(), m))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;

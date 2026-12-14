@@ -35,7 +35,8 @@ public sealed class ArmsLengthAttacker : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
-        if (_monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id) is { } close)
+        // (Not one that none of her attacks hurts: a fire sorceress swung her staff at Nightmare's Doom Knights, 100 fire resistance.)
+        if (_monsters.Enemies(player.Position, 3).FirstOrDefault(m => m.Id != monster.Id && !_monsters.IsImmune(player, m)) is { } close)
         {
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, close, cancellationToken: cancellationToken).ConfigureAwait(false);

@@ -282,6 +282,21 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await new ClearLine(f.Monsters, Positioning(f), new KeptAttack(), f.Fight, f.Reporter, f.Clock).TryAsync(context)));
     }
 
+    [GoldenFact]
+    public async Task One_she_cannot_hurt_is_never_swung_at_in_the_line_or_at_arm_s_length()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = new KeptAttack { StopsAtFirst = true };
+        var target = Foe(1, new Point(112, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(102, 100))]);
+        f.Roles.Unhurt.Add(new UnitId(2));
+        var context = f.Context(target);
+        context.Session.Repositions = 4;
+        Assert.Equal(TacticVerdict.End, (await new ClearLine(f.Monsters, Positioning(f), attack, f.Fight, f.Reporter, f.Clock).TryAsync(context)).Verdict);
+        Assert.Equal(TacticResult.Pass, await new ArmsLengthAttacker(f.Monsters, attack, f.Clock).TryAsync(context));
+        Assert.Empty(attack.Attacks);
+    }
+
     // ---- NoDamageReposition ----
 
     [GoldenFact]
