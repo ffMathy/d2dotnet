@@ -222,7 +222,9 @@ Later (the item cards): what she has on her is one view, the same in a town and 
 words, what the game folds into damage and defense worked out again by `ItemEnhancement`), the plain things counted.
 `ItemCards` writes them as lines that are broken, never cut (`CardWriter`), `CardPages` lays them in the columns
 `OverlayLayout.Columns` finds free at the sides, the middle kept clear, in pages that turn by themselves; a page is
-drawn once and copied each frame. A word on an item (why it is kept) comes from any registered `IItemNotes`. The skill
+drawn once and copied each frame. A word on an item (why it is kept) comes from any registered `IItemNotes`. `Wishes` says there why an
+item is kept, and puts the `IWishList`'s single wishes together by what they are for: a row to a goal (a runeword with its
+base and runes, had or missing), on the first card. The skill
 card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
 
 Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
