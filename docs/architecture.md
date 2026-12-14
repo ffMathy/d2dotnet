@@ -5828,6 +5828,8 @@ levels 59 to 61, each cause read in the log before it was changed:
 - *Selling trips* (`SellPolicy.WorthSelling`, `TownTripCheck.Selling`, `WorthATrip`). About one in five of 82 brought nothing: now
   none is made unless the loot carried brings about 1,300 gold, by the median price of its quality in 886 sales (125 plain, 1,500
   magic, 4,500 rare and better); for a runeword's base anything that sells will do.
+  (Checked again the same day:) nor for a unique or a set item, which does not come again, and the treasures she carries
+  go into the stash on the trip (`TownTaskNames.StoreTreasures` in `TownVisitProfile.Selling`), room made as by a sale.
 - *Identifying* (`IdentifyService.ByTome`). Up to six finds are read with the tome when it has the scrolls and Cain is not within 8.
 - *Rounds of the shops for bases* (`BaseHuntPatience`). A round that bought nothing is made again for the same bases after half an
   hour, then an hour, up to eight; at once when a base not asked for is wanted (`base-hunt-rounds-<character>[-<difficulty>].txt`).
@@ -5836,6 +5838,16 @@ levels 59 to 61, each cause read in the log before it was changed:
 - *Times in the log* (`SpentTime`, `IdleTotals`, `PhaseTimes`). A "Slow" line tells its own time and names the fights and trips
   inside it apart; every ten minutes of idling one line adds the idle stretches up by cause; each new game and each arrival in an
   area tells its phases.
+
+**The fixes above checked again (2026-12-14, `behaviour:` commit)**
+
+- *A quest's weapon over a new game* (`EquipmentService.ForgetGame`). The unit id is forgotten, not that a weapon of hers is owed:
+  with the id gone nothing asked for it, and she would have fought on with Khalim's Will or the hammer in her hand.
+- *Her mercenary out of sight* (`MercenaryBossFight`). He is taken for dead when his body is seen, or after three seconds without
+  him: he comes after her a moment later than her hop.
+- *His death record* (`MercenaryDeathRecord`). Only a death is believed: one who died in the field before a restart reads alive in it.
+- *Rounds of the shops* (`BaseHuntPatience`). All that was asked for since the last purchase is kept, so two lists taking turns are
+  not new each time.
 
 ### 12.3 Order and parallel work
 

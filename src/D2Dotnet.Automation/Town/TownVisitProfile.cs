@@ -241,6 +241,8 @@ public sealed class TownVisitProfile
     /// </summary>
     public static TownVisitProfile Selling { get; } = new("selling", [
         new(TownTaskNames.Identify),
+        // (The treasures she keeps make room in the stash, not at the vendor; what it has no room for is sold next.)
+        new(TownTaskNames.StoreTreasures, "unique and set items of no use now: kept in the stash"),
         new(TownTaskNames.Sell),
         new(TownTaskNames.CloseDialog),
         new(TownTaskNames.MergeKeys),

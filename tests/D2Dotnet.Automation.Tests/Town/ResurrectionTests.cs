@@ -66,6 +66,17 @@ public sealed class ResurrectionTests : IDisposable
         Assert.True(again.Clock.Time.GetUtcNow() - began < TimeSpan.FromSeconds(3));
     }
 
+    [Fact]
+    public async Task One_who_died_in_the_field_before_a_restart_is_not_alive_because_the_last_visit_said_so()
+    {
+        var f = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { Dead = true };
+        await f.HireAsync(); // (Back: the record says alive.)
+        var again = new Fortress(AreaId.PandemoniumFortress, MonsterId.Tyrael2, resurrectRow: 1, _folder) { HisGear = true };
+        await again.HireAsync();
+        Assert.Equal([MonsterId.Tyrael2], again.Talks.Distinct());
+        Assert.Empty(again.Travels);
+    }
+
     /// <summary>A town whose reviver's menu has its Resurrect row at a given place, worked by the keys.</summary>
     private sealed class Fortress : IGameInput, INpcDialogOpener, IObjectUse, ITraveler, IActMap
     {
@@ -96,6 +107,11 @@ public sealed class ResurrectionTests : IDisposable
         public bool? Dead { init => Service.State.MercenaryDead = value; }
 
         public bool Poor { init => _game.Inventory = new Inventory { Gold = 100 }; }
+
+        public bool HisGear
+        {
+            init => _game.Inventory = _game.Inventory with { Items = [new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Mercenary }] };
+        }
 
         public List<MonsterId> Talks { get; } = [];
 

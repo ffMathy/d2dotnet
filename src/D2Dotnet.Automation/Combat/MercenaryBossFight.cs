@@ -26,8 +26,10 @@ public sealed class MercenaryBossFight
     /// <summary>How near her what she can hurt is fought first.</summary>
     public const int Guards = 20;
 
+    // Out of sight for less than Following, the mercenary is on his way: he comes after her a moment later than her hop.
+    // (One read without him was his death, and cost one of the two trips to town for him.)
     // No life off the boss for this long: the mercenary does not get him down (his life comes back as fast).
-    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), LogEvery = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan NoProgress = TimeSpan.FromSeconds(60), Following = TimeSpan.FromSeconds(3), LogEvery = TimeSpan.FromSeconds(5);
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -76,11 +78,14 @@ public sealed class MercenaryBossFight
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    /// <summary>True when her profile leaves what she cannot hurt to the mercenary, and he is alive beside her.</summary>
+    // His body, or his life read as none.
+    private bool MercenaryDead() => Mercenary() is null && _reader.ReadMonsters().Any(m => m.IsMercenary && m.LifePercent == 0);
+
+    /// <summary>True when her profile leaves what she cannot hurt to the mercenary, and he is not seen dead (he may be a moment behind her).</summary>
     public bool CanFight(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return _profiles.For(player).Immunity.Mercenary && Mercenary() is not null;
+        return _profiles.For(player).Immunity.Mercenary && !MercenaryDead();
     }
 
     /// <summary>
@@ -93,7 +98,7 @@ public sealed class MercenaryBossFight
         ArgumentNullException.ThrowIfNull(name);
         var outer = _reporter.Step;
         var fought = new Dictionary<UnitId, int>();
-        var (least, lessAt, loggedAt, started, stepped) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue);
+        var (least, lessAt, loggedAt, started, stepped, besideAt) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue, Now());
         Log($"{name} resists every skill she has: her mercenary fights it, she stays near.");
         try
         {
@@ -108,13 +113,16 @@ public sealed class MercenaryBossFight
                 var now = Now();
                 if (boss.GetStat(StatId.Life) is { } life && life < least)
                     (least, lessAt) = (life, now);
-                if (Mercenary() is not { } mercenary)
+                var mercenary = Mercenary();
+                if (mercenary is not null)
+                    besideAt = now;
+                else if (MercenaryDead() || now - besideAt >= Following)
                 {
-                    Log($"{name}: her mercenary is dead after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss left.");
+                    Log($"{name}: her mercenary is {(MercenaryDead() ? "dead" : "gone")} after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss left.");
                     return false;
                 }
 
-                if (now - loggedAt >= LogEvery)
+                if (mercenary is not null && now - loggedAt >= LogEvery)
                 {
                     loggedAt = now;
                     Log($"{name}: {boss.LifePercent}% life left after {(now - started).TotalSeconds:0} s; the mercenary at {mercenary.LifePercent}%, {mercenary.Position.DistanceTo(boss.Position):0} from it, she {me.Position.DistanceTo(boss.Position):0}.");
@@ -127,7 +135,8 @@ public sealed class MercenaryBossFight
                 {
                     fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;
                     await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    lessAt = Now();
+                    // (Nor was he looked for meanwhile: the moment he has to come up begins anew.)
+                    lessAt = besideAt = Now();
                     continue;
                 }
 

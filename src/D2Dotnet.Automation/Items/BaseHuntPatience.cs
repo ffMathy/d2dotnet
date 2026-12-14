@@ -35,8 +35,10 @@ public sealed class BaseHuntPatience(DataFolder? folder = null)
     public void Made(StoreKey her, IReadOnlyList<string> asks, bool bought, DateTime now)
     {
         var before = Of(her);
+        // (All that was asked for since the last purchase: what a round asks for goes with her gold and the runes left, and with
+        // only the last round's kept, two lists taking turns were each new again, every half an hour.)
         var same = before is not null && !asks.Except(before.Asked, StringComparer.Ordinal).Any();
-        var rounds = _kept[her] = bought ? null : new Rounds(same ? before!.Empty + 1 : 1, now, asks);
+        var rounds = _kept[her] = bought ? null : new Rounds(same ? before!.Empty + 1 : 1, now, [.. (before?.Asked ?? []).Union(asks, StringComparer.Ordinal)]);
         try
         {
             if (folder is not null)
