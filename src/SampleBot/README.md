@@ -1,0 +1,25 @@
+# SampleBot
+
+The repository's own bot: it plays every quest of the five acts, side quests included, in each difficulty in turn. It
+farms gold when it is broke, and the Countess for a runeword's runes.
+
+> [!CAUTION]
+> Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.
+
+```
+dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
+
+  (no flag)        plays; the End key stops it
+  --plan           only lists the quests and their state, and sends no input
+  --trail          plays, with a screenshot every three seconds and at each key moment
+  --town           goes to town and does the town chores
+  --spend-points   spends the unspent stat and skill points, and stops
+  --new-game       saves and exits, and starts a new game with the same character
+  --screenshot     saves a picture of the game window, and stops
+  --quest-log      pictures the quest log, and stops
+  --record         writes down what it reads and sends, for replaying in tests
+  --help           this text
+```
+
+The game's folder is `C:\Program Files (x86)\Diablo II Resurrected` when none is named. The pictures are kept under
+`%LOCALAPPDATA%\D2Dotnet\screenshots`.

@@ -99,6 +99,9 @@ public sealed class GameAttachment : IDisposable
             return null;
         }
 
+        // Before anything touches the game, whoever's bot it is.
+        Console.WriteLine(OfflineOnly.Notice);
+
         // Beside a running bot (a read-only look let past the mutex) nothing is written into the game either: installing the
         // hook finds the running bot's and releases it (its aim and Shift turned off mid-play), and disposing releases it
         // again. Such a look runs like --plan: no hook, its input refuses every send, no title or character-selection keys.

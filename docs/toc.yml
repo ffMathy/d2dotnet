@@ -1,8 +1,231 @@
-- name: Getting started
-  href: getting-started.md
-- name: How-to
-  href: how-to/
-- name: Explanation
-  href: explanation/
+# The site's pages: their groups, their order, and the line that says what each is for. The sidebar, the home page, "All
+# pages", previous and next, the related links and the search (its names, descriptions and keywords) all come from here.
+# A page under docs that is not listed fails DocsTests.
+#   related   pages to go on with
+#   types     types of the API whose page links back to this one
+#   keywords  other words a reader may search for
+- name: Start here
+  description: See it play, then build your first bot.
+  part: Guides
+  items:
+    - name: Getting started
+      href: getting-started.md
+      description: A bot that plays the quests, with any class.
+      related: how-to/attack-strategy.md, how-to/class-profile.md, how-to/game-agent.md, samplebot/README.md
+      types: GameAttachment, GameEntrance, QuestRunner
+      keywords: install setup first bot run start project sdk
+    - name: The SampleBot
+      href: ../src/SampleBot/README.md
+      description: The repository's own bot, and its flags.
+      related: getting-started.md, overlay.md
+      keywords: run play command line options flags trail screenshots
+- name: Build your bot
+  description: One task each, with code that compiles.
+  part: Guides
+  items:
+    - name: Overview
+      href: how-to/index.md
+      description: Which guide for which change.
+      keywords: how to guides change customise
+    - name: Inject an attack strategy
+      href: how-to/attack-strategy.md
+      description: What she attacks with.
+      related: how-to/class-profile.md, how-to/boss-tactic.md, explanation/layers.md
+      types: IAttackStrategy, SkillTableAttack, SkillCast, FightEngine, ITargetSelector, IImmunityPolicy
+      keywords: fight combat skill spell cast damage
+    - name: Add a class profile
+      href: how-to/class-profile.md
+      description: "A build as data: skills, points, buffs, belt."
+      related: how-to/attack-strategy.md, architecture/any-class.md
+      types: CharacterProfile, Profiles, ICharacterProfileProvider
+      keywords: add class character build sorceress paladin necromancer barbarian amazon druid assassin warlock
+    - name: Write a quest
+      href: how-to/quest.md
+      description: Its steps, chained.
+      related: how-to/boss-tactic.md, explanation/safe-points-and-interrupts.md
+      types: QuestActivity, QuestSteps, PlacedActivity, QuestCatalog
+      keywords: quest activity act
+    - name: Add a town task
+      href: how-to/town-task.md
+      description: One more errand on a visit to town.
+      related: how-to/quest.md
+      types: ITownTask, TownRoutine, TownVisitProfile, ITownVisits
+      keywords: town vendor shop sell buy repair stash errand
+    - name: Add a boss tactic
+      href: how-to/boss-tactic.md
+      description: How one boss is fought.
+      related: explanation/encounters/duriel.md, explanation/encounters/mephisto.md, how-to/attack-strategy.md
+      types: IBossTactic, BossFighter, IBossFight
+      keywords: boss fight monster
+    - name: Use GameAgent from a script
+      href: how-to/game-agent.md
+      description: The library behind one object.
+      related: getting-started.md, how-to/quest.md
+      types: GameAgent, IGoal
+      keywords: script goal farm runs travel
+- name: How it works
+  description: Why the automation is built as it is.
+  part: How it works
+  items:
+    - name: The layers
+      href: explanation/layers.md
+      description: Five of them, and the roles you can replace.
+      related: architecture/strategy-interfaces.md, how-to/index.md
+      keywords: overview diagram roles replace register strategy
+    - name: Safe points and interrupts
+      href: explanation/safe-points-and-interrupts.md
+      description: Drinking, fleeing and dying in the middle of anything.
+      related: explanation/scopes-and-state.md, how-to/quest.md
+      types: IHeartbeat, IHeartbeatGuard, IGameClock, IInterruptHandler
+      keywords: potion death wait cancel stop
+    - name: Scopes and state
+      href: explanation/scopes-and-state.md
+      description: What lives for a process, a character, a game.
+      related: explanation/safe-points-and-interrupts.md
+      types: IPersistentStore, IGameLifecycleHandler, CurrentGame
+      keywords: lifetime save persist dependency injection
+- name: Boss fights
+  description: The problem each one is, and what beats it.
+  part: How it works
+  items:
+    - name: Duriel
+      href: explanation/encounters/duriel.md
+      description: No room, no distance.
+      related: how-to/boss-tactic.md, maps.md
+      types: SevenTombs
+      keywords: tal rasha tomb act 2
+    - name: Mephisto's moat
+      href: explanation/encounters/mephisto.md
+      description: He does not cross water.
+      related: how-to/boss-tactic.md
+      types: MephistoMoatTactic, TheGuardian
+      keywords: durance of hate act 3
+    - name: Diablo's seals
+      href: explanation/encounters/diablo-seals.md
+      description: Five seals, three bosses, then him.
+      related: how-to/boss-tactic.md
+      types: DiabloSealsTactic, TerrorsEnd, DiabloBeamDodge
+      keywords: chaos sanctuary act 4
+    - name: The Ancients
+      href: explanation/encounters/ancients.md
+      description: Three at once.
+      related: how-to/boss-tactic.md
+      types: AncientsTactic, RiteOfPassage
+      keywords: arreat summit act 5
+    - name: Baal's waves
+      href: explanation/encounters/baal-waves.md
+      description: Where to stand while they come.
+      related: how-to/boss-tactic.md
+      types: BaalWavesTactic, EveOfDestruction
+      keywords: throne of destruction act 5
+- name: Read the game
+  description: The core library, with no bot in it.
+  part: How it works
+  items:
+    - name: Maps
+      href: maps.md
+      description: Every level of an act, from its seed.
+      related: memory.md, game-files/README.md
+      types: MapGenerator, GeneratedAct, MapLevel, MapGrid
+      keywords: generate map seed path level exit waypoint collision
+    - name: A running game
+      href: memory.md
+      description: Player, monsters, items, stash, quests.
+      related: maps.md, overlay.md
+      types: GameReader, GameSnapshot, GameProcess, Inventory, Item, MainPlayer
+      keywords: read memory stash inventory belt gold items monsters life snapshot
+    - name: Game files
+      href: ../src/D2Dotnet/Files/README.md
+      description: The install's tables, tiles and texts.
+      related: maps.md
+      types: GameInstall, GameDatabase, IGameFileProvider
+      keywords: casc excel txt strings data extract
+    - name: Draw an overlay
+      href: overlay.md
+      description: Your own marks and panels over the game.
+      related: samplebot/README.md, memory.md
+      types: IOverlayContributor, OverlayHost, OverlayContext, OverlayScene
+      keywords: draw overlay panel window hud show on screen
+- name: Architecture
+  description: The design, section by section, and how it came to be.
+  part: How it works
+  items:
+    - name: Overview
+      href: architecture.md
+      description: All thirteen sections on one page.
+      keywords: design document
+    - name: Goals
+      href: architecture/goals.md
+      description: "Section 1: what the design is for."
+    - name: Principles
+      href: architecture/principles.md
+      description: "Section 2: the rules every part keeps."
+    - name: Projects and namespaces
+      href: architecture/projects.md
+      description: "Section 3: which project holds what."
+    - name: The public API
+      href: architecture/public-api.md
+      description: "Section 4: what a bot writer sees."
+      related: getting-started.md, how-to/game-agent.md
+    - name: Strategy interfaces
+      href: architecture/strategy-interfaces.md
+      description: "Section 5: every role, and its default."
+      related: explanation/layers.md, how-to/index.md
+    - name: Any character class
+      href: architecture/any-class.md
+      description: "Section 6: profiles and the builds of all eight classes."
+      related: how-to/class-profile.md
+    - name: Supervisor and cancellation
+      href: architecture/supervisor.md
+      description: "Section 7: interrupts, and when the class is known."
+      related: explanation/safe-points-and-interrupts.md
+    - name: State
+      href: architecture/state.md
+      description: "Section 8: what lives for how long."
+      related: explanation/scopes-and-state.md
+    - name: The SampleBot's design
+      href: architecture/samplebot.md
+      description: "Section 9: what is left when the library knows how."
+    - name: The whole system
+      href: architecture/whole-system.md
+      description: "Section 10: the full diagram, and how a run goes."
+    - name: Docs site and README
+      href: architecture/docs-site.md
+      description: "Section 11: what they hold."
+    - name: Migration
+      href: architecture/migration.md
+      description: "Section 12: the rules for every stage, and the log of all 71."
+      items:
+        - name: "Log A: safety net"
+          href: architecture/log/a-safety-net.md
+          description: Stages 1 to 6.
+        - name: "Log B: projects and facts"
+          href: architecture/log/b-projects-and-facts.md
+          description: Stages 7 to 13.
+        - name: "Log C: plumbing"
+          href: architecture/log/c-plumbing.md
+          description: Stages 14 to 16.
+        - name: "Log D: input and steps"
+          href: architecture/log/d-input-and-steps.md
+          description: Stages 17 to 22.
+        - name: "Log E: actions"
+          href: architecture/log/e-actions.md
+          description: Stages 23 to 39.
+        - name: "Log F: any class"
+          href: architecture/log/f-any-class.md
+          description: Stages 40 to 50.
+        - name: "Log G: activities and goals"
+          href: architecture/log/g-activities-and-goals.md
+          description: Stages 51 to 64.
+        - name: "Log H: host, tools, overlay"
+          href: architecture/log/h-host-tools-overlay.md
+          description: Stages 65 to 71.
+    - name: What changed from the proposals
+      href: architecture/proposals.md
+      description: "Section 13: each flaw found, and its fix."
+    - name: The library's design
+      href: design.md
+      description: The decisions behind files, maps and memory.
+      related: maps.md, memory.md
 - name: API reference
   href: api/

@@ -409,6 +409,7 @@ public sealed partial class GameDatabase
         var records = GameRows(t, code).Select((r, i) => new SuperUniqueInfo(i, t.GetString(r, code), t.GetString(r, nameKey), t.GetString(r, monster))
         {
             Mods = (Optional(t, r, mod1), Optional(t, r, mod2), Optional(t, r, mod3)),
+            Guards = Optional(t, r, t.GetColumnIndex("MaxGrp")),
         });
         return new GameTable<int, SuperUniqueInfo>(records, s => s.Index);
     }

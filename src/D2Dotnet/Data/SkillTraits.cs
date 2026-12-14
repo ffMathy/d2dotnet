@@ -39,6 +39,16 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public IReadOnlyList<SkillId> Synergies { get; init; } = [];
 
+    /// <summary>How fast its first missile that flies does (missiles.txt's <c>Vel</c>); 0 when none does (a Blizzard's, a summon's).</summary>
+    public int MissileVelocity { get; init; }
+
+    /// <summary>
+    /// For one that comes down on the spot it is cast at and hits all round it: how long that takes from the cast, or goes on
+    /// (missiles.txt's <c>Range</c>, in frames of 40 ms, of its missile that does not fly: a Meteor's fall, a Blizzard's rain).
+    /// Zero for every other skill.
+    /// </summary>
+    public TimeSpan AtItsSpot { get; init; }
+
     /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
     public StatId? Resistance => Element switch
     {
@@ -102,7 +112,11 @@ public sealed partial class SkillTraits
             var rows = made.Select(missiles.Find).OfType<MissileRow>().ToList();
             var pierces = rows.Any(m => !m.DiesOnHit || m.HitFunction == ChainHitFunction);
             var area = rows.Any(m => m.SubMissiles.Count > 0 || m.HitFunction is ExplodeHitFunction or ChainHitFunction);
-            _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area));
+            _traits.TryAdd(skill, new SkillTrait(skill, ElementOf(element >= 0 ? skills.GetString(row, element) : ""), made, pierces, area)
+            {
+                AtItsSpot = TimeSpan.FromMilliseconds(40 * rows.Where(m => m.Velocity == 0 && m.SubMissiles.Count > 0 && m.Range >= 10).Select(m => m.Range).DefaultIfEmpty(0).Max()),
+                MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
+            });
             foreach (var missile in missiles.Tree(made))
                 Owners(missile).Add(skill);
             var fedBy = synergyColumns.SelectMany(c => BaseLevels().Matches(skills.GetString(row, c))).Select(m => m.Groups[1].Value).ToArray();
@@ -153,7 +167,7 @@ public sealed partial class SkillTraits
     };
 
     // A row of missiles.txt: what the traits need of it.
-    private sealed record MissileRow(string Name, bool DiesOnHit, int HitFunction, string Skill, IReadOnlyList<string> SubMissiles, string Explosion);
+    private sealed record MissileRow(string Name, bool DiesOnHit, int HitFunction, string Skill, IReadOnlyList<string> SubMissiles, string Explosion, int Velocity, int Range);
 
     private sealed class MissileRows
     {
@@ -176,6 +190,8 @@ public sealed partial class SkillTraits
             var skill = table.GetColumnIndex("Skill");
             var subs = SubMissileColumns.Select(table.GetColumnIndex).Where(c => c >= 0).ToArray();
             var explosion = table.GetColumnIndex("ExplosionMissile");
+            var velocity = table.GetColumnIndex("Vel");
+            var range = table.GetColumnIndex("Range");
             for (var row = 0; row < table.RowCount; row++)
             {
                 if (table.IsEmpty(row, name))
@@ -186,7 +202,9 @@ public sealed partial class SkillTraits
                     hitFunction >= 0 ? table.GetInt32(row, hitFunction) : 0,
                     skill >= 0 ? table.GetString(row, skill) : "",
                     subs.Select(c => table.GetString(row, c)).Where(m => m.Length > 0).ToArray(),
-                    explosion >= 0 ? table.GetString(row, explosion) : "");
+                    explosion >= 0 ? table.GetString(row, explosion) : "",
+                    velocity >= 0 ? table.GetInt32(row, velocity) : 0,
+                    range >= 0 ? table.GetInt32(row, range) : 0);
                 rows._byName.TryAdd(missile.Name, missile);
             }
 

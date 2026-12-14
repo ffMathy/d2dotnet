@@ -251,6 +251,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>When each skill the game makes her wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
     public SkillCooldowns Casts { get; init; }
 
+    /// <summary>The aim ahead of targets on the move; none: every cast goes at the target itself.</summary>
+    public ShotLead? Lead { get; init; }
+
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
     public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
 
@@ -297,9 +300,15 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
-        // (A Meteor at her own feet, or on her mercenary's spot: the CrowdBlast's.)
+        // (A Meteor at her own feet, on her mercenary's spot, or where a pack will be when it falls: the CrowdBlast's.)
         if (Tactics is { } before)
+        {
             await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
+            // (That cast may have been the very skill: the game casts no other yet, so the next best meanwhile.)
+            if (skill is { } same && Cooling(same))
+                skill = Choose(_player.Player(), target);
+        }
+
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
         // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
         if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
@@ -309,8 +318,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             return;
         }
 
-        _aim.Aim(player.Position, target.Position, height);
-        if (skill is { } chosen)
+        if (skill is null)
+            _aim.Aim(player.Position, target.Position, height);
+        else if (skill is { } chosen)
         {
             await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
             _selected = chosen;
@@ -323,7 +333,25 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // The target held as the game's hovered unit for the burst: each cast goes at it by its id, wherever its
             // selection box is (the pixel aimed at missed tall Oblivion Knights). The aim stays on it too, for a game
             // that drops the hover.
-            using var held = Hold(_targeter, target);
+            // (Unless it walks across her view: then the cast goes at the ground where it and the missile meet, and the
+            // target is not held, or the game would turn the cast back to where it stands.)
+            var lead = Lead?.For(player, target, chosen);
+            IDisposable? held = null;
+            void AimAt(MainPlayer from)
+            {
+                if (lead is null)
+                    held ??= Hold(_targeter, target);
+                else
+                {
+                    held?.Dispose();
+                    held = null;
+                }
+
+                _aim.Aim(from.Position, lead?.At ?? aim.Position, lead is null ? height : 0);
+            }
+
+            using var release = new Released(() => held?.Dispose());
+            AimAt(player);
             // Nothing at arm's length when the burst starts: it stops once something steps up (Andariel closing in),
             // for the fight to step back from it.
             var clearAtStart = !_monsters.Enemies(player.Position, 3).Any();
@@ -331,7 +359,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             while (true)
             {
                 _input.RightClickStandingStill();
+                if (lead is not null)
+                    Lead?.Shot(aim, chosen, lead);
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+                Lead?.Look();
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
                 var me = _player.Player();
@@ -340,7 +371,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
-                    Casts.Cast(chosen);
+                    Casts.Cast(chosen, aim.Position);
                     return;
                 }
 
@@ -360,7 +391,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                     return;
                 aim = now;
                 Observe([now]);
-                _aim.Aim(me.Position, aim.Position, height);
+                Motion.Read([now]); // (one that stopped meanwhile is not led any more)
+                lead = Lead?.For(me, now, chosen);
+                AimAt(me);
             }
         }
 
@@ -382,6 +415,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     internal static IDisposable Hold(IUnitTargeter targeter, Monster target) =>
         targeter.Hold(new UnitRef(UnitType.Monster, target.Id, target.Position));
 
+    private sealed class Released(Action release) : IDisposable
+    {
+        public void Dispose() => release();
+    }
+
     // How often a burst clicks to cast.
     private const int CastClickMs = 40;
 
@@ -390,9 +428,21 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// on a key), those the target does not resist almost fully; the strongest (the table's order) with at least 4
     /// points (or as many as the best has). Null for the left skill.
     /// </summary>
+    /// <remarks>Then, of her skills of the same family, the one that does best against this target (<see cref="Economy"/>).</remarks>
     public SkillId? Choose(MainPlayer player, Monster? target = null)
     {
         ArgumentNullException.ThrowIfNull(player);
+        var chosen = ByTable(player, target, out var usable);
+        return chosen is { } skill && target is not null && Economy is { } economy && usable.Contains(skill) ? economy.Best(player, skill, target, usable) : chosen;
+    }
+
+    /// <summary>Weighs her skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
+    public SkillEconomy? Economy { get; init; }
+
+    // The table's choice, and the skills she could cast at the target now.
+    private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)
+    {
+        castable = [];
         // (The time of each part, for a slow attack start's line: none showed in run2254's 105 kills, so which part it is
         // when one comes is read here, not guessed.)
         var laps = System.Diagnostics.Stopwatch.StartNew();
@@ -426,6 +476,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Stage 36: the Meteor only at a pack standing still is the SorceressMeteorTactics' Allows.)
             if (Tactics is { } tactics)
                 usable.RemoveAll(s => !tactics.Allows(s.Skill, target));
+            castable = [.. usable.Select(s => s.Skill)];
             Lap("Meteor");
             // The strongest skill (the table's order) once it has a few points: 4, or as many as the best has.
             int Points(SkillId skill) => player.Skills.TryGetValue(skill, out var points) ? points.Level : 0;

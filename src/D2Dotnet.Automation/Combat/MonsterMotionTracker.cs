@@ -73,6 +73,22 @@ public sealed class MonsterMotionTracker
         return _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && Now() - was.Read <= Unseen ? Now() - was.Since : TimeSpan.Zero;
     }
 
+    /// <summary>
+    /// How fast the monster goes and which way, in subtiles a second, from where it was half a second to a second ago:
+    /// nothing for one that has stood a moment, null for one not watched that long.
+    /// </summary>
+    public (double X, double Y)? VelocityOf(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        var now = Now();
+        if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Older.Read < Moment || now - moments.Older.Read > Unseen)
+            return null;
+        if (StillFor(monster) >= Moment || moments.Older.At == monster.Position)
+            return (0, 0);
+        var seconds = (now - moments.Older.Read).TotalSeconds;
+        return ((monster.Position.X - moments.Older.At.X) / seconds, (monster.Position.Y - moments.Older.At.Y) / seconds);
+    }
+
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <summary>Notes where each of <paramref name="monsters"/> is now.</summary>
