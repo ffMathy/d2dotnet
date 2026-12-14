@@ -340,3 +340,266 @@ D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.set -> void
+*REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.get -> System.Func<int>!
+*REMOVED*D2Dotnet.Automation.Goals.ActivityPreparationRoles.LeaveBelow.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DefaultSurvivalPolicy(D2Dotnet.Automation.Survival.SurvivalOptions! options, System.Func<D2Dotnet.MonsterId, bool>! poisons) -> void
+*REMOVED*D2Dotnet.Automation.Survival.FieldUpkeep.FieldUpkeep(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.TownTripCheck! townTrips, D2Dotnet.Automation.Survival.MercenaryTender! mercenary, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Survival.SurvivalCheck! check, D2Dotnet.Automation.Survival.PotionDrinker! drinker, System.Func<D2Dotnet.Automation.Combat.INearbyFight!>! clearer, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.IActMap! actMap, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.FieldUpkeep!>? logger = null) -> void
+*REMOVED*D2Dotnet.Automation.Survival.FieldUpkeep.LeaveBelow.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalContext.LifeReplenishing.get -> bool
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalContext.LifeReplenishing.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.ActBossRetreatBelow.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.ActBossRetreatBelow.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.FallingFastBy.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.FallingFastBy.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.FallingFastWithin.get -> System.TimeSpan
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.FallingFastWithin.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.HealBelow.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.HealBelow.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.LeaveBelow.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.LeaveBelow.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.LeaveBelowBesideOwnPortal.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.LeaveBelowBesideOwnPortal.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.ManaBelow.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.ManaBelow.init -> void
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.SuperUniqueRetreatBelow.get -> int
+*REMOVED*D2Dotnet.Automation.Survival.SurvivalOptions.SuperUniqueRetreatBelow.init -> void
+*REMOVED*const D2Dotnet.Automation.Survival.FieldUpkeep.LeaveBelowLife = 25 -> int
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.DefaultSurvivalPolicy(D2Dotnet.Automation.Survival.SurvivalOptions! options, System.Func<D2Dotnet.MonsterId, bool>! poisons, D2Dotnet.Automation.Survival.PotionEffects? effects = null) -> void
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.LifeDemand(D2Dotnet.Automation.Survival.SurvivalContext! context) -> D2Dotnet.Automation.Survival.VitalDemand!
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.ManaDemand(D2Dotnet.Automation.Survival.SurvivalContext! context) -> D2Dotnet.Automation.Survival.VitalDemand!
+D2Dotnet.Automation.Survival.FieldUpkeep.FieldUpkeep(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.TownTripCheck! townTrips, D2Dotnet.Automation.Survival.MercenaryTender! mercenary, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Survival.SurvivalCheck! check, D2Dotnet.Automation.Survival.PotionDrinker! drinker, System.Func<D2Dotnet.Automation.Combat.INearbyFight!>! clearer, System.Func<D2Dotnet.Game.MainPlayer!>! player, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.FieldUpkeep!>? logger = null) -> void
+D2Dotnet.Automation.Survival.LifeReading.LifePoints.get -> D2Dotnet.Automation.Survival.VitalReading?
+D2Dotnet.Automation.Survival.LifeReading.LifePoints.init -> void
+D2Dotnet.Automation.Survival.LifeReading.ManaPoints.get -> D2Dotnet.Automation.Survival.VitalReading?
+D2Dotnet.Automation.Survival.LifeReading.ManaPoints.init -> void
+D2Dotnet.Automation.Survival.PidController
+D2Dotnet.Automation.Survival.PidController.Gains.get -> D2Dotnet.Automation.Survival.PidGains!
+D2Dotnet.Automation.Survival.PidController.PidController(D2Dotnet.Automation.Survival.PidGains! gains) -> void
+D2Dotnet.Automation.Survival.PidController.Step(D2Dotnet.Automation.Survival.PidState state, double setpoint, double measurement, System.DateTime at, double min, double max) -> D2Dotnet.Automation.Survival.PidOutput
+D2Dotnet.Automation.Survival.PidGains
+D2Dotnet.Automation.Survival.PidGains.<Clone>$() -> D2Dotnet.Automation.Survival.PidGains!
+D2Dotnet.Automation.Survival.PidGains.Derivative.get -> double
+D2Dotnet.Automation.Survival.PidGains.Derivative.init -> void
+D2Dotnet.Automation.Survival.PidGains.DerivativeFilter.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.PidGains.DerivativeFilter.init -> void
+D2Dotnet.Automation.Survival.PidGains.Equals(D2Dotnet.Automation.Survival.PidGains? other) -> bool
+D2Dotnet.Automation.Survival.PidGains.Integral.get -> double
+D2Dotnet.Automation.Survival.PidGains.Integral.init -> void
+D2Dotnet.Automation.Survival.PidGains.IntegralLimit.get -> double
+D2Dotnet.Automation.Survival.PidGains.IntegralLimit.init -> void
+D2Dotnet.Automation.Survival.PidGains.MaxGap.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.PidGains.MaxGap.init -> void
+D2Dotnet.Automation.Survival.PidGains.PidGains() -> void
+D2Dotnet.Automation.Survival.PidGains.Proportional.get -> double
+D2Dotnet.Automation.Survival.PidGains.Proportional.init -> void
+D2Dotnet.Automation.Survival.PidOutput
+D2Dotnet.Automation.Survival.PidOutput.D.get -> double
+D2Dotnet.Automation.Survival.PidOutput.D.init -> void
+D2Dotnet.Automation.Survival.PidOutput.Deconstruct(out D2Dotnet.Automation.Survival.PidState State, out double P, out double I, out double D, out double Output) -> void
+D2Dotnet.Automation.Survival.PidOutput.Equals(D2Dotnet.Automation.Survival.PidOutput other) -> bool
+D2Dotnet.Automation.Survival.PidOutput.I.get -> double
+D2Dotnet.Automation.Survival.PidOutput.I.init -> void
+D2Dotnet.Automation.Survival.PidOutput.Output.get -> double
+D2Dotnet.Automation.Survival.PidOutput.Output.init -> void
+D2Dotnet.Automation.Survival.PidOutput.P.get -> double
+D2Dotnet.Automation.Survival.PidOutput.P.init -> void
+D2Dotnet.Automation.Survival.PidOutput.PidOutput() -> void
+D2Dotnet.Automation.Survival.PidOutput.PidOutput(D2Dotnet.Automation.Survival.PidState State, double P, double I, double D, double Output) -> void
+D2Dotnet.Automation.Survival.PidOutput.State.get -> D2Dotnet.Automation.Survival.PidState
+D2Dotnet.Automation.Survival.PidOutput.State.init -> void
+D2Dotnet.Automation.Survival.PidOutput.Wanted.get -> double
+D2Dotnet.Automation.Survival.PidState
+D2Dotnet.Automation.Survival.PidState.At.get -> System.DateTime
+D2Dotnet.Automation.Survival.PidState.At.init -> void
+D2Dotnet.Automation.Survival.PidState.Deconstruct(out System.DateTime At, out double Measurement, out double Slope, out double Integral, out bool Started) -> void
+D2Dotnet.Automation.Survival.PidState.Equals(D2Dotnet.Automation.Survival.PidState other) -> bool
+D2Dotnet.Automation.Survival.PidState.Integral.get -> double
+D2Dotnet.Automation.Survival.PidState.Integral.init -> void
+D2Dotnet.Automation.Survival.PidState.Measurement.get -> double
+D2Dotnet.Automation.Survival.PidState.Measurement.init -> void
+D2Dotnet.Automation.Survival.PidState.MovedTo(double measurement) -> D2Dotnet.Automation.Survival.PidState
+D2Dotnet.Automation.Survival.PidState.PidState() -> void
+D2Dotnet.Automation.Survival.PidState.PidState(System.DateTime At, double Measurement, double Slope, double Integral, bool Started) -> void
+D2Dotnet.Automation.Survival.PidState.Slope.get -> double
+D2Dotnet.Automation.Survival.PidState.Slope.init -> void
+D2Dotnet.Automation.Survival.PidState.Started.get -> bool
+D2Dotnet.Automation.Survival.PidState.Started.init -> void
+D2Dotnet.Automation.Survival.PotionDrinker.Drunk.get -> System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Automation.Survival.PotionDrunk>!
+D2Dotnet.Automation.Survival.PotionDrunk
+D2Dotnet.Automation.Survival.PotionDrunk.At.get -> System.DateTime
+D2Dotnet.Automation.Survival.PotionDrunk.At.init -> void
+D2Dotnet.Automation.Survival.PotionDrunk.Deconstruct(out D2Dotnet.ItemId Potion, out System.DateTime At) -> void
+D2Dotnet.Automation.Survival.PotionDrunk.Equals(D2Dotnet.Automation.Survival.PotionDrunk other) -> bool
+D2Dotnet.Automation.Survival.PotionDrunk.Potion.get -> D2Dotnet.ItemId
+D2Dotnet.Automation.Survival.PotionDrunk.Potion.init -> void
+D2Dotnet.Automation.Survival.PotionDrunk.PotionDrunk() -> void
+D2Dotnet.Automation.Survival.PotionDrunk.PotionDrunk(D2Dotnet.ItemId Potion, System.DateTime At) -> void
+D2Dotnet.Automation.Survival.PotionEffect
+D2Dotnet.Automation.Survival.PotionEffect.Amount.get -> double
+D2Dotnet.Automation.Survival.PotionEffect.Amount.init -> void
+D2Dotnet.Automation.Survival.PotionEffect.AtOnce.get -> int
+D2Dotnet.Automation.Survival.PotionEffect.AtOnce.init -> void
+D2Dotnet.Automation.Survival.PotionEffect.Deconstruct(out double Amount, out double Seconds, out int AtOnce) -> void
+D2Dotnet.Automation.Survival.PotionEffect.Equals(D2Dotnet.Automation.Survival.PotionEffect other) -> bool
+D2Dotnet.Automation.Survival.PotionEffect.PotionEffect() -> void
+D2Dotnet.Automation.Survival.PotionEffect.PotionEffect(double Amount, double Seconds, int AtOnce) -> void
+D2Dotnet.Automation.Survival.PotionEffect.Rate.get -> double
+D2Dotnet.Automation.Survival.PotionEffect.Seconds.get -> double
+D2Dotnet.Automation.Survival.PotionEffect.Seconds.init -> void
+D2Dotnet.Automation.Survival.PotionEffects
+D2Dotnet.Automation.Survival.PotionEffects.FastestFor(D2Dotnet.Game.PotionType kind, D2Dotnet.Game.CharacterClass class) -> double
+D2Dotnet.Automation.Survival.PotionEffects.KindOf(D2Dotnet.ItemId potion) -> D2Dotnet.Game.PotionType?
+D2Dotnet.Automation.Survival.PotionEffects.Of(D2Dotnet.ItemId potion, D2Dotnet.Game.CharacterClass class) -> D2Dotnet.Automation.Survival.PotionEffect?
+D2Dotnet.Automation.Survival.PotionEffects.PotionEffects(D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Automation.Survival.PotionsAtWork
+D2Dotnet.Automation.Survival.PotionsAtWork.After(double seconds) -> D2Dotnet.Automation.Survival.PotionsAtWork
+D2Dotnet.Automation.Survival.PotionsAtWork.Amount.get -> double
+D2Dotnet.Automation.Survival.PotionsAtWork.Amount.init -> void
+D2Dotnet.Automation.Survival.PotionsAtWork.Deconstruct(out double Amount, out double Seconds) -> void
+D2Dotnet.Automation.Survival.PotionsAtWork.Equals(D2Dotnet.Automation.Survival.PotionsAtWork other) -> bool
+D2Dotnet.Automation.Survival.PotionsAtWork.In(double seconds) -> double
+D2Dotnet.Automation.Survival.PotionsAtWork.PotionsAtWork() -> void
+D2Dotnet.Automation.Survival.PotionsAtWork.PotionsAtWork(double Amount, double Seconds) -> void
+D2Dotnet.Automation.Survival.PotionsAtWork.Rate.get -> double
+D2Dotnet.Automation.Survival.PotionsAtWork.Seconds.get -> double
+D2Dotnet.Automation.Survival.PotionsAtWork.Seconds.init -> void
+D2Dotnet.Automation.Survival.PotionsAtWork.With(D2Dotnet.Automation.Survival.PotionEffect potion) -> D2Dotnet.Automation.Survival.PotionsAtWork
+D2Dotnet.Automation.Survival.SurvivalContext.Drunk.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Survival.PotionDrunk>!
+D2Dotnet.Automation.Survival.SurvivalContext.Drunk.init -> void
+D2Dotnet.Automation.Survival.SurvivalContext.Vitals.get -> D2Dotnet.Automation.Survival.LifeReading?
+D2Dotnet.Automation.Survival.SurvivalContext.Vitals.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.ActBossLoss.get -> int
+D2Dotnet.Automation.Survival.SurvivalOptions.ActBossLoss.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.BlowBesideOwnPortal.get -> int
+D2Dotnet.Automation.Survival.SurvivalOptions.BlowBesideOwnPortal.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.BossBlow.get -> int
+D2Dotnet.Automation.Survival.SurvivalOptions.BossBlow.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.ExpectedLoss.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
+D2Dotnet.Automation.Survival.SurvivalOptions.ExpectedLoss.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.HardestBlow.get -> D2Dotnet.Automation.Survival.LifeByDifficulty!
+D2Dotnet.Automation.Survival.SurvivalOptions.HardestBlow.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.HemmedInMargin.get -> int
+D2Dotnet.Automation.Survival.SurvivalOptions.HemmedInMargin.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.HopTakes.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.HopTakes.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.Life.get -> D2Dotnet.Automation.Survival.VitalSettings!
+D2Dotnet.Automation.Survival.SurvivalOptions.Life.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.Mana.get -> D2Dotnet.Automation.Survival.VitalSettings!
+D2Dotnet.Automation.Survival.SurvivalOptions.Mana.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.PortalSlack.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.PortalSlack.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.PortalTakes.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.PortalTakes.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.QuitTakes.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.QuitTakes.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.RejuvenationShows.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.RejuvenationShows.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.RunSpeed.get -> double
+D2Dotnet.Automation.Survival.SurvivalOptions.RunSpeed.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.StandingPortalTakes.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.StandingPortalTakes.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.SuperUniqueLoss.get -> int
+D2Dotnet.Automation.Survival.SurvivalOptions.SuperUniqueLoss.init -> void
+D2Dotnet.Automation.Survival.VitalController
+D2Dotnet.Automation.Survival.VitalController.Follow(System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Survival.VitalReading>! readings, System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Survival.PotionDrunk>! drunk, D2Dotnet.Game.CharacterClass class) -> D2Dotnet.Automation.Survival.VitalDemand!
+D2Dotnet.Automation.Survival.VitalController.Settings.get -> D2Dotnet.Automation.Survival.VitalSettings!
+D2Dotnet.Automation.Survival.VitalController.VitalController(D2Dotnet.Game.PotionType kind, D2Dotnet.Automation.Survival.VitalSettings! settings, D2Dotnet.Automation.Survival.PotionEffects! effects) -> void
+D2Dotnet.Automation.Survival.VitalDemand
+D2Dotnet.Automation.Survival.VitalDemand.<Clone>$() -> D2Dotnet.Automation.Survival.VitalDemand!
+D2Dotnet.Automation.Survival.VitalDemand.Answer.get -> D2Dotnet.Automation.Survival.PidOutput
+D2Dotnet.Automation.Survival.VitalDemand.Answer.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.Burst.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Burst.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.Equals(D2Dotnet.Automation.Survival.VitalDemand? other) -> bool
+D2Dotnet.Automation.Survival.VitalDemand.Loss.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Loss.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.Max.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Max.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.Needed.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Needed.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.NeededAllAlong.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.NeededAllAlong.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.Percent.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Points.get -> double
+D2Dotnet.Automation.Survival.VitalDemand.Points.init -> void
+D2Dotnet.Automation.Survival.VitalDemand.VitalDemand() -> void
+D2Dotnet.Automation.Survival.VitalDemand.Working.get -> D2Dotnet.Automation.Survival.PotionsAtWork
+D2Dotnet.Automation.Survival.VitalDemand.Working.init -> void
+D2Dotnet.Automation.Survival.VitalReading
+D2Dotnet.Automation.Survival.VitalReading.At.get -> System.DateTime
+D2Dotnet.Automation.Survival.VitalReading.At.init -> void
+D2Dotnet.Automation.Survival.VitalReading.Deconstruct(out System.DateTime At, out double Points, out double Max, out int? Forecast) -> void
+D2Dotnet.Automation.Survival.VitalReading.Equals(D2Dotnet.Automation.Survival.VitalReading other) -> bool
+D2Dotnet.Automation.Survival.VitalReading.Forecast.get -> int?
+D2Dotnet.Automation.Survival.VitalReading.Forecast.init -> void
+D2Dotnet.Automation.Survival.VitalReading.Max.get -> double
+D2Dotnet.Automation.Survival.VitalReading.Max.init -> void
+D2Dotnet.Automation.Survival.VitalReading.Points.get -> double
+D2Dotnet.Automation.Survival.VitalReading.Points.init -> void
+D2Dotnet.Automation.Survival.VitalReading.VitalReading() -> void
+D2Dotnet.Automation.Survival.VitalReading.VitalReading(System.DateTime At, double Points, double Max, int? Forecast) -> void
+D2Dotnet.Automation.Survival.VitalSettings
+D2Dotnet.Automation.Survival.VitalSettings.<Clone>$() -> D2Dotnet.Automation.Survival.VitalSettings!
+D2Dotnet.Automation.Survival.VitalSettings.BurstMemory.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.VitalSettings.BurstMemory.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.DrinkBelow.get -> double
+D2Dotnet.Automation.Survival.VitalSettings.DrinkBelow.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.Equals(D2Dotnet.Automation.Survival.VitalSettings? other) -> bool
+D2Dotnet.Automation.Survival.VitalSettings.Gains.get -> D2Dotnet.Automation.Survival.PidGains!
+D2Dotnet.Automation.Survival.VitalSettings.Gains.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.Onset.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.VitalSettings.Onset.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.SaturatedFor.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.VitalSettings.SaturatedFor.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.VitalSettings() -> void
+D2Dotnet.Automation.Survival.VitalSettings.Wanted.get -> double
+D2Dotnet.Automation.Survival.VitalSettings.Wanted.init -> void
+D2Dotnet.Automation.Survival.VitalSettings.WorthMore.get -> double
+D2Dotnet.Automation.Survival.VitalSettings.WorthMore.init -> void
+D2Dotnet.Automation.Survival.VitalsHistory.Add(D2Dotnet.Automation.Survival.LifeReading reading, D2Dotnet.AreaId area) -> void
+override D2Dotnet.Automation.Survival.PidGains.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Survival.PidGains.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.PidGains.ToString() -> string!
+override D2Dotnet.Automation.Survival.PidOutput.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.PidState.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.PotionDrunk.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.PotionEffect.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.PotionsAtWork.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.VitalDemand.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Survival.VitalDemand.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.VitalDemand.ToString() -> string!
+override D2Dotnet.Automation.Survival.VitalReading.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.VitalSettings.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Survival.VitalSettings.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.VitalSettings.ToString() -> string!
+static D2Dotnet.Automation.Survival.PidGains.operator !=(D2Dotnet.Automation.Survival.PidGains? left, D2Dotnet.Automation.Survival.PidGains? right) -> bool
+static D2Dotnet.Automation.Survival.PidGains.operator ==(D2Dotnet.Automation.Survival.PidGains? left, D2Dotnet.Automation.Survival.PidGains? right) -> bool
+static D2Dotnet.Automation.Survival.PidOutput.operator !=(D2Dotnet.Automation.Survival.PidOutput left, D2Dotnet.Automation.Survival.PidOutput right) -> bool
+static D2Dotnet.Automation.Survival.PidOutput.operator ==(D2Dotnet.Automation.Survival.PidOutput left, D2Dotnet.Automation.Survival.PidOutput right) -> bool
+static D2Dotnet.Automation.Survival.PidState.operator !=(D2Dotnet.Automation.Survival.PidState left, D2Dotnet.Automation.Survival.PidState right) -> bool
+static D2Dotnet.Automation.Survival.PidState.operator ==(D2Dotnet.Automation.Survival.PidState left, D2Dotnet.Automation.Survival.PidState right) -> bool
+static D2Dotnet.Automation.Survival.PotionDrunk.operator !=(D2Dotnet.Automation.Survival.PotionDrunk left, D2Dotnet.Automation.Survival.PotionDrunk right) -> bool
+static D2Dotnet.Automation.Survival.PotionDrunk.operator ==(D2Dotnet.Automation.Survival.PotionDrunk left, D2Dotnet.Automation.Survival.PotionDrunk right) -> bool
+static D2Dotnet.Automation.Survival.PotionEffect.operator !=(D2Dotnet.Automation.Survival.PotionEffect left, D2Dotnet.Automation.Survival.PotionEffect right) -> bool
+static D2Dotnet.Automation.Survival.PotionEffect.operator ==(D2Dotnet.Automation.Survival.PotionEffect left, D2Dotnet.Automation.Survival.PotionEffect right) -> bool
+static D2Dotnet.Automation.Survival.PotionEffects.BuiltIn.get -> D2Dotnet.Automation.Survival.PotionEffects!
+static D2Dotnet.Automation.Survival.PotionsAtWork.operator !=(D2Dotnet.Automation.Survival.PotionsAtWork left, D2Dotnet.Automation.Survival.PotionsAtWork right) -> bool
+static D2Dotnet.Automation.Survival.PotionsAtWork.operator ==(D2Dotnet.Automation.Survival.PotionsAtWork left, D2Dotnet.Automation.Survival.PotionsAtWork right) -> bool
+static D2Dotnet.Automation.Survival.VitalDemand.operator !=(D2Dotnet.Automation.Survival.VitalDemand? left, D2Dotnet.Automation.Survival.VitalDemand? right) -> bool
+static D2Dotnet.Automation.Survival.VitalDemand.operator ==(D2Dotnet.Automation.Survival.VitalDemand? left, D2Dotnet.Automation.Survival.VitalDemand? right) -> bool
+static D2Dotnet.Automation.Survival.VitalReading.operator !=(D2Dotnet.Automation.Survival.VitalReading left, D2Dotnet.Automation.Survival.VitalReading right) -> bool
+static D2Dotnet.Automation.Survival.VitalReading.operator ==(D2Dotnet.Automation.Survival.VitalReading left, D2Dotnet.Automation.Survival.VitalReading right) -> bool
+static D2Dotnet.Automation.Survival.VitalSettings.operator !=(D2Dotnet.Automation.Survival.VitalSettings? left, D2Dotnet.Automation.Survival.VitalSettings? right) -> bool
+static D2Dotnet.Automation.Survival.VitalSettings.operator ==(D2Dotnet.Automation.Survival.VitalSettings? left, D2Dotnet.Automation.Survival.VitalSettings? right) -> bool
+~override D2Dotnet.Automation.Survival.PidOutput.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.PidOutput.ToString() -> string
+~override D2Dotnet.Automation.Survival.PidState.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.PidState.ToString() -> string
+~override D2Dotnet.Automation.Survival.PotionDrunk.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.PotionDrunk.ToString() -> string
+~override D2Dotnet.Automation.Survival.PotionEffect.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.PotionEffect.ToString() -> string
+~override D2Dotnet.Automation.Survival.PotionsAtWork.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.PotionsAtWork.ToString() -> string
+~override D2Dotnet.Automation.Survival.VitalReading.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Survival.VitalReading.ToString() -> string

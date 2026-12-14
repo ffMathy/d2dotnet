@@ -222,6 +222,19 @@ public sealed record ItemInfo(
 }
 
 
+/// <summary>A healing, mana or rejuvenation potion: what its row of misc.txt gives.</summary>
+/// <param name="Item">The potion.</param>
+/// <param name="Kind">Healing, mana or rejuvenation.</param>
+/// <param name="Amount">The points it gives over <paramref name="Seconds"/> (<c>calc1</c>), before the class's share; 0 for a rejuvenation.</param>
+/// <param name="Seconds">How long it works (<c>len</c>, 25 frames a second); 0 for a rejuvenation.</param>
+/// <param name="PercentAtOnce">The share of the whole life and mana it gives at once, percent; 0 for one over time.</param>
+public sealed record PotionInfo(ItemId Item, Game.PotionType Kind, int Amount, double Seconds, int PercentAtOnce);
+
+/// <summary>A class's share of what a potion gives, percent (charstats.txt).</summary>
+/// <param name="Life">The <c>HealthPotionPercent</c> column.</param>
+/// <param name="Mana">The <c>ManaPotionPercent</c> column.</param>
+public sealed record PotionShares(int Life, int Mana);
+
 /// <summary>An item type: a row of itemtypes.txt.</summary>
 /// <param name="Index">The game row index (the <c>Expansion</c> divider is not counted).</param>
 /// <param name="Name">The <c>ItemType</c> column.</param>

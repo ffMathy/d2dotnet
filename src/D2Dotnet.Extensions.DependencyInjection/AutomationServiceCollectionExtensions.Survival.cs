@@ -46,7 +46,7 @@ public static partial class AutomationServiceCollectionExtensions
                 moment => proof.Proof(moment), sp.Get<IRestockPlan>(), sp.Log<MercenaryTender>());
         });
         services.TryAddSingleton(sp => new FieldUpkeep(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TownTripCheck>(), sp.Get<MercenaryTender>(),
-            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Get<IActMap>(), sp.Log<FieldUpkeep>()));
+            sp.Get<MonsterQueries>(), sp.Get<SurvivalCheck>(), sp.Get<PotionDrinker>(), sp.Get<INearbyFight>, sp.ReadHer(), sp.Log<FieldUpkeep>()));
         services.TryAddRole<IFieldUpkeep, FieldUpkeep>();
         services.TryAddRole<IManaTopUp, FieldUpkeep>();
         services.TryAddSingleton<IHopRest>(sp => new HopRest(sp.Get<HeartbeatPlayer>().Player, sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<GameReader>(),

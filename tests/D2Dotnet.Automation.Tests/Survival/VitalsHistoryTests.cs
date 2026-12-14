@@ -8,15 +8,26 @@ public sealed class VitalsHistoryTests
     private static readonly DateTime T0 = new(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);
 
     [Fact]
-    public void Readings_older_than_3_seconds_are_dropped()
+    public void Readings_older_than_10_seconds_are_dropped()
     {
         var vitals = new VitalsHistory();
         vitals.Add(T0, 90);
         vitals.Add(T0.AddSeconds(2), 80);
-        vitals.Add(T0.AddSeconds(3), 70);
+        vitals.Add(T0.AddSeconds(10), 70);
         Assert.Equal([90, 80, 70], vitals.Seen.Select(l => l.Life));
-        vitals.Add(T0.AddSeconds(3.5), 60);
+        vitals.Add(T0.AddSeconds(10.5), 60);
         Assert.Equal([80, 70, 60], vitals.Seen.Select(l => l.Life));
+    }
+
+    [Fact]
+    public void An_area_load_forgets_what_was_read_before_it()
+    {
+        var vitals = new VitalsHistory();
+        vitals.Add(new LifeReading(T0, 90), AreaId.BloodMoor);
+        vitals.Add(new LifeReading(T0.AddSeconds(1), 40), AreaId.BloodMoor);
+        Assert.Equal(2, vitals.Seen.Count);
+        vitals.Add(new LifeReading(T0.AddSeconds(2), 100), AreaId.RogueEncampment);
+        Assert.Equal([100], vitals.Seen.Select(l => l.Life));
     }
 
     [Fact]

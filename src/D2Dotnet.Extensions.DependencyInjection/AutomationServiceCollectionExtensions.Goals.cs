@@ -90,7 +90,7 @@ public static partial class AutomationServiceCollectionExtensions
         // What comes before each try, its proofs and the ways out of it.
         services.TryAddSingleton(sp =>
         {
-            var (game, upkeep) = (sp.Get<CurrentGame>(), sp.Get<FieldUpkeep>());
+            var game = sp.Get<CurrentGame>();
             return new ActivityPreparation(new ActivityPreparationRoles
             {
                 Reader = sp.Get<GameReader>(),
@@ -116,7 +116,6 @@ public static partial class AutomationServiceCollectionExtensions
                 BossLoot = sp.Get<QuestServices>().BossLoot,
                 Rewards = sp.Get<QuestServices>().Rewards,
                 Visits = sp.Get<ITownVisits>(),
-                LeaveBelow = () => upkeep.LeaveBelow,
                 FieldMode = sp.Get<FieldMode>(),
                 Hook = sp.GetService<IInputHook>(),
                 Retreat = sp.Get<Retreat>(),

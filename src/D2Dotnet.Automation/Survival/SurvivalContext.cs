@@ -3,10 +3,17 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
 
-/// <summary>Her life (percent) as read at a moment.</summary>
+/// <summary>Her life (percent) as read at a moment, and what the potion controllers follow beside it when it is known.</summary>
 /// <param name="At">When it was read (UTC).</param>
 /// <param name="Life">The life, percent.</param>
-public readonly record struct LifeReading(DateTime At, int Life);
+public readonly record struct LifeReading(DateTime At, int Life)
+{
+    /// <summary>Her life in points; null: not known, the percent is taken.</summary>
+    public VitalReading? LifePoints { get; init; }
+
+    /// <summary>Her mana in points; null: not known.</summary>
+    public VitalReading? ManaPoints { get; init; }
+}
 
 /// <summary>When she last drank each kind of potion, and last fled to town; <see cref="DateTime.MinValue"/>: never.</summary>
 public sealed record SurvivalTimers
@@ -48,7 +55,15 @@ public sealed record SurvivalContext
     /// <summary>Her mana, percent (100 when not known).</summary>
     public required int Mana { get; init; }
 
-    /// <summary>Her life as read in the last 3 seconds, oldest first, this check's reading last.</summary>
+    /// <summary>Her life and mana in points, as read now; null: not known, the percents are taken.</summary>
+    public LifeReading? Vitals { get; init; }
+
+    /// <summary>The potions drunk of late (<see cref="PotionDrinker.Drunk"/>), oldest first.</summary>
+    public IReadOnlyList<PotionDrunk> Drunk { get; init; } = [];
+
+    /// <summary>
+    /// Her life and mana as read in the last seconds (<see cref="VitalsHistory.Kept"/>), oldest first, this check's reading last.
+    /// </summary>
     public IReadOnlyList<LifeReading> LifeSeen { get; init; } = [];
 
     /// <summary>Where she is.</summary>
@@ -74,11 +89,6 @@ public sealed record SurvivalContext
 
     /// <summary>Her states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
-
-    /// <summary>
-    /// True while a healing potion works: the game holds its rate as stat 74 (ReplenishLife) in her base stats.
-    /// </summary>
-    public bool LifeReplenishing { get; init; }
 
     /// <summary>The difficulty of the game, or null when not known yet.</summary>
     public Difficulty? Difficulty { get; init; }
@@ -110,12 +120,14 @@ public sealed record SurvivalContext
     /// <summary>Her belt.</summary>
     public Belt Belt { get; init; } = new();
 
-    /// <summary>The items in her inventory (not the belt's, not the stash's).</summary>
+    /// <summary>
+    /// The items in her inventory (not the belt's, not the stash's): antidotes and thawing potions are drunk from it, no other.
+    /// </summary>
     public IReadOnlyList<Item> Carried { get; init; } = [];
 
     /// <summary>
     /// A healing potion (or a rejuvenation in a healing column) from a column the belt layout plans for another kind,
-    /// drunk first so that column empties; null when there is none. Asked only when a healing potion is to be drunk.
+    /// drunk first when it heals as well as the one chosen, so that column empties; null when there is none. Asked only when a healing potion is to be drunk.
     /// </summary>
     public Func<Item?> HealingSurplus { get; init; } = static () => null;
 

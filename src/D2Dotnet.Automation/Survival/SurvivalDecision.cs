@@ -36,8 +36,8 @@ public enum SurvivalAction
 /// <summary>The decision of a survival check (<see cref="ISurvivalPolicy"/>).</summary>
 /// <param name="Action">What to do.</param>
 /// <param name="Reason">
-/// Why, as the log says it: the message of a retreat or a leave, the reason of a rejuvenation drunk as a way out, what
-/// an antidote or a thawing potion is for; null for a plain potion.
+/// Why, as the log says it: the message of a retreat or a leave, what she loses and needs and why a potion of this strength,
+/// what an antidote or a thawing potion is for.
 /// </param>
 public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = null)
 {
@@ -50,12 +50,14 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
     /// </summary>
     public PotionType? Need { get; init; }
 
-    /// <summary>The belt potion to drink (its column is the key); null for one from the inventory, or no potion.</summary>
+    /// <summary>
+    /// The belt potion to drink (its column is the key); null for an antidote or a thawing potion from the inventory, or no potion.
+    /// </summary>
     public Item? BeltPotion { get; init; }
 
     /// <summary>
     /// A rejuvenation drunk as a way out (instead of leaving, a boss near, falling fast, no mana potion left): it marks
-    /// the time of the last one (3 s apart) and clears the life seen.
+    /// the time of the last one.
     /// </summary>
     public bool Emergency { get; init; }
 
@@ -81,11 +83,11 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
 }
 
 /// <summary>
-/// The survival decision at a check (docs/architecture.md, section 5.4): today's DrinkIfNeeded tree of the SampleBot,
-/// moved verbatim at stage 24. Pure: it reads only the context.
+/// The survival decision at a check (docs/architecture.md, section 5.4): what to drink, and when to leave. Pure: it reads only
+/// the context.
 /// </summary>
 /// <remarks>
-/// Default <see cref="DefaultSurvivalPolicy"/>, whose thresholds are <see cref="SurvivalOptions"/> (register
+/// Default <see cref="DefaultSurvivalPolicy"/>, whose numbers are <see cref="SurvivalOptions"/> (register
 /// options of your own to change only those). Register one of your own before <c>AddD2Automation</c>, and every
 /// consumer takes it.
 /// </remarks>

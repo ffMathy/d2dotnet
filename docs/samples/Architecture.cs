@@ -39,7 +39,7 @@ internal static class ArchitectureTour
     }
 
     public static IServiceCollection AddMyChoices(this IServiceCollection services) => services
-        .AddSingleton(new SurvivalOptions { LeaveBelow = new(Normal: 30, Nightmare: 45, Hell: 55) })   // a policy's numbers
+        .AddSingleton(new SurvivalOptions { HardestBlow = new(Normal: 15, Nightmare: 30, Hell: 40) })   // a policy's numbers
         .AddSingleton<ISurvivalPolicy, CarefulSurvival>()      // a role, by its interface
         .AddMyBossTactics()                                    // a list one class holds: the BossFighter, with yours in it
         .AddMyTownVisits()                                     // the town visits with a task of one's own

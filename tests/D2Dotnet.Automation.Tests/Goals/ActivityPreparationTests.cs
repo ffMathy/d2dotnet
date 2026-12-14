@@ -132,15 +132,14 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
-    public async Task Hurt_in_the_field_is_a_low_life_interrupt_before_anything_else()
+    public async Task Hurt_in_the_field_she_goes_home_as_from_any_start_out_of_town()
     {
         var rig = new Rig(AreaId.RockyWaste);
         rig.Bot.Put("MainPlayer", rig.Bot.Player() with { Stats = new StatList([new Stat(StatId.Life, 20), new Stat(StatId.MaxLife, 100)]) });
 
-        var low = await Assert.ThrowsAsync<LowLifeException>(() => rig.Preparation.PrepareAsync(rig.Quest, choresDone: false));
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
-        Assert.Equal("Life is at 20%.", low.Message);
-        Assert.Equal(["CloseDialog", "calibrate"], rig.Bot.Calls);
+        Assert.Equal(["CloseDialog", "calibrate", "portal home"], rig.Bot.Calls.Take(3)); // (the healer is there)
     }
 
     [Fact]
@@ -416,7 +415,6 @@ public sealed class ActivityPreparationTests
                 BossLoot = Services.BossLoot,
                 Rewards = Services.Rewards,
                 Visits = this,
-                LeaveBelow = () => 50,
                 FieldMode = Field,
                 Hook = this,
                 Retreat = Retreat,
