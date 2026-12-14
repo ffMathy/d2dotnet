@@ -35,7 +35,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
             BaseStats = new StatList([new Stat(StatId.Level, 58), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]),
         };
         Game.Inventory = new Inventory { Items = items };
-        Game.Keys = new KeyBindings { Inventory = new KeyBinding(new Key(InventoryKey, 0), default) };
+        Game.Keys = new KeyBindings { Inventory = new KeyBinding(new Key((byte)InventoryKey, 0), default) };
         _provider = TestHost.Over(Game, services => services.AddSingleton(GoldenGame.Install!.Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
             .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
             .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)));

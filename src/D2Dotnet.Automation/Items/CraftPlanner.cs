@@ -206,8 +206,11 @@ public sealed partial class CraftPlanner
             return items.Count(i => i.Id != item.Id && IsOwned(i) && IsJewel(i) && (!IsOwned(item) || i.Id.Value < item.Id.Value)) < JewelsKept ? plans[0] : null;
         if (CubeRecipes.IsGem(item.Class))
             return plans.FirstOrDefault(p => IsColourOf(item.Class, p.Recipe.Gem));
-        return plans.FirstOrDefault(p => Place(p, item) is { } place
-            && items.Count(i => i.Id != item.Id && IsOwned(i) && Place(p, i) is { } other && (other < place || (other == place && (!IsOwned(item) || i.Id.Value < item.Id.Value)))) < BasesKept);
+        // (Of two alike the identified one: the other may be of use itself, and goes into no craft before that is known.)
+        return plans.FirstOrDefault(p => Order(p, item) is { } order
+            && items.Count(i => i.Id != item.Id && IsOwned(i) && Order(p, i) is { } other && (other < order || (other == order && (!IsOwned(item) || i.Id.Value < item.Id.Value)))) < BasesKept);
+
+        int? Order(CraftPlan plan, Item @base) => 2 * Place(plan, @base) + (@base.IsIdentified ? 0 : 1);
     }
 
     /// <summary>True for a perfect gem a craft takes, and the two grades below it that three of make it (the lower ones are for the rejuvenations).</summary>

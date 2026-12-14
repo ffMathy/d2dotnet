@@ -129,8 +129,8 @@ public sealed class CraftingTests
         Assert.Null(wishes.For(Magic("jew", 50) with { Location = ItemLocation.Ground }));
         Assert.Contains(wishes.Open, o => o.Kind == WishKind.Craft && o.What == "a Perfect Amethyst");
         var selling = bank.Get<SellPolicy>();
-        Assert.False(selling.IsToSell(first, bank.Game.Player!, []));
-        Assert.True(selling.IsToSell(second, bank.Game.Player!, []));
+        Assert.False(selling.IsToSell(first, bank.Game.Player!, [Worn("amu", 60)]));
+        Assert.True(selling.IsToSell(second, bank.Game.Player!, [Worn("amu", 60)]));
         Assert.True(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessAmethyst));
         Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.ChippedAmethyst)); // (the rejuvenations')
         Assert.False(bank.Get<CraftPlanner>().KeepsGem(ItemId.FlawlessRuby));
