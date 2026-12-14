@@ -337,7 +337,7 @@ public sealed class GoalRunnerTests
         a.Runs.Enqueue(() => Death);
         a.Runs.Enqueue(() => null);
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
-        var index = rig.Log.IndexOf("DrivenOut Andariel");
+        var index = rig.Log.IndexOf("Died Andariel");
         Assert.Equal($"respawn: {Death.Message}", rig.Log[index + 1]);
     }
 

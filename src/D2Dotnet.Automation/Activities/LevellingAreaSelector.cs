@@ -117,8 +117,9 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         !Palace.Contains(area) || _waypoints.Has(_player.Player(), AreaId.PalaceCellarLevel1)
         || _quests.QuestDone(QuestId.Act2TaintedSun);
 
-    // Areas left out of levelling: a portal leads to Tristram; Andariel's lair and the Den of Evil are quest places.
-    private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DenOfEvil]).ToFrozenSet();
+    // Areas left out of levelling: a portal leads to Tristram; Andariel's and Mephisto's lairs and the Den of Evil are quest
+    // places. (At 60 she levelled on the Council's side of Mephisto's: he is there again in every game.)
+    private static readonly FrozenSet<AreaId> NotForLevelling = new HashSet<AreaId>([AreaId.Tristram, AreaId.CatacombsLevel4, AreaId.DuranceOfHateLevel3, AreaId.DenOfEvil]).ToFrozenSet();
 
     /// <summary>
     /// The act's areas to level in, best last: reachable on foot from town, with monsters at most a level above the

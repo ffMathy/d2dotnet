@@ -144,7 +144,7 @@ public sealed class DiedInterruptHandler : IInterruptHandler
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        _levels.Record(context.Activity, TryOutcome.DrivenOut);
+        _levels.Record(context.Activity, TryOutcome.Died);
         return Task.FromResult(new InterruptResolution(InterruptResolutionKind.Reselect, (CharacterDiedException)interrupt));
     }
 }

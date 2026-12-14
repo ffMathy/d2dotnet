@@ -111,7 +111,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // Act 4 and the Durance of Hate came off the list at 58 in half an hour, several at full life with the mana gone.)
         if (outcome == TryOutcome.OutOfMana && _levelling.Levelling)
             return;
-        CountBossBeating(activity);
+        CountBossBeating(activity, outcome == TryOutcome.Died);
     }
 
     // The level the hard tries ask for (0 when none).
@@ -133,7 +133,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             (_hardTries[kept.Quest], _hardTriedAt[kept.Quest]) = (kept.Tries, kept.Level);
     }
 
-    private void CountHardTry(IActivity quest)
+    private void CountHardTry(IActivity quest, bool died)
     {
         // Driven out while levelling: that area is too hard for now (the Chaos Sanctuary, the hardest of Act 4's, drove
         // her out at once); the next easier one is levelled in until she gains a level.
@@ -147,10 +147,13 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             var area = _levelling.LevellingIn is { } levellingIn && _data.Levels.Find(levellingIn)?.Act == _data.Levels.Find(leveller.Area)?.Act
                 ? levellingIn
                 : leveller.Area;
-            switch (_memory.DrivenOut(area, leveller.Level))
+            switch (_memory.DrivenOut(area, leveller.Level, died))
             {
                 case DrivenOutCount.FirstTime:
                     Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}, the first time at level {leveller.Level}.");
+                    return;
+                case DrivenOutCount.WorthIt:
+                    Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}: it gave enough all the same, not counted.");
                     return;
                 case DrivenOutCount.TooHard:
                     Log(_logger, $"Driven out (in {leveller.Area}) while levelling in {area}: an easier area until level {leveller.Level + 1}.");
@@ -175,11 +178,11 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             Log(_logger, $"{NameOf(quest)}: driven out {tries} times; levelling to {_hardTriedAt[key] + tries / 3} first.");
     }
 
-    private void CountBossBeating(IActivity quest)
+    private void CountBossBeating(IActivity quest, bool died)
     {
         if (BossLevel(quest) == 0)
         {
-            CountHardTry(quest);
+            CountHardTry(quest, died);
             return;
         }
 
@@ -191,7 +194,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             // Driven out on the way to the boss (the Chaos Sanctuary's packs before Diablo: 60 tries in 2.5 hours at
             // level 34, never a beating counted, so never levelled): a hard try, like any other quest's.
             if (player is not null)
-                CountHardTry(quest);
+                CountHardTry(quest, died);
             return;
         }
         // Worn down since the last flight (back through her portal, the boss as hurt as she left him): progress, not a

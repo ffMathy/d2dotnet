@@ -14,6 +14,9 @@ public enum TryOutcome
 
     /// <summary>Her mana and the potions for it spent, her life not in danger: to town for more.</summary>
     OutOfMana,
+
+    /// <summary>Driven out by a death: as <see cref="DrivenOut"/>, and counted against a levelling area whatever it gave.</summary>
+    Died,
 }
 
 /// <summary>The level an activity needs now.</summary>

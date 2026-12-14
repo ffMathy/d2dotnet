@@ -41,19 +41,24 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     private readonly LevellingRoles _roles;
     private readonly ILevellingAreaSelector _areas;
     private readonly AreaDifficultyMemory _memory;
+    private readonly TimeProvider _time;
     private readonly ILogger _logger;
+
+    // An area that gives less than this part of what the best of the list gave is left for it.
+    private const double WorthOfTheBest = 0.6;
 
     // The areas explored in this game: their monsters stay dead until a new game. (The map seed does not tell games
     // apart: a single-player character keeps its map from game to game.)
     private readonly HashSet<AreaId> _explored = [];
 
     /// <summary>A levelling that walks through <paramref name="roles"/> to the areas <paramref name="areas"/> picks.</summary>
-    public LevellingActivity(LevellingRoles roles, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null)
+    public LevellingActivity(LevellingRoles roles, ILevellingAreaSelector areas, AreaDifficultyMemory memory, ILogger<LevellingActivity>? logger = null, TimeProvider? time = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(areas);
         ArgumentNullException.ThrowIfNull(memory);
         (_roles, _areas, _memory) = (roles, areas, memory);
+        _time = time ?? TimeProvider.System;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -131,6 +136,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             var fresh = ready.Where(a => !_explored.Contains(a) && !_roles.Retreat.IsAvoided(a)).ToList();
             if (fresh.Count == 0)
                 fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
+            fresh = WorthGoingTo(fresh, ready);
             if (fresh.Count == 0)
             {
                 // The monsters of every levelling area are dead in this game: a new one brings them back.
@@ -140,10 +146,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 _explored.Clear();
                 continue;
             }
-            var area = fresh[^1];
+            var area = Best(fresh);
             LevellingIn = area;
             // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
-            var (before, started) = (_roles.Reader.ReadMainPlayer(), System.Diagnostics.Stopwatch.StartNew());
+            var (before, started) = (_roles.Reader.ReadMainPlayer(), Now());
+            _memory.TripBegins(area, started);
             try
             {
                 if (area == AreaId.Tristram)
@@ -167,8 +174,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             {
                 if (_roles.Field is { } field)
                     field.Clearing = false;
-                if (Gained(before, _roles.Reader.ReadMainPlayer()) is { } gained)
-                    Log(_logger, $"Levelled in {area} for {started.Elapsed.TotalMinutes:F1} min: {gained}.");
+                var after = _roles.Reader.ReadMainPlayer();
+                var (experience, share) = GainOf(before, after);
+                _memory.TripEnds(experience, share, Now());
+                if (Gained(before, after) is { } gained)
+                    Log(_logger, $"Levelled in {area} for {(Now() - started).TotalMinutes:F1} min: {gained}{(_memory.RateOf(area) is { } rate ? $"; {rate:#,0} a minute over its trips" : "")}.");
             }
 
             if (_roles.Player.Player().Level < level)
@@ -177,6 +187,34 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
+
+    // The areas left to explore without those known to give much less than the best of the list does (none left: a new game
+    // brings the best one's monsters back). One she keeps away from sets no measure: no new game would lead to it.
+    private List<AreaId> WorthGoingTo(List<AreaId> fresh, IReadOnlyList<AreaId> ready)
+    {
+        if (ready.Where(a => !_roles.Retreat.IsAvoided(a)).Select(a => _memory.RateOf(a)).Max() is not { } best || best <= 0)
+            return fresh;
+        var worth = fresh.Where(a => _memory.RateOf(a) is not { } rate || rate >= best * WorthOfTheBest).ToList();
+        foreach (var poor in fresh.Except(worth))
+            Log(_logger, $"Not levelling in {poor}: {_memory.RateOf(poor):#,0} experience a minute, the best of the list {best:#,0}.");
+        return worth;
+    }
+
+    // The hardest of those not known yet, else the one that gave the most.
+    private AreaId Best(List<AreaId> fresh) =>
+        fresh.Any(a => _memory.RateOf(a) is null) ? fresh.Last(a => _memory.RateOf(a) is null) : fresh.MaxBy(a => _memory.RateOf(a));
+
+    // The experience between two reads of her, and the part of her level it is (0 when they do not show it).
+    private static (double Experience, double LevelShare) GainOf(MainPlayer? before, MainPlayer? after)
+    {
+        static uint? Of(MainPlayer? her, StatId stat) => her?.GetStat(stat) is { } value ? unchecked((uint)value) : null;
+        if (Of(before, StatId.Experience) is not { } was || Of(after, StatId.Experience) is not { } now)
+            return (0, 0);
+        var gained = (double)now - was;
+        return (gained, Of(after, StatId.LastExp) is { } from && Of(after, StatId.NextExp) is { } to && to > from ? gained / (to - from) : 0);
     }
 
     /// <summary>

@@ -5734,6 +5734,13 @@ levels 59 to 61, each cause read in the log before it was changed:
   nothing is drunk from it: she fights or hops clear first, and out of mana among them she goes to town. The belt is refilled
   before a hop with nothing near, as the walk's own refill does not run on a trip by teleport; and a belt's row weighs 35 of
   life, not 10, so that one of four rows is worn over an affix of 60 life.
+- *Levelling by what an area gives* (`AreaDifficultyMemory`, `LevellingActivity`, `TryOutcome.Died`). Two flights at a level took
+  an area off the list whatever it gave: at 60 and 61 the River of Flame, the City of the Damned and the Plains of Despair
+  went, after trips of 0.5 to 3 million experience, and the Chaos Sanctuary, the hardest, was always first though it gave 0.1
+  to 0.7 million. Now a flight after a trip that gave 5% of a level or more does not count (a death always does:
+  `TryOutcome.Died`); each trip's experience and time, the way back included (at most 5 minutes of it), are added up for the
+  run, and from two trips on an area that gives under 60% a minute of the best one's rate is left for it, with a new game
+  when nothing better is left. Mephisto's lair is no place to level.
 
 ### 12.3 Order and parallel work
 
