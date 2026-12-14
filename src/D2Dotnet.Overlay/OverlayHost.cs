@@ -70,12 +70,13 @@ public sealed class OverlayHost
             using var renderer = new OverlayRenderer(textFont, titleFont) { Art = Art };
             System.Windows.Forms.Application.Run(new LayeredOverlayWindow(gameWindow, Compose, renderer, _images, _time));
         });
-        Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time));
+        // (Before all else the machine does: it takes some millionths of a second a move, and one that waits its turn lags.)
+        Show("Overlay pointer", () => PointerWindow.Run(gameWindow, Art, _time), ThreadPriority.Highest);
     }
 
-    private static void Show(string name, ThreadStart run)
+    private static void Show(string name, ThreadStart run, ThreadPriority priority = ThreadPriority.Normal)
     {
-        var thread = new Thread(run) { IsBackground = true, Name = name };
+        var thread = new Thread(run) { IsBackground = true, Name = name, Priority = priority };
         thread.SetApartmentState(ApartmentState.STA);
         // (Off the flow, stage 60: its waits never take the bot's safe point.)
         DetachedStart.Run(thread.Start);

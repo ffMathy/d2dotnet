@@ -177,7 +177,7 @@ public sealed class PointerTests
             end.Start();
             handle = window.Handle;
             System.Windows.Forms.Application.Run(window);
-        }) { IsBackground = true };
+        }) { IsBackground = true, Priority = ThreadPriority.Highest };
         follower.SetApartmentState(ApartmentState.STA);
         follower.Start();
         _ = SetThreadDpiAwarenessContext(-4);
@@ -245,7 +245,7 @@ public sealed class PointerTests
             handle = window.Handle;
             ready.Set();
             System.Windows.Forms.Application.Run(window);
-        }) { IsBackground = true };
+        }) { IsBackground = true, Priority = ThreadPriority.Highest };
         follower.SetApartmentState(ApartmentState.STA);
         follower.Start();
         ready.Wait();
