@@ -208,3 +208,6 @@ D2Dotnet.Automation.World.WalkedGround.Knows(D2Dotnet.AreaId area, D2Dotnet.Poin
 D2Dotnet.Automation.World.WalkedGround.ForgetGame() -> void
 const D2Dotnet.Automation.World.WalkedGround.DefaultOrder = 500 -> int
 const D2Dotnet.Automation.World.WalkedGround.Near = 8 -> int
+D2Dotnet.Automation.Navigation.WalkSession.Crossing.get -> bool
+D2Dotnet.Automation.Navigation.WalkSession.Hopped(int stepsLeft) -> void
+D2Dotnet.Automation.Navigation.WalkSession.OnFoot(int steps) -> void

@@ -126,6 +126,24 @@ public sealed class WalkerTests
     }
 
     [Fact]
+    public void A_hop_that_leaves_her_farther_on_foot_is_the_start_of_a_crossing_until_she_is_over()
+    {
+        var session = new WalkSession(new Point(150, 100), "Akara");
+        session.OnFoot(124);
+        Assert.False(session.Crossing);
+        session.Hopped(124);
+        session.OnFoot(157); // (over the lava's first half: the way on foot is back round)
+        Assert.True(session.Crossing);
+        session.Hopped(157);
+        session.OnFoot(20);
+        Assert.False(session.Crossing);
+        // A hop along the way is none.
+        session.Hopped(20);
+        session.OnFoot(4);
+        Assert.False(session.Crossing);
+    }
+
+    [Fact]
     public async Task Oncoming_monsters_are_fought_first_from_further()
     {
         var (walker, _, legacy, _, _) = Make();

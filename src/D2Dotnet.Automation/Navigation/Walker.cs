@@ -133,7 +133,7 @@ public sealed class Walker : IWalker
         // drunk for teleporting.)
         // (Gold farming keeps half of her mana for the fights: there every potion is paid for out of what is earned, and a
         // blink past the monsters earns nothing. Eight hops to the first room of Tal Rasha's Tomb left her one Meteor.)
-        !_walkState.Retreating && !KeepsManaToFight(_fieldMode?.NoPotions == true || Clearing, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
+        !_walkState.Retreating && !KeepsManaToFight((_fieldMode?.NoPotions == true || Clearing) && Current?.Crossing != true, me.ManaPercent) && _movement.Value.Can(MobilityKind.Blink, new MoveContext(me))
         // (Clearing a farming spot, what is within reach is fought, not hopped past: its gold and items are what she came
         // for. Run 2627, the Sewers: seven hops and two chests among five Burning Dead with not a shot fired, 100% life to
         // 18% in 5 s.)
@@ -345,6 +345,7 @@ public sealed class Walker : IWalker
                 session.Path = found;
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
                 _walk.ShowRoute(path);
+                session.OnFoot(path.Count);
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 if (path[^1].DistanceTo(Player().Position) <= 3)
@@ -441,6 +442,7 @@ public sealed class Walker : IWalker
                     hopper = blink;
                     if (await blink.TimedHopAsync(landing, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
                     {
+                        session.Hopped(path.Count);
                         session.Failures = 0;
                         hops++;
                         hopsSince ??= Now();

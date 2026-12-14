@@ -39,6 +39,27 @@ public sealed class WalkSession
     /// <summary>When <see cref="LastPath"/> was found.</summary>
     public DateTime LastPathAt { get; set; } = DateTime.MinValue;
 
+    // The steps left on foot before the hop that left her with more of them.
+    private int? _stepsBefore;
+
+    /// <summary>
+    /// True between the hops of a way over a wall or the lava: where she stands now she has farther to go on foot than before
+    /// she hopped, so the rest of the hops are made, whatever mana is to be kept for the fights. (Run 2667, the River of Flame
+    /// at half her mana: one hop of two, the walk back round for want of the mana, the hop again, for two minutes.)
+    /// </summary>
+    public bool Crossing { get; private set; }
+
+    /// <summary>She hopped along the teleport path, from where <paramref name="stepsLeft"/> were left on foot.</summary>
+    public void Hopped(int stepsLeft) => _stepsBefore ??= stepsLeft;
+
+    /// <summary>The way on foot from where she is now has <paramref name="steps"/>.</summary>
+    public void OnFoot(int steps)
+    {
+        Crossing = _stepsBefore is { } before && steps > before + 10;
+        if (!Crossing)
+            _stepsBefore = null;
+    }
+
     /// <summary>The steps in a row that did not get her on (10 and she is stuck).</summary>
     public int Failures { get; set; }
 
