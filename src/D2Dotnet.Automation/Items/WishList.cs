@@ -433,7 +433,7 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         {
             foreach (var (missing, what) in new[]
                      {
-                         (lacks.Base, $"a magic {next.Kinds[0].Name}"), (lacks.Jewel, "a jewel"), (lacks.Gem, $"a {_of.Data.Items.Find(next.Recipe.Gem)?.Name}"),
+                         (lacks.Base, next.BaseWords), (lacks.Jewel, "a jewel"), (lacks.Gem, $"a {_of.Data.Items.Find(next.Recipe.Gem)?.Name}"),
                      })
             {
                 if (missing)

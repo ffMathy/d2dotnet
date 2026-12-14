@@ -19,6 +19,12 @@ public sealed record CraftPlan(CraftRecipe Recipe, IReadOnlyList<ItemInfo> Kinds
     /// <summary>What one craft adds on average, the ones no better than what is worn counted as nothing.</summary>
     public double Expected => Chance * Gain;
 
+    // What one craft in each of the kinds adds on average.
+    internal IReadOnlyList<double> KindsAdd { get; init; } = [Chance * Gain];
+
+    /// <summary>The bases worth making it in, the best first: "a magic Great Hauberk or Cuirass".</summary>
+    public string BaseWords => $"a magic {string.Join(" or ", Kinds.Take(3).Select(k => k.Name?.Trim()))}";
+
     /// <summary>The craft as a player would say it: "a Caster Amulet for her".</summary>
     public string Words => $"{(Recipe.Name is ['A' or 'E' or 'I' or 'O' or 'U', ..] ? "an" : "a")} {Recipe.Name} for {(ForMercenary ? "the mercenary" : "her")}";
 
@@ -182,7 +188,7 @@ public sealed partial class CraftPlanner
             _plans = PlansOf(asked.Recipes);
             if (!before.Select(p => p.ToString()).SequenceEqual(_plans.Select(p => p.ToString())))
                 Log(_logger, _plans.Count == 0 ? "No craft of the Horadric Cube is worth its ingredients now."
-                    : $"Crafts worth making in the Horadric Cube: {string.Join("; ", _plans.Select(p => $"{p} of {Words(p.Recipe)}"))}.");
+                    : $"Crafts worth making in the Horadric Cube: {string.Join("; ", _plans.Select(p => $"{p} of {Words(p)}"))}.");
         }
     }
 
@@ -242,7 +248,7 @@ public sealed partial class CraftPlanner
     private CraftPlan? Best(CraftRecipe recipe, Wearers worn)
     {
         var kinds = _data.CraftRecipes.Bases(recipe).Select(k => Weigh(recipe, k, worn)).OfType<CraftPlan>().OrderByDescending(p => p.Expected).ToList();
-        return kinds.Count == 0 ? null : kinds[0] with { Kinds = [.. kinds.Where(k => k.ForMercenary == kinds[0].ForMercenary).SelectMany(k => k.Kinds)] };
+        return kinds.Count == 0 ? null : kinds[0] with { Kinds = [.. kinds.Where(k => k.ForMercenary == kinds[0].ForMercenary).SelectMany(k => k.Kinds)], KindsAdd = [.. kinds.Where(k => k.ForMercenary == kinds[0].ForMercenary).Select(k => k.Expected)] };
     }
 
     // ---- What a craft is made of ----
@@ -280,7 +286,7 @@ public sealed partial class CraftPlanner
     {
         ArgumentNullException.ThrowIfNull(items);
         var owned = items.Where(IsOwned).ToList();
-        return _plans.Select(p => (p, !owned.Exists(i => Place(p, i) is not null), !owned.Exists(IsJewel), SpareGems(owned, p.Recipe.Gem) < 1)).Where(m => m.Item2 || m.Item3 || m.Item4);
+        return _plans.Select(p => (p, !owned.Exists(i => MayTake(p, i, items)), !owned.Exists(IsJewel), SpareGems(owned, p.Recipe.Gem) < 1)).Where(m => m.Item2 || m.Item3 || m.Item4);
     }
 
     /// <summary>The magic item among a shop's <paramref name="goods"/> that is all the best craft still lacks; null: none is.</summary>
@@ -291,7 +297,7 @@ public sealed partial class CraftPlanner
         ArgumentNullException.ThrowIfNull(goods);
         foreach (var (plan, _, _, _) in Missing(items).Where(m => m is { Base: true, Jewel: false, Gem: false }))
         {
-            if (goods.Where(g => Place(plan, g) is not null).MinBy(g => Place(plan, g)) is { } item)
+            if (goods.Where(g => MayTake(plan, g, items)).MinBy(g => Place(plan, g)) is { } item)
                 return (plan, item);
         }
 
@@ -310,11 +316,28 @@ public sealed partial class CraftPlanner
         foreach (var plan in _plans)
         {
             if (SpareRunes(items, plan.Recipe.Rune) > 0 && SpareGems(owned, plan.Recipe.Gem) > 0
-                && owned.Where(i => i.IsIdentified && Place(plan, i) is not null && isFree(i)).MinBy(i => Place(plan, i)) is { } @base)
+                && owned.Where(i => i.IsIdentified && MayTake(plan, i, items) && isFree(i)).MinBy(i => Place(plan, i)) is { } @base)
                 return new CraftSet(plan, @base, jewel, owned.First(i => i.Class == plan.Recipe.Rune), owned.First(i => i.Class == plan.Recipe.Gem));
         }
 
         return null;
+    }
+
+    // Whether the craft may be made in this base now. One in hand beats a better kind that may be long in coming; but the only rune
+    // or the only gem is left for the better kind, where that adds a whole craft's worth more.
+    private bool MayTake(CraftPlan plan, Item item, IReadOnlyList<Item> items)
+    {
+        if (Place(plan, item) is not { } place)
+            return false;
+        return plan.KindsAdd[0] - plan.KindsAdd[place] < WorthCrafting
+               || (SpareRunes(items, plan.Recipe.Rune) > 1 && PerfectGemsToCome([.. items.Where(IsOwned)], plan.Recipe.Gem) > 1);
+    }
+
+    // The perfect gems of a colour she has and can combine (three of a grade make one of the next), beside the one a base's sockets wait for.
+    private int PerfectGemsToCome(IReadOnlyList<Item> owned, ItemId gem)
+    {
+        int Of(ItemId grade) => owned.Count(i => i.Class == grade);
+        return Of(gem) + (Of(gem - 1) + Of(gem - 2) / 3) / 3 - (_runewords.KeepsGem(gem) ? 1 : 0);
     }
 
     // Where a magic item stands among the kinds a craft is worth making in (0 the best); null: it is no base for it.
@@ -365,8 +388,9 @@ public sealed partial class CraftPlanner
         return new Wearers($"{player.Name} {_gear.Difficulty} {trial.Key}", player, mercenary, _gear.Difficulty, trial);
     }
 
-    private string Words(CraftRecipe recipe) =>
-        $"a magic {(_data.FindItem(recipe.Base)?.Name ?? _data.CraftRecipes.Bases(recipe).FirstOrDefault()?.Name ?? recipe.Base)}, a jewel, {NameOf(recipe.Rune)} and {NameOf(recipe.Gem)}";
+    // (The kinds worth making it in, not the recipe's plain one: a Safety Body of a Breast Plate was told of where only its elite
+    // kind, the Great Hauberk, beats what he wears, and the Breast Plate she found was rightly sold.)
+    private string Words(CraftPlan plan) => $"{plan.BaseWords}, a jewel, {NameOf(plan.Recipe.Rune)} and {NameOf(plan.Recipe.Gem)}";
 
     private string NameOf(ItemId item) => _data.Items.Find(item)?.Name ?? item.ToString();
 

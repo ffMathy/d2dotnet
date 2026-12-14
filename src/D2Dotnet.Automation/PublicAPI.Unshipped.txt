@@ -1636,6 +1636,7 @@ D2Dotnet.Automation.Town.CubeUpgrades.Crafts.init -> void
 D2Dotnet.Automation.Town.HoradricCube.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
 D2Dotnet.Automation.Town.IItemTransmuter
 D2Dotnet.Automation.Town.IItemTransmuter.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.CraftPlan.BaseWords.get -> string!
 D2Dotnet.Automation.Items.CraftPlanner.Scheduler.get -> System.Threading.Tasks.TaskScheduler!
 D2Dotnet.Automation.Items.CraftPlanner.Scheduler.init -> void
 D2Dotnet.Automation.Items.CraftPlanner.Weigh(D2Dotnet.Data.CraftRecipe! recipe, D2Dotnet.Data.ItemInfo! kind) -> D2Dotnet.Automation.Items.CraftPlan?
