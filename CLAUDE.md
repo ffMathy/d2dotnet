@@ -1,5 +1,18 @@
 # Working on d2dotnet
 
+## Every instruction becomes a task
+
+Whatever the user asks, put it on the task list before starting on it, so nothing is forgotten when many things are
+asked at once:
+
+- One task for each separate instruction, also when several come in one message, when one is only an observation of
+  something wrong ("it waited too long at the waypoint"), and when one arrives in the middle of other work.
+- New instructions are added to the list; they never replace what is still open on it. Replacing the list, handing work
+  to an agent or a summary of the conversation carries every open task over.
+- A task is done only when it is done and checked. Work handed to an agent stays open until its result has been checked.
+- Before ending a turn, go through the user's messages and the list: each instruction is done, still open on the list, or
+  the user has been told why it is not being done.
+
 ## Testing the SampleBot live: prove it with screenshots
 
 When the SampleBot is tested against the running game (a boss such as Blood Raven, a quest, town chores, any claim
@@ -56,6 +69,12 @@ unit is written in as the game's hovered unit while the click goes (`ClickTarget
 wherever the cursor is and never misses. Never aim at a unit by screen position, or search the screen for it, when the
 hook is in; a new kind of target gets the same treatment. When such a click does nothing, the cause is the game's (where
 she stands, the unit's state), not the aim: find it, don't add screen searches.
+
+## Architecture and repository
+
+`docs/architecture.md` is the design; what every addition has to keep of it is in `.claude/rules/architecture.md`, and what
+may lie in the repository's root in `.claude/rules/repository.md`. They load with the files they are about; read them before
+planning a change to `src`.
 
 ## Commands
 

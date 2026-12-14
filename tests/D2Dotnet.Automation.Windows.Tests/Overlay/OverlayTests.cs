@@ -194,7 +194,7 @@ public sealed class OverlayTests
         Assert.Equal("walking to Akara", scene.Step);
         Assert.Equal(reporter.Why, scene.Why);
         Assert.Equal(new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0), scene.Vitals);
-        Assert.Equal(["Level 12 Sorceress · RogueEncampment", $"{1500:N0} gold"], scene.Character!.Facts);
+        Assert.Equal([$"Level 12 Sorceress · {1500:N0} gold", "RogueEncampment"], scene.Character!.Facts);
     }
 
     [Fact]
@@ -238,7 +238,9 @@ public sealed class OverlayTests
             Stats = new StatList([new Stat(StatId.Strength, 75), new Stat(StatId.FireResist, -20)]),
         };
         var model = CharacterPanelModel.Of(me, new Inventory { Gold = 10 }, ActId.Act3, [new SkillLine(1, SkillId.FireBall, 20, "Fire Spells")]);
-        Assert.Equal("Level 54 Sorceress · KurastDocks · Act3", model.Facts[0]);
+        Assert.Equal(["Level 54 Sorceress · 10 gold", "Act3 · KurastDocks"], model.Facts);
+        Assert.Equal("Nightmare · Act3 · KurastDocks", (model with { Difficulty = Difficulty.Nightmare }).Facts[1]);
+        Assert.NotEqual(model, model with { Difficulty = Difficulty.Hell });
         Assert.Equal(new StatLine(75, 60), model.Strength);
         Assert.Equal(15, model.Strength.Added);
         Assert.Equal(5, model.UnspentStats);
@@ -294,10 +296,10 @@ public sealed class OverlayTests
     }
 
     [Fact]
-    public void AddOverlay_registers_the_five_contributors_and_the_host()
+    public void AddOverlay_registers_the_six_contributors_and_the_host()
     {
         var services = new ServiceCollection().AddOverlay();
-        Assert.Equal(5, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
+        Assert.Equal(6, services.Count(d => d.ServiceType == typeof(IOverlayContributor)));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayHost));
         Assert.Contains(services, d => d.ServiceType == typeof(OverlayImageStore));
     }

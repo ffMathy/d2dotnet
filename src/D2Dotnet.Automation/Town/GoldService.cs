@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -212,7 +213,8 @@ public sealed partial class GoldService
         var inventory = _reader.ReadInventory();
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
-        var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _roles.Carried.LowestDurability(), _plan.SpareMana);
+        var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _roles.Carried.LowestDurability(),
+            BeltNeeds.Of(inventory.Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) + _plan.SpareMana);
         if (needed <= 0 || inventory.Gold >= needed || inventory.StashGold.Sum() <= 0)
             return;
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))

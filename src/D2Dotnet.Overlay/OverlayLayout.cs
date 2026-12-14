@@ -1,0 +1,183 @@
+using System.Drawing;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Overlay;
+
+/// <summary>Which edge of the window a card belongs to.</summary>
+internal enum OverlaySide
+{
+    /// <summary>The left edge.</summary>
+    Left,
+
+    /// <summary>The right edge.</summary>
+    Right,
+}
+
+/// <summary>
+/// Where the overlay's cards go in a window of any size and shape: in the space the game's own interface leaves free.
+/// The game scales its interface by the window's height alone (its layouts are drawn for a 2160 pixels high screen) and
+/// hangs each part on an edge or the middle, so what it covers is known for every size; the cards are placed round it,
+/// round each other and clear of her.
+/// </summary>
+/// <remarks>
+/// Every rectangle here is in the overlay's own units: pixels divided by <see cref="Scale"/>. The cards are drawn in
+/// those units, so a card keeps its proportions from a small window to a 4K full screen.
+/// </remarks>
+internal sealed class OverlayLayout
+{
+    /// <summary>The height the cards were drawn for: there one unit is one pixel.</summary>
+    public const double DesignHeight = 1387;
+
+    /// <summary>The smallest scale: below it the text could not be read, so a small window gets fewer lines rather than smaller ones.</summary>
+    public const double SmallestScale = 0.8;
+
+    /// <summary>The room kept between a card and anything else.</summary>
+    public const int Gap = 8;
+
+    private const double GameHeight = 2160;
+
+    private readonly List<Rectangle> _taken = [];
+    private readonly Rectangle? _left, _right;
+
+    private OverlayLayout(Size window, OpenMenus menus, Point? her)
+    {
+        Window = window;
+        // (A window narrower than the game allows still has both edges' cards: each at most 0.34 of the width.)
+        Scale = Math.Min(Math.Max(window.Height / DesignHeight, SmallestScale), window.Width * 0.34 / CardWidth);
+        Width = (int)(window.Width / Scale);
+        Height = (int)(window.Height / Scale);
+        var unit = window.Height / GameHeight / Scale;
+        Rectangle Part(double x, double y, double width, double height) =>
+            Rectangle.FromLTRB((int)Math.Floor(x * unit), (int)Math.Floor(y * unit), (int)Math.Ceiling((x + width) * unit), (int)Math.Ceiling((y + height) * unit));
+        var right = window.Width / (window.Height / GameHeight);
+        var middle = right / 2;
+
+        // The game's parts, from its layout files (data/global/ui/layouts/*hd.json), in its 2160-high units.
+        // The mercenary's portrait and those of summoned companions, a column of 120 from (46, 41), 204 apart (hireablespanelhd).
+        Portraits = Part(40, 30, 136, 830);
+        // The name and life of the monster aimed at, and its traits under them (hudmonsterhealthhd): as wide as the name.
+        MonsterName = Part(middle - 620, 50, 1240, 135);
+        // The life and mana globes, the skills and the belt (hudpanelhd): 2952 wide, its highest part 350 above the bottom.
+        Controls = Part(middle - 1476, GameHeight - 412, 2952, 412);
+        // The buttons of points not spent and of the quest log over it (hudpanelhd): they come and go.
+        PointButtons = Part(middle - 1060, GameHeight - 790, 2110, 380);
+        _taken.AddRange([Portraits, MonsterName, Controls, PointButtons]);
+        // The game's name, the area and the difficulty at the top right while the map is shown (hudwarningshd).
+        if (menus.MapShown)
+            _taken.Add(Part(right - 760, 0, 760, 420));
+        // The side panels (_profilehd): 1162 by 1507, 651 above 0.397 of the height, with their frames round them.
+        if (menus.Character || menus.Stash || menus.NpcShop || menus.Cube || menus.QuestLog || menus.Waypoint || menus.Anvil)
+            _taken.Add((_left = Part(0, 0.397 * GameHeight - 690, 1440, 1590)).Value);
+        if (menus.Inventory || menus.SkillTree)
+            _taken.Add((_right = Part(right - 1436, 0.397 * GameHeight - 690, 1436, 1590)).Value);
+        if (her is { } at)
+        {
+            var (x, y) = ((int)(at.X / Scale), (int)(at.Y / Scale));
+            Her = new Rectangle(x - 80, y - 130, 160, 190);
+            _taken.Add(Her.Value);
+        }
+    }
+
+    /// <summary>The width of a card.</summary>
+    public const int CardWidth = 360;
+
+    /// <summary>The window's size, in pixels.</summary>
+    public Size Window { get; }
+
+    /// <summary>Pixels to a unit of the cards.</summary>
+    public double Scale { get; }
+
+    /// <summary>The window's width, in units.</summary>
+    public int Width { get; }
+
+    /// <summary>The window's height, in units.</summary>
+    public int Height { get; }
+
+    /// <summary>The column of the mercenary's and companions' portraits.</summary>
+    public Rectangle Portraits { get; }
+
+    /// <summary>Where the game writes the name of the monster aimed at.</summary>
+    public Rectangle MonsterName { get; }
+
+    /// <summary>The globes, the skills and the belt.</summary>
+    public Rectangle Controls { get; }
+
+    /// <summary>The buttons of unspent points and the quest log, over <see cref="Controls"/>.</summary>
+    public Rectangle PointButtons { get; }
+
+    /// <summary>Her own place, kept clear.</summary>
+    public Rectangle? Her { get; }
+
+    /// <summary>Everything the game draws and every card placed so far.</summary>
+    public IReadOnlyList<Rectangle> Taken => _taken;
+
+    /// <summary>The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open and her at <paramref name="her"/> (its pixels).</summary>
+    public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? her = null) => new(window, menus, her);
+
+    /// <summary>
+    /// The widest stretch of the window's top <paramref name="height"/> units the game leaves free (the strip of quests);
+    /// null when none is at least <paramref name="least"/> wide.
+    /// </summary>
+    public Rectangle? PlaceStrip(int height, int least = 240)
+    {
+        var edges = _taken.Where(t => t.Top < height).OrderBy(t => t.Left).ToList();
+        var (best, from) = (default(Rectangle), Gap);
+        foreach (var part in edges.Append(new Rectangle(Width, 0, 1, height)))
+        {
+            if (part.Left - Gap - from > best.Width)
+                best = new Rectangle(from, 0, part.Left - Gap - from, height);
+            from = Math.Max(from, part.Right + Gap);
+        }
+
+        if (best.Width < least)
+            return null;
+        _taken.Add(best);
+        return best;
+    }
+
+    /// <summary>
+    /// A place for a card <see cref="CardWidth"/> wide on <paramref name="side"/>, <paramref name="wanted"/> high, or as high
+    /// as fits from <paramref name="least"/>: the topmost free one, nearest the edge, or the lowest when
+    /// <paramref name="fromBottom"/>. Only a card that <paramref name="mayMove"/> goes towards the middle, when a panel of the
+    /// game's covers its side; the others wait until it closes.
+    /// </summary>
+    public Rectangle? Place(OverlaySide side, int wanted, int least, bool fromBottom = false, bool mayMove = false)
+    {
+        var covered = (side == OverlaySide.Left ? _left : _right) is not null;
+        var reach = mayMove && covered ? Width - CardWidth - Gap : Math.Max(Gap, Math.Min(Portraits.Right + 2 * Gap, Width - CardWidth - Gap));
+        Rectangle? best = null;
+        for (var step = Gap; step < reach + 4; step += 4)
+        {
+            var off = Math.Min(step, reach);
+            var x = side == OverlaySide.Left ? off : Width - CardWidth - off;
+            foreach (var (top, bottom) in Free(x))
+            {
+                var height = Math.Min(wanted, bottom - top);
+                var y = fromBottom ? bottom - height : top;
+                // (The most of the card first, then nearest the top, or the bottom: beside the portraits, not under them.)
+                if (height < least || best is { } had && (height < had.Height || height == had.Height && (fromBottom ? y <= had.Y : y >= had.Y)))
+                    continue;
+                best = new Rectangle(x, y, CardWidth, height);
+            }
+        }
+
+        if (best is { } place)
+            _taken.Add(place);
+        return best;
+    }
+
+    // The free stretches of the column a card at x would stand in, from the top.
+    private IEnumerable<(int Top, int Bottom)> Free(int x)
+    {
+        var from = Gap;
+        foreach (var part in _taken.Where(t => t.Left < x + CardWidth + Gap && t.Right > x - Gap).OrderBy(t => t.Top))
+        {
+            if (part.Top - Gap > from)
+                yield return (from, part.Top - Gap);
+            from = Math.Max(from, part.Bottom + Gap);
+        }
+
+        if (Height - Gap > from)
+            yield return (from, Height - Gap);
+    }
+}

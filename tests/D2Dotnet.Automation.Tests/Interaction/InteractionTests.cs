@@ -142,33 +142,38 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public void A_potion_goes_into_a_belt_column_of_its_kind_or_up_to_the_reserve_in_the_inventory()
+    public void Healing_and_mana_potions_are_picked_up_for_the_belt_only()
     {
         var policy = new Rules().Policy();
         var healing = Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1);
-        // The belt has room and holds that potion: taken.
+        // The belt has room and holds that potion: taken, also with the inventory full.
         var belt = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
         Assert.Equal(PickupVerdict.Take, policy.Decide(healing, Context(Fill(), belt)).Verdict);
-        // No room in the belt: into the inventory while fewer than the reserve are carried and more than LootRoom cells stay free.
+        // No place in the belt: left, however empty the inventory.
         var full = new Belt { Items = [.. Enumerable.Range(0, 4).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
-        Assert.Equal(PickupVerdict.Take, policy.Decide(healing, Context([], full)).Verdict);
-        var reserve = Enumerable.Range(0, DefaultPickupPolicy.PotionReserve).Select(i => Carried(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, i % 10, i / 10)).ToList();
-        Assert.Equal(PickupVerdict.Leave, policy.Decide(healing, Context(reserve, full)).Verdict);
-        Assert.Equal(PickupVerdict.Leave, policy.Decide(healing, Context(Fill(except: Block(0, 0, 10, 1)), full)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(healing, Context([], full)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], full)).Verdict);
+    }
+
+    [Fact]
+    public void A_rejuvenation_waits_in_the_inventory_for_a_place_in_the_belt_up_to_three()
+    {
+        var policy = new Rules().Policy();
+        var rejuvenation = Ground(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 1, 1);
+        var full = new Belt { Items = [.. Enumerable.Range(0, 4).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
+        Assert.Equal(PickupVerdict.Take, policy.Decide(rejuvenation, Context([], full)).Verdict);
+        var three = Enumerable.Range(0, DefaultPickupPolicy.RejuvenationsWaiting).Select(i => Carried(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, i, 0)).ToList();
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(rejuvenation, Context(three, full)).Verdict);
     }
 
     [Fact]
     public void A_potion_that_would_take_a_column_beyond_its_kinds_in_the_layout_is_left()
     {
-        var rules = new Rules { Layout = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Wearable = false };
-        var policy = rules.Policy();
+        var policy = new Rules { Layout = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Wearable = false }.Policy();
         // Three columns of healing, full (no belt worn: one row), the fourth empty.
         var belt = new Belt { Items = [.. Enumerable.Range(0, 3).Select(c => InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, c))] };
         Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
         Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
-        // (Gold farming: no potion into the inventory.)
-        rules.NoPotions = true;
-        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
     }
 
     // ---- The town trips (TownTripCheck) ----

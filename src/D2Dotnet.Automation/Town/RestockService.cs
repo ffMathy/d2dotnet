@@ -155,13 +155,12 @@ public sealed partial class RestockService
 
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
-            // The belt's columns as BeltLayout plans them: what each kind lacks (in the belt and carried for it).
-            var layout = _plan.BeltLayout();
-            var belt = _reader.ReadInventory().Belt;
-            int Lacking(PotionType type) => Math.Max(0, belt.Rows * layout.Count(t => t == type)
-                - belt.Items.Count(i => InventoryRoom.FitsColumn(i, type)) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
+            // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
+            // kind), less what she carries for it: the whole belt, and nothing over for the inventory.
+            var needs = BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout());
+            int Lacking(PotionType type) => Math.Max(0, needs.GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
-            await _shops.BuyAsync(ui, healing, Math.Min(room, Lacking(PotionType.Healing)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _shops.BuyAsync(ui, healing, Lacking(PotionType.Healing), cancellationToken: cancellationToken).ConfigureAwait(false);
             await _shops.BuyAsync(ui, mana, Lacking(PotionType.Mana), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_roles.Field.NoPotions)
                 return;
@@ -201,11 +200,8 @@ public sealed partial class RestockService
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            // A caster's spells run on mana (a pack fought with Fire Ball empties it in a minute): spares of it too.
-            // (Half the loot room given up for them: with 10 to 12 cells free she bought 6, and levelling in the Worldstone
-            // Keep ran out of mana every 8 minutes, back to town at 1 to 4%.)
-            // (At least four, keeping two cells for loot: with the cube, the staff and Duriel's thawing potions carried, the
-            // loot room left none, and the tombs' tries ended at 0% mana.)
+            // Spares of mana beside the belt only for a build that asks for them (the built-in ones ask for none: the belt
+            // alone, filled at every visit); half the loot room at most.
             var manaCarried = Carried().Count(i => i.IsManaPotion);
             var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
                 Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));

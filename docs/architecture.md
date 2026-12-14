@@ -57,7 +57,7 @@ made with), and a utility AI that picks the next activity (one's own `IActivityS
    with `FakeTimeProvider`. `Thread.Sleep` and a bare `Task.Delay` are banned in the automation projects by
    `BannedApiAnalyzers`. The same ban holds `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
    `SetForegroundWindow` and `SetFocus` (as P/Invokes, through the repository's own analyzer and
-   `BannedNativeImports.txt`, stage 4), which complements `NoRealInputTests` at compile time.
+   `analyzers/rules/BannedNativeImports.txt`, stage 4), which complements `NoRealInputTests` at compile time.
 4. **One input writer.** The bot thread is the only code that sends input. Reflexes (potions) run at safe points on
    that thread, never on a parallel thread. That keeps today's proven timing and the hook's single Shift and hover
    state.

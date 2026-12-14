@@ -31,6 +31,12 @@ public sealed class OverlayScene
     /// <summary>Her character (level, gold, stats, resistances, skills), or null when she was not read.</summary>
     public CharacterPanelModel? Character { get; set; }
 
+    /// <summary>What she has on her (carried, in the belt, worn), or null when it was not read.</summary>
+    public ItemsPanelModel? Items { get; set; }
+
+    /// <summary>The game's panels open now: the cards keep clear of them.</summary>
+    public Game.OpenMenus Menus { get; set; }
+
     /// <summary>Where she stands (for the halo round her).</summary>
     public (int X, int Y)? Me { get; set; }
 
@@ -57,6 +63,7 @@ public sealed class OverlayScene
     public bool SameAs(OverlayScene? other) =>
         other is not null
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Rewards == other.Rewards && Equals(Character, other.Character)
+        && Equals(Items, other.Items) && Menus == other.Menus
         && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
 

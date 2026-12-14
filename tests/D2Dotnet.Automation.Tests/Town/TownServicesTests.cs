@@ -69,25 +69,56 @@ public sealed class TownServicesTests
     }
 
     [Fact]
-    public void The_potions_wanted_are_the_belt_s_free_slots_and_the_spares_the_loot_room_leaves()
+    public void The_potions_wanted_are_the_belt_s_free_slots_and_none_for_the_inventory()
     {
         var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
-        game.Inventory = new Inventory
+        game.Inventory = new Inventory { Belt = new Belt { Equipped = ItemId.Belt, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] } };
+        // A belt of 3 rows (12 slots) with one potion.
+        Assert.Equal((11, 0), plan.PotionsWanted());
+    }
+
+    private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
+
+    [Fact]
+    public void An_empty_belt_needs_its_layout_and_a_begun_one_more_of_what_its_columns_hold()
+    {
+        // (3 rows.)
+        var needs = BeltNeeds.Of(new Belt { Equipped = ItemId.Belt }, TwoAndTwo);
+        Assert.Equal((6, 6), (needs[PotionType.Healing], needs[PotionType.Mana]));
+
+        // A healing column of one, a rejuvenation's of one, a mana column of two in the first place: 2 + 2 healing, 1 mana, and
+        // the empty column is the mana column still missing.
+        var begun = new Belt
         {
-            Belt = new Belt { Equipped = ItemId.Belt, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] },
-            Items = [Carried(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0, 0)],
+            Equipped = ItemId.Belt,
+            Items =
+            [
+                InBelt(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 0), InBelt(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 4),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1), InBelt(ItemId.RejuvenationPotion, ItemTypeCode.RejuvPotion, 3),
+            ],
         };
-        // A belt of 3 rows (12 slots) with one potion; 39 cells free, 6 of the loot room kept: 5 spares (6 less the one carried).
-        Assert.Equal((11, 5), plan.PotionsWanted());
+        needs = BeltNeeds.Of(begun, TwoAndTwo);
+        Assert.Equal((4, 4), (needs[PotionType.Healing], needs[PotionType.Mana]));
+        Assert.Equal(begun.Rows * 4 - begun.Items.Count, needs.Values.Sum());
+        Assert.Null(BeltNeeds.ColumnToFree(begun, TwoAndTwo));
     }
 
     [Fact]
-    public void No_spares_when_the_inventory_is_short_of_the_loot_room()
+    public void A_column_of_a_kind_too_many_is_drunk_empty_for_the_kind_that_lacks_one()
     {
-        var (plan, game, _) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
-        // 36 cells taken of 40: 4 free, less half the loot room (6), leaves none.
-        game.Inventory = new Inventory { Items = Enumerable.Range(0, 36).Select(i => Carried(ItemId.Key, "key", i % 10, i / 10)).ToList() };
-        Assert.Equal(0, plan.PotionsWanted().Spare);
+        // Healing in three columns, mana in one, two and two wanted: the shortest healing column goes.
+        var belt = new Belt
+        {
+            Equipped = ItemId.Belt,
+            Items =
+            [
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 4),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 1), InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 5),
+                InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 2), InBelt(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, 3),
+            ],
+        };
+        Assert.Equal(2, BeltNeeds.ColumnToFree(belt, TwoAndTwo));
+        Assert.Null(BeltNeeds.ColumnToFree(belt, [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
     }
 
     [Fact]
@@ -104,7 +135,8 @@ public sealed class TownServicesTests
         game.Inventory = new Inventory
         {
             Gold = 5000,
-            Items = Enumerable.Range(0, ProfileRestockPlan.SpareMana).Select(i => Carried(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, i % 10, i / 10)).ToList(),
+            Items = [],
+            Belt = new Belt { Equipped = ItemId.Belt, Items = [.. new[] { 2, 3, 6, 7, 10, 11 }.Select(x => InBelt(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, x))] },
         };
         Assert.False(plan.ManaMissing());
         // (Stage 44: a Barbarian, as the Paladin's Hammerdin lives on mana.)
@@ -154,11 +186,11 @@ public sealed class TownServicesTests
     }
 
     [Fact]
-    public void The_plan_s_numbers_are_the_old_shop_s()
+    public void The_plan_s_numbers_are_the_shop_s_with_no_potion_beside_the_belt()
     {
         IRestockPlan plan = Plan(CharacterClass.Sorceress, AreaId.KurastDocks).Plan;
-        Assert.Equal((6, 14, 4, 6, 3), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
-        Assert.Equal((6, 14, 4, 6, 3, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
+        Assert.Equal((0, 0, 0, 6, 3), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
+        Assert.Equal((0, 0, 0, 6, 3, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
             ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, ShopService.RepairReserve, InventoryRoom.LootRoom));
         Assert.Equal(12_000, GoldService.CarryFloat);
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
@@ -199,7 +231,7 @@ public sealed class TownServicesTests
     [InlineData(0, false, true, 1.0, 500 + 3_000)]
     [InlineData(0, false, false, 0.4, 3_000 + 3_000)]
     public void A_purchase_needs_its_cost_and_the_repair_reserve(int potions, bool mana, bool tomes, double durability, int needed) =>
-        Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, ProfileRestockPlan.SpareMana));
+        Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, spareMana: 14));
 
     [Theory]
     [InlineData(false, true, 3_813, true)]

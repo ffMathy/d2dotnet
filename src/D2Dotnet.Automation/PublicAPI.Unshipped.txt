@@ -363,8 +363,6 @@ D2Dotnet.Automation.Combat.RaiserReach.ShotFrom(D2Dotnet.Game.MainPlayer! player
 D2Dotnet.Automation.Combat.MonsterMotionTracker.StillFor(D2Dotnet.Game.Monster! monster) -> System.TimeSpan
 D2Dotnet.Automation.Combat.FightSession.RaiserHops.get -> int
 D2Dotnet.Automation.Combat.FightSession.RaiserHops.set -> void
-D2Dotnet.Automation.Combat.IAttackTactics.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
-D2Dotnet.Automation.Combat.IAttackStrategy.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
 D2Dotnet.Automation.Combat.AttackTacticsChain.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
 D2Dotnet.Automation.Combat.CrowdBlast
 D2Dotnet.Automation.Combat.CrowdBlastOptions
@@ -432,6 +430,25 @@ D2Dotnet.Automation.Town.PortalTimes.Leaving.get -> System.DateTime?
 D2Dotnet.Automation.Town.PortalTimes.Leaving.init -> void
 D2Dotnet.Automation.Town.PortalTimes.Clicks.get -> int
 D2Dotnet.Automation.Town.PortalTimes.Clicks.init -> void
-D2Dotnet.Automation.Steps.IUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.World.MonsterQueries.MakerRank(D2Dotnet.Game.Monster! monster) -> int
 D2Dotnet.Automation.Combat.CrowdBlast.CastAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Point at, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.BeltNeeds
+const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.RejuvenationsWaiting = 3 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 0 -> int
+static D2Dotnet.Automation.Items.BeltNeeds.ColumnToFree(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> int?
+static D2Dotnet.Automation.Items.BeltNeeds.Of(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.PotionType, int>!
+*REMOVED*const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.PotionReserve = 11 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 4 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 6 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 14 -> int
+D2Dotnet.Automation.Combat.AttackStrategyExtensions
+D2Dotnet.Automation.Combat.IAttackByTarget
+D2Dotnet.Automation.Combat.IAttackByTarget.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
+D2Dotnet.Automation.Combat.IAttackPreference
+D2Dotnet.Automation.Combat.IAttackPreference.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Steps.IRepeatedUnitClicks
+D2Dotnet.Automation.Steps.IRepeatedUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.World.MonsterQueries.ExplodesOnDeath(D2Dotnet.Game.Monster! monster) -> bool
+static D2Dotnet.Automation.Combat.AttackStrategyExtensions.StopsAtFirstHit(this D2Dotnet.Automation.Combat.IAttackStrategy! attack, D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool

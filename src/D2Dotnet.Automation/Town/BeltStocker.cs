@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
@@ -50,12 +51,12 @@ public sealed partial class BeltStocker
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    /// <summary>True when the belt is less than half full, or holds no mana potion the build needs.</summary>
+    /// <summary>True when a slot of the belt is empty, or it holds fewer mana potions than the build's columns take: all she drinks from is the belt, so no visit leaves it short.</summary>
     public bool BeltRunsShort()
     {
         var belt = _reader.ReadInventory().Belt;
-        // (Or no mana potion in it: a belt full of healing potions bought none, out of mana again in Act 5.)
-        return belt.Items.Count < belt.Rows * 4 / 2 || _plan.ManaMissing();
+        // (Or too few mana potions in it: a belt full of healing potions bought none, out of mana again in Act 5.)
+        return belt.Items.Count < belt.Rows * 4 || _plan.ManaMissing();
     }
 
     /// <summary>Potions bought (paid from the stash's gold too: no trip to the stash for it), then the belt refilled.</summary>
@@ -64,30 +65,34 @@ public sealed partial class BeltStocker
     public async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
+        // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.
+        await FreeBeltForHealingAsync(cancellationToken).ConfigureAwait(false);
         // (Paid from the stash's gold too: no trip to the stash for it.)
         await _restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _refiller.RefillBeltAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// A belt with more than two columns of mana potions has too little room for healing ones: in town, the extra mana
-    /// columns are drunk empty (mana potions are cheap), so healing potions get columns.
+    /// The belt's columns made those of the layout: while a kind it plans lacks a column and another holds one too many
+    /// (healing potions picked up in a mana column, a third column of mana), that column is drunk empty in town, where
+    /// potions are cheap, and filled with its own kind.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
     {
+        var told = -1;
         for (var round = 0; round < 8; round++)
         {
             var belt = _reader.ReadInventory().Belt;
-            var manaColumns = belt.Items.Where(i => i.IsManaPotion).Select(i => i.Position.X % 4).Distinct().ToList();
-            if (manaColumns.Count <= 2)
+            if (BeltNeeds.ColumnToFree(belt, _plan.BeltLayout()) is not { } column)
                 return;
-            // The mana column with the fewest potions goes first; its bottom potion is drunk with its belt key.
-            var column = manaColumns.OrderBy(c => belt.Items.Count(i => i.Position.X % 4 == c)).First();
-            if (round == 0)
-                Log(_logger, $"The belt has {manaColumns.Count} columns of mana potions: drinking one empty for healing potions.");
+            if (told != column)
+                Log(_logger, $"Belt column {column + 1} holds {belt.Items.First(i => i.Position.X % 4 == column).Class}, more columns of it than wanted: drinking it empty for another kind.");
+            told = column;
             _input.Press(_keys.Keys.UseBelt[column]);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(700), "TownChores.FreeBeltForHealing", cancellationToken).ConfigureAwait(false);
+            // (The next as soon as this one is gone from the belt.)
+            for (var waited = 0; waited < 700 && _reader.ReadInventory().Belt.Items.Count >= belt.Items.Count; waited += 20)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "TownChores.FreeBeltForHealing", cancellationToken).ConfigureAwait(false);
         }
     }
 
