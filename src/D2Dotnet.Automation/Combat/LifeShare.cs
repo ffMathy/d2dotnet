@@ -102,7 +102,7 @@ public sealed class LifeShare
             return [];
         var least = Math.Max(_options.Least, FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor);
         var reached = _monsters.Enemies(player.Position, kind.ReachAt(points.Level))
-            .Where(m => m.LifePercent > least && _monsters.Resistance(m, ResistanceTo(kind.Element)) < 95).ToList();
+            .Where(m => m.LifePercent > least && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
         return reached.Any(IsBoss) || reached.Count(m => _monsters.Resisted(player, m) >= _options.PackResists) >= _options.Pack ? reached : [];
     }
 

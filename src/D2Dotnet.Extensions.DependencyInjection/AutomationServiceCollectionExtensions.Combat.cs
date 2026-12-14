@@ -27,6 +27,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new MonsterQueries(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Late<IHurtCheck>())
         {
             Curses = sp.Get<CurseMarks>(),
+            Pierce = new ResistancePierce(new(() => new SkillDamage(sp.Get<GameDatabase>()))),
             Motion = sp.Get<MonsterMotionTracker>(),
         });
         // What is round a spot, for the lines of a death or a big blow.

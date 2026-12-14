@@ -5748,6 +5748,12 @@ build does about it:
   immune to her. Two casts that take nothing, and it is let be for 20 s. Six points of it come before Fire Mastery's 20.
 - *The seals are the Sanctuary's errand, not its packs* (`FieldMode.Passing`): the hops are laid round a pack where one lands,
   immune ones counted, and what resists three quarters of her attacks is not stopped for. With no way round it is as before.
+- *What is left of a resistance is hers* (`ResistancePierce`, asked through `MonsterQueries.Resistance(player, ...)`): for any class
+  and element, a Sunder Charm's 95, then the curse (a fifth of it on what was immune), then her items' "-x% to enemy
+  resistance", then a mastery that pierces (a fifth again), never under -100 (https://maxroll.gg/d2/resources/immunities,
+  https://maxroll.gg/d2/resources/sundered-charms). The choice of attack, what is immune and what hardly hurts go by it. Not
+  counted: Conviction, whose level on a monster is not read; a Sunder Charm has no worth as gear yet (70 to 90 of one's own
+  resistance is its price).
 - *Two elements in Hell, when allowed* (`Profiles.OrbFireSorceress`, the SampleBot's `--hell-respec`): there one kind of the
   High Council, the Infector, Talic, two of Baal's waves and Lister are immune to fire, and none of them to cold. Off by
   default, as a reset cannot be undone. The choice between the two is the table's (`HitsPerCast`), target by target.

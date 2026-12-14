@@ -866,3 +866,12 @@ const D2Dotnet.Automation.Items.BasePrices.ClearlyBetter = 30 -> double
 const D2Dotnet.Automation.Items.BasePrices.GoldPerPoint = 100 -> int
 static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
 static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
+D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World.ResistancePierce?
+D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
+D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
+D2Dotnet.Automation.World.ResistancePierce
+D2Dotnet.Automation.World.ResistancePierce.Left(D2Dotnet.Game.MainPlayer! player, D2Dotnet.StatId resistance, int own, int cursed = 0) -> int
+D2Dotnet.Automation.World.ResistancePierce.ResistancePierce(System.Lazy<D2Dotnet.Data.SkillDamage!>? masteries = null) -> void
+const D2Dotnet.Automation.World.ResistancePierce.Immune = 100 -> int
+const D2Dotnet.Automation.World.ResistancePierce.Lowest = -100 -> int
+const D2Dotnet.Automation.World.ResistancePierce.Sundered = 95 -> int

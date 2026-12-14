@@ -120,6 +120,7 @@ public sealed partial class FightEngineTests
 
     private static SkillTableAttack TwoElements(Fixture f, int coldMastery = 10)
     {
+        f.Monsters.Pierce = new ResistancePierce(new(() => new SkillDamage(f.Data)));
         f.Roles.Her = With(f, (SkillId.FrozenOrb, 20), (SkillId.ColdMastery, coldMastery), (SkillId.FireBall, 20), (SkillId.FireBolt, 12), (SkillId.FireMastery, 1), (SkillId.IceBolt, 1));
         return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
             f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.OrbFireSorceress]))
@@ -164,6 +165,66 @@ public sealed partial class FightEngineTests
         // (A point of Ice Bolt on the way to another skill is no attack.)
         f.Roles.Her = With(f, (SkillId.FireBall, 20), (SkillId.IceBolt, 1));
         Assert.Equal(80, AttackOf(f).Attack.Resisted(f.Roles.Her, venomLord));
+    }
+
+    // ---- Any class, any element ----
+
+    // A Javazon whose table is said to hold two elements, with what her items give.
+    private static SkillTableAttack Javazon(Fixture f, params Stat[] items)
+    {
+        var two = new SkillTable([SkillId.LightningFury, SkillId.PoisonJavelin]) { HitsPerCast = new Dictionary<SkillId, double> { [SkillId.LightningFury] = 1 }.ToFrozenDictionary() };
+        var her = With(f, (SkillId.LightningFury, 20), (SkillId.PoisonJavelin, 20));
+        f.Roles.Her = her with { Class = CharacterClass.Amazon, Stats = new StatList([.. her.Stats, .. items]) };
+        f.Monsters.Pierce = new ResistancePierce(new(() => new SkillDamage(f.Data)));
+        return new SkillTableAttack(f.Reader, f.Monsters, f.Roles.Heart, new Lazy<IFieldUpkeep>(() => f.Fight), new FakeAim(), new FakeTargeter(), f.Mana, AttackRoles.Keys(), new AnyKey(), new Clicks(),
+            f.Clock, new FlinchWatch(f.Clock.Time), new MonsterMotionTracker(f.Clock.Time), profiles: new CharacterProfileProvider([Profiles.Javazon with { Skills = two, Phases = [] }]))
+        { Damage = new(() => new SkillDamage(f.Data)) };
+    }
+
+    [GoldenFact]
+    public void An_Amazon_of_two_elements_casts_the_one_that_does_more_too()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = Javazon(f);
+        Monster Resists(int lightning, int poison) => Foe(1, new Point(112, 100), type: MonsterType.Champion) with
+        {
+            Stats = new StatList([new Stat(StatId.Life, 32_768), new Stat(StatId.LightningResist, lightning), new Stat(StatId.PoisonResist, poison)]),
+        };
+        Assert.Equal(SkillId.LightningFury, attack.Choose(f.Roles.Her, Resists(0, 94)));
+        Assert.Equal(SkillId.PoisonJavelin, attack.Choose(f.Roles.Her, Resists(94, 0)));
+        Assert.Equal(SkillId.PoisonJavelin, attack.Choose(f.Roles.Her, Resists(120, 80)));
+    }
+
+    [GoldenTheory]
+    [InlineData(120, 0, 30, false)] // "-30% to enemy lightning resistance" breaks no immunity
+    [InlineData(120, 300, 0, false)] // a Sunder Charm alone leaves 95
+    [InlineData(120, 300, 30, true)] // both: 65
+    [InlineData(96, 0, 30, true)] // not immune: 66
+    public void Her_items_count_in_what_hurts_a_monster(int resists, int sunder, int lowers, bool hurt)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var attack = Javazon(f, new Stat(StatId.PierceLightningImmunity, sunder), new Stat(StatId.EnemyLightningResist, lowers));
+        var monster = Foe(1, new Point(112, 100)) with { Stats = new StatList([new Stat(StatId.Life, 32_768), new Stat(StatId.LightningResist, resists), new Stat(StatId.PoisonResist, 150)]) };
+        Assert.Equal(hurt, attack.CanHurt(f.Roles.Her, monster));
+    }
+
+    [GoldenTheory]
+    [InlineData(StatId.ColdResist, 50, false, 0, 0, -15)] // Cold Mastery 10: 65
+    [InlineData(StatId.ColdResist, 120, false, 0, 0, 120)] // breaks no immunity
+    [InlineData(StatId.ColdResist, 120, true, 0, 0, 82)] // a fifth of it once the charm has
+    [InlineData(StatId.ColdResist, 105, false, 31, 0, 86)] // and once a curse has: 6 off, then 13
+    [InlineData(StatId.FireResist, 120, true, 31, 20, 69)] // maxroll's order: 95, a fifth of the curse, all of the items'
+    [InlineData(StatId.FireResist, 80, true, 31, 20, 29)] // not immune: the charm does nothing
+    [InlineData(StatId.FireResist, -50, false, 31, 60, -100)] // no lower than that
+    public void What_is_left_of_a_resistance_follows_the_game_s_order(StatId resistance, int own, bool sunder, int cursed, int items, int left)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var her = With(f, (SkillId.ColdMastery, 10));
+        her = her with
+        {
+            Stats = new StatList([.. her.Stats, new Stat(StatId.PierceColdImmunity, sunder ? 300 : 0), new Stat(StatId.PierceFireImmunity, sunder ? 300 : 0), new Stat(StatId.EnemyFireResist, items)]),
+        };
+        Assert.Equal(left, new ResistancePierce(new(() => new SkillDamage(f.Data))).Left(her, resistance, own, cursed));
     }
 
     // ---- The reset in Hell ----

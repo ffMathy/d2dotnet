@@ -405,7 +405,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 // (Stage 49: a trap is laid at a spot by LayTraps, never cast in a burst at the target: a burst would lay one
                 // after another past the game's cap. No build before had a trap in its table.)
                 .Where(s => !TrapPlacement.IsTrap(s.Skill))
-                .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(target, element) < 95)
+                .Where(s => target is null || !TryResistance(s.Skill, out var element) || _monsters.Resistance(player, target, element) < 95)
                 .ToList();
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
             // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom she
@@ -414,7 +414,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 usable.RemoveAll(s => Cooling(s.Skill));
             // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
             if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)
-                usable = [.. usable.OrderByDescending(s => AttackWorth.Of(damage, player, s.Skill, hits.GetValueOrDefault(s.Skill, 1), TryResistance(s.Skill, out var by) ? _monsters.Resistance(target, by) : 0))
+                usable = [.. usable.OrderByDescending(s => AttackWorth.Of(damage, player, s.Skill, hits.GetValueOrDefault(s.Skill, 1), TryResistance(s.Skill, out var by) ? _monsters.Resistance(player, target, by) : 0))
                     .Select((s, order) => (s.Skill, order))];
             Lap("usable");
             // What the class's own rules want at this one before all else (a Meteor at one standing still), when it can be cast.
@@ -441,7 +441,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             if (target is { Type: MonsterType.Normal or MonsterType.Minion } && !_monsters.GivesExperience(player, target)
                 // (Nor one that raises the others: 17.5 s and 10 attacks, Fire Bolts among them, for half an Unraveler's life.)
                 && !_monsters.IsSummoner(target)
-                && usable.Where(s => Points(s.Skill) > 0 && HurtsWeakOnes(TryResistance(s.Skill, out var element) ? _monsters.Resistance(target, element) : 0)).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
+                && usable.Where(s => Points(s.Skill) > 0 && HurtsWeakOnes(TryResistance(s.Skill, out var element) ? _monsters.Resistance(player, target, element) : 0)).OrderBy(s => _mana.ManaCostOf(player, s.Skill)).Select(s => (SkillId?)s.Skill).FirstOrDefault() is { } cheap)
                 return cheap;
             var most = usable.Select(s => Points(s.Skill)).DefaultIfEmpty(0).Max();
             var ready = usable.Where(s => Points(s.Skill) >= Math.Min(4, most)).OrderBy(s => s.Order).ToList();
@@ -474,7 +474,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // for none: she swings or throws with the left skill, which this table does not judge; before, every monster was
         // "immune to every attack" to a new build at level 1.)
         var hers = table.Where(s => player.Skills.ContainsKey(s) && WeaponCasts(s)).ToList();
-        return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(target, element) < 95);
+        return hers.Count == 0 || hers.Any(s => !TryResistance(s, out var element) || _monsters.Resistance(player, target, element) < 95);
     }
 
     /// <inheritdoc/>
@@ -486,7 +486,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         // another skill is no attack.)
         var hers = TableOf(player).Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0 && WeaponCasts(s)).ToList();
         var least = Math.Min(4, hers.Select(s => (int)player.Skills[s].Level).DefaultIfEmpty(0).Max());
-        return hers.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(monster, element) : 0).DefaultIfEmpty(0).Min();
+        return hers.Where(s => player.Skills[s].Level >= least).Select(s => TryResistance(s, out var element) ? _monsters.Resistance(player, monster, element) : 0).DefaultIfEmpty(0).Min();
     }
 
     /// <summary>

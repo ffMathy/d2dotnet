@@ -97,7 +97,7 @@ public sealed class CrowdBlast : IAttackTactics
         ArgumentNullException.ThrowIfNull(player);
         if (Blast(player) is not { } skill)
             return false;
-        var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95).ToList();
+        var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95).ToList();
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
