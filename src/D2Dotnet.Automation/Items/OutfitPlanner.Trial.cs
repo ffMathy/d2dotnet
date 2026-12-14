@@ -16,9 +16,9 @@ public sealed partial class OutfitPlanner
         var best = Best(player, items);
         var his = mercenary is null ? null : BestForMercenary(mercenary, player, items);
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.TypeCode is { } type && _data.IsItemType(type, "char"));
-        var hers = Standing(Hers(player, [.. best.Pieces.Concat(his?.Pieces ?? []).Concat(charms).DistinctBy(i => i.Id)], levelsAhead: 0), best, ItemLocation.Equipped);
+        var hers = Standing(Hers(player, [.. best.Pieces.Concat(his?.Pieces ?? []).Concat(charms).DistinctBy(i => i.Id)], levelsAhead: 0, toSpend: 0), best, ItemLocation.Equipped);
         var him = mercenary is null ? null : Standing(His(mercenary, player, [.. his!.Pieces.Where(i => !best.Holds(i.Id))]), his, ItemLocation.Mercenary);
-        return new OutfitTrial(KeyOf(hers, [.. hers.Items]) + (him is null ? "" : $" {KeyOf(him, [.. him.Items])}"), Gains(hers), him is null ? _ => 0 : Gains(him));
+        return new OutfitTrial(KeyOf(hers, [.. hers.Items]) + (him is null ? "" : $" {KeyOf(him, [.. him.Items])}"), Gains(hers), him is null ? _ => 0 : Gains(him), [.. best.Pieces, .. charms]);
 
         Func<Item, double> Gains(Wearer wearer)
         {
@@ -37,4 +37,5 @@ public sealed partial class OutfitPlanner
 /// <param name="Key">The same for the same wearers, outfits and needs.</param>
 /// <param name="Hers">What a piece adds for her.</param>
 /// <param name="His">What it adds for the mercenary (nothing without one).</param>
-internal sealed record OutfitTrial(string Key, Func<Item, double> Hers, Func<Item, double> His);
+/// <param name="Worn">Her best outfit and her charms: what helps her wear a piece.</param>
+internal sealed record OutfitTrial(string Key, Func<Item, double> Hers, Func<Item, double> His, IReadOnlyList<Item> Worn);

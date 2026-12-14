@@ -53,6 +53,9 @@ internal sealed record OutfitProblem
     /// <summary>The most a point of defence can add to <see cref="Whole"/>.</summary>
     public double DefensePoint { get; init; }
 
+    /// <summary>The points that may still go into Strength and Dexterity, the two together.</summary>
+    public int Points { get; init; }
+
     /// <summary>The bonus of the set items of these bits worn together: its own worth and what it adds to the totals.</summary>
     public required Func<ulong, (double Own, GearTotals Totals)> SetBonus { get; init; }
 
@@ -140,9 +143,9 @@ internal sealed class OutfitSolver
             var (ownNow, totalsNow) = (own + choice.Own, totals + choice.Totals);
             if (AtMost(place + 1, ownNow, totalsNow, sets | choice.Sets) <= _bestWorth)
                 continue;
-            // (Asking more than everything chosen and everything left could give: never to be put on.)
+            // (Asking more than everything chosen, everything left and the points to spend could give: never to be put on.)
             var now = held.With(choice);
-            if (now.NeedsStrength > now.GivesStrength + _givesLeft[place + 1].Strength || now.NeedsDexterity > now.GivesDexterity + _givesLeft[place + 1].Dexterity)
+            if (now.NeedsStrength > now.GivesStrength + _givesLeft[place + 1].Strength + _problem.Points || now.NeedsDexterity > now.GivesDexterity + _givesLeft[place + 1].Dexterity + _problem.Points)
                 continue;
             _chosen[place] = choice;
             Walk(place + 1, ownNow, totalsNow, sets | choice.Sets, now);

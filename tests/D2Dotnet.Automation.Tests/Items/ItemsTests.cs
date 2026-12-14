@@ -193,7 +193,7 @@ public sealed class ItemsTests
         var gear = Gear();
         var plate = Of("plt");
         var needs = plate.Info!.RequiredStrength;
-        var her = Her(CharacterClass.Sorceress, level: 40, strength: needs - 10);
+        var her = Her(CharacterClass.Sorceress, level: 40, strength: needs - 3);
         Assert.False(gear.CanWear(her, plate));
         Assert.True(gear.Gain(plate, her, []) >= 8, $"a {plate.Class} gains {gear.Gain(plate, her, [])} over no armour");
         Assert.False(gear.IsUpgrade(plate, her, []));
@@ -201,7 +201,7 @@ public sealed class ItemsTests
         Assert.Equal(needs, gear.Strength.StrengthWanted);
 
         var far = Gear();
-        far.IsUpgrade(plate, Her(CharacterClass.Sorceress, level: 40, strength: needs - 41), []);
+        far.IsUpgrade(plate, Her(CharacterClass.Sorceress, level: 40, strength: needs - 11), []);
         Assert.Equal(0, far.StrengthWanted);
     }
 

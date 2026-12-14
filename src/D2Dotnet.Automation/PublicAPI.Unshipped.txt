@@ -1813,5 +1813,37 @@ D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
 D2Dotnet.Automation.Quests.QuestCatalog.Rewards.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!
 D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.get -> bool
 D2Dotnet.Automation.Survival.SurvivalCheck.ChecksAtBeats.set -> void
+D2Dotnet.Automation.Build.PointSpender.Logger.get -> Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Build.PointSpender!>?
+D2Dotnet.Automation.Build.PointSpender.Logger.init -> void
+D2Dotnet.Automation.Build.PointSpender.Outfits.get -> D2Dotnet.Automation.Items.IOutfits?
+D2Dotnet.Automation.Build.PointSpender.Outfits.init -> void
+D2Dotnet.Automation.Items.IOutfits.Waiting() -> D2Dotnet.Automation.Items.WaitingOutfit?
+D2Dotnet.Automation.Items.OutfitPlanner.Waiting() -> D2Dotnet.Automation.Items.WaitingOutfit?
+D2Dotnet.Automation.Items.OutfitPlanner.Waiting(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Automation.Items.WaitingOutfit?
+D2Dotnet.Automation.Items.WaitingOutfit
+D2Dotnet.Automation.Items.WaitingOutfit.<Clone>$() -> D2Dotnet.Automation.Items.WaitingOutfit!
+D2Dotnet.Automation.Items.WaitingOutfit.Deconstruct(out D2Dotnet.Automation.Items.Outfit! Outfit, out int Strength, out int Dexterity, out double Gain) -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Dexterity.get -> int
+D2Dotnet.Automation.Items.WaitingOutfit.Dexterity.init -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Equals(D2Dotnet.Automation.Items.WaitingOutfit? other) -> bool
+D2Dotnet.Automation.Items.WaitingOutfit.For.get -> string!
+D2Dotnet.Automation.Items.WaitingOutfit.For.init -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Gain.get -> double
+D2Dotnet.Automation.Items.WaitingOutfit.Gain.init -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Lacks.get -> string!
+D2Dotnet.Automation.Items.WaitingOutfit.Outfit.get -> D2Dotnet.Automation.Items.Outfit!
+D2Dotnet.Automation.Items.WaitingOutfit.Outfit.init -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Strength.get -> int
+D2Dotnet.Automation.Items.WaitingOutfit.Strength.init -> void
+D2Dotnet.Automation.Items.WaitingOutfit.WaitingOutfit(D2Dotnet.Automation.Items.Outfit! Outfit, int Strength, int Dexterity, double Gain) -> void
+D2Dotnet.Automation.Items.WaitingOutfit.Why.get -> string!
+D2Dotnet.Automation.Items.WaitingOutfit.Why.init -> void
+override D2Dotnet.Automation.Items.WaitingOutfit.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WaitingOutfit.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WaitingOutfit.ToString() -> string!
+static D2Dotnet.Automation.Items.WaitingOutfit.operator !=(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
+static D2Dotnet.Automation.Items.WaitingOutfit.operator ==(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.get -> System.Action?
+D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.init -> void
 static D2Dotnet.Automation.Town.CubeUpgrades.FreeCells(D2Dotnet.Game.Inventory! inventory) -> int
 static D2Dotnet.Automation.Town.CubeUpgrades.IsCrowded(D2Dotnet.Game.Inventory! inventory) -> bool

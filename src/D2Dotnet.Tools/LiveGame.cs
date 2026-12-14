@@ -144,7 +144,12 @@ public sealed class LiveGame : IDisposable
     // (Stage 69, step 14: the planner asks only for her, read anew; the probe gives it its plain read, as the read-only
     // ReadOnlyTownServices answered the ILegacyTownServices seam's Player before both went.)
     public RunewordPlanner Runewords => _runewords ??=
-        new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), Player, TimeProvider.System);
+        new RunewordPlanner(Reader, Data, Gear, new SocketCountFileStore(Folder), Player, TimeProvider.System) { Outfits = Outfits };
+
+    /// <summary>The best outfit of all she has, as the bot puts it on.</summary>
+    public OutfitPlanner Outfits => _outfits ??= new OutfitPlanner(Reader, Data, Gear, CharacterProfileProvider.Default, Player, TimeProvider.System);
+
+    private OutfitPlanner? _outfits;
 
     /// <summary>
     /// A picture of the game's window saved for <paramref name="moment"/> in the bot's screenshots folder (where the

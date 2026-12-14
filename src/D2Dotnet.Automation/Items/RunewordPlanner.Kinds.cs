@@ -52,7 +52,7 @@ public sealed partial class RunewordPlanner
         var (player, equipped) = (worn.Player, worn.Equipped);
         var sockets = runeword.Runes.Count;
         plan = _data.Items.Where(k => k.Type.Length > 0 && k.MaxSockets >= sockets && !k.IsQuest).Select(k => Planned(k, sockets))
-            .Where(b => _gear.SlotOf(b) == GearSlot.Weapon && !_gear.TakesBoth(player, b) && Fits(runeword, b) && _gear.CanWear(player, b))
+            .Where(b => _gear.SlotOf(b) == GearSlot.Weapon && !_gear.TakesBoth(player, b) && Fits(runeword, b) && _gear.CanWear(player, b, worn.Gives))
             .Select(b =>
             {
                 var made = Made(runeword, b);
@@ -93,7 +93,7 @@ public sealed partial class RunewordPlanner
         {
             var level = word.Runes.Max(r => _data.Items.Find(r)?.RequiredLevel ?? 0);
             if (level <= player.Level && _data.Items.Where(k => k.Type.Length > 0 && k.MaxSockets >= word.Runes.Count && !k.IsQuest).Select(k => Planned(k, word.Runes.Count))
-                    .Where(b => _gear.SlotOf(b) == GearSlot.Shield && Fits(word, b) && _gear.CanWear(player, b)).Select(b => Made(word, b)).MaxBy(s => _gear.Score(s, player.Class) ?? 0) is { } made)
+                    .Where(b => _gear.SlotOf(b) == GearSlot.Shield && Fits(word, b) && _gear.CanWear(player, b, worn.Gives)).Select(b => Made(word, b)).MaxBy(s => _gear.Score(s, player.Class) ?? 0) is { } made)
                 shields.Add((word, made));
         }
 
@@ -113,7 +113,7 @@ public sealed partial class RunewordPlanner
 
     private static string Written(IReadOnlyDictionary<ItemId, int> owned, Worn worn) =>
         $"{worn.Player.Class} {worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} "
-        + $"{string.Join(",", worn.Equipped.Concat(worn.Hands).Select(i => i.Id.Value))} {string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"))}";
+        + $"{worn.Player.GetStat(StatId.StatPoints)} {string.Join(",", worn.Gives.Concat(worn.Hands).Select(i => i.Id.Value))} {string.Join(",", owned.OrderBy(r => r.Key).Select(r => $"{r.Key}{r.Value}"))}";
 
     // A runeword for a weapon and a shield both (Spirit): what the shield's would take, told once for each Strength she has.
     private void LogShieldsStrength(Worn worn)
@@ -123,7 +123,7 @@ public sealed partial class RunewordPlanner
         {
             var shields = _data.Items.Where(k => k.Type.Length > 0 && k.MaxSockets >= plan.Runeword.Runes.Count && !k.IsQuest).Select(k => Planned(k, plan.Runeword.Runes.Count))
                 .Where(b => _gear.SlotOf(b) == GearSlot.Shield && Fits(plan.Runeword, b) && _gear.IsForClass(b, worn.Player.Class)).ToList();
-            if (shields.Count == 0 || shields.Exists(b => _gear.CanWear(worn.Player, b)) || shields.MinBy(b => GearEvaluator.RequiredStrength(b)) is not { } least)
+            if (shields.Count == 0 || shields.Exists(b => _gear.CanWear(worn.Player, b, worn.Gives)) || shields.MinBy(b => GearEvaluator.RequiredStrength(b)) is not { } least)
                 continue;
             var line = $"{plan.Runeword.Name} in the shield as well as in the weapon would take a {NameOf(least)}: {GearEvaluator.RequiredStrength(least)} Strength and level {least.Info?.RequiredLevel}; she has {strength} and {worn.Player.Level}.";
             if (line != _strengthTold)

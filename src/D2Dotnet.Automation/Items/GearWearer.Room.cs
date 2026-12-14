@@ -54,6 +54,25 @@ public sealed partial class GearWearer
         HasRoom(carried, incoming) || Mover is not null && incoming is [var one] && ItemGrid.SizeOf(one) is var (width, height)
             && Packing.ItemPacking.RoomInBag(carried, width, height) is not null;
 
+    // The same for several taken one after the other, the bag laid out anew for each as the stash service does.
+    private bool FitAll(IReadOnlyList<Item> carried, IReadOnlyList<Item> incoming)
+    {
+        if (Mover is null)
+            return HasRoom(carried, incoming);
+        var bag = carried.ToList();
+        foreach (var item in incoming)
+        {
+            var (width, height) = ItemGrid.SizeOf(item);
+            if (Packing.ItemPacking.RoomInBag(bag, width, height) is not { } room)
+                return false;
+            foreach (var move in room.Moves)
+                bag[bag.FindIndex(i => i.Id == move.Item.Id)] = move.Item with { Position = new Point(move.To.X, move.To.Y) };
+            bag.Add(item with { Location = ItemLocation.Inventory, Position = new Point(room.Place.X, room.Place.Y) });
+        }
+
+        return true;
+    }
+
     // What was put in the stash to make room for a swap and belongs in the bag (a runeword's base): taken back after it.
     private readonly HashSet<UnitId> _putAway = [];
 
@@ -75,7 +94,8 @@ public sealed partial class GearWearer
         if (room())
             return true;
         static string Named(IEnumerable<Item> items) => string.Join(" and the ", items.Select(i => i.Info?.Name?.Trim() ?? i.Class.ToString()));
-        Log(_logger, $"No room in the bag for the {Named(off)} coming off for the {Named(swap)}: the bag cleared first.");
+        Log(_logger, off.Count == 0 ? $"No room in the bag for the {Named(swap)} from the stash: the bag cleared first."
+            : $"No room in the bag for the {Named(off)} coming off for the {Named(swap)}: the bag cleared first.");
         var keep = swap.Select(i => i.Id).Concat(_group).ToHashSet();
         await _stash.StoreAsync(keep, also: null, cancellationToken).ConfigureAwait(false);
         if (!room() && SellLoot is { } sell)
@@ -89,7 +109,7 @@ public sealed partial class GearWearer
 
         if (room())
             return true;
-        _roles.Proof.Failure($"No room for the {Named(off)} with all that can go out of the bag: the {Named(swap)} not worn yet.");
+        _roles.Proof.Failure($"No room for the {Named(off.Count == 0 ? swap : off)} with all that can go out of the bag: the {Named(swap)} not worn yet.");
         return false;
     }
 

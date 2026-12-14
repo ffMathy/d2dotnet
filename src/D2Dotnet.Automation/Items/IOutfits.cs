@@ -10,6 +10,9 @@ public sealed record Outfit(IReadOnlyList<Item> Pieces, double Worth)
     /// <summary>The weapon or claw held in the off hand, by a class that can; null for none.</summary>
     public Item? OffHandWeapon { get; init; }
 
+    // The points put into Strength and Dexterity for it, and the piece each was for (none when it can be worn as she is).
+    internal IReadOnlyList<(Item For, PointsShort Short)> Lacks { get; init; } = [];
+
     /// <summary>True when the item is in it.</summary>
     public bool Holds(UnitId item) => Pieces.Any(p => p.Id == item);
 }
@@ -22,6 +25,23 @@ public sealed record OutfitGain(double Gain, Outfit With, Outfit Without)
 {
     /// <summary>The difference in a player's words: "a Broad Sword with a Tower Shield beats the Claymore: faster casts, +25 fire resistance".</summary>
     public string Why { get; init; } = "";
+}
+
+/// <summary>A better outfit of what she has, a few stat points short of being worn.</summary>
+/// <param name="Outfit">The outfit.</param>
+/// <param name="Strength">The points of Strength she lacks for it, with what its other pieces give.</param>
+/// <param name="Dexterity">The points of Dexterity she lacks for it.</param>
+/// <param name="Gain">What it adds to the best she can wear now.</param>
+public sealed record WaitingOutfit(Outfit Outfit, int Strength, int Dexterity, double Gain)
+{
+    /// <summary>What the points are for: "the Battle Sword's Spirit".</summary>
+    public string For { get; init; } = "";
+
+    /// <summary>What it is better by, in a player's words.</summary>
+    public string Why { get; init; } = "";
+
+    /// <summary>"2 strength and 12 dexterity".</summary>
+    public string Lacks => new PointsShort(Strength, Dexterity).ToString();
 }
 
 /// <summary>Something on offer, and what it costs.</summary>
@@ -65,6 +85,12 @@ public interface IOutfits
     /// hand free (a fine shield waits for its sword).
     /// </summary>
     bool Keeps(Item item);
+
+    /// <summary>
+    /// The outfit of what she has that waits for a few points of Strength and Dexterity (those she has to spend and a few
+    /// levels'), when it is worth more than they would be in Vitality; null for none.
+    /// </summary>
+    WaitingOutfit? Waiting();
 
     /// <summary>A piece the game would not let her wear: left out of every outfit for the rest of this game.</summary>
     void Refuse(UnitId piece);

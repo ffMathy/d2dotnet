@@ -26,7 +26,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    public override string Title => $"{_act}: every waypoint";
+    public override string Title => $"{Goals.Goals.ActName(_act)}: every waypoint";
 
     // The act's last quest, whose end it goes with.
     /// <inheritdoc/>

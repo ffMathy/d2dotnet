@@ -181,6 +181,10 @@ public sealed partial class FightEngineTests
         gun.Shots.Look(f.Roles.Her);
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(100));
         Assert.Equal(TacticResult.Pass, await rule.TryAsync(f.Context(f.World.Monsters[0])));
+        // (Told so only once its life has had the time to show what hit it: half of those told at once were dead a moment later.)
+        Assert.DoesNotContain(f.Lines.Lines, l => l.Contains("lived through", StringComparison.Ordinal));
+        f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(400));
+        gun.Shots.Look(f.Roles.Her);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Skeleton 5 lived through what was to kill it", StringComparison.Ordinal));
     }
 

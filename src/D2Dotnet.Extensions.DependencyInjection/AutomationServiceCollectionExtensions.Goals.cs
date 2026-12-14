@@ -94,6 +94,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time)
         {
             Errands = () => sp.Get<QuestCatalog>().Rewards, Reporter = sp.Get<IActivityReporter>(),
+            ErrandDone = () => sp.Get<IAutomationEvents>().Publish(new RewardsWaiting([.. sp.Get<QuestServices>().Rewards.Waiting().Select(QuestRewards.NameOf)])),
         });
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
         // What a quest's place is to her before she goes there: too dangerous, and she levels first.
