@@ -24,6 +24,7 @@
 
   <ItemGroup>
     <!-- The helpers shared with the automation's tests (no tests in them); GoldenServices' roles are each project's own. -->
+    <Compile Include="../D2Dotnet.Automation.Tests/BesideHerPlay.cs" Link="Shared/BesideHerPlay.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Architecture/ArchitectureRule.cs" Link="Shared/ArchitectureRule.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/BotDataFolder.cs" Link="Shared/BotDataFolder.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/FakeGameState.cs" Link="Shared/FakeGameState.cs" />
