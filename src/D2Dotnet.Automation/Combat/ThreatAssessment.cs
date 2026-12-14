@@ -112,7 +112,7 @@ public sealed class ThreatAssessment : IThreatAssessment
     private readonly ICharacterProfileProvider _profiles;
     private readonly Func<MainPlayer, double> _healing;
     private readonly ThreatOptions _options;
-    private readonly Lazy<SkillDamage> _skills;
+    private readonly SkillOnTarget _onTarget;
 
     /// <summary>The threat by the tables of <paramref name="data"/>.</summary>
     /// <param name="data">The game's tables.</param>
@@ -133,7 +133,7 @@ public sealed class ThreatAssessment : IThreatAssessment
         (_data, _strength, _acts, _monsters, _profiles) = (data, strength, acts, monsters, profiles);
         _healing = healing ?? (static _ => 0);
         _options = options ?? new ThreatOptions();
-        _skills = new(() => new SkillDamage(data));
+        _onTarget = new SkillOnTarget(data, monsters, () => acts.KnownAct?.Difficulty ?? Difficulty.Normal);
     }
 
     /// <inheritdoc/>
@@ -284,16 +284,7 @@ public sealed class ThreatAssessment : IThreatAssessment
     {
         double best = 0;
         foreach (var attack in _profiles.For(her).Skills.Attacks)
-        {
-            var level = her.Skills.TryGetValue(attack, out var points) ? points.Level : 0;
-            if (level == 0)
-                continue;
-            var resists = SkillTableAttack.ResistanceOf(attack) is { } stat ? Math.Clamp(_monsters.Resistance(monster, stat), -100, 100) : 0;
-            var damage = _skills.Value.At(attack, level, s => her.Skills.TryGetValue(s, out var p) ? p.Level : 0);
-            var mastery = her.Skills.Where(s => _skills.Value.MasteryOf(s.Key) is { Pierces: false } of && of.Element == _data.SkillTraits.Find(attack)?.Element)
-                .Sum(s => _skills.Value.Mastery(s.Key, s.Value.Level));
-            best = Math.Max(best, damage * (1 + mastery / 100.0) * (1 - resists / 100.0));
-        }
+            best = Math.Max(best, _onTarget.DamageTo(her, attack, monster));
 
         var swing = ((her.GetStat(StatId.MinDamage) ?? 1) + (her.GetStat(StatId.MaxDamage) ?? 2)) / 2.0 * (1 + (her.GetStat(StatId.Strength) ?? 0) / 100.0)
             * (1 - Math.Clamp(_monsters.Resistance(monster, StatId.DamageReduced), 0, 100) / 100.0);

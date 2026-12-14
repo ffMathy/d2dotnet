@@ -24,8 +24,16 @@ public static partial class AutomationServiceCollectionExtensions
     // What the best healing potion in her belt gives her a second.
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
-        var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
-        return her => reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max();
+        var (reader, time, effects) = (sp.Get<GameReader>(), sp.Get<IGameClock>().Time, new PotionEffects(sp.Get<GameDatabase>()));
+        // (Read once a second: it walks every item of the game, and a choice of a landing asks for the threat at each of many spots.)
+        (DateTimeOffset At, double Rate)? last = null;
+        return her =>
+        {
+            var now = time.GetUtcNow();
+            if (last is not { } known || now - known.At is var ago && (ago >= TimeSpan.FromSeconds(1) || ago < TimeSpan.Zero))
+                last = known = (now, reader.ReadInventory().Belt.Items.Where(i => i.IsHealingPotion).Select(i => effects.Of(i.Class, her.Class)?.Rate ?? 0).DefaultIfEmpty(0).Max());
+            return known.Rate;
+        };
     }
 
     private static IServiceCollection AddCombat(this IServiceCollection services)
@@ -63,7 +71,7 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
         // The clear of the enemies near her, the summoners first.
-        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>() });
+        services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
             sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
@@ -95,12 +103,15 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
-            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>() });
+            sp.Log<CrowdBlast>()) { Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each
         // does nothing for a build without its skill). The attack and its Meteor share one motion tracker.
-        services.TryAddSingleton(sp => new SkillEconomy(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
+        services.TryAddSingleton(sp => new SkillOnTarget(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal));
+        services.TryAddSingleton(sp => new ShotsInFlight(sp.Get<SkillOnTarget>(), sp.Get<SkillCooldowns>(), sp.Get<GameReader>(), sp.Get<SkillMana>(), sp.Get<IGameClock>().Time,
+            () => sp.Get<GameDatabase>().SkillTraits, sp.Log<ShotsInFlight>()));
+        services.TryAddSingleton(sp => new SkillEconomy(sp.Get<SkillOnTarget>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>()) { OnItsWay = sp.Get<ShotsInFlight>().Expected });
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
             sp.Get<MonsterMotionTracker>(), new AttackTacticsChain(sp.Get<FightBuffs>(), sp.Get<CrowdBlast>(), sp.Get<SorceressMeteorTactics>(), sp.Get<CorpseExplosionFollowUp>()),
@@ -111,6 +122,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Casts = sp.Get<SkillCooldowns>(),
             Economy = sp.Get<SkillEconomy>(),
+            Shots = sp.Get<ShotsInFlight>(),
             Lead = new ShotLead(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<MonsterMotionTracker>(), sp.Get<GameReader>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>().Time, sp.Log<ShotLead>()),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())),
         });
@@ -180,6 +192,7 @@ public static partial class AutomationServiceCollectionExtensions
             new PressingAttacker(monsters, attack, clock),
             new ForCombatKinds(new ToTheRaiser(monsters, raisers, attack, movement, reporter, sp.Log<ToTheRaiser>()), profiles, ForCombatKinds.RangedKinds),
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()),
+            new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()), profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()),
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles),
@@ -190,6 +203,7 @@ public static partial class AutomationServiceCollectionExtensions
             new NoDamageReposition(monsters, walking, reporter, clock, sp.Log<NoDamageReposition>()),
             new CasterMeleeGiveUp(monsters, attack, acts, sp.Log<CasterMeleeGiveUp>(), profiles),
             new LayTraps(sp.Get<GameReader>(), mana, cast, clock, reporter, sp.Log<LayTraps>(), profiles),
+            new EnoughOnItsWay(sp.Get<ShotsInFlight>(), monsters, sp.Get<TargetBlacklist>(), clock),
             new AttackTarget(attack, reporter, clock),
         ];
     }
