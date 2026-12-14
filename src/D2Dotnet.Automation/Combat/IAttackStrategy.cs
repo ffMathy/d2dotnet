@@ -51,7 +51,8 @@ public interface IAttackStrategy
 }
 
 /// <summary>An attack that knows its skill by the target: a Meteor falls on one behind its pack, a bolt at its neighbour does not.</summary>
-/// <remarks>Beside an <see cref="IAttackStrategy"/>; one without it is asked of any target.</remarks>
+/// <remarks>Default <see cref="SkillTableAttack"/>. Beside an <see cref="IAttackStrategy"/>; one without it is asked of any target.</remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackByTarget"/></example>
 public interface IAttackByTarget
 {
     /// <summary><see cref="IAttackStrategy.StopsAtFirstHit"/> of the attack it would make at <paramref name="target"/> now.</summary>
@@ -114,7 +115,8 @@ public interface IAttackTactics
 }
 
 /// <summary>A class's rule for the skill at a target before all others (a Meteor at one that stands still).</summary>
-/// <remarks>Beside an <see cref="IAttackTactics"/>; one without it prefers none.</remarks>
+/// <remarks>Default <see cref="SorceressMeteorTactics"/>. Beside an <see cref="IAttackTactics"/>; one without it prefers none.</remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IAttackPreference"/></example>
 public interface IAttackPreference
 {
     /// <summary>The skill wanted at <paramref name="target"/> before all others, when it can be cast now; null: none.</summary>

@@ -24,6 +24,7 @@ public sealed class SelfBlastCommand : GameCommand
         ArgumentNullException.ThrowIfNull(arguments);
         var (agent, reader, output) = (session.Agent, session.Reader, session.Output);
         var blast = session.Services.GetRequiredService<CrowdBlast>();
+        var reporter = session.Services.GetRequiredService<D2Dotnet.Automation.Diagnostics.IActivityReporter>();
         var times = int.TryParse(arguments.Option("times"), out var asked) ? asked : 3;
         var area = Enum.Parse<AreaId>(arguments.Option("area") ?? nameof(AreaId.ColdPlains), ignoreCase: true);
         var skill = Enum.Parse<SkillId>(arguments.Option("skill") ?? nameof(SkillId.Meteor), ignoreCase: true);
@@ -32,6 +33,7 @@ public sealed class SelfBlastCommand : GameCommand
         Monster? Mercenary() => reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
         for (var i = 0; i < times * 2; i++)
         {
+            reporter.Step = $"Trying whether her own {skill} hurts her or her mercenary, {i + 1} of {times * 2}";
             var (me, mercenary) = (agent.State.Player, Mercenary());
             if (reader.ReadMonsters().Any(m => m.IsEnemy && m.Position.DistanceTo(me.Position) <= 20))
             {

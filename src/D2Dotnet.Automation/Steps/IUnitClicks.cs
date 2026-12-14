@@ -37,7 +37,11 @@ public interface IUnitClicks
 }
 
 /// <summary>Clicks one unit again and again, held as the hovered one all the while (through the game's memory).</summary>
-/// <remarks>Beside an <see cref="IUnitClicks"/>; without it the single clicks are made one after another.</remarks>
+/// <remarks>
+/// The default is D2Dotnet.Automation.Windows' <c>UnitClicks</c>. Beside an <see cref="IUnitClicks"/>; without it the single
+/// clicks are made one after another.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IRepeatedUnitClicks"/></example>
 public interface IRepeatedUnitClicks
 {
     /// <summary>

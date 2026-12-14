@@ -88,11 +88,14 @@ public sealed class AbyssWarlockProfileTests
     }
 
     [Fact]
-    public void Abyss_cools_down_for_1_2_seconds_and_no_other_attack_of_a_build_does()
+    public void Abyss_and_Meteor_cool_down_for_1_2_seconds_Blizzard_for_1_8_and_no_other_attack_of_a_build_does()
     {
+        // (skills.txt's localdelay: 30, 30 and 45 frames.)
         Assert.Equal(TimeSpan.FromMilliseconds(1200), SkillTableAttack.CooldownOf(SkillId.Abyss));
+        Assert.Equal(TimeSpan.FromMilliseconds(1200), SkillTableAttack.CooldownOf(SkillId.Meteor));
+        Assert.Equal(TimeSpan.FromMilliseconds(1800), SkillTableAttack.CooldownOf(SkillId.Blizzard));
         foreach (var skill in Profiles.Builtin.Values.SelectMany(p => p.Skills.Attacks.Concat(p.Phases.SelectMany(f => f.Skills.Attacks))).Distinct())
-            Assert.True(skill == SkillId.Abyss || SkillTableAttack.CooldownOf(skill) == TimeSpan.Zero, $"{skill} has a cooldown.");
+            Assert.True(skill is SkillId.Abyss or SkillId.Meteor or SkillId.Blizzard || SkillTableAttack.CooldownOf(skill) == TimeSpan.Zero, $"{skill} has a cooldown.");
     }
 
     [Fact]

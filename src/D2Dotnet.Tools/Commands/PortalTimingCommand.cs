@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Tools.Commands;
 
 /// <summary>
-/// <c>d2dotnet run portal-timing [--times 20] [--area ColdPlains]</c>: opens a town portal, takes it, comes back by it, over
+/// <c>d2dotnet run portal-timing [--times 3] [--settle 4] [--area ColdPlains]</c>: opens a town portal, takes it, comes back by it, over
 /// and over, with each way of clicking on it in turn, and writes how long each part took.
 /// </summary>
 public sealed class PortalTimingCommand : GameCommand
@@ -15,7 +15,7 @@ public sealed class PortalTimingCommand : GameCommand
     public override string Name => "run portal-timing";
 
     /// <inheritdoc />
-    public override string Usage => "[--times 20] [--settle 9] [--area ColdPlains]: town portals opened and taken, each way of clicking on them as many times; the times of each part";
+    public override string Usage => "[--times 3] [--settle 4] [--area ColdPlains]: town portals opened and taken, each way of clicking on them as many times; the times of each part";
 
     /// <inheritdoc />
     protected override async Task<int> RunCoreAsync(GameSession session, DiagnosticArguments arguments, CancellationToken cancellationToken)
@@ -24,8 +24,9 @@ public sealed class PortalTimingCommand : GameCommand
         ArgumentNullException.ThrowIfNull(arguments);
         var (agent, output) = (session.Agent, session.Output);
         var portals = session.Services.GetRequiredService<TownPortalService>();
-        var times = int.TryParse(arguments.Option("times"), out var asked) ? asked : 20;
-        var settle = int.TryParse(arguments.Option("settle"), out var seconds) ? seconds : 9;
+        var reporter = session.Services.GetRequiredService<D2Dotnet.Automation.Diagnostics.IActivityReporter>();
+        var times = int.TryParse(arguments.Option("times"), out var asked) ? asked : 3;
+        var settle = int.TryParse(arguments.Option("settle"), out var seconds) ? seconds : 4;
         var area = Enum.Parse<AreaId>(arguments.Option("area") ?? nameof(AreaId.ColdPlains), ignoreCase: true);
         var ways = Enum.GetValues<PortalClicking>();
         var taken = ways.ToDictionary(w => w, _ => new List<PortalTimes>());
@@ -38,11 +39,13 @@ public sealed class PortalTimingCommand : GameCommand
                 if (agent.State.Player.Area != area)
                     await agent.Travel.ToAsync(area, cancellationToken).ConfigureAwait(false);
                 // (Just come by one, the game takes her through no other for some seconds, which are not the click's: 2.5 s and
-                // more from the sight of the next when it was cast 4 s after, 1 s when 9 s after. Its state JustPortaled stays
+                // more from the sight of the next when it was cast 1 to 2 s after, 1 s when 20 s after. Its state JustPortaled stays
                 // on her for minutes and says nothing of it.)
+                var round = $"Timing the town portal, {i + 1} of {times * ways.Length}";
+                reporter.Step = round;
                 await session.Clock.DelayAsync(TimeSpan.FromSeconds(settle), "PortalTiming", cancellationToken).ConfigureAwait(false);
                 portals.Clicking = ways[i % ways.Length];
-                if (await portals.TownPortalHomeAsync("timing the town portals", cancellationToken).ConfigureAwait(false) && portals.Last is { Cast: not null, Leaving: not null } last)
+                if (await portals.TownPortalHomeAsync(round, cancellationToken).ConfigureAwait(false) && portals.Last is { Cast: not null, Leaving: not null } last)
                     taken[portals.Clicking].Add(last);
                 else
                     failed[portals.Clicking]++;
