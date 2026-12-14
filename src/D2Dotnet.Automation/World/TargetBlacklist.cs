@@ -38,8 +38,11 @@ public sealed class TargetBlacklist
     /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
     public Func<UnitId, bool>? RanOff { get; init; }
 
-    /// <summary>True while the monster is given up on, or away out of her reach.</summary>
-    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until || RanOff?.Invoke(id) == true;
+    /// <summary>True for one her shots go through where it is, hidden under the water or the ground (null: none is known of).</summary>
+    public Func<UnitId, bool>? Hidden { get; init; }
+
+    /// <summary>True while the monster is given up on, away out of her reach, or hidden.</summary>
+    public bool GivenUp(UnitId id) => _givenUp.TryGetValue(id, out var until) && Now() < until || RanOff?.Invoke(id) == true || Hidden?.Invoke(id) == true;
 
     /// <summary>True for a plain monster whose kind was given up on unhurt three times in her area.</summary>
     public bool Hopeless(MainPlayer player, Monster monster)

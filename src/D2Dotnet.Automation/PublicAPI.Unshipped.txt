@@ -1931,3 +1931,6 @@ D2Dotnet.Automation.Combat.ThreatOptions.BurstTogether.get -> int
 D2Dotnet.Automation.Combat.ThreatOptions.BurstTogether.init -> void
 D2Dotnet.Automation.Combat.PackLedger.Bursting.get -> (System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Missile!>!>! Missiles, System.Func<D2Dotnet.Game.Monster!, bool>! Bursts)?
 D2Dotnet.Automation.Combat.PackLedger.Bursting.init -> void
+D2Dotnet.Automation.Combat.ShotsInFlight.FliesThrough(D2Dotnet.Game.UnitId monster) -> bool
+D2Dotnet.Automation.World.TargetBlacklist.Hidden.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
+D2Dotnet.Automation.World.TargetBlacklist.Hidden.init -> void

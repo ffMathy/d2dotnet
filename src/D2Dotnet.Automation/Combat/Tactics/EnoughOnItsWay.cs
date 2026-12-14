@@ -43,6 +43,9 @@ public sealed class EnoughOnItsWay : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var (player, monster) = (context.Player, context.Target);
         _shots.Look(player);
+        // (Hidden under the water or the ground: no shot reaches it until it comes out.)
+        if (_shots.FliesThrough(monster.Id))
+            return TacticResult.End("left alone: her shots go through it");
         if (!_shots.Enough(player, monster))
             return TacticResult.Pass;
         // (A boss's fight is his quest's, which takes it up again at once: waited for, not left.)
