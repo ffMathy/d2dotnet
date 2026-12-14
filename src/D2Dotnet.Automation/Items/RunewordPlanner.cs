@@ -13,10 +13,11 @@ namespace D2Dotnet.Automation.Items;
 // CountessPlan CountessRunewordPlan, the same members and ToString. The socket counts' file (BotStores.Sockets, through
 // statics) is an injected ISocketCountStore, so Sockets and RememberSockets are instance members; Fingerprint, Planned
 // and IsPlanned stay static (pure). The bases a rune did not go into (_refused) stay here, added to by the crafter
-// (Refuse). The player is read through the town services' seam (the bot's Player: a safe point), the times are the
+// (Refuse). The player is read at a safe point (then the town services' seam, the bot's Player; since stage 69 the
+// read given to it), the times are the
 // TimeProvider's (the system's in the bot, as DateTime.UtcNow was) and LogMakeable's line goes through [LoggerMessage]
 // in the same words. Departure from the plan's sketch (BestFor(base, RunewordContext)): the old questions, which read
-// what she owns and wears themselves, as before; a context form waits for the profile (stage 40).
+// what she owns and wears themselves, as before.
 
 /// <summary>A runeword plan: the runeword, the base, what it adds, and for whom.</summary>
 /// <param name="Runeword">The runeword.</param>

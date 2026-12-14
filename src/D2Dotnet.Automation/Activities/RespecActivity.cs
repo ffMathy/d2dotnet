@@ -7,8 +7,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 54 of docs/architecture.md: the SampleBot's RespecQuest (Quests.cs), moved verbatim onto QuestActivity: the
-// bot's calls are the ILegacyQuestSteps and ILegacyActQuests seams' (Shop.ChooseOptionByKeys, bot.Input.PressKey,
-// CloseDialog and Failure the seam's), the static BotStores.QuestProgress the IQuestProgressStore given, DateTime the
+// bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (Shop.ChooseOptionByKeys, bot.Input.PressKey,
+// CloseDialog and Failure), the static BotStores.QuestProgress the IQuestProgressStore given, DateTime the
 // services' clock. Interop.VkReturn is the library's VirtualKeys.Return.
 
 /// <summary>

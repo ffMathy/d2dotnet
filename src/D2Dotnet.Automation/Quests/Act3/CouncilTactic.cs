@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 
 // Stage 56 of docs/architecture.md: the SampleBot's Act3.FightCouncil (QuestsAct3.cs) moved verbatim into CouncilTactic,
 // an encounter-specific IBossTactic beside the quests that use it (Khalim's Flail, the Blackened Temple): the bot's calls
-// are the ILegacyQuestSteps and ILegacyActQuests seams' (her portal OpenPortalHere), Bot.Log the quests' logger, Stuck a
+// became the ILegacyQuestSteps and ILegacyActQuests seams' (her portal OpenPortalHere), Bot.Log the quests' logger, Stuck a
 // NavigationStuckException. Departure from section 3's "registers into L3's chain", and why: the quests hold it and ask it
 // themselves, as Act3.FightCouncil was called; in the BossFighter's chain it would be asked by KillBoss after the walk up
 // to the boss, and nothing fights the council through that walk. As an IBossTactic it holds in Travincal and fights until

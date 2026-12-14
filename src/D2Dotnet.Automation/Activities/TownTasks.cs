@@ -8,13 +8,13 @@ using Names = D2Dotnet.Automation.Town.TownTaskNames;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 37 of docs/architecture.md: the town visit is the library's Activities.TownRoutine, and its tasks are these, each
-// wrapping today's TownChores method (or the call TownChores.Run made: the stash's, the cube's, the shop's), with the
-// conditions the old Run asked before a call as the task's ShouldRun. TownChores' statics are the tasks' state: when no
+// wrapping a TownChores method then (or the call TownChores.Run made: the stash's, the cube's, the shop's), with the
+// conditions the old Run asked before a call as the task's ShouldRun. TownChores' statics became the tasks' state: when no
 // repair is tried again and the gold she had when one last failed (RepairTask), when no hire is tried again
 // (HireMercenaryTask), the game the shops were last looked over in (InspectShopsTask) and when the next base hunt may be
 // (HuntBasesTask), all as long-lived as the bot (the statics' process); the mercenary's kind and death are the routine's
-// TownVisitState. One TownChores is made per visit (its _mercenaryWantsGold is the visit's, as it was), with the GameUi
-// the caller gave, as the six callers of new TownChores(...).Run() did; the tasks reach it through Current.
+// TownVisitState. One TownChores was made per visit (its _mercenaryWantsGold the visit's, as before), with the GameUi
+// the caller gave, as the six callers of new TownChores(...).Run() did; the tasks reached it through Current.
 // Stage 38: the tasks of the town's services call them (Bot.Shops, Restock, Stash, Gold, Repairs, Identifier, Cube and
 // CubeUpgrades, the library's Town), clicking through the visit's GameUi where the old methods clicked through theirs.
 // Stage 39: the runewords are made by the library's RunewordCrafter (Bot.RunewordCrafter); the HireMercenary,

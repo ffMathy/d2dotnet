@@ -5,8 +5,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests.Act2;
 
 // Stage 55 of docs/architecture.md: the SampleBot's SevenTombsQuest and Act2.TrueTomb (QuestsAct2.cs), moved verbatim onto
-// QuestActivity: the bot's calls are the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act.Act the act she is in,
-// bot.Act.Find(tomb)'s presets LevelPlaces, bot.ImbueUi's clicks the seam's Imbue members, InventoryPanel.Open
+// QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act.Act the act she is in,
+// bot.Act.Find(tomb)'s presets LevelPlaces, bot.ImbueUi's clicks the Imbue members, InventoryPanel.Open
 // OpenInventory), Bot.Log the quest's logger, Stuck a NavigationStuckException, BotStopped its library name
 // (AutomationStoppedException), Clock.Sleep the services' clock with the same names and DateTime.UtcNow its time. The way
 // to the canyon is the Summoner's (ArcaneSanctuary.ToCanyon).

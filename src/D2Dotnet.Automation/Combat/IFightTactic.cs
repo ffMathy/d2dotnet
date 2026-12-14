@@ -4,9 +4,8 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 35 of docs/architecture.md, section 5.3: the rules of the SampleBot's fight loop (Bot.Fight) are tactics, run by
-// the FightEngine in Order each tick; the first that handles the tick ends it. Synchronous like every step round them
-// (stage 28's departure), so Try, not TryAsync; AppliesTo(CharacterProfile) comes with the profiles (stage 40), as every
-// tactic applies to the one class played today.
+// the FightEngine in Order each tick; the first that handles the tick ends it. Synchronous then like every step round
+// them (stage 28's departure). AppliesTo(CharacterProfile) is the ForCombatKinds wrapper's (stage 43), not a member here.
 // Stage 62: TryAsync, as section 5.3 has it (a ValueTask: most ticks pass without a wait); the tactics that wait await
 // their moves, casts and waits, the others answer at once with their verbatim bodies.
 

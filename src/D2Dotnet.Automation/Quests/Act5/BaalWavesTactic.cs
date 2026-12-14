@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // Stage 58 of docs/architecture.md: the waves and Baal of the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved
 // verbatim into BaalWavesTactic, an encounter-specific IBossTactic beside the quest that uses it (section 3): Baal's five
 // waves fought from beside his throne until his portal is open, the waves' loot picked up, the portal taken, and Baal
-// found in the Worldstone Chamber and fought. The bot's calls are the seams' (Boss.Fight the FightBoss of
+// found in the Worldstone Chamber and fought. The bot's calls became the seams' (Boss.Fight the FightBoss of
 // ILegacyQuestSteps; a fight passing Baal on his throne over, the enemies about her, the nearest open ground and the
 // inputs sent ILegacyActQuests'), Bot.Log the quests' logger, Stuck a NavigationStuckException, Clock.Sleep and
 // DateTime.UtcNow the services' clock (with the same names). The quest's static _wavesBegunAt is the tactic's state

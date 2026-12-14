@@ -6,9 +6,9 @@ namespace D2Dotnet.Automation.World;
 
 // Stage 34 of docs/architecture.md: the SampleBot's monster reads (Bot.Monsters.cs: Enemies, LowExperienceGap,
 // DrainsMana, AttackUsesMana, GivesExperience, ShocksWhenHit, IsImmune, IsDeadly, DeadlyBelowLevel, Resistance,
-// SummonerReach, IsSummoner, InTheWay), moved verbatim with their comments. What they ask of the bot (the act's
-// difficulty, the class's attack) is the seam ILegacyCombat; the bot's members forward here. The aim heights and the
-// screen calibration stay the bot's (L2 screen work).
+// SummonerReach, IsSummoner, InTheWay), moved verbatim with their comments. What they asked of the bot (the act's
+// difficulty, the class's attack) was the seam ILegacyCombat; the bot's members forwarded here. The aim heights and the
+// screen calibration are not here (L2 screen work: the Steps.IScreenAim's since stage 69).
 // Stage 69 (step 9): the seam is retired. The act's difficulty is the IActMap's (the ActMapCache), the class's attack the
 // IHurtCheck (the SkillTableAttack, through Lazy: it takes these reads); the same reads in the same order.
 

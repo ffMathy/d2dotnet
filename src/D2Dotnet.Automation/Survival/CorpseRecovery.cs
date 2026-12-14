@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Survival;
 // Stage 26 of docs/architecture.md: the SampleBot's CorpseGuard (the marker, the gear remembered, the check after a
 // pickup), moved verbatim over the ICorpseStore (corpse-pending.txt and gear.txt, still one for the bot, not per
 // character: that fix is its own behaviour: commit, section 8.2). The recovery at the start of a run is DeathRecovery's
-// (it needs the new game); the pickup itself is still the SampleBot's (Bot.PickUpCorpse: a walk and a click).
+// (it needs the new game); the pickup itself was still the SampleBot's then (Bot.PickUpCorpse: a walk and a click).
 // Stage 62: PickedUpAsync, its wait for the gear to show awaited.
 // Stage 69 (step 7): ILegacyDeath retired: the pickup is the CorpsePickup's (taken late: it tells this recovery when the
 // corpse is picked up), the failure the ProofTrail's (Bot.Failure forwarded to it).
@@ -59,7 +59,7 @@ public sealed partial class CorpseRecovery
     public bool CorpseHere => _reader.ReadPlayers().Any(p => p.IsCorpse);
 
     /// <summary>Picks up her corpse when one lies near.</summary>
-    // (Stage 64: awaited, as the bot's pickup walks and clicks through the library's async steps.)
+    // (Stage 64: awaited, as the pickup walks and clicks through the library's async steps.)
     public Task PickUpAsync(CancellationToken cancellationToken = default) => _pickup.Value.PickUpCorpseAsync(cancellationToken);
 
     /// <summary>The marker taken away (its corpse is gone: the gear is lost).</summary>

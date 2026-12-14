@@ -115,7 +115,7 @@ public sealed class Traveler : ITraveler
 
     /// <summary>True when the act's map has a way on foot from <paramref name="from"/> to the town.</summary>
     // (Stage 69, step 7: ILegacyRetreat.HasRouteToTown's body, ActMapCache.HasRouteToTown(from, Town), over the act the
-    // traveller reads: the bot's act map's.)
+    // traveller reads: the IActMap's.)
     public bool HasRouteToTown(AreaId from) => _act.Act.FindRoute(from, Town) is not null;
 
     /// <summary>Marks her a traveller until the scope is disposed (then as she was before).</summary>

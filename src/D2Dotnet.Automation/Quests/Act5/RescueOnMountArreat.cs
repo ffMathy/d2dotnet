@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests.Act5;
 
 // Stage 58 of docs/architecture.md: the SampleBot's RescueOnMountArreatQuest (QuestsAct5.cs) moved verbatim onto
-// QuestActivity: the bot's calls the seams' (bot.Act[area]'s presets ILegacyActQuests.PresetPositions, the cage's click by
+// QuestActivity: the bot's calls became the seams' (bot.Act[area]'s presets ILegacyActQuests.PresetPositions, the cage's click by
 // its unit UseObjectUnit, the quest log's picture ProofQuestLog), Bot.Log the quest's logger, IsDone (Act3.GoalMet)
 // QuestActivity's default.
 

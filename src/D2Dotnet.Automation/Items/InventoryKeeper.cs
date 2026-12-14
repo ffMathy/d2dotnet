@@ -15,7 +15,7 @@ namespace D2Dotnet.Automation.Items;
 // they asked of the bot is given to it: the reader, the input, the clock, the inventory panel and the panels' clicks, her
 // (the bot's Player, which beats the heartbeat), the aim at her feet, the pick-up (to leave a dropped item lying) and the
 // sell policy (what may be dropped). The bot's log lines go through ILogger in the same words; the deadline reads the
-// clock's time (the system's in the bot, as DateTime.UtcNow was). The bot keeps forwarders while the seams call them.
+// clock's time (the system's in the bot, as DateTime.UtcNow was). The bot kept forwarders while the seams called them.
 
 /// <summary>
 /// What she carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made

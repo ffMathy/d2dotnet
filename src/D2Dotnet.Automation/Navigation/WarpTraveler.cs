@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Navigation;
 // the warp) where the code went on, continued or returned; "Entering X (the warp at ...)" and the warps about after a
 // failed click are said after every handler, so a town portal over the warp is said just before it, not just after.
 // Stage 61: TakeAsync, EnterWarpAsync and the handlers' ClearAsync (section 5.5's), the walks and the waits awaited, a
-// token passed down; Applies and the click (the seam's) stay synchronous; nothing else changed.
+// token passed down; Applies and the click (the seam's then) stayed synchronous; nothing else changed.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the potion and the fight before each attempt are the
 // AroundClearer's (Bot.ClearAroundAsync moved verbatim), the click on a warp or on what covers it the IUnitClicks' (its
 // ClickAsync and InteractAsync, with the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's, the

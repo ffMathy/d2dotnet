@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Quests.Act4;
 // opened nearest first (QuestSteps.VisitAllPresets, which stage 53 lifted from this loop: the walk within 6, the fight
 // within 30, the click until no seal of its class is idle, "<seal> is open." or "did not open.", its lines named
 // "Terror's End" as before), at each a second's pause and the seal's boss fought (FightSealBosses verbatim), then Diablo
-// waited for at the star, the seal bosses he waits on hunted round the seals, and fought. The bot's calls are the seams'
+// waited for at the star, the seal bosses he waits on hunted round the seals, and fought. The bot's calls became the seams'
 // (Boss.Fight the FightBoss of ILegacyQuestSteps, TopUpMana ILegacyActQuests'), Bot.Log the quests' logger, Stuck a
 // NavigationStuckException, Clock.Sleep and DateTime.UtcNow the services' clock (with the same names). Departures, and
 // why: the quest holds it and asks it, as the old quest fought its own seals (the BossFighter's chain is asked by KillBoss

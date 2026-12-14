@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 34 of docs/architecture.md: the SampleBot's Bot.WayToClearShot, CastRange and MissileHalfWidth (Bot.Fight.cs),
 // moved verbatim with their comments. The fire on the ground is the HazardService's, the monster in the way the
-// MonsterQueries', the difficulty the act's as last generated (Bot._act), through the seam. Not yet an IPositioning
-// (section 5.4): that takes stage 35's FightContext; the cast range from the profile comes with the profiles (stage 40).
+// MonsterQueries', the difficulty the act's as last generated (was Bot._act, through the seam; the IActMap's since stage 69).
+// Departure: not section 5.4's IPositioning, which takes stage 35's FightContext.
 
 /// <summary>Where a caster stands to hit a target: a clear line within the cast range, off the pack and out of fire.</summary>
 public sealed class RangedPositioning : IPositioning

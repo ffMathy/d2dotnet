@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 34 of docs/architecture.md: the SampleBot's TooDangerous (Bot.Exceptions.cs), thrown by the clear of an area
-// (AreaClearer), which moved here; the SampleBot keeps the name as an alias. The quests catch it where they leave the
+// (AreaClearer), which moved here; the SampleBot kept the name as an alias until stage 69. The quests catch it where they leave the
 // area. Stage 51: one of the interrupts (section 7.2), so the goal runner hands it to its handler (QuestRunner.Run caught
 // it beside LowLife). No catch changes with it: none of the catches that let an interrupt pass ever saw one (their tries
 // read the game's memory only), and the others name it.

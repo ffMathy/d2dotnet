@@ -43,8 +43,8 @@ public sealed class TownContext
 /// </summary>
 /// <remarks>
 /// TownChores' statics <c>_rightKind</c>, <c>_besideSince</c>, <c>_nextEntry</c> and <c>MercenaryDead</c>, moved at
-/// stage 37. They lived as long as the process; one instance a bot keeps that (section 8.3 makes it game-scoped once the
-/// game scope exists, stage 40, a behaviour change of its own). Stage 39: the members are the L3 Town.MercenaryState's,
-/// which the MercenaryService keeps; this is one, so the routine and the service share it.
+/// stage 37. They lived as long as the process, and the one instance registered still does, the town's services being
+/// singletons (stage 69); section 8.3's game-scoped state would be a behaviour change of its own.
+/// Stage 39: the members are the L3 Town.MercenaryState's, which the MercenaryService keeps; this is one, so the routine and the service share it.
 /// </remarks>
 public sealed class TownVisitState : MercenaryState;

@@ -3,8 +3,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 34 of docs/architecture.md: ClassCombat's _seen, Observe and StandsStill (Combat.cs), moved verbatim with their
-// comments: where each monster was seen lately, for telling which stand still (the Meteor's pack). ClassCombat holds
-// one; the times are the TimeProvider's (the system's there, so the same as DateTime.UtcNow).
+// comments: where each monster was seen lately, for telling which stand still (the Meteor's pack). The
+// SkillTableAttack (ClassCombat's, moved) holds one; the times are the TimeProvider's (the system's, so the same as DateTime.UtcNow).
 
 /// <summary>Where each monster was seen lately (the last two seconds), for telling which stand still.</summary>
 public sealed class MonsterMotionTracker

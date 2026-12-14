@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the SampleBot's static TheEnd (QuestsAct5.cs) moved verbatim: the bot's calls the
+// Stage 58 of docs/architecture.md: the SampleBot's static TheEnd (QuestsAct5.cs) moved verbatim: the bot's calls became the
 // seams' (the click on the portal by its unit ILegacyActQuests.UseObjectUnit, the end cinematic SkipEndCinematic, which is
 // the library's Interaction.Cinematics.SkipEnd, the game's and the character selection's reads IsInGame and
 // IsInCharacterSelection), Bot.Log the quests' logger, BotStopped the AutomationStoppedException it names.

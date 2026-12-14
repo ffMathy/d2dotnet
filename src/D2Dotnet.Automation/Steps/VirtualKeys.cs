@@ -4,8 +4,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Steps;
 
 // Moved verbatim from the SampleBot's Bot.KeyOf and Bot.Press at stage 20 of docs/architecture.md (Bot.cs:233-249 then),
-// as extensions: the key of a binding on KeyBinding, the press of one on IGameInput. Bot keeps both as one-line
-// forwarders until stage 69. (Section 5.2's VirtualKey type does not exist yet: the input still takes the key as an int,
+// as extensions: the key of a binding on KeyBinding, the press of one on IGameInput. Bot kept both as one-line
+// forwarders until stage 69. (Section 5.2's VirtualKey type was not made: the input still takes the key as an int,
 // as IGameInput.PressKey does.)
 
 /// <summary>The virtual keys of the game's key bindings, and pressing them.</summary>

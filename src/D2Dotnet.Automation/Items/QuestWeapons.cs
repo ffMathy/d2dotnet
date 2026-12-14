@@ -114,7 +114,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     // An item she can wear that the giver takes onto the anvil, accepted: Charsi's imbue (a normal or superior one comes
     // back rare), Larzuk's sockets (one without sockets gets them), Anya's personalizing (a rare, set or unique one gets
     // her name). Her worn armour or weapon of the kind is taken off for it when she carries none.
-    // (Stage 54: the library's RewardsActivity asks it through the ILegacyActQuests seam, with the giver it read from the
+    // (The library's RewardsActivity asks it, as the IRewardAnvil, with the giver it read from the
     // same TownNpcs.RewardGivers.)
     /// <summary>
     /// An item she can wear that fits handed to <paramref name="giver"/>'s anvil (the third row of the menu) and accepted;

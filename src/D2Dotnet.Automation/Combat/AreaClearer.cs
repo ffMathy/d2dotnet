@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Combat;
 
 // Stage 34 of docs/architecture.md: the SampleBot's Bot.FightNearby (Bot.Fight.cs), moved verbatim with its comments.
 // The choice of the next monster is the ITargetSelector's (SummonersFirstSelector, the same order), the reads the
-// MonsterQueries', the monsters given up on the TargetBlacklist's; the fight of one monster is still the bot's
-// (ILegacyCombat.Fight, stage 35's FightEngine). The bot's FightNearby forwards here.
+// MonsterQueries', the monsters given up on the TargetBlacklist's; the fight of one monster was still the
+// bot's (ILegacyCombat.Fight, stage 35's FightEngine), whose FightNearby forwarded here.
 // Stage 62: FightNearbyAsync, each fight of one monster awaited, a token passed down.
 // Stage 69 (step 9): the ILegacyCombat seam retired: her read is the HeartbeatPlayer's, the grid the IPlayerGrid's, the
 // retreat flag the IWalkState's, the fight of one monster the IMonsterFight's (the FightEngine), the fight's range
@@ -25,7 +25,7 @@ public sealed class AreaClearer : INearbyFight
     private readonly IMonsterFight _fight;
     private readonly IActivityReporter _reporter;
 
-    /// <summary>Clears through the seam's fight, picking with <paramref name="selector"/>.</summary>
+    /// <summary>Clears through <paramref name="fight"/>, picking with <paramref name="selector"/>.</summary>
     /// <param name="monsters">The enemies near her and what they are.</param>
     /// <param name="blacklist">The monsters given up on.</param>
     /// <param name="selector">The next monster to fight.</param>

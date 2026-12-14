@@ -14,11 +14,11 @@ namespace D2Dotnet.Automation.Town;
 // DefaultPickupPolicy says NeedsRoom; the repairs trip of an exploring walk (Bot.Navigation.cs's RepairTripIfDue, with
 // _nextRepairTrip) and the trip for something broken (Bot.Retreat.cs's GoRepairWhenBroken, with _nextBrokenCheck and
 // _brokenSentToTown). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
-// The selling visit and the gold a repair needs are still the SampleBot's (the seam ILegacyInteraction).
+// The selling visit and the gold a repair needs were still the SampleBot's then (the seam ILegacyInteraction).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town) is the IActMap (the ActMapCache),
 // the retreat the IWalkState's.
 // Stage 69 (step 13): the ILegacyInteraction seam is retired: the no-potion rule is the FieldMode's, the selling visit the
-// ITownVisits' (TownVisitProfile.Selling; the SampleBot's town tasks for now, through Lazy) and the gold for repairs the
+// ITownVisits' (TownVisitProfile.Selling; the Activities.TownTasks, through Lazy) and the gold for repairs the
 // RepairService's (as IRepairBudget, through Lazy), as the bot answered.
 
 /// <summary>

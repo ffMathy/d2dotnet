@@ -11,8 +11,8 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 31 of docs/architecture.md: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
 // stood on her way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
 // comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
-// map, the mercenary's kind and the repairs trip are the seam's (ILegacyNavigation), the fight's range and the fight
-// the walk's seam's (ILegacyWalk), until they move.
+// map, the mercenary's kind and the repairs trip were the seam's then (ILegacyNavigation), the fight's range and the
+// fight the walk's seam's (ILegacyWalk).
 // Stage 61: ExploreAsync, each room's walk awaited, a token passed down; nothing else changed.
 // Stage 69 (step 11): the ILegacyWalk seam is retired: the fight's range is ThreatTracker.FightRange, the fight the
 // INearbyFight's (the AreaClearer, through Lazy: it walks), and the walker notes the spots passed here itself.
@@ -151,7 +151,7 @@ public sealed class LevelExplorer : ILevelExplorer
             roomDone = Now();
 
             // Broken gear: to town for repairs, when there is gold for them (else the trip is for nothing), once in a while.
-            // (The seam's until stage 33: it throws the NeedTown.)
+            // (The TownTripCheck's: it throws the NeedTownException.)
             _trips.Value.RepairTripIfDue();
             quietRooms = Enemies(Player().Position, 35).Any() ? 0 : quietRooms + 1;
             here = Player().Position;

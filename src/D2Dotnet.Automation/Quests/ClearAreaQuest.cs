@@ -4,10 +4,10 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests;
 
 // Stage 54 of docs/architecture.md: the SampleBot's ClearAreaQuest (Quests.cs), moved verbatim onto QuestActivity: the
-// bot's calls are the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act[area].Presets' NPC presets are
-// NpcPresets(), already in the world), Bot.Log the quest's logger, Boss.Fight the seam's FightBoss (the library's
-// BossFighter). Act 1's Den of Evil, Burial Grounds, Forgotten Tower and Andariel are it (Quests.Act1); the later acts'
-// ClearAreaQuests reach it through the SampleBot's forwarder until their stages.
+// bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act[area].Presets' NPC presets are
+// NpcPresets(), already in the world), Bot.Log the quest's logger, Boss.Fight the library's
+// BossFighter. Act 1's Den of Evil, Burial Grounds, Forgotten Tower and Andariel are it (Quests.Act1), and the later
+// acts' since their stages (55 to 58).
 
 /// <summary>
 /// A quest whose goal is to clear a level (the Den of Evil) or to kill one monster in it (Blood Raven in the Burial
@@ -38,7 +38,7 @@ public class ClearAreaQuest : QuestActivity
     /// <inheritdoc/>
     public override QuestId Quest => _quest;
 
-    // (The SampleBot's IQuest.Title was the id; the quest log's name is QuestActivity's. The forwarder keeps the id.)
+    // (The SampleBot's IQuest.Title was the id; the quest log's name is QuestActivity's.)
 
     /// <inheritdoc/>
     public override int MinimumLevel(ActivityContext context) => _minimumLevel;

@@ -21,8 +21,8 @@ namespace D2Dotnet.Automation.Quests;
 // log says the goal is met as ClearAreaQuest asked it) and does the quest items itself before the quest's own steps.
 // Departures from section 4.3's sketch, and why: the context carries no token (RunQuestAsync takes it beside the context);
 // asynchronous since stage 64 (RunAsync, RunQuestAsync), as IActivity is;
-// the context carries the steps' services through QuestServices (the ILegacyQuestSteps seam, the clock, the equipment)
-// until the GameAgent of stage 59 is its Agent. Act 1's quests are on it since stage 54 (Quests.Act1). Stage 69 (step 15):
+// the context carries the steps' services through QuestServices (the ILegacyQuestSteps seam then, the clock, the
+// equipment). Act 1's quests are on it since stage 54 (Quests.Act1). Stage 69 (step 15):
 // QuestServices holds the library's roles in the seam's place.
 
 /// <summary>
@@ -150,7 +150,7 @@ public sealed class QuestServices
     /// <summary>Where the quests' lines go.</summary>
     public ILogger Logger { get; }
 
-    // ---- The steps, each the call the old quests made (the seam's members, as the bot answered them) ----
+    // ---- The steps, each the call the old quests made (were the seam's members, as the bot answered them) ----
 
     /// <summary>The town of the act she is in.</summary>
     public AreaId Town => Traveler.Town;
@@ -229,7 +229,7 @@ public sealed class QuestServices
     /// <summary>A screenshot of the moment for the trail, named <paramref name="moment"/>.</summary>
     public void Proof(string moment) => Trail.Proof(moment);
 
-    // ---- What the acts' quests ask beyond them (the ILegacyActQuests seam's members, as the bot answered them) ----
+    // ---- What the acts' quests ask beyond them (were the ILegacyActQuests seam's members, as the bot answered them) ----
 
     /// <summary>The game's data (levels, monsters, super uniques).</summary>
     public GameDatabase Data => Acts.Data;

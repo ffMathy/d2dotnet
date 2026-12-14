@@ -467,14 +467,14 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
-    // Her read afresh at a safe point (the seam's Player, the bot's Player()).
+    // Her read afresh at a safe point (was the seam's Player, the bot's Player()).
     private MainPlayer Player() => _roles.Player.Player();
 
-    // The town of the act she is in (the seam's Town: the bot's Traveler.Town, the act's first town level).
+    // The town of the act she is in: the act's first town level (was the seam's Town, the bot's Traveler.Town).
     private AreaId Town => _roles.Act.Act.Levels.First(l => l.Id.IsTown()).Id;
 
-    // How many levels the act's map takes from one to the other, or null without a way (the seam's RouteLength: the bot's
-    // ActMapCache.RouteLength).
+    // How many levels the act's map takes from one to the other, or null without a way (was the seam's RouteLength:
+    // the bot's ActMapCache.RouteLength).
     private int? RouteLength(AreaId from, AreaId to) => _roles.Act.Act.FindRoute(from, to)?.Count;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

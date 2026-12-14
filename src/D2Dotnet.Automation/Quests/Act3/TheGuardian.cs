@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 
 // Stage 56 of docs/architecture.md: the SampleBot's MephistoQuest and HellGateQuest (QuestsAct3.cs) moved verbatim onto
 // QuestActivity: the moat trick is the MephistoMoatTactic beside it, the plain fight the ClearAreaQuest shape with the old
-// quest's arguments (stage 54), the bot's calls the seams' (bot.Reader.ReadMenus the seam's ReadMenus, the cinematic's
+// quest's arguments (stage 54), the bot's calls became the seams' (bot.Reader.ReadMenus its ReadMenus, the cinematic's
 // wait its default five minutes), Bot.Log the quest's logger, Stuck a NavigationStuckException, Clock.Sleep the services'
 // clock with the same names.
 

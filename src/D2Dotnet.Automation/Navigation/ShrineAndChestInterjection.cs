@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the third of WalkToCore's chores, the chests and shrines on the way (their use is
-// the bot's until the ShrineUser of stage 33). Never started again while it runs (the InterjectionRunner), which was
+// Stage 30 of docs/architecture.md: the third of WalkToCore's chores, the chests and shrines on the way (their use
+// was the bot's then, the ShrineUser's since stage 33). Never started again while it runs (the InterjectionRunner), which was
 // UseNearbyObjects's _usingObject flag.
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the chests and shrines are the INearbyObjects' (the ShrineUser,
 // through Lazy: it walks to them), the same calls.
@@ -37,7 +37,7 @@ public sealed class ShrineAndChestInterjection : IInterjection
     public bool Wants(InterjectionContext context) => true;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited, the bot's forward to the library's.)</remarks>
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited.)</remarks>
     public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

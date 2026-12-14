@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Items;
 // ItemRules held went to its own place: the Strength a clear upgrade asks for (StrengthWanted, set inside IsUpgrade) is
 // GearStrengthGoal's; the keep rules (IsSupply, TomeOf, IsLooseScroll, IsKept, IsTreasure, IsRune, IsBroken) KeepPolicy's;
 // the sale (IsToSell, IsCharm, IsGoodCharm, SellingBelowGold) SellPolicy's. The build whose skills weigh the gear was the
-// SampleBot's CharacterBuild.ByClass: it is passed in (buildSkills) until the profile's Build is (stage 40); the attack
+// SampleBot's CharacterBuild.ByClass: it is passed in (buildSkills), or the profile's Build since stage 40; the attack
 // skills are SkillTableAttack.AttackSkillsOf, as before (ClassCombat forwarded there). Runeword bases are told by
 // IsRunewordBase, set by the bot to the RunewordPlanner, as before. Stage 40: given an ICharacterProfileProvider, the
 // build's skills are the profile's plan (Profiles.FireSorceress.Plan, the same steps as CharacterBuild's) and the attack

@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // Stage 58 of docs/architecture.md: the altar and the Ancients' fight of the SampleBot's RiteOfPassageQuest (QuestsAct5.cs)
 // moved verbatim into AncientsTactic, an encounter-specific IBossTactic beside the quest that uses it (section 3): the
 // altar on Arreat Summit walked to and touched, the three Ancients waited for off their pedestals, then fought one at a
-// time, the nearest next, until the quest log says the goal is met (never leaving the area). The bot's calls are the
+// time, the nearest next, until the quest log says the goal is met (never leaving the area). The bot's calls became the
 // seams' (Boss.Fight the FightBoss of ILegacyQuestSteps, CloseDialog ILegacyActQuests'), Bot.Log the quests' logger,
 // Stuck a NavigationStuckException, Clock.Sleep and DateTime.UtcNow the services' clock (with the same names). Departures,
 // and why: the quest holds it and asks it, as for the tactics of stages 56 and 57 (the BossFighter's chain is asked after

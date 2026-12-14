@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 
 // Stage 56 of docs/architecture.md: the moat trick of the SampleBot's MephistoQuest (QuestsAct3.cs) moved verbatim into
 // MephistoMoatTactic, an encounter-specific IBossTactic beside the Guardian's quest: its spots and pauses, its lure in up to
-// five rounds, its fight from the far side. The bot's calls are the seams' (bot.Movement.MoveTo the IMovement's, the blink
+// five rounds, its fight from the far side. The bot's calls became the seams' (bot.Movement.MoveTo the IMovement's, the blink
 // asked of the mobilities as stage 41 and 50 had it, TopUpMana, her portal and the fight by unit ILegacyActQuests'), Bot.Log
 // the quests' logger, Stuck a NavigationStuckException, Clock.Sleep and DateTime.UtcNow the services' clock (with the same
 // names). CanUse is section 7's: a blink that crosses the water (Teleport and the mana for it), asked in town too. The quest

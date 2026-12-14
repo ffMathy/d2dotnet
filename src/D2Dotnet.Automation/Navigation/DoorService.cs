@@ -12,11 +12,11 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 31 of docs/architecture.md: the SampleBot's doors, moved verbatim with their comments: Bot.OpenDoorInWay and
 // ClosedDoorOnLine (Bot.Objects.cs), the door that blocks a walk (Bot.Walker.cs's OpenBlockingDoor, from WalkToCore) and
 // the door between her and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
-// door being opened (_openingDoor, Opening here). The click is still the bot's UseObject (the seam's, until stage 33).
+// door being opened (_openingDoor, Opening here). The click was still the bot's UseObject then (the seam's).
 // Stage 61: the door between her and a monster, which waits, is asynchronous (OpenBetweenAsync, the wait awaited on the
-// clock as it was); OpenInWay and OpenBlocking stay synchronous pass-throughs to the seam's object click (it turns
-// asynchronous with Interaction at stage 63). Stage 63: the seam's object click is asynchronous (UseObjectAsync), and so
-// are OpenInWayAsync and OpenBlockingAsync, which await it; nothing else changed.
+// clock as it was); OpenInWay and OpenBlocking stayed synchronous pass-throughs to the seam's object click.
+// Stage 63: the object click turned asynchronous with Interaction (UseObjectAsync), and so did
+// OpenInWayAsync and OpenBlockingAsync, which await it; nothing else changed.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the click on a door is the ObjectInteractor's, as IObjectUse
 // through Lazy (it walks, and the walk opens doors with this).
 

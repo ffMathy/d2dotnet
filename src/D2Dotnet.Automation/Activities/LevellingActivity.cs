@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Activities;
 // verbatim, with the levelling state the level policy reads (_levelling, _levellingIn) and the areas explored in this game.
 // Departure, and why: the goal runner still calls it (through Goals.IActivityPreparation.LevelUpAsync) after the town chores (Prepare),
 // as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
-// commit, once the town routine has moved).
+// commit).
 // Stage 69 (step 17): the ILegacyLevelling seam is retired: the roles it forwarded to are the LevellingRoles.
 
 /// <summary>What the level policy reads of the levelling: whether it is under way, and where.</summary>

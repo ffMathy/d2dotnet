@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md: the SampleBot's Slot enum (ItemRules.cs), moved verbatim; the SampleBot names it
-// Slot still through a global using alias.
+// Stage 39 of docs/architecture.md: the SampleBot's Slot enum (ItemRules.cs), moved verbatim; the SampleBot named it
+// Slot through a global using alias until stage 69.
 
 /// <summary>Where an item is worn.</summary>
 public enum GearSlot

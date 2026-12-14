@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the last of WalkToCore's chores, the belt refilled when quiet (the refill is the
-// bot's until the belt moves).
+// Stage 30 of docs/architecture.md: the last of WalkToCore's chores, the belt refilled when quiet (the refill was
+// the bot's then).
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the refill is the IBeltRefill's (the BeltRefiller), the same call.
 
 /// <summary>Refills the belt from the inventory when no monster is near; not between the hops of a trip by teleport.</summary>

@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Combat;
 // give-up noted, the closing line). Each rule of the loop's body is an IFightTactic, run in Order: the first that handles
 // the tick ends it (the old continue), one that ends the fight gives its outcome (the old break). The loop's locals are
 // the FightSession's, the time the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's Fight
-// forwards here.
+// forwarded here until stage 69.
 // Stage 62: TickAsync and FightAsync, each tactic, the survival check and the mercenary's kind awaited in the same order,
 // a token passed down; nothing else changed.
 // Stage 69 (step 10): the ILegacyFight seam retired; what it forwarded to is given instead: the pictures (the ProofTrail's

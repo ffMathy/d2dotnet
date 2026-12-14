@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // personal tab's grid and the tabs are HdLayout's), the tabs (ShowTab, and the personal tab shown once the stash opened,
 // the clicks of StashPanel.Open after the stash object was used), the stacked slots (StashLayout's) and FreePlace, given
 // the panels and the clock. What goes in the stash and what comes out (StoreTreasures, TakeUpgrades, Take, the swap of a
-// worse treasure) stays in the SampleBot until the stash service moves (section 5.4); so does opening it, which uses
+// worse treasure) is Town.StashService's (stage 38; the SampleBot's until then); so is opening it, which uses
 // the stash object.
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed.

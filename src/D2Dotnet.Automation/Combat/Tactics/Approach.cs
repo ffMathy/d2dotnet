@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of docs/architecture.md: the walk closer, of what stage 35 left as the SampleBot's LegacyFightTail
-// (Bot.Fight.cs), moved verbatim with its comments; the walk and the teleport are the seam's (Bot.MoveTo and TeleportTo),
+// (Bot.Fight.cs), moved verbatim with its comments; the walk and the teleport were the seam's (Bot.MoveTo and TeleportTo),
 // the cast range RangedPositioning's, the teleport's hop the planner's options. Stage 41: the hop towards it is a blink of
 // the movement's (IMovement.Can(Blink), then Move with only a blink), no longer a Teleport asked of the seam by name.
 // Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the

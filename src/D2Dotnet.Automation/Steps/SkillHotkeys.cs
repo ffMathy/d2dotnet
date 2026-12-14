@@ -65,7 +65,7 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
 
     /// <summary>
     /// The one list of skills to bind: the skills the class casts (<paramref name="castSkills"/>; the profile's
-    /// <c>SkillsToBind</c> once it exists), the skills its ways of moving need (<paramref name="mobilitySkills"/>:
+    /// <c>SkillsToBind</c>), the skills its ways of moving need (<paramref name="mobilitySkills"/>:
     /// Teleport), and the Tome of Town Portal, each once, in that order. A skill she does not have is skipped when bound.
     /// </summary>
     public static IReadOnlyList<SkillId> BindList(IEnumerable<SkillId> castSkills, IEnumerable<SkillId> mobilitySkills)

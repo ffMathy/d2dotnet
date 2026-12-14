@@ -3,9 +3,9 @@ using D2Dotnet.Automation.Quests;
 namespace D2Dotnet.Automation.Activities;
 
 // Stage 54 of docs/architecture.md: the SampleBot's WaypointsQuest (Quests.cs), moved verbatim onto QuestActivity: the
-// bot's calls are the ILegacyQuestSteps and ILegacyActQuests seams' (the WaypointRegistry's WaypointsOf and HasWaypoint,
+// bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (the WaypointRegistry's WaypointsOf and HasWaypoint,
 // the WaypointTraveler's ActivateWaypoint, Failure). The waypoints that could not be activated in the run are the set
-// given (the forwarder keeps it, as the quest's field was).
+// given, else this activity's own (as the quest's field was).
 
 /// <summary>
 /// Every waypoint of the act activated before going on to the next act: each one not on record is travelled to (from

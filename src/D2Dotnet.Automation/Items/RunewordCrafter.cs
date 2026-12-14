@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Items;
 
 // Stage 39 of docs/architecture.md: the SampleBot's Runewords.MakeAll and Make, moved verbatim with their comments. The
 // runes come out of the stash through the Town's StashService (StashPanel.Take forwarded there since stage 38), the clicks
-// go through the inventory panel and the bot's own GameUi (bot.Ui), the waits are the game's clock with their old names;
+// go through the inventory panel and the bot's own GameUi (was bot.Ui), the waits are the game's clock with their old names;
 // a base the rune did not go into is the planner's (Refuse). The panels' close, the cursor, Failure and Proof were
 // the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). The log lines go through [LoggerMessage] in the same words.
 

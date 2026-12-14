@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Movement;
 
 // Stage 28 of docs/architecture.md: the default IMovement. Its two forms are the two shapes the copies of "teleport, else
-// walk" take today: QuestsAct3's MoveTo (already within 3: nothing; a teleport there, else a walk along the paths) and the
+// walk" took then: QuestsAct3's MoveTo (already within 3: nothing; a teleport there, else a walk along the paths) and the
 // fight's escapes (Bot.Fight's "CanCast(Teleport, fleeing) && TeleportTo(quick, fleeing), else MoveTo"); Move takes the
 // fight's other shapes (stage 29, which swapped the copies for it one per commit).
 // Stage 61: the moves are asynchronous (MoveToAsync, EscapeAsync, MoveAsync), each mobility's move awaited; nothing else changed.

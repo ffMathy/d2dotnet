@@ -13,15 +13,16 @@ namespace D2Dotnet.Automation.Combat;
 // IBossTactics, the highest Priority whose CanUse holds first: PlainBossTactic for every boss (Boss.Fight's loop, moved
 // verbatim with its comments) and PortalFirstBossTactic in an act boss's level (Bot.HitAndRun: Duriel's, the Council's...),
 // the same loop with the town portal opened where the boss is first seen. The walk is the Walker's (Bot.WalkTo), the
-// portal the TownPortalService's (Bot.OpenPortalHere), the fight of one monster the seam's (Bot.Fight, the FightEngine's),
-// the picture the seam's (Bot.Proof). Departures, and why: synchronous (Fight, not FightAsync) like every step round it;
+// portal the TownPortalService's (Bot.OpenPortalHere), the fight of one monster the FightEngine's (then through the
+// seam, Bot.Fight), the picture then the seam's (Bot.Proof). Departures, and why: synchronous (Fight, not FightAsync) like every step round it;
 // the outcome is Boss.Fight's bool (dead, or not), not a FightOutcome, as nothing asks more; the context holds the
 // boss's test and name, not a Monster, because Boss.Fight finds the boss itself (and again after it is lost); the
 // mobility's CanUse is not asked, as neither tactic needs one.
 // Stage 62: FightAsync, as section 5.3 has it (still Boss.Fight's bool): the buffs, the summons, the walks up to the boss and
 // the fights of it awaited, a token passed down; the opening where the boss is first seen stays an Action (the town portal
 // is the Town stage's).
-// Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
+// Stage 69 (step 10): the ILegacyFight seam retired; the fight is the IMonsterFight's (the FightEngine), the picture the
+// ProofTrail's (Bot.Proof forwarded to it).
 
 /// <summary>A boss to fight: how it is told from the others, its name, and her as read when the fight began.</summary>
 public sealed class BossContext

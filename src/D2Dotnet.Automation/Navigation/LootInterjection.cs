@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the second of WalkToCore's chores, the pick-up on the way (the pick-up itself is the
-// bot's until the LootCollector of stage 33).
+// Stage 30 of docs/architecture.md: the second of WalkToCore's chores, the pick-up on the way (the pick-up itself was
+// the bot's then, the LootCollector's since stage 33).
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the pick-up is the INearbyLoot's (the LootCollector, through Lazy:
 // it walks to what it picks up), the same call.
 
@@ -36,7 +36,7 @@ public sealed class LootInterjection : IInterjection
     public bool Wants(InterjectionContext context) => true;
 
     /// <inheritdoc/>
-    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the pick-up awaited, the bot's forward to the library's.)</remarks>
+    /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the pick-up awaited.)</remarks>
     public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);

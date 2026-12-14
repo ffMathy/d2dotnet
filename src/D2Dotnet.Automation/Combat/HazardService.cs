@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 34 of docs/architecture.md: the fire on the ground and the lightning (Bot.Fight.cs: OwnFire, _fireSeen,
 // GroundFire, FromRay, InFire, StepOutOfFire, _lastLightningDodge, DodgeLightning), moved verbatim with their comments.
 // The way out is the movement's Escape (stage 29), the step the reporter's, the times the clock's (the system's in the
-// bot, so the same as DateTime.UtcNow). The bot's members forward here. Stage 41: her own fire (OwnFire, and the class
+// bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69. Stage 41: her own fire (OwnFire, and the class
 // check that it is a sorceress's) is her profile's OwnGroundFire, the same names, matched ignoring case as before.
 // Stage 62: StepOutOfFireAsync and DodgeLightningAsync, the escape awaited, a token passed down.
 

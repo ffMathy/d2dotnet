@@ -12,8 +12,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
 // deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
 // dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for
-// the scrolls), so the rule stays with the town chores. What to buy and when stays in the SampleBot's Shop (ShopService
-// and RestockService at stage 38).
+// the scrolls), so the rule stays with the town's services. What to buy and when is the Town's ShopService's and
+// RestockService's (stage 38; the SampleBot's Shop until then).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed.
 

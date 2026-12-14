@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Combat;
 // immunity's curse, the traps). The same steps as the attack's burst: the skill made the right skill by its key
 // (SkillTableAttack.Select's), a unit held as the game's hovered unit while the click goes (CLAUDE.md: units targeted
 // through memory), the aim, a right click standing still, then the click's settle. Departure: a class here, not a member
-// of ISkillCaster, as the aim and the hover are still the bot's (the ILegacyAttack seam).
+// of ISkillCaster, as the aim and the hover were still the bot's then (the ILegacyAttack seam).
 // (Stage 62: the casts are asynchronous, the select and the click's settle awaited, a token passed down.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim and the height are the IScreenAim's, the hover the
 // IUnitTargeter's Hold, the key that selected nothing the SkillKeyBinder's, as the bot forwarded them.)

@@ -4,7 +4,7 @@ namespace D2Dotnet.Automation.Items;
 
 // Stage 33 of docs/architecture.md: the room in her inventory and belt, as the pick-up asks it, moved verbatim from the
 // SampleBot (TownChores.FreeCellsOf, ReserveWidth/ReserveHeight, HasReserve, FitsKeepingReserve and Fits; Shop.LootRoom
-// and FitsColumn), so the library's DefaultPickupPolicy can ask it. The SampleBot's members forward here until stage 69.
+// and FitsColumn), so the library's DefaultPickupPolicy can ask it. The SampleBot's members forwarded here until stage 69.
 
 /// <summary>The room in her inventory (the 10 by 4 grid, with a block kept free for a big find) and her belt's columns.</summary>
 public static class InventoryRoom

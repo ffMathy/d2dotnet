@@ -22,8 +22,8 @@ public class AutomationInterruptedException : Exception
 }
 
 /// <summary>
-/// The automation stops on purpose, with the reason: End was pressed, the game is gone, she is stuck. (The SampleBot's
-/// <c>BotStopped</c>, by that name there until the forwarders go.)
+/// The automation stops on purpose, with the reason: End was pressed, the game is gone, she is stuck. (Was the SampleBot's
+/// <c>BotStopped</c>.)
 /// </summary>
 public class AutomationStoppedException : AutomationInterruptedException
 {
@@ -40,7 +40,7 @@ public class AutomationStoppedException : AutomationInterruptedException
     }
 }
 
-/// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; the SampleBot's <c>Died</c>).</summary>
+/// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; was the SampleBot's <c>Died</c>).</summary>
 public sealed class CharacterDiedException : AutomationInterruptedException
 {
     /// <summary>She died in <paramref name="area"/> at <paramref name="position"/>.</summary>
@@ -58,8 +58,8 @@ public sealed class CharacterDiedException : AutomationInterruptedException
 }
 
 /// <summary>
-/// Life is low and nothing is left to drink: out of the game at once (thrown by the survival check, stage 25; the
-/// SampleBot's <c>LowLife</c>, by that name there until the forwarders go).
+/// Life is low and nothing is left to drink: out of the game at once (thrown by the survival check, stage 25; was
+/// the SampleBot's <c>LowLife</c>).
 /// </summary>
 public sealed class LowLifeException : AutomationInterruptedException
 {
@@ -72,7 +72,7 @@ public sealed class LowLifeException : AutomationInterruptedException
 
 /// <summary>
 /// An errand in town (healing, selling, repairs): she goes by town portal and comes back (thrown by the survival check
-/// and the SampleBot's errands, stage 25; the SampleBot's <c>NeedTown</c>).
+/// and the trips to town to sell or repair; was the SampleBot's <c>NeedTown</c>).
 /// </summary>
 public sealed class NeedTownException : AutomationInterruptedException
 {
@@ -84,8 +84,8 @@ public sealed class NeedTownException : AutomationInterruptedException
 }
 
 /// <summary>
-/// She could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; the
-/// SampleBot's <c>Stuck</c>, by that name there until the forwarders go).
+/// She could not get past something on the way: no path, or blocked for good (thrown by the walk, stage 30; was
+/// the SampleBot's <c>Stuck</c>).
 /// </summary>
 public sealed class NavigationStuckException : AutomationStoppedException
 {

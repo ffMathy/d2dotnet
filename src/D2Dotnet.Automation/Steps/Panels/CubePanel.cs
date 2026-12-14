@@ -7,9 +7,9 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // Moved verbatim from the SampleBot's HoradricCube (QuestsAct3.cs:620-790) at stage 22 of docs/architecture.md: the
 // cube's panel (opened by a right click on the cube in the inventory, its grid, an item put in or taken out of a cell, the
 // Transmute button) and their waits, given the panels, reader and clock; the grid and the button are HdLayout's. Which
-// items go in, the room made for what comes out, what is done with a stray item and the checks that throw stay in the
-// SampleBot's HoradricCube (Transmute, EmptyCube) until the cube service moves: they call the bot's MakeRoomFor,
-// ClearCursor, PickUpNearby and IgnoreItem (L3). Each wait keeps its caller's name.
+// items go in, the room made for what comes out, what is done with a stray item and the checks that throw are
+// Town.HoradricCube's (Transmute, EmptyCube; the SampleBot's until stage 38): they make room, clear the cursor, pick up and
+// ignore items, which is L3 work. Each wait keeps its caller's name.
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed.
 

@@ -8,12 +8,12 @@ namespace D2Dotnet.Automation.Quests.Act5;
 // Stage 58 of docs/architecture.md, section 9's CompleteGameGoal: the difficulty's end of the SampleBot's QuestRunner.Run
 // (Quests.cs) moved verbatim into an activity: Hell is the last; else Tyrael and his red portal (TheEnd.Enter), then a game
 // on the next difficulty, from the character selection when the portal left her there, else by a new game. The bot's calls
-// are the seams' (Session.StartFromCharacterSelection and NewGameOn ILegacyActQuests', bot.Act.Difficulty its
+// became the seams' (Session.StartFromCharacterSelection and NewGameOn ILegacyActQuests', bot.Act.Difficulty its
 // Difficulty), Bot.Log the quests' logger, BotStopped the AutomationStoppedException it names. Departures, and why: its
 // Readiness is Ready only once every quest it is given is done (section 9: being last is not its guard, a blocked quest
 // must never let her move on with that quest undone), which QuestRunner.Run had by running it only after its goal was
-// achieved; QuestRunner.Run still runs the next difficulty's quests itself, by calling Advance and itself again, until
-// the GameAgent's CompleteGame goal of stage 59 has it among its candidates.
+// achieved (and runs the next difficulty's quests by calling Advance and itself again; stage 59's CompleteGame goal has it
+// among its candidates).
 
 /// <summary>
 /// On to the next difficulty once the quests of this one are done: Tyrael's red portal in the Worldstone Chamber taken

@@ -12,9 +12,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Stage 36 of docs/architecture.md: the SampleBot's ClassCombat (Combat.cs), moved verbatim with its comments, the
-// Sorceress table unchanged. The Bot parameter is constructor dependencies: the monster reads (MonsterQueries), her read
+// Sorceress table unchanged. The Bot parameter became constructor dependencies: the monster reads (MonsterQueries), her read
 // (ILegacyCombat), the casts' mana and the survival check in a burst (ILegacyFight), the aim, the hover held and the
 // skill key's failure (the new seam ILegacyAttack); the select is the SkillCaster's as before, the clicks the IGameInput's.
+// (The three seams are retired since stage 69: see its steps below.)
 // The Meteor's rules (MeteorFits, at her own feet, at the mercenary's pack, at a spot: ICombat.MeteorAt) are the
 // SorceressMeteorTactics, a hook of the choice and of the attack (IAttackTactics), sharing this attack's motion tracker.
 // The bot's Bot.Log is the logger; the times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).
@@ -272,7 +273,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         // the cast goes at the target held as the hovered unit (below) wherever the cursor is, and the height is not
         // looked for on the screen (four hover probes for each new kind of monster: a second standing before the
         // first cast at a Devilkin, a Dark Stalker, a Ghost).
-        // (Stage 36: which of the two is the seam's AimHeightFor; stage 69: the IScreenAim's.)
+        // (Which of the two: the IScreenAim's AimHeightFor; stage 36: the seam's.)
         var height = _aim.AimHeightFor(target);
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "

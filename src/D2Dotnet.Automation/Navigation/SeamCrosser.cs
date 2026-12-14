@@ -9,7 +9,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 31 of docs/architecture.md: the SampleBot's Bot.CrossSeam, SeamWalkable, MainRegion and DistanceToOtherLevel
 // (Bot.Travel.cs), with their caches (_walkableSeams, _mainRegions), moved verbatim with their comments. The seams that
 // found no way through on foot (_failedSeams) are the NavigationMemory's since stage 32, kept by the Traveler's RouteLeg.
-// What changed: the act's map is the seam's (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
+// What changed: the act's map was the seam's then (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
 // Stage 61: CrossAsync, the walk and the wait awaited, a token passed down; nothing else changed.
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache).
 

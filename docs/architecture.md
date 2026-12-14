@@ -4571,7 +4571,7 @@ flowchart TB
     quest of each act (side quests included) done in the catalogue's order, town visits, deaths recovered, gold farming and
     the Countess runs; the panel speaking as before; the Idle and Slow lines with no new stretch over 200 ms against stage
     1's baseline; CI green on Linux and Windows. (The steps' own lines below name what to look at in it, part by part.)
-    *The 24 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
+    *The 25 steps* (each a sitting: the solution compiling, its tests green, built and unit-tested first, every
     step's live check deferred to one run at the end, as the user asked): 1. Foundations I (the log as a service,
     `Lazy<T>`, the act map and the grid, the key bindings; `Bot` gets the provider); 2. Foundations II (aiming,
     `ClickTargets` moved, panels closed, the game scope, skill mana and skill keys); 3. Foundations III (proof,
@@ -4587,7 +4587,7 @@ flowchart TB
     library; the Migration namespace gone); 21. `Bot` and the remaining statics deleted (the `GoalHost` composes the
     library); 22. the SampleBot down to its composition root; 23. stage 69 closed (layering without the seam exception,
     PublicAPI, the test projects, the docs); 24. every single-instance role registered by its interface, and a replaced role
-    reaching every consumer.
+    reaching every consumer; 25. the comments and this text that still told the old state as the present.
     *Conventions every step follows.* (a) A step moves a member verbatim, with its comments, into a public library type
     of the right layer, leaves a one-line forwarder on `Bot` only while a seam or a SampleBot file still calls it, and
     deletes the forwarder the moment its last caller moves. (b) From step 1 on, a role is registered in
@@ -5487,7 +5487,7 @@ flowchart TB
     Departures, and why: (1) the public API is shipped rather than left in Unshipped, as this stage's first line asks. (2)
     `NoMutableStaticsTests` stays in SampleBot.Tests (the one output with every assembly) and now reads D2Dotnet.Tools too.
     The golden files are unchanged. Built inside the repository: D2Dotnet.Automation.Tests (971), D2Dotnet.Automation.Windows.Tests
-    (281), SampleBot.Tests (34) and D2Dotnet.Tests without the Maps oracles (704) pass.
+    (281), SampleBot.Tests (35, one of them since the review's commit) and D2Dotnet.Tests without the Maps oracles (704) pass.
     *Step 23, reviewed:* the public API lists the same entries as before (but those marked removed), and the test methods
     and cases are all there (the "keeps none" checks gathered in one). Put back, which that one did not hold: no input, hook or window
     type of the SampleBot's own under any name, and none of its files reaching WinForms or the overlay directly (`SampleBotServicesTests`).
@@ -5527,6 +5527,13 @@ flowchart TB
     `INearbyLoot` pick-up, which is the class's default range), the SampleBot registers none of the roles itself, and every
     service that still takes a class uses a member its interface lacks. Section 4's lists gained the roles they left out.
     Deferred live check (step 24): a run starts and walks, talks, loots and shops as before (the wiring only changed).
+    *Step 25, done.* Comments only, in D2Dotnet.Automation: what the stages' headers and XML docs still told as present
+    (the seams, the bot's forwarders, the SampleBot's aliases, work "until it moves") is in the past, or names the role
+    that does it now; the history stays. `TownVisitState` is a singleton like the town's services: scoping it to a game
+    (section 8.3) would be a behaviour change of its own.
+    The wait names `TownChores.*` and `SkillBinder.Bind` are kept on purpose, though their classes are gone: the idle log
+    compares with stage 1's baseline by name.
+    Deferred live check (step 25): none of its own (no code changed).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
     `.github/workflows/docs.yml`.

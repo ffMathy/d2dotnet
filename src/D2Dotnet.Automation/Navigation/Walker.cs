@@ -22,13 +22,13 @@ namespace D2Dotnet.Automation.Navigation;
 // InterjectionRunner at the same point and in the same order, with the same step lines and Slow lines; the hit noted on
 // the way is the walker's (was Bot._hitWhileWalking). Departures: the times come from the
 // clock's TimeProvider (the system's in the bot, so the same); the log lines go through [LoggerMessage] in the same
-// words; the stall's Stuck is the library's NavigationStuckException (the SampleBot's Stuck, by that name there).
+// words; the stall's Stuck is the library's NavigationStuckException (was the SampleBot's Stuck).
 // Stage 31: the doors are the DoorService's (were the bot's, through the seam), and the way out of a stall (a door, a
 // hidden wall, the mercenary, a side step, giving up), the else-ifs after a failed step, is the StuckChain's handlers,
 // moved verbatim; the spots teleported over a hidden wall from are the session's OverWalls (was a local here).
 // Stage 61: the walk is asynchronous (WalkToAsync): the interjections, the hops, the steps on foot and the stuck chain
 // awaited, a token passed down; the trip's time in casts is a StrongBox the hops add to (an async method takes no ref).
-// What it still calls synchronously is not this stage's (the fight on the way and the doors' object click, seams).
+// What it still called synchronously then was not that stage's (the fight on the way and the doors' object click, seams).
 // Stage 69 (step 11): the ILegacyWalk seam is retired. The spot's name is the ISpotDescriber's (the SpotDescriber), the
 // cursor the ICursorClearer's (the InventoryKeeper), the spots passed the LevelExplorer's (through Lazy: it walks with
 // this), the teleport's rule for travelling TeleportTravel below (was Bot.TeleportTravel: not retreating, and the
@@ -125,7 +125,7 @@ public sealed class Walker : IWalker
     // gone after next.)
     // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
     // (Stage 69, step 11: was Bot.TeleportTravel, Bot.Teleport.cs, which the walk asked through ILegacyWalk; the retreat
-    // is the walk state's, the movement the bot's DefaultMovement.)
+    // is the walk state's, the movement the IMovement given.)
     /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
     /// <param name="me">Her, as just read.</param>
     public bool TeleportTravel(MainPlayer me) =>

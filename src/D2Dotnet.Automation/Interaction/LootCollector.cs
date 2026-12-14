@@ -16,8 +16,8 @@ namespace D2Dotnet.Automation.Interaction;
 // and QuestItems, with the items left for good (_unreachableItems, Ignored here) and the tries at each (_pickTries),
 // moved verbatim with their comments. Bot.IsWanted is the IPickupPolicy (DefaultPickupPolicy, pure) and, when it says
 // NeedsRoom, the TownTripCheck's selling trip, asked at the same moment as the code did (IsWanted below). The walk is the
-// Walker's, the click through memory the seam's ClickUnit, the room made for a quest item and the immunities the seam's
-// (ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
+// Walker's, the click through memory, the room made for a quest item and the immunities were the seams' then
+// (ILegacyNavigation, ILegacyInteraction). The times are the clock's TimeProvider (the system's in the bot, so the same as DateTime.UtcNow).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the click on an item the
 // IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and the failure the ProofTrail's.
 // Stage 69 (step 13): the ILegacyInteraction seam is retired: the immunities are the MonsterQueries' IsImmune and the room

@@ -10,8 +10,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's GameUi.cs at stage 21 of docs/architecture.md: the bot's reader, data, input,
 // window, player, key bindings, clock, calibration store and failure screenshot given to it; the constants are
-// HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (the
-// SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).
+// HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (BotStopped
+// was the SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed.
 

@@ -16,9 +16,9 @@ namespace D2Dotnet.Automation.Movement;
 // their comments. Departures: the times come from the clock's TimeProvider (the system's in the bot, so the same); the
 // place in the walk goes through IActivityReporter.Where, which Bot.Where already forwarded to; the log lines go through
 // [LoggerMessage] in the same words; and the game's reads of the input at a step's start are taken and told through the
-// seam's WatchInput (the hook's call counts and the window are the Windows project's).
+// IStallWatch (the seam's WatchInput then; the hook's call counts and the window are the Windows project's).
 // Stage 61: the moves are asynchronous (MoveToAsync, FollowPathAsync), each wait awaited on the clock with the same
-// duration and name, a token passed down; the walk along the paths is the seam's WalkToAsync; nothing else changed.
+// duration and name, a token passed down; the walk along the paths was the seam's WalkToAsync (the Walker's); nothing else changed.
 
 /// <summary>
 /// On foot (docs/architecture.md, section 6.4): always there. Along a path a tile ahead at a time (force move), or

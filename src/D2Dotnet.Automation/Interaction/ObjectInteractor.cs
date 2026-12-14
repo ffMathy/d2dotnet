@@ -13,11 +13,10 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Interaction;
 
 // Stage 33 of docs/architecture.md: the SampleBot's Bot.UseObject and PresetPosition (Bot.Objects.cs), moved verbatim
-// with their comments. The walk up to the object is the Walker's, the click through memory the seam's ClickUnit (the
-// ClickTargets of the Windows project at stage 69), the act's map, the retreat and the failure the seam's too. The doors,
-// warps, waypoints and town portals still reach it through their seams' UseObject (ILegacyNavigation, ILegacyTownPortal),
-// which the bot forwards here: the walk opens doors with it and this walks, so one of the two must be reached late, and
-// the seam is that until the composition root builds them (section 12.2, stage 33's departures).
+// with their comments. The walk up to the object is the Walker's, the click through memory, the act's map, the
+// retreat and the failure were the seam's, and the doors, warps, waypoints and town portals reached it through their seams'
+// UseObject (ILegacyNavigation, ILegacyTownPortal), which the bot forwarded here: the walk opens doors with it and this
+// walks, so one of the two must be reached late (section 12.2, stage 33's departures).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired. The act's map is the IActMap (the ActMapCache), the retreat
 // the IWalkState's, the click on a unit the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and
 // the failure the ProofTrail's; the doors, warps, waypoints and portals take it as IObjectUse, through Lazy.

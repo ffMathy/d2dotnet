@@ -8,8 +8,8 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 33 of docs/architecture.md: the SampleBot's Bot.IsWanted (Bot.Loot.cs; Bot.cs:3588-3662 before the split),
 // moved verbatim with its comments, without its side effect: a valuable item with no room for it is NeedsRoom, and the
 // selling trip it started there is the TownTripCheck's (LootCollector asks it at the same moment, Town.TownTripCheck).
-// What an item is worth, the loose scrolls, the belt's layout and the no-potion rule are still the SampleBot's (the seam
-// ILegacyInteraction).
+// What an item is worth, the loose scrolls, the belt's layout and the no-potion rule were still the SampleBot's then
+// (the seam ILegacyInteraction).
 // Stage 69 (step 13): the seam is retired. What an item is worth and whether it is worn are the IItemEvaluator's (the
 // GearEvaluator's IsWorthPickingUp and SlotOf, as the bot answered), the loose scrolls KeepPolicy.IsLooseScroll with a full
 // tome, the belt's layout the IRestockPlan's and the no-potion rule the FieldMode's: the same questions in the same order.

@@ -9,8 +9,8 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // that closes it, given the panels, input, reader and clock; the tabs and rows are HdLayout's. The tab and row are now the
 // library's Areas.Waypoints table (tab and row from 1) instead of levels.txt's Waypoint column counted from the act's
 // first (the same places: D2GoGameOracleTests pins the table against d2go's, and WaypointPanelTests against the levels'
-// order). Walking to the waypoint, opening it (the waypoint object) and what is known of the character's waypoints stay
-// in the SampleBot until the object interactor and the waypoint service move. The waits keep the name "UseWaypoint".
+// order). Walking to the waypoint, opening it (the waypoint object) and what is known of the character's waypoints are the
+// WaypointTraveler's and the IWaypointRegistry's (stage 32; the SampleBot's until then). The waits keep the name "UseWaypoint".
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
 // passed to them); nothing else changed.
 

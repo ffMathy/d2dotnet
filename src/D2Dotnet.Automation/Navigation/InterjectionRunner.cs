@@ -3,8 +3,8 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 30 of docs/architecture.md (sections 5.5 and 7.1): runs the interjections at a walk's step. "Never nested"
 // replaces the SampleBot's _usingObject flag: an interjection is never started again while it runs (the walk to a chest
 // ran the chests again, and four chests were clicked in one second, none waited for). The others still run in a walk
-// made inside one (the fight and the pick-up on the way to a chest, as before); the doors' _openingDoor stays the bot's
-// until the DoorService (stage 31).
+// made inside one (the fight and the pick-up on the way to a chest, as before); the doors' _openingDoor is the
+// DoorService's Opening (stage 31).
 // Stage 61: RunAsync, each interjection awaited in turn (none started again while it runs, as before).
 
 /// <summary>Runs the wanted interjections by priority, none of them inside itself.</summary>

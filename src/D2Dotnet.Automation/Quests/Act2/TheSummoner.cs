@@ -5,8 +5,8 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests.Act2;
 
 // Stage 55 of docs/architecture.md: the SampleBot's SummonerQuest and Act2.ToCanyon (QuestsAct2.cs), moved verbatim onto
-// QuestActivity: the bot's calls are the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Reader's reads the seam's
-// reads, bot.Fight the seam's Fight), Bot.Log the quest's logger, Stuck a NavigationStuckException, Clock.Sleep the
+// QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Reader's reads and
+// bot.Fight), Bot.Log the quest's logger, Stuck a NavigationStuckException, Clock.Sleep the
 // services' clock with the same name. The way into the Arcane Sanctuary is QuestSteps.TakeObjectPortal (the travel to the
 // palace cellars' third level, the walk to the portal's preset within 6, the click until she is there, the wait), as stage
 // 53 lifted it from here; its failure reads "Could not take the ArcaneSanctuaryPortal to ArcaneSanctuary." The journal's red

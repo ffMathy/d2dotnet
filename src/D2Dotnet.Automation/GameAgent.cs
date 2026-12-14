@@ -16,8 +16,7 @@ namespace D2Dotnet.Automation;
 // the town's roles and the goal runner, not resolved from a game scope (the ILegacyAgent seam, the town visit, the portal home
 // and the retreat until stage 69's step 20, is the ITownVisits, the ITownHealer, the ITownPortalTrips and the Retreat);
 // a runeword is asked for by its name in runes.txt ("Insight"), the facts library having no runeword enum; the nouns with
-// nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync wait for the dialog's and the portal's
-// services).
+// nothing under them yet are left out (Npcs.ChooseAsync and Town.PortalBackAsync).
 
 /// <summary>
 /// The easy methods, grouped by noun: <see cref="Travel"/>, <see cref="Npcs"/>, <see cref="Combat"/>, <see cref="Items"/>,

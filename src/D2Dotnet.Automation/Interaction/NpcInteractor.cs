@@ -14,12 +14,12 @@ namespace D2Dotnet.Automation.Interaction;
 
 // Stage 33 of docs/architecture.md: the SampleBot's Bot.TalkTo, OpenDialog and CloseDialog (Bot.Objects.cs), with the
 // town of each town NPC (Bot.Tables.cs's NpcTowns, the facts' TownNpcs.NpcTown since stage 9), moved verbatim with their comments. The
-// walk is the Walker's, the journey to another act's town the Traveler's, the click through memory the seam's ClickUnit,
-// the trail's screenshot the seam's Proof. The NPC menu (Steps.Panels.NpcDialog, L2) opens and closes a dialog through
+// walk is the Walker's, the journey to another act's town the Traveler's, the click through memory was the seam's
+// ClickUnit then, the trail's screenshot the seam's Proof. The NPC menu (Steps.Panels.NpcDialog, L2) opens and closes a dialog through
 // Steps.Panels.INpcDialogOpener, which this implements (stage 69, step 6: was the ILegacyNpcDialog seam the bot forwarded
 // here; a panel may not call up into L3), and so does the new-game path (Session.GameSessionManager, was ILegacySession);
-// the waypoints' CloseDialog still comes through ILegacyNavigation (this travels, the travel takes waypoints, a waypoint
-// that did not take her closes the dialog), until the composition root builds them.
+// the waypoints' CloseDialog still came through ILegacyNavigation then (this travels, the travel takes waypoints, a waypoint
+// that did not take her closes the dialog).
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the click on
 // an NPC the IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments), the failure the ProofTrail's; the
 // waypoints close a dialog through INpcDialogOpener (Lazy), which this implements.

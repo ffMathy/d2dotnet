@@ -3,13 +3,13 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.World;
 
 // Stage 34 of docs/architecture.md: the SampleBot's Bot.Oncoming (Bot.Walk.cs, with OncomingRange and _lastSeenAt) and
-// Bot.MonsterToFight (Bot.Fight.cs), moved verbatim with their comments. The travel flag and the walk under way are
-// the seam's (ILegacyCombat: the Traveler and the Walker are L3), the grid the one the bot last made (Bot._grid, not a
+// Bot.MonsterToFight (Bot.Fight.cs), moved verbatim with their comments. The travel flag and the walk under way were
+// the seam's then (ILegacyCombat: the Traveler and the Walker are L3), the grid the one the bot last made (Bot._grid, not a
 // new one), the missile's half width given by the composition (RangedPositioning.MissileHalfWidth, L3). The times are
-// the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's members forward here.
+// the clock's (the system's in the bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69.
 // Stage 69 (step 9): the seam is retired. Her read is the HeartbeatPlayer's, the grid last made the IPlayerGrid's
 // KnownGrid, the travel flag and the walk under way the IWalkState's (the only way this L1 read knows about the walk), and
-// the fight's range the constant FightRange below (Bot.FightRange, moved; the bot's and the clear's refer to it).
+// the fight's range the constant FightRange below (Bot.FightRange, moved; the clear's refers to it).
 
 /// <summary>The monsters that threaten her walk: a monster to fight now, and those coming at her along the way ahead.</summary>
 public sealed class ThreatTracker

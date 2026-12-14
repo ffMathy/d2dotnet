@@ -5,9 +5,8 @@ namespace D2Dotnet.Automation.Goals;
 
 // Stage 51 of docs/architecture.md, section 5.6: a goal lists its activities in priority order, a selector picks the next
 // one with a reason. PriorityActivitySelector is the SampleBot's QuestRunner.Next (Quests.cs), moved verbatim: the first
-// candidate not done, asked twice over (see Next). Levelling and gold farming first are not the selector's yet: the
-// runner still asks for the level after the town chores (as QuestRunner.Run did), and gold farming is the first quest
-// of the list; IRequiredLevelPolicy and IFundsRequests take them over at stage 52.
+// candidate not done, asked twice over (see Next). Levelling first is not the selector's: the runner
+// asks for the level after the town chores (as QuestRunner.Run did); gold farming is the first of the list.
 // Stage 52: the twice over is gone. With an IFundsRequests, the selector asks once, and when a request is open after that
 // ask (a check made it), the activity that answers it (IFundsActivity, the gold farming) comes first if it is due: what
 // the second ask found, since the gold farming is the first of the list. Without one it asks twice over as before.

@@ -10,12 +10,12 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // Moved verbatim from the SampleBot's Shop.ChooseOption and Shop.ChooseOptionByKeys (Shop.cs:43-133) at stage 22 of
 // docs/architecture.md: the reader, input, player, clock and the learned heights (BotStores.Clicks) given to it; opening
 // and closing the dialog and the aim through the ILegacyNpcDialog seam (the bot's OpenDialog, CloseDialog and Aim) until
-// they move; its log line in the same words through [LoggerMessage]; the deadlines read the clock's time (DateTime.UtcNow
+// stage 69; its log line in the same words through [LoggerMessage]; the deadlines read the clock's time (DateTime.UtcNow
 // on the system clock, as before). Each wait keeps its old name ("Shop.ChooseOption", "Shop.ChooseOptionByKeys"), so the
 // idle log reads as before.
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token
-// passed to them); nothing else changed. At stage 63 the dialog's opening and closing (the seam's walk, click and Esc)
-// are asynchronous too: OpenAsync, CloseAsync, and awaited in the options' picks.
+// passed to them); nothing else changed. At stage 63 the dialog's opening and closing (then the seam's walk, click and Esc)
+// became asynchronous too: OpenAsync, CloseAsync, and awaited in the options' picks.
 // Stage 69 (step 6): the seam retired. The dialog is opened and closed through INpcDialogOpener (the NpcInteractor's, L3,
 // handed down through Lazy: it travels, and the travel's new game closes a dialog), the aim is the IScreenAim's (the
 // bot's Aim forwarded to it); the same calls in the same order.
@@ -59,7 +59,7 @@ public sealed partial class NpcDialog
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
-    // (Stage 63: asynchronous, as the seam's walk and click are; stage 69: the opener's.)
+    // (Stage 63: asynchronous, as the walk and the click are; stage 69: the opener's.)
     public Task<bool> OpenAsync(MonsterId npc, CancellationToken cancellationToken = default) => _opener.Value.OpenDialogAsync(npc, cancellationToken);
 
     /// <summary>Closes an NPC dialog and anything it opened (a speech, a shop) with Esc.</summary>
