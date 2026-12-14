@@ -126,7 +126,7 @@ public sealed partial class PanelsTests
     public async Task The_cube_s_panel_clicks_its_cells_and_Transmute_as_HoradricCube_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
-        var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
+        var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var cube = new CubePanel(ui, reader, clock, HdLayout.Default);
         var horadric = new Item { Class = ItemId.HoradricCube, Position = new Point(0, 0), Location = ItemLocation.Inventory };
         var eye = new Item { Class = ItemId.KhalimsEye, Position = new Point(9, 3), Location = ItemLocation.Inventory };
@@ -145,13 +145,9 @@ public sealed partial class PanelsTests
                 ("LeftClick", Right((93 + 98 * 2 + 98, 897 + 98 + 147))),
             },
             input.Clicks);
-        Assert.Equal(
-            new[]
-            {
-                ("HoradricCube.EmptyCube", 600), ("HoradricCube.Transmute", 400), ("HoradricCube.Transmute", 400),
-                ("HoradricCube.Transmute", 1200), ("HoradricCube.Transmute", 400),
-            },
-            clock.Waits);
+        // Nothing is seen of any click here, so each wait lasts to its limit (fixed sleeps before).
+        Assert.Equal(2000, clock.Waits.Where(w => w.Why == "HoradricCube.EmptyCube").Sum(w => w.Milliseconds));
+        Assert.Equal(1000 + 1000 + 2000 + 1000, clock.Waits.Where(w => w.Why == "HoradricCube.Transmute").Sum(w => w.Milliseconds));
         Assert.Equal((3, 4, 12), (cube.EmptyGrid().Columns, cube.EmptyGrid().Rows, cube.EmptyGrid().FreeCells));
     }
 

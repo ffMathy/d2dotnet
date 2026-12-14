@@ -88,7 +88,7 @@ public sealed partial class GearShopper
         var bought = false;
         try
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
+            await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
             var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
             foreach (var slot in empty)
             {
@@ -146,7 +146,7 @@ public sealed partial class GearShopper
             {
                 try
                 {
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.SeeToAmmunition", cancellationToken).ConfigureAwait(false);
+                    await _shops.On(ui).ShownAsync("TownChores.SeeToAmmunition", cancellationToken).ConfigureAwait(false);
                     changed = await _shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0;
                     Log(_logger, changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
                 }

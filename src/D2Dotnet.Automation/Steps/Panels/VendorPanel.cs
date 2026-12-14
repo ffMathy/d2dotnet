@@ -68,6 +68,21 @@ public sealed partial class VendorPanel
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
 
+    /// <summary>Waits until the shop just opened shows its goods: the panel up and as many read twice running; 400 ms at most.</summary>
+    /// <param name="why">The wait's name in the idle log.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public Task ShownAsync(string why, CancellationToken cancellationToken = default)
+    {
+        var last = -1;
+        return _clock.PollAsync(() =>
+        {
+            var goods = _reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Vendor);
+            var steady = goods > 0 && goods == last && _reader.ReadMenus().NpcShop;
+            last = goods;
+            return steady;
+        }, TimeSpan.FromMilliseconds(400), why, cancellationToken);
+    }
+
     /// <summary>Opens the NPC's shop: their dialog, then Trade (found the first time for an NPC not measured yet).</summary>
     /// <param name="npc">The vendor.</param>
     /// <param name="mercenaryDead">Whether her mercenary is dead (asked only of a town's hireling, whose menu it changes).</param>
@@ -338,7 +353,7 @@ public sealed partial class VendorPanel
     {
         if (!await OpenTradeAsync(vendor, mercenaryDead, cancellationToken).ConfigureAwait(false))
             return false;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
+        await ShownAsync("Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
         if ((await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion))
             return true;
         await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);

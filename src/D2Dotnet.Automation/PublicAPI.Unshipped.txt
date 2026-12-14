@@ -371,3 +371,4 @@ D2Dotnet.Automation.Town.TownStep.Doing.init -> void
 static D2Dotnet.Automation.Town.TownTaskWords.Doing(string! task) -> string?
 D2Dotnet.Automation.Town.TownStep.Doing.get -> string?
 D2Dotnet.Automation.Town.TownTaskWords
+D2Dotnet.Automation.Steps.Panels.VendorPanel.ShownAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

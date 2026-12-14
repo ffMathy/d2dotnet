@@ -204,7 +204,7 @@ public sealed partial class BaseHunter
                 continue;
             try
             {
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.InspectShops", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                 var player = _roles.Player.Player();
                 var equipped = Equipped();

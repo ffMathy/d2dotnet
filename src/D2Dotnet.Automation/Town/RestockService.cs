@@ -137,7 +137,7 @@ public sealed partial class RestockService
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _shops.On(ui).ShownAsync("Shop.BuyPotions", cancellationToken).ConfigureAwait(false);
                     goods = await AllTabsAsync().ConfigureAwait(false);
                     Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's row {VendorPanel.OtherTradeOption(vendor) + 1}." : $"{vendor}'s row {VendorPanel.OtherTradeOption(vendor) + 1} shows no potions either.");
                 }
@@ -265,7 +265,7 @@ public sealed partial class RestockService
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.BuyKeysAtKeyVendor", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _shops.On(ui).ShownAsync("Shop.BuyKeysAtKeyVendor", cancellationToken).ConfigureAwait(false);
         await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
