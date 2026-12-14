@@ -260,6 +260,31 @@ public sealed class SocketRoutesTests
         }
     }
 
+    // ---- The shops of the difficulty below ----
+
+    [GoldenFact]
+    public void In_Normal_a_sword_with_its_sockets_is_bought_first_then_plain_ones_for_Larzuk_and_the_cube()
+    {
+        var spirit = Data.Runewords.First(r => r.Name == "Spirit");
+        var target = new BaseTripTarget(spirit, new Dictionary<ItemId, double> { [ItemId.BroadSword] = 300, [ItemId.LongSword] = 290 });
+        Item Sword(string code, uint id, int sockets = 0, ItemQuality quality = ItemQuality.Normal) => Plain(code, id) with
+        {
+            Quality = quality, IsSocketed = sockets > 0, Stats = new StatList(sockets > 0 ? [new Stat(StatId.NumSockets, sockets)] : []),
+        };
+        Item[] goods = [Sword("lsd", 1), Sword("bsd", 2), Sword("bsd", 3), Sword("bsd", 4, 3), Sword("lsd", 5, 4), Sword("bsd", 6, quality: ItemQuality.Magic)];
+        uint[] Bought(IEnumerable<Item> of, int level, bool larzuk, int gems) =>
+            [.. LowerDifficultyBases.Choose(Data, target, of, level, new SocketWays(larzuk, gems > 0 ? new Dictionary<ItemId, int> { [ItemId.PerfectAmethyst] = gems } : [])).Select(i => i.Id.Value)];
+        Assert.Equal([5u], Bought(goods, 28, larzuk: true, gems: 2));
+        var without = goods.Where(g => g.Id.Value != 5).ToArray();
+        Assert.Equal([2u], Bought(without, 28, larzuk: true, gems: 0));
+        Assert.Equal([2u, 3u, 1u], Bought(without, 28, larzuk: true, gems: 2));
+        // Act 1's item level gives a sword three sockets at most, and with no way to sockets a plain one is no use.
+        Assert.Empty(Bought(without, 12, larzuk: true, gems: 2));
+        Assert.Empty(Bought(without, 28, larzuk: false, gems: 0));
+        Assert.Equal((12, 28, 36, 70), (LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act1, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act3, 65),
+            LowerDifficultyBases.ShopItemLevel(Difficulty.Normal, ActId.Act4, 65), LowerDifficultyBases.ShopItemLevel(Difficulty.Nightmare, ActId.Act1, 65)));
+    }
+
     // ---- Fixture ----
 
     private static readonly Monster Guard = new()

@@ -398,6 +398,7 @@ public static class GameCommands
         new GotoCommand(),
         new PortalTimingCommand(),
         new SelfBlastCommand(),
+        new CharacterScreenCommand(),
         new VisitCommand(),
         new HomeCommand(),
         new ChoresCommand(),

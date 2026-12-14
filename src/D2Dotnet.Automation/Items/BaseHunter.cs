@@ -91,6 +91,9 @@ public sealed partial class BaseHunter
     /// <summary>The plain item Charsi's imbue waits for; null: none is bought.</summary>
     public IImbueBases? ImbueBases { get; init; }
 
+    /// <summary>What each vendor was seen with.</summary>
+    public ShopSocketRecord Goods => _seen;
+
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
     public uint? LookedOverIn { get; set; }
 

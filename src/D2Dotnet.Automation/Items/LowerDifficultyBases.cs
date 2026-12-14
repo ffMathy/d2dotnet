@@ -1,0 +1,326 @@
+using System.Globalization;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
+using D2Dotnet.Automation.Session;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Items;
+
+/// <summary>What a <see cref="LowerDifficultyBases"/> trip is for: the runeword, and the kinds it is wanted in with what it would add in each.</summary>
+/// <param name="Runeword">The runeword her runes make.</param>
+/// <param name="Kinds">The base kinds, with the gain (weighed for the difficulty she plays).</param>
+public sealed record BaseTripTarget(RunewordInfo Runeword, IReadOnlyDictionary<ItemId, double> Kinds);
+
+/// <summary>The ways a plain base gets its sockets on a <see cref="LowerDifficultyBases"/> trip.</summary>
+/// <param name="Larzuk">Whether his reward waits in the lower difficulty.</param>
+/// <param name="Gems">The perfect gems she has, by kind.</param>
+public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Gems);
+
+/// <summary>
+/// A base for a runeword of hers bought in the shops of the difficulty below, when this one's show nothing but magic gear
+/// (Nightmare's at level 65): a short game there for the shops only, no quest and no fight, Larzuk's sockets put in when his reward
+/// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
+/// the sockets wanted (see <see cref="Choose"/>).
+/// </summary>
+public sealed partial class LowerDifficultyBases : IActivity
+{
+    /// <summary>What the runeword must add to her set for a trip of some minutes.</summary>
+    public const double WorthTheTrip = 50;
+
+    /// <summary>A trip that brought nothing is not made again before this, unless she has a perfect gem for the cube since.</summary>
+    public static readonly TimeSpan Between = TimeSpan.FromHours(2);
+
+    private readonly GameReader _reader;
+    private readonly IGameClock _clock;
+    private readonly GameDatabase _data;
+    private readonly ShopService _shops;
+    private readonly RunewordPlanner _runewords;
+    private readonly BaseHunter _hunter;
+    private readonly TownServiceRoles _roles;
+    private readonly ITraveler _traveler;
+    private readonly IWaypointRegistry _waypoints;
+    private readonly INewGames _games;
+    private readonly IRewardAnvil _anvil;
+    private readonly Func<GameUi> _ui;
+    private readonly DataFolder? _folder;
+    private readonly ILogger _logger;
+    private BaseTripTarget? _target;
+    private DateTimeOffset _targetAt = DateTimeOffset.MinValue;
+
+    /// <summary>The trips.</summary>
+    /// <param name="reader">What she owns, her gold and the quests of the game she is in.</param>
+    /// <param name="clock">The waits and the time.</param>
+    /// <param name="data">What each vendor sells, and the sockets a kind can have.</param>
+    /// <param name="shops">The shops opened, their goods, the purchases.</param>
+    /// <param name="runewords">What her runes make.</param>
+    /// <param name="hunter">The record of what each vendor was seen with.</param>
+    /// <param name="roles">Her, the town and the dialogs.</param>
+    /// <param name="traveler">The way between the towns.</param>
+    /// <param name="waypoints">The acts she has been in.</param>
+    /// <param name="games">The game in the lower difficulty, and the one back.</param>
+    /// <param name="anvil">Larzuk's sockets.</param>
+    /// <param name="ui">The panels' clicks.</param>
+    /// <param name="folder">Where the time of the next trip is kept; none: for the run only.</param>
+    /// <param name="logger">The log lines.</param>
+    public LowerDifficultyBases(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, RunewordPlanner runewords, BaseHunter hunter,
+        TownServiceRoles roles, ITraveler traveler, IWaypointRegistry waypoints, INewGames games, IRewardAnvil anvil, Func<GameUi> ui,
+        DataFolder? folder = null, ILogger<LowerDifficultyBases>? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(reader);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(shops);
+        ArgumentNullException.ThrowIfNull(runewords);
+        ArgumentNullException.ThrowIfNull(hunter);
+        ArgumentNullException.ThrowIfNull(roles);
+        ArgumentNullException.ThrowIfNull(traveler);
+        ArgumentNullException.ThrowIfNull(waypoints);
+        ArgumentNullException.ThrowIfNull(games);
+        ArgumentNullException.ThrowIfNull(anvil);
+        ArgumentNullException.ThrowIfNull(ui);
+        (_reader, _clock, _data, _shops, _runewords, _hunter, _roles, _traveler, _waypoints, _games, _anvil, _ui, _folder) =
+            (reader, clock, data, shops, runewords, hunter, roles, traveler, waypoints, games, anvil, ui, folder);
+        _logger = logger ?? (ILogger)NullLogger.Instance;
+    }
+
+    private Difficulty Here => _roles.Act.Act.Difficulty;
+
+    private DateTimeOffset Now => _clock.Time.GetUtcNow();
+
+    /// <inheritdoc/>
+    public string Title => _target is { } t ? $"A base for {t.Runeword.Name} from {Here - 1}'s shops" : "A base from easier shops";
+
+    /// <inheritdoc/>
+    public string LogName => nameof(LowerDifficultyBases);
+
+    /// <inheritdoc/>
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    /// <inheritdoc/>
+    public int MinimumLevel(ActivityContext context) => 1;
+
+    /// <inheritdoc/>
+    public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+    /// <summary>
+    /// True in Normal, short of gold, between two trips, with no runeword worth one, a base for it in her bag, or while a shop of
+    /// this difficulty may still have a plain one.
+    /// </summary>
+    public bool IsDone(ActivityContext context)
+    {
+        if (Here == Difficulty.Normal)
+            return true;
+        if (Now - _targetAt > TimeSpan.FromMinutes(2))
+            (_target, _targetAt) = (Target(), Now);
+        return _target is null;
+    }
+
+    private BaseTripTarget? Target()
+    {
+        var inventory = _reader.ReadInventory();
+        if (!BaseHunter.WorthTheRound(inventory.Gold + inventory.StashGold.Sum(), savingUp: _roles.Field.Farming)
+            || _runewords.Wanted().FirstOrDefault(p => !p.ForMercenary) is not { Gain: >= WorthTheTrip } best)
+            return null;
+        var sockets = best.Runeword.Runes.Count;
+        var vendors = Vendors(anyTown: true);
+        var kinds = vendors.SelectMany(v => _data.ShopSupply.SoldBy(v.Vendor, Here - 1)).DistinctBy(k => k.Id).Where(k => k.MaxSockets >= sockets)
+            .Select(k => _runewords.BestFor(RunewordPlanner.Planned(k, sockets))).OfType<RunewordPlan>()
+            .Where(p => p.Runeword == best.Runeword && !p.ForMercenary && p.Gain >= WorthTheTrip).ToDictionary(p => p.Base.Class, p => p.Gain);
+        var carried = inventory.Items.Where(i => i.Location == ItemLocation.Inventory && RunewordPlanner.IsPlain(i));
+        if (kinds.Count == 0 || _runewords.BestFor(carried).Exists(p => p.Runeword == best.Runeword)
+            || vendors.Any(v => _hunter.Goods.SellsPlain(v.Vendor, Here)
+                && _data.ShopSupply.SoldBy(v.Vendor, Here).Any(k => _hunter.Goods.MayHave(v.Vendor, Here, k.Id, sockets) && kinds.ContainsKey(k.Id))))
+            return null;
+        var (next, hadGem) = Kept();
+        return Now >= next || !hadGem && HasGem(kinds.Keys) ? new BaseTripTarget(best.Runeword, kinds) : null;
+    }
+
+    private bool HasGem(IEnumerable<ItemId> kinds) => kinds.Any(k => _data.Items.Find(k) is { } kind && _data.SocketRules.RecipeFor(kind) is { } recipe && Gems().ContainsKey(recipe.Gem));
+
+    private Dictionary<ItemId, int> Gems() => _reader.ReadInventory().Items
+        .Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash && SocketRules.Recipes.Any(r => r.Gem == i.Class))
+        .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
+
+    // The vendors of gear in the towns she has reached (or in any).
+    private List<(AreaId Town, ActId Act, MonsterId Vendor)> Vendors(bool anyTown) => TownNpcs.All.Where(t => anyTown || _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
+        .SelectMany(t => t.GearShops.Select(v => (t.Town, t.Act, v))).ToList();
+
+    /// <summary>
+    /// The item level of a shop's goods: her level and five more, in Normal at most 12, 20, 28, 36 and 45 by act.
+    /// </summary>
+    // (https://classic.battle.net/diablo2exp/basics/vendors.shtml and the item generation guides agree; the game's memory does not
+    // show an item's level.)
+    public static int ShopItemLevel(Difficulty difficulty, ActId act, int level) =>
+        difficulty == Difficulty.Normal ? Math.Min(level + 5, act switch { ActId.Act1 => 12, ActId.Act2 => 20, ActId.Act3 => 28, ActId.Act4 => 36, _ => 45 }) : level + 5;
+
+    /// <summary>
+    /// What to buy of a shop's goods for <paramref name="target"/>: the best one that has its sockets already; else plain ones,
+    /// as many as there are ways to give them exactly those: one for Larzuk (he gives the most the item can have), and one
+    /// for each perfect gem whose recipe gives them at even odds.
+    /// </summary>
+    /// <param name="data">The sockets each kind can have.</param>
+    /// <param name="target">The runeword and its kinds.</param>
+    /// <param name="goods">The shop's goods.</param>
+    /// <param name="itemLevel">The goods' item level (see <see cref="ShopItemLevel"/>).</param>
+    /// <param name="ways">How a plain one gets sockets.</param>
+    public static IReadOnlyList<Item> Choose(GameDatabase data, BaseTripTarget target, IEnumerable<Item> goods, int itemLevel, SocketWays ways)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(ways);
+        var sockets = target.Runeword.Runes.Count;
+        var fit = goods.Where(g => RunewordPlanner.IsPlain(g) && target.Kinds.ContainsKey(g.Class)).OrderByDescending(g => target.Kinds[g.Class]).ToList();
+        if (fit.Find(g => g.GetStat(StatId.NumSockets) == sockets) is { } made)
+            return [made];
+        var plain = fit.Where(g => !g.IsSocketed && (g.GetStat(StatId.NumSockets) ?? 0) == 0 && g.Info is not null).ToList();
+        List<Item> chosen = [];
+        if (ways.Larzuk && plain.Find(g => data.SocketRules.Cap(g.Info!, itemLevel) == sockets) is { } forLarzuk)
+            chosen.Add(forLarzuk);
+        foreach (var (gem, count) in ways.Gems)
+        {
+            chosen.AddRange(plain.Where(g => g.Quality == ItemQuality.Normal && !chosen.Contains(g) && data.SocketRules.RecipeFor(g.Info!)?.Gem == gem
+                && SocketRules.CubeChance(data.SocketRules.Cap(g.Info!, itemLevel), sockets) >= RunewordPlanner.LeastCubeChance).Take(count));
+        }
+
+        return chosen;
+    }
+
+    /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when his reward waits, and a game in this one again.</summary>
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (_target is not { } target || Here == Difficulty.Normal)
+            return;
+        var (home, lower, gem) = (Here, Here - 1, HasGem(target.Kinds.Keys));
+        _targetAt = DateTimeOffset.MinValue;
+        Keep(Now + Between, gem);
+        Log(_logger, $"The shops of {home} have only magic gear for her: to {lower}'s for a base for {target.Runeword.Name} "
+                     + $"({string.Join(", ", target.Kinds.OrderByDescending(k => k.Value).Select(k => $"{_data.Items.Find(k.Key)?.Name?.Trim()} {k.Value:+0}"))}).");
+        using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
+        try
+        {
+            if (!await _games.NewGameOnAsync(lower, cancellationToken).ConfigureAwait(false))
+                return;
+            await ShopAsync(target, lower, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            if (!cancellationToken.IsCancellationRequested && _reader.ReadMapContext()?.Difficulty != home)
+                await _games.NewGameOnAsync(home, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private async Task ShopAsync(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
+    {
+        var ways = new SocketWays((_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0, Gems());
+        var sockets = target.Runeword.Runes.Count;
+        var level = _roles.Player.Player().Level;
+        // (First where a plain one gets exactly the sockets: in Normal a sword of Act 3 on has room for four, one of Act 1 may not.)
+        var towns = Vendors(anyTown: false).Where(v => _data.ShopSupply.SoldBy(v.Vendor, difficulty).Any(k => target.Kinds.ContainsKey(k.Id)))
+            .GroupBy(v => (v.Town, v.Act)).OrderByDescending(t => t.Key.Act is ActId.Act3 or ActId.Act4).ThenBy(t => t.Key.Act).ToList();
+        Log(_logger, $"In {difficulty} for {target.Runeword.Name}: Larzuk's sockets {(ways.Larzuk ? "wait" : "are not to be had")}, {ways.Gems.Values.Sum()} perfect gems for the cube; "
+                     + $"asking {string.Join(", ", towns.SelectMany(t => t.Select(v => v.Vendor)))}.");
+        var budget = BaseHunter.ShopBudget(_shops.Purse());
+        var ui = _ui();
+        foreach (var town in towns)
+        {
+            await _traveler.TravelToAsync(town.Key.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            foreach (var (_, act, vendor) in town)
+            {
+                var open = vendor == ShopService.PotionVendor(town.Key.Town)
+                    ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken).ConfigureAwait(false)
+                    : await _shops.OpenTradeAsync(vendor, cancellationToken).ConfigureAwait(false);
+                if (!open)
+                    continue;
+                var before = Carried();
+                List<ItemId> bought = [];
+                try
+                {
+                    await _shops.On(ui).ShownAsync("LowerDifficultyBases", cancellationToken).ConfigureAwait(false);
+                    var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+                    var fit = goods.Where(g => target.Kinds.ContainsKey(g.Class)).ToList();
+                    Log(_logger, $"{vendor}'s shop in {difficulty}: {goods.Count(RunewordPlanner.IsPlain)} of {goods.Count} goods not magic; of the kinds wanted "
+                                 + (fit.Count == 0 ? "none." : $"{string.Join(", ", fit.Select(g => $"{g.Quality} {g.Info?.Name?.Trim()} with {g.GetStat(StatId.NumSockets) ?? 0} sockets"))}."));
+                    foreach (var good in Choose(_data, target, goods, ShopItemLevel(difficulty, act, level), ways))
+                    {
+                        _runewords.RememberSockets(good);
+                        if (InventoryRoom.Fits(Carried(), good.Info?.InventoryWidth ?? 1, good.Info?.InventoryHeight ?? 1)
+                            && await _shops.BuyThisAsync(ui, good, budget, cancellationToken).ConfigureAwait(false))
+                            bought.Add(good.Class);
+                    }
+                }
+                finally
+                {
+                    await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+
+                if (bought.Count == 0)
+                    continue;
+                _roles.Proof.Proof($"a base for {target.Runeword.Name} bought");
+                var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
+                if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forHim)
+                {
+                    await _traveler.TravelToAsync(AreaId.Harrogath, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken).ConfigureAwait(false);
+                    Log(_logger, given ? $"Larzuk put sockets in the {forHim.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
+                    _roles.Proof.Proof("Larzuk's sockets");
+                }
+
+                return;
+            }
+        }
+
+        Log(_logger, $"No base for {target.Runeword.Name} in {difficulty}'s shops that she could use now.");
+    }
+
+    private List<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
+
+    // ---- When the next trip is due, and whether she had a perfect gem at the last one ----
+
+    private (DateTimeOffset Next, bool HadGem)? _kept;
+
+    private StoreKey Key() => StoreKey.ForCharacterDifficulty("next-base-trip", _reader.ReadMainPlayer()?.Name is { Length: > 0 } her ? her : "unknown", Here);
+
+    private (DateTimeOffset Next, bool HadGem) Kept()
+    {
+        if (_kept is { } kept)
+            return kept;
+        var read = (DateTimeOffset.MinValue, false);
+        try
+        {
+            if (_folder is not null && DataFolder.ReadAllLines(_folder.PathOf(Key(), ".txt")) is [var at, var gem, ..]
+                && DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var next))
+                read = (next, gem == "gem");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        _kept = read;
+        return read;
+    }
+
+    private void Keep(DateTimeOffset next, bool hadGem)
+    {
+        _kept = (next, hadGem);
+        try
+        {
+            if (_folder is not null)
+                DataFolder.WriteAllLines(_folder.PathOf(Key(), ".txt"), [next.ToString("O", CultureInfo.InvariantCulture), hadGem ? "gem" : "no gem"]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
+    private static partial void Log(ILogger logger, string line);
+}
