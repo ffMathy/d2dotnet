@@ -291,4 +291,16 @@ public sealed class InventoryTests
         Assert.Equal([new Stat(StatId.Defense, 25)], b);
         Assert.Equal(b, f);
     }
+
+    [Theory]
+    [InlineData(0, 0)] // an emptied stack keeps its unit: none
+    [InlineData(1, 1)]
+    [InlineData(15, 15)]
+    [InlineData(-1, 0)]
+    public void A_stack_in_the_stash_holds_what_its_count_says(int count, int items)
+    {
+        var data = new byte[0xA0];
+        BitConverter.GetBytes(count).CopyTo(data, 0x9C);
+        Assert.Equal(items, GameReader.StackCount(data));
+    }
 }
