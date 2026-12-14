@@ -20,7 +20,7 @@ public delegate double LifeTaken(MainPlayer her, AreaId area);
 
 /// <summary>
 /// The default <see cref="IPlaceDanger"/>: the worst pack the place is filled with, fought with her life full, its blows worked
-/// out from the game's tables at her resistances (<see cref="IThreatAssessment.AssessArea"/>).
+/// out from the game's tables at her resistances (the threat assessment).
 /// </summary>
 /// <remarks>
 /// By numbers, never by a level: with resistances a level 60 is safe where one of 70 without them is not. (14 December 2026:

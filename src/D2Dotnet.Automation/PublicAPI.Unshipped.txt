@@ -923,3 +923,37 @@ static readonly D2Dotnet.Automation.World.HeldUpWatch.Within -> System.TimeSpan
 D2Dotnet.Automation.GameAgent.Levelling.get -> D2Dotnet.Automation.Activities.LevellingActivity?
 D2Dotnet.Automation.GameAgent.Levelling.init -> void
 D2Dotnet.Automation.Items.GearWearer.ForgetGame() -> void
+D2Dotnet.Automation.Goals.IPlaceDanger
+D2Dotnet.Automation.Goals.IPlaceDanger.TooDangerous(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId place, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Goals.PlaceVerdict?
+D2Dotnet.Automation.Goals.IWaitReason
+D2Dotnet.Automation.Goals.IWaitReason.Why(D2Dotnet.Automation.Activities.IActivity! activity) -> string?
+D2Dotnet.Automation.Goals.LifeTaken
+D2Dotnet.Automation.Goals.PlaceDanger
+D2Dotnet.Automation.Goals.PlaceDanger.PlaceDanger(D2Dotnet.Automation.Goals.LifeTaken! taken) -> void
+D2Dotnet.Automation.Goals.PlaceDanger.TooDangerous(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId place, D2Dotnet.Difficulty difficulty) -> D2Dotnet.Automation.Goals.PlaceVerdict?
+D2Dotnet.Automation.Goals.PlaceVerdict
+D2Dotnet.Automation.Goals.PlaceVerdict.<Clone>$() -> D2Dotnet.Automation.Goals.PlaceVerdict!
+D2Dotnet.Automation.Goals.PlaceVerdict.Deconstruct(out double LifeShare, out (D2Dotnet.Game.Element Element, int Has, int Wanted)? Lacking) -> void
+D2Dotnet.Automation.Goals.PlaceVerdict.Equals(D2Dotnet.Automation.Goals.PlaceVerdict? other) -> bool
+D2Dotnet.Automation.Goals.PlaceVerdict.Lacking.get -> (D2Dotnet.Game.Element Element, int Has, int Wanted)?
+D2Dotnet.Automation.Goals.PlaceVerdict.Lacking.init -> void
+D2Dotnet.Automation.Goals.PlaceVerdict.LifeShare.get -> double
+D2Dotnet.Automation.Goals.PlaceVerdict.LifeShare.init -> void
+D2Dotnet.Automation.Goals.PlaceVerdict.PlaceVerdict(double LifeShare, (D2Dotnet.Game.Element Element, int Has, int Wanted)? Lacking) -> void
+D2Dotnet.Automation.Goals.QuestPlaces
+D2Dotnet.Automation.Goals.SafePlacePolicy
+D2Dotnet.Automation.Goals.SafePlacePolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
+D2Dotnet.Automation.Goals.SafePlacePolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Goals.SafePlacePolicy.SafePlacePolicy(D2Dotnet.Automation.Goals.IRequiredLevelPolicy! inner, D2Dotnet.Automation.Goals.IPlaceDanger! danger, System.Func<D2Dotnet.Difficulty>! difficulty, System.Func<D2Dotnet.Game.MainPlayer?>! her, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Goals.SafePlacePolicy!>? logger = null) -> void
+D2Dotnet.Automation.Goals.SafePlacePolicy.Why(D2Dotnet.Automation.Activities.IActivity! activity) -> string?
+D2Dotnet.Automation.Survival.CorpseRecovery.Deaths.get -> D2Dotnet.Automation.World.DeathGuard?
+D2Dotnet.Automation.Survival.CorpseRecovery.Deaths.init -> void
+D2Dotnet.Automation.World.DeathGuard.Experience.get -> (uint Now, uint BeforeDeath, uint AfterDeath)
+const D2Dotnet.Automation.Goals.PlaceDanger.TooMuch = 0.6 -> double
+override D2Dotnet.Automation.Goals.PlaceVerdict.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Goals.PlaceVerdict.GetHashCode() -> int
+override D2Dotnet.Automation.Goals.PlaceVerdict.ToString() -> string!
+static D2Dotnet.Automation.Goals.PlaceVerdict.operator !=(D2Dotnet.Automation.Goals.PlaceVerdict? left, D2Dotnet.Automation.Goals.PlaceVerdict? right) -> bool
+static D2Dotnet.Automation.Goals.PlaceVerdict.operator ==(D2Dotnet.Automation.Goals.PlaceVerdict? left, D2Dotnet.Automation.Goals.PlaceVerdict? right) -> bool
+static D2Dotnet.Automation.Goals.QuestPlaces.Of(D2Dotnet.QuestId quest) -> (D2Dotnet.AreaId Place, string! Name)?
+virtual D2Dotnet.Automation.Goals.LifeTaken.Invoke(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId area) -> double
