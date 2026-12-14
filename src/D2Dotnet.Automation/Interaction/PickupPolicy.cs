@@ -70,8 +70,8 @@ public interface IPickupPolicy
 /// </summary>
 public sealed class DefaultPickupPolicy : IPickupPolicy
 {
-    /// <summary>Potions carried in the inventory besides the belt, at most.</summary>
-    public const int PotionReserve = 11;
+    /// <summary>Rejuvenation potions carried in the inventory until the belt has a place for them, at most.</summary>
+    public const int RejuvenationsWaiting = 3;
 
     private readonly IItemEvaluator _items;
     private readonly IRestockPlan _restock;
@@ -121,30 +121,23 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
                        && InventoryRoom.Fits(inventory.Items, width, height));
         if (item.IsPotion)
         {
-            // Into the belt when it has room; else into the inventory only up to a reserve, and only where it fits.
-            var beltRoom = inventory.Belt.Rows * 4 - inventory.Belt.Items.Count;
-            var carried = inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsPotion);
-            // A potion picked up goes into the belt by itself: into a column of its kind with room, else into an empty
-            // column. One is left lying when it would take a column beyond its kind's in the layout (Shop.BeltLayout):
-            // a belt all mana left nothing to heal with at the Countess, and a belt all healing left the mana potions
-            // in the inventory, none bought, the Chaos Sanctuary fought at 0 to 10% mana.
-            var kind = PotionType.Healing;
-            if (item.IsManaPotion)
-                kind = PotionType.Mana;
+            // Healing and mana potions for the belt only (the user's rule: she relies on the belt, which every town visit
+            // fills, and the inventory is for loot). A potion picked up goes into the belt by itself: into a column of its
+            // kind with room, else into an empty column. One is left lying when the belt has neither, or when it would take
+            // a column beyond its kind's in the layout: a belt all mana left nothing to heal with at the Countess, and one
+            // all healing had the Chaos Sanctuary fought at 0 to 10% mana.
+            var belt = inventory.Belt;
+            var kind = item.IsManaPotion ? PotionType.Mana : PotionType.Healing;
+            var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
+            var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
+            var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
+            var emptyColumn = columns.Any(column => column.Count == 0);
             if (!item.IsRejuvenationPotion)
-            {
-                var belt = inventory.Belt;
-                var columns = Enumerable.Range(0, 4).Select(c => belt.Items.Where(i => i.Position.X % 4 == c).ToList()).ToList();
-                var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
-                var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
-                var emptyColumn = columns.Any(column => column.Count == 0);
-                if (!roomInKind && emptyColumn && ofKind.Count >= _restock.BeltLayout().Count(t => t == kind))
-                    return PickupDecision.Leave;
-            }
-
-            return PickupDecision.Of((beltRoom > 0 && inventory.Belt.Items.Any(b => b.Class == item.Class))
-                   || (fits && !noPotions && carried < PotionReserve
-                       && InventoryRoom.FreeCellsOf(inventory.Items.Where(i => i.Location == ItemLocation.Inventory).ToList()) > InventoryRoom.LootRoom));
+                return PickupDecision.Of(roomInKind || (emptyColumn && ofKind.Count < _restock.BeltLayout().Count(t => t == kind)));
+            // A rejuvenation (no vendor sells it) also waits in the inventory, up to the number carried, for a place in the
+            // belt; it is never drunk from there.
+            return PickupDecision.Of(emptyColumn || columns.Any(column => column.Count > 0 && column.Count < belt.Rows && column[0].IsRejuvenationPotion)
+                   || (fits && !noPotions && inventory.Items.Count(i => i.Location == ItemLocation.Inventory && i.IsRejuvenationPotion) < RejuvenationsWaiting));
         }
 
         // A valuable item that fits only into the 2 by 4 block kept free: taken (the next town visit makes the block

@@ -133,8 +133,9 @@ public sealed class ClassChecksItemsTownTests
         var belt = NewBuilds.OldAnswers(characterClass).Belt;
         Assert.Equal(ProfileRestockPlan.SpareHealing, belt.SpareHealing);
         Assert.Equal(ProfileRestockPlan.SpareMana, belt.SpareMana);
-        Assert.Equal(6, belt.SpareHealing);
-        Assert.Equal(14, belt.SpareMana);
+        // (The belt alone: no healing or mana potion beside it.)
+        Assert.Equal(0, belt.SpareHealing);
+        Assert.Equal(0, belt.SpareMana);
     }
 
     // ---- The mercenary ----

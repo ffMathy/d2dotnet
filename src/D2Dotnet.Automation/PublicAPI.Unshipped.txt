@@ -340,3 +340,14 @@ D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.get -> System.Func<D2Dotnet.Game.Item!, bool>?
 D2Dotnet.Automation.Items.GearEvaluator.IsImbueBase.set -> void
+D2Dotnet.Automation.Items.BeltNeeds
+const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.RejuvenationsWaiting = 3 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 0 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 0 -> int
+static D2Dotnet.Automation.Items.BeltNeeds.ColumnToFree(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> int?
+static D2Dotnet.Automation.Items.BeltNeeds.Of(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.Game.PotionType, int>!
+*REMOVED*const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.PotionReserve = 11 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 4 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareHealing = 6 -> int
+*REMOVED*const D2Dotnet.Automation.Town.ProfileRestockPlan.SpareMana = 14 -> int

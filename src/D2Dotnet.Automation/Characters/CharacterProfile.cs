@@ -211,15 +211,14 @@ public sealed record BeltLayout(int HealingColumns, int ManaColumns, int Rejuven
     // (Stage 42 of docs/architecture.md: the spares of ProfileRestockPlan's SpareHealing and SpareMana, the same numbers
     // for every class, as before.)
 
-    /// <summary>How many healing potions to carry in the inventory besides the belt.</summary>
-    public int SpareHealing { get; init; } = 6;
+    /// <summary>How many healing potions to carry in the inventory besides the belt: none, the belt is filled at every town visit.</summary>
+    public int SpareHealing { get; init; }
 
     /// <summary>
     /// How many mana potions to carry in the inventory besides the belt (bought for a build that lives on mana, kept by
-    /// every build when selling). (5 were drunk before the last of the three Ancients, who are whole again once she
-    /// leaves for more.)
+    /// every build when selling): none, the belt is filled at every town visit.
     /// </summary>
-    public int SpareMana { get; init; } = 14;
+    public int SpareMana { get; init; }
 
     /// <summary>The columns' potions, left to right.</summary>
     public IReadOnlyList<PotionType> Columns() =>
