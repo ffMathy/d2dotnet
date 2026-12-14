@@ -25,7 +25,7 @@ public sealed class HopRestTests
         var provider = TestHost.Over(_game, s => s.AddSingleton<IGameClock>(_clock).AddSingleton<IActMap>(new NightmareAct()).AddSingleton<IFieldUpkeep>(new NoUpkeep()).AddSingleton<IBeltRefill>(_belt)
             .AddSingleton(FakeGame.NoCombatQueries(_game.Reader))
             // (What stands near is a nuisance: she rests beside what is harmless alone.)
-            .AddSingleton<IThreatAssessment>(new Combat.EngagementTests.Says(() => _near)));
+            .AddSingleton<IThreatAssessment>(new Combat.EngagementTests.Says(() => _game.Monsters.Count == 0 ? ThreatGrade.Harmless : _near)));
         _rest = provider.GetRequiredService<IHopRest>();
     }
 
