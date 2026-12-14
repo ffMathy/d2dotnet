@@ -816,3 +816,7 @@ const D2Dotnet.Automation.Items.BasePrices.ClearlyBetter = 30 -> double
 const D2Dotnet.Automation.Items.BasePrices.GoldPerPoint = 100 -> int
 static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
 static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
+D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
+const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double

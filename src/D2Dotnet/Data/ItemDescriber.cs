@@ -178,11 +178,7 @@ public sealed partial class ItemDescriber
     }
 
     // The runeword the stats are of: of those that go into the base, the one whose own stats the item has all of, the one with most.
-    private RunewordInfo? Runeword(Item item) =>
-        _data.Runewords.Where(r => r.Enabled && r.Types.Any(t => _data.IsItemType(item.TypeCode ?? "", t)))
-            .Select(r => (Word: r, Stats: _data.StatsOf(r.Properties)))
-            .Where(r => r.Stats.Count > 0 && r.Stats.All(s => item.Stats.Contains(s.Id, s.Layer)))
-            .OrderByDescending(r => r.Stats.Count).Select(r => r.Word).FirstOrDefault();
+    private RunewordInfo? Runeword(Item item) => _data.RunewordCatalog.MadeIn(item);
 
     private IReadOnlyDictionary<StatId, Description> Load()
     {

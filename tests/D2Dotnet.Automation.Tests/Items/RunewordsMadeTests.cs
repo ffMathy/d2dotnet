@@ -1,0 +1,133 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Items;
+
+/// <summary>
+/// A runeword its wearer has already is not wanted again (2026-12-14: Hearth in a Crown on the mercenary's head, and Countess
+/// runs for an Io for another in a Bone Visage, +50, about 16 runs).
+/// </summary>
+public sealed class RunewordsMadeTests
+{
+    private static GameDatabase Data => GoldenGame.Install!.Data;
+
+    private static readonly ItemId[] Hearth = [ItemId.ShaelRune, ItemId.IoRune, ItemId.ThulRune];
+    private static readonly ItemId[] Spirit = [ItemId.TalRune, ItemId.ThulRune, ItemId.OrtRune, ItemId.AmnRune];
+
+    [GoldenTheory]
+    [InlineData(ItemLocation.Mercenary)]
+    [InlineData(ItemLocation.Inventory)]
+    [InlineData(ItemLocation.Stash)]
+    [InlineData(ItemLocation.SharedStash)]
+    public void The_mercenarys_Hearth_is_not_made_again_worn_or_lying_ready(ItemLocation where)
+    {
+        // (Too weak for a Crown herself, the 40 points she may put in included: what is planned is his alone.)
+        var her = Her(CharacterClass.Sorceress, 65, 10);
+        var (planner, game) = Planner(her, Hearth);
+        game.Monsters = [Guard];
+        Assert.Contains(planner.Wanted(), p => p.Runeword.Name == "Hearth" && p.ForMercenary);
+        Assert.Equal("Hearth", planner.BestFor(Base("crn", 3))?.Runeword.Name);
+
+        var (after, then) = Planner(her, Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = where });
+        then.Monsters = [Guard];
+        Assert.DoesNotContain(after.Wanted(), p => p.Runeword.Name == "Hearth" && p.ForMercenary);
+        Assert.Null(after.BestFor(Base("crn", 3)));
+        Assert.False(after.IsWorthyBase(Base("bhm", 3) with { Location = ItemLocation.Ground }));
+    }
+
+    [GoldenFact]
+    public void His_Hearth_is_not_hers_each_is_asked_by_itself()
+    {
+        var (planner, game) = Planner(Her(CharacterClass.Sorceress, 65, 85), Hearth, Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = ItemLocation.Mercenary });
+        game.Monsters = [Guard];
+        Assert.True(planner.BestFor(Base("crn", 3)) is { ForMercenary: false, Runeword.Name: "Hearth" });
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void Her_Spirit_is_made_once_but_for_one_that_frees_a_hand_and_one_in_the_other_hand(CharacterClass characterClass)
+    {
+        var her = Her(characterClass, 65, 200);
+        var (sword, _) = Planner(her, Spirit, Made("Spirit", "bsd", 4, GemSlot.Weapon) with { Location = ItemLocation.Equipped });
+        Assert.Null(sword.BestFor(Base("crs", 4)));
+        Assert.False(sword.BestFor(Base("uit", 4))?.FreesHand ?? true);
+
+        // The Claymore's takes both hands: the Broad Sword's is another goal, and says so; another Claymore's is none.
+        var (claymore, _) = Planner(her, Spirit, Made("Spirit", "clm", 4, GemSlot.Weapon) with { Location = ItemLocation.Stash });
+        var plan = claymore.BestFor(Base("bsd", 4));
+        Assert.True(plan?.FreesHand);
+        Assert.Contains("to free a hand", plan!.ToString(), StringComparison.Ordinal);
+        Assert.Null(claymore.BestFor(Base("clm", 4)));
+    }
+
+    [GoldenFact]
+    public void The_Countess_is_not_farmed_for_what_is_worn_nor_for_little_in_many_runs()
+    {
+        // +50 for an Io, about 16 runs: 63 an hour.
+        var hearth = new CountessRunewordPlan(Plan("Hearth", 50), [ItemId.IoRune], 16);
+        Assert.Equal(62.5, hearth.GainPerHour, 1);
+        Assert.True(hearth.GainPerHour < RunewordPlanner.WorthAnHour);
+        Assert.True(new CountessRunewordPlan(Plan("Spirit", 298), [ItemId.AmnRune], 30).GainPerHour > RunewordPlanner.WorthAnHour);
+
+        // Every target given is worth its time, and none is what he wears.
+        foreach (var worn in new[] { false, true })
+        {
+            var (planner, game) = Planner(Her(CharacterClass.Sorceress, 65, 85), [ItemId.ShaelRune, ItemId.ThulRune, .. Spirit],
+                worn ? [Made("Hearth", "crn", 3, GemSlot.Helm) with { Location = ItemLocation.Mercenary }] : []);
+            game.Monsters = [Guard];
+            var target = planner.CountessTarget(Difficulty.Nightmare, 30);
+            Assert.True(target is null || target.GainPerHour >= RunewordPlanner.WorthAnHour);
+            Assert.True(!worn || target?.Plan.Runeword.Name != "Hearth");
+        }
+    }
+
+    [GoldenFact]
+    public void An_item_tells_which_runeword_it_is() =>
+        Assert.Equal(["Hearth", "Spirit"], new[] { Made("Hearth", "crn", 3, GemSlot.Helm), Made("Spirit", "bsd", 4, GemSlot.Weapon) }
+            .Select(i => Data.RunewordCatalog.MadeIn(i)?.Name));
+
+    // ---- Fixture ----
+
+    private static readonly Monster Guard = new()
+    {
+        Id = new UnitId(9), Class = MonsterId.Guard,
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.Level, 64), new Stat(StatId.Strength, 180), new Stat(StatId.Dexterity, 130)]),
+    };
+
+    private static MainPlayer Her(CharacterClass characterClass, int level, int strength) => new()
+    {
+        Class = characterClass, IsMainPlayer = true, Name = "Her",
+        Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, level)]),
+        BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, strength), new Stat(StatId.Dexterity, 50)]),
+    };
+
+    private static RunewordPlan Plan(string name, double gain) =>
+        new(Data.Runewords.First(r => r.Name == name), Base("crn", 3), gain, ForMercenary: true);
+
+    private static Item Base(string code, int sockets) => RunewordPlanner.Planned(Data.FindItem(code)!, sockets) with
+    {
+        Id = new UnitId(8), IsSocketed = true, Location = ItemLocation.Inventory,
+    };
+
+    private static Item Made(string runeword, string code, int sockets, GemSlot slot) => Data.RunewordCatalog.Simulate(
+        Data.Runewords.First(r => r.Name == runeword), RunewordPlanner.Planned(Data.FindItem(code)!, sockets), slot) with { Id = new UnitId(3) };
+
+    private static (RunewordPlanner Planner, ItemsGame Game) Planner(MainPlayer her, IReadOnlyList<ItemId> runes, params Item[] more)
+    {
+        var game = new ItemsGame
+        {
+            Player = her,
+            Inventory = new Inventory
+            {
+                Items = [.. runes.Select((r, n) => new Item { Id = new UnitId(1000 + (uint)n), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, Location = ItemLocation.Stash }), .. more],
+            },
+        };
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        gear.Difficulty = Difficulty.Nightmare;
+        return (new RunewordPlanner(game.Reader, Data, gear, new MemorySockets(), () => game.Player!, TimeProvider.System), game);
+    }
+}
