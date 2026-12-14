@@ -212,6 +212,7 @@ public sealed class Walker : IWalker
             HitWhileWalking = false;
         var session = new WalkSession(target, what ?? _spots.Describe(target), outer);
         Current = session;
+        var step = _reporter.Step;
         try
         {
             await WalkToCoreAsync(grid, session, arriveWithin, fight, until, cancellationToken).ConfigureAwait(false);
@@ -219,6 +220,9 @@ public sealed class Walker : IWalker
         finally
         {
             Current = outer;
+            // In town the walk is part of something (the gold put in the stash): she does that again now she is there.
+            if (grid.LevelAt(target)?.Id.IsTown() == true)
+                Step = step;
         }
     }
 

@@ -5792,6 +5792,32 @@ levels 59 to 61, each cause read in the log before it was changed:
   (`rewards-waiting-<character>[-<difficulty>].txt`). The panel has the same, by the event `RewardsWaiting`, while any waits.
 **Charsi's imbue gets its item** (`IImbueBases`, default `ImbueBases`). While Tools of the Trade waits for its reward one plain item (normal or superior, no sockets, wearable now, no runeword's base) is picked up, kept from the sale and bought, for her head, hands, waist or feet: a circlet first, else the two slots whose worn items are worth least to her; a belt only with four rows; nothing where she wears a runeword, never her weapon. `BaseHunter` buys it only in shops it looks over anyway; `RewardsActivity` is open for Charsi only with such an item, so there is no trip without one. No shop sells a plain exceptional glove, boot or belt (armor.txt's vendor columns and `NightmareUpgrade`: Light Gauntlets and their like are the best in Nightmare). Rules: https://www.theamazonbasin.com/wiki/index.php/Tools_of_the_Trade (the item level is the character's plus four, whatever the base's).
 
+**Towns, gold and the time they cost (2026-12-14, `behaviour:` commits; causes read in the logs of runs 25 to 2676)**
+
+- *Buying* (`PurchasePace`, `BeltFill`, `VendorPanel.BuyFillAsync`). Shift and a right click fill the belt or a tome in one purchase
+  ([controls](https://classic.battle.net/diablo2exp/basics/controls.shtml)); the half second the game wants between two
+  purchases is kept across every kind and shop, and no longer slept after the last.
+- *The panels* (`ClockPolls`, `VendorPanel.ShownAsync`, `CloseDialogAsync`). The cube, the shops and the talks go on as soon as the
+  game shows what was waited for; the old sleeps are the limits. Fixed waits stay where memory tells nothing (the menus' keys,
+  the gold dialog).
+- *Gold* (`GoldService.DepositOver`, `Movement(carried, personal, shared)`, `BringWithinReachAsync`). Vendors draw on the personal
+  stash tab but not on the shared ones ([forum](https://us.forums.blizzard.com/en/d2r/t/shared-stash-gold/15461)): gold goes
+  into the stash over 25,000 carried, and comes out of the shared pages only when the rest is short.
+- *The mercenary* (`TownNpcSet.Reviver`, `MercenaryDeathRecord`, `MercenaryTender`). Tyrael brings him back in Act 4
+  ([Maxroll](https://maxroll.gg/d2/resources/mercenary)); his death is remembered over a restart
+  (`mercenary-dead-<character>[-<difficulty>].txt`) and logged with his last life readings, the monsters round him and his last potion.
+- *Selling trips* (`SellPolicy.WorthSelling`, `TownTripCheck.Selling`, `WorthATrip`). About one in five of 82 brought nothing: now
+  none is made unless the loot carried brings about 1,300 gold, by the median price of its quality in 886 sales (125 plain, 1,500
+  magic, 4,500 rare and better); for a runeword's base anything that sells will do.
+- *Identifying* (`IdentifyService.ByTome`). Up to six finds are read with the tome when it has the scrolls and Cain is not within 8.
+- *Rounds of the shops for bases* (`BaseHuntPatience`). A round that bought nothing is made again for the same bases after half an
+  hour, then an hour, up to eight; at once when a base not asked for is wanted (`base-hunt-rounds-<character>[-<difficulty>].txt`).
+- *A drop* is clicked once the cast of her teleport is over, and again at once when she stands idle (`LootCollector`).
+- *The panel* names each step of a visit (`TownTaskWords`, `TownStep.Doing`).
+- *Times in the log* (`SpentTime`, `IdleTotals`, `PhaseTimes`). A "Slow" line tells its own time and names the fights and trips
+  inside it apart; every ten minutes of idling one line adds the idle stretches up by cause; each new game and each arrival in an
+  area tells its phases.
+
 ### 12.3 Order and parallel work
 
 Stages 1-16 run strictly in order. In phase D, 21 and 22 can run beside 20. In phase E, the town stages (37-39)

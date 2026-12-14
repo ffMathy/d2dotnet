@@ -69,6 +69,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new GoldDialog(sp.Get<GameUi>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<HdLayout>()));
         services.TryAddSingleton(sp => new NpcDialog(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.ReadHer(), sp.Get<IGameClock>(), sp.Get<ILearnedClickStore>(),
             sp.Late<INpcDialogOpener>(), sp.Get<IScreenAim>(), sp.Log<NpcDialog>()));
+        services.TryAddSingleton<PurchasePace>();
         services.TryAddSingleton(sp => NewVendorPanel(sp, sp.Get<GameUi>()));
         // The shop clicked through a caller's own panels' clicks (a town visit's), or the one above for the one GameUi.
         services.TryAddSingleton<Func<GameUi, VendorPanel>>(sp =>
@@ -99,7 +100,7 @@ public static partial class AutomationServiceCollectionExtensions
         sp.ReadKeys(), sp.Get<IGameClock>(), sp.Get<IUiCalibrationStore>(), sp.Failed(), sp.Get<HdLayout>(), sp.Log<GameUi>());
 
     private static VendorPanel NewVendorPanel(IServiceProvider sp, GameUi ui) =>
-        new(sp.Get<GameReader>(), ui, sp.Get<NpcDialog>(), sp.Get<IGameClock>(), sp.Get<HdLayout>(), sp.Log<VendorPanel>());
+        new(sp.Get<GameReader>(), ui, sp.Get<NpcDialog>(), sp.Get<IGameClock>(), sp.Get<HdLayout>(), sp.Log<VendorPanel>()) { Pace = sp.Get<PurchasePace>() };
 
     /// <summary>The panels' clicks of the run's preparation: the points spent and the books read through one calibration.</summary>
     /// <param name="Ui">The clicks.</param>

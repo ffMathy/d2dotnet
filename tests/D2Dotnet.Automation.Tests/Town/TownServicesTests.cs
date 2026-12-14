@@ -196,23 +196,36 @@ public sealed class TownServicesTests
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
+    // ---- IdentifyService ----
+
+    [Theory]
+    [InlineData(2, 20, null, true)]
+    [InlineData(2, 20, 25.0, true)]
+    [InlineData(2, 20, 5.0, false)] // Cain beside her: for nothing
+    [InlineData(2, 1, 25.0, false)]
+    [InlineData(9, 20, 25.0, false)] // many: he does them all at once
+    public void A_few_finds_are_read_with_the_tome_when_Cain_is_some_way_off(int unknown, int scrolls, double? toCain, bool byTome) =>
+        Assert.Equal(byTome, IdentifyService.ByTome(unknown, scrolls, toCain));
+
     // ---- GoldService ----
 
     [Theory]
-    [InlineData(5_000, 100_000, -7_000)]
-    [InlineData(5_000, 3_000, -3_000)]
-    [InlineData(5_000, 0, 0)]
-    [InlineData(12_000, 50_000, 0)]
-    [InlineData(20_000, 0, 8_000)]
-    public void At_the_stash_the_gold_over_the_float_goes_in_and_what_she_lacks_comes_out(int carried, int stashed, int movement) =>
-        Assert.Equal(movement, GoldService.Movement(carried, stashed));
+    [InlineData(5_000, 100_000, 50_000, 0)] // the shops take the personal tab's themselves
+    [InlineData(5_000, 3_000, 50_000, -4_000)]
+    [InlineData(5_000, 3_000, 1_000, -1_000)]
+    [InlineData(5_000, 0, 0, 0)]
+    [InlineData(12_000, 50_000, 0, 0)]
+    [InlineData(20_000, 0, 0, 0)] // not worth the walk
+    [InlineData(40_000, 0, 0, 28_000)]
+    public void Gold_goes_into_the_stash_once_it_is_much_and_comes_out_only_where_the_shops_do_not_reach(int carried, int personal, int shared, int movement) =>
+        Assert.Equal(movement, GoldService.Movement(carried, personal, shared));
 
     [Theory]
     [InlineData(8_622, 0, 8_622)]
     [InlineData(1_000, 50_000, 1_000)]
     [InlineData(83, 50_000, 0)]
     public void Gold_farmed_is_not_carried_back_into_the_field(int carried, int stashed, int movement) =>
-        Assert.Equal(movement, GoldService.Movement(carried, stashed, farming: true));
+        Assert.Equal(movement, GoldService.Movement(carried, stashed, 0, farming: true));
 
     [Fact]
     public void Gold_comes_out_of_every_tab_that_holds_some_the_personal_one_first()

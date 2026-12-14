@@ -240,6 +240,20 @@ public sealed class GameClockTests
     }
 
     [Fact]
+    public void The_idle_stretches_are_added_up_by_what_was_waited_for_every_ten_minutes()
+    {
+        var totals = new IdleTotals();
+        var at = new DateTime(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);
+        for (var i = 0; i < 20; i++)
+            totals.Add("PickUpNearby", TimeSpan.FromSeconds(2), at.AddSeconds(2 + i));
+        totals.Add("a load", TimeSpan.FromSeconds(10), at.AddMinutes(5));
+        Assert.Null(totals.Line(at.AddMinutes(9.9)));
+        Assert.Equal("Idle 50 s of the last 10 min: PickUpNearby 40 s (x20), a load 10 s (x1).", totals.Line(at.AddMinutes(10)));
+        Assert.Null(totals.Line(at.AddMinutes(30)));
+        Assert.Equal("no wait seen", IdleMonitor.MostWaitedFor([]));
+    }
+
+    [Fact]
     public void The_idle_log_names_the_waits_counted_by_reason_and_length()
     {
         var at = DateTimeOffset.UnixEpoch;

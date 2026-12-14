@@ -122,8 +122,7 @@ public sealed partial class RepairService : IRepairBudget
         if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
-        if (_reader.ReadInventory().Gold < ShopService.RepairReserve)
-            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _gold.BringWithinReachAsync(ui, ShopService.RepairReserve, cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -131,7 +130,7 @@ public sealed partial class RepairService : IRepairBudget
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _shops.On(ui).ShownAsync("TownChores.Repair", cancellationToken).ConfigureAwait(false);
         Log(_logger, "Durability: " + string.Join(", ", Equipped().Select(i => $"{i.Class} {i.GetStat(StatId.Durability)}/{i.GetStat(StatId.MaxDurability)}"
             + (i.IsBroken ? " broken" : "") + (i.IsEthereal ? " ethereal" : ""))));
         if (worn)

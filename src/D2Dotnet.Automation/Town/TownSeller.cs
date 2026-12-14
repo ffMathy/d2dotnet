@@ -164,7 +164,7 @@ public sealed partial class TownSeller
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Sell", cancellationToken).ConfigureAwait(false);
+        await _shops.On(ui).ShownAsync("TownChores.Sell", cancellationToken).ConfigureAwait(false);
         await _sale.SellInOpenShopAsync(ui, toSell, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
@@ -181,7 +181,7 @@ public sealed partial class TownSeller
         ArgumentNullException.ThrowIfNull(ui);
         if (GivenUpForReserve() is null || !await _shops.OpenTradeAsync(BuyerIn(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.Sell", cancellationToken).ConfigureAwait(false);
+        await _shops.On(ui).ShownAsync("TownChores.Sell", cancellationToken).ConfigureAwait(false);
         for (var sold = 0; sold < 8 && GivenUpForReserve() is { } item; sold++)
         {
             await _sale.SellInOpenShopAsync(ui, [item], cancellationToken: cancellationToken).ConfigureAwait(false);

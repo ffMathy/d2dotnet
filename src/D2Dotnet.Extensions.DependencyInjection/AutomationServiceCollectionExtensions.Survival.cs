@@ -66,6 +66,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         {
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+            Selling = sp.Get<SellPolicy>(),
         });
 
         // Town portals: home by one, one left standing for a boss, back through the one she came home by.

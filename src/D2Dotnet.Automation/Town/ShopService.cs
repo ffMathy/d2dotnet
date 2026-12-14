@@ -77,6 +77,24 @@ public sealed class ShopService : INpcMenu
     /// </summary>
     public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Buys a belt's worth of potions, or a tome's of scrolls, with one click where there is gold for it beyond
+    /// <see cref="RepairReserve"/>, else <paramref name="count"/> one by one (see <see cref="VendorPanel.BuyFillAsync"/>).
+    /// </summary>
+    /// <param name="ui">The visit's panels' clicks.</param>
+    /// <param name="item">What to buy.</param>
+    /// <param name="fills">How many the one click buys (0: one by one).</param>
+    /// <param name="count">How many are wanted.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<int> BuyFillAsync(GameUi ui, ItemId item, int fills, int count, CancellationToken cancellationToken = default)
+    {
+        // (The scrolls wanted are bought whatever the gold, a whole tome of them only with the reserve left.)
+        var shop = _vendorOn(ui);
+        if (IsScroll(item) && shop.Purse() - RepairReserve < fills * 200)
+            fills = 0;
+        return await shop.BuyFillAsync(item, fills, count, keepGold: IsScroll(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
+    }
+
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _vendor.IsOpen();
 

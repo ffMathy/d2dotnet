@@ -107,6 +107,22 @@ public sealed class MercenaryTenderTests
         Assert.Empty(f.Input.Keys);
     }
 
+    [Fact]
+    public void His_death_is_told_with_his_last_readings_and_the_last_potion()
+    {
+        var f = new Fixture();
+        foreach (var life in new[] { 60, 45, 20 })
+        {
+            f.Mercenary(life);
+            f.Tend();
+            f.Clock.Fake.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        f.Mercenary(life: 0);
+        f.Tend();
+        Assert.Contains("his life 60% 3.0 s, 45% 2.0 s, 20% 1.0 s before; round him no monster; his last potion 1.0 s before.", Assert.Single(f.Lines, l => l.Contains("died", StringComparison.Ordinal)), StringComparison.Ordinal);
+    }
+
     private sealed class Fixture : IGameReadSource
     {
         private readonly MercenaryTender _tender;

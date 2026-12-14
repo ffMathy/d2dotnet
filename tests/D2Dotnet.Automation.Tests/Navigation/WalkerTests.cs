@@ -200,6 +200,38 @@ public sealed class WalkerTests
         Assert.False(walker.Walker.HitWhileWalking);
     }
 
+    [Fact]
+    public async Task What_took_long_on_the_way_is_told_without_the_fights_and_trips_inside_it()
+    {
+        // (Run 2665: "picking up on the way took 39000 ms" was a trip to town to sell.)
+        var (walker, _, legacy, clock, _) = Make();
+        var log = new ListLogger<LootInterjection>();
+        legacy.OnPickUp = async () =>
+        {
+            clock.Fake.Advance(TimeSpan.FromMilliseconds(300));
+            using (new SpentTime(clock.Time, "a trip to town to sell"))
+            {
+                await Task.Yield();
+                using (new SpentTime(clock.Time, "fighting"))
+                    clock.Fake.Advance(TimeSpan.FromSeconds(30));
+            }
+        };
+        var loot = new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), new Reporter(), clock, log);
+        await loot.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Equal(["Slow: picking up on the way took 300 ms (and 30000 ms of a trip to town to sell)."], log.Lines);
+
+        // Nothing of its own: no line.
+        log.Lines.Clear();
+        legacy.OnPickUp = () =>
+        {
+            using (new SpentTime(clock.Time, "fighting"))
+                clock.Fake.Advance(TimeSpan.FromSeconds(5));
+            return Task.CompletedTask;
+        };
+        await loot.RunAsync(new InterjectionContext(walker.Walker, new WalkSession(new Point(150, 100), "Akara"), () => false));
+        Assert.Empty(log.Lines);
+    }
+
     // ---- Walker ----
 
     [Fact]
@@ -211,6 +243,16 @@ public sealed class WalkerTests
         Assert.Null(fixture.Walker.Current);
         Assert.Null(fixture.Walker.WalkingTo);
         Assert.Equal(["clear cursor"], legacy.Calls.Where(c => c != "describe").ToList());
+    }
+
+    [Fact]
+    public async Task In_town_she_does_again_what_the_walk_was_for_once_she_is_there()
+    {
+        var (fixture, movement, _, _, steps) = Make();
+        var town = new MapGrid(new MapLevel { Id = AreaId.PandemoniumFortress, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
+        fixture.Reporter.Step = "putting her gold in the stash";
+        await fixture.Walker.WalkToAsync(town, movement.At, arriveWithin: 2, fight: false);
+        Assert.Equal(["putting her gold in the stash", "walking to Akara", "putting her gold in the stash"], steps);
     }
 
     [Fact]
@@ -335,7 +377,7 @@ public sealed class WalkerTests
             new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(legacy), clock, log);
     }
 
-    private sealed record Fixture(Walker Walker, MoveWorld Movement);
+    private sealed record Fixture(Walker Walker, MoveWorld Movement, IActivityReporter Reporter);
 
     // A walker over the movement's fakes, with no interjection but the walk's pick-up (the errands').
     private static (Fixture Fixture, MoveWorld Movement, WalkErrands Legacy, FakeClock Clock, List<string> Steps) Make()
@@ -370,7 +412,7 @@ public sealed class WalkerTests
             new InterjectionRunner([new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock)]), doors, stuck,
             legacy.Roles(movement, () => made!, clock));
         movement.Walker = walker;
-        return (new Fixture(walker, movement), movement, legacy, clock, steps);
+        return (new Fixture(walker, movement, reporter), movement, legacy, clock, steps);
     }
 
     // An open level of 200 by 200 subtiles at the world's origin.

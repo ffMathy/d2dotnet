@@ -130,6 +130,12 @@ public static class TownTaskNames
 /// <param name="Because">The reason shown while it runs, or null for none.</param>
 public sealed record TownStep(string Task, string? Because = null)
 {
+    /// <summary>
+    /// What she does meanwhile, as a player would say it, for the panel; null when nothing is seen of it (a line logged).
+    /// The default is the task's own (<see cref="TownTaskWords.Doing"/>).
+    /// </summary>
+    public string? Doing { get; init; } = TownTaskWords.Doing(Task);
+
     /// <summary>The steps run (within this step's reason) when its task returns <c>TownTaskResult.Changed</c> (the routine's, Activities).</summary>
     public IReadOnlyList<TownStep> IfChanged { get; init; } = [];
 }
