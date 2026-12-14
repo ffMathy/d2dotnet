@@ -211,3 +211,5 @@ const D2Dotnet.Automation.World.WalkedGround.Near = 8 -> int
 D2Dotnet.Automation.Navigation.WalkSession.Crossing.get -> bool
 D2Dotnet.Automation.Navigation.WalkSession.Hopped(int stepsLeft) -> void
 D2Dotnet.Automation.Navigation.WalkSession.OnFoot(int steps) -> void
+static D2Dotnet.Automation.Navigation.Walker.PackWithin(bool tripEnds) -> int
+static D2Dotnet.Automation.Navigation.Walker.TripEnds(D2Dotnet.Point landing, D2Dotnet.Point target, int hop) -> bool

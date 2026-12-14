@@ -157,6 +157,16 @@ public sealed class Walker : IWalker
     /// <summary>True when the mana left is for fighting, not for travelling: gold farming or clearing a level with less than <see cref="FarmingManaKept"/>.</summary>
     public static bool KeepsManaToFight(bool clearing, int? manaPercent) => clearing && manaPercent < FarmingManaKept;
 
+    /// <summary>True when a hop lands her where the trip ends, within a hop and a half of the target: she stays there.</summary>
+    public static bool TripEnds(Point landing, Point target, int hop) => landing.DistanceTo(target) <= hop * 1.5;
+
+    /// <summary>
+    /// How near a landing the monsters are a pack to fight before the hop: 8 on the way past them, 16 where the trip ends.
+    /// (The Chaos Sanctuary's steps, run 2669: "round the 26 monsters in sight", landed 12 from fifteen of them, and that was
+    /// where she was going: cursed, 39% life and out of the game 3 s later.)
+    /// </summary>
+    public static int PackWithin(bool tripEnds) => tripEnds ? 16 : 8;
+
     // The ways round packs looked for on one walk at most (each search takes up to 0.3 s).
     private const int MostRoundPacks = 8;
 
@@ -387,14 +397,17 @@ public sealed class Walker : IWalker
                 // (Stage 50: a blink that crosses no wall (Blade Warp) hops along the walking path, not the teleport path.)
                 if (fight && TeleportTravel(Player()) && path.Count > 8
                     && (Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } next ? [next] : path.Skip(6).Take(TeleportHop).ToList()) is var reach
-                    && Enemies(Player().Position, TeleportHop + 12).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
-                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= 8)) is var waiting && waiting >= 4
+                    // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
+                    // further off, below, and is fought from here.)
+                    && TripEnds(reach[^1], target, TeleportHop) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
+                    && Enemies(Player().Position, sight).Where(m => !_monsters.IsImmune(Player(), m) && !_blacklist.GivenUp(m.Id))
+                        .Count(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))) is var waiting && waiting >= 4
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
                     // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
                     // three packs, and died there three times in two hours.)
-                    if (Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    if (!ends && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
@@ -412,7 +425,7 @@ public sealed class Walker : IWalker
                         : hopEnd;
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
-                    await _fight.Value.FightNearbyAsync(TeleportHop + 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _fight.Value.FightNearbyAsync(sight, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

@@ -126,6 +126,18 @@ public sealed class WalkerTests
     }
 
     [Fact]
+    public void Where_the_trip_ends_a_pack_counts_from_further_off()
+    {
+        // (The last two landings before the Chaos Sanctuary's entrance, and one on the way.)
+        var target = new Point(7803, 5594);
+        Assert.True(Walker.TripEnds(new Point(7803, 5613), target, 18));
+        Assert.True(Walker.TripEnds(target, target, 18));
+        Assert.False(Walker.TripEnds(new Point(7800, 5640), target, 18));
+        Assert.True(Walker.PackWithin(tripEnds: true) > 12); // (the way round a pack keeps 12 from it)
+        Assert.Equal(8, Walker.PackWithin(tripEnds: false));
+    }
+
+    [Fact]
     public void A_hop_that_leaves_her_farther_on_foot_is_the_start_of_a_crossing_until_she_is_over()
     {
         var session = new WalkSession(new Point(150, 100), "Akara");
