@@ -217,6 +217,14 @@ and a throwing contributor leaves only its part out; `Throttled`; `AddOverlay`'s
 kept; no overlay left in the SampleBot), `OverlayStepTests` over `OverlayText`, `PackageTests` with D2Dotnet.Overlay.
 The solution compiles; the new, architecture, host, package and NoRealInput tests pass. Built and unit-tested only, as
 this run asked.
+Later (the item cards): what she has on her is one view, the same in a town and where she fights: `Possessions` makes an
+`ItemCard` of every item she wears, the mercenary wears and she carries (`Data.ItemDescriber`: every stat in the game's
+words, what the game folds into damage and defense worked out again by `ItemEnhancement`), the plain things counted.
+`ItemCards` writes them as lines that are broken, never cut (`CardWriter`), `CardPages` lays them in the columns
+`OverlayLayout.Columns` finds free at the sides, the middle kept clear, in pages that turn by themselves; a page is
+drawn once and copied each frame. A word on an item (why it is kept) comes from any registered `IItemNotes`. The skill
+card has each skill's level with what items add (`Data.SkillLevels`: the game keeps only the points with the skill).
+
 Deferred live check: under `supervise.sh` with `--trail`, the overlay appears over the game and follows it (moved,
 resized, minimized and restored: hidden while minimized; above the game only, under a window put over it; never
 focused, clicks pass through); the panel at the top left names the quest (the activity's title as each starts, "starting"
@@ -1360,6 +1368,30 @@ a shield she owns weighed together against a two-handed weapon, worn weapon firs
 Sources: the installed game's tables, https://maxroll.gg/d2/items/sockets (the caps, Larzuk, the cube's rolls) and
 https://locbones.github.io/D2R_DataGuide/ (the vendor columns). Deferred live check: the log's "On the ground:", "In ...'s
 shop:", "Larzuk's sockets wait:", "Asking ... for a ..." and "the cube gave the ..." lines, each against a screenshot.
+
+**Monsters immune to her one element (2026-12-14).** What a Fire Sorceress meets, read from the game's tables, and what the
+build does about it:
+
+- *Nightmare stays fire.* Its required path has the Grand Vizier of Chaos (125) and Baal's first wave (100) immune to fire
+and Lister near it; the Doom Knights (100) can be passed. The numbers worked out for 72 points: fire alone does 3,800 a
+second to Diablo and Baal where Frozen Orb with Fire Ball does 2,000. Akara's reset is one a difficulty, and used.
+- *Static Field is cast* (`CharacterProfile.LifeShare`, `LifeShare`, `ShareOfLifeCast`): from where she stands, at a boss in its
+reach or three that resist half her attacks, down to 10 over the difficulty's floor; by the mercenary's side at a boss
+immune to her. Two casts that take nothing, and it is let be for 20 s. Six points of it come before Fire Mastery's 20.
+- *The seals are the Sanctuary's errand, not its packs* (`FieldMode.Passing`): the hops are laid round a pack where one lands,
+immune ones counted, and what resists three quarters of her attacks is not stopped for. With no way round it is as before.
+- *What is left of a resistance is hers* (`ResistancePierce`, asked through `MonsterQueries.Resistance(player, ...)`): for any class
+and element, a Sunder Charm's 95, then the curse (a fifth of it on what was immune), then her items' "-x% to enemy
+resistance", then a mastery that pierces (a fifth again), never under -100 (https://maxroll.gg/d2/resources/immunities,
+https://maxroll.gg/d2/resources/sundered-charms). The choice of attack, what is immune and what hardly hurts go by it. Not
+counted: Conviction, whose level on a monster is not read; a Sunder Charm has no worth as gear yet (70 to 90 of one's own
+resistance is its price).
+- *Two elements in Hell, when allowed* (`Profiles.OrbFireSorceress`, the SampleBot's `--hell-respec`): there one kind of the
+High Council, the Infector, Talic, two of Baal's waves and Lister are immune to fire, and none of them to cold. Off by
+default, as a reset cannot be undone. The choice between the two is the table's (`HitsPerCast`), target by target.
+
+Deferred live check: the log's "StaticField at the ..." lines with the boss's life falling after each, "Round the ... monsters
+in sight" in the Sanctuary; and, once allowed, "Respec at Akara" in Hell with Frozen Orbs at the fire immunes after it.
 
 **The Chaos Sanctuary (2026-12-14, after runs 2653 to 2665).** What drove her out of it, or killed her, try after try at
 levels 59 to 61, each cause read in the log before it was changed:

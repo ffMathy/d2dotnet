@@ -198,6 +198,11 @@ public interface IImmunityPolicy
     ImmunityPlan Plan(FightContext context, Monster target);
 }
 
+// (What is built beside it, 2026-12-14: whom only part of her attacks hurts. The profile's LifeShare skill (Static Field) is
+// the ShareOfLifeCast tactic's, after Kite and before the one at arm's length, and the MercenaryBossFight's; a table with
+// HitsPerCast is a build of two elements, whose attack at a target is the one that does most to it; IHurtShare tells how
+// much a monster resists, by which a level only crossed (FieldMode.Passing) is crossed past what she hardly hurts.)
+
 /// <summary>A way to move. Several are registered; the highest score that can be used wins, per hop.</summary>
 /// <remarks>WalkMobility always (FollowPath: 4/2 tolerance, 400 ms stall, 2-subtile interrupt). TeleportMobility
 /// whenever she has Teleport from any source (class skill, Enigma, charges), read from memory, with the mana reserve
@@ -538,7 +543,7 @@ someone needs another value.
 | `IMobility` extra | Teleport | Charge | (Teleport by charges) | none | Leap | none | Burst of Speed buff | **Blade Warp** |
 | `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | Battle Orders, Battle Command, Shout | Cyclone Armor | Burst of Speed | none |
 | `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | the best of Goatman, Tainted, Defiler (one: they share a place) |
-| `IImmunityPolicy` | Meteor (cold immunes), skip, mercenary | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
+| `IImmunityPolicy` | mercenary (and `LifeShare`: Static Field beside him); two elements after Hell's reset, when allowed | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
 | Survival overrides | defaults | melee | defaults | defaults | melee | defaults | defaults | defaults |
 
 Every class uses `ProfileBuffs`, `ProfileSummons`, `PlanBuild`, `ProfileMercenary`, `GearEvaluator` and

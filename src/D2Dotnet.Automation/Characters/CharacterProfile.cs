@@ -61,6 +61,14 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
 
     /// <summary>Every skill of the table.</summary>
     public IEnumerable<SkillId> All => Attacks;
+
+    /// <summary>
+    /// For a build of two elements: how many times its damage a cast of each skill deals to one target (a Frozen Orb's bolts;
+    /// 1 for a skill not listed). With any, the attack at a target is the one that does most to it, by the points in it, its
+    /// mastery and what the target resists, not the first of <see cref="Attacks"/>. None: the order alone, as for every build
+    /// of one element.
+    /// </summary>
+    public IReadOnlyDictionary<SkillId, double> HitsPerCast { get; init; } = System.Collections.Frozen.FrozenDictionary<SkillId, double>.Empty;
 }
 
 /// <summary>A stat raised to a value before the rest of the stats.</summary>
@@ -180,6 +188,17 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
         var used = respec.OnlyOn is { } only ? played > only || respecUsed(only) : respecUsed(played);
         return used ? after : this;
     }
+
+    /// <summary>
+    /// True when her gear is weighed for this plan until the reset's difficulty is reached, where the difficulties before it
+    /// are played with it: gear for the points to come would cost the fights of now. False: for <see cref="AfterRespec"/> from
+    /// the start, where the reset comes soon.
+    /// </summary>
+    public bool GearUntilRespec { get; init; }
+
+    /// <summary>The plan her gear is weighed for on <paramref name="played"/> (<see cref="GearUntilRespec"/>).</summary>
+    /// <param name="played">The difficulty played.</param>
+    public BuildPlan ForGear(Difficulty played) => AfterRespec is { } after && !(GearUntilRespec && Respec?.OnlyOn is { } only && played < only) ? after : this;
 
     /// <summary>The Strength <see cref="StrengthGoal"/> asks on <paramref name="difficulty"/> at <paramref name="level"/>, or null without one.</summary>
     public int? StrengthGoalAt(Difficulty difficulty, int level) =>
@@ -352,6 +371,12 @@ public sealed record CharacterProfile
     /// <summary>What she does with a monster none of her attacks hurts (left alone by default, as before).</summary>
     public ImmunityFallback Immunity { get; init; } = ImmunityFallback.Default;
 
+    /// <summary>
+    /// A skill that takes a share of the life of everything round her (the Sorceress's Static Field), cast at a boss in its
+    /// reach and at a pack that resists her attacks (<see cref="D2Dotnet.Automation.Combat.LifeShare"/>); none: no such skill.
+    /// </summary>
+    public SkillId? LifeShare { get; init; }
+
     // (Stage 44 of docs/architecture.md: the phases, the auras and the preview mark, for the Hammerdin.)
 
     /// <summary>
@@ -429,5 +454,6 @@ public sealed record CharacterProfile
     public IEnumerable<SkillId> SkillsToBind() =>
         Skills.All.Concat(Phases.SelectMany(p => p.Skills.All)).Concat(Buffs.Select(b => b.Skill)).Concat(FightBuffs.Select(b => b.Skill))
             .Concat(Summons.SelectMany(s => s.AllSkills))
-            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills).Distinct();
+            .Concat(Auras).Concat(CorpseFollowUp is { } corpse ? [corpse] : []).Concat(Immunity.Skills)
+            .Concat(LifeShare is { } share ? [share] : []).Distinct();
 }

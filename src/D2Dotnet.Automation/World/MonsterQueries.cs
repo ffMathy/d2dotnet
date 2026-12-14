@@ -95,6 +95,13 @@ public sealed class MonsterQueries
         return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_hurt.Value.CanHurt(player, monster);
     }
 
+    /// <summary>The percent it resists of the attack of hers it resists least (<see cref="IHurtShare"/>): 100 for an immune one, 0 when not known.</summary>
+    public int Resisted(MainPlayer player, Monster monster) =>
+        IsImmune(player, monster) ? 100 : (_hurt.Value as IHurtShare)?.Resisted(player, monster) ?? 0;
+
+    /// <summary>The percent resisted from which her attacks hardly hurt one: four times the casts, where she only passes by.</summary>
+    public const int HardlyHurtFrom = 75;
+
     /// <summary>
     /// True for a unique, champion or super unique that is lightning enchanted (Rakanishu, packs with it): every hit on it sends out charged bolts,
     /// which kill a low level character from full life within seconds.
@@ -121,6 +128,12 @@ public sealed class MonsterQueries
     /// </summary>
     public int Resistance(Monster monster, StatId resistance)
     {
+        var own = OwnResistance(monster, resistance);
+        return CursedBy(monster, resistance) is > 0 and var taken ? own - (own >= ResistancePierce.Immune ? taken / 5 : taken) : own;
+    }
+
+    private int OwnResistance(Monster monster, StatId resistance)
+    {
         ArgumentNullException.ThrowIfNull(monster);
         var info = _data.Monsters.Find(monster.Class);
         var value = info?.ResistancesIn(_acts.KnownAct?.Difficulty ?? Difficulty.Normal).Of(resistance) ?? 0;
@@ -143,17 +156,31 @@ public sealed class MonsterQueries
 
         // The game's own stat, when the monster carries it, already holds the base (monstats) and its modifiers: not
         // added to the table's (a Burning Dead's 50 fire read as 100, immune, and she hit them with her sword).
-        var resists = monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
-        // (Stage 47: Lower Resist cast at it lately, from the Amazon's wand: its elements' resistances counted lower, a fifth
-        // as much on an immune.)
-        if (resistance is StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist
-            && Curses?.LowerResistOn(monster.Id) is { } level)
-            resists = CurseMarks.Cursed(resists, level);
-        return resists;
+        return monster.GetStat(resistance) is { } inGame ? Math.Max(inGame, value) : value;
     }
 
+    // What Lower Resist takes off its elements' resistances now (of one not immune), or 0.
+    // (Stage 47: Lower Resist cast at it lately, from the Amazon's wand: its elements' resistances counted lower, a fifth
+    // as much on an immune.)
+    private int CursedBy(Monster monster, StatId resistance) =>
+        resistance is StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist && Curses?.LowerResistOn(monster.Id) is { } level
+            ? CurseMarks.LowerResistReduction(level) : 0;
+
     /// <summary>
-    /// The curses she cast lately (stage 47: Lower Resist from a wand), counted in <see cref="Resistance"/>; none: no curse
+    /// What is left of a monster's resistance for <paramref name="player"/>: <see cref="Resistance(Monster, StatId)"/> less
+    /// what her items and masteries take off it (<see cref="Pierce"/>). What an attack of hers does goes by this one.
+    /// </summary>
+    public int Resistance(MainPlayer player, Monster monster, StatId resistance)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return Pierce is { } pierce ? pierce.Left(player, resistance, OwnResistance(monster, resistance), CursedBy(monster, resistance)) : Resistance(monster, resistance);
+    }
+
+    /// <summary>What her items and masteries take off a resistance; none: nothing is.</summary>
+    public ResistancePierce? Pierce { get; set; }
+
+    /// <summary>
+    /// The curses she cast lately (stage 47: Lower Resist from a wand), counted in <see cref="Resistance(Monster, StatId)"/>; none: no curse
     /// is counted, as before.
     /// </summary>
     public CurseMarks? Curses { get; set; }

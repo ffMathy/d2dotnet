@@ -42,7 +42,12 @@ public static partial class Profiles
                 new(SkillId.FireBolt, 4), new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.FireBolt, 7),
                 new(SkillId.FireBall, 1), new(SkillId.FireBall, 8),
                 new(SkillId.Teleport, 1), new(SkillId.StaticField, 1), new(SkillId.Meteor, 1), new(SkillId.FireMastery, 1),
-                new(SkillId.FireBall, 20), new(SkillId.Meteor, 20), new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
+                new(SkillId.FireBall, 20), new(SkillId.Meteor, 20),
+                // (Static Field reaches 5 at level 1, where she never lets a boss come; 10 at level 6, as far as she keeps one
+                // off. A cast takes an eighth of what Nightmare's Diablo has left, 11,000 life at first, a Fire Ball of hers
+                // 1,500: five points of Fire Mastery, 15% of her fire, are worth less. Maxroll's Meteor Sorceress has the
+                // same: more points in it before it is relied on, read 2026-12-14.)
+                new(SkillId.StaticField, 6), new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
             ])
         {
             // The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's
@@ -74,6 +79,7 @@ public static partial class Profiles
         ManaPerEnergy = 2,
         // A fire immune (the Grand Vizier of Chaos from Nightmare on, whom Diablo waits for): the mercenary's.
         Immunity = new ImmunityFallback(Mercenary: true),
+        LifeShare = SkillId.StaticField,
         // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
         // Diablo at 2%.
         MobilityManaReserve = [SkillId.FireBall, SkillId.Meteor],
@@ -84,5 +90,51 @@ public static partial class Profiles
         // melee monster that hits her is frozen, and her defense is raised. Put on when she arrives in an area, before a
         // boss, and when it wears off on the way.
         Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)],
+    };
+
+    /// <summary>
+    /// The Fire Sorceress until Hell's Den of Evil, whose reset makes her an Orb and Fire Ball Sorceress: two elements, so
+    /// that nothing on Hell's way to Baal is immune to her. Never played unless it is registered (the SampleBot's
+    /// <c>--hell-respec</c>): a reset cannot be undone. Once used, it stays registered, for the points still to come.
+    /// </summary>
+    /// <remarks>
+    /// Why not before: Nightmare's reset is one a difficulty and used, and fire alone does two to three times as much to
+    /// Nightmare's bosses. Why in Hell: one kind of Travincal's council, the Infector of Souls, Talic, Baal's first wave and
+    /// Lister the Tormentor are immune to fire; none of them to cold.
+    /// </remarks>
+    public static CharacterProfile OrbFireSorceress { get; } = FireSorceress with
+    {
+        Build = "Fire Sorceress, Orb and Fire Ball from Hell's Den of Evil on",
+        // (Proven by nothing but the tables' numbers yet.)
+        Preview = true,
+        Plan = FireSorceress.Plan! with
+        {
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, null, 0) { OnlyOn = Difficulty.Hell },
+            GearUntilRespec = true,
+            // The points of level 70 or so, 78 with the quests': both spells at 20, Cold Mastery to 10 (what is not immune
+            // to cold loses 60 resistance), the rest in Fire Ball's synergy. Frozen Orb's way (Ice Bolt, Ice Blast, Glacial
+            // Spike, Blizzard) gets its points as it goes. Then Cold Mastery, and Orb's synergy.
+            AfterRespec = FireSorceress.Plan! with
+            {
+                Respec = null,
+                Skills =
+                [
+                    new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.Teleport, 1), new(SkillId.StaticField, 6),
+                    new(SkillId.FrozenOrb, 20), new(SkillId.ColdMastery, 1), new(SkillId.FireBall, 20), new(SkillId.FireMastery, 1),
+                    new(SkillId.ColdMastery, 10), new(SkillId.FireBolt, 20), new(SkillId.ColdMastery, 17), new(SkillId.IceBolt, 20),
+                    new(SkillId.FireMastery, 20),
+                ],
+            },
+        },
+        Phases =
+        [
+            new CombatPhase(SkillId.FrozenOrb, FireSorceress.Style, new SkillTable([SkillId.FrozenOrb, SkillId.FireBall, SkillId.FireBolt])
+            {
+                // (An Orb throws a bolt a frame all round it: five on one target is what the DPS tables count; to be read
+                // from the life it takes live.)
+                HitsPerCast = new Dictionary<SkillId, double> { [SkillId.FrozenOrb] = 5 }.ToFrozenDictionary(),
+            }),
+        ],
+        MobilityManaReserve = [SkillId.FrozenOrb, SkillId.FireBall],
     };
 }

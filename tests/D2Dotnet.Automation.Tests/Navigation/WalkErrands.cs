@@ -39,13 +39,15 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
     /// <param name="clock">The threats' and the explorer's times.</param>
     /// <param name="moves">Her ways of moving, for the teleport's rule (none: she never teleports on the way, as the seam's fakes had it).</param>
     /// <param name="rest">The rest and the survival check before a hop (none: never).</param>
-    public WalkerRoles Roles(MoveWorld movement, Func<Walker> walker, IGameClock clock, IEnumerable<IMobility>? moves = null, IHopRest? rest = null)
+    /// <param name="field">What the field is played for (none: nothing special).</param>
+    public WalkerRoles Roles(MoveWorld movement, Func<Walker> walker, IGameClock clock, IEnumerable<IMobility>? moves = null, IHopRest? rest = null,
+        D2Dotnet.Automation.Survival.FieldMode? field = null)
     {
         var blacklist = new TargetBlacklist(clock);
         return new WalkerRoles(this, this,
             new Lazy<LevelExplorer>(() => Explorer(movement, walker(), clock)),
             this, new Lazy<IMovement>(() => movement.Movement(moves ?? [])), blacklist, Threats(movement, blacklist, clock),
-            new Lazy<INearbyFight>(this), new Lazy<IPackOpener>(this), rest: rest is null ? null : new Lazy<IHopRest>(rest));
+            new Lazy<INearbyFight>(this), new Lazy<IPackOpener>(this), field, rest: rest is null ? null : new Lazy<IHopRest>(rest));
     }
 
     /// <summary>

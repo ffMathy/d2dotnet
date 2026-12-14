@@ -150,7 +150,7 @@ internal sealed class OverlayLayout
         {
             var off = Math.Min(step, reach);
             var x = side == OverlaySide.Left ? off : Width - CardWidth - off;
-            foreach (var (top, bottom) in Free(x))
+            foreach (var (top, bottom) in Free(x, CardWidth))
             {
                 var height = Math.Min(wanted, bottom - top);
                 var y = fromBottom ? bottom - height : top;
@@ -166,11 +166,30 @@ internal sealed class OverlayLayout
         return best;
     }
 
+    /// <summary>
+    /// The free stretches of the window in columns <paramref name="width"/> wide with <paramref name="gap"/> between them,
+    /// each at least <paramref name="least"/> high: the right side's from the edge inwards, then the left's, each column from
+    /// the top. The middle of the window, <paramref name="middle"/> of its width, is left free: it is where she plays; in a
+    /// narrow window each side still has the one column at its edge, under the other cards there.
+    /// </summary>
+    public IReadOnlyList<Rectangle> Columns(int width, int gap, int least, double middle)
+    {
+        var columns = new List<Rectangle>();
+        void Add(int x) => columns.AddRange(Free(x, width).Where(f => f.Bottom - f.Top >= least).Select(f => new Rectangle(x, f.Top, width, f.Bottom - f.Top)));
+        var edge = Width - Gap - width;
+        for (var x = edge; x == edge || x >= Width * (1 + middle) / 2; x -= width + gap)
+            Add(x);
+        edge = Math.Min(Portraits.Right + 2 * Gap, Width - Gap - width);
+        for (var x = edge; x == edge || x + width <= Width * (1 - middle) / 2; x += width + gap)
+            Add(x);
+        return columns;
+    }
+
     // The free stretches of the column a card at x would stand in, from the top.
-    private IEnumerable<(int Top, int Bottom)> Free(int x)
+    private IEnumerable<(int Top, int Bottom)> Free(int x, int width)
     {
         var from = Gap;
-        foreach (var part in _taken.Where(t => t.Left < x + CardWidth + Gap && t.Right > x - Gap).OrderBy(t => t.Top))
+        foreach (var part in _taken.Where(t => t.Left < x + width + Gap && t.Right > x - Gap).OrderBy(t => t.Top))
         {
             if (part.Top - Gap > from)
                 yield return (from, part.Top - Gap);
