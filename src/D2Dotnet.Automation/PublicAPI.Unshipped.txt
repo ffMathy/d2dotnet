@@ -972,6 +972,10 @@ D2Dotnet.Automation.Combat.ShotLead.Aim.Release.init -> void
 D2Dotnet.Automation.Combat.SkillWeight.Mana.get -> double
 D2Dotnet.Automation.Combat.SkillFamily.AtItsSpot = 1 -> D2Dotnet.Automation.Combat.SkillFamily
 D2Dotnet.Automation.Combat.SkillWeight
+D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
+const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double
 D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World.ResistancePierce?
 D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int

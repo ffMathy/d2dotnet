@@ -62,6 +62,13 @@ public sealed class RunewordCatalog(GameDatabase data)
         runeword.Runes.Select(r => data.Items.Find(r)?.RequiredLevel ?? 0).Append(@base.Info?.RequiredLevel ?? 0).Max();
 
     /// <summary>
+    /// The runeword an item is, told by what it gives (<see cref="ItemNames.Runeword"/>); null for an item that is none.
+    /// </summary>
+    public RunewordInfo? MadeIn(Item item) => _names.Runeword(item);
+
+    private readonly ItemNames _names = new(data);
+
+    /// <summary>
     /// The item the runeword makes in the base: the base's own stats (defense, damage), the runeword's properties and
     /// the runes' bonuses for its kind (<paramref name="slot"/>: weapon, shield, else helm and armour), each at the middle
     /// of its range.
