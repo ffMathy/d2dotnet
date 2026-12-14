@@ -25,8 +25,10 @@ public sealed class BossKite : IFightTactic
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public BossKite(MonsterQueries monsters, IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null)
+    /// <param name="casts">Where a cast reaches in the window, if known: only landings it does reach.</param>
+    public BossKite(MonsterQueries monsters, IMovement movement, HeartbeatPlayer player, IActivityReporter reporter, ILogger? logger = null, TeleportPlanner? casts = null)
     {
+        _casts = casts;
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(player);
@@ -34,6 +36,8 @@ public sealed class BossKite : IFightTactic
         (_monsters, _movement, _player, _reporter) = (monsters, movement, player, reporter);
         _logger = logger ?? NullLogger.Instance;
     }
+
+    private readonly TeleportPlanner? _casts;
 
     /// <inheritdoc/>
     public int Order => 600;
@@ -61,7 +65,7 @@ public sealed class BossKite : IFightTactic
             // With Teleport (Duriel outruns her, his aura slowing her): far off in one cast, 16 or more from the
             // boss with a clear line back at it, else where the walk would have gone.
             var far = grid.FindPathTo(player.Position, p => bosses.All(b => p.DistanceTo(b.Position) >= 16)
-                    && p.DistanceTo(player.Position) <= 24 && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 40);
+                    && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth), maxLength: 40);
             var to = far is { Count: > 1 } ? far[^1] : escape[^1];
             // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)

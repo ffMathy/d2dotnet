@@ -303,6 +303,20 @@ public sealed partial class FightEngineTests
     }
 
     [Fact]
+    public void A_hop_out_lands_where_a_cast_reaches()
+    {
+        // (Hephasto: the farthest landing lay over the bottom panel, the cast went half as far, and he was on her again.)
+        var f = new Fixture();
+        var me = new Point(100, 100);
+        Point[] enemies = [new(98, 98), new(97, 99), new(99, 97)];
+        var grid = f.Context(Foe(1, enemies[0])).Grid;
+        Assert.True(OutOfThePack.Landing(grid, me, enemies) is { } any && !Reaches(any));
+        Assert.True(OutOfThePack.Landing(grid, me, enemies, Reaches) is { } reached && Reaches(reached));
+
+        bool Reaches(Point p) => f.Casts.Reaches(me, p);
+    }
+
+    [Fact]
     public void A_boss_with_three_guards_about_is_fought_after_them()
     {
         var boss = Foe(1, new Point(110, 100), type: MonsterType.Unique);
@@ -459,6 +473,13 @@ public sealed partial class FightEngineTests
         public HazardService Hazards { get; }
 
         public Moving Movement { get; } = new();
+
+        public TeleportPlanner Casts => new(Roles.Heart, new Window(), Clock, new TeleportOptions());
+
+        private sealed class Window : IClientArea
+        {
+            public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
+        }
 
         public ActivityReporter Reporter { get; } = new();
 

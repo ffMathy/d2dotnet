@@ -90,6 +90,10 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>The game's wait between two casts of the skill (none for Teleport).</summary>
     public virtual TimeSpan Cooldown => TimeSpan.Zero;
 
+    // Her mode standing still, out of town; and how soon a cast that was taken shows in it.
+    private const string Standing = "1";
+    private static readonly TimeSpan CastTaken = TimeSpan.FromMilliseconds(400);
+
     /// <summary>How long a cast that has not moved her is waited on before it counts as failed.</summary>
     /// <param name="quick">Travelling: the short wait.</param>
     protected virtual TimeSpan MoveWait(bool quick) => TimeSpan.FromMilliseconds(quick ? 800 : 1500);
@@ -187,7 +191,10 @@ public abstract partial class CastBlinkMobility : IMobility
         // a walk then started over it.
         // (Travelling, 0.8 s: a cast that has not moved her by then failed; else 1.5, for one slowed by Holy Freeze.)
         // (Stage 50: the blink's own waits, MoveWait: Teleport's are those.)
+        // (And 0.4 s when she only stands: a cast that was taken shows in her mode at once, a click that was lost never
+        // does. Hephasto beside her, 1.5 s waited on one, 70% of her life gone meanwhile.)
         var deadline = Now() + MoveWait(quick);
+        var lost = Now() + CastTaken;
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
@@ -196,6 +203,8 @@ public abstract partial class CastBlinkMobility : IMobility
                 return true;
             if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
                 modes.Add(now.Mode.ToString());
+            if (Now() >= lost && modes is [Standing])
+                break;
         }
 
         Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");

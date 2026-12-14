@@ -91,6 +91,18 @@ public sealed partial class TeleportPlanner
     }
 
     /// <summary>
+    /// True when a cast at <paramref name="to"/> from <paramref name="from"/> lands there in this window. (One off the screen
+    /// or over the bottom panel is aimed closer, half as far: a hop of 24 away from Hephasto landed 13 off, in his reach.)
+    /// </summary>
+    /// <param name="from">Where she stands.</param>
+    /// <param name="to">The landing.</param>
+    public bool Reaches(Point from, Point to)
+    {
+        var (_, _, width, height) = _window.ClientArea();
+        return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height));
+    }
+
+    /// <summary>
     /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
     /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
     /// </summary>
