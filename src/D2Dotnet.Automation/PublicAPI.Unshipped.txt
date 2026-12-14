@@ -966,3 +966,9 @@ D2Dotnet.Automation.World.ResistancePierce.ResistancePierce(System.Lazy<D2Dotnet
 const D2Dotnet.Automation.World.ResistancePierce.Immune = 100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Lowest = -100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Sundered = 95 -> int
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.TakesHerself.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.get -> double
+D2Dotnet.Automation.Combat.ThreatOptions.CaughtByMelee.init -> void
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.get -> int
+D2Dotnet.Automation.Combat.ThreatOptions.OpensAt.init -> void

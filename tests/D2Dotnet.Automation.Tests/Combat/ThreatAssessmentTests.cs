@@ -124,8 +124,8 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
         var sorceress = Shown(Sorceress65(AreaId.KurastDocks), fire: 63, cold: -9, lightning: 26, poison: 21);
         var sanctuary = Area(sorceress, AreaId.ChaosSanctuary);
         Assert.Equal(ThreatGrade.Deadly, sanctuary.Encounter.Grade);
-        Assert.Contains("cursed", sanctuary.Worst.Reason, StringComparison.Ordinal);
-        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2 })
+        Assert.Contains("cursed", sanctuary.Packs.Reason, StringComparison.Ordinal);
+        foreach (var durance in new[] { AreaId.DuranceOfHateLevel1, AreaId.DuranceOfHateLevel2, AreaId.TalRashasTomb1 })
         {
             var threat = Area(sorceress, durance);
             Assert.True(threat.Worst.Grade < ThreatGrade.Deadly, threat.Worst.Reason);
