@@ -424,7 +424,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         }
 
         if (Outfits?.Waiting() is { } waiting)
-            open.Add(new OpenWish(WishKind.LaterGear, waiting.Lacks, $"to wear {waiting.For}"));
+            // (She may well wear that piece now, held by a lesser one that the points would free.)
+            open.Add(new OpenWish(WishKind.LaterGear, waiting.Lacks, $"for a better outfit with {waiting.For}"));
         if ((_of.Reader.ReadQuests().GetValueOrDefault(QuestId.Act1ToolsOfTheTrade) & QuestStatus.RewardPending) != 0 && _of.Imbue.ForCharsi() is null)
             open.Add(new OpenWish(WishKind.Imbue, "a plain helm, gloves, belt or boots", "for Charsi to imbue"));
         // (The best craft that lacks something: one at a time, as the runewords' bases.)

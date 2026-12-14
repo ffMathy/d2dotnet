@@ -49,6 +49,16 @@ public sealed class WishesTests
     }
 
     [GoldenFact]
+    public void Points_an_outfit_lacks_are_said_in_words()
+    {
+        OpenWish[] open = [new(WishKind.LaterGear, "2 dexterity", "for a better outfit with the Battle Sword's Spirit")];
+        var goal = Assert.Single(new Wishes(null, Data).Of(open, new Dictionary<UnitId, Wish>(), []));
+        Assert.Equal("2 dexterity for a better outfit with the Battle Sword's Spirit", goal.What);
+        Assert.Empty(goal.Missing);
+        Assert.False(goal.ForMercenary);
+    }
+
+    [GoldenFact]
     public void An_item_kept_says_why_and_one_worn_or_always_carried_does_not()
     {
         Item[] items = [Of(1, ItemId.TalRune), Of(2, ItemId.Bardiche, ItemLocation.Mercenary), Of(3, ItemId.HoradricCube), Of(4, ItemId.ThulRune)];

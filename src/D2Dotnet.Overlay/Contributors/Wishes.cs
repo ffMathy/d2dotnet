@@ -70,11 +70,13 @@ public sealed class Wishes : IOverlayContributor, IItemNotes
         var wanted = open.ToLookup(o => GoalOf(o.Reason));
         var kept = hers.Where(i => reasons.ContainsKey(i.Id)).ToLookup(i => GoalOf(reasons[i.Id].Reason));
         var goals = open.Select(o => GoalOf(o.Reason)).Concat(kept.Where(k => k.Any(i => reasons[i.Id].Kind == WishKind.Base || GoalOf(reasons[i.Id].Reason).What.StartsWith(Crafting, StringComparison.Ordinal))).Select(k => k.Key)).Distinct();
+        // (Points have no picture: they are said.)
+        string PointsFor((string What, bool ForMercenary) goal) => string.Concat(wanted[goal].Where(o => o.Kind == WishKind.LaterGear).Select(o => $"{o.What} "));
         return [.. goals.OrderBy(g => g.ForMercenary).Select(goal => _data.Runewords.FirstOrDefault(r => r.Name == goal.What) is { } runeword
             ? Runeword(goal.ForMercenary, runeword, kept[goal].Where(i => !runeword.Runes.Contains(i.Class)), wanted[goal].Where(o => o.Kind != WishKind.Rune), hers)
-            : new WishGoal(Capital(goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? goal.What : $"for {goal.What}"), goal.ForMercenary, goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? ItemTone.Crafted : ItemTone.Plain)
+            : new WishGoal(Capital(goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? goal.What : $"{PointsFor(goal)}for {goal.What}"), goal.ForMercenary, goal.What.StartsWith(Crafting, StringComparison.Ordinal) ? ItemTone.Crafted : ItemTone.Plain)
             {
-                Has = [.. Parts(kept[goal])], Missing = [.. wanted[goal].Select(Part)],
+                Has = [.. Parts(kept[goal])], Missing = [.. wanted[goal].Where(o => o.Kind != WishKind.LaterGear).Select(Part)],
             })];
     }
 
