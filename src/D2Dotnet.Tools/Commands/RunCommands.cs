@@ -397,6 +397,7 @@ public static class GameCommands
         // The composite probes (was D2_GOTO, D2_VISIT, D2_HOME, D2_CHORES).
         new GotoCommand(),
         new PortalTimingCommand(),
+        new SelfBlastCommand(),
         new VisitCommand(),
         new HomeCommand(),
         new ChoresCommand(),

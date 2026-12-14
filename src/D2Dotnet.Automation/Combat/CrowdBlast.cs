@@ -127,8 +127,15 @@ public sealed class CrowdBlast : IAttackTactics
                 && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null))
             .Select(s => (SkillId?)s).FirstOrDefault();
 
-    private async Task<bool> CastAsync(MainPlayer player, SkillId skill, Point at, string why, CancellationToken cancellationToken)
+    /// <summary>Casts <paramref name="skill"/> at a spot, whoever is there: true when her mana says it went.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="skill">The spell.</param>
+    /// <param name="at">The spot.</param>
+    /// <param name="why">What for, for the log line.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public async Task<bool> CastAsync(MainPlayer player, SkillId skill, Point at, string why, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(player);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, skill, cancellationToken).ConfigureAwait(false);
         // Clicked on until her mana says it went (a click during the cast before is lost), half a second at the most.
         var (before, cost, deadline) = (player.GetStat(StatId.Mana) ?? 0, _mana.ManaCostOf(player, skill), _clock.Time.GetUtcNow().AddMilliseconds(500));

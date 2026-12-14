@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.Activities;
 using D2Dotnet.Game;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -46,7 +47,7 @@ public sealed class PortalTimingCommand : GameCommand
                 else
                     failed[portals.Clicking]++;
                 if (session.Reader.ReadInventory().Items.Where(b => b.Class == ItemId.TomeOfTownPortal).Sum(b => b.GetStat(StatId.Quantity) ?? 0) < 2)
-                    await agent.Town.VisitAsync(D2Dotnet.Automation.Activities.TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
+                    await agent.Town.VisitAsync(TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
                 if (!await portals.TakePortalBackAsync(area, cancellationToken).ConfigureAwait(false))
                     output.WriteLine("Not back by the portal: by the waypoint.");
             }

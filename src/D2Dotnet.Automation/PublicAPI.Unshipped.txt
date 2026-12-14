@@ -434,3 +434,4 @@ D2Dotnet.Automation.Town.PortalTimes.Clicks.get -> int
 D2Dotnet.Automation.Town.PortalTimes.Clicks.init -> void
 D2Dotnet.Automation.Steps.IUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.World.MonsterQueries.MakerRank(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Combat.CrowdBlast.CastAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Point at, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
