@@ -114,6 +114,8 @@ D2Dotnet.Automation.Items.ShopSocketRecord.ForgetGame() -> void
 D2Dotnet.Automation.Items.ShopSocketRecord.MayHave(D2Dotnet.MonsterId vendor, D2Dotnet.Difficulty difficulty, D2Dotnet.ItemId kind, int sockets) -> bool
 D2Dotnet.Automation.Items.ShopSocketRecord.Save() -> void
 D2Dotnet.Automation.Items.ShopSocketRecord.Saw(D2Dotnet.MonsterId vendor, D2Dotnet.Difficulty difficulty, D2Dotnet.Game.Item! good, int sockets) -> void
+D2Dotnet.Automation.Items.ShopSocketRecord.SawMagic(D2Dotnet.MonsterId vendor, D2Dotnet.Difficulty difficulty, D2Dotnet.Game.Item! good) -> void
+D2Dotnet.Automation.Items.ShopSocketRecord.SellsPlain(D2Dotnet.MonsterId vendor, D2Dotnet.Difficulty difficulty) -> bool
 D2Dotnet.Automation.Items.ShopSocketRecord.ShopSocketRecord(D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
 D2Dotnet.Automation.Items.SocketRoute
 D2Dotnet.Automation.Items.SocketRoute.Cube = 2 -> D2Dotnet.Automation.Items.SocketRoute
@@ -122,6 +124,7 @@ D2Dotnet.Automation.Items.SocketRoute.Socketed = 0 -> D2Dotnet.Automation.Items.
 D2Dotnet.Automation.Quests.ActQuestRoles.SocketBases.get -> D2Dotnet.Automation.Items.ISocketBases?
 D2Dotnet.Automation.Quests.ActQuestRoles.SocketBases.init -> void
 const D2Dotnet.Automation.Items.RunewordPlanner.LeastCubeChance = 0.5 -> double
+const D2Dotnet.Automation.Items.ShopSocketRecord.EnoughMagic = 60 -> int
 const D2Dotnet.Automation.Items.ShopSocketRecord.EnoughSeen = 20 -> int
 static D2Dotnet.Automation.Items.RunewordPlanner.IsPlain(D2Dotnet.Game.Item! item) -> bool
 D2Dotnet.Automation.Items.BaseHunter.Round(System.Collections.Generic.IEnumerable<D2Dotnet.MonsterId>! vendors, int gold) -> (System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Items.RunewordPlan!>! All, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.MonsterId, System.Collections.Generic.IReadOnlyList<string!>!>! Asked)

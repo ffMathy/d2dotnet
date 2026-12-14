@@ -239,6 +239,8 @@ public sealed partial class BaseHunter
                         _runewords.LogSeen(seen, planned.Find(p => p.Base.Id == seen.Id), $"In {vendor}'s shop");
                 }
 
+                foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
+                    _seen.SawMagic(vendor, _rules.Difficulty, magic);
                 _seen.Save();
                 var basePlan = planned
                     .Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1).MaxBy(p => p.Gain);
@@ -383,7 +385,7 @@ public sealed partial class BaseHunter
         var (carried, difficulty) = (CarriedPlan(), _rules.Difficulty);
         bool Worth(RunewordPlan p) => p.Gain >= ShopGain && p.Gain > carried + 1;
         var all = _runewords.Wanted().Where(Worth).ToList();
-        var asked = vendors.Distinct().ToList();
+        var asked = vendors.Distinct().Where(v => _seen.SellsPlain(v, difficulty)).ToList();
         var plans = _runewords.WantedAmong(asked.SelectMany(v => _data.ShopSupply.SoldBy(v, difficulty))).Where(Worth).ToList();
         all.AddRange(plans.Where(p => p.Route != SocketRoute.Socketed && all.TrueForAll(a => a.Runeword != p.Runeword)));
         var round = new Dictionary<MonsterId, IReadOnlyList<string>>();

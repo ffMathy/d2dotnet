@@ -229,6 +229,37 @@ public sealed class SocketRoutesTests
         }
     }
 
+    // Nightmare's shops had nothing but magic gear for her at level 65 (217 of 217), and were gone round for a Broad Sword again and again.
+    [Fact]
+    public void A_vendor_whose_gear_is_all_magic_is_asked_for_no_base()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "D2Dotnet-shops", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var record = new ShopSocketRecord(new DataFolder(folder));
+            for (var n = 0u; n < ShopSocketRecord.EnoughMagic; n++)
+            {
+                Assert.True(record.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+                record.SawMagic(MonsterId.Fara, Difficulty.Nightmare, new Item { Id = new UnitId(n), Class = ItemId.BroadSword });
+                record.SawMagic(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(1000 + n), Class = ItemId.BroadSword });
+            }
+
+            record.Saw(MonsterId.Charsi, Difficulty.Nightmare, new Item { Id = new UnitId(2000), Class = ItemId.BroadSword }, sockets: 0);
+            record.Save();
+            foreach (var kept in new[] { record, new ShopSocketRecord(new DataFolder(folder)) })
+            {
+                Assert.False(kept.SellsPlain(MonsterId.Fara, Difficulty.Nightmare));
+                Assert.True(kept.SellsPlain(MonsterId.Fara, Difficulty.Normal));
+                Assert.True(kept.SellsPlain(MonsterId.Charsi, Difficulty.Nightmare)); // (one plain piece among them)
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, recursive: true);
+        }
+    }
+
     // ---- Fixture ----
 
     private static readonly Monster Guard = new()
