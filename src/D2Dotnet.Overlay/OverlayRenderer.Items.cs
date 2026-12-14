@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
@@ -6,158 +7,338 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Overlay;
 
-// Her items as cards in the columns the window leaves free, in pages that turn by themselves. The pages are laid out once
-// and the one shown drawn once, into pictures that are only copied each frame: until an item, the window or the free room changes.
+// Her items as pictures where the game's inventory has them (the ItemsView says where), and the game's tooltip of the one
+// the user's pointer is on. The parts are drawn once into pictures that are only copied each frame, until something on
+// them, the window or the room for them changes; the tooltip likewise.
 public sealed partial class OverlayRenderer
 {
-    // How much of the window's width stays free in the middle: less in a town, where nobody fights.
-    private const double MiddleInTown = 0.26, MiddleOutside = 0.5;
-    private const int LeastColumn = 130, ItemHeading = 28;
+    // The game's silhouettes in empty slots, by its number for the place of the body.
+    private static readonly ImmutableArray<string> Silhouettes = ["", "headarmor", "amulet", "chestarmor", "weapon", "shield", "ring", "ring", "belt", "boots", "glove", "weapon", "shield"];
+
+    private static readonly Color Lines = Color.FromArgb(150, 92, 76, 58), Lacking = Color.FromArgb(150, 110, 0, 0), Pointed = Color.FromArgb(255, 0, 62, 0);
 
     private readonly Dictionary<ItemPicture, Bitmap> _itemPictures = [];
-    private readonly List<(Bitmap Picture, System.Drawing.Point At)> _shown = [];
+    private readonly List<(Bitmap Picture, System.Drawing.Point At)> _panels = [];
+    private readonly Dictionary<string, float> _widths = new(StringComparer.Ordinal);
     private readonly Bitmap _ruler = new(1, 1, PixelFormat.Format32bppPArgb);
-    private (ItemsPanelModel Items, IReadOnlyList<WishGoal> Wishes, double Scale, IReadOnlyList<Rectangle> Columns)? _laidOut;
-    private IReadOnlyList<IReadOnlyList<PlacedCard>> _pages = [];
-    private (Font Text, Font Name, double Zoom)? _cardFonts;
-    private int _page = -1, _drawnPage = -1;
-    private DateTime _turned;
+    private (ItemsPanelModel? Items, IReadOnlyList<WishGoal> Wishes, double Scale, IReadOnlyList<KeyValuePair<ItemPanel, Rectangle>> Places)? _drawn;
+    private (ItemSpot Spot, Size Window, Bitmap Picture, System.Drawing.Point At)? _tip;
+    private ItemsView? _view;
+    private double _viewScale = 1;
+    private ItemSpot? _pointed;
 
-    /// <summary>The page of her items shown.</summary>
-    internal int ItemPage => _page;
+    /// <summary>The game's own pictures of its panels and slots; null: plain frames.</summary>
+    internal InterfaceArt? Art { get; init; }
 
-    /// <summary>The pages her items took when last laid out.</summary>
-    internal IReadOnlyList<IReadOnlyList<PlacedCard>> ItemPages => _pages;
+    /// <summary>Where the user's pointer is in the window (its pixels), or null when it is not over it.</summary>
+    internal System.Drawing.Point? Pointer { get; set; }
+
+    /// <summary>The view last drawn.</summary>
+    internal ItemsView? View => _view;
+
+    /// <summary>The tooltip last drawn, or null for none.</summary>
+    internal Tooltip? Tip { get; private set; }
+
+    /// <summary>True when the pointer at <paramref name="pointer"/> is on something else than when last drawn.</summary>
+    internal bool IsElsewhere(System.Drawing.Point? pointer) => !Equals(SpotAt(pointer), _pointed);
+
+    private ItemSpot? SpotAt(System.Drawing.Point? pointer) =>
+        pointer is { } at ? _view?.At(new PointF((float)(at.X / _viewScale), (float)(at.Y / _viewScale))) : null;
 
     private void DrawItems(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
-        var (items, wishes) = (scene.Items ?? new ItemsPanelModel(), scene.Wishes);
-        if (items.IsEmpty && wishes.Count == 0)
+        var (items, wishes) = (scene.Items, scene.Wishes);
+        (_view, _viewScale, _pointed, Tip) = (null, layout.Scale, null, null);
+        if (items is null && wishes.Count == 0)
             return;
-        var measures = CardMeasures.For(layout.Scale);
-        var columns = layout.Columns(measures.Width, measures.Between, LeastColumn, scene.InTown ? MiddleInTown : MiddleOutside);
-        var heading = (int)(ItemHeading * measures.Zoom);
-        if (_laidOut is not { } last || last.Scale != layout.Scale || !last.Items.Equals(items) || !last.Wishes.SequenceEqual(wishes) || !last.Columns.SequenceEqual(columns))
+        var view = _view = ItemsView.Of(layout, items, wishes, WidthOf);
+        if (_drawn is not { } last || last.Scale != layout.Scale || !Equals(last.Items, items) || !last.Wishes.SequenceEqual(wishes) || !last.Places.SequenceEqual(view.Panels))
         {
-            _laidOut = (items, wishes, layout.Scale, columns);
-            var measure = Measure(measures, layout.Scale);
-            _pages = CardPages.Arrange([.. WishCards.Of(wishes, measure, measures), .. ItemCards.Of(items, measure, measures)], columns, measures, heading);
-            _drawnPage = -1;
+            ForgetPanels();
+            foreach (var (panel, box) in view.Panels)
+                _panels.Add((Drawn(box, layout.Scale, p => DrawPanel(p, view, panel, box, items, gold)), Corner(box, layout.Scale)));
+            _drawn = (items, wishes, layout.Scale, [.. view.Panels]);
         }
-
-        if (_pages.Count == 0)
-            return;
-        if (_page < 0 || _page >= _pages.Count)
-            (_page, _turned) = (0, scene.Now);
-        else if (scene.Now - _turned >= CardPages.TimeFor(_pages[_page]))
-            (_page, _turned) = ((_page + 1) % _pages.Count, scene.Now);
-        if (_drawnPage != _page)
-            DrawPage(_pages[_page], measures, layout.Scale);
 
         var state = g.Save();
         g.ResetTransform();
+        foreach (var (picture, at) in _panels)
+            Copy(g, picture, at);
+        g.Restore(state);
+
+        _pointed = SpotAt(Pointer);
+        if (_pointed is not { } spot)
+            return;
+        if (spot.Subject is ItemIcon icon)
+            DrawIcon(g, view, spot.Box, icon, spot.Panel, pointed: true);
+        g.ResetTransform();
+        DrawTip(g, spot, layout);
+        g.Restore(state);
+        g.ScaleTransform((float)layout.Scale, (float)layout.Scale);
+    }
+
+    private static System.Drawing.Point Corner(Rectangle box, double scale) => new((int)Math.Round(box.X * scale), (int)Math.Round(box.Y * scale));
+
+    private static void Copy(Graphics g, Bitmap picture, System.Drawing.Point at)
+    {
         g.InterpolationMode = InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = PixelOffsetMode.Half;
-        foreach (var (picture, at) in _shown)
-            g.DrawImage(picture, new Rectangle(at, picture.Size), 0, 0, picture.Width, picture.Height, GraphicsUnit.Pixel);
-        g.Restore(state);
-        DrawItemHeading(g, new Rectangle(columns[0].X, columns[0].Y, measures.Width, heading - measures.Between / 2), items, scene.Now, measures, layout.Scale, gold);
+        g.DrawImage(picture, new Rectangle(at, picture.Size), 0, 0, picture.Width, picture.Height, GraphicsUnit.Pixel);
     }
 
-    // "Items, page 2 of 4", with the time passed of the page as a thin line under it.
-    private void DrawItemHeading(Graphics g, Rectangle bar, ItemsPanelModel items, DateTime now, CardMeasures measures, double scale, Color gold)
+    // A part drawn into a picture of its own, in the layout's units from the window's corner.
+    private static Bitmap Drawn(Rectangle box, double scale, Action<Graphics> draw)
     {
-        var fonts = FontsOf(measures);
-        var measure = Measure(measures, scale);
-        using var ink = new SolidBrush(gold);
-        using var dim = new SolidBrush(Color.FromArgb(190, 180, 155));
-        using var back = new SolidBrush(Color.FromArgb(170, 12, 10, 8));
-        g.FillRectangle(back, bar);
-        g.DrawString("Items", fonts.Text, ink, bar.X + measures.Pad, bar.Y + 2, StringFormat.GenericTypographic);
-        if (items.Stashed > 0)
-            g.DrawString($"{items.Stashed} in the stash", fonts.Text, dim, bar.X + 2 * measures.Pad + measure("Items", CardFont.Text), bar.Y + 2, StringFormat.GenericTypographic);
-        if (_pages.Count < 2)
+        var picture = new Bitmap((int)Math.Ceiling(box.Width * scale) + 1, (int)Math.Ceiling(box.Height * scale) + 1, PixelFormat.Format32bppPArgb);
+        using var g = Graphics.FromImage(picture);
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        var corner = Corner(box, scale);
+        g.TranslateTransform(-corner.X, -corner.Y);
+        g.ScaleTransform((float)scale, (float)scale);
+        draw(g);
+        return picture;
+    }
+
+    private void DrawPanel(Graphics g, ItemsView view, ItemPanel panel, Rectangle box, ItemsPanelModel? items, Color gold)
+    {
+        if (panel == ItemPanel.Wishes)
+        {
+            DrawWishes(g, view, box, gold);
             return;
-        var page = $"page {_page + 1} of {_pages.Count}";
-        g.DrawString(page, fonts.Text, ink, bar.Right - measures.Pad - measure(page, CardFont.Text), bar.Y + 2, StringFormat.GenericTypographic);
-        var passed = Math.Clamp((now - _turned) / CardPages.TimeFor(_pages[_page]), 0, 1);
-        g.FillRectangle(ink, bar.X, bar.Bottom - 2, (float)(bar.Width * passed), 2);
-    }
+        }
 
-    // The page's cards, a picture to a card.
-    private void DrawPage(IReadOnlyList<PlacedCard> page, CardMeasures measures, double scale)
-    {
-        ForgetPage();
-        _drawnPage = _page;
-        foreach (var card in page)
+        if (panel == ItemPanel.Belt)
         {
-            var at = new System.Drawing.Point((int)Math.Round(card.Box.X * scale), (int)Math.Round(card.Box.Y * scale));
-            var picture = new Bitmap((int)Math.Ceiling(card.Box.Width * scale), (int)Math.Ceiling(card.Box.Height * scale), PixelFormat.Format32bppPArgb);
-            _shown.Add((picture, at));
-            using var g = Graphics.FromImage(picture);
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-            g.ScaleTransform((float)scale, (float)scale);
-            DrawCard(g, card, measures);
+            for (var x = 0; x < ItemsView.BeltColumns; x++)
+            {
+                for (var y = 0; y < items!.BeltRows; y++)
+                    DrawCell(g, view.BeltCell(y * ItemsView.BeltColumns + x));
+            }
+
+            if (view.Stash.Width > 0)
+            {
+                using var ground = new SolidBrush(Color.FromArgb(170, 12, 10, 8));
+                using var edge = new Pen(Lines);
+                g.FillRectangle(ground, view.Stash);
+                g.DrawRectangle(edge, view.Stash.X, view.Stash.Y, view.Stash.Width, view.Stash.Height);
+                Write(g, $"Stash: {items!.Stash.Sum(s => s.Count)}", gold, view.Stash.X + 6, view.Stash.Y + (view.Stash.Height - view.Row) / 2, view.Zoom);
+            }
+        }
+        else
+        {
+            DrawGround(g, view, panel, box, items!, gold);
+        }
+
+        foreach (var spot in view.Spots.Where(s => s.Panel == panel))
+        {
+            if (spot.Subject is ItemIcon icon)
+                DrawIcon(g, view, spot.Box, icon, panel, pointed: false);
         }
     }
 
-    private void DrawCard(Graphics g, PlacedCard placed, CardMeasures measures)
+    // The game's own panel with its empty slots, under a row with whose it is.
+    private void DrawGround(Graphics g, ItemsView view, ItemPanel panel, Rectangle box, ItemsPanelModel items, Color gold)
     {
-        var (card, fonts) = (placed.Card, FontsOf(measures));
-        var box = new Rectangle(0, 0, placed.Box.Width, placed.Box.Height);
-        using (var ground = new LinearGradientBrush(box, Color.FromArgb(205, 17, 14, 12), Color.FromArgb(190, 9, 8, 8), 90f))
+        using (var head = new SolidBrush(Color.FromArgb(190, 12, 10, 8)))
+            g.FillRectangle(head, box.X, box.Y, box.Width, view.Row);
+        Write(g, panel switch { ItemPanel.Bag => "In her bag (not worn)", ItemPanel.Mercenary => "Worn by the mercenary", _ => "Worn by her" }, gold, box.X + 6, box.Y, view.Zoom);
+        var part = ItemsView.InGame(panel);
+        var room = view.Place(panel, part);
+        if (Art?.Of(panel == ItemPanel.Mercenary ? "panel/hireling/hirelingpanel" : "panel/inventory/background") is { } ground)
+        {
+            // (The small pictures are half the size of the layouts.)
+            using var see = new ImageAttributes();
+            see.SetColorMatrix(new ColorMatrix { Matrix33 = 0.9f });
+            g.DrawImage(BitmapOf(ground), [room.Location, new PointF(room.Right, room.Y), new PointF(room.X, room.Bottom)], new RectangleF(part.X / 2f, part.Y / 2f, part.Width / 2f, part.Height / 2f), GraphicsUnit.Pixel, see);
+        }
+        else
+        {
+            using var plain = new SolidBrush(Color.FromArgb(200, 20, 18, 16));
+            g.FillRectangle(plain, room);
+        }
+
+        if (panel == ItemPanel.Bag)
+        {
+            if (Art is null)
+            {
+                for (var i = 0; i < ItemsView.Columns * ItemsView.Rows; i++)
+                    DrawCell(g, view.Cells(i % ItemsView.Columns, i / ItemsView.Columns));
+            }
+
+            return;
+        }
+
+        var (slots, worn) = panel == ItemPanel.Mercenary ? (ItemsView.MercenarySlots, items.Mercenary) : (ItemsView.Slots, items.Worn);
+        foreach (var (place, inGame) in slots)
+        {
+            var slot = view.Place(panel, inGame);
+            // (The second weapons' slots are ours, between the game's own: it keeps them behind a tab.)
+            if (Art is null || place > 10)
+                DrawCell(g, slot);
+            if (worn.All(i => i.X != place) && Art?.Of($"panel/inventory/inventory_paperdoll_{Silhouettes[place]}") is { } empty)
+                DrawPicture(g, empty, slot, view.Cell / 49);
+            if (place is 11 or 12)
+                Write(g, "2nd", Color.FromArgb(150, 145, 130), slot.X + 3, slot.Y + 1, view.Zoom * 0.8f);
+        }
+    }
+
+    private static void DrawCell(Graphics g, RectangleF cell)
+    {
+        using var ground = new SolidBrush(Color.FromArgb(190, 8, 8, 8));
+        using var edge = new Pen(Lines, 0.8f);
+        g.FillRectangle(ground, cell);
+        g.DrawRectangle(edge, cell.X, cell.Y, cell.Width, cell.Height);
+    }
+
+    // An item in its cells: the ground in its quality's colour as the game's is blue (red where who has it cannot use it,
+    // green under the pointer), its picture whole, what is in its sockets, how many it is.
+    private void DrawIcon(Graphics g, ItemsView view, RectangleF box, ItemIcon item, ItemPanel panel, bool pointed)
+    {
+        var inside = RectangleF.Inflate(box, -0.7f, -0.7f);
+        var tone = item.About.Tone == ItemTone.Plain ? Color.FromArgb(40, 40, 150) : TipWords.ColourOf(item.About.Tone);
+        g.SmoothingMode = SmoothingMode.AntiAlias;
+        using (var ground = new SolidBrush(pointed ? Pointed : item.IsLacking ? Lacking : Color.FromArgb(46, tone)))
+            g.FillRectangle(ground, inside);
+        if (item.About.Tone != ItemTone.Plain)
+        {
+            using var edge = new Pen(Color.FromArgb(200, tone), 1.2f);
+            g.DrawRectangle(edge, inside.X, inside.Y, inside.Width, inside.Height);
+        }
+
+        // (As large as in the game, smaller only where its place is: one worn in the second set.)
+        var state = g.Save();
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+        var room = box;
+        if (item.Picture is { } picture)
+            room = DrawPicture(g, picture, box, view.Cell / 49);
+        else
+            Write(g, item.About.Name, TipWords.ColourOf(item.About.Tone), box.X + 2, box.Y + 1, view.Zoom * 0.7f);
+        var places = ItemsView.Sockets(item.About.Sockets, item.Width, item.Height);
+        var side = Math.Min(view.Cell * 0.5f, room.Width / Math.Max(1, item.Width) * 0.6f);
+        for (var i = 0; i < places.Count; i++)
+        {
+            var at = new RectangleF(box.X + box.Width * places[i].X / item.Width - side / 2, box.Y + box.Height * places[i].Y / item.Height - side / 2, side, side);
+            if (Art?.Of("panel/gemsocket") is { } socket)
+            {
+                DrawPicture(g, socket, at, side / socket.Width);
+            }
+            else
+            {
+                using var hole = new SolidBrush(Color.FromArgb(170, 0, 0, 0));
+                g.FillEllipse(hole, at);
+            }
+
+            if (i < item.Socketed.Count && item.Socketed[i] is { } filling)
+                DrawPicture(g, filling, at, side / filling.Width);
+        }
+
+        g.Restore(state);
+        if (item.Count > 1)
+        {
+            var count = item.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            Write(g, count, Color.White, box.Right - WidthOf(count) * view.Zoom - 2, box.Bottom - view.Row + 2, view.Zoom);
+        }
+
+        if (panel == ItemPanel.Belt || item.About.IsIdentified)
+            return;
+        Write(g, "?", Color.FromArgb(252, 70, 70), box.X + 3, box.Y + 1, view.Zoom);
+    }
+
+    private void DrawWishes(Graphics g, ItemsView view, Rectangle box, Color gold)
+    {
+        using (var ground = new SolidBrush(Color.FromArgb(185, 12, 10, 8)))
             g.FillRectangle(ground, box);
-        // (A breath of its colour behind the name.)
-        var band = new Rectangle(0, 0, box.Width, measures.Line(CardFont.Name) + measures.Pad);
-        using (var glow = new LinearGradientBrush(band, Color.FromArgb(42, card.Edge), Color.FromArgb(0, card.Edge), 90f) { WrapMode = WrapMode.TileFlipXY })
-            g.FillRectangle(glow, band);
-        using (var edge = new Pen(Color.FromArgb(150, card.Edge)))
-            g.DrawRectangle(edge, 0.5f, 0.5f, box.Width - 1.5f, box.Height - 1.5f);
-
-        var pictured = placed.IsFirst && card.Picture is not null;
-        if (pictured)
-            DrawPicture(g, card.Picture!, new Rectangle(new System.Drawing.Point(measures.Pad, measures.Pad), measures.Picture));
-        var y = measures.Pad;
-        foreach (var line in placed.Lines)
+        using (var edge = new Pen(Lines))
+            g.DrawRectangle(edge, box.X, box.Y, box.Width - 1, box.Height - 1);
+        Write(g, "What she is after", gold, box.X + 6 * view.Zoom, box.Y + 3 * view.Zoom, view.Zoom);
+        foreach (var row in view.Wishes)
         {
-            if (line.Pieces.Count == 0)
+            foreach (var (at, text) in row.Name)
+                Write(g, text, TipWords.ColourOf(row.Goal.Tone), at.X, at.Y, view.Zoom);
+            foreach (var (place, part, had) in row.Parts)
             {
-                using var rule = new Pen(Color.FromArgb(70, card.Edge));
-                var from = pictured && y + line.Height < measures.Pad + measures.Picture.Height ? measures.Picture.Width + 2 * measures.Pad : measures.Pad;
-                g.DrawLine(rule, from, y + line.Height / 2, box.Width - measures.Pad, y + line.Height / 2);
+                var inside = RectangleF.Inflate(place, -1, -1);
+                using (var ground = new SolidBrush(had ? Color.FromArgb(120, 20, 100, 20) : Color.FromArgb(120, 110, 0, 0)))
+                    g.FillRectangle(ground, inside);
+                if (part.Picture is { } picture)
+                    DrawPicture(g, picture, inside, Math.Min(inside.Width / picture.Width, inside.Height / picture.Height));
+                else
+                    Write(g, "?", Color.White, place.X + place.Width / 3, place.Y, view.Zoom);
             }
-
-            foreach (var piece in line.Pieces)
-            {
-                var x = piece.X;
-                if (piece.Picture is { } icon)
-                {
-                    DrawPicture(g, icon, new Rectangle((int)x, y, measures.Icon, measures.Icon));
-                    x += measures.Icon + measures.Pad / 3;
-                }
-
-                using var ink = new SolidBrush(piece.Ink);
-                g.DrawString(piece.Text, line.Font == CardFont.Name ? fonts.Name : fonts.Text, ink, x, y, StringFormat.GenericTypographic);
-            }
-
-            y += line.Height;
         }
     }
 
-    // Whole in the middle of the room it has.
-    private void DrawPicture(Graphics g, ItemPicture picture, Rectangle room)
+    private void DrawTip(Graphics g, ItemSpot spot, OverlayLayout layout)
     {
-        if (!_itemPictures.TryGetValue(picture, out var bitmap))
-            _itemPictures[picture] = bitmap = BitmapOf(picture);
-        var by = Math.Min(room.Width / (float)picture.Width, room.Height / (float)picture.Height);
-        var (width, height) = (picture.Width * by, picture.Height * by);
-        g.DrawImage(bitmap, new RectangleF(room.X + (room.Width - width) / 2, room.Y + (room.Height - height) / 2, width, height),
-            new RectangleF(0, 0, picture.Width, picture.Height), GraphicsUnit.Pixel);
+        if (_tip is not { } tip || !tip.Spot.Equals(spot) || tip.Window != layout.Window)
+        {
+            _tip?.Picture.Dispose();
+            var scale = (float)layout.Scale;
+            var made = Tooltip.Over(new RectangleF(spot.Box.X * scale, spot.Box.Y * scale, spot.Box.Width * scale, spot.Box.Height * scale), layout.Window, TipWords.Of(spot.Subject), _letters.Width);
+            var picture = new Bitmap(made.Box.Width, made.Box.Height, PixelFormat.Format32bppPArgb);
+            using (var ink = Graphics.FromImage(picture))
+            {
+                ink.Clear(Color.FromArgb(191, 0, 0, 0));
+                using var edge = new Pen(Color.FromArgb(68, 68, 68));
+                ink.DrawRectangle(edge, 0, 0, made.Box.Width - 1, made.Box.Height - 1);
+                foreach (var rule in made.Rules)
+                    ink.DrawLine(edge, 0, rule, made.Box.Width, rule);
+                ink.SmoothingMode = SmoothingMode.AntiAlias;
+                ink.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                foreach (var piece in made.Pieces)
+                {
+                    using var brush = new SolidBrush(piece.Ink);
+                    _letters.Draw(ink, piece.Text, brush, piece.X, piece.Y, made.Em);
+                }
+            }
+
+            _tip = tip = (spot, layout.Window, picture, made.Box.Location);
+            _tipShown = made;
+        }
+
+        Tip = _tipShown;
+        Copy(g, tip.Picture, tip.At);
     }
 
-    private static Bitmap BitmapOf(ItemPicture picture)
+    private Tooltip? _tipShown;
+
+    // Small text with a shadow under it, as it stands on pictures.
+    private void Write(Graphics g, string text, Color colour, float x, float y, float zoom)
     {
+        using var font = new Font(_small.FontFamily, _small.Size * zoom, _small.Style, GraphicsUnit.Pixel);
+        using var shade = new SolidBrush(Color.FromArgb(220, 0, 0, 0));
+        using var ink = new SolidBrush(colour);
+        g.DrawString(text, font, shade, x + 1, y + 1, StringFormat.GenericTypographic);
+        g.DrawString(text, font, ink, x, y, StringFormat.GenericTypographic);
+    }
+
+    private float WidthOf(string text)
+    {
+        if (_widths.TryGetValue(text, out var width))
+            return width;
+        using var g = Graphics.FromImage(_ruler);
+        g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAlias;
+        return _widths[text] = g.MeasureString(text, _small, PointF.Empty, StringFormat.GenericTypographic).Width + 1;
+    }
+
+    // In the middle of its room at the given size, smaller where it would not fit: where it is.
+    private RectangleF DrawPicture(Graphics g, ItemPicture picture, RectangleF room, float size)
+    {
+        var by = Math.Min(size, Math.Min(room.Width / picture.Width, room.Height / picture.Height));
+        var (width, height) = (picture.Width * by, picture.Height * by);
+        var at = new RectangleF(room.X + (room.Width - width) / 2, room.Y + (room.Height - height) / 2, width, height);
+        g.DrawImage(BitmapOf(picture), at, new RectangleF(0, 0, picture.Width, picture.Height), GraphicsUnit.Pixel);
+        return at;
+    }
+
+    private Bitmap BitmapOf(ItemPicture picture)
+    {
+        if (_itemPictures.TryGetValue(picture, out var known))
+            return known;
         var bitmap = new Bitmap(picture.Width, picture.Height, PixelFormat.Format32bppArgb);
         var data = bitmap.LockBits(new Rectangle(System.Drawing.Point.Empty, bitmap.Size), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
         var pixels = picture.Pixels.ToArray();
@@ -165,55 +346,25 @@ public sealed partial class OverlayRenderer
             (pixels[i], pixels[i + 2]) = (pixels[i + 2], pixels[i]);
         Marshal.Copy(pixels, 0, data.Scan0, pixels.Length);
         bitmap.UnlockBits(data);
-        return bitmap;
+        return _itemPictures[picture] = bitmap;
     }
 
-    // Widths as the cards' pictures draw them: at the same scale, with the same fitting to pixels.
-    internal TextWidth Measure(CardMeasures measures, double scale)
+    private void ForgetPanels()
     {
-        var fonts = FontsOf(measures);
-        return (text, font) =>
-        {
-            using var g = Graphics.FromImage(_ruler);
-            using var format = new StringFormat(StringFormat.GenericTypographic);
-            format.FormatFlags |= StringFormatFlags.MeasureTrailingSpaces;
-            g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-            g.ScaleTransform((float)scale, (float)scale);
-            return g.MeasureString(text, font == CardFont.Name ? fonts.Name : fonts.Text, System.Drawing.PointF.Empty, format).Width;
-        };
-    }
-
-    private (Font Text, Font Name) FontsOf(CardMeasures measures)
-    {
-        if (_cardFonts is not { } fonts || fonts.Zoom != measures.Zoom)
-        {
-            _cardFonts?.Text.Dispose();
-            _cardFonts?.Name.Dispose();
-            fonts = (Pixels(CardMeasures.TextSize), Pixels(16), measures.Zoom);
-            _cardFonts = fonts;
-        }
-
-        return (fonts.Text, fonts.Name);
-
-        Font Pixels(double size) => new(_small.FontFamily, (float)(size * measures.Zoom), FontStyle.Regular, GraphicsUnit.Pixel);
-    }
-
-    private void ForgetPage()
-    {
-        foreach (var (picture, _) in _shown)
+        foreach (var (picture, _) in _panels)
             picture.Dispose();
-        _shown.Clear();
-        _drawnPage = -1;
+        _panels.Clear();
+        _drawn = null;
     }
 
     private void DisposeItems()
     {
-        ForgetPage();
+        ForgetPanels();
+        _tip?.Picture.Dispose();
         foreach (var picture in _itemPictures.Values)
             picture.Dispose();
         _itemPictures.Clear();
-        _cardFonts?.Text.Dispose();
-        _cardFonts?.Name.Dispose();
         _ruler.Dispose();
+        _letters.Dispose();
     }
 }

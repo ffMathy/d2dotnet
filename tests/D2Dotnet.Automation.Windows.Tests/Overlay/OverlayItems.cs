@@ -53,15 +53,17 @@ internal static class OverlayItems
         get
         {
             uint unit = 0;
-            Item At(ItemLocation where, int x, ItemId item, ItemQuality quality, (StatId, int, int)[] stats, params (StatId, int, int)[] own) => new()
+            Item Put(ItemLocation where, int x, int y, ItemId item, ItemQuality quality, (StatId, int, int)[] stats, params (StatId, int, int)[] own) => new()
             {
                 Id = new UnitId(++unit), Class = item, Info = GoldenGame.Install!.Data.Items.Find(item), Quality = quality, IsIdentified = true, Location = where,
-                Position = new Point(x, where == ItemLocation.Inventory ? (int)unit : 0), Stats = Stats(stats), BaseStats = Stats(own), ItemLevel = 60,
+                Position = new Point(x, y), Stats = Stats(stats), BaseStats = Stats(own),
             };
+            Item At(ItemLocation where, int place, ItemId item, ItemQuality quality, (StatId, int, int)[] stats, params (StatId, int, int)[] own) => Put(where, place, 0, item, quality, stats, own);
+            Item Bag(int x, int y, ItemId item, ItemQuality quality, (StatId, int, int)[] stats, params (StatId, int, int)[] own) => Put(ItemLocation.Inventory, x, y, item, quality, stats, own);
             int Cast(SkillId skill, int level) => ((int)skill << 6) + level;
             int Unique(string name) => GoldenGame.Install!.Data.UniqueItems.First(u => u.Name == name).Index;
             int Set(string name) => GoldenGame.Install!.Data.SetItems.First(u => u.Name == name).Index;
-            const ItemLocation worn = ItemLocation.Equipped, carried = ItemLocation.Inventory, his = ItemLocation.Mercenary;
+            const ItemLocation worn = ItemLocation.Equipped, his = ItemLocation.Mercenary;
             return new Inventory
             {
                 Items =
@@ -86,37 +88,48 @@ internal static class OverlayItems
                     At(his, 4, ItemId.Bardiche, ItemQuality.Normal, [(StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 36, 0), (StatId.LifeSteal, 7, 0), (StatId.CrushingBlow, 25, 0), (StatId.Strength, 20, 0),
                         (StatId.Vitality, 10, 0), (StatId.ManaAfterKill, 2, 0), (StatId.NumSockets, 2, 0), (StatId.Durability, 32, 0), (StatId.MaxDurability, 50, 0)],
                         (StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 27, 0)) with { IsRuneword = true, IsSocketed = true },
-                    At(carried, 0, ItemId.GrandCharm, ItemQuality.Magic, [(StatId.AddSkillTab, 1, 8), (StatId.MaxLife, 27, 0)]),
-                    At(carried, 1, ItemId.SmallCharm, ItemQuality.Magic, [(StatId.FireResist, 7, 0)]),
-                    At(carried, 2, ItemId.SmallCharm, ItemQuality.Magic, [(StatId.FireResist, 7, 0)]),
-                    At(carried, 3, ItemId.Jewel, ItemQuality.Magic, [(StatId.AttackRatingPerLevel, 3, 0), (StatId.IncreasedAttackSpeed, 15, 0)]),
-                    At(carried, 4, ItemId.CrystalSword, ItemQuality.Normal, [(StatId.MinDamage, 5, 0), (StatId.MaxDamage, 15, 0), (StatId.NumSockets, 4, 0), (StatId.Durability, 20, 0), (StatId.MaxDurability, 20, 0)],
+                    Bag(0, 0, ItemId.GrandCharm, ItemQuality.Magic, [(StatId.AddSkillTab, 1, 8), (StatId.MaxLife, 27, 0)]),
+                    Bag(1, 0, ItemId.SmallCharm, ItemQuality.Magic, [(StatId.FireResist, 7, 0)]),
+                    Bag(1, 1, ItemId.SmallCharm, ItemQuality.Magic, [(StatId.FireResist, 7, 0)]),
+                    Bag(1, 2, ItemId.Jewel, ItemQuality.Magic, [(StatId.AttackRatingPerLevel, 3, 0), (StatId.IncreasedAttackSpeed, 15, 0)]),
+                    Bag(2, 0, ItemId.CrystalSword, ItemQuality.Normal, [(StatId.MinDamage, 5, 0), (StatId.MaxDamage, 15, 0), (StatId.NumSockets, 4, 0), (StatId.Durability, 20, 0), (StatId.MaxDurability, 20, 0)],
                         (StatId.MinDamage, 5, 0), (StatId.MaxDamage, 15, 0)) with { IsSocketed = true },
-                    At(carried, 5, ItemId.Ring, ItemQuality.Unique, []) with { IsIdentified = false },
-                    At(carried, 6, ItemId.AmnRune, ItemQuality.Normal, []), At(carried, 7, ItemId.PerfectTopaz, ItemQuality.Normal, []), At(carried, 8, ItemId.PerfectTopaz, ItemQuality.Normal, []),
-                    At(carried, 9, ItemId.TomeOfTownPortal, ItemQuality.Normal, [(StatId.Quantity, 14, 0)]), At(carried, 10, ItemId.TomeOfIdentify, ItemQuality.Normal, [(StatId.Quantity, 9, 0)]),
-                    At(carried, 11, ItemId.Key, ItemQuality.Normal, [(StatId.Quantity, 7, 0)]), At(carried, 12, ItemId.AntidotePotion, ItemQuality.Normal, []),
+                    Bag(4, 0, ItemId.Ring, ItemQuality.Unique, []) with { IsIdentified = false },
+                    Bag(5, 0, ItemId.AmnRune, ItemQuality.Normal, []), Bag(6, 0, ItemId.PerfectTopaz, ItemQuality.Normal, []), Bag(7, 0, ItemId.PerfectTopaz, ItemQuality.Normal, []),
+                    Bag(8, 0, ItemId.TomeOfTownPortal, ItemQuality.Normal, [(StatId.Quantity, 14, 0)]), Bag(9, 0, ItemId.TomeOfIdentify, ItemQuality.Normal, [(StatId.Quantity, 9, 0)]),
+                    Bag(4, 1, ItemId.Key, ItemQuality.Normal, [(StatId.Quantity, 7, 0)]), Bag(5, 1, ItemId.AntidotePotion, ItemQuality.Normal, []),
+                    Bag(6, 1, ItemId.Belt, ItemQuality.Magic, []) with { IsIdentified = false },
+                    Bag(6, 2, ItemId.HoradricCube, ItemQuality.Normal, []), At(ItemLocation.Cube, 0, ItemId.PerfectAmethyst, ItemQuality.Normal, []),
+                    At(worn, 11, ItemId.ShortStaff, ItemQuality.Normal, [(StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 5, 0), (StatId.AllSkills, 1, 0), (StatId.NumSockets, 2, 0),
+                        (StatId.Durability, 18, 0), (StatId.MaxDurability, 20, 0)], (StatId.TwoHandedMinDamage, 1, 0), (StatId.TwoHandedMaxDamage, 5, 0)),
+                    At(his, 1, ItemId.Crown, ItemQuality.Rare, [(StatId.Defense, 41, 0), (StatId.LifeSteal, 5, 0), (StatId.FireResist, 22, 0), (StatId.Durability, 31, 0), (StatId.MaxDurability, 50, 0)], (StatId.Defense, 41, 0)),
+                    At(ItemLocation.Stash, 1, ItemId.PerfectTopaz, ItemQuality.Normal, []), At(ItemLocation.Stash, 2, ItemId.PerfectTopaz, ItemQuality.Normal, []),
                     At(ItemLocation.Stash, 0, ItemId.PerfectRuby, ItemQuality.Normal, []),
                 ],
-                Belt = new Belt { Items = [.. Enumerable.Range(0, 8).Select(i => At(ItemLocation.Belt, i, i < 5 ? ItemId.SuperHealingPotion : ItemId.SuperManaPotion, ItemQuality.Normal, []))] },
+                Belt = new Belt { Items = [.. Enumerable.Range(0, 8).Select(i => Put(ItemLocation.Belt, i, 0, i < 5 ? ItemId.SuperHealingPotion : ItemId.SuperManaPotion, ItemQuality.Normal, []))], Equipped = ItemId.PlatedBelt },
             };
         }
     }
 
     public static StatList Stats(params (StatId Id, int Value, int Layer)[] stats) => new(stats.Select(s => new Stat(s.Id, s.Value, (ushort)s.Layer)));
 
-    // (The longest lines the game has, in a card each, and one higher than any window.)
+    // (Without the game: an item in every slot and most cells, with the longest lines the game has and more of them than go on a screen.)
     private static ItemsPanelModel Invented()
     {
-        ItemCard Card(string name, int lines) => new(new ItemDescription
+        ItemIcon Icon(string name, int lines, int x, int y = 0, int width = 1, int height = 1) => new(new ItemDescription
         {
-            Name = name, Base = "Colossus Crossbow of the Mammoth", Tone = ItemTone.Rare,
-            Facts = [new ItemFact("Two-Hand Damage: 132 to 264", Raised: true), new ItemFact("Durability: 14 of 50"), new ItemFact("Ethereal (Cannot be Repaired)", Raised: true)],
-            Requirements = [new ItemRequirement("Required Level: 75", Met: false), new ItemRequirement("Required Strength: 163", Met: true)],
+            Name = name, Base = "Colossus Crossbow", Tone = ItemTone.Rare, State = "Ethereal (Cannot be Repaired), Socketed (3)",
+            Facts = [new ItemFact("Two-Hand Damage: 132 to 264", Raised: true), new ItemFact("Durability: 14 of 50")],
+            Requirements = [new ItemRequirement("Required Strength: 163", Met: true), new ItemRequirement("Required Level: 75", Met: false)],
             Modifiers = [.. Enumerable.Repeat("15% Chance to cast level 22 Corpse Explosion when you kill an enemy that has been standing there", lines)],
             Sockets = 3, Socketed = [new ItemSocket(ItemId.AmnRune, "Amn Rune")],
-        }, "the mercenary's, right hand", Note: "kept for Breath of the Dying");
-        return new ItemsPanelModel { Cards = [Card("Storm Loop", 3), Card("Breath of the Dying", 60), Card("Charm", 1)], Supplies = [new Supply("Super Healing Potion", 8), new Supply("Key", 7)], Stashed = 27 };
+        }, null, x, y, width, height, Note: "Kept for Breath of the Dying") { Where = "somewhere" };
+        return new ItemsPanelModel
+        {
+            Worn = [.. ItemsView.Slots.Keys.Order().Select(p => Icon("Storm Loop", p == 4 ? 60 : 3, p))], Mercenary = [.. ItemsView.MercenarySlots.Keys.Order().Select(p => Icon("Havoc Song", 2, p))], HasMercenary = true,
+            Carried = [.. Enumerable.Range(0, 10).Select(x => Icon("Charm", 1, x, 0, 1, 3))], Belt = [.. Enumerable.Range(0, 16).Select(i => Icon("Potion", 0, i))], BeltRows = 4,
+            Stash = [.. Enumerable.Range(1, 80).Select(i => new Supply($"Perfect Topaz of the kind {i}", i))],
+        };
     }
 
     private sealed class SpiritNotes : IItemNotes

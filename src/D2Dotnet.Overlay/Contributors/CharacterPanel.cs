@@ -21,6 +21,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
     private readonly IDisposable _subscription;
     private readonly Throttled<CharacterPanelModel?> _character = new(TimeSpan.FromSeconds(1), null);
     private readonly IDisposable _rewardsTold;
+    private readonly LoadWatch _loads = new();
     private volatile string _quest = "";
     private volatile string _rewards = "";
 
@@ -49,12 +50,12 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         scene.Quest = _quest;
         scene.Menus = context.State.Menus;
         var me = context.Player;
-        scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, dead: me?.GetStat(StatId.Life) is <= 0);
+        var loading = _loads.IsLoading(context.State.Menus.LoadingScreen, me?.Position, context.Now);
+        scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, loading, dead: me?.GetStat(StatId.Life) is <= 0);
         scene.Why = _reporter.Why;
         scene.Rewards = _rewards;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
         // (While an area loads the level read is still the one left: the line without it, until she is there.)
-        var loading = context.State.Menus.LoadingScreen;
         var character = _character.Get(context.Now, last =>
         {
             try

@@ -560,7 +560,7 @@ public sealed class MovementTests
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(1600));
         Assert.Contains("first move warping", legacy.Calls);
         warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms.Value);
-        Assert.StartsWith("Warped 1 times on the way to", log.Lines[^1], StringComparison.Ordinal);
+        Assert.StartsWith("Warped once on the way to", log.Lines[^1], StringComparison.Ordinal);
     }
 
     [Theory]

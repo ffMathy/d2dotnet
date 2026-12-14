@@ -24,7 +24,8 @@ public sealed class OverlayStepTests
     // An area's number is the floor she is on, and the player's: it stays.
     [InlineData("walking to the way into TowerCellarLevel4", "Walking to the way into Tower Cellar Level 4")]
     [InlineData("walking on through PitLevel1 (teleporting)", "Walking on through Pit Level 1: teleporting")]
-    [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rashas Tomb 3")]
+    [InlineData("walking to the way into TalRashasTomb3", "Walking to the way into Tal Rasha's Tomb 3")]
+    [InlineData("walking on through DuranceOfHateLevel2 (teleporting)", "Walking on through Durance of Hate Level 2: teleporting")]
     public void The_step_is_said_as_a_player_would(string step, string expected) =>
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Short(step));
 
@@ -36,7 +37,6 @@ public sealed class OverlayStepTests
     [InlineData("walking to the Bank (finding the path)", "Stash", "at the stash")]
     [InlineData("walking to the Act2Waypoint", "Waypoint", "at the waypoint")]
     [InlineData("walking to the Act2Waypoint", "Loading", "waiting for the game to load")]
-    [InlineData("hopping out of 3 monsters round her", "Loading", "hopping out of 3 monsters round her")]
     [InlineData("fighting SandRaer 154", "Dead", "dead: back to town next")]
     [InlineData("walking to Fara (finding the path)", "", "walking to Fara (finding the path)")]
     [InlineData("away from the portal", "NpcShop", "away from the portal")]
@@ -44,8 +44,7 @@ public sealed class OverlayStepTests
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Now(step, new OpenMenus
         {
             NpcShop = open == "NpcShop", NpcInteract = open is "NpcInteract" or "NpcShop", Stash = open == "Stash", Waypoint = open == "Waypoint",
-            LoadingScreen = open == "Loading",
-        }, dead: open == "Dead"));
+        }, loading: open == "Loading", dead: open == "Dead"));
 
     [Theory]
     // The last events (bottom left) name the game's things as words too.
@@ -55,6 +54,9 @@ public sealed class OverlayStepTests
     [InlineData("Picked up GreaterHealingPotion", "Picked up Greater Healing Potion")]
     [InlineData("Potion: drinking from belt column 3", "Potion: drinking from belt column 3")]
     [InlineData("Teleported 3 times", "Teleported 3 times")]
+    // So does the reason given for it (the line under the step).
+    [InlineData("skipping the Cadaver, the DarkLord and the others of DuranceOfHateLevel2: too low to give experience", "skipping the Cadaver, the Dark Lord and the others of Durance of Hate Level 2: too low to give experience")]
+    [InlineData("Bound TomeOfTownPortal to slot 7", "Bound Tome of Town Portal to slot 7")]
     public void The_events_are_said_as_a_player_would(string text, string expected) =>
         Assert.Equal(expected, D2Dotnet.Overlay.OverlayText.Words(text));
 }

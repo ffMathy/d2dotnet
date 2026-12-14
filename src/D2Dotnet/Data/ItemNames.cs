@@ -12,7 +12,7 @@ namespace D2Dotnet.Data;
 /// </remarks>
 public sealed class ItemNames
 {
-    private sealed record Affix(string Name, int RequiredLevel, IReadOnlyList<ItemProperty> Properties, IReadOnlyList<string> Types, IReadOnlyList<string> Excluded);
+    private sealed record Affix(string Name, int RequiredLevel, CharacterClass? Favoured, int FavouredLevel, IReadOnlyList<ItemProperty> Properties, IReadOnlyList<string> Types, IReadOnlyList<string> Excluded);
 
     private readonly GameDatabase _data;
     private readonly Lazy<IReadOnlyList<Affix>> _prefixes, _suffixes, _rarePrefixes, _rareSuffixes;
@@ -50,6 +50,13 @@ public sealed class ItemNames
 
         string? Own(string? name) => name is { Length: > 0 } ? StatDescriber.Plain(_data.Localization.Translate(name, "item-names.json") ?? name) : null;
         string Word(Affix? affix) => affix is null ? "" : Affixed(affix.Name, affix.Name);
+    }
+
+    /// <summary>A set's piece's name ("Sigon's Guard").</summary>
+    public string OfPiece(SetItemInfo piece)
+    {
+        ArgumentNullException.ThrowIfNull(piece);
+        return StatDescriber.Plain(_data.Localization.Translate(piece.Name, "item-names.json") ?? piece.Name);
     }
 
     /// <summary>The base item's name ("Light Gauntlets").</summary>
@@ -104,24 +111,29 @@ public sealed class ItemNames
     }
 
     /// <summary>
-    /// The level a magic item's affixes ask for; null when they are not all known (the item then asks for its base's level
+    /// The level a magic item's affixes ask of a <paramref name="reader"/> (the class of an affix's own skill is asked for
+    /// less: "of Enchantment" on a wand 18 of a Sorceress, 48 of anyone else); null when they are not all known (the item then asks for its base's level
     /// or more).
     /// </summary>
-    internal int? AffixLevel(Item item)
+    internal int? AffixLevel(Item item, CharacterClass? reader)
     {
         if (item is not { Quality: ItemQuality.Magic, Affixes: { } affixes })
             return null;
         var (prefix, suffix) = (MagicPrefix(item), MagicSuffix(item));
         return (affixes.MagicPrefix == 0 || prefix is not null) && (affixes.MagicSuffix == 0 || suffix is not null)
-            ? Math.Max(prefix?.RequiredLevel ?? 0, suffix?.RequiredLevel ?? 0) : null;
+            ? Math.Max(Asked(prefix), Asked(suffix)) : null;
+
+        int Asked(Affix? affix) => affix is null ? 0 : affix.Favoured is { } favoured && favoured == reader ? affix.FavouredLevel : affix.RequiredLevel;
     }
 
     // Folded into the item's defense, damage and durability: no stat of its own.
     private static bool IsInBase(StatId stat) =>
         stat is StatId.EnhancedDefense or StatId.EnhancedDamage or StatId.EnhancedDamageMax or StatId.MaxDurabilityPercent or StatId.MinDamage or StatId.MaxDamage or StatId.Defense;
 
-    // (A chance to cast is its skill and level, whatever the number; what is folded away cannot be asked for.)
-    private static bool Has(Item item, Stat stat) => IsInBase(stat.Id) || item.Stats.Contains(stat.Id, stat.Layer);
+    // (A chance to cast is its skill and level, whatever the number; what is folded away cannot be asked for. Charges
+    // are told by their skill alone: an affix's skill level grows with the level of the item it was rolled on.)
+    private static bool Has(Item item, Stat stat) => IsInBase(stat.Id) || (stat.Id == StatId.ItemChargedSkill
+        ? item.Stats.Any(s => s.Id == stat.Id && s.Layer >> 6 == stat.Layer >> 6) : item.Stats.Contains(stat.Id, stat.Layer));
 
     private string Affixed(string key, string fallback) => StatDescriber.Plain(_data.Localization.Get(key, "item-nameaffixes.json") ?? fallback);
 
@@ -175,7 +187,7 @@ public sealed class ItemNames
         int Number(int row, string column) => table.HasColumn(column) ? table.GetInt32(row, column) : 0;
         string[] Codes(int row, string column, int most) => [.. Enumerable.Range(1, most).Select(i => Text(row, $"{column}{i}")).Where(c => c.Length > 0)];
         return Enumerable.Range(0, table.RowCount).Where(row => table.GetString(row, 0) != "Expansion")
-            .Select(row => new Affix(table.GetString(row, 0), Number(row, "levelreq"),
+            .Select(row => new Affix(table.GetString(row, 0), Number(row, "levelreq"), StatDescriber.ClassOf(Text(row, "class")), Number(row, "classlevelreq"),
                 Enumerable.Range(1, 3).Where(i => Text(row, $"mod{i}code").Length > 0)
                     .Select(i => new ItemProperty(Text(row, $"mod{i}code"), Text(row, $"mod{i}param"), Number(row, $"mod{i}min"), Number(row, $"mod{i}max"))).ToArray(),
                 Codes(row, "itype", 7), Codes(row, "etype", 5)))

@@ -32,6 +32,9 @@ public sealed class OverlayHost
     /// <summary>The contributors, in the order they fill a frame.</summary>
     public IReadOnlyList<IOverlayContributor> Contributors => _contributors;
 
+    /// <summary>The game's own pictures of its panels, for the item view; null: plain frames.</summary>
+    internal Data.InterfaceArt? Art { get; init; }
+
     /// <summary>One frame's scene: the game read afresh, each contributor's part filled.</summary>
     public OverlayScene Compose()
     {
@@ -63,7 +66,7 @@ public sealed class OverlayHost
         var thread = new Thread(() =>
         {
             System.Windows.Forms.Application.EnableVisualStyles();
-            using var renderer = new OverlayRenderer(textFont, titleFont);
+            using var renderer = new OverlayRenderer(textFont, titleFont) { Art = Art };
             System.Windows.Forms.Application.Run(new LayeredOverlayWindow(gameWindow, Compose, renderer, _images, _time));
         }) { IsBackground = true, Name = "Overlay" };
         thread.SetApartmentState(ApartmentState.STA);
