@@ -1007,6 +1007,10 @@ static D2Dotnet.Automation.Goals.PlaceVerdict.operator !=(D2Dotnet.Automation.Go
 static D2Dotnet.Automation.Goals.PlaceVerdict.operator ==(D2Dotnet.Automation.Goals.PlaceVerdict? left, D2Dotnet.Automation.Goals.PlaceVerdict? right) -> bool
 static D2Dotnet.Automation.Goals.QuestPlaces.Of(D2Dotnet.QuestId quest) -> (D2Dotnet.AreaId Place, string! Name)?
 virtual D2Dotnet.Automation.Goals.LifeTaken.Invoke(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId area) -> double
+D2Dotnet.Automation.Items.CountessRunewordPlan.GainPerHour.get -> double
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.get -> bool
+D2Dotnet.Automation.Items.RunewordPlan.FreesHand.init -> void
+const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double
 D2Dotnet.Automation.World.MonsterQueries.Pierce.get -> D2Dotnet.Automation.World.ResistancePierce?
 D2Dotnet.Automation.World.MonsterQueries.Pierce.set -> void
 D2Dotnet.Automation.World.MonsterQueries.Resistance(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster, D2Dotnet.StatId resistance) -> int
