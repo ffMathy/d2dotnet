@@ -119,25 +119,41 @@ public sealed partial class GameReader
         return held != 0 && Process.ReadUInt32(held) == (uint)UnitType.Item ? (true, Process.ReadUInt32(unchecked(held + 0x08))) : (true, null);
     }
 
+    /// <summary>
+    /// How many of the stash's units are pages of the shared tab: three, with the gems, materials and runes tabs after them,
+    /// until the game had "Page 1 / 5" (a screenshot of 2026-12-13; its save file has five pages of items, then the stacks;
+    /// Reign of the Warlock gave the shared stash two more: diablobytes.com, "Advanced Stash Tabs").
+    /// Seven units or more are five pages; with fewer it is five when the fourth or fifth holds what stacks on no tab.
+    /// </summary>
+    /// <param name="holdsGear">For each unit, in order, whether a magic or better item lies in it.</param>
+    internal static int SharedPagesOf(IReadOnlyList<bool> holdsGear) =>
+        holdsGear.Count >= 7 || holdsGear.Skip(3).Take(2).Contains(true) ? 5 : 3;
+
+    // An item that is magic, set, rare, unique or crafted: no gem, rune or material, so none that stacks.
+    private bool HasMagic(nuint item) =>
+        (ItemQuality)Process.ReadUInt32(Process.ReadPointer(unchecked(item + 0x10))) is >= ItemQuality.Magic and <= ItemQuality.Crafted;
+
     internal Inventory ReadInventory(IReadOnlyList<PlayerUnit> players, HoveredUnit? hover)
     {
         var main = players.FirstOrDefault(p => p.IsMainPlayer);
 
         // The shared stash tabs are player units with the SharedStash state, in the order of the value at +0xD8: the
-        // three shared tabs, then (Reign of the Warlock) the gems, materials and runes tabs, whose items read owner
+        // shared tab's pages (three, or five), then (Reign of the Warlock) the gems, materials and runes tabs, whose items read owner
         // 0xFFFFFFFF and are tied to their tab by the tab unit's inventory list.
         var allStashes = players.Where(p => p.HasState(StateId.SharedStash))
             .Select(p => (Order: Process.ReadUInt64(unchecked(p.Address + 0xD8)), Unit: p))
             .OrderBy(s => s.Order)
             .Select(s => s.Unit)
             .ToArray();
-        var stashes = allStashes.Take(3).ToArray();
+        var listedIn = allStashes.Select(s => WalkInventoryList(s.Address).ToList()).ToArray();
+        var pages = SharedPagesOf([.. listedIn.Select(items => items.Exists(HasMagic))]);
+        var stashes = allStashes.Take(pages).ToArray();
         var tabOf = new Dictionary<uint, byte>();
         for (var t = 0; t < allStashes.Length; t++)
-            foreach (var listed in WalkInventoryList(allStashes[t].Address))
+            foreach (var listed in listedIn[t])
                 tabOf.TryAdd(Process.ReadUInt32(unchecked(listed + 0x08)), (byte)(t + 1));
 
-        var stashGold = new int[4];
+        var stashGold = new int[pages + 1];
         stashGold[0] = main?.BaseStats.GetValue(StatId.StashGold) ?? 0;
         for (var i = 0; i < stashes.Length; i++)
             stashGold[i + 1] = stashes[i].BaseStats.GetValue(StatId.StashGold) ?? 0;
@@ -187,15 +203,17 @@ public sealed partial class GameReader
                 switch (where)
                 {
                     case 0:
-                        // (The gems, materials and runes tabs: the units after the three shared tabs.)
+                        // (The gems, materials and runes tabs: the units after the shared tab's pages.)
                         if (owner == VendorOwner && tabOf.TryGetValue(id.Value, out var tab))
-                            (location, page) = tab > 3 ? (ItemLocation.StackedStash, (byte)0) : (ItemLocation.SharedStash, tab);
+                            (location, page) = tab > pages ? (ItemLocation.StackedStash, (byte)0) : (ItemLocation.SharedStash, tab);
                         else if (InStash(owner, 0, SharedStashOwner1))
                             (location, page) = (ItemLocation.SharedStash, 1);
                         else if (InStash(owner, 1, SharedStashOwner2))
                             (location, page) = (ItemLocation.SharedStash, 2);
                         else if (InStash(owner, 2, SharedStashOwner3))
                             (location, page) = (ItemLocation.SharedStash, 3);
+                        else if (Array.FindIndex(stashes, s => s.Id.Value == owner) is >= 3 and var further)
+                            (location, page) = (ItemLocation.SharedStash, (byte)(further + 1));
                         else if ((0x00002000 & flags) != 0 && owner == VendorOwner)
                             location = ItemLocation.Vendor;
                         else if (OwnedByMain(owner))
@@ -296,6 +314,7 @@ public sealed partial class GameReader
             Belt = new Belt { Items = belt, Equipped = beltClass },
             Gold = main?.BaseStats.GetValue(StatId.Gold) ?? 0,
             StashGold = stashGold,
+            SharedStashPages = pages,
         };
     }
 

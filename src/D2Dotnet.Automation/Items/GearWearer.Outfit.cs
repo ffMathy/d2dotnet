@@ -27,7 +27,7 @@ public sealed partial class GearWearer
         // Claymore", 2026-12-14.)
         var shield = old.Find(o => _rules.SlotOf(o) == GearSlot.Shield);
         if (shield is not null && on.TrueForAll(p => _rules.SlotOf(p) != GearSlot.Shield) && best.OffHandWeapon is null
-            && InventoryPanel.FreePlace([.. Carried().Where(i => !best.Holds(i.Id))], shield.Info?.InventoryWidth ?? 2, shield.Info?.InventoryHeight ?? 3) is null)
+            && !HasRoomFor(shield, [.. Carried().Where(i => !best.Holds(i.Id))]))
         {
             Log(_logger, $"No room to put the {outfits.NameOf(shield)} down for the {outfits.NameOf(on[0])}: it stays on.");
             return;
@@ -53,6 +53,10 @@ public sealed partial class GearWearer
         }
 
         _roles.Proof.Proof(on.Count > 1 ? "a better outfit worn" : $"the {outfits.NameOf(on[0])} worn");
+
+        // (With the bag laid out for it first, where that can be done: WearAsync.)
+        bool HasRoomFor(Item item, IReadOnlyList<Item> others) => ItemGrid.SizeOf(item) is var (width, height)
+            && (Mover is null ? InventoryPanel.FreePlace(others, width, height) is not null : Packing.ItemPacking.RoomInBag(others, width, height) is not null);
 
         bool Charm(Item item) => item.Location == ItemLocation.Inventory && _rules.SlotOf(item) == GearSlot.None;
     }

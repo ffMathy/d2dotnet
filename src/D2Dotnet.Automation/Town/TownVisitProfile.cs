@@ -49,6 +49,9 @@ public static class TownTaskNames
     /// <summary>Unique and set items of no use now kept in the stash.</summary>
     public const string StoreTreasures = nameof(StoreTreasures);
 
+    /// <summary>What she has no use for now put in the stash once the runewords are made, so that she leaves with a clean bag (StashService.ClearBag).</summary>
+    public const string ClearBag = nameof(ClearBag);
+
     /// <summary>Belt rows freed for healing potions.</summary>
     public const string FreeBeltForHealing = nameof(FreeBeltForHealing);
 
@@ -181,6 +184,8 @@ public sealed class TownVisitProfile
         new(TownTaskNames.RecoverQuestItems, "quest items left in the stash or cube, wanted carried"),
         new(TownTaskNames.LogMakeableRunewords),
         new(TownTaskNames.Identify, "unidentified items: to see whether they are worth keeping"),
+        // (A Spirit was made and not worn: no room in her bag for the staff it took off.)
+        new(TownTaskNames.StoreTreasures, "the bag cleared first: room for what she changes out of"),
         new(TownTaskNames.TakeStashedUpgrades, "stashed items that beat what she wears"),
         new(TownTaskNames.WearOldWeapon),
         new(TownTaskNames.Repair, Repairs),
@@ -212,7 +217,11 @@ public sealed class TownVisitProfile
         new(TownTaskNames.WearOnSwap, "a wand whose curse breaks immunities: put on her weapon swap"),
         new(TownTaskNames.MakeRunewords) { IfChanged = [WearUpgradesStep, GearMercenaryStep] },
         // (Her old staff, off for the runeword just made or the find of the shops, not carried until the next visit.)
-        new(TownTaskNames.StoreTreasures, "what she has just replaced: kept in the stash"),
+        // (And a better find put where a worse one lay: that one sold in this visit, not carried to the next.)
+        new(TownTaskNames.ClearBag, "what she has just replaced, and all but charms and tools: kept in the stash")
+        {
+            IfChanged = [new(TownTaskNames.Sell), new(TownTaskNames.CloseDialog)],
+        },
         new(TownTaskNames.BuyPotions),
         new(TownTaskNames.BuyKeys),
         new(TownTaskNames.IdentifyLeftovers),

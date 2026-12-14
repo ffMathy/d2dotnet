@@ -164,6 +164,7 @@ public sealed class TownTasks : ITownVisits
             new ChoresTask(this, Names.GearMercenary, Do((v, cancellationToken) => roles.Mercenaries.GearMercenaryAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.CubeUpgrades, Do((_, cancellationToken) => roles.CubeUpgrades.RunAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.StoreTreasures, Do((_, cancellationToken) => roles.Stash.StoreTreasuresAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.ClearBag, Changes((_, cancellationToken) => roles.Stash.ClearBagAsync(cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.FreeBeltForHealing, Do((_, cancellationToken) => roles.BeltStocker.FreeBeltForHealingAsync(cancellationToken: cancellationToken))),
             new HireMercenaryTask(this, roles.Mercenaries),
             new ChoresTask(this, Names.RefillBelt, Do((v, cancellationToken) => roles.Belt.RefillBeltAsync(v.Ui, cancellationToken: cancellationToken))),

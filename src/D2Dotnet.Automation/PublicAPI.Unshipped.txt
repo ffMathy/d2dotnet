@@ -1441,6 +1441,22 @@ D2Dotnet.Automation.World.ResistancePierce.ResistancePierce(System.Lazy<D2Dotnet
 const D2Dotnet.Automation.World.ResistancePierce.Immune = 100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Lowest = -100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Sundered = 95 -> int
+D2Dotnet.Automation.Items.GearWearer.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Items.GearWearer.Mover.init -> void
+D2Dotnet.Automation.Items.InventoryPacker.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Items.InventoryPacker.Mover.init -> void
+D2Dotnet.Automation.Items.ItemMover
+D2Dotnet.Automation.Items.ItemMover.ItemMover(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.StashPanel! stash, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemMover!>? logger = null) -> void
+D2Dotnet.Automation.Items.ItemMover.RoomInBagAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(int X, int Y)?>!
+D2Dotnet.Automation.Steps.Panels.StashPanel.Opened() -> void
+D2Dotnet.Automation.Town.RestockService.Stash.get -> D2Dotnet.Automation.Town.StashService?
+D2Dotnet.Automation.Town.RestockService.Stash.init -> void
+D2Dotnet.Automation.Town.StashService.ClearBagAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.StashService.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
+D2Dotnet.Automation.Town.StashService.Mover.init -> void
+D2Dotnet.Automation.Town.StashService.StaysCarried.get -> System.Func<D2Dotnet.Game.Item!, bool>?
+D2Dotnet.Automation.Town.StashService.StaysCarried.init -> void
+const D2Dotnet.Automation.Town.TownTaskNames.ClearBag = "ClearBag" -> string!
 D2Dotnet.Automation.Town.MercenaryService.Outfits.get -> D2Dotnet.Automation.Items.OutfitPlanner?
 D2Dotnet.Automation.Town.MercenaryService.Outfits.init -> void
 const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1.17 -> double

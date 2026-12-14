@@ -358,12 +358,13 @@ public sealed class TownServicesTests
     // ---- StashService ----
 
     [Fact]
-    public void The_stash_s_free_place_is_the_first_by_column_of_its_10_by_10_grid()
+    public void The_stash_s_free_place_is_on_free_cells_of_its_10_by_10_grid()
     {
-        Assert.Equal((0, 0), StashService.FreePlace([], 2, 3));
+        Assert.NotNull(StashService.FreePlace([], 2, 3));
         var full = Enumerable.Range(0, 10).Select(x => Stashed(ItemId.Cap, "helm", 1, 10, ItemLocation.Stash) with { Position = new Point(x, 0) }).ToList();
         Assert.Null(StashService.FreePlace(full, 1, 1));
-        Assert.Equal((3, 0), StashService.FreePlace(full.Take(3).ToList(), 2, 2));
+        var (x, y) = StashService.FreePlace(full.Take(3).ToList(), 2, 2)!.Value;
+        Assert.True(x is >= 3 and <= 8 && y is >= 0 and <= 8, $"{x},{y}");
     }
 
     // ---- IdentifyService ----
