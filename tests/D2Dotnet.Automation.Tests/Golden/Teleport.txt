@@ -20,17 +20,17 @@ CanTeleportBy, half width 640 (dy down, dx across, every 2 subtiles from -44 to 
   .###################################.........
   ..###################################........
   ...################################..#.......
-  ....##############################....#......
-  .....############################......#.....
-  ......##########################........#....
+  ....##.###########################....#......
+  .....##.#########################......#.....
+  ......#########################.........#....
   .......########################.........##...
   ........######################.........####..
   .........####################..........#####.
   ..........##################............#####
   ...........################..............####
-  ............##############................###
-  .............############..................##
-  ..............##########....................#
+  ............########..####................###
+  .............########..##..................##
+  ..............########......................#
   ...............########......................
   ................######.......................
   .................####........................
@@ -64,19 +64,19 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
   ##################################...........
   ###################################..........
   .###################################.........
-  ..###################################........
-  ...###################################.......
+  ..######.############################........
+  ...######.############################.......
   ....###################################......
   .....############################..#####.....
-  ......##########################....#####....
+  ......#########################.....#####....
   .......########################......#####...
   ........######################........#####..
   .........####################..........#####.
   ..........##################............#####
   ...........################..............####
-  ............##############................###
-  .............############..................##
-  ..............##########....................#
+  ............########..####................###
+  .............########..##..................##
+  ..............########......................#
   ...............########......................
   ................######.......................
   .................#####.......................
@@ -123,7 +123,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12628,9595: next 12603,9600, path 12603,9600 12628,9595
 #11 fight in TowerCellarLevel4 (level 56) at 12568,9595 to 12568,9535: next none, path none
 #12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12681,9596: next none, path none
-#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12635,11061: next 12618,11061, path 12618,11061 12635,11061
+#12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12635,11061: next 12618,11058, path 12618,11058 12635,11061
 #12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12669,11059: next 12624,11064, path 12624,11064 12644,11061
 #12 fight in TowerCellarLevel5 (level 56) at 12609,11059 to 12609,10999: next 12609,11037, path 12609,11037 12609,11006
 #13 loot in TowerCellarLevel5 (level 56) at 12610,11051 to 12681,9596: next none, path none
@@ -180,7 +180,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #33 fight in TowerCellarLevel1 (level 56) at 12541,5056 to 12601,5056: next 12576,5061, path 12576,5061 12601,5056
 #34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12680,8046: next 12666,8064, path 12666,8064 12680,8046
 #34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12586,6521: next none, path none
-#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12678,8067, path 12678,8067 12694,8068
+#34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12681,8067, path 12681,8067 12694,8068
 #34 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12663,8008: next 12648,8031, path 12648,8031 12649,8011
 #35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12680,8046: next 12633,8088, path 12633,8088 12645,8076 12663,8061 12680,8046
 #35 fight in TowerCellarLevel3 (level 56) at 12618,8100 to 12586,6521: next none, path none
@@ -231,7 +231,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12635,11007: next 12618,11031, path 12618,11031 12624,11007
 #46 fight in TowerCellarLevel5 (level 56) at 12635,11067 to 12590,11112: next 12618,11082, path 12618,11082 12603,11097 12589,11112
 #47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12681,9596: next none, path none
-#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12635,11061: next 12612,11028, path 12612,11028 12618,11061 12635,11061
+#47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12635,11061: next 12591,11067, path 12591,11067 12612,11064 12635,11061
 #47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12639,11029: next 12609,11025, path 12609,11025 12624,11024
 #47 loot in TowerCellarLevel5 (level 56) at 12579,11029 to 12579,10969: next none, path none
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12681,9596: next none, path none
@@ -239,7 +239,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12620,11027: next 12567,11028, path 12567,11028 12603,11031 12619,11027
 #48 field in TowerCellarLevel5 (level 56) at 12560,11027 to 12560,10967: next none, path none
 #49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12681,9596: next none, path none
-#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12635,11061: next 12579,11055, path 12579,11055 12618,11061 12635,11061
+#49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12635,11061: next 12579,11055, path 12579,11055 12597,11055 12635,11061
 #49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12600,11049: next 12573,11055, path 12573,11055 12601,11049
 #49 fight in TowerCellarLevel5 (level 56) at 12540,11049 to 12540,10989: next none, path none
 #50 fight in TowerCellarLevel5 (level 56) at 12543,11048 to 12681,9596: next none, path none
@@ -260,7 +260,7 @@ CanTeleportBy, half width 480 (dy down, dx across, every 2 subtiles from -44 to 
 #53 fight in TowerCellarLevel1 (level 56) at 12510,5057 to 12510,4997: next none, path none
 #54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12680,8046: next 12666,8064, path 12666,8064 12680,8046
 #54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12586,6521: next none, path none
-#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12678,8067, path 12678,8067 12694,8068
+#54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12723,8068: next 12681,8067, path 12681,8067 12694,8068
 #54 fight in TowerCellarLevel3 (level 56) at 12663,8068 to 12663,8008: next 12648,8031, path 12648,8031 12649,8011
 #55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12681,9596: next none, path none
 #55 fight in TowerCellarLevel5 (level 56) at 12635,11062 to 12695,11062: next none, path none

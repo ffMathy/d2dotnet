@@ -80,6 +80,9 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
     /// <summary>Her mode (1: standing still); none: the fake game's.</summary>
     public uint? Mode { get; set; }
 
+    /// <summary>Her mode at each read, when it changes over time; before <see cref="Mode"/>.</summary>
+    public Func<uint>? ModeNow { get; set; }
+
     /// <summary>The grid of her level (an open one by default).</summary>
     public MapGrid Grid { get; set; } = OpenGrid();
 
@@ -139,7 +142,7 @@ internal sealed class MoveWorld : IScreenAim, IPlayerGrid, IFieldUpkeep, IStallW
         foreach (var (skill, points) in Skills ?? FrozenDictionary<SkillId, SkillPoints>.Empty)
             skills[skill] = points;
         var alive = FakeGame.Alive(Area, Life);
-        if (Mode is { } mode)
+        if ((ModeNow?.Invoke() ?? Mode) is { } mode)
             alive = alive with { Mode = mode };
         return alive with
         {

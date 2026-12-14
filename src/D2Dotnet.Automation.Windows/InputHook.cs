@@ -80,7 +80,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
     public static InputHook? Install(int processId, ILogger<InputHook>? logger = null)
     {
         var log = (ILogger?)logger ?? NullLogger.Instance;
-        var process = OpenProcess(ProcessVmOperation | ProcessVmRead | ProcessVmWrite | ProcessQueryInformation, false, processId);
+        var process = OpenForWriting(processId);
         if (process == 0)
         {
             LogCannotOpen(log, Marshal.GetLastWin32Error());
@@ -127,9 +127,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
 
             if (page == 0)
             {
-                page = VirtualAllocEx(process, 0, 0x1000, MemCommit | MemReserve, PageExecuteReadWrite);
-                if (page == 0)
-                    throw new InvalidOperationException($"no memory in the game (error {Marshal.GetLastWin32Error()})");
+                page = Allocate(process);
                 Write(process, page + CursorOriginal, BitConverter.GetBytes((long)pointed));
                 Write(process, page + CursorStub, CursorCode(page + CursorStub));
                 PatchInline(process, page, keyState, KeyStatePrologue.ToArray(), KeyStateStub, KeyStateBack, KeyStateCalls);
@@ -434,7 +432,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
     private static nint Data(nint at, int offset) => at - (at & 0xFFF) + offset;
 
     /// <summary>A few x64 instructions with rip relative operands and short jumps to labels.</summary>
-    private sealed class Assembler(nint origin)
+    internal sealed class Assembler(nint origin)
     {
         private readonly List<byte> _code = [];
         private readonly Dictionary<string, int> _labels = [];
@@ -469,7 +467,20 @@ public sealed partial class InputHook : IInputHook, IDisposable
         }
     }
 
-    private static byte[] Read(nint process, nint address, int length)
+    /// <summary>The game's process, opened for what a hook does in it; 0 when it cannot be.</summary>
+    internal static nint OpenForWriting(int processId) =>
+        OpenProcess(ProcessVmOperation | ProcessVmRead | ProcessVmWrite | ProcessQueryInformation, false, processId);
+
+    /// <summary>Lets go of a process <see cref="OpenForWriting"/> opened.</summary>
+    internal static void Close(nint process) => CloseHandle(process);
+
+    /// <summary>A new page for code and data in the game.</summary>
+    internal static nint Allocate(nint process) =>
+        VirtualAllocEx(process, 0, 0x1000, MemCommit | MemReserve, PageExecuteReadWrite) is var page and not 0
+            ? page
+            : throw new InvalidOperationException($"no memory in the game (error {Marshal.GetLastWin32Error()})");
+
+    internal static byte[] Read(nint process, nint address, int length)
     {
         var buffer = new byte[length];
         if (!ReadProcessMemory(process, address, buffer, length, out _))
@@ -484,7 +495,7 @@ public sealed partial class InputHook : IInputHook, IDisposable
     }
 
     // A write to code or read-only data: made writable for it, then protected as before.
-    private static void WriteProtected(nint process, nint address, byte[] data)
+    internal static void WriteProtected(nint process, nint address, byte[] data)
     {
         if (!VirtualProtectEx(process, address, data.Length, PageExecuteReadWrite, out var old))
             throw new InvalidOperationException($"cannot unprotect the game at 0x{address:X} (error {Marshal.GetLastWin32Error()})");

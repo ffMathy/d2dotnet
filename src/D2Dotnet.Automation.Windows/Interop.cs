@@ -82,6 +82,15 @@ public static partial class Interop
     private const uint SmtoAbortIfHung = 0x0002;
 
     /// <summary>
+    /// Sends a message without waiting for the window to handle it. Messages sent one after the other from one thread are
+    /// handled in that order, all in the window's next look at its messages, and before a later
+    /// <see cref="Send"/> returns.
+    /// </summary>
+    [LibraryImport("user32.dll", EntryPoint = "SendNotifyMessageW")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static partial bool SendNotify(nint window, uint message, nint wParam, nint lParam);
+
+    /// <summary>
     /// Sends a message and waits for the window to handle it, at most <paramref name="timeoutMs"/> (SendMessage waits
     /// for ever, and a game busy loading or minimised can keep it waiting); false when it was not handled in time.
     /// </summary>

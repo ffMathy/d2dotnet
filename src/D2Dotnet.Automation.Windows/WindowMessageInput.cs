@@ -18,6 +18,12 @@ namespace D2Dotnet.Automation.Windows;
 /// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a 50 ms
 /// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
 /// </summary>
+/// <remarks>
+/// The game looks at its messages once a frame, and while nobody can see its window (the session locked, the display off)
+/// Windows takes a frame from it only every 250 ms: each message waited for then costs a quarter of a second. So an
+/// action at a spot of the world (<see cref="AimAtWorld"/>) goes in as few looks as it can: the move to a new spot in
+/// one, and the press and the release together in the next (at the spot of the last action, all in one).
+/// </remarks>
 public sealed partial class WindowMessageInput(
     GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
     ILogger<WindowMessageInput>? logger = null) : IGameInput
@@ -30,6 +36,12 @@ public sealed partial class WindowMessageInput(
 
     private (int X, int Y) _aim;
 
+    // The aim is at a spot of the world: no rest, one burst.
+    private bool _world;
+
+    // The messages of the action under way, held back until its last (a burst), or null when each is sent as it comes.
+    private List<(uint Message, nint WParam, nint LParam)>? _burst;
+
     // The aim of the action under way: the position the messages carry (the real cursor is elsewhere with the hook).
     private (int X, int Y) _acting;
 
@@ -37,7 +49,9 @@ public sealed partial class WindowMessageInput(
     // else where the real cursor is.
     private nint Where() => window.InClientPhysical(_acting);
 
-    public void AimAt((int X, int Y) screen) => _aim = screen;
+    public void AimAt((int X, int Y) screen) => (_aim, _world) = (screen, false);
+
+    public void AimAtWorld((int X, int Y) screen) => (_aim, _world) = (screen, true);
 
     /// <summary>
     /// Lets go of the buttons and Shift an earlier run may have left down in the game: a run stopped between a button's
@@ -57,6 +71,7 @@ public sealed partial class WindowMessageInput(
     public void LetGoOfHeld()
     {
         var (x, y, width, height) = window.ClientArea();
+        _world = false;
         Borrowed((x + width / 2, y + height / 2), () =>
         {
             var at = Where();
@@ -80,6 +95,7 @@ public sealed partial class WindowMessageInput(
             Key(Interop.VkShift, down: true);
             Click(LeftDown, LeftUp, LeftButton, ShiftKey);
             Key(Interop.VkShift, down: false);
+            Flush(); // while the hook still holds Shift
         }
         finally
         {
@@ -98,6 +114,7 @@ public sealed partial class WindowMessageInput(
             Key(Interop.VkShift, down: true);
             Click(RightDown, RightUp, RightButton, ShiftKey);
             Key(Interop.VkShift, down: false);
+            Flush(); // while the hook still holds Shift
         }
         finally
         {
@@ -114,6 +131,7 @@ public sealed partial class WindowMessageInput(
             Key(virtualKey, down: true);
             Key(virtualKey, down: false);
             Key(Interop.VkShift, down: false);
+            Flush(); // while the hook still holds Shift
         }
         finally
         {
@@ -150,12 +168,15 @@ public sealed partial class WindowMessageInput(
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {
         var result = default(T)!;
+        var world = _world;
+        _world = false;
         Borrowed(screen, () =>
         {
             Send(MouseMove, 0, Where());
             clock.Sleep(TimeSpan.FromMilliseconds(60), "BackgroundInput.Peek"); // the game updates what is hovered on its next frames (a few at 60 a second)
             result = read();
         });
+        _world = world;
         return result;
     }
 
@@ -172,12 +193,36 @@ public sealed partial class WindowMessageInput(
         hook.Aim(window.ToPhysical(aim));
         try
         {
+            if (!_world)
+            {
+                action();
+                return;
+            }
+
+            _burst = [];
             action();
+            Flush();
         }
         finally
         {
+            _burst = null;
             reporter.Step = step;
         }
+    }
+
+    // Sends what a burst holds back: all but the last without waiting, then the last waited for. They are handled in this
+    // order, so once the last is they all are.
+    private void Flush()
+    {
+        if (_burst is not { Count: > 0 } burst)
+            return;
+        foreach (var (message, wParam, lParam) in burst.Take(burst.Count - 1))
+            if (!Interop.SendNotify(window.Handle, message, wParam, lParam))
+                LogNotTaken(_logger, message);
+        var last = burst[^1];
+        if (!Interop.Send(window.Handle, last.Message, last.WParam, last.LParam))
+            LogNotTaken(_logger, last.Message);
+        burst.Clear();
     }
 
     private void Click(uint down, uint up, nint button, nint modifiers)
@@ -197,8 +242,14 @@ public sealed partial class WindowMessageInput(
     // spot, a skill key at her feet).
     private void Settle(nint at)
     {
-        if (at != _lastClickAt || DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300))
+        if (at != _lastClickAt || (DateTime.UtcNow - _lastClickTime > TimeSpan.FromMilliseconds(300) && _burst is null))
+        {
+            // (A burst too: a press in the same look of the game as the move to a new spot does nothing. Run 2656,
+            // 2026-12-14 03:56: the first click of 6 of 16 teleports lost, the second at the same spot taken.)
+            Flush();
             clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
+        }
+
         (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
     }
 
@@ -214,6 +265,12 @@ public sealed partial class WindowMessageInput(
 
     private void Send(uint message, nint wParam, nint lParam)
     {
+        if (_burst is { } burst)
+        {
+            burst.Add((message, wParam, lParam));
+            return;
+        }
+
         if (!Interop.Send(window.Handle, message, wParam, lParam))
             LogNotTaken(_logger, message);
     }

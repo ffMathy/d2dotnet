@@ -141,6 +141,31 @@ public sealed class HdLayout
 
     /// <summary>The Horadric Cube's Transmute button, in the left panel.</summary>
     public (int X, int Y) CubeTransmute { get; } = (520 + 60, 969 + 40);
+
+    // The buttons over the world (the panels closed): the mercenary's portrait (hireablespanelhd.json: the second set, at
+    // 266 - 206 from the top; 120 by 120, its name under it) and the three that come up over the bottom panel's statues
+    // (hudpanelhd.json's StatUp and QuestAlert, SkillUp: 1454 left of the middle and 412 above the bottom, then 406 or
+    // 2368 right and 164 up; about 128 by 112; the quest's 210 higher while both of the left ones are up).
+    private const int ButtonMargin = 24;
+    private static readonly (int Left, int Top, int Right, int Bottom) Portrait = (46, 60 - 19, 46 + 120, 60 + 155);
+    private static readonly (int Left, int Top, int Right, int Bottom) StatOrQuestButtons = (-1048, -576 - 210, -1048 + 128, -576 + 112);
+    private static readonly (int Left, int Top, int Right, int Bottom) SkillButton = (914, -576, 914 + 128, -576 + 112);
+
+    /// <summary>
+    /// True when a point of the window is on (or at the edge of) a button that the game shows over the world: the
+    /// mercenary's portrait, or the new stats', new skills' and quest log's. A click there is the button's, not the
+    /// world's. (A Teleport aimed on the portrait opened the mercenary's panel, which took every click after it.)
+    /// </summary>
+    /// <param name="x">Right of the window's middle, in reference pixels.</param>
+    /// <param name="y">Below the window's middle, in reference pixels.</param>
+    /// <param name="halfWidth">Half the window's width, in reference pixels.</param>
+    public bool IsOnWorldButton(double x, double y, double halfWidth)
+    {
+        static bool On((int Left, int Top, int Right, int Bottom) button, double x, double y) =>
+            x > button.Left - ButtonMargin && x < button.Right + ButtonMargin && y > button.Top - ButtonMargin && y < button.Bottom + ButtonMargin;
+        var half = ReferenceHeight / 2;
+        return On(Portrait, x + halfWidth, y + half) || On(StatOrQuestButtons, x, y - half) || On(SkillButton, x, y - half);
+    }
 }
 
 /// <summary>A grid of item cells in a panel, in the layout's reference pixels from the panel's corner.</summary>

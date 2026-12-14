@@ -28,6 +28,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="D2Dotnet.Automation.Windows.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../D2Dotnet.Automation/D2Dotnet.Automation.csproj" />
   </ItemGroup>
 </Project>

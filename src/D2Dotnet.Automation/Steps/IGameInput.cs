@@ -17,6 +17,14 @@ public interface IGameInput
     /// <summary>Where the next click or key aims, in screen pixels.</summary>
     void AimAt((int X, int Y) screen);
 
+    /// <summary>
+    /// Where the next click or key aims, when that is a spot of the world (a cast, a step) and not something the game
+    /// answers press by press (a button, an item, an icon): its press and release can go together. An input that makes no
+    /// difference takes it as <see cref="AimAt"/>.
+    /// </summary>
+    /// <param name="screen">The spot, in screen pixels.</param>
+    void AimAtWorld((int X, int Y) screen) => AimAt(screen);
+
     void LeftClick();
 
     void RightClick();

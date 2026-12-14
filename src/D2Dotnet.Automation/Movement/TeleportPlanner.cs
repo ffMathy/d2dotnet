@@ -84,6 +84,10 @@ public sealed partial class TeleportPlanner
         // panel's band kept out, with a margin.)
         if (down is >= 205 and <= 385)
             return aside > halfWidth + 30;
+        // (Nor on the mercenary's portrait or another button over the world: its click is the button's. At 03:28:57 of
+        // run 2654 one opened the mercenary's panel, and the next five clicks, beside 18 monsters, went into that.)
+        if (Steps.Panels.HdLayout.Default.IsOnWorldButton((dx - dy) * 19.8 * 3, down * 3, halfWidth * 3))
+            return false;
         // (Below the window's bottom the panel is in the way as well, as far as it reaches to the sides. In 742 runs' logs,
         // aimed there within 480 pixels of the middle, 5 casts moved her and 360 did not; further aside 79 of 80 did. Run
         // 2631 tried 8 such landings one after the other in the Plains of Despair, 11 s among the Burning Souls, and died.)

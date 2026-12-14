@@ -63,7 +63,12 @@ public sealed partial class GameWindowAim : IScreenAim, IAimCalibration
                 return Aim(player, halfway, aimHeight);
         }
 
-        _input.AimAt(screen);
+        // (With the hook a cast at a unit goes at the hovered unit the bot holds, and one at the ground at the cursor the
+        // game is told: its press and release can go together. Without it, the game has to see the unit there.)
+        if (_targeter is MemoryUnitTargeter)
+            _input.AimAtWorld(screen);
+        else
+            _input.AimAt(screen);
         return screen;
     }
 

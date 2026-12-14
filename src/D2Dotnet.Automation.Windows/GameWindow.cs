@@ -114,11 +114,16 @@ public sealed partial class GameWindow : D2Dotnet.Automation.Steps.IClientArea
         return (x + (int)Math.Round(originalPixels.X * scale), y + (int)Math.Round(originalPixels.Y * scale));
     }
 
-    /// <summary>True when the screen point is in the client area, clear of its edges and of the bottom panel.</summary>
+    /// <summary>
+    /// True when the screen point is in the client area, clear of its edges, of the bottom panel and of the buttons the
+    /// game shows over the world (<see cref="D2Dotnet.Automation.Steps.Panels.HdLayout.IsOnWorldButton"/>).
+    /// </summary>
     public bool IsClickable((int X, int Y) point)
     {
         var (x, y, width, height) = ClientArea();
-        return point.X > x + width * 0.05 && point.X < x + width * 0.95 && point.Y > y + height * 0.05 && point.Y < y + height * 0.82;
+        return point.X > x + width * 0.05 && point.X < x + width * 0.95 && point.Y > y + height * 0.05 && point.Y < y + height * 0.82
+            && !D2Dotnet.Automation.Steps.Panels.HdLayout.Default.IsOnWorldButton(
+                (point.X - x - width / 2.0) * 2160 / height, (point.Y - y - height / 2.0) * 2160 / height, width / 2.0 * 2160 / height);
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The game window was minimized: restoring it.")]

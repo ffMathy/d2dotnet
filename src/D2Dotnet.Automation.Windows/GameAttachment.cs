@@ -19,6 +19,7 @@ namespace D2Dotnet.Automation.Windows;
 public sealed class GameAttachment : IDisposable
 {
     private readonly Mutex? _single;
+    private UnseenFrames? _frames;
 
     /// <summary>A game attached already.</summary>
     /// <param name="process">The game's process; disposed with this.</param>
@@ -133,12 +134,15 @@ public sealed class GameAttachment : IDisposable
             return null;
         }
 
-        return new GameAttachment(process, reader, hook, recorder, single);
+        // The game's full frame rate while nobody sees its window too (the session locked, the display off).
+        var frames = readOnly ? null : UnseenFrames.Install((int)process.ProcessId, logs.CreateLogger<UnseenFrames>());
+        return new GameAttachment(process, reader, hook, recorder, single) { _frames = frames };
     }
 
     /// <summary>Releases the hook, closes the recording, lets go of the process and of the program's name, in that order.</summary>
     public void Dispose()
     {
+        _frames?.Dispose();
         Hook?.Dispose();
         Recorder?.Dispose();
         Process.Dispose();

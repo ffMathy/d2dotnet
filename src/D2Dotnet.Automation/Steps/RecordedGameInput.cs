@@ -17,6 +17,12 @@ public sealed class RecordedGameInput(IGameInput input, SnapshotRecorder recorde
         input.AimAt(screen);
     }
 
+    public void AimAtWorld((int X, int Y) screen)
+    {
+        _aim = screen;
+        input.AimAtWorld(screen);
+    }
+
     public void LeftClick() => Send(new RecordedInput(nameof(LeftClick), _aim), input.LeftClick);
 
     public void RightClick() => Send(new RecordedInput(nameof(RightClick), _aim), input.RightClick);

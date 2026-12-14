@@ -51,6 +51,16 @@ public sealed class MovementTests
     public void A_cast_reaches_within_34_across_and_not_over_the_bottom_panel(int dx, int dy, bool reaches) =>
         Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 640));
 
+    [Theory]
+    [InlineData(-30, -4, false)] // run 2654, 03:28:57: the mercenary's portrait, his panel opened by the click
+    [InlineData(-26, -4, true)] // beside it
+    [InlineData(-30, 4, true)] // below it
+    [InlineData(1, 17, false)] // the quest log's button, over the health orb's statue (178 down, 317 left)
+    [InlineData(17, 1, false)] // the new skills' button, over the mana orb's
+    [InlineData(5, 15, true)] // between them
+    public void A_cast_is_never_aimed_at_a_button_over_the_world(int dx, int dy, bool reaches) =>
+        Assert.Equal(reaches, Planner().Planner.CanTeleportBy(dx, dy, halfWidth: 360.0 * 1459 / 924));
+
     [Fact]
     public void The_bottom_panel_only_blocks_the_middle_of_the_screen()
     {
@@ -257,11 +267,53 @@ public sealed class MovementTests
         var (teleport, legacy, input, log) = Teleport(clock: clock);
         legacy.Mode = 1;
         Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
-        Assert.Equal(2, input.Clicks.Count);
-        Assert.True(clock.Time.GetUtcNow() - FakeClockStart < TimeSpan.FromMilliseconds(900));
+        Assert.Equal(3, input.Clicks.Count);
+        Assert.True(clock.Time.GetUtcNow() - FakeClockStart < TimeSpan.FromMilliseconds(1300));
         Assert.Contains(log.Lines, l => l.StartsWith("Teleport: the click was not taken in 400 ms", StringComparison.Ordinal));
-        input.OnRightClick = () => legacy.At = input.Clicks.Count == 4 ? new Point(120, 100) : legacy.At;
+        input.OnRightClick = () => legacy.At = input.Clicks.Count == 5 ? new Point(120, 100) : legacy.At;
         Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+    }
+
+    [Fact]
+    public async Task A_cast_broken_off_by_a_blow_is_cast_again_once_she_stands()
+    {
+        // (Run 2655, 03:37:01: casting (10), struck (4), standing again after 0.28 s; the wait went on to 0.8 s, and the
+        // landing was left out of the path for it.)
+        var clock = new FakeClock();
+        var (teleport, legacy, input, log) = Teleport(clock: clock);
+        var start = clock.Time.GetUtcNow();
+        legacy.ModeNow = () => input.Clicks.Count == 1 && clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(250) ? 4u : 1u;
+        input.OnRightClick = () => legacy.At = input.Clicks.Count == 2 ? new Point(120, 100) : legacy.At;
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100), quick: true));
+        Assert.Equal(2, input.Clicks.Count);
+        Assert.True(clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(400));
+        Assert.Contains("Teleport: a blow broke the cast off: cast again.", log.Lines);
+    }
+
+    [Fact]
+    public async Task A_click_in_the_last_moments_of_another_cast_is_clicked_again_soon()
+    {
+        // (Run 2657, 04:05:56: a Fire Bolt's last moments took the click, and 0.4 s went by before the next.)
+        var clock = new FakeClock();
+        var (teleport, legacy, input, _) = Teleport(clock: clock);
+        var start = clock.Time.GetUtcNow();
+        legacy.ModeNow = () => clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(30) ? 10u : 1u;
+        input.OnRightClick = () => legacy.At = input.Clicks.Count == 2 ? new Point(120, 100) : legacy.At;
+        Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Equal(2, input.Clicks.Count);
+        Assert.True(clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(350));
+    }
+
+    [Fact]
+    public async Task A_cast_that_ends_where_she_stood_is_a_landing_refused_and_given_up_at_once()
+    {
+        var clock = new FakeClock();
+        var (teleport, legacy, input, _) = Teleport(clock: clock);
+        var start = clock.Time.GetUtcNow();
+        legacy.ModeNow = () => input.Clicks.Count == 1 && clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(300) ? 10u : 1u;
+        Assert.False(await teleport.TeleportToAsync(new Point(120, 100)));
+        Assert.Single(input.Clicks);
+        Assert.True(clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(700));
     }
 
     [Fact]

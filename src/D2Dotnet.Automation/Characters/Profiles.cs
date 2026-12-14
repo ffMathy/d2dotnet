@@ -42,8 +42,10 @@ public static class Profiles
         ]),
         // Strength follows the gear (see Build.PointSpender.StrengthFor); no Energy (mana from gear, Warmth,
         // potions). Skills: one point each in Warmth, Frozen Armor, Teleport (Telekinesis before it) and Static Field (a
-        // quarter of a boss's life a cast); then Fire Ball, Meteor and Fire Bolt to 20 (Fire Ball gains 14% fire damage
-        // per level of Fire Bolt and of Meteor: more than Fire Mastery's), Fire Mastery last. The skills each needs first
+        // quarter of a boss's life a cast); then Fire Ball and Meteor to 20, each the other's synergy, then Fire Mastery,
+        // and Fire Bolt last: with the two at 20 a level of Fire Mastery adds about 5% to both, one of Fire Bolt 3% to
+        // Fire Ball and 2% to Meteor (maxroll's Meteor Sorceress has Fire Mastery before Fire Bolt too, read
+        // 2026-12-14; Fire Bolt stood before it here until then). The skills each needs first
         // (Inferno, Blaze, Fire Wall for Meteor; Charged Bolt for Static Field) get their point on the way.
         Plan = new BuildPlan(
             Stats: [new StatTarget(StatId.Strength, 35)],
@@ -53,7 +55,7 @@ public static class Profiles
                 new(SkillId.FireBolt, 4), new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.FireBolt, 7),
                 new(SkillId.FireBall, 1), new(SkillId.FireBall, 8),
                 new(SkillId.Teleport, 1), new(SkillId.StaticField, 1), new(SkillId.Meteor, 1), new(SkillId.FireMastery, 1),
-                new(SkillId.FireBall, 20), new(SkillId.Meteor, 20), new(SkillId.FireBolt, 20), new(SkillId.FireMastery, 20),
+                new(SkillId.FireBall, 20), new(SkillId.Meteor, 20), new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
             ])
         {
             // The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's

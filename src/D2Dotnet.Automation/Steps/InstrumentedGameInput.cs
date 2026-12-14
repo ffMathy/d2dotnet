@@ -12,6 +12,8 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 {
     public void AimAt((int X, int Y) screen) => input.AimAt(screen);
 
+    public void AimAtWorld((int X, int Y) screen) => input.AimAtWorld(screen);
+
     public void LeftClick() => Sent(input.LeftClick);
 
     public void RightClick() => Sent(input.RightClick);

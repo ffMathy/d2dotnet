@@ -12,6 +12,7 @@
     <!-- The overlay and the golden tests' hidden window are WinForms. -->
     <UseWindowsForms>true</UseWindowsForms>
     <RootNamespace>D2Dotnet.Automation.Tests</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>

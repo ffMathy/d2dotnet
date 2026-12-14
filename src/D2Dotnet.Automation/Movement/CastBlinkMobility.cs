@@ -92,6 +92,14 @@ public abstract partial class CastBlinkMobility : IMobility
 
     // Her mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";
+
+    // Her mode while a blow stops her (hit recovery): the cast under way is gone.
+    private const string Struck = "4";
+
+    // The clicks one cast gets, and how long she stands after a cast that ended before its landing counts as refused.
+    private const int MostClicks = 3;
+    private static readonly TimeSpan CastEnded = TimeSpan.FromMilliseconds(150);
+
     private static readonly TimeSpan CastTaken = TimeSpan.FromMilliseconds(400);
 
     /// <summary>How long a cast that has not moved her is waited on before it counts as failed.</summary>
@@ -178,13 +186,15 @@ public abstract partial class CastBlinkMobility : IMobility
         var start = player.Position;
         // (Raw: the cursor where the point is, on screen or not: what the game makes of one off screen, measured.)
         if (raw)
-            _input.AimAt(_aim.ToScreen(start, point));
+            _input.AimAtWorld(_aim.ToScreen(start, point));
         else
             _aim.Aim(start, point, aimHeight: 0);
         _lastCastStart = Now();
         // (For a cast that does not move her: what was hovered when it went, and her modes while it was waited for: the
         // High Council's lightning took her from 76% to 20% beside them after one such cast, and why it failed is open.)
         var hovered = _reader.ReadHover();
+        // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
+        var busy = _player.Player().Mode.ToString() != Standing;
         var modes = new List<string>();
         _input.RightClick();
         // Up to 1.5 s: slowed (Duriel's Holy Freeze, a cold blow) the cast takes longer than the 0.7 s first waited, and
@@ -195,24 +205,50 @@ public abstract partial class CastBlinkMobility : IMobility
         // does. Hephasto beside her, 1.5 s waited on one, 70% of her life gone meanwhile.)
         var deadline = Now() + MoveWait(quick);
         var lost = Now() + CastTaken;
-        var again = false;
+        var (clicks, acted, struck) = (1, busy, false);
+        DateTime? cast = null;
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "TeleportTo", cancellationToken).ConfigureAwait(false);
             var now = _player.Player();
             if (now.Position.DistanceTo(start) > 4)
                 return true;
-            if (modes.Count == 0 || modes[^1] != now.Mode.ToString())
-                modes.Add(now.Mode.ToString());
-            if (Now() < lost || modes is not [Standing])
+
+            var mode = now.Mode.ToString();
+            if (modes.Count == 0 || modes[^1] != mode)
+                modes.Add(mode);
+            if (mode != Standing)
+            {
+                (acted, cast) = (true, null);
+                struck |= mode == Struck;
                 continue;
-            // Once more at once, the aim and the skill as they are: walking from a champion beside her instead cost her life.
-            if (again)
+            }
+
+            // Cast through, and she stands where she stood: a landing the game refuses (its move comes with the cast's end;
+            // a moment for it).
+            if (acted && !struck)
+            {
+                cast ??= Now();
+                if (Now() - cast.Value <= CastEnded)
+                    continue;
+                if (!busy)
+                    break;
+            }
+
+            // Struck meanwhile, the cast is broken off; or the click did nothing at all (she only stands). Once more at
+            // once, the aim and the skill as they are, and waited for anew: walking from a champion beside her instead cost
+            // her life, and a landing was left out of the path for a blow that broke the cast off.
+            if (!struck && !acted && Now() < lost)
+                continue;
+            if (clicks == MostClicks)
                 break;
-            again = true;
-            Log(_logger, $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (she only stands; right skill {now.RightSkill}): clicked again.");
+            clicks++;
+            Log(_logger, struck
+                ? $"{Name}: a blow broke the cast off: cast again."
+                : acted ? $"{Name}: the click came while she was still at something else: clicked again."
+                : $"{Name}: the click was not taken in {CastTaken.TotalMilliseconds:0} ms (she only stands; right skill {now.RightSkill}): clicked again.");
             _input.RightClick();
-            lost = Now() + CastTaken;
+            (lost, deadline, acted, struck, busy) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false);
         }
 
         Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
