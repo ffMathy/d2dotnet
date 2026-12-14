@@ -78,7 +78,8 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>()));
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
         services.TryAddSingleton<IRequiredLevelPolicy>(sp => new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
-            sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>()));
+            sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(),
+            store: sp.Get<IHardTriesStore>()));
 
         // What comes before each try, its proofs and the ways out of it.
         services.TryAddSingleton(sp =>

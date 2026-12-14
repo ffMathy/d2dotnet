@@ -84,6 +84,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
         services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
         services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();
+        services.TryAddSingleton<IHardTriesStore, HardTriesFileStore>();
         services.TryAddSingleton<IGameOffsetsStore, GameOffsetsFileStore>();
 
         // Survival (stage 24): today's thresholds, and the decision tree that reads them (the monster table from the

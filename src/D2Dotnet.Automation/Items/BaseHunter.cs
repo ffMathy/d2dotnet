@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps.Panels;
@@ -60,11 +61,14 @@ public sealed partial class BaseHunter
     /// <param name="waypoints">The acts she has been in (their towns reached), in this difficulty.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="profiles">Her build's profile (stage 47: a curse wanted from a wand on the weapon swap); none: no such wand is bought.</param>
+    /// <param name="folder">Where the time of the next hunt is kept across restarts; none: for the run only.</param>
     public BaseHunter(GameReader reader, IGameClock clock, GameDatabase data, ShopService shops, GearEvaluator rules, RunewordPlanner runewords,
         MercenaryService mercenary, TownServiceRoles roles, Lazy<ITraveler> traveler, IWaypointRegistry waypoints,
         ILogger<BaseHunter>? logger = null,
-        ICharacterProfileProvider? profiles = null)
+        ICharacterProfileProvider? profiles = null,
+        Persistence.DataFolder? folder = null)
     {
+        _folder = folder;
         _profiles = profiles;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
@@ -84,8 +88,22 @@ public sealed partial class BaseHunter
     /// <summary>The seed of the game the shops were last looked over in (their goods are new each game).</summary>
     public uint? LookedOverIn { get; set; }
 
-    /// <summary>No hunt before this.</summary>
-    public DateTime NextHunt { get; set; } = DateTime.MinValue;
+    /// <summary>No hunt before this (kept in <c>next-base-hunt.txt</c>: at each restart she went round all five towns again, six minutes).</summary>
+    public DateTime NextHunt
+    {
+        get => _nextHunt ??= _folder is { } folder && Persistence.DataFolder.ReadAllLines(folder.PathOf(HuntFile)) is [var line, ..]
+            && DateTime.TryParse(line, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var kept) ? kept : DateTime.MinValue;
+        set
+        {
+            _nextHunt = value;
+            if (_folder is not null)
+                Persistence.DataFolder.WriteAllText(_folder.PathOf(HuntFile), value.ToString("O", CultureInfo.InvariantCulture));
+        }
+    }
+
+    private const string HuntFile = "next-base-hunt.txt";
+    private readonly Persistence.DataFolder? _folder;
+    private DateTime? _nextHunt;
 
     private DateTime UtcNow => _clock.Time.GetUtcNow().UtcDateTime;
 

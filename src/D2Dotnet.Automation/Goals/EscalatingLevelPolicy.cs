@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -34,6 +35,8 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly AreaDifficultyMemory _memory;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly IHardTriesStore? _store;
+    private (string Name, Difficulty Difficulty)? _loaded;
 
     /// <summary>A policy reading her through <paramref name="reader"/>, over <paramref name="plan"/>.</summary>
     /// <param name="act">The act's map: the difficulty played.</param>
@@ -44,8 +47,10 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     /// <param name="memory">The areas too hard to level in.</param>
     /// <param name="time">The time (the system's when null).</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="store">The hard tries kept across restarts; null: for the run only.</param>
     public EscalatingLevelPolicy(IActMap act, GameReader reader, GameDatabase data, ILevellingPlan plan, ILevellingProgress levelling,
-        AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null)
+        AreaDifficultyMemory memory, TimeProvider? time = null, ILogger<EscalatingLevelPolicy>? logger = null,
+        IHardTriesStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(reader);
@@ -55,6 +60,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         ArgumentNullException.ThrowIfNull(memory);
         (_act, _reader, _data, _plan, _levelling, _memory) = (act, reader, data, plan, levelling, memory);
         _time = time ?? TimeProvider.System;
+        _store = store;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -105,8 +111,23 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     }
 
     // The level the hard tries ask for (0 when none).
-    private int HardTryLevel(string key) =>
-        _hardTries.GetValueOrDefault(key) >= 3 ? _hardTriedAt[key] + _hardTries[key] / 3 : 0;
+    private int HardTryLevel(string key)
+    {
+        LoadHardTries(_reader.ReadMainPlayer());
+        return _hardTries.GetValueOrDefault(key) >= 3 ? _hardTriedAt[key] + _hardTries[key] / 3 : 0;
+    }
+
+    // Her hard tries on this difficulty as kept, once for each character and difficulty.
+    private void LoadHardTries(MainPlayer? me)
+    {
+        if (_store is null || me is not { Name.Length: > 0 } || _loaded == (me.Name, _act.Act.Difficulty))
+            return;
+        _loaded = (me.Name, _act.Act.Difficulty);
+        _hardTries.Clear();
+        _hardTriedAt.Clear();
+        foreach (var kept in _store.Load(me.Name, _act.Act.Difficulty))
+            (_hardTries[kept.Quest], _hardTriedAt[kept.Quest]) = (kept.Tries, kept.Level);
+    }
 
     private void CountHardTry(IActivity quest)
     {
@@ -140,9 +161,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         if (_levelling.Levelling || quest is IFundsActivity || _reader.ReadMainPlayer() is not { } player
             || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
             return;
+        LoadHardTries(player);
         _lastBeating[key] = Now;
         _hardTriedAt.TryAdd(key, player.Level);
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
+        if (_loaded is { } whose)
+            _store!.Save(whose.Name, whose.Difficulty, _hardTries.Select(t => new HardTries(t.Key, t.Value, _hardTriedAt[t.Key])));
         if (tries % 3 == 0)
             Log(_logger, $"{NameOf(quest)}: driven out {tries} times; levelling to {_hardTriedAt[key] + tries / 3} first.");
     }

@@ -405,6 +405,36 @@ public sealed class LevellingFundsFarmingTests
     }
 
     [Fact]
+    public void The_hard_tries_are_kept_across_a_restart_per_character_and_difficulty()
+    {
+        var folder = Directory.CreateTempSubdirectory("hard-tries").FullName;
+        try
+        {
+            var store = new HardTriesFileStore(new DataFolder(folder));
+            var den = new QuestStep(QuestId.Act1DenOfEvil);
+            EscalatingLevelPolicy Started(PolicyRig rig) => new(rig.Bot, rig.Bot.Reader, new GameDatabase(new NoFiles()), GuideLevellingPlan.Instance, rig.Progress, rig.Memory, rig.Time, rig.Logger, store);
+            for (var run = 0; run < 3; run++)
+            {
+                var rig = new PolicyRig();
+                rig.Bot.Me = Her(8) with { Name = "Testing" };
+                var policy = Started(rig);
+                Assert.Equal(1, policy.RequiredLevel(den, Context()));
+                policy.Record(den, TryOutcome.DrivenOut);
+            }
+
+            var last = new PolicyRig();
+            last.Bot.Me = Her(8) with { Name = "Testing" };
+            Assert.Equal(9, Started(last).RequiredLevel(den, Context()));
+            last.Bot.Me = Her(8) with { Name = "Another" };
+            Assert.Equal(1, Started(last).RequiredLevel(den, Context()));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void Every_second_beating_by_the_boss_asks_a_level_more()
     {
         var rig = new PolicyRig();
