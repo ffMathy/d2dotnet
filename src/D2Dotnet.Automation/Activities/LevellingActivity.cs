@@ -139,9 +139,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             fresh = WorthGoingTo(fresh, ready);
             if (fresh.Count == 0)
             {
-                // The monsters of every levelling area are dead in this game: a new one brings them back.
-                if (_roles.Player.Player().Area != _roles.Traveler.Town)
-                    await _roles.Traveler.TravelToAsync(_roles.Traveler.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where she
+                // stands: it begins in town anyway. (The way to town first, its loading screen of 7 s with it, was 9 of the 70 s
+                // of a round, 20 rounds in half an hour. 14 December 2026.)
                 await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _explored.Clear();
                 continue;

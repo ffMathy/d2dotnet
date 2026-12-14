@@ -622,7 +622,7 @@ public sealed class LevellingFundsFarmingTests
         await levelling.RunAsync(Context());
         Assert.Equal(
         [
-            "travel TamoeHighland", "explore TamoeHighland", "points", "travel RogueEncampment (no fight)", "new game",
+            "travel TamoeHighland", "explore TamoeHighland", "points", "new game",
             "travel TamoeHighland", "explore TamoeHighland", "points",
         ], bot.Log);
         Assert.True(levelling.IsDone(Context()));
