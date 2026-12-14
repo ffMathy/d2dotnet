@@ -18,6 +18,25 @@ internal static class OverlayItems
 
     public static ItemsPanelModel Model => Made.Value;
 
+    public static IReadOnlyList<WishGoal> Wishes
+    {
+        get
+        {
+            var art = GoldenGame.IsInstalled ? new ItemArt(GoldenGame.Install!.Data, GoldenGame.Install.Files) : null;
+            WishPart Part(string name, ItemId item, int count = 1) => new(name, count, art?.Of(item));
+            return
+            [
+                new WishGoal("Spirit", ForMercenary: false, ItemTone.Unique)
+                {
+                    Has = [Part("Tal Rune", ItemId.TalRune), Part("Thul Rune", ItemId.ThulRune), Part("Ort Rune", ItemId.OrtRune)],
+                    Missing = [Part("Amn Rune", ItemId.AmnRune), Part("a Crystal Sword or a Broad Sword with 4 sockets", ItemId.CrystalSword)],
+                },
+                new WishGoal("Amulet of fast casting", ForMercenary: false, ItemTone.Crafted) { Has = [Part("Ral Rune", ItemId.RalRune)], Missing = [Part("Perfect Topaz", ItemId.PerfectTopaz, 2)] },
+                new WishGoal("Insight", ForMercenary: true, ItemTone.Unique) { Has = [Part("Ral Rune", ItemId.RalRune)], Missing = [Part("Sol Rune", ItemId.SolRune), Part("a Bardiche with 4 sockets", ItemId.Bardiche)] },
+            ];
+        }
+    }
+
     public static MainPlayer Me => new()
     {
         Class = CharacterClass.Sorceress, Area = AreaId.KurastDocks, BaseStats = Stats((StatId.Level, 56, 0)),
