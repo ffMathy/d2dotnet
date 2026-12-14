@@ -41,6 +41,8 @@ public sealed class TownRoutineTests
 
         public Exception? Throws { get; set; }
 
+        public Action? OnRun { get; set; }
+
         public bool ShouldRun(TownContext context, out string reason)
         {
             reason = Runs ? "wanted" : "not wanted";
@@ -52,6 +54,7 @@ public sealed class TownRoutineTests
         public TownTaskResult Run(TownContext context)
         {
             log.Add(reporter.Reasons.Count > 0 ? $"{name} [{reporter.Reasons[^1]}]" : name);
+            OnRun?.Invoke();
             if (Throws is not null)
                 throw Throws;
             return Result;
@@ -94,6 +97,30 @@ public sealed class TownRoutineTests
         Assert.All(visit.Ran, r => Assert.Equal(TownTaskResult.Done, r.Result));
         Assert.Empty(h.Reporter.Reasons);
         Assert.Equal(1, h.Town.Ended);
+    }
+
+    [Fact]
+    public async Task The_panel_says_what_she_does_at_each_step_and_then_what_she_did_before()
+    {
+        var h = Harness.ForDefaults();
+        h.Reporter.Step = "back in town";
+        var steps = new List<string>();
+        foreach (var task in h.Tasks.Values)
+            task.OnRun = () => steps.Add(h.Reporter.Step);
+
+        await h.Routine().RunAsync(TownVisitProfile.Selling);
+
+        Assert.Equal(["having her finds identified", "selling what she has no use for", "ending the talk", "putting her keys together",
+            "packing her bag", "putting her gold in the stash"], steps);
+        Assert.Equal("back in town", h.Reporter.Step);
+    }
+
+    [Fact]
+    public void Every_step_of_the_visits_that_is_seen_has_its_words()
+    {
+        string[] unseen = [TownTaskNames.LogCarried, TownTaskNames.LogMakeableRunewords, TownTaskNames.RememberGear, TownTaskNames.AnnounceQuickVisit];
+        foreach (var step in new[] { TownVisitProfile.Full, TownVisitProfile.Quick, TownVisitProfile.Selling }.SelectMany(p => p.Steps))
+            Assert.Equal(unseen.Contains(step.Task), step.Doing is null);
     }
 
     [Fact]

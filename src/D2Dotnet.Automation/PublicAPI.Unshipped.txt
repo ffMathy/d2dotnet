@@ -367,3 +367,7 @@ const D2Dotnet.Automation.Steps.Panels.VendorPanel.FillFrom = 3 -> int
 D2Dotnet.Automation.Town.ShopService.BuyFillAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.ItemId item, int fills, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.Items.BeltFill
 static D2Dotnet.Automation.Items.BeltFill.Slots(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout, D2Dotnet.Game.PotionType kind) -> int
+D2Dotnet.Automation.Town.TownStep.Doing.init -> void
+static D2Dotnet.Automation.Town.TownTaskWords.Doing(string! task) -> string?
+D2Dotnet.Automation.Town.TownStep.Doing.get -> string?
+D2Dotnet.Automation.Town.TownTaskWords

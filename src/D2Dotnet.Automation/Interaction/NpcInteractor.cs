@@ -115,6 +115,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
         var spoke = false;
+        // (What the talk is for: shown again once the menu is up.)
+        var outer = _reporter.Step;
         for (var attempt = 0; attempt < 4; attempt++)
         {
             _reporter.Step = $"opening {npc}'s dialog, attempt {attempt}";
@@ -181,7 +183,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 if (_reader.ReadMenus().NpcInteract)
+                {
+                    _reporter.Step = outer;
                     return true;
+                }
+
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through.");
