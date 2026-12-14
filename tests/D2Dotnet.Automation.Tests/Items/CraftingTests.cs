@@ -176,13 +176,13 @@ public sealed class CraftingTests
         var (one, other) = (Magic("rin", 20) with { Position = new Point(2, 0) }, Magic("rin", 21) with { Position = new Point(3, 0) });
         var bank = new Bank(Cube with { Position = new Point(0, 0) }, one, other) { };
         bank.Cube = inside => inside.Single() with { Id = new UnitId(77), Quality = ItemQuality.Crafted };
-        var made = await bank.Get<IItemTransmuter>().TransmuteAsync([other], "a ring", i => i.Quality == ItemQuality.Crafted);
+        var made = await bank.Get<IItemTransmuter>().TransmuteItemsAsync([other], "a ring", i => i.Quality == ItemQuality.Crafted);
         Assert.Equal((new UnitId(77), ItemLocation.Inventory), (made.Id, made.Location));
         Assert.Equal(ItemLocation.Inventory, bank.Where(one.Id));
         Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Id == other.Id);
         // Nothing made of it: told, not taken for made because one of the kind lies there.
         bank.Cube = _ => null;
-        await Assert.ThrowsAsync<NavigationStuckException>(() => bank.Get<IItemTransmuter>().TransmuteAsync([one], "a ring", i => i.Quality == ItemQuality.Crafted));
+        await Assert.ThrowsAsync<NavigationStuckException>(() => bank.Get<IItemTransmuter>().TransmuteItemsAsync([one], "a ring", i => i.Quality == ItemQuality.Crafted));
     }
 
     // ---- A crafted item is one like a rare one ----

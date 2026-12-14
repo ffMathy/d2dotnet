@@ -17,5 +17,5 @@ public interface IItemTransmuter
     /// <param name="cancellationToken">Ends the waits early.</param>
     /// <returns>The item made.</returns>
     /// <exception cref="World.NavigationStuckException">The cube did not open, an input was missing or not picked up, or nothing came out.</exception>
-    Task<Item> TransmuteAsync(IReadOnlyList<Item> inputs, string output, Func<Item, bool> isOutput, CancellationToken cancellationToken = default);
+    Task<Item> TransmuteItemsAsync(IReadOnlyList<Item> inputs, string output, Func<Item, bool> isOutput, CancellationToken cancellationToken = default);
 }

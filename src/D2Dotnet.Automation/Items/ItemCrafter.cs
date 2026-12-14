@@ -82,7 +82,7 @@ public sealed partial class ItemCrafter
 
         try
         {
-            var item = await _cube.TransmuteAsync(inputs, set.Plan.Words, i => i.Quality == ItemQuality.Crafted && i.Class == set.Base.Class, cancellationToken).ConfigureAwait(false);
+            var item = await _cube.TransmuteItemsAsync(inputs, set.Plan.Words, i => i.Quality == ItemQuality.Crafted && i.Class == set.Base.Class, cancellationToken).ConfigureAwait(false);
             Log(_logger, $"Crafted: a {set.Plan.Recipe.Name} ({item.Info?.Name ?? item.Class.ToString()}): {string.Join(", ", item.Stats.Select(s => s.Layer == 0 ? $"{s.Id}={s.Value}" : $"{s.Id}[{s.Layer}]={s.Value}"))}"
                          + $"{(_wishes.For(item) is { } wish ? $"; {wish.Reason}" : "; no better than what is worn, to be sold")}.");
             _roles.Proof.Proof($"crafted: {set.Plan.Recipe.Name}");

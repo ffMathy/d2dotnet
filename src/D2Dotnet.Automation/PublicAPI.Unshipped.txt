@@ -865,7 +865,6 @@ D2Dotnet.Automation.Items.Wish.Reason.init -> void
 D2Dotnet.Automation.Items.Wish.Wish(D2Dotnet.Automation.Items.WishKind Kind, string! Reason) -> void
 D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.Base = 6 -> D2Dotnet.Automation.Items.WishKind
-D2Dotnet.Automation.Items.WishKind.Charm = 12 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.FormerGear = 11 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.Gear = 8 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.Gem = 5 -> D2Dotnet.Automation.Items.WishKind
@@ -877,7 +876,6 @@ D2Dotnet.Automation.Items.WishKind.Quest = 0 -> D2Dotnet.Automation.Items.WishKi
 D2Dotnet.Automation.Items.WishKind.Rune = 4 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.Supply = 3 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishKind.Tool = 1 -> D2Dotnet.Automation.Items.WishKind
-D2Dotnet.Automation.Items.WishKind.Treasure = 13 -> D2Dotnet.Automation.Items.WishKind
 D2Dotnet.Automation.Items.WishList
 D2Dotnet.Automation.Items.WishList.AfterEnteringAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
 D2Dotnet.Automation.Items.WishList.BeforeLeavingAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
@@ -947,3 +945,112 @@ static D2Dotnet.Automation.Items.Wish.operator ==(D2Dotnet.Automation.Items.Wish
 static D2Dotnet.Automation.Items.WishSources.operator !=(D2Dotnet.Automation.Items.WishSources? left, D2Dotnet.Automation.Items.WishSources? right) -> bool
 static D2Dotnet.Automation.Items.WishSources.operator ==(D2Dotnet.Automation.Items.WishSources? left, D2Dotnet.Automation.Items.WishSources? right) -> bool
 static D2Dotnet.Automation.Town.CubeUpgrades.NextKeeping(System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned, System.Func<D2Dotnet.ItemId, int>! needed, System.Collections.Generic.IReadOnlySet<D2Dotnet.Data.CubeUpgrade!>? skipped) -> D2Dotnet.Data.CubeUpgrade?
+D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.get -> D2Dotnet.Automation.Items.ItemCrafter?
+D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.init -> void
+D2Dotnet.Automation.Items.BaseHunter.Crafts.get -> D2Dotnet.Automation.Items.CraftPlanner?
+D2Dotnet.Automation.Items.BaseHunter.Crafts.init -> void
+D2Dotnet.Automation.Items.CraftPlan
+D2Dotnet.Automation.Items.CraftPlan.<Clone>$() -> D2Dotnet.Automation.Items.CraftPlan!
+D2Dotnet.Automation.Items.CraftPlan.Chance.get -> double
+D2Dotnet.Automation.Items.CraftPlan.Chance.init -> void
+D2Dotnet.Automation.Items.CraftPlan.CraftPlan(D2Dotnet.Data.CraftRecipe! Recipe, System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.ItemInfo!>! Kinds, double Chance, double Gain, bool ForMercenary) -> void
+D2Dotnet.Automation.Items.CraftPlan.Deconstruct(out D2Dotnet.Data.CraftRecipe! Recipe, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.ItemInfo!>! Kinds, out double Chance, out double Gain, out bool ForMercenary) -> void
+D2Dotnet.Automation.Items.CraftPlan.Equals(D2Dotnet.Automation.Items.CraftPlan? other) -> bool
+D2Dotnet.Automation.Items.CraftPlan.Expected.get -> double
+D2Dotnet.Automation.Items.CraftPlan.ForMercenary.get -> bool
+D2Dotnet.Automation.Items.CraftPlan.ForMercenary.init -> void
+D2Dotnet.Automation.Items.CraftPlan.Gain.get -> double
+D2Dotnet.Automation.Items.CraftPlan.Gain.init -> void
+D2Dotnet.Automation.Items.CraftPlan.Kinds.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Data.ItemInfo!>!
+D2Dotnet.Automation.Items.CraftPlan.Kinds.init -> void
+D2Dotnet.Automation.Items.CraftPlan.Recipe.get -> D2Dotnet.Data.CraftRecipe!
+D2Dotnet.Automation.Items.CraftPlan.Recipe.init -> void
+D2Dotnet.Automation.Items.CraftPlan.Words.get -> string!
+D2Dotnet.Automation.Items.CraftPlanner
+D2Dotnet.Automation.Items.CraftPlanner.CraftPlanner(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Items.GearEvaluator! gear, D2Dotnet.Automation.Items.IPieceWorth! worth, D2Dotnet.Automation.Items.RunewordPlanner! runewords, System.Func<D2Dotnet.Game.MainPlayer!>! player, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.CraftPlanner!>? logger = null) -> void
+D2Dotnet.Automation.Items.CraftPlanner.For(D2Dotnet.Game.Item! item, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Automation.Items.CraftPlan?
+D2Dotnet.Automation.Items.CraftPlanner.KeepsGem(D2Dotnet.ItemId gem) -> bool
+D2Dotnet.Automation.Items.CraftPlanner.LastMissing(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! goods, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> (D2Dotnet.Automation.Items.CraftPlan! Plan, D2Dotnet.Game.Item! Base)?
+D2Dotnet.Automation.Items.CraftPlanner.Missing(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IEnumerable<(D2Dotnet.Automation.Items.CraftPlan! Plan, bool Base, bool Jewel, bool Gem)>!
+D2Dotnet.Automation.Items.CraftPlanner.Plans.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Items.CraftPlan!>!
+D2Dotnet.Automation.Items.CraftPlanner.Ready(System.Func<D2Dotnet.Game.Item!, bool>! isFree) -> D2Dotnet.Automation.Items.CraftSet?
+D2Dotnet.Automation.Items.CraftPlanner.Refresh() -> void
+D2Dotnet.Automation.Items.CraftPlanner.Weigh(D2Dotnet.Data.CraftRecipe! recipe, D2Dotnet.Data.ItemInfo! kind, D2Dotnet.Automation.Items.WornGear! worn) -> D2Dotnet.Automation.Items.CraftPlan?
+D2Dotnet.Automation.Items.CraftSet
+D2Dotnet.Automation.Items.CraftSet.<Clone>$() -> D2Dotnet.Automation.Items.CraftSet!
+D2Dotnet.Automation.Items.CraftSet.Base.get -> D2Dotnet.Game.Item!
+D2Dotnet.Automation.Items.CraftSet.Base.init -> void
+D2Dotnet.Automation.Items.CraftSet.CraftSet(D2Dotnet.Automation.Items.CraftPlan! Plan, D2Dotnet.Game.Item! Base, D2Dotnet.Game.Item! Jewel, D2Dotnet.Game.Item! Rune, D2Dotnet.Game.Item! Gem) -> void
+D2Dotnet.Automation.Items.CraftSet.Deconstruct(out D2Dotnet.Automation.Items.CraftPlan! Plan, out D2Dotnet.Game.Item! Base, out D2Dotnet.Game.Item! Jewel, out D2Dotnet.Game.Item! Rune, out D2Dotnet.Game.Item! Gem) -> void
+D2Dotnet.Automation.Items.CraftSet.Equals(D2Dotnet.Automation.Items.CraftSet? other) -> bool
+D2Dotnet.Automation.Items.CraftSet.Gem.get -> D2Dotnet.Game.Item!
+D2Dotnet.Automation.Items.CraftSet.Gem.init -> void
+D2Dotnet.Automation.Items.CraftSet.Inputs.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.CraftSet.Jewel.get -> D2Dotnet.Game.Item!
+D2Dotnet.Automation.Items.CraftSet.Jewel.init -> void
+D2Dotnet.Automation.Items.CraftSet.Plan.get -> D2Dotnet.Automation.Items.CraftPlan!
+D2Dotnet.Automation.Items.CraftSet.Plan.init -> void
+D2Dotnet.Automation.Items.CraftSet.Rune.get -> D2Dotnet.Game.Item!
+D2Dotnet.Automation.Items.CraftSet.Rune.init -> void
+D2Dotnet.Automation.Items.GearPieceWorth
+D2Dotnet.Automation.Items.GearPieceWorth.GearPieceWorth(D2Dotnet.Automation.Items.GearEvaluator! gear) -> void
+D2Dotnet.Automation.Items.GearPieceWorth.Of(D2Dotnet.Game.Item! piece, int requiredLevel, D2Dotnet.Automation.Items.WornGear! worn) -> D2Dotnet.Automation.Items.PieceGain
+D2Dotnet.Automation.Items.IPieceWorth
+D2Dotnet.Automation.Items.IPieceWorth.Of(D2Dotnet.Game.Item! piece, int requiredLevel, D2Dotnet.Automation.Items.WornGear! worn) -> D2Dotnet.Automation.Items.PieceGain
+D2Dotnet.Automation.Items.ItemCrafter
+D2Dotnet.Automation.Items.ItemCrafter.CraftAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Items.ItemCrafter.ItemCrafter(D2Dotnet.Automation.Items.CraftPlanner! planner, D2Dotnet.Automation.Items.IWishList! wishes, D2Dotnet.Automation.Town.IItemTransmuter! cube, D2Dotnet.Automation.Town.StashService! stash, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemCrafter!>? logger = null) -> void
+D2Dotnet.Automation.Items.PieceGain
+D2Dotnet.Automation.Items.PieceGain.Deconstruct(out double Gain, out bool ForMercenary) -> void
+D2Dotnet.Automation.Items.PieceGain.Equals(D2Dotnet.Automation.Items.PieceGain other) -> bool
+D2Dotnet.Automation.Items.PieceGain.ForMercenary.get -> bool
+D2Dotnet.Automation.Items.PieceGain.ForMercenary.init -> void
+D2Dotnet.Automation.Items.PieceGain.Gain.get -> double
+D2Dotnet.Automation.Items.PieceGain.Gain.init -> void
+D2Dotnet.Automation.Items.PieceGain.PieceGain() -> void
+D2Dotnet.Automation.Items.PieceGain.PieceGain(double Gain, bool ForMercenary) -> void
+D2Dotnet.Automation.Items.WishKind.Charm = 13 -> D2Dotnet.Automation.Items.WishKind
+D2Dotnet.Automation.Items.WishKind.Craft = 12 -> D2Dotnet.Automation.Items.WishKind
+D2Dotnet.Automation.Items.WishKind.Treasure = 14 -> D2Dotnet.Automation.Items.WishKind
+D2Dotnet.Automation.Items.WishSources.Crafts.get -> D2Dotnet.Automation.Items.CraftPlanner?
+D2Dotnet.Automation.Items.WishSources.Crafts.init -> void
+D2Dotnet.Automation.Items.WornGear
+D2Dotnet.Automation.Items.WornGear.<Clone>$() -> D2Dotnet.Automation.Items.WornGear!
+D2Dotnet.Automation.Items.WornGear.Deconstruct(out D2Dotnet.Game.MainPlayer! Player, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Equipped, out D2Dotnet.Game.Monster? Mercenary, out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! MercenaryWears) -> void
+D2Dotnet.Automation.Items.WornGear.Equals(D2Dotnet.Automation.Items.WornGear? other) -> bool
+D2Dotnet.Automation.Items.WornGear.Equipped.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.WornGear.Equipped.init -> void
+D2Dotnet.Automation.Items.WornGear.Mercenary.get -> D2Dotnet.Game.Monster?
+D2Dotnet.Automation.Items.WornGear.Mercenary.init -> void
+D2Dotnet.Automation.Items.WornGear.MercenaryWears.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Items.WornGear.MercenaryWears.init -> void
+D2Dotnet.Automation.Items.WornGear.Player.get -> D2Dotnet.Game.MainPlayer!
+D2Dotnet.Automation.Items.WornGear.Player.init -> void
+D2Dotnet.Automation.Items.WornGear.WornGear(D2Dotnet.Game.MainPlayer! Player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Equipped, D2Dotnet.Game.Monster? Mercenary, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! MercenaryWears) -> void
+D2Dotnet.Automation.Town.CubeUpgrades.Crafts.get -> D2Dotnet.Automation.Items.CraftPlanner?
+D2Dotnet.Automation.Town.CubeUpgrades.Crafts.init -> void
+D2Dotnet.Automation.Town.HoradricCube.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.IItemTransmuter
+D2Dotnet.Automation.Town.IItemTransmuter.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
+const D2Dotnet.Automation.Items.CraftPlanner.WorthCrafting = 4 -> double
+const D2Dotnet.Automation.Town.TownTaskNames.CraftItems = "CraftItems" -> string!
+override D2Dotnet.Automation.Items.CraftPlan.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.CraftPlan.GetHashCode() -> int
+override D2Dotnet.Automation.Items.CraftPlan.ToString() -> string!
+override D2Dotnet.Automation.Items.CraftSet.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.CraftSet.GetHashCode() -> int
+override D2Dotnet.Automation.Items.CraftSet.ToString() -> string!
+override D2Dotnet.Automation.Items.PieceGain.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WornGear.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WornGear.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WornGear.ToString() -> string!
+static D2Dotnet.Automation.Items.CraftPlan.operator !=(D2Dotnet.Automation.Items.CraftPlan? left, D2Dotnet.Automation.Items.CraftPlan? right) -> bool
+static D2Dotnet.Automation.Items.CraftPlan.operator ==(D2Dotnet.Automation.Items.CraftPlan? left, D2Dotnet.Automation.Items.CraftPlan? right) -> bool
+static D2Dotnet.Automation.Items.CraftSet.operator !=(D2Dotnet.Automation.Items.CraftSet? left, D2Dotnet.Automation.Items.CraftSet? right) -> bool
+static D2Dotnet.Automation.Items.CraftSet.operator ==(D2Dotnet.Automation.Items.CraftSet? left, D2Dotnet.Automation.Items.CraftSet? right) -> bool
+static D2Dotnet.Automation.Items.PieceGain.operator !=(D2Dotnet.Automation.Items.PieceGain left, D2Dotnet.Automation.Items.PieceGain right) -> bool
+static D2Dotnet.Automation.Items.PieceGain.operator ==(D2Dotnet.Automation.Items.PieceGain left, D2Dotnet.Automation.Items.PieceGain right) -> bool
+static D2Dotnet.Automation.Items.WornGear.operator !=(D2Dotnet.Automation.Items.WornGear? left, D2Dotnet.Automation.Items.WornGear? right) -> bool
+static D2Dotnet.Automation.Items.WornGear.operator ==(D2Dotnet.Automation.Items.WornGear? left, D2Dotnet.Automation.Items.WornGear? right) -> bool
+~override D2Dotnet.Automation.Items.PieceGain.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Items.PieceGain.ToString() -> string

@@ -63,7 +63,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 
     /// <inheritdoc/>
     // (No room to make: what comes out is as big as the base that went in.)
-    public async Task<Item> TransmuteAsync(IReadOnlyList<Item> inputs, string output, Func<Item, bool> isOutput, CancellationToken cancellationToken = default)
+    public async Task<Item> TransmuteItemsAsync(IReadOnlyList<Item> inputs, string output, Func<Item, bool> isOutput, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(inputs);
         ArgumentNullException.ThrowIfNull(isOutput);
