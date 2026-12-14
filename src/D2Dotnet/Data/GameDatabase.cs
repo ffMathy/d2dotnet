@@ -352,6 +352,7 @@ public sealed partial class GameDatabase
         int mon1 = Column("MonLvlEx", "MonLvl1Ex", "MonLvl", "MonLvl1");
         int mon2 = Column("MonLvlEx(N)", "MonLvl2Ex", "MonLvl(N)", "MonLvl2");
         int mon3 = Column("MonLvlEx(H)", "MonLvl3Ex", "MonLvl(H)", "MonLvl3");
+        int Most(int r, string suffix) => Optional(t, r, t.GetColumnIndex("MonUMax" + suffix));
         double Packs(int r, string suffix) =>
             (Optional(t, r, t.GetColumnIndex("MonUMin" + suffix)) + Optional(t, r, t.GetColumnIndex("MonUMax" + suffix))) / 2.0;
         var records = GameRows(t).Select(r => new LevelInfo(
@@ -360,6 +361,7 @@ public sealed partial class GameDatabase
         {
             MonsterLevels = (Optional(t, r, mon1), Optional(t, r, mon2), Optional(t, r, mon3)),
             LeaderPacks = (Packs(r, ""), Packs(r, "(N)"), Packs(r, "(H)")),
+            MostLeaderPacks = (Most(r, ""), Most(r, "(N)"), Most(r, "(H)")),
         });
         return new GameTable<AreaId, LevelInfo>(records, l => l.Id);
     }

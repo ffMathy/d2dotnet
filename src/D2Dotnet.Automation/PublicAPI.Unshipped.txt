@@ -59,7 +59,7 @@ static D2Dotnet.Automation.Navigation.WarpStand.Reaches(D2Dotnet.Maps.MapGrid! g
 D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
 D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
 D2Dotnet.Automation.Movement.TeleportPlanner.Reaches(D2Dotnet.Point from, D2Dotnet.Point to) -> bool
-static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null, int clear = 13) -> D2Dotnet.Point?
 static D2Dotnet.Automation.Navigation.Walker.BackOnto(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 static D2Dotnet.Automation.Town.StashService.WorthLeast(double worth, System.Collections.Generic.IEnumerable<double>! stashed) -> bool
 static D2Dotnet.Automation.Town.TownSeller.RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) -> bool
@@ -1675,3 +1675,7 @@ D2Dotnet.Automation.Activities.AreaDifficultyMemory.DangerIsJudged.init -> void
 D2Dotnet.Automation.Activities.DrivenOutCount.Judged = 4 -> D2Dotnet.Automation.Activities.DrivenOutCount
 D2Dotnet.Automation.Goals.PlaceVerdict.PlaceVerdict(double lifeShare, System.Func<(D2Dotnet.Game.Element Element, int Has, int Wanted)?>! lacking) -> void
 D2Dotnet.Automation.Combat.ShotsInFlight.ForgetGame() -> void
+D2Dotnet.Automation.Combat.OutOfThePack.Strength.get -> D2Dotnet.Data.MonsterStrength?
+D2Dotnet.Automation.Combat.OutOfThePack.Strength.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.MostLeaderPacks.get -> System.Func<D2Dotnet.AreaId, int>?
+D2Dotnet.Automation.Activities.LevellingRoles.MostLeaderPacks.init -> void

@@ -166,7 +166,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 if (_roles.Field is { } field)
                     field.Clearing = true;
                 using var why = OnlyThoseWorthIt(area);
-                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var gone = why is null ? null : PacksGone(area);
+                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {
@@ -208,6 +209,25 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         var why = $"skipping the {(names.Count <= 2 ? string.Join(" and the ", names) : $"{names[0]}, the {names[1]} and the others")} of {area}: too low to give experience; after the champions, uniques and bosses";
         Log(_logger, $"Levelling: {why}.");
         return _roles.Reporter?.Because(why);
+    }
+
+    // Nearly all the experience of such an area is its packs' with a leader (one of them 19,211 in the Durance of Hate at level
+    // 66, an ordinary monster 454): once as many are dead as a game puts there at the most, a new game brings more than the
+    // rooms left do. (2 of the 3.5 minutes of a trip came after the last one, run 2709, 18:41:17 on 14 December 2026.)
+    private Func<bool>? PacksGone(AreaId area)
+    {
+        if (_roles.MostLeaderPacks?.Invoke(area) is not { } most || most <= 0)
+            return null;
+        var (found, told) = (new LeaderPacksFound(), false);
+        return () =>
+        {
+            found.See(_roles.Reader.ReadMonsters());
+            if (found.Count < most || !found.AllDead)
+                return false;
+            if (!told)
+                Log(_logger, $"All {found.Count} packs of {area} with a champion or a unique are dead, as many as there ever are: on to the next.");
+            return told = true;
+        };
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
