@@ -15,7 +15,9 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class ShotLead
 {
     /// <summary>The subtiles a second one of missiles.txt's <c>Vel</c> makes.</summary>
-    public const double SubtilesPerVelocity = 1.0;
+    // (Measured in the running game, 2026-12-14: 35 highpriestlightning of Vel 20 at 23.9 and 31 cr_arrow5 of Vel 24 at 27.8
+    // subtiles a second in the middle: 1.20 and 1.16. Her own missiles are not in the unit table, so none of them was.)
+    public const double SubtilesPerVelocity = 1.17;
 
     /// <summary>A target that will be at most this far beside the shot's line, in subtiles, is hit without a lead.</summary>
     public const double HitsAnyway = 1;

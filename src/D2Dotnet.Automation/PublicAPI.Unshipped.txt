@@ -956,7 +956,6 @@ D2Dotnet.Automation.Combat.SkillEconomy.Best(D2Dotnet.Game.MainPlayer! player, D
 D2Dotnet.Automation.Combat.ShotLead.Aim.<Clone>$() -> D2Dotnet.Automation.Combat.ShotLead.Aim!
 D2Dotnet.Automation.Combat.SkillFamily.Flying = 0 -> D2Dotnet.Automation.Combat.SkillFamily
 D2Dotnet.Automation.Combat.SkillWeight.Damage.init -> void
-const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1 -> double
 D2Dotnet.Automation.Combat.SkillWeight.Seconds.get -> double
 D2Dotnet.Automation.Combat.SkillTableAttack.Economy.get -> D2Dotnet.Automation.Combat.SkillEconomy?
 D2Dotnet.Automation.Combat.CrowdBlastOptions.RaiserStill.init -> void
@@ -982,3 +981,4 @@ D2Dotnet.Automation.World.ResistancePierce.ResistancePierce(System.Lazy<D2Dotnet
 const D2Dotnet.Automation.World.ResistancePierce.Immune = 100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Lowest = -100 -> int
 const D2Dotnet.Automation.World.ResistancePierce.Sundered = 95 -> int
+const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1.17 -> double
