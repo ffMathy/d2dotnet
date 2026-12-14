@@ -152,7 +152,8 @@ public sealed class LevelExplorer : ILevelExplorer
         // game holds the monsters of the rooms round hers, and a leader stands out among them).
         var hunting = Engagement is { Purpose: FieldPurpose.Prizes };
         var seenWithin = hunting ? RoomSeenHunting : RoomSeenWithin;
-        while (visited.Count < rooms.Count && until?.Invoke() != true)
+        var goneTo = new Dictionary<UnitId, int>();
+        while ((visited.Count < rooms.Count || hunting && Wanted(Player().Position, goneTo) is not null) && until?.Invoke() != true)
         {
             // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
             if (until is not null && !hunting && quietRooms >= 15)
@@ -172,25 +173,43 @@ public sealed class LevelExplorer : ILevelExplorer
             var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= seenWithin)).ToList();
             visited.UnionWith(passedBy);
             _passed.Clear();
-            if (visited.Count >= rooms.Count)
+            if (visited.Count >= rooms.Count && !hunting)
                 break;
             // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
             // walk there fights them on the way.
+            // (After champions and chests: to the leader itself, where she can shoot at it. The room nearest to it, of those not
+            // looked at yet, was gone to before: in the Ruined Fane one 18 off behind a wall led her to a room 39 off from it, and
+            // she left the level without it.)
+            var leader = hunting ? Wanted(here, goneTo) : null;
+            var spot = leader is not null ? SpotToFightFrom(grid, here, leader.Position) : null;
+            if (leader is not null)
+                goneTo[leader.Id] = goneTo.GetValueOrDefault(leader.Id) + 1;
             var unvisited = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i)).ToList();
-            var seen = Enemies(here, 70).Where(m => (!hunting || Engagement!.IsWanted(m)) && here.DistanceTo(m.Position) > ThreatTracker.FightRange && LeftAlone?.Invoke(m.Id) != true).MinBy(m => here.DistanceTo(m.Position));
-            var next = seen is not null
-                ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
+            if (spot is null && unvisited.Count == 0)
+                continue;
+            var seen = leader is null ? Enemies(here, 70).Where(m => !hunting && here.DistanceTo(m.Position) > ThreatTracker.FightRange && LeftAlone?.Invoke(m.Id) != true).MinBy(m => here.DistanceTo(m.Position)) : null;
+            int? next = spot is not null ? null
+                : seen is not null ? unvisited.MinBy(i => seen.Position.DistanceTo(rooms[i]))
                 : unvisited.MinBy(i => here.DistanceTo(rooms[i]));
-            Log($"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : "")}.");
+            Log(spot is not null ? $"{level.Id}: to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away."
+                : $"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : leader is not null ? $" (no way to the {leader.Class}, {here.DistanceTo(leader.Position):F0} away)" : "")}.");
             _mercenary.Value.CheckMercenaryKind();
             try
             {
-                await _walker.WalkToAsync(grid, rooms[next], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (next is { } room)
+                {
+                    await _walker.WalkToAsync(grid, rooms[room], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
+                else
+                {
+                    await _walker.WalkToAsync(grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+                }
             }
             catch (NavigationStuckException stuck)
             {
-                Log($"{stuck.Message} Skipping the room.");
+                Log($"{stuck.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
             }
 
             roomDone = Now();
@@ -206,12 +225,31 @@ public sealed class LevelExplorer : ILevelExplorer
                     visited.Add(i);
             }
 
-            visited.Add(next);
+            if (next is { } looked)
+                visited.Add(looked);
         }
 
         _passed = null;
         if (until?.Invoke() != true)
             await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The nearest she came for in sight that she has not gone to twice already (one that cannot be fought from there either).
+    private Monster? Wanted(Point here, Dictionary<UnitId, int> goneTo) =>
+        Enemies(here, 70).Where(m => Engagement!.IsWanted(m) && goneTo.GetValueOrDefault(m.Id) < 2 && LeftAlone?.Invoke(m.Id) != true && !_monsters.IsImmune(Player(), m))
+            .MinBy(m => here.DistanceTo(m.Position));
+
+    /// <summary>
+    /// The nearest spot on foot from <paramref name="from"/> that has <paramref name="monster"/> in a clear line within 15:
+    /// where a walk to fight it goes; null when there is none.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="from">Where she is.</param>
+    /// <param name="monster">Where it stands.</param>
+    public static Point? SpotToFightFrom(MapGrid grid, Point from, Point monster)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        return grid.FindPathTo(from, p => p.DistanceTo(monster) <= 15 && grid.IsLineClear(p, monster, RangedPositioning.MissileHalfWidth)) is { Count: > 0 } path ? path[^1] : null;
     }
 
     /// <summary>The middle of <paramref name="room"/>, in subtiles from the level's corner.</summary>

@@ -103,10 +103,7 @@ public sealed class AreaClearer : INearbyFight
                 return;
             }
 
-            // (A search limited to the fight distance: a full one across a big level, for a monster on the far side of
-            // a wall, takes seconds each.)
-            if (!grid.IsLineClear(player.Position, target.Position, RangedPositioning.MissileHalfWidth)
-                && grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 2, maxLength: 2 * ThreatTracker.FightRange) is null)
+            if (!ThreatTracker.InReach(grid, player.Position, target.Position, RangedPositioning.MissileHalfWidth))
             {
                 skipped.Add(target.Id); // behind walls and far round (or no way at all): leave it
                 continue;
