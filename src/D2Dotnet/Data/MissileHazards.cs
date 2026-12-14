@@ -216,6 +216,7 @@ public sealed class MissileHazards
 
         if (monsters is null)
             return;
+        FindPets(tables, monsters, made, id);
         var monsterId = monsters.FindColumn("*hcIdx", "hcIdx");
         for (var row = 0; row < monsters.RowCount; row++)
         {
@@ -230,6 +231,34 @@ public sealed class MissileHazards
                     foreach (var missile in missiles)
                         Add(_monsters, missile, (MonsterId)value);
                 }
+            }
+        }
+    }
+
+    // What a class's own pets and traps shoot is its skill's (skills.txt's summon column): a Necromancer's mages, an Assassin's
+    // sentries. The tables name only the first of a numbered family (necromage1; the game takes the one of the mage's element),
+    // so the others of it go with it.
+    private void FindPets(Tables tables, ExcelTable monsters, Dictionary<string, HashSet<string>> made, int id)
+    {
+        var rows = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        for (var row = 0; row < monsters.RowCount; row++)
+            rows.TryAdd(monsters.GetString(row, "Id"), row);
+        foreach (var skill in tables.SkillRows.Values)
+        {
+            if (id < 0 || tables.Skills.GetString(skill, "charclass").Length == 0 || !tables.Skills.TryGetInt64(skill, id, out var value)
+                || !rows.TryGetValue(tables.Skills.GetString(skill, "summon"), out var pet))
+                continue;
+            var skills = Enumerable.Range(1, 8).Select(i => monsters.GetString(pet, $"Skill{i}"))
+                .Concat(Enumerable.Range(1, 5).Select(i => tables.Skills.GetString(skill, $"sumskill{i}")));
+            foreach (var missile in Tree(tables, Named(monsters, pet, MonsterMissileColumns)).Concat(skills.SelectMany(s => made.GetValueOrDefault(s) ?? [])))
+            {
+                Add(_skills, missile, (SkillId)value);
+                if (!char.IsAsciiDigit(missile[^1]))
+                    continue;
+                var family = missile.TrimEnd("0123456789".ToCharArray());
+                foreach (var other in tables.MissileRows.Keys.Where(m => m.Length > family.Length && m.StartsWith(family, StringComparison.OrdinalIgnoreCase)
+                             && m.AsSpan(family.Length).IndexOfAnyExceptInRange('0', '9') < 0))
+                    Add(_skills, other, (SkillId)value);
             }
         }
     }
