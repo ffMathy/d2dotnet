@@ -161,9 +161,9 @@ public sealed class StashAndSaleTests
     {
         var sword = Of("clm", 80, new Stat(StatId.AllSkills, 8)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
         var shield = Of("lrg", 81, new Stat(StatId.Durability, 20), new Stat(StatId.MaxDurability, 20)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
-        var helms = Enumerable.Range(0, 8).Select(i => Of("skp", 90 + (uint)i) with { Location = ItemLocation.Inventory, Position = new Point(1 + i / 2 * 2, i % 2 * 2) }).ToList();
+        var helms = Enumerable.Range(0, 8).Select(i => Of("skp", 90 + (uint)i) with { Quality = i < 4 ? ItemQuality.Normal : ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(1 + i / 2 * 2, i % 2 * 2) }).ToList();
         IEnumerable<Item> stash = stashFull ? [.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)] : [];
-        var bank = new Bank([sword, shield, Dagger(skills: 0), .. helms, .. stash]) { BagStaysOpen = true };
+        var bank = new Bank([sword, shield, Dagger(skills: 0), Worn("crn"), .. helms, .. stash]) { BagStaysOpen = true };
         bank.Game.Menus = new OpenMenus { Inventory = true };
         var before = bank.Game.Inventory.Items.Select(i => i.Id).ToHashSet();
 
@@ -347,7 +347,7 @@ public sealed class StashAndSaleTests
             {
                 Items = [.. items.Select(i => i.Id == held.Id ? i with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }
                     : i.Id == shield?.Id ? i with { Location = ItemLocation.Inventory, Position = new Point(place!.Value.X, place.Value.Y) }
-                    : i.Location == ItemLocation.Equipped ? i with { Location = ItemLocation.Cursor } : i)],
+                    : i.Location == ItemLocation.Equipped && i.Class == ItemId.Dagger ? i with { Location = ItemLocation.Cursor } : i)],
             };
         }
 
