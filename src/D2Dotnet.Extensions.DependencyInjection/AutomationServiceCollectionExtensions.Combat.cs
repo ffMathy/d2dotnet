@@ -65,18 +65,23 @@ public static partial class AutomationServiceCollectionExtensions
         // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
-            sp.Log<SorceressMeteorTactics>()));
+            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>() });
+        services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time));
+        services.TryAddSingleton<CrowdBlastOptions>();
+        services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
+            sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
+            sp.Log<CrowdBlast>()));
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
 
         // The class's attack: the skill table, with the fight buffs first, then the Meteor and the Corpse Explosion (each
         // does nothing for a build without its skill). The attack and its Meteor share one motion tracker.
         services.TryAddSingleton(sp => new SkillTableAttack(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<IScreenAim>(),
             sp.Get<IUnitTargeter>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<FlinchWatch>(),
-            sp.Get<MonsterMotionTracker>(), new AttackTacticsChain(sp.Get<FightBuffs>(), sp.Get<SorceressMeteorTactics>(), sp.Get<CorpseExplosionFollowUp>()),
+            sp.Get<MonsterMotionTracker>(), new AttackTacticsChain(sp.Get<FightBuffs>(), sp.Get<CrowdBlast>(), sp.Get<SorceressMeteorTactics>(), sp.Get<CorpseExplosionFollowUp>()),
             sp.Log<SkillTableAttack>(), sp.Get<ICharacterProfileProvider>(),
             new MeleeSwing(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(),
                 sp.Get<IGameInput>(), sp.Get<IGameClock>()),
-            sp.Get<WeaponSkills>()));
+            sp.Get<WeaponSkills>()) { Casts = sp.Get<SkillCooldowns>() });
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 

@@ -104,6 +104,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         IUnitTargeter targeter, SkillMana mana, SkillKeyBinder keys, ISkillCaster caster, IGameInput input, IGameClock clock, FlinchWatch flinches, MonsterMotionTracker motion, IAttackTactics? tactics = null,
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
+        ArgumentNullException.ThrowIfNull(clock);
+        Casts = new SkillCooldowns(clock.Time);
         _melee = melee;
         _weapons = weapons;
         ArgumentNullException.ThrowIfNull(reader);
@@ -240,15 +242,18 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         [SkillId.Blizzard] = TimeSpan.FromMilliseconds(45 * 40),
     }.ToFrozenDictionary();
 
-    // When each skill with a cooldown was last cast.
-    private readonly Dictionary<SkillId, DateTime> _castAt = [];
+    // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
+    /// <summary>When each skill the game makes her wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
+    public SkillCooldowns Casts { get; init; }
 
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
     public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
 
     // True while the skill's cooldown since its last cast is not over.
-    private bool Cooling(SkillId skill) =>
-        Cooldowns.TryGetValue(skill, out var cooldown) && _castAt.TryGetValue(skill, out var at) && Now() < at + cooldown;
+    private bool Cooling(SkillId skill) => Casts.Cooling(skill);
+
+    /// <summary>The resistance that stops <paramref name="skill"/>; null for one with none.</summary>
+    public static StatId? ResistanceOf(SkillId skill) => TryResistance(skill, out var resistance) || Physical.Contains(skill) ? resistance : null;
 
     // (Stage 46.) Skills that hit everything round her, not round where they land (War Cry): for a pack as AreaSkills are,
     // apart from them as skills.txt gives them no area missile (SkillTraitsTests).
@@ -287,7 +292,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
         if (watch.ElapsedMilliseconds > 150)
             Log($"Slow attack start: {watch.ElapsedMilliseconds} ms choosing and aiming at {target.Class} ({choosing} ms choosing, "
                 + $"{(GC.GetTotalPauseDuration() - pausedBefore).TotalMilliseconds:0} ms of it the collector's pauses; the choice's parts: {_chooseLaps}).");
-        // (Stage 36: the Meteor at her own feet, else at the mercenary's pack, is the SorceressMeteorTactics'.)
+        // (A Meteor at her own feet, or on her mercenary's spot: the CrowdBlast's.)
         if (Tactics is { } before)
             await before.BeforeAttackAsync(player, cancellationToken).ConfigureAwait(false);
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
@@ -330,7 +335,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IHurtCheck
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
                     if (manaBefore - (me.GetStat(StatId.Mana) ?? 0) < _mana.ManaCostOf(player, chosen) / 2 && Now() < deadline)
                         continue;
-                    _castAt[chosen] = Now();
+                    Casts.Cast(chosen);
                     return;
                 }
 

@@ -22,10 +22,16 @@ public sealed class MonsterMotionTracker
     {
         _seen.Clear();
         _since.Clear();
+        _moments.Clear();
     }
 
     // Where each monster stands, since when, and when it was last read there.
     private readonly Dictionary<UnitId, (Point At, DateTime Since, DateTime Read)> _since = [];
+
+    // Where each was a moment ago (two reads kept, half a second apart at the least), for telling which come closer.
+    private readonly Dictionary<UnitId, ((Point At, DateTime Read) Older, (Point At, DateTime Read) Newer)> _moments = [];
+
+    private static readonly TimeSpan Moment = TimeSpan.FromMilliseconds(400);
 
     // Not read for this long, it may have been anywhere meanwhile: what it stood before is forgotten.
     private static readonly TimeSpan Unseen = TimeSpan.FromSeconds(3);
@@ -36,11 +42,28 @@ public sealed class MonsterMotionTracker
         ArgumentNullException.ThrowIfNull(monsters);
         var now = Now();
         foreach (var monster in monsters)
+        {
+            if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Newer.Read > Unseen)
+                _moments[monster.Id] = ((monster.Position, now), (monster.Position, now));
+            else if (now - moments.Newer.Read >= Moment)
+                _moments[monster.Id] = (moments.Newer, (monster.Position, now));
             _since[monster.Id] = (monster.Position, _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && now - was.Read <= Unseen ? was.Since : now, now);
+        }
+
         if (_since.Count <= 500)
             return;
         foreach (var gone in _since.Where(kv => now - kv.Value.Read > Unseen).Select(kv => kv.Key).ToList())
+        {
             _since.Remove(gone);
+            _moments.Remove(gone);
+        }
+    }
+
+    /// <summary>True when the monster is nearer to <paramref name="to"/> than where it was half a second to a second ago.</summary>
+    public bool ComesCloser(Monster monster, Point to)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _moments.TryGetValue(monster.Id, out var moments) && moments.Older.At.DistanceTo(to) - monster.Position.DistanceTo(to) >= 1;
     }
 
     /// <summary>How long the monster has stood on the very spot it is on, as far as it was read; zero for one not read there.</summary>

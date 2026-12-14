@@ -116,6 +116,74 @@ public sealed partial class FightEngineTests
         Assert.Equal(SkillId.Meteor, attack.Choose(f.Roles.Her, foe));
     }
 
+    private static (CrowdBlast Blast, Clicks Input, MonsterMotionTracker Motion) BlastOf(Fixture f)
+    {
+        var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
+        // (Her mana falls with the cast.)
+        input.OnCast = () => f.Roles.Her = Fiery(f, (f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
+        return (new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
+            new SkillCooldowns(f.Clock.Time), logger: f.Lines), input, motion);
+    }
+
+    [GoldenFact]
+    public async Task More_than_three_closing_in_on_her_bring_a_Meteor_down_at_her_own_feet()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = Fiery(f, mana: 1000);
+        var (blast, input, motion) = BlastOf(f);
+        async Task<bool> Step(int off, int count, MonsterType type = MonsterType.Normal)
+        {
+            f.World.Monsters.Clear();
+            for (var i = 0; i < count; i++)
+                f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off, 100 + i), type: type));
+            motion.Read(f.World.Monsters);
+            return await blast.BeforeAttackAsync(f.Roles.Her);
+        }
+
+        async Task<bool> Come(int count, MonsterType type = MonsterType.Normal)
+        {
+            motion.ForgetGame();
+            Assert.False(await Step(12, count, type)); // too far off still
+            f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+            return await Step(6, count, type);
+        }
+
+        Assert.False(await Come(3)); // three are not more than three
+        Assert.True(await Come(4));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Contains(f.Lines.Lines, l => l == "Meteor at her own feet: 4 Zombie closing in on her.");
+        Assert.False(await Step(5, 4)); // the game does not cast another yet
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        Assert.False(await Step(5, 4)); // near, but none comes closer any more: they shoot
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        Assert.True(await Step(0, 4)); // at her already
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        Assert.False(await Come(4, MonsterType.Unique)); // a boss about: she steps away instead
+    }
+
+    [GoldenFact]
+    public async Task More_than_three_round_a_mercenary_who_stood_for_two_seconds_bring_a_Meteor_down_on_him()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        f.Roles.Her = Fiery(f, mana: 1000);
+        var (blast, input, motion) = BlastOf(f);
+        f.World.Monsters.Add(Foe(50, new Point(112, 100), kind: MonsterId.Guard));
+        for (var i = 0; i < 4; i++)
+            f.World.Monsters.Add(Foe((uint)(i + 1), new Point(113, 99 + i)));
+        motion.Read(f.World.Monsters);
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(2.1));
+        motion.Read(f.World.Monsters);
+        Assert.True(await blast.BeforeAttackAsync(f.Roles.Her));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith("Meteor on her mercenary's spot: 4 Zombie round him", StringComparison.Ordinal));
+        // He moved on, or only three are left: none.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(1.3));
+        f.World.Monsters.RemoveAt(4);
+        motion.Read(f.World.Monsters);
+        Assert.False(await blast.BeforeAttackAsync(f.Roles.Her));
+    }
+
     private static MainPlayer Fiery(Fixture f, int mana) => f.Roles.Her with
     {
         Stats = new StatList([new Stat(StatId.Life, 100), new Stat(StatId.MaxLife, 100), new Stat(StatId.Level, 8), new Stat(StatId.Mana, mana)]),

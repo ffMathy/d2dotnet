@@ -256,7 +256,7 @@ public abstract partial class CastBlinkMobility : IMobility
     }
 
     // What the time between two hops of a trip went to, by what she did then; what she stopped for (a fight, a rest) apart.
-    private readonly Dictionary<string, double> _gapParts = [];
+    private readonly Dictionary<string, double> _gapParts = [], _gapNow = [];
     private DateTime? _partSince;
     private double _stoppedMs;
     private bool _stopped;
@@ -271,7 +271,7 @@ public abstract partial class CastBlinkMobility : IMobility
         if (_lastHopEnd is not { } end)
             return;
         var now = Now();
-        _gapParts[part] = _gapParts.GetValueOrDefault(part) + (now - (_partSince ?? end)).TotalMilliseconds;
+        _gapNow[part] = _gapNow.GetValueOrDefault(part) + (now - (_partSince ?? end)).TotalMilliseconds;
         (_partSince, _stopped) = (now, _stopped | stop);
     }
 
@@ -303,8 +303,12 @@ public abstract partial class CastBlinkMobility : IMobility
                 (_stoppedMs, _stops) = (_stoppedMs + (start - end).TotalMilliseconds, _stops + 1);
             else
                 _hopGapMs += (start - end).TotalMilliseconds;
+            // (Only now: what comes after a trip's last hop is no pause between two.)
+            foreach (var (part, spent) in _gapNow)
+                _gapParts[part] = _gapParts.GetValueOrDefault(part) + spent;
         }
 
+        _gapNow.Clear();
         _stopped = false;
         var moved = await CastToAsync(to, quick: true, raw: raw, cancellationToken: cancellationToken).ConfigureAwait(false);
         var took = (Now() - start).TotalMilliseconds;
@@ -336,6 +340,7 @@ public abstract partial class CastBlinkMobility : IMobility
             + (_stops > 0 ? $", {_stops} stops of {_stoppedMs / 1000:F1} s" : "")
             + (_gapParts.Where(p => p.Value >= 10).OrderByDescending(p => p.Value).Select(p => $"{p.Key} {p.Value:0}").ToList() is { Count: > 0 } parts ? $"; between them, ms: {string.Join(", ", parts)}." : "."));
         _gapParts.Clear();
+        _gapNow.Clear();
         (_stoppedMs, _stops, _stopped, _partSince) = (0, 0, false, null);
         _hopGapMs = _failedHopMs = 0;
         _failedHops = 0;

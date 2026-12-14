@@ -366,3 +366,43 @@ D2Dotnet.Automation.Combat.FightSession.RaiserHops.set -> void
 D2Dotnet.Automation.Combat.IAttackTactics.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
 D2Dotnet.Automation.Combat.IAttackStrategy.StopsAtFirstHit(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> bool
 D2Dotnet.Automation.Combat.AttackTacticsChain.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
+D2Dotnet.Automation.Combat.CrowdBlast
+D2Dotnet.Automation.Combat.CrowdBlastOptions
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.ToString() -> string!
+static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator !=(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
+static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator ==(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Combat.CrowdBlastOptions.Equals(object? obj) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Equals(D2Dotnet.Automation.Combat.CrowdBlastOptions? other) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.<Clone>$() -> D2Dotnet.Automation.Combat.CrowdBlastOptions!
+D2Dotnet.Automation.Combat.CrowdBlastOptions.CrowdBlastOptions() -> void
+D2Dotnet.Automation.Combat.SkillCooldowns
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.get -> D2Dotnet.Automation.Combat.SkillCooldowns?
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Cooldowns.init -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.SkillCooldowns(System.TimeProvider! time) -> void
+D2Dotnet.Automation.Combat.SkillCooldowns.Cast(D2Dotnet.SkillId skill) -> void
+static D2Dotnet.Automation.Combat.SkillTableAttack.ResistanceOf(D2Dotnet.SkillId skill) -> D2Dotnet.StatId?
+D2Dotnet.Automation.Combat.SkillCooldowns.Cooling(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Combat.CrowdBlast.CrowdBlast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillKeyBinder! keys, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.SkillCooldowns! cooldowns, D2Dotnet.Automation.Combat.CrowdBlastOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Blasts.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Blasts.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Crowd.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Crowd.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Near.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AtArmsLength.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AtArmsLength.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.NearMercenary.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.NearMercenary.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Reach.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Reach.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MercenaryStill.get -> System.TimeSpan
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MercenaryStill.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MinimumLevel.get -> int
+D2Dotnet.Automation.Combat.CrowdBlastOptions.MinimumLevel.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.Near.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.BeforeAttackAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Combat.CrowdBlast.ClosingIn(D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! enemies) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Combat.MonsterMotionTracker.ComesCloser(D2Dotnet.Game.Monster! monster, D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
+D2Dotnet.Automation.Combat.SkillTableAttack.Casts.init -> void
