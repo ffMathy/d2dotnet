@@ -200,9 +200,9 @@ public sealed class ThreatAssessment : IThreatAssessment
     {
         ArgumentNullException.ThrowIfNull(her);
         var there = her with { Area = area };
-        // (A pack of its kind each, as the game places them: those that reach her first before the rest of them.)
+        // (A pack of each kind, as the game places them: those that reach her first before the rest of them.)
         var packs = _strength.MonstersOf(area, _acts.KnownAct?.Difficulty ?? Difficulty.Normal)
-            .Select(kind => Assess(there, her.Position, Group(her, kind, _options.AreaPack, MonsterType.Normal, 0), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
+            .Select(kind => Assess(there, her.Position, PackOf(her, kind), ThreatStay.Fighting)).MaxBy(r => r.LifeShare);
         var encounter = _strength.CertainIn(_data, area).Select(certain =>
         {
             Monster[] all = [.. Group(her, certain.Kind, 1, certain.Type, 0).Select(m => m with { Mods = certain.Mods }),
@@ -211,6 +211,14 @@ public sealed class ThreatAssessment : IThreatAssessment
             return report with { Reason = $"{certain.Name}: {report.Reason}" };
         }).MaxBy(r => r.LifeShare);
         return new AreaThreat(packs ?? ThreatReport.None, encounter ?? ThreatReport.None);
+    }
+
+    // So many as stand close in an area (AreaPack), of packs of the kind with its followers.
+    private Monster[] PackOf(MainPlayer her, MonsterId kind)
+    {
+        var pack = _strength.PackOf(kind);
+        var one = Enumerable.Repeat(pack.Kind, pack.Count).Concat(Enumerable.Repeat(pack.Follower, pack.Followers)).ToArray();
+        return [.. Enumerable.Range(0, _options.AreaPack).SelectMany(i => Group(her, one[i % one.Length], 1, MonsterType.Normal, i))];
     }
 
     private bool FromAfar(MainPlayer her) => _profiles.For(her).Style.Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
