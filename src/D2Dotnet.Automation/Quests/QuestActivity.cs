@@ -203,6 +203,13 @@ public sealed class QuestServices
     public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
+    /// <summary>
+    /// Strikes the nearest object of <paramref name="objectClass"/> with the weapon in hand, blow after blow, until
+    /// <paramref name="done"/> holds; false when it never did.
+    /// </summary>
+    public Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, CancellationToken cancellationToken = default) =>
+        Objects.StrikeObjectAsync(objectClass, done, cancellationToken: cancellationToken);
+
     /// <summary>Picks up what is worth it (the quest items kept among it) within <paramref name="range"/>.</summary>
     public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default) => Loot.PickUpNearbyAsync(range, cancellationToken);
 
@@ -280,6 +287,27 @@ public sealed class QuestServices
 
     /// <summary>Fights the monster <paramref name="monster"/> for up to <paramref name="seconds"/> or until it is dead.</summary>
     public Task FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken = default) => Acts.MonsterFight.FightAsync(monster, seconds, cancellationToken);
+
+    /// <summary>The drops of the quests' bosses: picked up where they fell, gone back for when she had to leave.</summary>
+    public BossLoot BossLoot => new(this);
+
+    /// <summary>The quests' rewards: the talks they are given in, and which still wait.</summary>
+    public QuestRewards Rewards => new(this, Acts.Folder);
+
+    /// <summary><see cref="FightBossAsync"/>, and once he is dead his drop picked up where he fell.</summary>
+    public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
+        BossLoot.KillAsync(isBoss, name, watched => FightBossAsync(watched, name, cancellationToken), cancellationToken);
+
+    /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once he is dead picks up his drop where he fell; false while he lives.</summary>
+    public Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(boss);
+        return BossLoot.KillAsync(m => m.IsEnemy && m.Id == boss.Id, name, async alive =>
+        {
+            await FightAsync(boss.Id, seconds, cancellationToken).ConfigureAwait(false);
+            return !ReadMonsters().Any(alive);
+        }, cancellationToken);
+    }
 
     /// <summary>Leaves the game and starts a new one on the same difficulty.</summary>
     public Task NewGameAsync(CancellationToken cancellationToken = default) => Acts.NewGames.NewGameAsync(cancellationToken: cancellationToken);
@@ -430,11 +458,15 @@ public abstract class QuestActivity : IQuestActivity
     /// <summary>The quest's name as the quest log shows it, for the panel.</summary>
     public virtual string Title => QuestTitles.Of(Quest);
 
-    /// <summary>The quest's id, for the log's lines ("Trying Act1DenOfEvil again.").</summary>
+    /// <summary>The quest's id, for the log's lines ("Trying Act1DenOfEvil again."); an errand's own name ("Act4Waypoints").</summary>
     public virtual string LogName => Quest.ToString();
 
     /// <inheritdoc/>
-    public virtual bool WaitsForGuideLevel => true;
+    public virtual bool IsErrand => false;
+
+    // (The way to Act 5's waypoints waited for the level Diablo is fought at.)
+    /// <inheritdoc/>
+    public virtual bool WaitsForGuideLevel => !IsErrand;
 
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];
@@ -458,6 +490,14 @@ public abstract class QuestActivity : IQuestActivity
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
         await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Waits until the quest log counts what was just done (<see cref="IsDone"/>), up to 3 s.</summary>
+    protected async Task WaitUntilCountedAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    {
+        var since = Services.Clock.Time.GetUtcNow();
+        while (!IsDone(context) && Services.Clock.Time.GetUtcNow() - since < TimeSpan.FromSeconds(3))
+            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Quest.Counted", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The quest's own steps. May throw an <see cref="AutomationInterruptedException"/>.</summary>

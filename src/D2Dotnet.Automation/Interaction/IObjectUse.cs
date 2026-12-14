@@ -24,4 +24,21 @@ public interface IObjectUse
     /// <param name="only">That one object, when given.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Strikes the nearest object of <paramref name="objectClass"/> with the weapon in hand, blow after blow from the same
+    /// spot, until <paramref name="done"/> holds: one that takes more than one (the Compelling Orb two, the Hellforge
+    /// three). False when it never did.
+    /// </summary>
+    /// <param name="objectClass">The object's kind.</param>
+    /// <param name="done">What the last blow does.</param>
+    /// <param name="maxStrikes">The most clicks given.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    async Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, int maxStrikes = 8, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        for (var strike = 0; strike < maxStrikes && !done(); strike++)
+            await UseObjectAsync(objectClass, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return done();
+    }
 }

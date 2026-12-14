@@ -74,7 +74,8 @@ public sealed class Act1QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo BurialGrounds", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss BloodRaven", "TravelTo RogueEncampment",
+            "TravelTo BurialGrounds", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss BloodRaven", "Proof BloodRaven killed",
+            "WalkTo (1310, 1200) within 6", "FightNearby 20", "PickUpNearby 30", "TravelTo RogueEncampment",
             "TalkTo Kashya 6", "Proof talked to Kashya", "Proof Act1SistersBurialGrounds goal met",
         ], bot.Calls);
         Assert.Contains($"BloodRaven is placed at {new Point(1300, 1200)}: going there.", log.Lines);
@@ -462,7 +463,7 @@ public sealed class Act1QuestsTests
             QuestId.Act1SistersToTheSlaughter, QuestId.Act1SistersToTheSlaughter, QuestId.Act1SistersToTheSlaughter,
         ], all.Select(q => q.Quest));
         Assert.All(all.Take(7).Where(q => q is not RespecActivity), q => Assert.Equal(QuestTitles.Of(q.Quest), q.Title));
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static GameDatabase Data => GoldenGame.Install!.Data;

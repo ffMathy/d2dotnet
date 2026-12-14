@@ -19,7 +19,9 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
     private readonly IActivityReporter _reporter;
     private readonly IDisposable _subscription;
     private readonly Throttled<CharacterPanelModel?> _character = new(TimeSpan.FromSeconds(1), null);
+    private readonly IDisposable _rewardsTold;
     private volatile string _quest = "";
+    private volatile string _rewards = "";
 
     /// <summary>
     /// The panel of the activities <paramref name="events"/> announce, the step <paramref name="reporter"/> reports, and
@@ -31,6 +33,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         ArgumentNullException.ThrowIfNull(events);
         (_reporter, _data) = (reporter, data);
         _subscription = events.Subscribe<ActivityStarted>(e => _quest = e.Title);
+        _rewardsTold = events.Subscribe<RewardsWaiting>(e => _rewards = e.Rewards.Count == 0 ? "" : "Rewards waiting: " + string.Join(", ", e.Rewards));
     }
 
     /// <summary>The quest (or errand) she is on, as the last <see cref="ActivityStarted"/> named it.</summary>
@@ -45,6 +48,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         var me = context.Player;
         scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, dead: me?.GetStat(StatId.Life) is <= 0);
         scene.Why = _reporter.Why;
+        scene.Rewards = _rewards;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
         scene.Character = _character.Get(context.Now, last =>
         {
@@ -80,5 +84,9 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
     }
 
     /// <summary>Stops listening for the activities.</summary>
-    public void Dispose() => _subscription.Dispose();
+    public void Dispose()
+    {
+        _subscription.Dispose();
+        _rewardsTold.Dispose();
+    }
 }

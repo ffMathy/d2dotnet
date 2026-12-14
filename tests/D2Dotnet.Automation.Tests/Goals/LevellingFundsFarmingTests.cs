@@ -60,7 +60,7 @@ public sealed class LevellingFundsFarmingTests
         Stats = new StatList([new Stat(StatId.Life, (int)Math.Ceiling(Monster.FullLife * lifePercent / 100.0))]),
     };
 
-    private sealed class NoFiles : IGameFileProvider
+    internal sealed class NoFiles : IGameFileProvider
     {
         public bool Exists(string path) => false;
 

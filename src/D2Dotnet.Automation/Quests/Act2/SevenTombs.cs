@@ -78,13 +78,12 @@ public sealed class SevenTombs : QuestActivity
         {
             Log($"Duriel found (life {duriel.LifePercent}%).");
             bot.Proof("Duriel found");
-            await Services.FightAsync(duriel.Id, seconds: 180, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Services.KillUnitAsync(duriel, "Duriel", seconds: 180, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         // Tyrael waits behind the lair's door.
         if (bot.ReadMonsters().All(m => m.Class != MonsterId.Duriel || !m.IsEnemy))
         {
-            bot.Proof("Duriel dead");
             // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
             await bot.TalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");

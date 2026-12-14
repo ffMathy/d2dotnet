@@ -5,8 +5,10 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -51,9 +53,6 @@ public sealed class ActivityPreparationRoles
     /// <summary>A dialog or shop left open by an earlier run, closed.</summary>
     public required INpcDialogOpener Dialogs { get; init; }
 
-    /// <summary>The talks with the givers of the rewards.</summary>
-    public required INpcTalk Npcs { get; init; }
-
     /// <summary>The act's town, and the way there by waypoint or on foot.</summary>
     public required ITraveler Traveler { get; init; }
 
@@ -89,6 +88,15 @@ public sealed class ActivityPreparationRoles
 
     /// <summary>The panels' clicks, the preparation's own.</summary>
     public required GameUi Ui { get; init; }
+
+    /// <summary>Her own weapon, taken off for a quest's: worn again before anything else is begun.</summary>
+    public required EquipmentService Equipment { get; init; }
+
+    /// <summary>The drop of a boss she had to leave behind, gone back for; null: none is.</summary>
+    public BossLoot? BossLoot { get; init; }
+
+    /// <summary>The rewards' talks, and which still wait.</summary>
+    public required QuestRewards Rewards { get; init; }
 
     /// <summary>The town visit.</summary>
     public required ITownVisits Visits { get; init; }
@@ -188,12 +196,13 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         {
             var status = _roles.Reader.ReadQuests().GetValueOrDefault(quest.Quest);
             // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
-            if (quest.RewardGivers.Count == 0 || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
+            // (Nor one given on an anvil: run 1059 talked to Larzuk and Anya eleven times for nothing.)
+            if (quest.RewardGivers.Count == 0 || QuestRewards.IsGivenOnAnAnvil(quest.Quest) || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
                 || !_rewardsAsked.Add(quest.Quest))
                 continue;
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
-                await _roles.Npcs.TalkToAsync(giver, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Rewards.TalkAsync(giver, cancellationToken: cancellationToken).ConfigureAwait(false);
             _roles.QuestLog.Take($"{quest.Quest} reward");
         }
     }
@@ -266,6 +275,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation
             _statesLogged = true;
             var states = _roles.Reader.ReadQuests();
             Log("Quest log: " + string.Join(", ", Enum.GetValues<QuestId>().Select(q => $"{q} {states.GetValueOrDefault(q)}")) + ".");
+            Log(_roles.Rewards.Line());
             // How long the reads the fight repeats take (a slow one delays every reaction).
             var watch = System.Diagnostics.Stopwatch.StartNew();
             for (var i = 0; i < 20; i++)
@@ -294,14 +304,23 @@ public sealed partial class ActivityPreparation : IActivityPreparation
             Log("Waypoints missing: " + string.Join(", ", Enum.GetValues<ActId>().Where(a => _roles.Waypoints.HasBeenInAct(a, _roles.Act.Act.Act))
                 .SelectMany(a => _roles.Waypoints.WaypointsOf(a)).Where(w => !_roles.Waypoints.Has(Player(), w))) + ".");
         }
+        // Her own weapon first: whatever comes next is walked and fought with it (a quest that wants Khalim's Will or the
+        // hammer takes it up again at the orb or the forge).
+        if (_roles.Equipment.HasOldWeapon)
+            await _roles.Equipment.PutBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
         await CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
             await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Retreat.QuickReturn = false;
+        // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
+        // another portal or another game takes it from her).
+        if (_roles.BossLoot is { } loot)
+            await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // Records the town she stands in (a town's waypoint is always active): she has been in its act. (Bot.RememberTown.)

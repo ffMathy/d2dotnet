@@ -94,6 +94,7 @@ public sealed class Act5QuestsTests
             $"Rescue on Mount Arreat: to the cage at {new Point(1100, 1000)} (1 left after it).",
             $"Rescue on Mount Arreat: to the cage at {new Point(1300, 1000)} (0 left after it).",
             "Rescue on Mount Arreat: 2 cages opened; to Qual-Kehk.",
+            "Qual-Kehk gave nothing.",
         ], log.Lines);
         Assert.True(quest.IsDone(Context));
     }
@@ -134,6 +135,7 @@ public sealed class Act5QuestsTests
         [
             "Prison of Ice: to Anya in the Frozen River.", $"Prison of Ice: Anya is placed at {Anya}.",
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
+            "Malah gave ScrollOfResistance.",
         ], log.Lines);
         Assert.Equal(["PrisonOfIceQuest.Run", "PrisonOfIceQuest.Run"], bot.Clock.Waits);
         // (Not done while Malah's scroll is carried: the town's routine reads it.)
@@ -201,12 +203,12 @@ public sealed class Act5QuestsTests
         Assert.Equal(
         [
             "TravelTo Harrogath", "TalkTo Drehya 6", "UseObject PermanentTownPortal", "TravelTo HallsOfVaught", "WalkTo (1400, 1000) within 20",
-            "FightBoss Nihlathak", "Proof Nihlathak killed", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
+            "FightBoss Nihlathak", "Proof Nihlathak killed", "FightNearby 20", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
         ], bot.Calls);
         Assert.Equal(
         [
             "Betrayal of Harrogath: to Nihlathak in the Halls of Vaught.", "Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.",
-            "Nihlathak killed.", "Act5BetrayalOfHarrogath: the goal is met.",
+            "Nihlathak killed.", "Looted Nihlathak: nothing lay there.", "Act5BetrayalOfHarrogath: the goal is met.",
         ], log.Lines);
     }
 
@@ -219,7 +221,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo HallsOfVaught", "ExploreLevel", "FightBoss Nihlathak", "PickUpNearby 30", "TravelTo Harrogath", "TalkTo Drehya 6",
+            "TravelTo HallsOfVaught", "ExploreLevel", "FightBoss Nihlathak", "TravelTo Harrogath", "TalkTo Drehya 6",
         ], bot.Calls);
         Assert.Equal("Act5BetrayalOfHarrogath: the quest log has not moved on.", log.Lines[^1]);
     }
@@ -319,15 +321,15 @@ public sealed class Act5QuestsTests
         [
             "TravelTo ThroneOfDestruction", "WalkTo (1526, 1015) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
-            "FightBoss Baal", "Proof Baal killed",
+            "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
             "Eve of Destruction: to Baal's throne.", $"Eve of Destruction: Baal's throne at {Throne}.",
-            $"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", "Baal killed.",
+            $"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", "Baal killed.", "Looted Baal: nothing lay there.",
             "Act5EveOfDestruction: the goal is met.",
         ], log.Lines);
-        Assert.Equal(["EveOfDestructionQuest.Run", "EveOfDestructionQuest.Run"], bot.Clock.Waits);
+        Assert.Equal(["EveOfDestructionQuest.Run", "Quest.Counted"], bot.Clock.Waits);
     }
 
     [Fact]
@@ -338,7 +340,7 @@ public sealed class Act5QuestsTests
 
         await new EveOfDestruction(services, new BaalWavesTactic(services)).RunAsync(Context);
 
-        Assert.Equal(["ExploreLevel", "FightBoss Baal", "Proof Baal killed"], bot.Calls);
+        Assert.Equal(["ExploreLevel", "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
         Assert.Equal("Baal killed.", log.Lines[0]);
     }
 
@@ -503,7 +505,7 @@ public sealed class Act5QuestsTests
             typeof(RewardsActivity), typeof(CollectWaypointsActivity), typeof(EveOfDestruction),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act5EveOfDestruction, all[^1].Quest);
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area = AreaId.Harrogath)

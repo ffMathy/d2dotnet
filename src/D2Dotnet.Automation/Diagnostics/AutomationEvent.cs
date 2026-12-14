@@ -38,3 +38,7 @@ public sealed record KeyMoment(string Moment, bool LogScreenshot = true) : Autom
 /// </summary>
 /// <param name="Title">The activity's title, as a player would say it.</param>
 public sealed record ActivityStarted(string Title) : AutomationEvent;
+
+/// <summary>Which quest rewards she has not collected yet, told before each activity: the overlay's panel names them.</summary>
+/// <param name="Rewards">The rewards as a player says them ("Charsi's imbue"); empty: none waits.</param>
+public sealed record RewardsWaiting(IReadOnlyList<string> Rewards) : AutomationEvent;

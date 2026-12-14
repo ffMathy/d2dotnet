@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Tests.Quests;
 /// hammer worn for the strikes, Terror's End through the DiabloSealsTactic), each step the old quest's, over a
 /// <see cref="FakeGameState"/> the fake bot reads and answers each step in.
 /// </summary>
-public sealed class Act4QuestsTests
+public sealed partial class Act4QuestsTests
 {
     private static readonly ActivityContext Context = new(new ActivityReporter());
 
@@ -38,7 +38,8 @@ public sealed class Act4QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo PlainsOfDespair", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Izual", "TravelTo PandemoniumFortress",
+            "TravelTo PlainsOfDespair", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Izual", "Proof Izual killed",
+            "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress",
             "TalkTo Tyrael2 6", "Proof talked to Tyrael2", "Proof Act4TheFallenAngel goal met",
         ], bot.Calls);
         Assert.Equal("Act4TheFallenAngel: to PlainsOfDespair for Izual.", log.Lines[0]);
@@ -67,18 +68,18 @@ public sealed class Act4QuestsTests
             "KeepQuestItem MephistosSoulstone", "KeepQuestItem HellforgeHammer", "TravelTo PandemoniumFortress", "TalkTo DeckardCain4 6",
             "TravelTo RiverOfFlame", "WalkTo (1300, 1300) within 8", "FightBoss Hephasto", "FightNearby 30", "PickUpNearby 30",
             "Proof got the Hellforge Hammer", "WalkTo (1300, 1300) within 6", "FightNearby 20", "UseObject HellForge",
-            "WearInHand HellforgeHammer", "UseObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
+            "WearInHand HellforgeHammer", "TopUpMana 50", "StrikeObject HellForge", "WearOldWeapon HellforgeHammer 7", "Proof the soulstone smashed",
             "FightNearby 20", "PickUpNearby 30", "Proof the forge's reward",
         ], bot.Calls);
         Assert.Equal(
         [
             "Hell's Forge: Mephisto's Soulstone from Cain.", "Hell's Forge: to the Hellforge in the River of Flame.",
-            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.",
+            "Hell's Forge: the soulstone is smashed.", $"Hell's Forge: the forge gave its rune after {0.0:0.0} s.", "Looted the Hellforge: 1 thing taken (LemRune), 0 left.",
         ], log.Lines);
         Assert.True(bot.HasItem(ItemId.LemRune));
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.Null(bot.Store.OldWeapon("Her"));
-        Assert.Equal(["HellForgeQuest.Run"], bot.Clock.Waits);
+        Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
 
@@ -123,6 +124,36 @@ public sealed class Act4QuestsTests
     }
 
     [Fact]
+    public async Task The_forge_is_struck_only_once_the_stone_is_set_on_it()
+    {
+        var (bot, services, _) = World();
+        ForgeWorld(bot);
+        bot.Carry(ItemId.MephistosSoulstone);
+        bot.Show(new GameObject { Id = new UnitId(80), Class = ObjectId.HellForge, Position = Forge });
+        uint? mode = null;
+        var strike = bot.OnUse!;
+        bot.OnUse = used =>
+        {
+            var setsTheStone = bot.HasItem(ItemId.MephistosSoulstone);
+            strike(used);
+            if (setsTheStone) // (Opening: the game takes no blow until it is open.)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 1 }).ToList());
+            else
+                mode ??= bot.ReadObjects().Single(o => o.Class == ObjectId.HellForge).Mode;
+        };
+        bot.Clock.OnWait = () =>
+        {
+            if (bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens") == 4)
+                bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 2 }).ToList());
+        };
+
+        await new HellsForge(services).RunAsync(Context);
+
+        Assert.Equal(2u, mode);
+        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens"));
+    }
+
+    [Fact]
     public void Her_own_weapon_is_worn_again_when_the_forge_took_the_hammer()
     {
         static Item Worn(ItemId item, int hand) => new() { Class = item, Location = ItemLocation.Equipped, Position = new Point(hand, 0) };
@@ -142,7 +173,7 @@ public sealed class Act4QuestsTests
 
         Assert.Equal("Cain gave no Mephisto's Soulstone.",
             (await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context))).Message);
-        Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^1]);
+        Assert.Equal("TalkTo DeckardCain4 6", bot.Calls[^3]);
 
         var (none, noneServices, _) = World();
         none.Carry(ItemId.MephistosSoulstone);
@@ -174,9 +205,7 @@ public sealed class Act4QuestsTests
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellsForge(services).RunAsync(Context));
 
         Assert.Equal("The Hellforge did not take the strike.", stuck.Message);
-        // (The stone set, then four strikes.)
-        Assert.Equal(5, bot.Calls.Count(c => c == "UseObject HellForge"));
-        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Run"));
+        Assert.Equal(["UseObject HellForge", "StrikeObject HellForge"], bot.Calls.Where(c => c.EndsWith("Object HellForge", StringComparison.Ordinal)));
         Assert.Contains("Proof the soulstone not smashed", bot.Calls);
         Assert.Equal(ItemId.ShortSword, bot.Worn());
         Assert.True(bot.Calls.IndexOf("WearOldWeapon HellforgeHammer 7") < bot.Calls.IndexOf("Proof the soulstone not smashed"));
@@ -206,16 +235,16 @@ public sealed class Act4QuestsTests
             "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
-            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "PickUpNearby 30",
+            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
             "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
             "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
             "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
-            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Terror's End: the quest log has not moved on.",
+            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
-        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits);
+        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits.Where(w => w != "Quest.Counted"));
         // The way to the seals is fought clear, as a level is for its monsters; after them no longer.
         Assert.Equal([true, true, true], clearing);
         Assert.False(bot.Field.Clearing);
@@ -250,7 +279,7 @@ public sealed class Act4QuestsTests
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
         Assert.Equal(["WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal))); // (his seal only)
         Assert.Single(bot.Calls, "FightBoss Lord De Seis");
-        Assert.Equal("Proof Diablo killed", bot.Calls[^1]);
+        Assert.Equal("Proof Diablo killed", bot.Calls[^3]);
     }
 
     [Fact]
@@ -381,7 +410,7 @@ public sealed class Act4QuestsTests
             typeof(TravelEast),
         ], all.Select(q => q.GetType()));
         Assert.Equal(QuestId.Act4TerrorsEnd, all[^1].Quest);
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()

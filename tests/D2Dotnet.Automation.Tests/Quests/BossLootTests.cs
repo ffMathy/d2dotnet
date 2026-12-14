@@ -1,0 +1,144 @@
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act4;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Quests;
+
+/// <summary>A quest boss's drop: picked up where he fell before she goes anywhere, and gone back for when she had to leave (<see cref="BossLoot"/>).</summary>
+public sealed class BossLootTests
+{
+    private static readonly UnitId Boss = new(77);
+
+    // He falls 40 from her: out of the pick-up's reach from where she shot him.
+    private static readonly Point Fell = new(FakeQuestBot.Start.X + 40, FakeQuestBot.Start.Y);
+
+    private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World()
+    {
+        var bot = new FakeQuestBot(AreaId.PlainsOfDespair);
+        var log = new ListLogger();
+        bot.Put("Monsters", new List<Monster> { Izual(0x32, 100) });
+        return (bot, bot.Services(log), log);
+    }
+
+    private static Monster Izual(uint mode, int life) => new()
+    {
+        Id = Boss, Class = MonsterId.Izual, Position = Fell, Mode = mode, Stats = new StatList([new Stat(StatId.Life, life), new Stat(StatId.MaxLife, 100)]),
+    };
+
+    private static bool IsIzual(Monster m) => m.IsEnemy && m.Class == MonsterId.Izual;
+
+    [Fact]
+    public async Task The_drop_is_picked_up_where_he_fell_before_she_goes_to_tell_of_it()
+    {
+        var (bot, services, log) = World();
+        bot.MonsterPresets[MonsterId.Izual] = FakeQuestBot.Start;
+        bot.DropOnGround(ItemId.Gold, new Point(Fell.X + 20, Fell.Y));
+
+        await new TheFallenAngel(services).RunAsync(new ActivityContext(new ActivityReporter()));
+
+        Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
+        Assert.True(bot.Calls.IndexOf("PickUpNearby 30") < bot.Calls.IndexOf("TravelTo PandemoniumFortress"), string.Join(", ", bot.Calls));
+        Assert.Contains("Looted Izual: 1 thing taken (Gold), 0 left.", log.Lines);
+        Assert.Null(services.Acts.Owed.Drop);
+    }
+
+    [Fact]
+    public async Task Nothing_is_picked_up_until_his_body_is_down()
+    {
+        var (bot, services, _) = World();
+        bot.Clock.OnWait = () =>
+        {
+            // (His drop lies there with the body down, 1 s after he fell.)
+            if (bot.Clock.Waits.Count != 20)
+                return;
+            bot.Put("Monsters", new List<Monster> { Izual(12, 0) });
+            bot.DropOnGround(ItemId.Gold, Fell);
+        };
+
+        Assert.True(await services.BossLoot.KillAsync(IsIzual, "Izual", alive =>
+        {
+            Assert.Contains(services.ReadMonsters(), m => alive(m));
+            bot.Put("Monsters", new List<Monster> { Izual(0, 0) });
+            return Task.FromResult(true);
+        }));
+
+        Assert.Equal(20, bot.Clock.Waits.Count);
+        Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
+    }
+
+    [Fact]
+    public async Task Off_to_town_before_the_pick_up_she_goes_back_for_the_drop_through_her_portal()
+    {
+        var (bot, services, log) = World();
+        bot.DropOnGround(ItemId.Gold, Fell);
+        bot.OnFight = _ => throw new NeedTownException("no potions left");
+
+        await Assert.ThrowsAsync<NeedTownException>(() => services.KillBossAsync(IsIzual, "Izual"));
+        Assert.Equal(new OwedDrop("Izual", AreaId.PlainsOfDespair, Fell), services.Acts.Owed.Drop);
+
+        (bot.OnFight, bot.PortalBackTo) = (null, AreaId.PlainsOfDespair);
+        bot.MoveTo(AreaId.PandemoniumFortress);
+        bot.StandAt(FakeQuestBot.Start);
+        bot.Calls.Clear();
+        await services.BossLoot.GoBackAsync();
+
+        Assert.Equal("ReturnThroughPortal PlainsOfDespair", bot.Calls[0]);
+        Assert.Contains(services.ReadItems(), i => i.Class == ItemId.Gold && i.Location == ItemLocation.Inventory);
+        Assert.Contains("Back for what Izual dropped.", log.Lines);
+
+        // Once: nothing is owed any more.
+        bot.Calls.Clear();
+        await services.BossLoot.GoBackAsync();
+        Assert.Empty(bot.Calls);
+    }
+
+    [Fact]
+    public async Task Off_at_the_moment_he_falls_the_drop_is_owed_while_he_lives_it_is_not()
+    {
+        var (bot, services, _) = World();
+
+        Task Interrupted(Monster then) => Assert.ThrowsAsync<LowLifeException>(() => services.BossLoot.KillAsync(IsIzual, "Izual", _ =>
+        {
+            bot.Put("Monsters", new List<Monster> { then });
+            throw new LowLifeException("Life is at 20%.");
+        }));
+
+        await Interrupted(Izual(1, 40));
+        Assert.Null(services.Acts.Owed.Drop);
+
+        await Interrupted(Izual(0, 0));
+        Assert.Equal("Izual", services.Acts.Owed.Drop?.From);
+    }
+
+    [Fact]
+    public async Task She_goes_back_twice_at_most()
+    {
+        var (bot, services, log) = World();
+        services.Acts.Owed.Owe(new OwedDrop("Izual", AreaId.PlainsOfDespair, Fell));
+        bot.OnFight = _ => throw new NeedTownException("no potions left");
+
+        await Assert.ThrowsAsync<NeedTownException>(() => services.BossLoot.GoBackAsync());
+        await Assert.ThrowsAsync<NeedTownException>(() => services.BossLoot.GoBackAsync());
+        await services.BossLoot.GoBackAsync();
+
+        Assert.Null(services.Acts.Owed.Drop);
+        Assert.Equal("What Izual dropped is left lying: she went back for it 2 times.", log.Lines[^1]);
+    }
+
+    [Fact]
+    public void A_new_game_forgets_the_drop_and_says_it_is_lost()
+    {
+        var (_, services, log) = World();
+        services.BossLoot.ForgetGame();
+        Assert.Empty(log.Lines);
+
+        services.Acts.Owed.Owe(new OwedDrop("Izual", AreaId.PlainsOfDespair, Fell));
+        services.BossLoot.ForgetGame();
+
+        Assert.Null(services.Acts.Owed.Drop);
+        Assert.Equal(["What Izual dropped is lost with the old game."], log.Lines);
+    }
+}

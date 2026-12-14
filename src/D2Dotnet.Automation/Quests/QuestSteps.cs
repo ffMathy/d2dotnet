@@ -395,12 +395,9 @@ public sealed partial class QuestSteps
 
         if (!InSight())
             await _bot.ExploreLevelAsync(until: InSight, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (await _bot.FightBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false))
-        {
-            Log(_logger, $"{name} killed.");
-            _bot.Proof($"{name} killed");
-        }
-        else if (required)
+        if (await _bot.KillBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        if (required)
         {
             throw Fail($"{name} is not killed: still alive, or not found.");
         }

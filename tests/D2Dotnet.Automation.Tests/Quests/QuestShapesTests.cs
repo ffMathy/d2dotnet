@@ -256,7 +256,7 @@ public sealed class QuestShapesTests
 
         await new QuestSteps(services, "Act4TheFallenAngel").KillBoss(MonsterId.Izual).RunAsync();
 
-        Assert.Equal(["GoTo (1400, 1200) within 20", "FightBoss Izual", "Proof Izual killed"], bot.Calls);
+        Assert.Equal(["GoTo (1400, 1200) within 20", "FightBoss Izual", "Proof Izual killed", "WalkTo (1390, 1190) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
         Assert.Contains("Izual killed.", log.Lines);
     }
 
@@ -266,7 +266,7 @@ public sealed class QuestShapesTests
         var (bot, services, log) = World(area: AreaId.BurialGrounds);
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Boss(MonsterId.BloodRaven, new Point(1100, 1100)) });
         await new QuestSteps(services, "Act1SistersBurialGrounds").KillBoss(MonsterId.BloodRaven, "Blood Raven").RunAsync();
-        Assert.Equal(["ExploreLevel", "FightBoss Blood Raven", "Proof Blood Raven killed"], bot.Calls);
+        Assert.Equal(["ExploreLevel", "FightBoss Blood Raven", "Proof Blood Raven killed", "WalkTo (1100, 1100) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
 
         // Not found: not killed, a line; with required, a failure.
         bot.Calls.Clear();

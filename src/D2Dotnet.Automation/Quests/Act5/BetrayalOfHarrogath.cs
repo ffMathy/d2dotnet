@@ -45,13 +45,7 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
                 until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
         else
             await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (await bot.FightBossAsync(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", cancellationToken: cancellationToken).ConfigureAwait(false))
-        {
-            q.Log("Nihlathak killed.");
-            bot.Proof("Nihlathak killed");
-        }
-
-        await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
             await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);

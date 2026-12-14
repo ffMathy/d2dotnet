@@ -115,25 +115,14 @@ public sealed class ObjectInteractor : IObjectUse
             if (attempt > 0)
             {
                 // Something (an NPC, a monster) stood in front of it: come at it from another side.
-                var grid = _grid.GridHere();
-                var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
-                var side = sides[(attempt - 1) % sides.Length];
-                var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-                await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await ToAnotherSideAsync(target, attempt - 1, cancellationToken).ConfigureAwait(false);
             }
-            else if (player.Position.DistanceTo(target.Position) > 5)
+            else
             {
-                // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
-                var grid = _grid.GridHere();
-                if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
-                else if (player.Position.DistanceTo(target.Position) > 10)
-                    await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
-            // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
-            var box = _data.Objects.Find(target.Class)?.Selection;
-            if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, target.Id, target.Position, $"Object:{(int)target.Class}", box is { IsEmpty: false } b ? b.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (await ClickAsync(target, cancellationToken).ConfigureAwait(false))
             {
                 var deadline = Now().AddSeconds(4);
                 while (until is not null && !until() && Now() < deadline)
@@ -148,5 +137,93 @@ public sealed class ObjectInteractor : IObjectUse
         }
 
         return false;
+    }
+
+    // How long after a click her blow may take to begin, how long one lasts at most, and how long the game takes to say so.
+    private static readonly TimeSpan BlowBegins = TimeSpan.FromMilliseconds(400), BlowLasts = TimeSpan.FromSeconds(2), Told = TimeSpan.FromSeconds(1);
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// The next click goes as soon as her own blow is over (she stands idle again), not after a wait for what only the last
+    /// one does: the orb and the forge took their blows with four seconds and a walk to another side between them.
+    /// </remarks>
+    public async Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, int maxStrikes = 8, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(done);
+        var (missed, blows) = (0, 0);
+        for (var click = 0; click < maxStrikes && !done(); click++)
+        {
+            var player = Player();
+            await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+            if (_reader.ReadObjects().Where(o => o.Class == objectClass).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
+            {
+                _proof.Failure($"No {objectClass} in sight.");
+                return false;
+            }
+
+            if (click == 0)
+                await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
+            var began = Now();
+            if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
+            {
+                Log($"The {target.Class} at {target.Position} was never under the cursor (click {click + 1}): from another side.");
+                await ToAnotherSideAsync(target, missed++, cancellationToken).ConfigureAwait(false);
+                continue;
+            }
+
+            var mode = await BlowOverAsync(done, began, cancellationToken).ConfigureAwait(false);
+            Log($"Blow {++blows} at the {target.Class}: {(Now() - began).TotalMilliseconds:0} ms, her mode {(mode is { } m ? $"{m}" : "idle throughout")}, the {target.Class}'s "
+                + $"{target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}{(done() ? ", done" : "")}.");
+        }
+
+        var deadline = Now() + Told;
+        while (!done() && Now() < deadline)
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "StrikeObject.Told", cancellationToken).ConfigureAwait(false);
+        return done();
+    }
+
+    // Until her blow is over (or what it should do is done): the mode it was struck in, or null when none was seen.
+    private async Task<uint?> BlowOverAsync(Func<bool> done, DateTime began, CancellationToken cancellationToken)
+    {
+        uint? struck = null;
+        while (!done())
+        {
+            var her = Player();
+            if (!her.IsIdle)
+                struck = her.Mode;
+            if (Now() - began >= (struck is null ? BlowBegins : BlowLasts) || (struck is not null && her.IsIdle))
+                break;
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(25), "StrikeObject", cancellationToken).ConfigureAwait(false);
+        }
+
+        return struck;
+    }
+
+    // Up to a walkable spot near it (a door's own spot counts as solid: a walk to it finds no path).
+    private async Task UpToAsync(GameObject target, MainPlayer player, CancellationToken cancellationToken)
+    {
+        if (player.Position.DistanceTo(target.Position) <= 5)
+            return;
+        var grid = _grid.GridHere();
+        if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
+            await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+        else if (player.Position.DistanceTo(target.Position) > 10)
+            await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task ToAnotherSideAsync(GameObject target, int which, CancellationToken cancellationToken)
+    {
+        var grid = _grid.GridHere();
+        var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
+        var side = sides[which % sides.Length];
+        var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
+        await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // The object clicked through the game's memory (see ClickTargets): no point on screen to find.
+    private Task<bool> ClickAsync(GameObject target, CancellationToken cancellationToken)
+    {
+        var box = _data.Objects.Find(target.Class)?.Selection;
+        return _clicks.ClickAsync(new UnitRef(UnitType.Object, target.Id, target.Position, $"Object:{(int)target.Class}", box is { IsEmpty: false } b ? b.Centre : null, (0, -30)), cancellationToken: cancellationToken);
     }
 }

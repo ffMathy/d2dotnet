@@ -151,7 +151,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => FireHurtsUpTo is null ? throw new NotSupportedException("The quests ask not what hurts a monster.") : this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, Field = Field },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Room = Room, Folder = Folder },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 
     public T Read<T>(string read) => (T)(read switch
@@ -295,18 +295,21 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         return old?.Id;
     }
 
-    public void WearOldWeapon(ItemId instead, UnitId? old)
+    public bool WearOldWeapon(ItemId instead, UnitId? old)
     {
         Calls.Add($"WearOldWeapon {instead} {old}");
         var items = Items;
-        if (!items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped))
-            return;
+        // (As the clicks do: whichever quest's weapon is in hand.)
+        instead = items.Find(i => i.Location == ItemLocation.Equipped && i.Class is ItemId.KhalimsWill or ItemId.HellforgeHammer)?.Class ?? instead;
+        if (WeaponClicksFail || !items.Any(i => i.Class == instead && i.Location == ItemLocation.Equipped))
+            return !WeaponClicksFail;
         var weapon = items.FirstOrDefault(i => i.Id == old && i.Location == ItemLocation.Inventory)
             ?? items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class != instead);
         if (weapon is null)
-            return;
+            return false;
         SetItems(items.Select(i => i == weapon ? i with { Location = ItemLocation.Equipped }
             : i.Class == instead && i.Location == ItemLocation.Equipped ? i with { Location = ItemLocation.Inventory } : i).ToList());
+        return true;
     }
 
     private void SetItems(List<Item> items) => Put("Inventory", Game.Snapshot.Inventory with { Items = items });
@@ -401,13 +404,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         return Task.CompletedTask;
     }
 
-    Task<UnitId?> IWeaponSwap.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => Task.FromResult(WearInHand(item));
+    Task<UnitId?> IWeaponSwap.WearInHandAsync(ItemId item, CancellationToken cancellationToken) => Task.FromResult(Wielded(WearInHand(item)));
 
-    Task IWeaponSwap.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken)
-    {
-        WearOldWeapon(instead, old);
-        return Task.CompletedTask;
-    }
+    Task<bool> IWeaponSwap.WearOldWeaponAsync(ItemId instead, UnitId? old, CancellationToken cancellationToken) => Task.FromResult(WearOldWeapon(instead, old));
 
     // ---- IScreenshots (the ProofTrail's pictures: only a failure's asked, none taken) ----
 

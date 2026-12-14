@@ -56,11 +56,14 @@ public sealed partial class QuestRunner
     /// <summary>The first quest that is not done, or null when every quest the bot knows is.</summary>
     public IActivity? Next() => _runner.Next(_goal, _context)?.Activity;
 
-    /// <summary>The quest an activity counts by (an <see cref="IQuestActivity"/>'s), else its log name: for the log and --plan.</summary>
+    /// <summary>
+    /// The quest an activity counts by (an <see cref="IQuestActivity"/>'s that is the quest, or a part of it), else its log
+    /// name (an errand's, "Act4Waypoints"): for the log, the pictures and --plan.
+    /// </summary>
     public static string IdOf(IActivity activity)
     {
         ArgumentNullException.ThrowIfNull(activity);
-        return activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
+        return activity is IQuestActivity { IsErrand: false } quest ? quest.Quest.ToString() : activity.LogName;
     }
 
     /// <summary>

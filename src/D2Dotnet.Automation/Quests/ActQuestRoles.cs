@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests.Act4;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Steps;
@@ -120,11 +121,23 @@ public sealed class ActQuestRoles
     /// <summary>The base Larzuk's sockets are for; null: his reward is left waiting.</summary>
     public ISocketBases? SocketBases { get; init; }
 
+    /// <summary>The item Charsi's imbue is for; null: any plain one she can wear.</summary>
+    public IImbueBases? ImbueBases { get; init; }
+
     /// <summary>What the field is played for (a level fought clear, not crossed); null: not said.</summary>
     public FieldMode? Field { get; init; }
 
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
+
+    /// <summary>The boss's drop still to be picked up in this game.</summary>
+    public OwedLoot Owed { get; init; } = new();
+
+    /// <summary>Room made in the inventory before a reward falls; null: none is made.</summary>
+    public IRoomMaker? Room { get; init; }
+
+    /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
+    public DataFolder? Folder { get; init; }
 
     /// <summary>One monster fought by its unit.</summary>
     public IMonsterFight MonsterFight { get; }

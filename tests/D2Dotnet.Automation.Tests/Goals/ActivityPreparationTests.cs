@@ -7,6 +7,7 @@ using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Quests.Act5;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
@@ -45,7 +46,7 @@ public sealed class ActivityPreparationTests
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
         Assert.Equal(["CloseDialog", "calibrate", "pick up the corpse", "remember LutGholein", "Proof timing", .. EveryTry, .. Kept, "visit full"], rig.Bot.Calls);
-        Assert.Equal(["Quest log:", "Timings:", "Level 30:", "Skills:", "Waypoints missing:"],
+        Assert.Equal(["Quest log:", "Rewards waiting:", "Timings:", "Level 30:", "Skills:", "Waypoints missing:"],
             rig.Log.Lines.Select(l => l[..(l.IndexOf(':', StringComparison.Ordinal) + 1)]));
 
         // The second: no first look, no one-time lines; the chores just done are not done again.
@@ -64,6 +65,25 @@ public sealed class ActivityPreparationTests
     }
 
     [Fact]
+    public async Task Her_own_weapon_is_worn_again_before_anything_else_is_begun_in_the_field_too()
+    {
+        // (The will still in hand after the orb: the walk to Mephisto began in Travincal with it.)
+        var rig = new Rig(AreaId.LutGholein);
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+        rig.Bot.MoveTo(AreaId.RockyWaste);
+        rig.Bot.Carry(ItemId.GnarledStaff, new UnitId(9));
+        rig.Bot.Wear(new UnitId(10), ItemId.KhalimsWill);
+        rig.Bot.Store.RememberOldWeapon("Her", new UnitId(9));
+        rig.Bot.Calls.Clear();
+
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+
+        Assert.Equal("WearOldWeapon KhalimsWill 9", rig.Bot.Calls[0]);
+        Assert.Equal(ItemId.GnarledStaff, rig.Bot.Worn());
+        Assert.Null(rig.Bot.Store.OldWeapon("Her"));
+    }
+
+    [Fact]
     public async Task A_quick_return_makes_the_quick_visit_once()
     {
         var rig = new Rig(AreaId.LutGholein);
@@ -75,6 +95,18 @@ public sealed class ActivityPreparationTests
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
         Assert.Equal("visit full", rig.Bot.Calls[^1]);
+    }
+
+    [Fact]
+    public async Task A_boss_s_drop_she_had_to_leave_is_fetched_after_the_town_s_chores_before_anything_else()
+    {
+        var rig = new Rig(AreaId.LutGholein);
+        rig.Bot.PortalBackTo = AreaId.DurielsLair;
+        rig.Services.Acts.Owed.Owe(new OwedDrop("Duriel", AreaId.DurielsLair, FakeQuestBot.Start));
+
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
+
+        Assert.Equal(["visit full", "ReturnThroughPortal DurielsLair", "FightNearby 20", "PickUpNearby 30"], rig.Bot.Calls.TakeLast(4));
     }
 
     [Fact]
@@ -129,6 +161,34 @@ public sealed class ActivityPreparationTests
         field.Bot.SetQuest(QuestId.Act2RadamentsLair, QuestStatus.RewardPending);
         await field.Preparation.CollectRewardsAsync();
         Assert.Empty(field.Bot.Calls);
+    }
+
+    [Fact]
+    public async Task A_reward_given_on_an_anvil_is_not_talked_for()
+    {
+        // (Run 1059: Larzuk and Anya talked to eleven times, the reward waiting after each.)
+        var rig = new Rig(AreaId.Harrogath);
+        rig.Bot.Act = ActId.Act5;
+        rig.Bot.SetQuest(QuestId.Act5BetrayalOfHarrogath, QuestStatus.RewardPending);
+
+        await rig.Preparation.CollectRewardsAsync();
+
+        Assert.Empty(rig.Bot.Calls);
+    }
+
+    [Fact]
+    public async Task The_rewards_waiting_are_told_at_the_start_and_to_the_panel_before_each_activity()
+    {
+        var rig = new Rig(AreaId.LutGholein);
+        rig.Bot.SetQuest(QuestId.Act1ToolsOfTheTrade, QuestStatus.RewardPending);
+
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: true);
+        Assert.Contains("Rewards waiting: Charsi's imbue (needs a plain item without sockets).", rig.Log.Lines);
+        Assert.Equal(["Charsi's imbue"], rig.Rewards);
+
+        rig.Bot.SetQuest(QuestId.Act1ToolsOfTheTrade, QuestStatus.RewardGranted);
+        await rig.Preparation.PrepareAsync(rig.Quest, choresDone: true);
+        Assert.Empty(rig.Rewards);
     }
 
     [Fact]
@@ -324,9 +384,11 @@ public sealed class ActivityPreparationTests
         public Rig(AreaId area)
         {
             Bot = new FakeQuestBot(area);
+            Services = Bot.Services(Log.Logger, equipment: true);
             Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), new Lazy<ITownPortalTrips>(this), new Lazy<ITraveler>(Bot), new Lazy<ITownHealer>(this));
             var events = new AutomationEventBus();
             events.Subscribe<ActivityStarted>(e => Titles.Add(e.Title));
+            events.Subscribe<RewardsWaiting>(e => Rewards = e.Rewards);
             var keys = new KeyBindings { Inventory = new KeyBinding(new Key(0x49, 0), default) };
             Preparation = new ActivityPreparation(new ActivityPreparationRoles
             {
@@ -337,7 +399,6 @@ public sealed class ActivityPreparationTests
                 Clock = Bot.Clock,
                 Aim = this,
                 Dialogs = Bot,
-                Npcs = Bot,
                 Traveler = Bot,
                 Portals = this,
                 Corpse = this,
@@ -351,6 +412,9 @@ public sealed class ActivityPreparationTests
                 Inventory = new InventoryPanel(Bot.Reader, this, () => keys, Bot.Clock, HdLayout.Default),
                 Ui = new GameUi(Bot.Reader, Bot.Database, this, this, Bot.Player, () => keys, Bot.Clock, this,
                     message => throw new InvalidOperationException(message), HdLayout.Default),
+                Equipment = Services.Equipment!,
+                BossLoot = Services.BossLoot,
+                Rewards = Services.Rewards,
                 Visits = this,
                 LeaveBelow = () => 50,
                 FieldMode = Field,
@@ -364,10 +428,12 @@ public sealed class ActivityPreparationTests
                 QuestLog = Bot,
                 Screenshots = Bot,
                 Events = events,
-            }, [new Den(), Quest], Log.Logger);
+            }, [new Den(), Quest, new BetrayalOfHarrogath(Services)], Log.Logger);
         }
 
         public FakeQuestBot Bot { get; }
+
+        public QuestServices Services { get; }
 
         public Retreat Retreat { get; }
 
@@ -378,6 +444,8 @@ public sealed class ActivityPreparationTests
         public IActivity Quest { get; } = new Radament();
 
         public PreparationLog Log { get; } = new();
+
+        public IReadOnlyList<string> Rewards { get; private set; } = [];
 
         public List<string> Titles { get; } = [];
 

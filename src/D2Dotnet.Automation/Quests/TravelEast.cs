@@ -30,13 +30,15 @@ public sealed class TravelEast : QuestActivity
     /// <inheritdoc/>
     public override string Title => $"To {_nextTown} with {_guide}";
 
-    // Logged and counted as the quest whose end it follows.
+    // The quest whose end it follows.
     /// <inheritdoc/>
     public override QuestId Quest => _after;
 
-    // (The way on does not wait for the guide's level: QuestRunner's LegacyQuestActivity left it out, stage 52.)
     /// <inheritdoc/>
-    public override bool WaitsForGuideLevel => false;
+    public override string LogName => $"{_after.Act()}To{_nextTown}";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => Services.Data.Levels.Find(_nextTown)?.Act is { } act && Services.HasBeenInAct(act);

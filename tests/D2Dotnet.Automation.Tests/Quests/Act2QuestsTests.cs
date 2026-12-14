@@ -33,7 +33,8 @@ public sealed class Act2QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo SewersLevel3Act2", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Radament", "TravelTo LutGholein",
+            "TravelTo SewersLevel3Act2", "GoTo (1300, 1200) within 20", "ExploreLevel", "FightBoss Radament", "Proof Radament killed",
+            "FightNearby 20", "PickUpNearby 30", "TravelTo LutGholein",
             "TalkTo Atma 6", "Proof talked to Atma", "Proof Act2RadamentsLair goal met",
         ], bot.Calls);
         Assert.Equal("Act2RadamentsLair: to SewersLevel3Act2 for Radament.", log.Lines[0]);
@@ -153,11 +154,12 @@ public sealed class Act2QuestsTests
         Assert.Equal(
         [
             "TravelTo PalaceCellarLevel3", "WalkTo (700, 700) within 6", "UseObject ArcaneSanctuaryPortal", "WaitForArea ArcaneSanctuary 10",
-            "ActivateWaypointHere", "WalkTo (1500, 1500) within 12", "Proof the Summoner found", "Fight 9 120", "FightNearby 20",
+            "ActivateWaypointHere", "WalkTo (1500, 1500) within 12", "Proof the Summoner found", "Fight 9 120", "Proof the Summoner killed",
+            "WalkTo (1510, 1500) within 6", "FightNearby 20", "PickUpNearby 30", "FightNearby 20",
             "UseObject YetAnotherTome", "UseObject PermanentTownPortal", "WaitForArea CanyonOfTheMagi 10", "ActivateWaypointHere",
             "Proof in the Canyon of the Magi",
         ], bot.Calls);
-        Assert.Equal([$"To Horazon's Journal at {new Point(1500, 1500)}.", "The Summoner found."], log.Lines);
+        Assert.Equal([$"To Horazon's Journal at {new Point(1500, 1500)}.", "The Summoner found.", "The Summoner killed.", "Looted the Summoner: nothing lay there."], log.Lines);
         Assert.Equal(["Act2.ToCanyon"], bot.Clock.Waits);
 
         // Done once the log moved on and the canyon's waypoint is hers.
@@ -219,12 +221,13 @@ public sealed class Act2QuestsTests
             "OpenInventory", "ImbuePickUp HoradricStaff SevenTombsQuest.PlaceStaff", "ImbueDrop SevenTombsQuest.PlaceStaff",
             "Proof the staff dropped on the orifice", "ImbueAccept SevenTombsQuest.PlaceStaff", "Proof the orifice's button", "ClosePanels",
             "ClearCursor", "Proof the staff in the orifice", "UseObject DurielsLairPortal", "WaitForArea DurielsLair 10", "OpenPortalHere",
-            "Proof Duriel found", "Fight 12 180", "Proof Duriel dead", "TalkTo Tyrael 25", "TravelTo LutGholein", "TalkTo Jerhyn 20",
+            "Proof Duriel found", "Fight 12 180", "Proof Duriel killed",
+            "WalkTo (1250, 1250) within 6", "FightNearby 20", "PickUpNearby 30", "TalkTo Tyrael 25", "TravelTo LutGholein", "TalkTo Jerhyn 20",
             "ProofQuestLog after Duriel",
         ], bot.Calls);
         Assert.Equal(
         [
-            "The Seven Tombs: the true tomb is TalRashasTomb3.", "The Horadric Staff is in the orifice.", "Duriel found (life 100%).",
+            "The Seven Tombs: the true tomb is TalRashasTomb3.", "The Horadric Staff is in the orifice.", "Duriel found (life 100%).", "Duriel killed.", "Looted Duriel: nothing lay there.",
             $"After Tyrael: {QuestStatus.InProgress4 | QuestStatus.InProgress5}.", $"After Jerhyn: {QuestStatus.PrimaryGoalCompleted}.",
         ], log.Lines);
         Assert.Equal(["SevenTombsQuest.PlaceStaff"], bot.Clock.Waits.Distinct());
@@ -342,7 +345,7 @@ public sealed class Act2QuestsTests
             QuestId.Act2TheSevenTombs,
         ], all.Select(q => q.Quest));
         Assert.Equal(["The Horadric Cube", "The Staff of Kings"], all.OfType<FetchQuest>().Take(2).Select(q => q.Title));
-        Assert.All(all, q => Assert.Equal(q.Quest.ToString(), q.LogName));
+        Assert.All(all.Where(q => !q.IsErrand), q => Assert.Equal(q.Quest.ToString(), q.LogName));
     }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(AreaId area)

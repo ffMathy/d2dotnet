@@ -26,10 +26,9 @@ public sealed class TownTaskRoles
     /// <param name="corpses">Her corpse, and the gear remembered for it.</param>
     /// <param name="runewords">The runewords her runes make.</param>
     /// <param name="loot">The quest items lying about picked up again.</param>
-    /// <param name="questWeapons">The weapon a quest's replaced, worn again.</param>
     /// <param name="belt">Potions moved from the inventory into the belt.</param>
     /// <param name="dialogs">An NPC's dialog or shop closed.</param>
-    /// <param name="quests">The quests' services, for whether the Compelling Orb is smashed.</param>
+    /// <param name="quests">The quests' services, for her own weapon after a quest (and whether the Compelling Orb is smashed).</param>
     /// <param name="wearer">Carried upgrades worn, a set's items, the wand on the weapon swap.</param>
     /// <param name="gearShopper">An empty slot filled from the smith's goods, her bow's arrows.</param>
     /// <param name="packer">What she carries logged, packed, its keys merged, a block kept free.</param>
@@ -38,7 +37,7 @@ public sealed class TownTaskRoles
     /// <param name="ends">Where she is, her corpse in town, the close of a visit.</param>
     public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
-        RunewordPlanner runewords, LootCollector loot, IWeaponSwap questWeapons, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
+        RunewordPlanner runewords, LootCollector loot, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
         GearWearer wearer, GearShopper gearShopper,
         InventoryPacker packer, BeltStocker beltStocker,
         TownSeller seller,
@@ -56,7 +55,6 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(corpses);
         ArgumentNullException.ThrowIfNull(runewords);
         ArgumentNullException.ThrowIfNull(loot);
-        ArgumentNullException.ThrowIfNull(questWeapons);
         ArgumentNullException.ThrowIfNull(belt);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(quests);
@@ -68,7 +66,7 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(ends);
         (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
         (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
-        (Loot, QuestWeapons, Belt, Dialogs, Quests) = (loot, questWeapons, belt, dialogs, quests);
+        (Loot, Belt, Dialogs, Quests) = (loot, belt, dialogs, quests);
         (Wearer, GearShopper) = (wearer, gearShopper);
         (Packer, BeltStocker) = (packer, beltStocker);
         Seller = seller;
@@ -98,8 +96,6 @@ public sealed class TownTaskRoles
     internal RunewordPlanner Runewords { get; }
 
     internal LootCollector Loot { get; }
-
-    internal IWeaponSwap QuestWeapons { get; }
 
     internal BeltRefiller Belt { get; }
 

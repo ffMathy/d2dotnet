@@ -1,0 +1,96 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Activities;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Tests.Quests;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Automation.Town;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Items;
+
+/// <summary>
+/// Her own weapon back after a quest's (Khalim's Will, the Hellforge Hammer). Run 2617: the clicks at the orb failed, the
+/// weapon was forgotten all the same, a Cloudy Sphere picked up went into her empty hand, and she walked the Durance of Hate
+/// with it, her staff in the inventory, for two and a half minutes.
+/// </summary>
+public sealed class HerWeaponTests
+{
+    [Theory]
+    [InlineData(ItemId.KhalimsWill)]
+    [InlineData(ItemId.HellforgeHammer)]
+    public async Task A_weapon_not_worn_again_is_kept_in_mind_until_it_is(ItemId quests)
+    {
+        var (bot, equipment) = World(quests);
+        bot.WeaponClicksFail = true;
+
+        Assert.False(await equipment.PutBackAsync(quests));
+        Assert.Equal(new UnitId(9), bot.Store.OldWeapon("Her"));
+        Assert.True(equipment.HasOldWeapon);
+
+        bot.WeaponClicksFail = false;
+        Assert.True(await equipment.PutBackAsync(quests));
+        Assert.Equal(ItemId.GnarledStaff, bot.Worn());
+        Assert.False(equipment.HasOldWeapon);
+    }
+
+    [Fact]
+    public void Something_picked_up_into_her_empty_hand_does_not_stand_in_for_her_weapon()
+    {
+        var sphere = new Item { Id = new UnitId(20), Class = ItemId.CloudySphere, Location = ItemLocation.Equipped, Position = new Point(4, 0) };
+        var staff = new Item { Id = new UnitId(9), Class = ItemId.GnarledStaff, Location = ItemLocation.Inventory };
+        static GearSlot Weapon(Item item) => GearSlot.Weapon;
+
+        Assert.True(QuestWeapons.NeedsHerWeapon([sphere, staff], ItemId.KhalimsWill, Weapon, old: staff.Id));
+        // Her own choice of the two (no quest took the staff off), or the staff gone: left as it is.
+        Assert.False(QuestWeapons.NeedsHerWeapon([sphere, staff], ItemId.KhalimsWill, Weapon));
+        Assert.False(QuestWeapons.NeedsHerWeapon([sphere], ItemId.KhalimsWill, Weapon, old: staff.Id));
+    }
+
+    [Fact]
+    public void A_new_game_forgets_the_weapon_its_unit_id_is_another_items()
+    {
+        var (bot, equipment) = World(ItemId.KhalimsWill);
+
+        equipment.ForgetGame();
+
+        Assert.False(equipment.HasOldWeapon);
+        Assert.Null(bot.Store.OldWeapon("Her"));
+    }
+
+    [Theory]
+    [InlineData(ItemId.KhalimsWill)]
+    [InlineData(ItemId.HellforgeHammer)]
+    public async Task The_town_visit_wears_the_weapon_remembered_after_either_quest(ItemId quests)
+    {
+        var (bot, _) = World(quests);
+        bot.Carry(ItemId.ShortStaff, new UnitId(8));
+        var services = bot.Services(new ListLogger());
+        static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); // (Never asked: only the weapon's chore runs.)
+        var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), Blank<StashService>(),
+            Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
+            Blank<Automation.Interaction.LootCollector>(), Blank<BeltRefiller>(), bot, services, Blank<GearWearer>(), Blank<GearShopper>(), Blank<InventoryPacker>(),
+            Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), () => null!, new ActivityReporter(), new TownVisitState());
+        var chore = tasks.All.Single(t => t.Name == TownTaskNames.WearOldWeapon);
+        using var visit = tasks.Begin(Blank<GameUi>());
+
+        Assert.True(chore.ShouldRun(null!, out _)); // (The orb not smashed, the forge not struck: in her hand all the same.)
+        await chore.RunAsync(null!);
+
+        Assert.Equal("WearOldWeapon KhalimsWill 9", bot.Calls.Last());
+        Assert.Equal(ItemId.GnarledStaff, bot.Worn());
+        Assert.False(chore.ShouldRun(null!, out var why));
+        Assert.Equal("no weapon of hers was taken off for a quest", why);
+    }
+
+    private static (FakeQuestBot Bot, EquipmentService Equipment) World(ItemId inHand)
+    {
+        var bot = new FakeQuestBot(AreaId.Travincal);
+        bot.Carry(ItemId.GnarledStaff, new UnitId(9));
+        bot.Wear(new UnitId(10), inHand);
+        bot.Store.RememberOldWeapon("Her", new UnitId(9));
+        return (bot, bot.Services(new ListLogger()).Equipment!);
+    }
+}

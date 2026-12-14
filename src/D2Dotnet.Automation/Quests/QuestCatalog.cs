@@ -114,7 +114,8 @@ public sealed class QuestCatalog
 
     // The errands every act ends with, under the id of the act's last quest: its rewards, its waypoints, the way east
     // (Warriv, Meshif, Tyrael, the Hell Gate).
-    private static bool IsErrand(IActivity activity) => activity is RewardsActivity or CollectWaypointsActivity or TravelEast or HellGate;
+    // (Akara's respec goes with the Den of Evil: in the scope only when that quest is.)
+    private static bool IsErrand(IActivity activity) => activity is IQuestActivity { IsErrand: true } and not RespecActivity;
 
     /// <summary>On to the next difficulty once every quest of <paramref name="scope"/> is done: one for each scope, kept.</summary>
     public NextDifficulty NextDifficulty(QuestScope scope)

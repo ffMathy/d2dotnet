@@ -28,9 +28,15 @@ public sealed class CollectWaypointsActivity : QuestActivity
     /// <inheritdoc/>
     public override string Title => $"{_act}: every waypoint";
 
-    // Logged as the act's last quest.
+    // The act's last quest, whose end it goes with.
     /// <inheritdoc/>
     public override QuestId Quest => Enum.GetValues<QuestId>().Last(q => q.Act() == _act);
+
+    /// <inheritdoc/>
+    public override string LogName => $"{_act}Waypoints";
+
+    /// <inheritdoc/>
+    public override bool IsErrand => true;
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => Missing().Count == 0;

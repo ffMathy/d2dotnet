@@ -81,14 +81,16 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly Dictionary<string, DateTimeOffset> _lastBeating = [];
     private readonly Dictionary<string, int> _bossLifeSeen = [];
 
-    // The key the counts are kept by: the quest's id (as the old dictionaries were keyed), else the activity's log name.
-    private static string KeyOf(IActivity activity) => activity is IQuestActivity quest ? quest.Quest.ToString() : activity.LogName;
+    // The key the counts are kept by: the quest's id (as the old dictionaries were keyed; Khalim's parts count together),
+    // else the activity's log name. (An errand's is its own: a trip for a waypoint of Act 4 that failed counted as a
+    // beating by Diablo.)
+    private static string KeyOf(IActivity activity) => QuestRunner.IdOf(activity);
 
     // The quest's name in the log lines (its id).
     private static string NameOf(IActivity activity) => KeyOf(activity);
 
     private int BossLevel(IActivity activity) =>
-        activity is IQuestActivity quest ? _plan.BossLevel(_act.Act.Difficulty, quest.Quest) : 0;
+        activity is IQuestActivity { IsErrand: false } quest ? _plan.BossLevel(_act.Act.Difficulty, quest.Quest) : 0;
 
     /// <inheritdoc/>
     public int RequiredLevel(IActivity activity, ActivityContext context)

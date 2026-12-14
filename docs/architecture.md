@@ -187,7 +187,7 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 >   class: `IAttackStrategy`, `IHurtCheck`, `IMonsterFight`, `IBossFight`, `INearbyFight`, `IMovement`,
 >   `ILevellingAreaSelector`, `IActivitySelector`, `IActivityPreparation`, `IObjectUse`, `INpcTalk`, `INpcDialogOpener`,
 >   `ITownHealer`, `ITownVisits`, `ITransmuter`, `IWeaponSwap`, `IRewardAnvil`, `IPointSpender`, `ISpotDescriber`,
->   `IQuestLogProof`, `ICountessTargets`, `ISocketBases`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
+>   `IQuestLogProof`, `ICountessTargets`, `ISocketBases`, `IImbueBases`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
 >   `ICarriedItems`, `ICursorClearer`, `IRoomMaker`, `ICorpsePickup`, `IManaTopUp`, `INearbyObjects`, `IObjectReach`,
 >   `IWaypointRegistry`, `IWaypointMenu`, `ICinematics`, `IAreaTransitionWaiter`, `ISkillHotkeys`, `ISkillCaster`.
 >   (One class under two interfaces, such as the attack's `IAttackStrategy` and `IHurtCheck`, is replaced under both.)
@@ -5743,6 +5743,54 @@ levels 59 to 61, each cause read in the log before it was changed:
   `TryOutcome.Died`); each trip's experience and time, the way back included (at most 5 minutes of it), are added up for the
   run, and from two trips on an area that gives under 60% a minute of the best one's rate is left for it, with a new game
   when nothing better is left. Mephisto's lair is no place to level.
+
+**Quest rewards (2026-12-14, `behaviour:` commits)**
+
+- *An errand has its own name and tries* (`IQuestActivity.IsErrand`). The rewards, the waypoints, the way on and Akara's respec
+  went under the id of the quest they go with: `--plan` listed "Act4TerrorsEnd" four times, "to do" beside "done", and a
+  failed trip for a waypoint counted as a beating by Diablo. Now "Act4Rewards", "Act4Waypoints", "Act4ToHarrogath",
+  "Act3HellGate", "Act1Respec": their own hard tries, and no boss level of the quest's. The parts of one quest (Khalim's, the
+  staff's) are no errands: their tries count together as before. The golden list says so of each errand ("not waiting for the
+  guide's level"), and nothing else in it changed.
+- *Her own weapon back after a quest's* (`IWeaponSwap.WearOldWeaponAsync` says whether it is, `EquipmentService`). Run 2617: the
+  clicks at the Compelling Orb failed, the weapon was forgotten all the same, a Cloudy Sphere picked up went into her empty
+  hand, and "another weapon in hand" let her walk the Durance of Hate with it for two and a half minutes, her staff in the
+  inventory. The weapon is now forgotten only once one of hers is in hand; while it is remembered and carried it is worn
+  whatever is in hand; the goal runner's preparation wears it before anything else is begun, in the field too; the town's
+  chore asks the `EquipmentService`, so it is the one remembered, after the forge as after the orb; and a new game forgets it
+  (its unit id is another item's there). The will or the hammer is left lying only once its quest is done.
+- *An object that takes more than one blow is struck blow after blow* (`IObjectUse.StrikeObjectAsync`). The orb gives way at the
+  second hit and the forge at the third once the stone is set and it stands open (D2MOO, the classic game rebuilt:
+  [A3Q5.cpp](https://github.com/ThePhrozenKeep/D2MOO/blob/master/source/D2Game/src/QUESTS/ACT3/A3Q5.cpp) `nHits < 2`,
+  [A4Q3.cpp](https://github.com/ThePhrozenKeep/D2MOO/blob/master/source/D2Game/src/QUESTS/ACT4/A4Q3.cpp) `nHits <= 2`; Reign
+  of the Warlock's logs agree with the counts). `UseObjectAsync` waited four seconds after each click for what only the
+  last does and then walked to another side, and the quests waited 1.5 s more: 11 s at the forge in run 2662, 13 s at the orb
+  in run 2617. Now the next click goes as soon as her own blow is over, from the same spot; only a click that did not land
+  moves her; each blow is logged with its time, her mode and the object's.
+- *A quest boss's drop is picked up where he fell before she goes anywhere* (`BossLoot`, `QuestServices.KillBossAsync` and
+  `KillUnitAsync`). Andariel, Duriel, Mephisto, Diablo and Baal roll a better treasure class the first time
+  (`TreasureClassQuest` of [monstats](https://raw.githubusercontent.com/blizzhackers/d2data/master/json/monstats.json)), and
+  Radament, Izual, the Summoner and Nihlathak their own; yet the clear-area quests, Duriel's, Mephisto's at the moat and
+  Baal's took nothing (Izual dead at 02:28:14 in run 2649, the portal home at 02:28:17), and the others looked about her, not him.
+  Now the body is waited for, what is about him fought, and what lies within 30 of where he fell taken: "Looted Izual: 3
+  things taken (...)". Until then it is owed (`OwedLoot`): after a trip to town the `ActivityPreparation` goes back for it before
+  anything else, twice at most; a new game forgets it with a line. The fixed 2 and 3 s after the last three acts' bosses end
+  as soon as the quest log counts the kill.
+- *The Hellforge's reward is safe against what comes between.* She was drawn off by monsters, a full bag or a fight while the
+  souls rose, and nothing sent her back (run 2662). Before the first blow the monsters within 30 are fought, her mana topped
+  up and room made for a rune and four gems; below 60% life she heals in town first, with the hammer and the stone as they
+  are. The stone set on the forge is seen (its mode is opened), so the second try in a game no longer stops at "Cain gave no
+  Mephisto's Soulstone". From the last blow the reward is owed like a boss's drop; she fights while it is waited for, and a
+  rune that lay there before is not taken for it. Once a difficulty: next seen live in Hell.
+- *Rewards given on an anvil are not talked for* (`QuestRewards.IsGivenOnAnAnvil`): Charsi's imbue, Larzuk's sockets and Anya's
+  name are taken by the `RewardsActivity` alone; the round of the givers talked to Larzuk and Anya eleven times in run 1059
+  with the reward waiting after each. Room is made before the talks that hand something over, three cells for Qual-Kehk's
+  Tal, Ral and Ort, two by two for Malah's scroll ([misc.json](https://raw.githubusercontent.com/blizzhackers/d2data/master/json/misc.json));
+  what came is told, and picked up when it lies at her feet.
+- *One line at each start says what is still owed* (`QuestRewards.Line`): "Rewards waiting: Charsi's imbue (needs a plain item
+  without sockets)" or "Rewards waiting: none", with what waited when she was last in each other difficulty
+  (`rewards-waiting-<character>[-<difficulty>].txt`). The panel has the same, by the event `RewardsWaiting`, while any waits.
+**Charsi's imbue gets its item** (`IImbueBases`, default `ImbueBases`). While Tools of the Trade waits for its reward one plain item (normal or superior, no sockets, wearable now, no runeword's base) is picked up, kept from the sale and bought, for her head, hands, waist or feet: a circlet first, else the two slots whose worn items are worth least to her; a belt only with four rows; nothing where she wears a runeword, never her weapon. `BaseHunter` buys it only in shops it looks over anyway; `RewardsActivity` is open for Charsi only with such an item, so there is no trip without one. No shop sells a plain exceptional glove, boot or belt (armor.txt's vendor columns and `NightmareUpgrade`: Light Gauntlets and their like are the best in Nightmare). Rules: https://www.theamazonbasin.com/wiki/index.php/Tools_of_the_Trade (the item level is the character's plus four, whatever the base's).
 
 ### 12.3 Order and parallel work
 
