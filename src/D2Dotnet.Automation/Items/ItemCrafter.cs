@@ -60,7 +60,9 @@ public sealed partial class ItemCrafter
         var made = false;
         for (var n = 0; n < MaxCrafts; n++)
         {
-            _planner.Refresh();
+            // (Nothing made by what was worn before: with the crafts still weighed beside her play, the next visit makes them.)
+            if (!_planner.Refresh())
+                return made;
             if (_planner.Ready(i => !_refused.Contains(i.Id) && _wishes.For(i)?.Kind == WishKind.Craft) is not { } set)
                 return made;
             if (await MakeAsync(set, cancellationToken).ConfigureAwait(false) is not { } item)

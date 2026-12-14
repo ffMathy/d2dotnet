@@ -38,38 +38,18 @@ public sealed class ResistNeedsTests(ITestOutputHelper output)
     }
 
     private static ResistNeeds Needs(TaskScheduler? scheduler = null) =>
-        new(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare)) { Scheduler = scheduler ?? new Held(atOnce: true) };
-
-    // What is worked out beside her play, done where the test says.
-    private sealed class Held(bool atOnce) : TaskScheduler
-    {
-        public List<Task> Waiting { get; } = [];
-
-        public void Run() => Waiting.ForEach(t => TryExecuteTask(t));
-
-        protected override void QueueTask(Task task)
-        {
-            if (atOnce)
-                TryExecuteTask(task);
-            else
-                Waiting.Add(task);
-        }
-
-        protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => false;
-
-        protected override IEnumerable<Task>? GetScheduledTasks() => Waiting;
-    }
+        new(Data, ThreatAssessmentTests.Threat(Difficulty.Nightmare), new ThreatAssessmentTests.Acts(Difficulty.Nightmare)) { Scheduler = scheduler ?? new BesideHerPlay() };
 
     // (Run 2707, 17:51:05: five seconds by the stash while a whole act's packs were weighed.)
     [GoldenFact]
     public void She_does_not_wait_for_it()
     {
-        var beside = new Held(atOnce: false);
+        var beside = new BesideHerPlay { Held = true };
         var needs = Needs(beside);
         var her = ThreatAssessmentTests.Barbarian65(AreaId.PandemoniumFortress);
         Assert.Equal(ResistWorth.Usual, needs.For(her));
         Assert.Equal(ResistWorth.Usual, needs.For(her));
-        Assert.Single(beside.Waiting);
+        Assert.Equal(1, beside.Waiting);
         beside.Run();
         var worth = needs.For(her);
         Assert.Equal(Needs().For(her), worth);

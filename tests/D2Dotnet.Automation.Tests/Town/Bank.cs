@@ -37,7 +37,7 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
         Game.Inventory = new Inventory { Items = items };
         _provider = TestHost.Over(Game, services => services.AddSingleton(GoldenGame.Install!.Data).AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IGameInput>(this)
             .AddSingleton<IClientArea>(this).AddSingleton<IObjectUse>(this).AddSingleton<INpcDialogOpener>(this).AddSingleton<IUiCalibrationStore>(this)
-            .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)));
+            .AddSingleton<IActMap>(this).AddSingleton(_ => new DataFolder(Files)).AddSingleton<TaskScheduler>(Beside));
     }
 
     // (What is kept of her across runs: each bank's own.)
@@ -46,6 +46,9 @@ internal sealed class Bank : IGameInput, IClientArea, IObjectUse, INpcDialogOpen
     public void Level(int level) => Game.Player = Game.Player! with { BaseStats = new StatList([new Stat(StatId.Level, level), new Stat(StatId.Strength, 60), new Stat(StatId.Dexterity, 100)]) };
 
     public FakeGame Game { get; } = new();
+
+    /// <summary>What is worked out beside her play.</summary>
+    public BesideHerPlay Beside { get; } = new();
 
     public int DialogsAsked { get; private set; }
 

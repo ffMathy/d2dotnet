@@ -59,9 +59,7 @@ public sealed partial class OutfitPlanner
         HashSet<UnitId> refused;
         lock (_lock)
             refused = [.. _refused];
-        var pieces = wearer.Items.Where(i => wearer.SlotOf(i) != GearSlot.None && !i.IsQuestItem && !KeepPolicy.IsBroken(i) && wearer.Allowed(i)
-            && (i.IsIdentified || i.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality)
-            && _gear.RequiredLevel(i) <= wearer.Level && !refused.Contains(i.Id) && !Refusals.Holds(wearer.Character, wearer.Key, wearer.Level, i)).ToList();
+        var pieces = wearer.Items.Where(i => Wearable(wearer, i) && !refused.Contains(i.Id) && !Refusals.Holds(wearer.Character, wearer.Key, wearer.Level, i)).ToList();
         var key = KeyOf(wearer, pieces);
         lock (_lock)
         {
@@ -79,6 +77,9 @@ public sealed partial class OutfitPlanner
 
         return solved;
     }
+
+    private bool Wearable(Wearer wearer, Item item) => wearer.SlotOf(item) != GearSlot.None && !item.IsQuestItem && !KeepPolicy.IsBroken(item) && wearer.Allowed(item)
+        && (item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality) && _gear.RequiredLevel(item) <= wearer.Level;
 
     // (The needs are the same object while she has the same points, life and difficulty.)
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>

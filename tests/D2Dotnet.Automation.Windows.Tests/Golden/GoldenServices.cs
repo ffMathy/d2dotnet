@@ -35,6 +35,9 @@ internal sealed partial class GoldenServices
 
     public RecordingGameInput Input { get; }
 
+    /// <summary>What is worked out beside her play: where it is asked, unless held.</summary>
+    public BesideHerPlay Beside => (BesideHerPlay)Get<TaskScheduler>();
+
     /// <summary>The role <typeparamref name="T"/>.</summary>
     public T Get<T>()
         where T : notnull => Services.GetRequiredService<T>();
@@ -85,7 +88,8 @@ internal sealed partial class GoldenServices
             .AddSingleton(game.Maps)
             .AddSingleton(reader)
             .AddSingleton(input)
-            .AddSingleton<TaskScheduler>(new InFront())
+            // (A golden answer does not hang on a thread.)
+            .AddSingleton<TaskScheduler>(new BesideHerPlay())
             .AddSingleton(window))
             .AddWindowsGameInput(hook: null, memory: null);
 
@@ -102,16 +106,6 @@ internal sealed partial class GoldenServices
 
     /// <summary>The hidden window's client area, as the aim reads it.</summary>
     public static (int Left, int Top, int Width, int Height) WindowArea() => _window.Value.ClientArea();
-
-    // What the bot works out beside her play is worked out where it is asked: a golden answer does not hang on a thread.
-    private sealed class InFront : TaskScheduler
-    {
-        protected override void QueueTask(Task task) => TryExecuteTask(task);
-
-        protected override bool TryExecuteTaskInline(Task task, bool taskWasPreviouslyQueued) => !taskWasPreviouslyQueued && TryExecuteTask(task);
-
-        protected override IEnumerable<Task>? GetScheduledTasks() => null;
-    }
 
     private static GameWindow HiddenWindow()
     {

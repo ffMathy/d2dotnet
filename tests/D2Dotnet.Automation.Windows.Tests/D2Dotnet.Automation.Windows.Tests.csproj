@@ -27,6 +27,7 @@
   <ItemGroup>
     <!-- The helpers shared with D2Dotnet.Automation.Tests (no tests in them). -->
     <Compile Include="../D2Dotnet.Automation.Tests/Architecture/ArchitectureRule.cs" Link="Shared/ArchitectureRule.cs" />
+    <Compile Include="../D2Dotnet.Automation.Tests/BesideHerPlay.cs" Link="Shared/BesideHerPlay.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/BotDataFolder.cs" Link="Shared/BotDataFolder.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/FakeGameState.cs" Link="Shared/FakeGameState.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Golden/GoldenFile.cs" Link="Shared/GoldenFile.cs" />

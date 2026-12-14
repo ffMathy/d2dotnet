@@ -55,7 +55,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The crafts of the cube worth making.
         services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<OutfitPlanner>(), sp.Get<RunewordPlanner>(),
-            sp.ReadHer(), sp.Log<CraftPlanner>()));
+            sp.ReadHer(), sp.Log<CraftPlanner>())
+        {
+            Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
+        });
 
         // The plain item Charsi's imbue is for, while it waits.
         services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));

@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using System.Collections.Immutable;
+using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -63,9 +64,6 @@ public sealed partial class CraftPlanner
     // The ids of the pieces made up for the question: none of the game's, which count up from 1.
     private static readonly UnitId Made = new(uint.MaxValue);
 
-    // The weighing is done in town, a part of it at each refresh: no longer than this at a time.
-    private static readonly TimeSpan Slice = TimeSpan.FromMilliseconds(100);
-
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly GearEvaluator _gear;
@@ -73,8 +71,9 @@ public sealed partial class CraftPlanner
     private readonly RunewordPlanner _runewords;
     private readonly Func<MainPlayer> _player;
     private readonly ILogger _logger;
-    private readonly Dictionary<(string Recipe, ItemId Kind), CraftPlan?> _weighed = [];
-    private string _weighedFor = "";
+    private readonly Lock _lock = new();
+    private Weighed _weighed = new("", ImmutableDictionary<string, CraftPlan?>.Empty);
+    private Asked? _asked;
     private volatile IReadOnlyList<CraftPlan> _plans = [];
 
     /// <summary>The planner over the recipes and the weighing.</summary>
@@ -101,11 +100,15 @@ public sealed partial class CraftPlanner
     /// <summary>The crafts worth making as of the last <see cref="Refresh"/>, the best first: cheap to ask, also in a fight.</summary>
     public IReadOnlyList<CraftPlan> Plans => _plans;
 
+    /// <summary>Where the crafts are weighed: beside her play (some seconds of it), unless told otherwise.</summary>
+    public TaskScheduler Scheduler { get; init; } = TaskScheduler.Default;
+
     /// <summary>
-    /// The crafts weighed for what she has now (in town). What was weighed stays until her level, her best outfit or what the
-    /// mercenary wears changes; what is not finished within a tenth of a second goes on at the next refresh.
+    /// Has the crafts weighed for what she has now, beside her play; what was weighed last counts until then. What is weighed
+    /// stays until her level, her points, her best outfit, the mercenary's or what their gear is worth to them changes; a rune
+    /// she has not had before adds its own recipes.
     /// </summary>
-    /// <returns>True when everything is weighed; false when a part is left for the next refresh.</returns>
+    /// <returns>True when <see cref="Plans"/> are of what she has now; false while they are still worked out.</returns>
     public bool Refresh()
     {
         var items = _reader.ReadInventory().Items;
@@ -116,38 +119,80 @@ public sealed partial class CraftPlanner
             return true;
         }
 
-        var worn = Worn(items);
-        var key = $"{worn.Player.Name} {worn.Player.Level} {worn.Player.BaseStats.GetValue(StatId.Strength)} {worn.Player.BaseStats.GetValue(StatId.Dexterity)} {_gear.Difficulty} "
-                  + $"{worn.Mercenary?.Class} {worn.Mercenary?.GetStat(StatId.Level)} "
-                  + string.Join(',', worn.Items.Select(i => i.Id.Value).Order());
-        if (key != _weighedFor)
-            _weighed.Clear();
-        _weighedFor = key;
-
-        var clock = Stopwatch.StartNew();
         var recipes = _data.CraftRecipes.All.Where(r => SpareRunes(items, r.Rune) > 0).ToList();
-        var complete = true;
-        foreach (var recipe in recipes)
+        var worn = Worn(items);
+        if (IsKnown())
+            return true;
+        Asked? mine = null;
+        lock (_lock)
         {
-            foreach (var kind in _data.CraftRecipes.Bases(recipe).Where(k => !_weighed.ContainsKey((recipe.Name, k.Id))))
-            {
-                if (clock.Elapsed > Slice)
-                {
-                    complete = false;
-                    break;
-                }
+            if (_asked?.For.Key != worn.Key)
+                _asked = mine = new Asked(worn, recipes);
+        }
 
-                _weighed[(recipe.Name, kind.Id)] = Weigh(recipe, kind, worn);
+        if (mine is not null)
+            _ = Task.Factory.StartNew(() => Weigh(mine), CancellationToken.None, TaskCreationOptions.LongRunning, Scheduler);
+        return IsKnown();
+
+        bool IsKnown()
+        {
+            lock (_lock)
+            {
+                if (_weighed.For != worn.Key || !recipes.TrueForAll(r => _weighed.Plans.ContainsKey(r.Name)))
+                    return false;
+                _plans = PlansOf(recipes);
+                return true;
+            }
+        }
+    }
+
+    // All the recipes asked, each kind of base by its own fixed rolls: the answer does not hang on how busy the machine is.
+    private void Weigh(Asked asked)
+    {
+        Dictionary<string, CraftPlan?> plans = [];
+        foreach (var recipe in asked.Recipes)
+        {
+            lock (_lock)
+            {
+                // (What she wears changed meanwhile: that one's answer is the one waited for.)
+                if (_asked != asked)
+                    return;
+                if (_weighed.For == asked.For.Key && _weighed.Plans.ContainsKey(recipe.Name))
+                    continue;
+            }
+
+            try
+            {
+                plans[recipe.Name] = Best(recipe, asked.For);
+            }
+            catch (Exception e) when (e is not AutomationInterruptedException)
+            {
+                _logger.LogError(e, "What a {Recipe} would add could not be worked out: none is made.", recipe.Name);
+                plans[recipe.Name] = null;
             }
         }
 
-        var before = _plans;
-        _plans = [.. recipes.Select(BestOf).OfType<CraftPlan>().OrderByDescending(p => p.Expected)];
-        if (complete && !before.Select(p => p.ToString()).SequenceEqual(_plans.Select(p => p.ToString())))
-            Log(_logger, _plans.Count == 0 ? "No craft of the Horadric Cube is worth its ingredients now."
-                : $"Crafts worth making in the Horadric Cube: {string.Join("; ", _plans.Select(p => $"{p} of {Words(p.Recipe)}"))}.");
-        return complete;
+        lock (_lock)
+        {
+            if (_asked != asked)
+                return;
+            _asked = null;
+            _weighed = new Weighed(asked.For.Key, (_weighed.For == asked.For.Key ? _weighed.Plans : ImmutableDictionary<string, CraftPlan?>.Empty).SetItems(plans));
+            var before = _plans;
+            _plans = PlansOf(asked.Recipes);
+            if (!before.Select(p => p.ToString()).SequenceEqual(_plans.Select(p => p.ToString())))
+                Log(_logger, _plans.Count == 0 ? "No craft of the Horadric Cube is worth its ingredients now."
+                    : $"Crafts worth making in the Horadric Cube: {string.Join("; ", _plans.Select(p => $"{p} of {Words(p.Recipe)}"))}.");
+        }
     }
+
+    private IReadOnlyList<CraftPlan> PlansOf(IEnumerable<CraftRecipe> recipes) =>
+        [.. recipes.Select(r => _weighed.Plans.GetValueOrDefault(r.Name)).OfType<CraftPlan>().OrderByDescending(p => p.Expected)];
+
+    // The recipes' best plans (null: not worth making) for who wears what; and what is being weighed.
+    private sealed record Weighed(string For, ImmutableDictionary<string, CraftPlan?> Plans);
+
+    private sealed record Asked(Wearers For, IReadOnlyList<CraftRecipe> Recipes);
 
     /// <summary>
     /// What one craft of <paramref name="recipe"/> in a base of <paramref name="kind"/> adds to what she or the mercenary can
@@ -174,7 +219,7 @@ public sealed partial class CraftPlanner
             return null;
         // (Its item level is not read from the game: the least of the difficulty's. The same rolls each time, so that two
         // looks at the same gear give the same answer.)
-        var level = _data.SocketRules.LeastItemLevel(_gear.Difficulty);
+        var level = _data.SocketRules.LeastItemLevel(worn.Difficulty);
         var random = new Random((int)kind.Id);
         var itself = Adds(plain, kind.RequiredLevel);
         return Measure(Screened) is { } first && first.Expected >= WorthCrafting / 2 && Measure(Measured) is { } plan && plan.Expected >= WorthCrafting ? plan : null;
@@ -189,14 +234,14 @@ public sealed partial class CraftPlanner
         }
 
         (double Hers, double His) Adds(Item piece, int requiredLevel) =>
-            (hers && worn.Player.Level >= requiredLevel ? _outfits.Adds([piece], worn.Player, worn.Items).Gain : 0,
-             his is not null && (his.GetStat(StatId.Level) ?? int.MaxValue) >= requiredLevel ? _outfits.AddsForMercenary([piece], his, worn.Player, worn.Items).Gain : 0);
+            (hers && worn.Player.Level >= requiredLevel ? worn.Trial.Hers(piece) : 0,
+             his is not null && (his.GetStat(StatId.Level) ?? int.MaxValue) >= requiredLevel ? worn.Trial.His(piece) : 0);
     }
 
     // A recipe's best kind of base, with the others worth nearly as much: the ring or the belt at hand is as good.
-    private CraftPlan? BestOf(CraftRecipe recipe)
+    private CraftPlan? Best(CraftRecipe recipe, Wearers worn)
     {
-        var kinds = _data.CraftRecipes.Bases(recipe).Select(k => _weighed.GetValueOrDefault((recipe.Name, k.Id))).OfType<CraftPlan>().OrderByDescending(p => p.Expected).ToList();
+        var kinds = _data.CraftRecipes.Bases(recipe).Select(k => Weigh(recipe, k, worn)).OfType<CraftPlan>().OrderByDescending(p => p.Expected).ToList();
         return kinds.Count == 0 ? null : kinds[0] with { Kinds = [.. kinds.Where(k => k.ForMercenary == kinds[0].ForMercenary).SelectMany(k => k.Kinds)] };
     }
 
@@ -309,19 +354,15 @@ public sealed partial class CraftPlanner
                - SocketRules.Recipes.Where(r => _runewords.KeepsGem(r.Gem)).Sum(r => (r.First == rune ? 1 : 0) + (r.Second == rune ? 1 : 0));
     }
 
-    // Who a craft may be for, and what it is weighed against: the pieces of the two best outfits, and the charms.
-    private sealed record Wearers(MainPlayer Player, Monster? Mercenary, IReadOnlyList<Item> Items);
+    // Who a craft may be for, where, and what a piece would add to what they have now.
+    private sealed record Wearers(string Key, MainPlayer Player, Monster? Mercenary, Difficulty Difficulty, OutfitTrial Trial);
 
-    // (Not all she has: each roll is a question of its own, and 1.3 ms each with a full stash, thousands of them, would be
-    // many town visits at a tenth of a second each. 0.2 ms with the best pieces alone.)
     private Wearers Worn(IReadOnlyList<Item> items)
     {
         var player = _player();
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
-        IEnumerable<Item> pieces = _outfits.Best(player, items).Pieces;
-        if (mercenary is not null)
-            pieces = pieces.Concat(_outfits.BestForMercenary(mercenary, player, items).Pieces);
-        return new Wearers(player, mercenary, [.. pieces.Concat(items.Where(i => i.Location == ItemLocation.Inventory && CharmRules.IsCharm(_data, i))).DistinctBy(i => i.Id)]);
+        var trial = _outfits.Trial(player, mercenary, items);
+        return new Wearers($"{player.Name} {_gear.Difficulty} {trial.Key}", player, mercenary, _gear.Difficulty, trial);
     }
 
     private string Words(CraftRecipe recipe) =>

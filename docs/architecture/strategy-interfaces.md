@@ -33,9 +33,11 @@ leaves her with charms, the cube, the tomes and keys, the potions of the restock
   magicprefix.txt and magicsuffix.txt: item level half hers and half the base's, one to four affixes by it, three of a side at
   most, the level asked the highest affix's with 10 and 3 for each.
 - *What is worth making* (`CraftPlanner`): every recipe she has a rune to spare for (beside the runewords aimed at and their
-  sockets') rolled in every base she or he can wear, each roll asked of the outfits (`OutfitPlanner.Adds`, `AddsForMercenary`),
-  what the base itself would add taken off. Worth it from 4 points a craft on average. In town only, a tenth of a second at a time, kept until
-  her level or her best outfit changes. The base's item level is not read: the least of the difficulty counts.
+  sockets') rolled in every base she or he can wear, each roll asked of the outfits (`OutfitPlanner.Trial`),
+  what the base itself would add taken off. Worth it from 4 points a craft on average. Asked in town, worked out on a thread
+  beside her play (the last answer counts until then, and nothing is crafted by an old one); a fixed number of rolls of fixed
+  seeds, so the machine's load changes nothing; kept until her level, points or best outfit, the mercenary's, or what gear is
+  worth to them changes. The base's item level is not read: the least of the difficulty counts.
 - *The ingredients* are on the wish list (`WishKind.Craft`): one base a recipe, three jewels, and the gem's colour combined up to
   one perfect one (`CubeUpgrades`; the chipped and plain ones stay the rejuvenations'). A shop's magic item is bought only as the
   last thing missing. Nothing is gambled: no code for the gambling screen, and an amulet costs more than a visit's budget.

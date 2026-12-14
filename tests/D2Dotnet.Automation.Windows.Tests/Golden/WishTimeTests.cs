@@ -59,6 +59,8 @@ public sealed class WishTimeTests(ITestOutputHelper output)
 
         // (Beside her play in the bot, where it is asked in a test.)
         var needs = Timed(() => bot.Get<GearEvaluator>().Gain(full.Items.First(i => i.Location == ItemLocation.Equipped), bot.Player(), []));
+        // (So are the crafts: what is in front of it is the asking.)
+        bot.Beside.Held = true;
         var best = Timed(() => bot.Get<IOutfits>().Best());
         var runewords = Timed(() => bot.Get<RunewordPlanner>().Wanted());
         var first = Timed(wishes.Refresh);
@@ -74,6 +76,7 @@ public sealed class WishTimeTests(ITestOutputHelper output)
         // (Each read of hers takes some 7 ms of the game's memory, which a test does not show: 851 of them were the five seconds.)
         Assert.True(needs.Reads <= 1 + needs.Ms / 1000, $"{needs.Reads} reads of the inventory for the resistances");
         Assert.True(best.Reads + runewords.Reads + first.Reads <= 16, $"{best.Reads} + {runewords.Reads} + {first.Reads} reads of the inventory for the wishes");
+        Assert.True(bot.Beside.Waiting <= 1, $"the crafts asked to be weighed {bot.Beside.Waiting} times for the same gear");
         return best.Ms + runewords.Ms + first.Ms;
     }
 }
