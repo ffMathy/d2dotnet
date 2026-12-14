@@ -180,11 +180,13 @@ encounter-specific tactic (`MephistoMoatTactic`, `CouncilTactic`, `DiabloSealsTa
 >   left out), and reaches every consumer that takes it. The policies and strategies have no other name, so one's own is the
 >   only one there is: `ISurvivalPolicy`, `IRestockPlan`, `IStashPolicy`, `IPickupPolicy`, `IImmunityPolicy`,
 >   `ITargetSelector`, `IBuffStrategy`, `ISummonStrategy`, `ILevellingPlan`, `IRequiredLevelPolicy`, `IQuestPanels`,
->   `IWalkState`, `IPlayerGrid` and the stores. So are, though their class is registered too, the ones nobody asks by
+>   `IWalkState`, `IPlayerGrid`, `IHopRest`, `ILevellingQuests` and the stores. So are, though their class is registered too, the ones nobody asks by
 >   class: `IAttackStrategy`, `IHurtCheck`, `IMonsterFight`, `IBossFight`, `INearbyFight`, `IMovement`,
 >   `ILevellingAreaSelector`, `IActivitySelector`, `IActivityPreparation`, `IObjectUse`, `INpcTalk`, `INpcDialogOpener`,
 >   `ITownHealer`, `ITownVisits`, `ITransmuter`, `IWeaponSwap`, `IRewardAnvil`, `IPointSpender`, `ISpotDescriber`,
->   `IQuestLogProof`, `ICountessTargets`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`.
+>   `IQuestLogProof`, `ICountessTargets`, `IActMap`, `ILevelPresets`, `IWalkableGround`, `IGameClock`,
+>   `ICarriedItems`, `ICursorClearer`, `IRoomMaker`, `ICorpsePickup`, `IManaTopUp`, `INearbyObjects`, `IObjectReach`,
+>   `IWaypointRegistry`, `IWaypointMenu`, `ICinematics`, `IAreaTransitionWaiter`, `ISkillHotkeys`, `ISkillCaster`.
 >   (One class under two interfaces, such as the attack's `IAttackStrategy` and `IHurtCheck`, is replaced under both.)
 > - **By its interface, in part.** A few services use more of a class than its interface has, and keep the library's own:
 >   `IWalker` (not the walk's own `WalkMobility`, `WalkState` and the overlay's route), `ITraveler` (not `WalkState`),
@@ -5521,6 +5523,9 @@ flowchart TB
     presets and the NPC menus; and a public role interface the library implements without a registration fails, unless
     listed with its reason: the fixed lists and chains, the markers, the optional and the host's). The goldens are
     unchanged.
+    *Step 24, reviewed:* no change of behaviour found: each interface has the class's signatures and defaults (but the
+    `INearbyLoot` pick-up, which is the class's default range), the SampleBot registers none of the roles itself, and every
+    service that still takes a class uses a member its interface lacks. Section 4's lists gained the roles they left out.
     Deferred live check (step 24): a run starts and walks, talks, loots and shops as before (the wiring only changed).
 
 70. **Docs site.** `docs/docfx.json`, `toc.yml`, `index.md`, the articles of section 11 and
