@@ -250,6 +250,10 @@ public sealed partial class GearWearer
         if (!await WaitAsync(() => Equipped().Any(e => e.Id == upgrade.Id), 2, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure($"Could not wear {upgrade.Class}; putting it back.");
+            // (In her hand still: the game refused it, as it will until she has gained a level. Picked up by a missed click, or
+            // gone elsewhere, it may go on the next time.)
+            if (OnCursor()?.Id == upgrade.Id)
+                Outfits?.RefuseAtLevel(upgrade, player);
             ui.ClickRightPanel(_inventory.CentreOf(upgrade));
             await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;

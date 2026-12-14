@@ -44,7 +44,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The best whole outfit of all there is, and what a new piece would add to it.
         services.TryAddSingleton(sp => new OutfitPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<ICharacterProfileProvider>(), sp.ReadHer(),
-            sp.Get<IGameClock>().Time));
+            sp.Get<IGameClock>().Time) { Refusals = new RefusedGear(sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) });
         services.TryAddRole<IOutfits, OutfitPlanner>();
 
         // The runewords her runes make, and the bases for them (stage 39).
@@ -55,7 +55,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The crafts of the cube worth making.
         services.TryAddSingleton(sp => new CraftPlanner(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.Get<OutfitPlanner>(), sp.Get<RunewordPlanner>(),
-            sp.ReadHer(), sp.Log<CraftPlanner>()));
+            sp.ReadHer(), sp.Log<CraftPlanner>())
+        {
+            Scheduler = sp.GetService<TaskScheduler>() ?? TaskScheduler.Default,
+        });
 
         // The plain item Charsi's imbue is for, while it waits.
         services.TryAddSingleton<IImbueBases>(sp => new ImbueBases(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<GearEvaluator>(), sp.ReadHer()));

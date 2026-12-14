@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Items;
 public sealed partial class OutfitPlanner
 {
     // Who wears it: what he or she has without gear, what the gear is worth to them, where each piece goes.
-    private sealed record Wearer(string Key, int Level, int Strength, int Dexterity, GearNeeds Needs, IReadOnlyList<Item> Items)
+    private sealed record Wearer(string Key, string Character, int Level, int Strength, int Dexterity, GearNeeds Needs, IReadOnlyList<Item> Items)
     {
         public required Func<Item, GearSlot> SlotOf { get; init; }
 
@@ -35,7 +35,7 @@ public sealed partial class OutfitPlanner
         var hands = _profiles.For(player).Hands;
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
         int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
-        return new Wearer("her", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), _gear.Needs(player),
+        return new Wearer(Her, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), _gear.Needs(player),
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
                 || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
         {
@@ -45,22 +45,24 @@ public sealed partial class OutfitPlanner
         };
     }
 
-    private Wearer His(Monster mercenary, IReadOnlyList<Item> items) =>
-        new($"him {mercenary.Class}", mercenary.GetStat(StatId.Level) ?? int.MaxValue, mercenary.GetStat(StatId.Strength) ?? int.MaxValue,
-            mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, _gear.MercenaryNeeds(),
+    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items) =>
+        new(Him(mercenary), player.Name ?? "", mercenary.GetStat(StatId.Level) ?? int.MaxValue, mercenary.GetStat(StatId.Strength) ?? int.MaxValue,
+            mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, _gear.MercenaryNeeds(mercenary),
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Mercenary)])
         {
             SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i) + GearEvaluator.AurasWorth(i), Allowed = _ => true,
         };
+
+    private const string Her = "her";
+
+    private static string Him(Monster mercenary) => $"him-{mercenary.Class}";
 
     private Outfit Solve(Wearer wearer)
     {
         HashSet<UnitId> refused;
         lock (_lock)
             refused = [.. _refused];
-        var pieces = wearer.Items.Where(i => wearer.SlotOf(i) != GearSlot.None && !i.IsQuestItem && !KeepPolicy.IsBroken(i) && wearer.Allowed(i)
-            && (i.IsIdentified || i.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality)
-            && _gear.RequiredLevel(i) <= wearer.Level && !refused.Contains(i.Id)).ToList();
+        var pieces = wearer.Items.Where(i => Wearable(wearer, i) && !refused.Contains(i.Id) && !Refusals.Holds(wearer.Character, wearer.Key, wearer.Level, i)).ToList();
         var key = KeyOf(wearer, pieces);
         lock (_lock)
         {
@@ -78,6 +80,9 @@ public sealed partial class OutfitPlanner
 
         return solved;
     }
+
+    private bool Wearable(Wearer wearer, Item item) => wearer.SlotOf(item) != GearSlot.None && !item.IsQuestItem && !KeepPolicy.IsBroken(item) && wearer.Allowed(item)
+        && (item.IsIdentified || item.Quality is ItemQuality.Normal or ItemQuality.Superior or ItemQuality.LowQuality) && _gear.RequiredLevel(item) <= wearer.Level;
 
     // (The needs are the same object while she has the same points, life and difficulty.)
     private static string KeyOf(Wearer wearer, List<Item> pieces) =>
@@ -130,6 +135,8 @@ public sealed partial class OutfitPlanner
                 Whole = t => GearValue.Whole(t, needs),
                 Smooth = t => GearValue.Smooth(t, needs),
                 AtMost = t => GearValue.AtMost(t, needs),
+                DefensePoint = needs.Defense.Steepest,
+                Points = _wearer.Points,
                 SetBonus = bits => Bonus(Sets(bits)),
                 CanWear = chosen => chosen.All(c => c.NeedsStrength == 0 && c.NeedsDexterity == 0) || InOrder(chosen.SelectMany(c => c.Items)) is not null,
             });
@@ -169,7 +176,7 @@ public sealed partial class OutfitPlanner
         private List<Item> Best(IEnumerable<Item> items, int most)
         {
             var all = items.Select(i => Choice([i])).OrderByDescending(c => c.Own).ToList();
-            return [.. all.Where((c, n) => all.Where((other, m) => m < n && c.BeatenBy(other)).Take(most).Count() < most).Select(c => c.Items[0])];
+            return [.. all.Where((c, n) => all.Where((other, m) => m < n && c.BeatenBy(other, _wearer.Needs.Defense.Steepest)).Take(most).Count() < most).Select(c => c.Items[0])];
         }
 
         private List<OutfitChoice> Rings()

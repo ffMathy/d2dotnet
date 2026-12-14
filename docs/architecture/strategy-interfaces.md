@@ -33,9 +33,11 @@ leaves her with charms, the cube, the tomes and keys, the potions of the restock
   magicprefix.txt and magicsuffix.txt: item level half hers and half the base's, one to four affixes by it, three of a side at
   most, the level asked the highest affix's with 10 and 3 for each.
 - *What is worth making* (`CraftPlanner`): every recipe she has a rune to spare for (beside the runewords aimed at and their
-  sockets') rolled in every base she or he can wear, each roll asked of the outfits (`OutfitPlanner.Adds`, `AddsForMercenary`),
-  what the base itself would add taken off. Worth it from 4 points a craft on average. In town only, a tenth of a second at a time, kept until
-  her level or her best outfit changes. The base's item level is not read: the least of the difficulty counts.
+  sockets') rolled in every base she or he can wear, each roll asked of the outfits (`OutfitPlanner.Trial`),
+  what the base itself would add taken off. Worth it from 4 points a craft on average. Asked in town, worked out on a thread
+  beside her play (the last answer counts until then, and nothing is crafted by an old one); a fixed number of rolls of fixed
+  seeds, so the machine's load changes nothing; kept until her level, points or best outfit, the mercenary's, or what gear is
+  worth to them changes. The base's item level is not read: the least of the difficulty counts.
 - *The ingredients* are on the wish list (`WishKind.Craft`): one base a recipe, three jewels, and the gem's colour combined up to
   one perfect one (`CubeUpgrades`; the chipped and plain ones stay the rejuvenations'). A shop's magic item is bought only as the
   last thing missing. Nothing is gambled: no code for the gambling screen, and an amulet costs more than a visit's budget.
@@ -45,6 +47,17 @@ leaves her with charms, the cube, the tomes and keys, the potions of the restock
 Sources: the game's tables, https://maxroll.gg/d2/items/crafted-items, https://diablobytes.com/d2-resurrected/guides/crafting-guide,
 https://www.invenglobal.com/articles/15220, https://d2r-lootgoblin.com/Guides/HoradricArts. Deferred live check: the log's "Crafts
 worth making", "Crafting ..." and "Crafted: ..." lines, each against a screenshot.
+
+**What defence is worth** (`DefenseNeeds`, in the score every outfit, buy and craft is judged by): the share of the blows of
+the act's monsters that miss by it, of the wearer's life, by the game's chance to hit (`HitChance`: their attack rating and
+level against the wearer's defence and level; spells always land). For her by her class's style (swings reach one who casts
+from afar half as often), her level and her life without gear; for a mercenary by his own life, defence and shots
+(`Hirelings`, hireling.txt) at his level. It is weighed over the whole outfit, as the resistances are, as each point saves
+less than the one before. Sources: https://maxroll.gg/d2/resources/hit-chance-mechanics, https://www.purediablo.com/?p=1133.
+
+**What the game will not let on** (`RefusedGear`): what the affixes of a magic, rare or crafted item are known to ask counts
+as its required level (`ItemNames.RequiredLevel`); a piece refused all the same is not tried again, in later games neither,
+until the one who tried it has gained a level (by `Fingerprint`, per character, kept across restarts).
 
 Conventions for every role:
 
