@@ -108,11 +108,10 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     public ILogger? Logger { get; init; }
 
     // Only for the vendor: a magic or plain one to wear, that nobody needs. One for a slot she has nothing in is wanted, and
-    // one known to be better than what she wears; a charm, a jewel, a base for a runeword, a rare, a set one and a unique
+    // one better than what she wears is the wish list's (asked first); a charm, a jewel, a base for a runeword, a rare, a set one and a unique
     // are not asked about.
     private bool OnlySells(Item item, MainPlayer player, List<Item> equipped) =>
         item.Quality is ItemQuality.Magic or ItemQuality.Normal or ItemQuality.Superior && _items.SlotOf(item) is var slot and not GearSlot.None && !_items.IsBase(item)
-        && !(item.IsIdentified && _items.IsUpgrade(item, player, equipped))
         && !(_items.CanWear(player, item) && equipped.All(e => _items.SlotOf(e) != slot));
 
     private bool LeavesToSell(Inventory inventory)

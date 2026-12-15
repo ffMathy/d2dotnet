@@ -57,6 +57,7 @@ public sealed class LifeShare
     private readonly ICharacterProfileProvider _profiles;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
+    private readonly IGameClock _clock;
     private readonly LifeShareOptions _options;
     private readonly ILogger _logger;
     private readonly Dictionary<SkillId, ShareOfLife?> _kinds = [];
@@ -89,7 +90,7 @@ public sealed class LifeShare
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_data, _monsters, _acts, _mana, _cast, _blast, _profiles, _reporter, _time) = (data, monsters, acts, mana, cast, blast, profiles, reporter, clock.Time);
+        (_data, _monsters, _acts, _mana, _cast, _blast, _profiles, _reporter, _time, _clock) = (data, monsters, acts, mana, cast, blast, profiles, reporter, clock.Time, clock);
         (_options, _logger) = (options ?? new LifeShareOptions(), logger ?? NullLogger.Instance);
     }
 
@@ -125,6 +126,13 @@ public sealed class LifeShare
             var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
             _last = (_time.GetUtcNow(), near.ToDictionary(m => m.Id, m => m.LifePercent ?? 0),
                 near.ToDictionary(m => m.Id, m => (m.Class, Math.Sqrt(Math.Pow(m.Position.X - player.Position.X, 2) + Math.Pow(m.Position.Y - player.Position.Y, 2)))));
+            // (Read as soon as it lands, before any other skill of hers: what is lost then is this cast's alone.)
+            var before = _last.Value.Lives;
+            Dictionary<UnitId, int> After() => _monsters.Enemies(player.Position, 40).Where(m => before.ContainsKey(m.Id)).ToDictionary(m => m.Id, m => m.LifePercent ?? 0);
+            var landed = await _clock.UntilAsync(() => After() is var a && before.Any(b => a.TryGetValue(b.Key, out var l) && l < b.Value), Landing, "LifeShare.Landing", cancellationToken).ConfigureAwait(false);
+            var after = After();
+            var where = _last.Value.Where;
+            CombatLog.Line(_logger, $"{skill} {(landed ? "landed" : "took nothing")}, by distance at the cast: {string.Join(", ", where.OrderBy(w => w.Value.Distance).Select(w => $"{w.Value.Class} at {w.Value.Distance:F1}: {before[w.Key]}% to {(after.TryGetValue(w.Key, out var l) ? $"{l}%" : "gone")}"))}.");
         }
         else
             Fruitless($"{skill} would not be cast");
@@ -140,7 +148,6 @@ public sealed class LifeShare
         if (_time.GetUtcNow() - last.At > Compared)
             return;
         var now = _monsters.Enemies(player.Position, 40).Where(m => last.Lives.ContainsKey(m.Id)).ToDictionary(m => m.Id, m => m.LifePercent ?? 0);
-        CombatLog.Line(_logger, $"The share of life taken, by distance at the cast: {string.Join(", ", last.Where.OrderBy(w => w.Value.Distance).Select(w => $"{w.Value.Class} at {w.Value.Distance:F1}: {last.Lives[w.Key]}% to {(now.TryGetValue(w.Key, out var after) ? $"{after}%" : "gone")}"))}.");
         // (One gone is dead, or out of sight: it tells nothing, and counts as hurt.)
         if (last.Lives.Any(l => !now.TryGetValue(l.Key, out var life) || life < l.Value))
             _fruitless = 0;
@@ -155,6 +162,9 @@ public sealed class LifeShare
         (_letBeUntil, _fruitless) = (_time.GetUtcNow() + _options.LetBe, 0);
         CombatLog.Line(_logger, $"{why}: let be for {_options.LetBe.TotalSeconds:0} s.");
     }
+
+    // How long a cast is given to show on their life (one cast's animation and more).
+    private static readonly TimeSpan Landing = TimeSpan.FromMilliseconds(500);
 
     private static bool IsBoss(Monster monster) => monster.Type is MonsterType.Unique or MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class);
 

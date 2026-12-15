@@ -216,8 +216,10 @@ public sealed class ItemsTests
         Assert.False(sell.IsToSell(Carried(ItemId.Key), her, []));
         Assert.False(sell.IsToSell(Carried(ItemId.TomeOfIdentify), her, []));
         Assert.False(sell.IsToSell(Of("cap") with { Location = ItemLocation.Inventory, Quality = ItemQuality.Magic, IsIdentified = false }, her, []));
-        // (Nothing worn on her head: a cap is worn, not sold.)
-        Assert.False(sell.IsToSell(Of("cap") with { Location = ItemLocation.Inventory }, her, []));
+        // (Nothing worn on her head: a cap is worn, not sold. Whether she would wear it is the wish list's, the outfit planner's.)
+        var cap = Of("cap") with { Id = new UnitId(40), Location = ItemLocation.Inventory, IsIdentified = true };
+        var bank = new D2Dotnet.Automation.Tests.Town.Bank(cap);
+        Assert.False(bank.Get<SellPolicy>().IsToSell(cap, bank.Game.Player!, []));
         Assert.True(sell.IsCharm(Of("cm1")));
         Assert.False(sell.IsCharm(Of("cap")));
     }
