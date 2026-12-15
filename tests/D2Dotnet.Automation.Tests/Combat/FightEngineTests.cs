@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
@@ -342,6 +343,48 @@ public sealed partial class FightEngineTests
         f.Movement.Kind = MobilityKind.Blink;
         await new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines).TryAsync(f.Context(Foe(9, new Point(115, 100))));
         Assert.Equal(hops, f.Movement.Blinks.Count);
+    }
+
+    /// <summary>
+    /// The Chaos Sanctuary, run2739 06:37:38, replayed: Doom Knights and Venom Lords round her at 1 to 5, the forecast
+    /// 1080 a second against her 814 life; at 90% she rejuvenated, stayed, and was dead within the second. A crowd that takes
+    /// half her life in the time a hop takes is hopped out of at once, her life full, no boss about; a crowd that does not, is
+    /// not. Every class: the forecast is the game's tables against her own defence and resistances.
+    /// </summary>
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, 18, 1)]
+    [InlineData(CharacterClass.Sorceress, 5, 0)]
+    [InlineData(CharacterClass.Barbarian, 18, 0)]
+    public async Task A_crowd_that_kills_her_within_a_hop_is_left_before_it_is_at_work(CharacterClass characterClass, int count, int hops)
+    {
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        var her = characterClass == CharacterClass.Sorceress ? ThreatAssessmentTests.Sorceress65(AreaId.ChaosSanctuary) : ThreatAssessmentTests.Barbarian65(AreaId.ChaosSanctuary);
+        f.Roles.Her = her with { Position = new Point(100, 100) };
+        // The log's "Pack made of" at her death: kind, type, mods, where from her.
+        const string Pack = "DoomKnight/Normal//-2,1 DoomKnight/Normal//-1,4 VenomLord/Minion/6+27+5/-3,3 VenomLord/SuperUnique/6+27+5+22/-2,6 DoomKnight/Normal//5,5 "
+            + "VenomLord/Minion/6+27+5/-5,5 VenomLord/Minion/6+27+5/1,7 DoomKnight/Normal//-7,2 DoomKnight/Normal//-7,4 DoomKnight/Normal//-8,3 DoomKnight/Normal//-7,6 "
+            + "DoomKnight/Normal//9,7 VenomLord/Minion/6+27+5/-4,11 DoomKnight/Normal//12,1 DoomKnight/Normal//-10,7 VenomLord/Minion/6+27+5/13,6 DoomKnight/Normal//12,8 DoomKnight/Normal//-1,17";
+        var crowd = Pack.Split(' ').Take(count).Select((part, i) =>
+        {
+            var p = part.Split('/');
+            var at = p[3].Split(',');
+            return Foe((uint)i + 1, new Point(100 + int.Parse(at[0], CultureInfo.InvariantCulture), 100 + int.Parse(at[1], CultureInfo.InvariantCulture)), Enum.Parse<MonsterId>(p[0]), Enum.Parse<MonsterType>(p[1])) with
+            {
+                Mods = [.. p[2].Split('+', StringSplitOptions.RemoveEmptyEntries).Select(m => int.Parse(m, CultureInfo.InvariantCulture))],
+                SuperUniqueId = p[1] == "SuperUnique" ? 36 : null, Mode = 1,
+            };
+        });
+        f.World.Monsters.AddRange(crowd);
+        f.Movement.Kind = MobilityKind.Blink;
+        var tactic = new OutOfThePack(f.Monsters, f.Movement, f.Reporter, f.Clock, f.Lines) { Threats = ThreatAssessmentTests.Threat(Difficulty.Nightmare) };
+        var said = ThreatAssessmentTests.Threat(Difficulty.Nightmare).Assess(f.Roles.Her, f.Roles.Her.Position, [.. f.World.Monsters.Where(m => m.Position.DistanceTo(f.Roles.Her.Position) <= OutOfThePack.Close)], ThreatStay.Fighting);
+        // A hop out a moment before (the boss and his guards about), and the crowd round her again half a second later, as at 06:37:35:
+        // the next only for a crowd that kills her within a hop.
+        await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+        f.Movement.Blinks.Clear();
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(0.5));
+        var result = await tactic.TryAsync(f.Context(f.World.Monsters[0]));
+        Assert.True(hops == f.Movement.Blinks.Count, $"{said.LifePerSecond:F0}/s {said.Reason}; {result}");
     }
 
     /// <summary>The Chaos Sanctuary, 12:24:46: one monster near her, eleven Doom Knights round her mercenary, and he was left to them.</summary>

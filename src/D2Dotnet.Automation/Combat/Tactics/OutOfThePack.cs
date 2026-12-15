@@ -39,6 +39,9 @@ public sealed class OutOfThePack : IFightTactic
 
     private const int MostHops = 25;
 
+    // Clear of a deadly crowd at least, when no landing is Clear: out of a melee monster's reach and a step more.
+    private const int DeadlyClear = 6;
+
     // One that blows up is shot while it is still far enough off, by when the shot lands, for the blast to miss her: a
     // running one closes what it runs in ShotTakes (the cast, 250 ms, and the flight). (Read
     // every 20 ms, Durance of Hate 1, 14 December 2026, 18:36:40: two dolls 8.6 and 9.9 off as the fight began, 5 and 6.4 as
@@ -105,6 +108,21 @@ public sealed class OutOfThePack : IFightTactic
     /// <summary>How fast the tables say each comes (null: one that blows up is got away from only when it is near already).</summary>
     public MonsterStrength? Strength { get; init; }
 
+    /// <summary>
+    /// What the crowd round her takes a second, from the game's tables (null: only the counts above decide). A crowd that takes
+    /// half of the life she has in the time a hop out takes is left at once, her life full or not, before it is at work.
+    /// </summary>
+    // (The Chaos Sanctuary, run2739 06:37:38: 18 within 1 to 5, the pack's forecast 1080 a second against her 814 life, a
+    // rejuvenation drunk at 57% and dead within the second. Every class: the forecast is hers, her defence, block and resistances.)
+    public IThreatAssessment? Threats { get; init; }
+
+    /// <summary>How long a hop out of a crowd is taken to keep her under its blows: the cast, the break-offs, the landing.</summary>
+    public static readonly TimeSpan HopOutTakes = TimeSpan.FromSeconds(1);
+
+    private bool Deadly(MainPlayer player, IReadOnlyCollection<Monster> close) =>
+        Threats is { } threats && close.Count > 0
+        && threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond * HopOutTakes.TotalSeconds >= (player.GetStat(StatId.Life) ?? 0) / 2.0;
+
     /// <inheritdoc/>
     public int Order => 550;
 
@@ -116,15 +134,16 @@ public sealed class OutOfThePack : IFightTactic
         var now = _time.GetUtcNow().UtcDateTime;
         if (context.Session.PackHops >= MostHops || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
             && close.Any(_monsters.ExplodesOnDeath) is var beside
-            && (beside || _monsters.Enemies(player.Position, Reach).Any(m => BlowsUpOnHer(m, m.Position.DistanceTo(player.Position)))) is var blast && !blast && pack < PackByBoss
-            || now - _last < (blast ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
+            && (beside || _monsters.Enemies(player.Position, Reach).Any(m => BlowsUpOnHer(m, m.Position.DistanceTo(player.Position)))) is var blast
+            && Deadly(player, close) is var deadly && !blast && !deadly && pack < PackByBoss
+            || now - _last < (blast || deadly ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
         // (So many that none of her attacks hurts: they are never thinned out, so out at once, her life full or not. Nightmare's
         // Doom Knights at the Chaos Sanctuary's door, 2026-12-14: 100% life to 59% within 3 s beside them.)
         var unhurt = close.Count(m => _monsters.IsImmune(player, m)) >= PackByBoss;
-        if (!boss && !blast && !unhurt && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        if (!boss && !blast && !unhurt && !deadly && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Where() is not { } to)
             return TacticResult.Pass;
         Point? Where()
@@ -132,7 +151,10 @@ public sealed class OutOfThePack : IFightTactic
             var enemies = near.Select(m => m.Position).ToList();
             Func<Point, bool>? reached = _casts is null ? null : p => _casts.Reaches(player.Position, p);
             Func<Point, int?>? known = _walked is null ? null : p => _walked.Since(player.Area, p);
-            return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside) : Landing(context.Grid, player.Position, enemies, reached, known);
+            // (A deadly crowd with no landing 13 clear of all: the clearest there is, on the side they are not on, rather than none.
+            // In the replay of run2739 06:37:38 none was 13 clear, and she stayed among them.)
+            return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside)
+                : Landing(context.Grid, player.Position, enemies, reached, known) ?? (deadly ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear) : null);
         }
 
         _last = now;

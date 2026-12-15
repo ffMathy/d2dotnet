@@ -275,6 +275,23 @@ public sealed class MovementTests
         Assert.Equal(["screen 140,100"], legacy.Calls);
     }
 
+    /// <summary>
+    /// A short hop, out of the fire: 3 off, landed where aimed (run2735 05:33:27) or one beside it (05:33:41), is a hop made, not
+    /// one that did not move her and is cast again in the fire (465 of 531 such in runs 2700 to 2739 were under 5).
+    /// </summary>
+    [Theory]
+    [InlineData(103, 100, true)]
+    [InlineData(103, 101, true)]
+    [InlineData(101, 100, false)]
+    public async Task A_short_hop_that_landed_is_done(int x, int y, bool done)
+    {
+        var (teleport, legacy, input, _) = Teleport(clock: new FakeClock());
+        input.OnRightClick = () => legacy.At = new Point(x, y);
+        Assert.Equal(done, await teleport.TeleportToAsync(new Point(103, 100)));
+        if (done)
+            Assert.Single(input.Clicks);
+    }
+
     [Theory]
     [InlineData(false, 1500)]
     [InlineData(true, 810)]

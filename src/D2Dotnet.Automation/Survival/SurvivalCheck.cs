@@ -167,7 +167,10 @@ public sealed partial class SurvivalCheck
     public bool DueAtBeat => ChecksAtBeats && !_checking && Now() - _lastCheck >= AtLeastEvery;
 
     /// <summary>How long at most between two looks at her life, whatever is waited for.</summary>
-    public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(200);
+    // (50 ms: at 200 the looks during a wait came every 200 ms at best: the pack ledgers of runs 2735 to 2740 showed a longest
+    // gap over 100 ms in 1331 of 1461 packs, median 124 ms, and at 1080 lost a second, run2739 06:37:38, 200 ms is 216 life.
+    // A look reads her, the monsters near and the belt: about 2 ms, "Timings" in the log.)
+    public static readonly TimeSpan AtLeastEvery = TimeSpan.FromMilliseconds(50);
 
     // A check is under way (its own reads and waits beat the heart too), when the last one ended, and until when a flight just
     // thrown is taken to be under way.

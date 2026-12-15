@@ -216,7 +216,11 @@ public abstract partial class CastBlinkMobility : IMobility
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "TeleportTo", cancellationToken).ConfigureAwait(false);
             var now = _player.Player();
-            if (now.Position.DistanceTo(start) > 4)
+            // (Moved: more than 4 off, or, for a hop shorter than that, at least half of it and nearer the point. A hop of 3 out of
+            // the fire landed where it was aimed and was taken for one that did not move: cast again and again in the fire, 465 of
+            // 531 "No Teleport" in runs 2700 to 2739 were hops under 5, the one of run2739 06:37:37 among them, before her death.)
+            if (now.Position.DistanceTo(start) > 4
+                || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
                 return true;
 
             var mode = now.Mode.ToString();

@@ -20,7 +20,7 @@ public sealed class SampleBotServicesTests
         using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var clock = provider.GetRequiredService<GameClock>();
         Assert.True(clock.Options.BeatOnWait);
-        Assert.Equal(TimeSpan.FromMilliseconds(100), clock.Options.BeatEvery);
+        Assert.Equal(TimeSpan.FromMilliseconds(50), clock.Options.BeatEvery);
         Assert.Same(clock.Options, provider.GetRequiredService<ClockOptions>());
     }
 

@@ -31,7 +31,7 @@ internal static class SampleBotServices
     public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
-        .AddSingleton(new ClockOptions { BeatOnWait = true })
+        .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (her life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
         // The click points of each kind of unit and the Trade heights of each NPC's menu, with Akara's measured 166 before any
         // is learned (Cancel or Akara below 130, Talk at 142 to 154).
         .AddSingleton<ILearnedClickStore>(sp => new LearnedClickFileStore(sp.GetRequiredService<DataFolder>(),

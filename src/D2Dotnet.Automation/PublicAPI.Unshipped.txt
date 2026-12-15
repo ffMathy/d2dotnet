@@ -1985,3 +1985,8 @@ D2Dotnet.Automation.Survival.PotionDrinker.RejuvenationsDrunkLately(System.DateT
 D2Dotnet.Automation.Town.ProfileRestockPlan.DrunkLately.get -> System.Func<int>?
 D2Dotnet.Automation.Town.ProfileRestockPlan.DrunkLately.init -> void
 D2Dotnet.Automation.Town.ProfileRestockPlan.RejuvenationReserve() -> int
+D2Dotnet.Automation.Survival.PotionDrinker.PaceFile.get -> string?
+D2Dotnet.Automation.Survival.PotionDrinker.PaceFile.init -> void
+D2Dotnet.Automation.Combat.OutOfThePack.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
+D2Dotnet.Automation.Combat.OutOfThePack.Threats.init -> void
+static readonly D2Dotnet.Automation.Combat.OutOfThePack.HopOutTakes -> System.TimeSpan
