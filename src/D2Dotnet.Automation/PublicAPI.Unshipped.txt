@@ -86,6 +86,8 @@ D2Dotnet.Automation.Activities.AreaDifficultyMemory.Yields.init -> void
 D2Dotnet.Automation.Activities.DrivenOutCount.Judged = 4 -> D2Dotnet.Automation.Activities.DrivenOutCount
 D2Dotnet.Automation.Activities.DrivenOutCount.WorthIt = 3 -> D2Dotnet.Automation.Activities.DrivenOutCount
 D2Dotnet.Automation.Activities.IQuestActivity.IsErrand.get -> bool
+D2Dotnet.Automation.Activities.IWaveLevelling
+D2Dotnet.Automation.Activities.IWaveLevelling.LevelOnWavesAsync(System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.get -> System.Action?
 D2Dotnet.Automation.Activities.LevellingActivity.ErrandDone.init -> void
 D2Dotnet.Automation.Activities.LevellingActivity.Errands.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Activities.IActivity!>!>?
@@ -120,6 +122,8 @@ D2Dotnet.Automation.Activities.LevellingRoles.Reporter.get -> D2Dotnet.Automatio
 D2Dotnet.Automation.Activities.LevellingRoles.Reporter.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.TooLow.get -> System.Func<D2Dotnet.AreaId, int, System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!>?
 D2Dotnet.Automation.Activities.LevellingRoles.TooLow.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.Waves.get -> D2Dotnet.Automation.Activities.IWaveLevelling?
+D2Dotnet.Automation.Activities.LevellingRoles.Waves.init -> void
 D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.get -> D2Dotnet.Automation.Items.ItemCrafter?
 D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.init -> void
 D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.get -> D2Dotnet.Automation.Town.GambleService?
@@ -1112,6 +1116,7 @@ D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HealingTrips.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.get -> int
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Open.get -> System.Collections.Generic.ISet<D2Dotnet.ObjectId>!
+D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.LevelOnWavesAsync(System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.ActQuestRoles.ByMercenary.get -> D2Dotnet.Automation.Combat.MercenaryBossFight?
 D2Dotnet.Automation.Quests.ActQuestRoles.ByMercenary.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Field.get -> D2Dotnet.Automation.Survival.FieldMode?

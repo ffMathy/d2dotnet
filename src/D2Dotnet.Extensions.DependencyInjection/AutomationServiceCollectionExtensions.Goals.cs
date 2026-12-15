@@ -47,6 +47,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ChaosSanctuaryProgress>();
         services.TryAddSingleton<OwedLoot>();
 
+        // Baal's waves fought where she levels in the Throne of Destruction.
+        services.TryAddSingleton<IWaveLevelling>(sp => new D2Dotnet.Automation.Quests.Act5.BaalWavesTactic(sp.Get<QuestServices>()));
         // What the library's quests take their steps with: the library's roles, the clock, the quest weapons worn for a moment.
         services.TryAddSingleton(sp =>
         {
@@ -88,7 +90,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
             sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
             {
-                Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(),
+                Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
                 EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,

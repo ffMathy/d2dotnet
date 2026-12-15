@@ -78,7 +78,8 @@ public sealed class GuideLevellingPlan : ILevellingPlan
         (Difficulty.Normal, ActId.Act3, 20, 25, [AreaId.Travincal]),
         (Difficulty.Normal, ActId.Act5, 25, 41, [AreaId.ThroneOfDestruction]),
         (Difficulty.Nightmare, ActId.Act4, 48, 58, [AreaId.ChaosSanctuary]),
-        (Difficulty.Nightmare, ActId.Act5, 58, 71, [AreaId.ThroneOfDestruction]),
+        // (To the end of Nightmare: Baal's waves stay the fastest there once Hell is put off, the user, 15 December 2026.)
+        (Difficulty.Nightmare, ActId.Act5, 58, 100, [AreaId.ThroneOfDestruction]),
         (Difficulty.Hell, ActId.Act1, 70, 75, [AreaId.PitLevel1, AreaId.PitLevel2]),
         (Difficulty.Hell, ActId.Act4, 75, 82, [AreaId.ChaosSanctuary]),
         (Difficulty.Hell, ActId.Act5, 82, 100, [AreaId.ThroneOfDestruction]),

@@ -185,7 +185,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                     field.Clearing = true;
                 using var why = OnlyThoseWorthIt(area);
                 var gone = why is null ? null : PacksGone(area);
-                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (area == AreaId.ThroneOfDestruction && _roles.Waves is { } waves)
+                    await waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken).ConfigureAwait(false);
+                else
+                    await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {

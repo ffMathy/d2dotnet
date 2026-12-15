@@ -141,14 +141,25 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         var guided = _plan.Areas(_act.Act.Difficulty, _act.Act.Act, characterLevel)
             .Where(a => _act.Act.FindRoute(_traveler.Town, a) is not null
                         || _act.Act.Levels.Any(l => _waypoints.Has(player, l.Id) && _act.Act.FindRoute(l.Id, a) is not null))
-            // Not Baal's throne while his quest is open: levelling there is his waves, the fight it levels for (back
-            // through the portal into wave 4 twice, driven out at 53% each time).
-            .Where(a => a != AreaId.ThroneOfDestruction || _quests.QuestDone(QuestId.Act5EveOfDestruction))
+            // (Baal's throne also while his quest is open: levelling there is his waves only, never his portal.)
             .Where(PalaceOpen)
             .Where(a => NotPast(a, furthest))
             .ToList();
-        var here = guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
+        var here = guided.Count > 0 ? guided : [.. WavesForTheKeep(BestLevellingAreas(characterLevel), player)];
         return Safe is null || Experience is null ? here : MostExperience(here, characterLevel) is { Count: > 0 } better ? better : here;
+    }
+
+    // The Worldstone Keep's levels before the third are not levelled in: Baal's waves are, at the end of the way through
+    // them, where they can be reached. (The user, 15 December 2026: "it should skip levels before 3 and only do Baal
+    // waves. It's the fastest way.")
+    private IReadOnlyList<AreaId> WavesForTheKeep(IReadOnlyList<AreaId> areas, MainPlayer player)
+    {
+        if (!areas.Any(a => a is AreaId.WorldstoneKeepLevel1 or AreaId.WorldstoneKeepLevel2 or AreaId.WorldstoneKeepLevel3)
+            || !(_act.Act.FindRoute(_traveler.Town, AreaId.ThroneOfDestruction) is not null
+                 || _act.Act.Levels.Any(l => _waypoints.Has(player, l.Id) && _act.Act.FindRoute(l.Id, AreaId.ThroneOfDestruction) is not null)))
+            return areas;
+        return [.. areas.Where(a => a is not (AreaId.WorldstoneKeepLevel1 or AreaId.WorldstoneKeepLevel2 or AreaId.WorldstoneKeepLevel3))
+            .Prepend(AreaId.ThroneOfDestruction).Distinct()];
     }
 
     /// <summary>

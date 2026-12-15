@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// Baal: his five waves of minions fought in the Throne of Destruction from beside his throne until he has gone
 /// through his portal, the portal taken, and Baal fought in the Worldstone Chamber.
 /// </summary>
-public sealed class BaalWavesTactic : IBossTactic
+public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 {
     private readonly QuestServices _services;
 
@@ -70,10 +70,17 @@ public sealed class BaalWavesTactic : IBossTactic
         return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
+    /// <inheritdoc/>
+    public Task LevelOnWavesAsync(Func<bool> until, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(until);
+        return BeatTheWavesAsync(cancellationToken, until);
+    }
+
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
     // The waves fought in the Throne of Destruction until Baal's portal is open; then through it.
-    private async Task BeatTheWavesAsync(CancellationToken cancellationToken)
+    private async Task BeatTheWavesAsync(CancellationToken cancellationToken, Func<bool>? levelling = null)
     {
         var bot = _services;
         var clock = _services.Clock;
@@ -112,7 +119,7 @@ public sealed class BaalWavesTactic : IBossTactic
         var until = Now().AddMinutes(12);
         var lastFight = Now();
         var lastInputs = _services.InputCount;
-        while (!PortalOpen() && Now() < until)
+        while (!PortalOpen() && Now() < until && levelling?.Invoke() != true)
         {
             throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
             // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
@@ -208,6 +215,15 @@ public sealed class BaalWavesTactic : IBossTactic
             }
 
             await clock.DelayAsync(TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        // Levelling: the waves beaten (or the level reached), the loot picked up; his portal is not for her. A new game brings
+        // them back.
+        if (levelling is not null)
+        {
+            Log(PortalOpen() ? "Eve of Destruction: the waves beaten, for the experience." : "Eve of Destruction: levelled on the waves.");
+            await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         if (!PortalOpen())

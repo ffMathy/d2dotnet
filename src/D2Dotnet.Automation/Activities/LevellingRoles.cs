@@ -90,4 +90,7 @@ public sealed class LevellingRoles
 
     /// <summary>Where the reason is told that she passes them by (the panel); null: only the log has it.</summary>
     public Diagnostics.IActivityReporter? Reporter { get; init; }
+
+    /// <summary>Baal's waves fought where she levels in the Throne of Destruction; null: it is explored as any area.</summary>
+    public IWaveLevelling? Waves { get; init; }
 }
