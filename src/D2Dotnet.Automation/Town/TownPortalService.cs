@@ -454,7 +454,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
-    private const int BroughtWithin = 35, ClearToOpen = 15, ScrollsKept = 3;
+    // Three teleports back is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in 30 s in the
+    // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last.
+    private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
 
     private DateTime _bringNotBefore;
 

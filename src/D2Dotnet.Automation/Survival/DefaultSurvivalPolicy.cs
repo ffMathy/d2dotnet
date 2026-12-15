@@ -267,10 +267,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         double loss = _options.ExpectedLoss.For(c.Difficulty), blow = _options.HardestBlow.For(c.Difficulty);
         var why = "";
         // Cursed with one that multiplies what she takes, and a monster close.
-        if (c.States.Any(DangerousCurses.Contains) && around.Any(m => c.Position.DistanceTo(m.Position) <= 10) && CurseMarginFor(around) is > 0 and var margin)
+        // (Only those within 10 count to the crowd: the user saw her leave cursed with the pack far off, every monster about
+        // counted as if it could strike through the curse.)
+        var close = around.Where(m => c.Position.DistanceTo(m.Position) <= CurseReach).ToList();
+        if (c.States.Any(DangerousCurses.Contains) && close.Count > 0 && CurseMarginFor(close) is > 0 and var margin)
         {
             blow += margin;
-            why += ", cursed";
+            why += $", cursed ({close.Count} of {around.Count} within {CurseReach})";
         }
 
         // Hemmed in: their blows break off a cast that would get her out. For a build that fights from afar only: the others
@@ -315,6 +318,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var enough = potions.FindIndex(p => v.Max * p.Effect.AtOnce / 100 >= wanted);
         return potions.Count == 0 ? null : potions[enough < 0 ? ^1 : enough].Potion;
     }
+
+    // How near a monster strikes through her curse soon.
+    private const int CurseReach = 10;
 
     // How much more is kept while cursed: by how many there are to hit her through it, and whether one hits hard alone.
     private int CurseMarginFor(IReadOnlyCollection<Monster> about) =>

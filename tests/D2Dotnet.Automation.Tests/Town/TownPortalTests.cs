@@ -255,7 +255,7 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_a_teleport_behind()
+    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
         async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls)
         {
@@ -274,11 +274,13 @@ public sealed class TownPortalTests
             return game.Objects.Single().Id == new UnitId(99);
         }
 
-        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: false, scrolls: 10));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: true, scrolls: 10));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 60, monster: false, scrolls: 3));
-        Assert.False(await BroughtAsync(AreaId.BlackMarsh, 60, monster: false, scrolls: 10));
+        // (One or two hops behind is still the way out: at 35 she opened six in 30 s, run2777.)
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 100, monster: false, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: true, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
+        Assert.False(await BroughtAsync(AreaId.BlackMarsh, 130, monster: false, scrolls: 10));
     }
 
     [Fact]

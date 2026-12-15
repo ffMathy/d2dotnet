@@ -269,6 +269,8 @@ public sealed class DefaultSurvivalPolicyTests
         // Weaken does not count; nor a curse with the monster 12 away.
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { States = [StateId.Weaken] }).Action);
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(12, MonsterType.Champion)] }).Action);
+        // A crowd far off does not make one ordinary monster near a reason to leave: only those within reach of her count.
+        Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(context with { Enemies = [Foe(8), .. Pack(6, 20)], Life = 29 }).Action);
     }
 
     [Fact]
