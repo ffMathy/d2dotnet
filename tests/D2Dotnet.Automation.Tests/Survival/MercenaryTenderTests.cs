@@ -34,14 +34,17 @@ public sealed class MercenaryTenderTests
         Assert.Equal([BeltKey], f.Input.Keys);
         Assert.Contains("The mercenary's life is 20%: gave him a SuperHealingPotion from belt column 1.", f.Lines);
 
-        // 2 s on, his life still reads 20%: the reading is not trusted, none for two minutes.
+        // 2 s on, too soon to judge; 5 s on, no monster near him, his life still reads 20%: not trusted, none for two minutes.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
+        f.Tend();
+        Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
         f.Tend();
         Assert.Equal([BeltKey], f.Input.Keys);
         Assert.Contains("The mercenary's life still reads 20% after a potion: no more potions for him for two minutes.", f.Lines);
 
         // Still within the two minutes.
-        f.Clock.Fake.Advance(TimeSpan.FromSeconds(100));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(97));
         f.Tend();
         Assert.Equal([BeltKey], f.Input.Keys);
 
@@ -118,15 +121,47 @@ public sealed class MercenaryTenderTests
 
     /// <summary>The first try of the Chaos Sanctuary: he was given 2 healing and 3 rejuvenations in three minutes, and her healing ran out.</summary>
     [Fact]
-    public void Two_healing_and_two_rejuvenations_stay_hers_whatever_his_life()
+    public void Two_healing_and_two_rejuvenations_stay_hers_while_her_own_life_is_in_question()
     {
-        var f = new Fixture { Healings = 2, Rejuvenations = 2 };
+        var f = new Fixture { Healings = 2, Rejuvenations = 2, HerLife = 50 };
         f.Mercenary(life: 80);
         f.Tend();
         f.Pack(5);
         f.Mercenary(life: 20);
         f.Tend();
         Assert.Empty(f.Input.Keys);
+    }
+
+    /// <summary>Run2777, 09:05: he lay at 14% to 6% among Doom Knights and Venom Lords for 3.3 s, her life 73%, and got nothing.</summary>
+    [Fact]
+    public void Below_a_quarter_with_her_life_safe_he_gets_her_second_last_rejuvenation()
+    {
+        var f = new Fixture { Healings = 2, Rejuvenations = 2, HerLife = 73 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Pack(6);
+        f.Mercenary(life: 14);
+        f.Tend();
+        Assert.Contains(f.Lines, l => l.Contains("14%: gave him a RejuvenationPotion", StringComparison.Ordinal));
+    }
+
+    /// <summary>Run2777, 09:11: 72% still read 1.5 s after a potion among Doom Knights paused his potions; dead 55 s later.</summary>
+    [Fact]
+    public void A_reading_held_by_a_potion_among_monsters_does_not_pause_his_potions()
+    {
+        var f = new Fixture { Healings = 6 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Pack(5);
+        f.Mercenary(life: 72);
+        f.Tend();
+        Assert.Single(f.Input.Keys);
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        f.Tend();
+        Assert.DoesNotContain(f.Lines, l => l.Contains("still reads", StringComparison.Ordinal));
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(3));
+        f.Tend();
+        Assert.Equal(2, f.Input.Keys.Count);
     }
 
     [Fact]
