@@ -205,7 +205,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // 65 to 73 %, run2773 08:01:46 and 08:03:03, and no seal boss died.)
             what += string.Create(System.Globalization.CultureInfo.InvariantCulture,
                 $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(Math.Max(v.Loss, v.Burst), hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
-            if ((leftAtQuit < threat.Blow || v.Percent < RejuvenateBelow) && Rejuvenate($"a boss near, {what}") is { } instead)
+            // (A rejuvenation in the belt first, whatever her life: it heals at once, and the walk to town gives the boss the time
+            // to heal. run2777 09:12:31: to town at 61 % from a seal boss with 4 rejuvenations in the belt; no seal boss died at
+            // 65-73 % either, run2773.)
+            if (Rejuvenate($"a boss near, {what}") is { } instead)
                 return instead;
             return LifeAfter(v, WayToTown(c), 0, best) > 0
                 ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through her portal (the boss stays hurt).")

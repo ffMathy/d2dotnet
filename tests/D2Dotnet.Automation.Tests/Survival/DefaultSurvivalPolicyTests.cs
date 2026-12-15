@@ -326,6 +326,8 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.StartsWith("A boss near, 55% life, losing 0 a second with 1 monsters about (weighed: the way to town ", decided.Reason, StringComparison.Ordinal);
         Assert.EndsWith(" kept): to town through her portal (the boss stays hurt).", decided.Reason, StringComparison.Ordinal);
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { Life = 80 }).Action);
+        // With a rejuvenation in the belt she drinks it and fights on: the way to town lets the boss heal.
+        Assert.Equal(SurvivalAction.DrinkRejuvenation, Policy.Evaluate(lair with { Belt = BeltOf(Rejuvenation) }).Action);
         // One teleport from it, or beside it, she stays longer.
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalOneHopOff = true }).Action);
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalDistance = 3 }).Action);
