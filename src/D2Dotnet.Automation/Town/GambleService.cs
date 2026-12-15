@@ -182,7 +182,7 @@ public sealed partial class GambleService
         ArgumentNullException.ThrowIfNull(ui);
         if (!WorthAVisit(_shops.Purse(), _options.KeepGold, _roles.Field.Farming || _mercenary.WaitsForGold()))
             return false;
-        if (TownNpcs.Of(_roles.Town)?.Gambler is not { } gambler)
+        if (TownNpcs.GamblerIn(_roles.Town, _reader.ReadQuests().GetValueOrDefault(QuestId.Act5PrisonOfIce).IsCompleted()) is not { } gambler)
             return false;
         var name = NameOf(gambler);
         var deadline = _clock.Time.GetUtcNow() + _options.MaxTimePerVisit;

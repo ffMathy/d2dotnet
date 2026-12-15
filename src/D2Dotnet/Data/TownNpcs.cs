@@ -119,6 +119,14 @@ public static class TownNpcs
         [QuestId.Act5PrisonOfIce] = MonsterId.Malah, [QuestId.Act5BetrayalOfHarrogath] = MonsterId.Drehya,
     });
 
+    /// <summary>
+    /// Who gambles in <paramref name="town"/> now: its <see cref="TownNpcSet.Gambler"/>, but in Harrogath Nihlathak until Anya is
+    /// freed (<paramref name="prisonOfIceDone"/>), when she takes over his trade and he is gone (the Diablo wiki's Prison of Ice;
+    /// Fextralife's Anya; wikiwiki.jp's Gamble: "Anya takes over Nihlathak's gamble at the end of A5Q3"). Null when it is no town.
+    /// </summary>
+    public static MonsterId? GamblerIn(AreaId town, bool prisonOfIceDone) =>
+        Of(town) is not { } npcs ? null : npcs.Gambler == MonsterId.Drehya && !prisonOfIceDone ? MonsterId.NihlathakTown : npcs.Gambler;
+
     /// <summary>The quests whose reward <paramref name="town"/>'s NPCs give (the town's act's), in quest order.</summary>
     public static IEnumerable<QuestId> RewardsGivenIn(AreaId town) =>
         Of(town) is { } npcs ? RewardGivers.Keys.Where(q => q.Act() == npcs.Act) : [];
