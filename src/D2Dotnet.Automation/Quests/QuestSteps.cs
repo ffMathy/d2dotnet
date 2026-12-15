@@ -362,16 +362,20 @@ public sealed partial class QuestSteps
             Log(_logger, $"{_name}: to {next.Object}.");
             await _bot.WalkToAsync(next.Spot, o.ArriveWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
-            bool Idle() => _bot.ReadObjects().Any(x => x.Class == next.Object && x.Mode == 0);
+            // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the
+            // Grand Vizier never called. Run 2793.)
+            bool Seen() => _bot.ReadObjects().Any(x => x.Class == next.Object);
+            bool Idle() => !Seen() || _bot.ReadObjects().Any(x => x.Class == next.Object && x.Mode == 0);
             if (o.Operate && o.CallsABossAt is { } calls && Idle())
                 await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
             if (o.Operate)
             {
                 // (Open once no object of its class in sight is idle.)
-                bool Opened() => _bot.ReadObjects().Where(x => x.Class == next.Object).All(x => x.Mode != 0);
+                bool Opened() => Seen() && _bot.ReadObjects().Where(x => x.Class == next.Object).All(x => x.Mode != 0);
                 if (!Opened())
                     await _bot.UseObjectAsync(next.Object, until: Opened, cancellationToken: cancellationToken).ConfigureAwait(false);
-                Log(_logger, Opened() ? $"{next.Object} is open." : $"{next.Object} did not open.");
+                Log(_logger, Opened() ? $"{next.Object} is open." : $"{next.Object} did not open"
+                    + $" (in sight: {string.Join(", ", _bot.ReadObjects().Where(x => x.Class == next.Object).Select(x => $"{x.Position.DistanceTo(_bot.Player().Position):F0} off, mode {x.Mode}").DefaultIfEmpty("none"))}).");
             }
 
             if (atEach is not null)

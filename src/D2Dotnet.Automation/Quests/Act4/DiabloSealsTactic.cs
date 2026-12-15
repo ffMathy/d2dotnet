@@ -143,7 +143,8 @@ public sealed class DiabloSealsTactic : IBossTactic
             // (Those not seen dead; all of them when every one is thought to be.)
             var missing = Sides.Where(s => !Progress.Dead.Contains(s.Boss)).SelectMany(s => s.Seals).ToList();
             Progress.Dead.Clear();
-            var spots = (missing.Count > 0 ? missing : Seals).Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
+            var seals = missing.Count > 0 ? missing : [.. Seals];
+            var spots = seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
             await HuntAsync(spots, cancellationToken).ConfigureAwait(false);
         }
 
@@ -264,6 +265,13 @@ public sealed class DiabloSealsTactic : IBossTactic
             var spot = spots.MinBy(p => here.DistanceTo(p));
             spots.Remove(spot);
             await bot.WalkToAsync(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // A seal here still shut (one never clicked holds its boss back, and Diablo with him): opened now.
+            if (bot.ReadObjects().FirstOrDefault(o => Seals.Contains(o.Class) && o.Mode == 0 && o.Position.DistanceTo(spot) <= 10) is { } shut)
+            {
+                Log($"{shut.Class} is still shut: opening it.");
+                await bot.UseObjectAsync(shut.Class, until: () => !bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode == 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
             await FightSealBossesAsync(cancellationToken).ConfigureAwait(false);
         }
     }
