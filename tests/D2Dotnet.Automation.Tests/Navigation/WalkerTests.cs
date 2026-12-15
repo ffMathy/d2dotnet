@@ -341,7 +341,8 @@ public sealed class WalkerTests
         await cancelled.CancelAsync();
         await Assert.ThrowsAsync<OperationCanceledException>(() => fixture.Walker.WalkToAsync(Open(), new Point(movement.At.X + 40, movement.At.Y),
             arriveWithin: 2, fight: false, cancellationToken: cancelled.Token));
-        Assert.Equal("FollowPath", Assert.Single(clock.Waits));
+        // (The first wait is the path search's, beside the flow, or the step's when the search was done first.)
+        Assert.Contains(Assert.Single(clock.Waits), new[] { "FollowPath", "Walker.PathSearch" });
         Assert.Null(fixture.Walker.Current);
     }
 

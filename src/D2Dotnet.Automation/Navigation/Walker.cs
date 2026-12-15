@@ -306,6 +306,7 @@ public sealed class Walker : IWalker
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
+
     private SlowTimer Timed(string what) => new(_clock.Time, _logger, what);
 
     private void Log(string line) => NavigationLog.Line(_logger, line);
@@ -478,7 +479,7 @@ public sealed class Walker : IWalker
                 if (found is null)
                 {
                     using (Timed($"finding the path to {target}"))
-                        found = dangers.Count > 0 ? grid.FindPath(at, target, p => Danger(p, dangers)) : grid.With(null).FindPath(at, target);
+                        found = await _clock.BesideTheFlowAsync(grid, g => dangers.Count > 0 ? g.FindPath(at, target, p => Danger(p, dangers)) : g.With(null).FindPath(at, target), cancellationToken).ConfigureAwait(false);
                     (session.LastPath, session.LastPathAt, session.Weighed, session.Round) = (found, Now(), 0, null);
                     hopper?.NotePart("the path looked for");
                 }

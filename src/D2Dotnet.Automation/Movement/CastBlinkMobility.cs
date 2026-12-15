@@ -260,7 +260,7 @@ public abstract partial class CastBlinkMobility : IMobility
             (lost, deadline, acted, struck, busy) = (Now() + CastTaken, Now() + MoveWait(quick), false, false, false);
         }
 
-        Log(_logger, $"No {Name}: cast at {point} but she did not move (at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
+        Log(_logger, $"No {Name}: cast at {point} but she did not move (from {start}, {start.DistanceTo(point):0.0} off it, now at {_player.Player().Position}; her modes while waited for: {string.Join(" ", modes)}; hovered at the cast: {hovered?.ToString() ?? "nothing"}).");
         return false;
     }
 
