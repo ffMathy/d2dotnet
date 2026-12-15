@@ -152,7 +152,7 @@ public sealed partial class VendorPanel
         // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
         // goods that read the same, if it names these.)
         var before = Tooltip();
-        _ui.AimLeftPanel(CentreOf(goods));
+        _ui.HoverLeftPanel(CentreOf(goods));
         var (renewed, deadline) = (Now().AddSeconds(0.4), Now().AddSeconds(1));
         while (Now() < deadline)
         {

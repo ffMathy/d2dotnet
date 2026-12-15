@@ -854,24 +854,18 @@ D2Dotnet.Automation.Characters.SkillTable.HitsPerCast.init -> void
 D2Dotnet.Automation.Combat.AttackWorth
 D2Dotnet.Automation.Combat.LifeShare
 D2Dotnet.Automation.Combat.LifeShare.CastAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Combat.LifeShare.LifeShare(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Combat.CrowdBlast! blast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.LifeShareOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.LifeShare.LifeShare(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillOnTarget! damage, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Combat.CrowdBlast! blast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.LifeShareOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.LifeShare.Worth(D2Dotnet.Game.MainPlayer! player) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.Combat.LifeShareOptions
 D2Dotnet.Automation.Combat.LifeShareOptions.<Clone>$() -> D2Dotnet.Automation.Combat.LifeShareOptions!
 D2Dotnet.Automation.Combat.LifeShareOptions.Equals(D2Dotnet.Automation.Combat.LifeShareOptions? other) -> bool
 D2Dotnet.Automation.Combat.LifeShareOptions.Fruitless.get -> int
 D2Dotnet.Automation.Combat.LifeShareOptions.Fruitless.init -> void
-D2Dotnet.Automation.Combat.LifeShareOptions.Least.get -> int
-D2Dotnet.Automation.Combat.LifeShareOptions.Least.init -> void
 D2Dotnet.Automation.Combat.LifeShareOptions.LetBe.get -> System.TimeSpan
 D2Dotnet.Automation.Combat.LifeShareOptions.LetBe.init -> void
 D2Dotnet.Automation.Combat.LifeShareOptions.LifeShareOptions() -> void
 D2Dotnet.Automation.Combat.LifeShareOptions.OverFloor.get -> int
 D2Dotnet.Automation.Combat.LifeShareOptions.OverFloor.init -> void
-D2Dotnet.Automation.Combat.LifeShareOptions.Pack.get -> int
-D2Dotnet.Automation.Combat.LifeShareOptions.Pack.init -> void
-D2Dotnet.Automation.Combat.LifeShareOptions.PackResists.get -> int
-D2Dotnet.Automation.Combat.LifeShareOptions.PackResists.init -> void
 D2Dotnet.Automation.Combat.MercenaryBossFight.Share.get -> D2Dotnet.Automation.Combat.LifeShare?
 D2Dotnet.Automation.Combat.MercenaryBossFight.Share.init -> void
 D2Dotnet.Automation.Combat.ShareOfLifeCast
@@ -2023,6 +2017,10 @@ D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
 D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
 D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
+D2Dotnet.Automation.Steps.Panels.GameUi.HoverLeftPanel((int X, int Y) point) -> void
+D2Dotnet.Automation.Combat.SkillOnTarget.ShareOf(D2Dotnet.SkillId skill) -> D2Dotnet.Data.ShareOfLife?
+D2Dotnet.Automation.Combat.SkillOnTarget.PerSecond(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! about) -> double
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MercenarySpareHealing = 4 -> int
 D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCallingAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Func<D2Dotnet.Game.Monster!, bool>? called = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.get -> System.Func<D2Dotnet.Point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.init -> void

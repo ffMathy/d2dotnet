@@ -53,20 +53,22 @@ public sealed partial class FightEngineTests
         var blast = new CrowdBlast(f.Reader, monsters, new MonsterMotionTracker(f.Clock.Time), f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
             new SkillCooldowns(f.Clock.Time), logger: f.Lines);
         var cast = new SkillCast(new AnyKey(), new FakeAim(), new FakeTargeter(), AttackRoles.Keys(), input, f.Clock);
-        return (new LifeShare(f.Data, monsters, f.Roles, f.Mana, cast, blast, CharacterProfileProvider.Default, f.Reporter, f.Clock, logger: f.Lines), input);
+        return (new LifeShare(f.Data, monsters, f.Roles, f.Mana, new SkillOnTarget(f.Data, monsters, () => difficulty), cast, blast, CharacterProfileProvider.Default, f.Reporter, f.Clock, logger: f.Lines), input);
     }
 
     [GoldenTheory]
     [InlineData(1, 10, 100, 100, MonsterType.SuperUnique, Difficulty.Nightmare, true)] // the Grand Vizier in her reach
+    [InlineData(1, 8, 0, 100, MonsterType.SuperUnique, Difficulty.Nightmare, true)] // a boss at full life her Fire Ball burns: a share of his life is more
     [InlineData(1, 10, 50, 100, MonsterType.Unique, Difficulty.Nightmare, true)] // a boss she can hurt too
     [InlineData(1, 11, 100, 100, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // out of it: never walked up to
     [InlineData(1, 8, 100, 43, MonsterType.SuperUnique, Difficulty.Nightmare, false)] // near the floor
     [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Hell, false)] // Hell's is higher
     [InlineData(1, 8, 100, 55, MonsterType.SuperUnique, Difficulty.Nightmare, true)]
     [InlineData(3, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, true)] // three Doom Knights
-    [InlineData(2, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, false)]
+    [InlineData(2, 8, 100, 100, MonsterType.Normal, Difficulty.Nightmare, true)] // two her fire cannot hurt: anything beats nothing
+    [InlineData(3, 8, 0, 50, MonsterType.Normal, Difficulty.Nightmare, false)] // a pack near the floor her Fire Ball burns
     [InlineData(3, 8, 20, 100, MonsterType.Normal, Difficulty.Nightmare, false)] // a pack her fire burns
-    public void It_is_cast_at_a_boss_in_its_reach_and_at_a_pack_that_resists_her(int count, int off, int fire, int life, MonsterType type, Difficulty difficulty, bool cast)
+    public void It_is_cast_only_when_it_takes_more_each_second_than_her_best_other_attack(int count, int off, int fire, int life, MonsterType type, Difficulty difficulty, bool cast)
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         for (var i = 0; i < count; i++)
@@ -95,6 +97,24 @@ public sealed partial class FightEngineTests
         Assert.Contains(f.Lines.Lines, l => l.EndsWith("let be for 20 s.", StringComparison.Ordinal));
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(21));
         Assert.True(await share.CastAsync(f.Roles.Her));
+    }
+
+    [GoldenFact]
+    public async Task What_the_cast_takes_is_measured_from_their_life_before_it_even_when_the_game_shows_it_at_once()
+    {
+        // (run2782: the game had taken the share by the time her mana was spent; read then, 20 of 53 casts "took nothing".)
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var knight = Resisting(1, new Point(103, 100), fire: 125, lifePercent: 74, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(knight);
+        var (share, input) = ShareOf(f);
+        var spend = input.OnCast;
+        input.OnCast = () =>
+        {
+            spend?.Invoke();
+            f.World.Monsters[0] = Resisting(1, knight.Position, fire: 125, lifePercent: 59, type: MonsterType.SuperUnique);
+        };
+        Assert.True(await share.CastAsync(f.Roles.Her));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("StaticField landed", StringComparison.Ordinal) && l.Contains("74% to 59%", StringComparison.Ordinal));
     }
 
     [GoldenFact]
