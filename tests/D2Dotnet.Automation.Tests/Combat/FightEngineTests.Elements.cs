@@ -98,6 +98,24 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public async Task What_the_cast_takes_is_measured_from_their_life_before_it_even_when_the_game_shows_it_at_once()
+    {
+        // (run2782: the game had taken the share by the time her mana was spent; read then, 20 of 53 casts "took nothing".)
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var knight = Resisting(1, new Point(103, 100), fire: 125, lifePercent: 74, type: MonsterType.SuperUnique);
+        f.World.Monsters.Add(knight);
+        var (share, input) = ShareOf(f);
+        var spend = input.OnCast;
+        input.OnCast = () =>
+        {
+            spend?.Invoke();
+            f.World.Monsters[0] = Resisting(1, knight.Position, fire: 125, lifePercent: 59, type: MonsterType.SuperUnique);
+        };
+        Assert.True(await share.CastAsync(f.Roles.Her));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("StaticField landed", StringComparison.Ordinal) && l.Contains("74% to 59%", StringComparison.Ordinal));
+    }
+
+    [GoldenFact]
     public async Task Beside_her_mercenary_at_a_boss_immune_to_her_she_takes_a_share_of_his_life()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
