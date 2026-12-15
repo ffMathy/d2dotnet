@@ -321,8 +321,10 @@ public sealed class DefaultSurvivalPolicyTests
             OwnPortalDistance = 20,
         };
         // 20 steps: 2.9 s of 14% a second, and one blow of 30: from 70% on.
-        Assert.Equal(new SurvivalDecision(SurvivalAction.Retreat, "A boss near, 55% life, losing 0 a second with 1 monsters about: to town through her portal (the boss stays hurt)."),
-            Policy.Evaluate(lair));
+        var decided = Policy.Evaluate(lair);
+        Assert.Equal(SurvivalAction.Retreat, decided.Action);
+        Assert.StartsWith("A boss near, 55% life, losing 0 a second with 1 monsters about (weighed: the way to town ", decided.Reason, StringComparison.Ordinal);
+        Assert.EndsWith(" kept): to town through her portal (the boss stays hurt).", decided.Reason, StringComparison.Ordinal);
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { Life = 80 }).Action);
         // One teleport from it, or beside it, she stays longer.
         Assert.NotEqual(SurvivalAction.Retreat, Policy.Evaluate(lair with { OwnPortalOneHopOff = true }).Action);

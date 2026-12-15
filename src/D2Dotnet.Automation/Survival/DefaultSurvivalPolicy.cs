@@ -199,8 +199,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // Beside a boss in a hit-and-run level, her portal standing or a scroll for a new one: the way to town, judged by what
         // such a boss does to her while she takes it. It costs a walk, and the boss keeps what he lost.
         if (bossLoss is { } hard && (c.OwnPortalDistance <= 400 || c.TownPortals > 0)
-            && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) < v.Max * _options.BossBlow / 100)
+            && LifeAfter(v, WayToTown(c), hard / 100.0 * v.Max, best) is var afterWay && afterWay < v.Max * _options.BossBlow / 100)
         {
+            // (What the rule weighed, to be held against what the next seconds took: it sent her to town from every seal boss at
+            // 65 to 73 %, run2773 08:01:46 and 08:03:03, and no seal boss died.)
+            what += string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                $" (weighed: the way to town {WayToTown(c):0.0} s, {Math.Max(Math.Max(v.Loss, v.Burst), hard / 100.0 * v.Max):0} a second over it (seen {v.Loss:0}, burst {v.Burst:0}, the boss {hard / 100.0 * v.Max:0}), {afterWay:0} left after it, {v.Max * _options.BossBlow / 100:0} kept)");
             if ((leftAtQuit < threat.Blow || v.Percent < RejuvenateBelow) && Rejuvenate($"a boss near, {what}") is { } instead)
                 return instead;
             return LifeAfter(v, WayToTown(c), 0, best) > 0

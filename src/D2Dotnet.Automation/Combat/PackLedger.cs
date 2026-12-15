@@ -60,6 +60,12 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// <summary>Told after each fight, for each kind in it: its seconds near her and striking, and whether she died or fled (null: nobody is told).</summary>
     public Action<MonsterId, double, double, bool>? Struck { get; init; }
 
+    /// <summary>
+    /// What she is doing, told with the longest gap between two beats of a pack (null: not told): which step held her life
+    /// unlooked at (the gaps of 0.4 to 1.1 s in the Chaos Sanctuary and the River of Flame, December 2026).
+    /// </summary>
+    public Func<string>? Doing { get; init; }
+
     /// <summary>After the stop key, before the death (which ends the beat): the blow that killed her belongs to the pack.</summary>
     public int Order => DeathGuard.DefaultOrder - 10;
 
@@ -87,7 +93,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             var dead = DeathGuard.IsDead(her);
             if (_pack is null && dead)
                 return;
-            var fell = _pack?.Beat(now, her) ?? 0;
+            var fell = _pack?.Beat(now, her, Doing) ?? 0;
             if (fell > 0 || now - _looked >= Look || now < _looked)
             {
                 _looked = now;
@@ -164,6 +170,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private int _blows, _hops, _largest;
         private Point _at = her.Position;
         private TimeSpan _gap;
+        private string? _gapIn;
 
         // Each kind's seconds near her and seconds striking, summed over those of it (how much of the time a kind strikes, 15 December
         // 2026: of ten near her about one).
@@ -201,10 +208,12 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         // Whether one of those it was said of is among them.
         public bool Has(List<Monster> near) => _of.Count == 0 || near.Exists(m => _of.Contains(m.Id));
 
-        public double Beat(DateTimeOffset now, MainPlayer her)
+        public double Beat(DateTimeOffset now, MainPlayer her, Func<string>? doing)
         {
             var since = now - LastBeat;
-            (_gap, LastBeat) = (since > _gap ? since : _gap, now);
+            if (since > _gap)
+                (_gap, _gapIn) = (since, doing?.Invoke());
+            LastBeat = now;
             if (since < TimeSpan.FromMilliseconds(500) && _at.DistanceTo(her.Position) >= Hop)
                 _hops++;
             _at = her.Position;
@@ -281,7 +290,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             return F($"Pack measured in {Area}, {how}: met {_met.Count}, killed {_killed.Count}, most near {_largest}, still near {_near.Count}.")
                 + F($" Said: {report.LifeShare * life:0} life ({report.LifeShare * 100:0}%) in {report.Seconds:0.0} s")
                 + (parts is null ? "" : F($", at once {parts.AtOnce}, hits a second {parts.HitsPerSecond:0.0}, to kill {parts.KillSeconds:0.0} s, held {parts.Held * 100:0}%, striking {parts.Striking * 100:0}%, blasts {parts.Blasts:0}, healed {parts.Healed:0}, a second: {Of(parts.PerSecond)}"))
-                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms, by who struck: {Of(_by)}; by kind, seconds near and striking: {string.Join(", ", _byKind.Where(k => k.Value.Near >= 0.05).OrderByDescending(k => k.Value.Near).Select(k => F($"{k.Key} {k.Value.Near:0.0}/{k.Value.Striking:0.0}")))}.");
+                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms{(_gapIn is null ? "" : F($" (in {_gapIn})"))}, by who struck: {Of(_by)}; by kind, seconds near and striking: {string.Join(", ", _byKind.Where(k => k.Value.Near >= 0.05).OrderByDescending(k => k.Value.Near).Select(k => F($"{k.Key} {k.Value.Near:0.0}/{k.Value.Striking:0.0}")))}.");
         }
 
         private static string F(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);

@@ -1990,3 +1990,5 @@ D2Dotnet.Automation.Survival.PotionDrinker.PaceFile.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.init -> void
 static readonly D2Dotnet.Automation.Combat.OutOfThePack.HopOutTakes -> System.TimeSpan
+D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
+D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
