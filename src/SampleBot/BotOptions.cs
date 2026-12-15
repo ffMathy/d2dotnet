@@ -50,6 +50,9 @@ internal sealed class BotOptions
     /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
     public string? Run { get; set; }
 
+    /// <summary>D2_LET_THROUGH: a quest (its QuestId) let through every level gate for this run only, or null.</summary>
+    public string? LetThrough { get; set; }
+
     /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
     public int? HangSeconds { get; set; }
 
@@ -101,6 +104,8 @@ internal sealed class BotOptions
         ArgumentNullException.ThrowIfNull(variable);
         if (variable("D2_RUN") is { Length: > 0 } run)
             yield return new($"{Section}:{nameof(Run)}", run);
+        if (variable("D2_LET_THROUGH") is { Length: > 0 } through)
+            yield return new($"{Section}:{nameof(LetThrough)}", through);
         if (variable("D2_HANG") is { Length: > 0 } hang && int.TryParse(hang, out var seconds))
             yield return new($"{Section}:{nameof(HangSeconds)}", seconds.ToString(System.Globalization.CultureInfo.InvariantCulture));
     }

@@ -86,4 +86,15 @@ public sealed class SampleBotServicesTests
         Assert.DoesNotContain("--walls", BotOptions.Switches.Keys);
         Assert.DoesNotContain("--ui-flags", BotOptions.Switches.Keys);
     }
+
+    // (A watched try of one quest: the level gates let it through for that run only, and only it.)
+    [Fact]
+    public void The_quest_let_through_wraps_the_level_policy_and_nothing_without_one()
+    {
+        var plain = new ServiceCollection().AddSampleBot();
+        var count = plain.Count;
+        Assert.Equal(count, plain.LetThrough(null).Count);
+        using var provider = new ServiceCollection().AddSampleBot().LetThrough("Act4TerrorsEnd").BuildServiceProvider();
+        Assert.Equal("LetThroughPolicy", provider.GetRequiredService<D2Dotnet.Automation.Goals.IRequiredLevelPolicy>().GetType().Name);
+    }
 }

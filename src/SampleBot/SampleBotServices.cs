@@ -28,6 +28,9 @@ internal static class SampleBotServices
     private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
 
     /// <summary>Adds the library's roles and the SampleBot's choices; the attached game and its data are the caller's.</summary>
+    /// <summary>D2_LET_THROUGH: <paramref name="quest"/> let through every level gate for this run (<see cref="LetThroughPolicy"/>).</summary>
+    public static IServiceCollection LetThrough(this IServiceCollection services, string? quest) => LetThroughPolicy.Add(services, quest);
+
     public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
