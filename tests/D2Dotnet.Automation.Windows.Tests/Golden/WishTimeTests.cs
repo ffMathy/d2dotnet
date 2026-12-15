@@ -75,7 +75,9 @@ public sealed class WishTimeTests(ITestOutputHelper output)
         Assert.True(carried.Reads <= 2, $"{carried.Reads} reads: all judged anew for one item carried out of the stash");
         // (Each read of hers takes some 7 ms of the game's memory, which a test does not show: 851 of them were the five seconds.)
         Assert.True(needs.Reads <= 1 + needs.Ms / 1000, $"{needs.Reads} reads of the inventory for the resistances");
-        Assert.True(best.Reads + runewords.Reads + first.Reads <= 16, $"{best.Reads} + {runewords.Reads} + {first.Reads} reads of the inventory for the wishes");
+        // (One read is good for a fifth of a second: an asking slowed by the machine's other work reads again for it, as the
+        // resistances' above. 52eae18 read 14 to 23 times with the bot and a build beside it, 11 alone.)
+        Assert.True(best.Reads + runewords.Reads + first.Reads <= 16 + ((best.Ms + runewords.Ms + first.Ms) / 200), $"{best.Reads} + {runewords.Reads} + {first.Reads} reads of the inventory for the wishes");
         Assert.True(bot.Beside.Waiting <= 1, $"the crafts asked to be weighed {bot.Beside.Waiting} times for the same gear");
         return best.Ms + runewords.Ms + first.Ms;
     }
