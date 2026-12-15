@@ -35,6 +35,7 @@ public static class TownTaskWords
         TownTaskNames.CraftItems => "crafting better gear in the Horadric Cube",
         TownTaskNames.BuyPotions => "buying potions and scrolls",
         TownTaskNames.BuyKeys => "buying keys",
+        TownTaskNames.Gamble => "gambling for rings, amulets and circlets",
         TownTaskNames.IdentifyLeftovers => "identifying and selling the last of her finds",
         TownTaskNames.CubeRejuvenations => "making rejuvenation potions in the Horadric Cube",
         TownTaskNames.PackInventory => "packing her bag",

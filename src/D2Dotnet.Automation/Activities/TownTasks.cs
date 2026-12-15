@@ -196,6 +196,7 @@ public sealed class TownTasks : ITownVisits
             })),
             new ChoresTask(this, Names.BuyPotions, Do((v, cancellationToken) => roles.Restock.BuyPotionsAsync(v.Ui, cancellationToken: cancellationToken))),
             new ChoresTask(this, Names.BuyKeys, Do((v, cancellationToken) => roles.Restock.BuyKeysAtKeyVendorAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.Gamble, Changes((v, cancellationToken) => roles.Gambler is { } gambler ? gambler.GambleAsync(v.Ui, cancellationToken) : Task.FromResult(false))),
             new ChoresTask(this, Names.IdentifyLeftovers, Do((v, cancellationToken) => roles.Seller.IdentifyLeftoversAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
             new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Restock.CubeRejuvenationsAsync(cancellationToken: cancellationToken))),

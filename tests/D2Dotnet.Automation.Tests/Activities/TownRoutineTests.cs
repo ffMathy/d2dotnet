@@ -270,7 +270,7 @@ public sealed class TownRoutineTests
             "InspectShops [gold to spare: the shops looked over for something better to wear]", "CloseDialog",
             "HuntBases [a runeword whose runes she has wants a base: every town's shops looked over]",
             "WearOnSwap [a wand whose curse breaks immunities: put on her weapon swap]", "MakeRunewords", "CraftItems",
-            "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys",
+            "ClearBag [what she has just replaced, and all but charms and tools: kept in the stash]", "BuyPotions", "BuyKeys", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]",
             "IdentifyLeftovers", "CubeRejuvenations", "RefillBelt", "MergeKeys", "PackInventory", "KeepReserve", "RememberGear", "StashGold",
         ], h.Log);
     }

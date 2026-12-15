@@ -94,6 +94,9 @@ public static class TownTaskNames
     /// <summary>Crafted items made in the Horadric Cube, where the ingredients are there and the odds are worth them.</summary>
     public const string CraftItems = nameof(CraftItems);
 
+    /// <summary>Rings, amulets and circlets gambled at the act's gambler, with gold to spare.</summary>
+    public const string Gamble = nameof(Gamble);
+
     /// <summary>Potions bought.</summary>
     public const string BuyPotions = nameof(BuyPotions);
 
@@ -233,6 +236,8 @@ public sealed class TownVisitProfile
         },
         new(TownTaskNames.BuyPotions),
         new(TownTaskNames.BuyKeys),
+        // (Before the leftovers are identified: what the gambles gave is identified, and sold when of no use, in this visit.)
+        new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler") { IfChanged = [new(TownTaskNames.CloseDialog)] },
         new(TownTaskNames.IdentifyLeftovers),
         new(TownTaskNames.CubeRejuvenations),
         new(TownTaskNames.RefillBelt),

@@ -1990,3 +1990,32 @@ D2Dotnet.Automation.Survival.PotionDrinker.PaceFile.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.init -> void
 static readonly D2Dotnet.Automation.Combat.OutOfThePack.HopOutTakes -> System.TimeSpan
+D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.get -> D2Dotnet.Automation.Town.GambleService?
+D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.init -> void
+const D2Dotnet.Automation.Town.TownTaskNames.Gamble = "Gamble" -> string!
+D2Dotnet.Automation.Town.GambleService
+D2Dotnet.Automation.Town.GambleService.GambleAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.GambleService.GambleService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.IItemEvaluator! rules, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Town.TownServiceRoles! roles, D2Dotnet.Automation.Town.GamblingOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.GambleService!>? logger = null) -> void
+D2Dotnet.Automation.Town.GambleService.KeepGold.get -> int
+D2Dotnet.Automation.Town.GamblingOptions
+D2Dotnet.Automation.Town.GamblingOptions.GamblingOptions() -> void
+D2Dotnet.Automation.Town.GamblingOptions.KeepGold.get -> int
+D2Dotnet.Automation.Town.GamblingOptions.KeepGold.init -> void
+D2Dotnet.Automation.Town.GamblingOptions.MaxRedraws.get -> int
+D2Dotnet.Automation.Town.GamblingOptions.MaxRedraws.init -> void
+D2Dotnet.Automation.Town.GamblingOptions.MaxTimePerVisit.get -> System.TimeSpan
+D2Dotnet.Automation.Town.GamblingOptions.MaxTimePerVisit.init -> void
+static D2Dotnet.Automation.Town.GambleService.Choose(D2Dotnet.Automation.Items.IItemEvaluator! rules, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! equipped, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! goods) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+static D2Dotnet.Automation.Town.GambleService.Describe(D2Dotnet.ItemId kind) -> string!
+static D2Dotnet.Automation.Town.GambleService.GambleOption(D2Dotnet.MonsterId gambler) -> int
+static D2Dotnet.Automation.Town.GambleService.NameOf(D2Dotnet.MonsterId gambler) -> string!
+static D2Dotnet.Automation.Town.GambleService.SlotCanGain(D2Dotnet.Automation.Items.GearSlot slot, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! worn) -> bool
+static D2Dotnet.Automation.Town.GambleService.WorthAVisit(int gold, int keepGold, bool savingUp) -> bool
+static readonly D2Dotnet.Automation.Town.GambleService.WorthGambling -> System.Collections.Immutable.ImmutableArray<D2Dotnet.ItemId>
+D2Dotnet.Automation.Town.GamblingOptions.<Clone>$() -> D2Dotnet.Automation.Town.GamblingOptions!
+D2Dotnet.Automation.Town.GamblingOptions.Equals(D2Dotnet.Automation.Town.GamblingOptions? other) -> bool
+override D2Dotnet.Automation.Town.GamblingOptions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.GamblingOptions.GetHashCode() -> int
+override D2Dotnet.Automation.Town.GamblingOptions.ToString() -> string!
+static D2Dotnet.Automation.Town.GamblingOptions.operator !=(D2Dotnet.Automation.Town.GamblingOptions? left, D2Dotnet.Automation.Town.GamblingOptions? right) -> bool
+static D2Dotnet.Automation.Town.GamblingOptions.operator ==(D2Dotnet.Automation.Town.GamblingOptions? left, D2Dotnet.Automation.Town.GamblingOptions? right) -> bool

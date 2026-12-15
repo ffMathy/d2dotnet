@@ -76,6 +76,9 @@ public sealed class TownTaskRoles
     /// <summary>The crafts made in the Horadric Cube; null: none is.</summary>
     public ItemCrafter? Crafter { get; init; }
 
+    /// <summary>The gambles made with gold to spare; null: she never gambles.</summary>
+    public GambleService? Gambler { get; init; }
+
     internal RepairService Repairs { get; }
 
     internal MercenaryService Mercenaries { get; }

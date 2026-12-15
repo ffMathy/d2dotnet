@@ -148,11 +148,14 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The town visits: the tasks and the routine that runs them (stage 69, step 18), a visit asked without clicks of its
         // caller's through new ones.
+        services.TryAddSingleton(new GamblingOptions());
+        services.TryAddSingleton(sp => new GambleService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(), sp.Get<NpcDialog>(),
+            sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Get<GamblingOptions>(), sp.Log<GambleService>()));
         services.TryAddSingleton(sp => new TownTasks(
             new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<StashService>(), sp.Get<CubeUpgrades>(),
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
                 sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
-                sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()) { Crafter = sp.Get<ItemCrafter>() },
+                sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()) { Crafter = sp.Get<ItemCrafter>(), Gambler = sp.Get<GambleService>() },
             sp.Get<Func<GameUi>>(), sp.Get<IActivityReporter>(), sp.Get<TownVisitState>()));
         services.TryAddRole<ITownVisits, TownTasks>();
         services.TryAddSingleton(sp => sp.Get<TownTasks>().Routine);
