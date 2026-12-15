@@ -141,9 +141,12 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
             // near it is near enough.)
             // (16 east, 18 south since the area skill laid ahead: 26 east was out of its reach of the spot they come out at.)
-            // (As far from where they come out as her area skill still reaches them, 18 off: further back is safer.)
-            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 17, at.Y + 20), 10) is { } aside
-                && bot.Player().Position.DistanceTo(aside) > 12)
+            // (The open aisle straight south of the throne, 4 east and 27 south of it: kolbot's Baal.js waiting spot, 10 behind
+            // where the waves come out, with nothing between. 17 east, 20 south was among the pillars: she stuck behind one
+            // as wave 2 came on and died, 23:06, 15 December 2026.) Only gone to while none is near: walking back to it with
+            // the wave on her, she never fought.
+            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 4, at.Y + 27), 10) is { } aside
+                && bot.Player().Position.DistanceTo(aside) > 6 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom))
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
@@ -178,7 +181,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
                     && bot.Player() is var her && her.GetStat(StatId.Mana) >= her.GetStat(StatId.MaxMana) / 2)
                 {
-                    var comeOut = _comeOut ?? new Point(th.X, th.Y + 12);
+                    var comeOut = _comeOut ?? new Point(th.X + 4, th.Y + 17);
                     if (await precast.LayAsync(comeOut, "where Baal's next wave comes out", cancellationToken).ConfigureAwait(false))
                         _laid = Now();
                 }

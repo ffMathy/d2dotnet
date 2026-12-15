@@ -201,7 +201,7 @@ public sealed partial class GambleService
                 var carried = inventory.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 var equipped = inventory.Where(i => i.Location == ItemLocation.Equipped).ToList();
                 var goods = inventory.Where(i => i.Location == ItemLocation.Vendor).ToList();
-                var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).OrderByDescending(Odds).Concat(ForMercenary(inventory, goods))
+                var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).GroupBy(g => KindOf(g.Class)).Select(k => (Kind: k, Draw: Draw(k.First()))).OrderByDescending(k => k.Draw).SelectMany(k => k.Kind).Concat(ForMercenary(inventory, goods))
                     .FirstOrDefault(g => InventoryRoom.FitsKeepingReserve(carried, g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1));
                 if (choice is null)
                 {
@@ -248,6 +248,10 @@ public sealed partial class GambleService
     private readonly Dictionary<ItemId, (int Tries, int Better)> _outcomes = [];
 
     private static ItemId KindOf(ItemId item) => item is ItemId.Diadem or ItemId.Tiara or ItemId.Coronet ? ItemId.Circlet : item;
+
+    // A weighted draw among the kinds (key = u^(1/odds), Efraimidis and Spirakis): the kind that beats her gear more often
+    // comes first more often, but every kind has its turns. (The user, 15 December 2026: "a bit more random between item types".)
+    private double Draw(Item goods) => Math.Pow(Random.Shared.NextDouble(), 1 / Odds(goods));
 
     private double Odds(Item goods) =>
         _outcomes.GetValueOrDefault(KindOf(goods.Class)) is var (tries, better) ? (better + 1.0) / (tries + 2.0) : 0.5;
