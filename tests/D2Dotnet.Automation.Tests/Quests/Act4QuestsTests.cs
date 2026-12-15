@@ -244,7 +244,8 @@ public sealed partial class Act4QuestsTests
             "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
             "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
-        Assert.Equal(["TerrorsEndQuest.Run", "TerrorsEndQuest.Run", "TerrorsEndQuest.Run"], bot.Clock.Waits.Where(w => w != "Quest.Counted"));
+        // (No wait after a seal: the watch for its boss begins at once, run2737.)
+        Assert.DoesNotContain(bot.Clock.Waits, w => w != "Quest.Counted");
         // The way to the seals is fought clear, as a level is for its monsters; after them no longer.
         // (And the packs on it gone round: only the seals' three are needed.)
         Assert.Equal([true, true, true], clearing);

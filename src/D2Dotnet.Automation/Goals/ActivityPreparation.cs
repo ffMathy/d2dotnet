@@ -304,7 +304,12 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         // hammer takes it up again at the orb or the forge).
         if (_roles.Equipment.HasOldWeapon)
             await _roles.Equipment.PutBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Healed after the town visit when one follows: its shop trip talks to the healer anyway (the potion seller in four
+        // towns of five), and a talk before it was a second walk to the same one (Jamella at 06:00:01 to heal, again at
+        // 06:00:12 for potions, 4 s, run2737).
+        var visitFollows = Player().Area == Town && !choresDone;
+        if (!visitFollows)
+            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
         await CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -313,6 +318,8 @@ public sealed partial class ActivityPreparation : IActivityPreparation
         if (Player().Area == Town && !choresDone)
             await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Retreat.QuickReturn = false;
+        if (visitFollows)
+            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)

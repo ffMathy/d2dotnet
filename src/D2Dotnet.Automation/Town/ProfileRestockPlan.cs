@@ -41,6 +41,23 @@ public sealed class ProfileRestockPlan : IRestockPlan
     // she loses; three were made at most, and waited in the inventory for a place the healing potions had taken.)
     public const int Rejuvenations = 4;
 
+    /// <summary>The most rejuvenations kept however hard the areas are: the belt's column and two inventory rows.</summary>
+    public const int MostRejuvenations = 12;
+
+    /// <summary>
+    /// The rejuvenations drunk lately (<see cref="PotionDrinker.RejuvenationsDrunkLately"/>); null: the reserve stays
+    /// <see cref="Rejuvenations"/>.
+    /// </summary>
+    // (Where the potions over time cannot keep up, a reserve that heals at once, sized by the pace she has used them at, for every
+    // class: the greater healing potion, the best Act 4's shop sells, gave about 23 a second in the Chaos Sanctuary against 63 to
+    // 284 lost (run2735), and she drank five in 2.5 minutes there and left the game at 33 % with none left, 05:34:51. The cube's
+    // recipe, 3 healing, 3 mana and a chipped gem for a rejuvenation (35 %), a standard gem for a full one: cubemain.txt, and
+    // windowscentral.com and pcgamer.com's Horadric Cube recipe lists.)
+    public Func<int>? DrunkLately { get; init; }
+
+    /// <summary>The reserve to top up in town: four, and as many again as were drunk lately, up to <see cref="MostRejuvenations"/>.</summary>
+    public int RejuvenationReserve() => Math.Min(MostRejuvenations, Rejuvenations + (DrunkLately?.Invoke() ?? 0));
+
     /// <summary>Inventory cells kept free of bought potions for loot.</summary>
     public const int LootRoom = InventoryRoom.LootRoom;
 
@@ -84,7 +101,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
 
     int IRestockPlan.MinKeys => MinKeys;
 
-    int IRestockPlan.Rejuvenations => Rejuvenations;
+    int IRestockPlan.Rejuvenations => RejuvenationReserve();
 
     /// <summary>A caster: her class's profile's <see cref="CharacterProfile.UsesMana"/> (stage 42; was Shop.cs's predicate, a Sorceress, a Necromancer or a Warlock).</summary>
     public bool UsesMana(CharacterClass characterClass) => _profiles.For(characterClass).UsesMana;
@@ -212,7 +229,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// (Room is wanted only to buy the potions for it: the cube itself takes its seven inputs out of the inventory.)
     /// </summary>
     public bool WantsCubeRejuvenation(bool toBuy = true) =>
-        _carried.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < Rejuvenations
+        _carried.HasItem(ItemId.HoradricCube) && RejuvenationsCarried() < RejuvenationReserve()
         && RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count > 0 && (!toBuy || InventoryRoom.FreeCellsOf(Carried()) >= 2);
 
     /// <summary>

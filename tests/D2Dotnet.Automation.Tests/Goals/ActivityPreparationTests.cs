@@ -30,6 +30,9 @@ public sealed class ActivityPreparationTests
 {
     private static readonly string[] EveryTry = ["heal below 90", "points", "bind"];
 
+    // With a town visit to come, she is healed after it: its shop trip talks to the healer anyway (run2737).
+    private static readonly string[] BeforeVisit = ["points", "bind"];
+
     private static readonly ItemId[] KeptItems =
     [
         ItemId.BookOfSkill, ItemId.HoradricCube, ItemId.StaffOfKings, ItemId.AmuletOfTheViper, ItemId.HoradricStaff,
@@ -45,7 +48,7 @@ public sealed class ActivityPreparationTests
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
-        Assert.Equal(["CloseDialog", "calibrate", "pick up the corpse", "remember LutGholein", "Proof timing", .. EveryTry, .. Kept, "visit full"], rig.Bot.Calls);
+        Assert.Equal(["CloseDialog", "calibrate", "pick up the corpse", "remember LutGholein", "Proof timing", .. BeforeVisit, .. Kept, "visit full", "heal below 90"], rig.Bot.Calls);
         Assert.Equal(["Quest log:", "Rewards waiting:", "Timings:", "Level 30:", "Skills:", "Waypoints missing:"],
             rig.Log.Lines.Select(l => l[..(l.IndexOf(':', StringComparison.Ordinal) + 1)]));
 
@@ -90,11 +93,11 @@ public sealed class ActivityPreparationTests
         rig.Retreat.QuickReturn = true;
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
-        Assert.Equal("visit quick", rig.Bot.Calls[^1]);
+        Assert.Equal("visit quick", rig.Bot.Calls[^2]);
         Assert.False(rig.Retreat.QuickReturn);
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
-        Assert.Equal("visit full", rig.Bot.Calls[^1]);
+        Assert.Equal("visit full", rig.Bot.Calls[^2]);
     }
 
     [Fact]
@@ -106,7 +109,7 @@ public sealed class ActivityPreparationTests
 
         await rig.Preparation.PrepareAsync(rig.Quest, choresDone: false);
 
-        Assert.Equal(["visit full", "ReturnThroughPortal DurielsLair", "FightNearby 20", "PickUpNearby 30"], rig.Bot.Calls.TakeLast(4));
+        Assert.Equal(["visit full", "heal below 90", "ReturnThroughPortal DurielsLair", "FightNearby 20", "PickUpNearby 30"], rig.Bot.Calls.TakeLast(5));
     }
 
     [Fact]

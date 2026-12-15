@@ -147,7 +147,12 @@ public sealed partial class MercenaryTender
         var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
         // (Her own come first: two healing and two rejuvenations stay in the belt for her whatever his life. In the first try of
         // the Chaos Sanctuary he was given 2 healing and 3 rejuvenations in under three minutes, and her healing ran out.)
-        var rejuvenation = (life < 25 || pack >= Pack) && belt.Items.Count(i => i.IsRejuvenationPotion) > KeptForHer
+        // (None for him at all where she herself has needed them lately, her reserve grown above its base by her own drinks: in
+        // the Chaos Sanctuary, run2735, he was given 3 rejuvenations and 14 healing potions while she drank 15 and left the game
+        // six times with none or too little left; her healing potions gave 23 to 41 a second against 77 to 335 lost, his
+        // healing potions cost her little there, his rejuvenations a way out each.)
+        var sheNeedsThem = _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
+        var rejuvenation = (life < 25 || pack >= Pack) && !sheNeedsThem && belt.Items.Count(i => i.IsRejuvenationPotion) > KeptForHer
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
         var potion = rejuvenation ?? (healing > KeptForHer ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)

@@ -260,7 +260,7 @@ public sealed class MercenaryTenderTests
     {
         /// <inheritdoc/>
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod?.Name == "Surplus" ? null : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
+            targetMethod?.Name == "Surplus" ? null : targetMethod?.Name == "get_Rejuvenations" ? D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations : throw new InvalidOperationException($"{targetMethod?.Name} was asked of a role these tests do not give.");
     }
 
     private sealed class LineLogger(List<string> lines) : ILogger<MercenaryTender>

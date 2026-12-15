@@ -1979,3 +1979,9 @@ D2Dotnet.Automation.Survival.SurvivalContext.PoisonResist.get -> int
 D2Dotnet.Automation.Survival.SurvivalContext.PoisonResist.init -> void
 D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonPerSecond.get -> System.Func<D2Dotnet.Game.Monster!, D2Dotnet.Difficulty, D2Dotnet.AreaId, double>?
 D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonPerSecond.init -> void
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MostRejuvenations = 12 -> int
+static readonly D2Dotnet.Automation.Survival.PotionDrinker.RejuvenationPaceWindow -> System.TimeSpan
+D2Dotnet.Automation.Survival.PotionDrinker.RejuvenationsDrunkLately(System.DateTime now) -> int
+D2Dotnet.Automation.Town.ProfileRestockPlan.DrunkLately.get -> System.Func<int>?
+D2Dotnet.Automation.Town.ProfileRestockPlan.DrunkLately.init -> void
+D2Dotnet.Automation.Town.ProfileRestockPlan.RejuvenationReserve() -> int

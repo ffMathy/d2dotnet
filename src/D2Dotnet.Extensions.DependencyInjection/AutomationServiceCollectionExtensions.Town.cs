@@ -67,7 +67,11 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<MercenaryState>()));
         services.TryAddRole<INpcMenu, ShopService>();
         services.TryAddSingleton<IRestockPlan>(sp => new ProfileRestockPlan(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(),
-            sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>()) { SocketBases = sp.Get<ISocketBases>() });
+            sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>())
+        {
+            SocketBases = sp.Get<ISocketBases>(),
+            DrunkLately = () => sp.Get<PotionDrinker>().RejuvenationsDrunkLately(DateTime.UtcNow),
+        });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(),
             sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), Stash = sp.Late<StashService>() });
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined

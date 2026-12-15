@@ -172,7 +172,6 @@ public sealed class DiabloSealsTactic : IBossTactic
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
                     Progress.Open.Add(seal);
-                    await bot.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run", ct).ConfigureAwait(false);
                     await FightSealBossesAsync(ct).ConfigureAwait(false);
                     // (Not met at his seal: where he comes out.)
                     if (side.Lair is { } lair && !Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss)
@@ -279,20 +278,42 @@ public sealed class DiabloSealsTactic : IBossTactic
             .MinBy(m => here.DistanceTo(m.Position));
     }
 
+    // A seal boss alive anywhere the game holds units for her, however far.
+    private Monster? SealBossLoaded()
+    {
+        var here = _services.Player().Position;
+        return _services.ReadMonsters().Where(m => m.IsEnemy && m.LifePercent > 0 && m.SuperUniqueId is { } id && Sides.Any(s => s.Boss == id))
+            .MinBy(m => here.DistanceTo(m.Position));
+    }
+
     // The boss a seal calls (with its minions) fought until none is in sight. It comes a moment after the seal opens,
     // sometimes well off it: watched for up to 5 s, within 60 (one second within 45 missed Lord De Seis).
     private async Task FightSealBossesAsync(CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
-        var watchUntil = clock.Time.GetUtcNow().AddSeconds(5);
+        var started = clock.Time.GetUtcNow();
+        var watchUntil = started.AddSeconds(5);
         for (var round = 0; round < 6; round++)
         {
             Monster? boss;
             while ((boss = SealBossInSight()) is null && round == 0 && clock.Time.GetUtcNow() < watchUntil)
             {
+                // A seal boss the game has already put down anywhere in the rooms it holds: to him at once, the watch over. Where
+                // and when he came is logged, for the spots he comes out at by the game's own placing (kolbot's fixed points
+                // missed Lord De Seis five times, and the watch at his seal cost 5 to 7 s).
+                if (SealBossLoaded() is { } far)
+                {
+                    var here = bot.Player().Position;
+                    Log($"{Titled(Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? far.Class.ToString())} came out at {far.Position.X},{far.Position.Y}, "
+                        + $"{here.DistanceTo(far.Position):F0} from her, {(clock.Time.GetUtcNow() - started).TotalMilliseconds:F0} ms after the watch began: to him.");
+                    await bot.WalkToAsync(far.Position, arriveWithin: 30, until: () => SealBossInSight() is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    watchUntil = clock.Time.GetUtcNow().AddSeconds(2);
+                    continue;
+                }
+
                 await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(250), "TerrorsEndQuest.FightSealBosses", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await clock.DelayAsync(TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
             if (boss is null)

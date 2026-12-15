@@ -98,7 +98,24 @@ public sealed class PotionDrinker
     public void ManaAsked(DateTime at) => LastMana = at;
 
     /// <summary>A rejuvenation was drunk as a way out at <paramref name="at"/>.</summary>
-    public void Rejuvenated(DateTime at) => (LastRejuvenation, LastPotion) = (at, at);
+    public void Rejuvenated(DateTime at)
+    {
+        (LastRejuvenation, LastPotion) = (at, at);
+        _rejuvenations.Enqueue(at);
+        while (_rejuvenations.Count > 0 && at - _rejuvenations.Peek() > RejuvenationPaceWindow)
+            _rejuvenations.Dequeue();
+    }
+
+    /// <summary>How far back <see cref="RejuvenationsDrunkLately"/> counts.</summary>
+    public static readonly TimeSpan RejuvenationPaceWindow = TimeSpan.FromMinutes(15);
+
+    private readonly Queue<DateTime> _rejuvenations = new();
+
+    /// <summary>
+    /// The rejuvenations drunk in the last <see cref="RejuvenationPaceWindow"/> (by the clock of the last one drunk): the pace of
+    /// the areas she has been fighting in, which sizes the reserve the town tops up (<see cref="Town.ProfileRestockPlan"/>).
+    /// </summary>
+    public int RejuvenationsDrunkLately(DateTime now) => _rejuvenations.Count(t => now - t <= RejuvenationPaceWindow);
 
     /// <summary>An antidote was drunk at <paramref name="at"/>.</summary>
     public void AntidoteDrunk(DateTime at) => (LastAntidote, LastPotion) = (at, at);
