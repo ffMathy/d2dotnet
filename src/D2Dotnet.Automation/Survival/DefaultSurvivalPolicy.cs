@@ -141,11 +141,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var threat = ThreatOf(c, around, v.Max);
         var best = BestHealing(c, v);
         var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
-        // (Poisoned: what the poison takes over all it has left, not only while she leaves; run274 died of a Venom Lord's,
-        // fought on at 28 %.)
-        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes))
-            leftAtQuit = Math.Min(leftAtQuit, LifeAfter(v, poisonLeft, threat.Loss, best));
-        var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}";
+        // (Poisoned: what she is losing now, the poison's drain in it, over all the poison has left, not only while she leaves;
+        // run274 fought on poisoned at 28 % and died. Only the loss seen: what the monsters about might still do is counted
+        // over the way out alone, as before; over the poison's 14 s it drove her out at full life, run2730 03:54:42.)
+        var what0 = "";
+        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes)
+            && LifeAfter(v, poisonLeft, 0, best) is var afterPoison && afterPoison < leftAtQuit)
+            (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more");
+        var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
 
         if (c.Retreating)
         {
