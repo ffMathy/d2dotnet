@@ -1102,6 +1102,8 @@ D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.HealingTrips.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.get -> int
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.MercenaryTrips.set -> void
 D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress.Open.get -> System.Collections.Generic.ISet<D2Dotnet.ObjectId>!
+D2Dotnet.Automation.Quests.ActQuestRoles.ByMercenary.get -> D2Dotnet.Automation.Combat.MercenaryBossFight?
+D2Dotnet.Automation.Quests.ActQuestRoles.ByMercenary.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Field.get -> D2Dotnet.Automation.Survival.FieldMode?
 D2Dotnet.Automation.Quests.ActQuestRoles.Field.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?

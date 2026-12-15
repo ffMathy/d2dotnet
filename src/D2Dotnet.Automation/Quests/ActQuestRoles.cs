@@ -130,6 +130,9 @@ public sealed class ActQuestRoles
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 
+    /// <summary>What she cannot hurt left to her mercenary (null: nothing is).</summary>
+    public Combat.MercenaryBossFight? ByMercenary { get; init; }
+
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();
 

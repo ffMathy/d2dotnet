@@ -298,6 +298,19 @@ public sealed class QuestServices
             var me = Player();
             var left = LeftAbout(spots.SelectMany(s => Enemies(s, ThreatTracker.OncomingRange)), spots, called);
             var fightable = left.Where(m => !Acts.Monsters.IsImmune(me, m)).ToList();
+            // Those none of her skills hurt, left to her mercenary one by one while he lives (Doom Knights by a Lord De Seis's seal,
+            // run 2794: opened beside them, and they joined his fight).
+            if (fightable.Count == 0 && left.Count > 0 && Acts.ByMercenary is { } his && his.CanFight(me))
+            {
+                foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
+                {
+                    if (!await his.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
+                        break;
+                }
+
+                left = LeftAbout(spots.SelectMany(s => Enemies(s, ThreatTracker.OncomingRange)), spots, called);
+            }
+
             if (fightable.Count == 0 || round >= MostCallClearRounds)
             {
                 if (left.Count > 0)
@@ -309,6 +322,11 @@ public sealed class QuestServices
             QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
             var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
             await Fight.FightNearbyAsync(reach, About, cancellationToken).ConfigureAwait(false);
+            // One the fight passed over (given up on a moment ago, no clear shot from where she stood): at it by itself, the
+            // nearest first. (Run 2794: three rounds within a second, a Storm Caster just given up on, the seal opened by it.)
+            var me2 = Player();
+            if (fightable.Where(m => ReadMonsters().Any(n => n.Id == m.Id && n.LifePercent > 0)).MinBy(m => me2.Position.DistanceTo(m.Position)) is { } passed)
+                await Acts.MonsterFight.FightAsync(passed.Id, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
