@@ -52,7 +52,7 @@ public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDa
             : $"{name} waits: the monsters there take {verdict.LifeShare * 100:F0}% of her life in one fight";
         _why[activity] = why;
         if (_said != why)
-            Log(_logger, $"{_said = why} (they take {verdict.LifeShare * 100:F0}% of her life in one fight now).");
+            Log(_logger, $"{_said = why} (they take {verdict.LifeShare * 100:F0}% of her life in one fight now; {verdict.Reason ?? "no more known"}).");
         return Math.Max(level, player.Level + 1);
     }
 

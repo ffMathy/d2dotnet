@@ -39,7 +39,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         Assert.Equal("Diablo waits: cold resistance -9, 45 wanted", policy.Why(diablo));
 
         Assert.Equal(66, policy.RequiredLevel(diablo, Context));
-        Assert.Equal(["Diablo waits: cold resistance -9, 45 wanted (they take 109% of her life in one fight now)."], logger.Lines);
+        Assert.Equal(["Diablo waits: cold resistance -9, 45 wanted (they take 109% of her life in one fight now; no more known)."], logger.Lines);
 
         // The ring that gives it, put on: he does not wait, whatever her level.
         her = Her(60, cold: 45);

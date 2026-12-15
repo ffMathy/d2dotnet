@@ -21,6 +21,9 @@ public sealed class PlaceVerdict
     /// <summary>The share of her whole life the worst pack there takes in a fight, her potions counted.</summary>
     public double LifeShare { get; }
 
+    /// <summary>Which monsters make the place so dangerous, and how (the threat assessment's reason); null when not known.</summary>
+    public string? Reason { get; init; }
+
     /// <summary>The resistance that would help her most and how high it has to be; null when none is enough by itself.</summary>
     public (Element Element, int Has, int Wanted)? Lacking => _lacking.Value;
 
@@ -84,8 +87,13 @@ public sealed class PlaceDanger : IPlaceDanger
 
     /// <summary>By what <paramref name="threats"/> makes of a place: the worse of its packs and of who stands there for certain, with their guards and curses.</summary>
     public PlaceDanger(IThreatAssessment threats)
-        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.Grade == ThreatGrade.Deadly ? Math.Max(TooMuch, worst.LifeShare) : worst.LifeShare) =>
+        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.Grade == ThreatGrade.Deadly ? Math.Max(TooMuch, worst.LifeShare) : worst.LifeShare)
+    {
         ArgumentNullException.ThrowIfNull(threats);
+        _reason = (her, area) => threats.AssessArea(her, area) is var a ? $"{(a.Worst == a.Encounter ? "who stands there" : "its packs")}: {a.Worst.Reason}" : null;
+    }
+
+    private readonly Func<MainPlayer, AreaId, string?>? _reason;
 
     /// <inheritdoc/>
     public PlaceVerdict? TooDangerous(MainPlayer her, AreaId place, Difficulty difficulty)
@@ -128,7 +136,7 @@ public sealed class PlaceDanger : IPlaceDanger
     {
         var share = _taken(healed, place);
         // (Only that one fight to know whether it is safe, 7 ms; what she lacks, some thirty more, when the panel asks.)
-        return share < limit ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty, limit));
+        return share < limit ? null : new PlaceVerdict(share, () => LackingFor(healed, place, difficulty, limit)) { Reason = _reason?.Invoke(healed, place) };
     }
 
     private (Element Element, int Has, int Wanted)? LackingFor(MainPlayer healed, AreaId place, Difficulty difficulty, double limit)

@@ -602,6 +602,8 @@ D2Dotnet.Automation.Goals.PlaceVerdict
 D2Dotnet.Automation.Goals.PlaceVerdict.Lacking.get -> (D2Dotnet.Game.Element Element, int Has, int Wanted)?
 D2Dotnet.Automation.Goals.PlaceVerdict.LifeShare.get -> double
 D2Dotnet.Automation.Goals.PlaceVerdict.PlaceVerdict(double lifeShare, System.Func<(D2Dotnet.Game.Element Element, int Has, int Wanted)?>! lacking) -> void
+D2Dotnet.Automation.Goals.PlaceVerdict.Reason.get -> string?
+D2Dotnet.Automation.Goals.PlaceVerdict.Reason.init -> void
 D2Dotnet.Automation.Goals.QuestPlaces
 D2Dotnet.Automation.Goals.SafePlacePolicy
 D2Dotnet.Automation.Goals.SafePlacePolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
