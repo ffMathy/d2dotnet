@@ -2020,6 +2020,7 @@ D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point
 D2Dotnet.Automation.Steps.Panels.GameUi.HoverLeftPanel((int X, int Y) point) -> void
 D2Dotnet.Automation.Combat.SkillOnTarget.ShareOf(D2Dotnet.SkillId skill) -> D2Dotnet.Data.ShareOfLife?
 D2Dotnet.Automation.Combat.SkillOnTarget.PerSecond(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! about) -> double
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MercenarySpareHealing = 4 -> int
 D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCallingAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Func<D2Dotnet.Game.Monster!, bool>? called = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.get -> System.Func<D2Dotnet.Point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.init -> void
