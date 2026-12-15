@@ -27,7 +27,9 @@ public sealed class ActQuests : IOverlayContributor
         ArgumentNullException.ThrowIfNull(context);
         // The act's quests (by their names' act), done once rewarded or completed in the log; read once a second.
         context.Scene.ActQuests = _strip.Get(context.Now, last =>
-            context.Player is not { } me || _data.Levels.Find(me.Area)?.Act is not { } act ? last : Strip(act, context.State.Quests));
+            context.Player is not { } me || _data.Levels.Find(me.Area)?.Act is not { } act ? last
+                // (With the area she is in beside the act: the user, 15 December 2026.)
+                : Strip(act, context.State.Quests) is var strip ? strip with { Act = $"{strip.Act} · {OverlayText.Pretty(me.Area.ToString())}" } : last);
     }
 
     /// <summary>The quests of <paramref name="act"/> (by their names' act) in order, done or not by <paramref name="states"/>.</summary>

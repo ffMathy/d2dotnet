@@ -146,6 +146,11 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             .Where(a => NotPast(a, furthest))
             .ToList();
         var here = guided.Count > 0 ? guided : [.. WavesForTheKeep(BestLevellingAreas(characterLevel), player)];
+        // Baal's waves where they can be reached: straight to them, not weighed against clearing other areas (their worth is
+        // reckoned from an area cleared, which the waves are not: Worldstone Keep 2 won each time. The user, 15 December 2026:
+        // "It should teleport directly to baal and wait for the waves.")
+        if (here.Contains(AreaId.ThroneOfDestruction))
+            return [AreaId.ThroneOfDestruction];
         return Safe is null || Experience is null ? here : MostExperience(here, characterLevel) is { Count: > 0 } better ? better : here;
     }
 
