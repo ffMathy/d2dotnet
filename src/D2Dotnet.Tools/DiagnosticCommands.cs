@@ -37,6 +37,8 @@ public static class DiagnosticCommands
         new RunewordsProbe(),
         new PathProbe(),
         new NearProbe(),
+        new ShopProbe(),
+        new LifeProbe(),
         new FlagsProbe(),
         new SocketsProbe(),
         // The raw reverse-engineering probes that only read (stage 67: was D2_UI_FLAGS and --ui-flags, --walls, D2_WARPS,

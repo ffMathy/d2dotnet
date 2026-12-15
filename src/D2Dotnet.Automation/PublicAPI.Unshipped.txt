@@ -271,6 +271,7 @@ D2Dotnet.Automation.Combat.LetThemRun.TryAsync(D2Dotnet.Automation.Combat.FightC
 D2Dotnet.Automation.Combat.LifeShare
 D2Dotnet.Automation.Combat.LifeShare.CastAsync(D2Dotnet.Game.MainPlayer! player, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.LifeShare.LifeShare(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Combat.CrowdBlast! blast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.LifeShareOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.LifeShare.LifeShare(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IActMap! acts, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Combat.SkillOnTarget! damage, D2Dotnet.Automation.Combat.SkillCast! cast, D2Dotnet.Automation.Combat.CrowdBlast! blast, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.LifeShareOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.LifeShare.Worth(D2Dotnet.Game.MainPlayer! player) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.Combat.LifeShareOptions
 D2Dotnet.Automation.Combat.LifeShareOptions.<Clone>$() -> D2Dotnet.Automation.Combat.LifeShareOptions!
@@ -398,8 +399,10 @@ D2Dotnet.Automation.Combat.SkillOnTarget.DamageOfAHit(D2Dotnet.Game.MainPlayer! 
 D2Dotnet.Automation.Combat.SkillOnTarget.DamageTo(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! monster) -> double
 D2Dotnet.Automation.Combat.SkillOnTarget.FamilyOf(D2Dotnet.SkillId skill) -> D2Dotnet.Automation.Combat.SkillFamily?
 D2Dotnet.Automation.Combat.SkillOnTarget.LifeLeft(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> double?
+D2Dotnet.Automation.Combat.SkillOnTarget.PerSecond(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, D2Dotnet.Game.Monster! target, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! about) -> double
 D2Dotnet.Automation.Combat.SkillOnTarget.PowerOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> D2Dotnet.Data.MonsterPower?
 D2Dotnet.Automation.Combat.SkillOnTarget.RadiusOf(D2Dotnet.SkillId skill) -> int
+D2Dotnet.Automation.Combat.SkillOnTarget.ShareOf(D2Dotnet.SkillId skill) -> D2Dotnet.Data.ShareOfLife?
 D2Dotnet.Automation.Combat.SkillOnTarget.SkillOnTarget(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Difficulty>! difficulty) -> void
 D2Dotnet.Automation.Combat.SkillOnTarget.SwingOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> double
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
@@ -1162,6 +1165,7 @@ D2Dotnet.Automation.Steps.IRepeatedUnitClicks
 D2Dotnet.Automation.Steps.IRepeatedUnitClicks.InteractUntilAsync(D2Dotnet.Automation.Steps.UnitRef unit, System.Func<bool>! done, System.TimeSpan atMost, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.Steps.InstrumentedGameInput.AimAtWorld((int X, int Y) screen) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.UnderWay.get -> bool
+D2Dotnet.Automation.Steps.Panels.GameUi.HoverLeftPanel((int X, int Y) point) -> void
 D2Dotnet.Automation.Steps.Panels.GameUi.ShiftRightClickLeftPanel((int X, int Y) point) -> void
 D2Dotnet.Automation.Steps.Panels.HdLayout.IsOnWorldButton(double x, double y, double halfWidth) -> bool
 D2Dotnet.Automation.Steps.Panels.PurchasePace
@@ -1753,6 +1757,7 @@ const D2Dotnet.Automation.Steps.Panels.VendorPanel.FillFrom = 3 -> int
 const D2Dotnet.Automation.Town.GoldService.DepositOver = 25000 -> int
 const D2Dotnet.Automation.Town.GoldService.PersonalMost = 2500000 -> int
 const D2Dotnet.Automation.Town.IdentifyService.MostByTome = 6 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MercenarySpareHealing = 4 -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MinimumSpareMana = 0 -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MostRejuvenations = 12 -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.Rejuvenations = 4 -> int
