@@ -277,6 +277,47 @@ public sealed class QuestServices
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, the nearest first (no safe point).</summary>
     public IReadOnlyList<Monster> Enemies(Point from, int range) => Acts.Monsters.Enemies(from, range).ToList();
 
+    // An object that calls a boss (Diablo's seals, the Ancients' altar) is opened only once every monster about it is
+    // dead: whatever is still there when the boss and his group come out joins the fight. (2026-12-15, run2782: Lord De
+    // Seis's seal opened with Doom and Oblivion Knights standing by it, fought past and left; she met his group with them.)
+    // "About" is within OncomingRange of the object and of where what it calls comes out: those come at her as soon as a
+    // fight starts there. A few rounds at most, as each round walks to what is left.
+    private const int MostCallClearRounds = 3;
+
+    /// <summary>
+    /// Before an object that calls a boss is opened: fights every enemy within <see cref="ThreatTracker.OncomingRange"/> of
+    /// <paramref name="spots"/> (the object, and where what it calls comes out) until none is left, apart from what
+    /// <paramref name="called"/> says the object calls itself; true when none is left that she could fight.
+    /// </summary>
+    public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(spots);
+        bool About(Monster m) => LeftAbout([m], spots, called).Count > 0;
+        for (var round = 0; ; round++)
+        {
+            var me = Player();
+            var left = LeftAbout(spots.SelectMany(s => Enemies(s, ThreatTracker.OncomingRange)), spots, called);
+            var fightable = left.Where(m => !Acts.Monsters.IsImmune(me, m)).ToList();
+            if (fightable.Count == 0 || round >= MostCallClearRounds)
+            {
+                if (left.Count > 0)
+                    QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
+                                           + (fightable.Count == 0 ? " (none she can hurt)." : $" after {round} rounds."));
+                return fightable.Count == 0;
+            }
+
+            QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
+            var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
+            await Fight.FightNearbyAsync(reach, About, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>The enemies alive within <see cref="ThreatTracker.OncomingRange"/> of any of <paramref name="spots"/>, but those <paramref name="called"/> picks.</summary>
+    internal static IReadOnlyList<Monster> LeftAbout(IEnumerable<Monster> monsters, IReadOnlyList<Point> spots, Func<Monster, bool>? called) =>
+        monsters.Where(m => m.IsEnemy && m.LifePercent > 0 && called?.Invoke(m) != true
+                            && spots.Any(s => s.DistanceTo(m.Position) <= ThreatTracker.OncomingRange))
+            .DistinctBy(m => m.Id).ToList();
+
     /// <summary>Walks to <paramref name="target"/> without fighting, until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
     public Task WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         Walker.WalkToAsync(Grid.GridHere(), target, arriveWithin, fight: false, until, cancellationToken: cancellationToken);

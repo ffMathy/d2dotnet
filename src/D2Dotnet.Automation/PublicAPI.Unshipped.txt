@@ -2023,3 +2023,6 @@ D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
 D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
 D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
+D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCallingAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Func<D2Dotnet.Game.Monster!, bool>? called = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.get -> System.Func<D2Dotnet.Point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.init -> void
