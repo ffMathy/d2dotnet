@@ -275,7 +275,11 @@ public sealed partial class ThreatAssessment : IThreatAssessment
     {
         var pack = _strength.PackOf(kind);
         var one = Enumerable.Repeat(pack.Kind, pack.Count).Concat(Enumerable.Repeat(pack.Follower, pack.Followers)).ToArray();
-        return [.. Enumerable.Range(0, _options.AreaPack).SelectMany(i => Group(her, one[i % one.Length], 1, MonsterType.Normal, i))];
+        // (A kind the game places alone, a Siege Beast with the imps on its back, is one: packs of it are not filled up to an area's
+        // pack. Two made up of each Siege Beast and four imps, the beasts' bursts as they die together killed her at once, and the
+        // rescue on Mount Arreat waited for levels on it while she has met none. 15 December 2026.)
+        var count = pack.Count == 1 ? Math.Min(one.Length, _options.AreaPack) : _options.AreaPack;
+        return [.. Enumerable.Range(0, count).SelectMany(i => Group(her, one[i % one.Length], 1, MonsterType.Normal, i))];
     }
 
     private bool FromAfar(MainPlayer her) => _profiles.For(her).Style.FightsFromAfar;
