@@ -142,6 +142,7 @@ public sealed partial class GoldService
     /// </summary>
     public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
+        await GatherOnHerPageAsync(ui, cancellationToken).ConfigureAwait(false);
         var purse = _reader.ReadInventory();
         var into = DepositTab(purse.StashGold);
         var movement = Movement(purse.Gold, into is { } tab ? purse.StashGold[tab] : PersonalMost, purse.StashGold.Skip(1).Sum(), _roles.Field.Farming);
@@ -176,6 +177,52 @@ public sealed partial class GoldService
             _roles.Proof.Failure(_reader.ReadInventory() is var now
                 ? string.Create(CultureInfo.InvariantCulture, $"Could not stash the gold: {now.Gold} carried, {now.StashGold.FirstOrDefault()} on her own page, {now.StashGold.Skip(1).Sum()} on the shared ones; the stash panel {(_reader.ReadMenus().Stash ? "open" : "closed")}.")
                 : "Could not stash the gold.");
+        await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// How much of the shared pages' gold goes onto her own page in one trip: what they hold, what her page has room for, and
+    /// what she can carry between the two (ten thousand a level, less what she carries); 0 when under
+    /// <see cref="DepositOver"/> (not worth the stash's dialogs).
+    /// </summary>
+    /// <param name="carried">Gold carried.</param>
+    /// <param name="personal">Gold on her own page.</param>
+    /// <param name="shared">Gold on the shared pages.</param>
+    /// <param name="level">Her level.</param>
+    // (The user, 15 December 2026: the shops, gambling and the mercenaries take only what she carries and her own page's,
+    // so the shared pages' gold belongs on hers, up to its 2,500,000. The carry limit is the game's: level times 10,000,
+    // classic.battle.net's Diablo II basics, "Gold".)
+    public static int ToHerPage(int carried, int personal, int shared, int level)
+    {
+        var amount = Math.Min(shared, Math.Min(PersonalMost - personal, level * 10_000 - carried));
+        return amount >= DepositOver ? amount : 0;
+    }
+
+    // The shared pages' gold onto her own page, as much as one trip carries (see ToHerPage): taken out, then put in.
+    private async Task GatherOnHerPageAsync(GameUi ui, CancellationToken cancellationToken)
+    {
+        var purse = _reader.ReadInventory();
+        var level = _reader.ReadMainPlayer()?.GetStat(StatId.Level) ?? 1;
+        var amount = purse.StashGold.Count < 2 ? 0 : ToHerPage(purse.Gold, purse.StashGold[0], purse.StashGold.Skip(1).Sum(), level);
+        if (amount <= 0)
+            return;
+        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+            return;
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.GatherGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+        var taken = await TakeOutAsync(amount, sharedOnly: true, "TownChores.GatherGold", cancellationToken).ConfigureAwait(false);
+        if (taken > 0)
+        {
+            await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var gold = _reader.ReadInventory().Gold;
+            await _gold.OpenDepositAsync("TownChores.GatherGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+            _gold.Confirm();
+            if (await WaitAsync(() => _reader.ReadInventory().Gold < gold, 2, cancellationToken).ConfigureAwait(false))
+                Log(_logger, $"Moved {taken:N0} gold from the shared pages to her own (her page: {_reader.ReadInventory().StashGold.FirstOrDefault():N0}).");
+            else
+                _roles.Proof.Failure($"Took {taken} gold off the shared pages but could not put it on her own.");
+        }
+
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
