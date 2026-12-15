@@ -25,6 +25,11 @@ weaken the test to get code in.
   `D2Dotnet.Automation` builds and tests on Linux.
 - One home for each piece of knowledge. Look for the type that has it before writing it again; derive what the game's
   tables say (names, stats, skills, layouts) from the tables, not from a list typed by hand.
+- No duplicate code, and no two answers to one question. When two places decide the same thing (is this item better,
+  is she in danger, is this monster in reach), both ask one shared abstraction; never write a second version of the
+  logic beside the first, even a simpler one. Before adding a rule, find every place that already decides it and make
+  them one. (The keep rule and the outfit planner once judged the same ring apart and disagreed: she kept rings she
+  would never wear.)
 - No file over 800 lines (`FileSizeTests`): split by what it does, not by line count.
 
 ## Interfaces, strategies and classes
