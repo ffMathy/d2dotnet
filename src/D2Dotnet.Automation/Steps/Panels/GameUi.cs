@@ -249,7 +249,13 @@ public sealed partial class GameUi
         while (!isOpen() && Now() < deadline)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
         if (!isOpen())
+        {
+            // (What else was open and what she was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
+            // with nothing to tell why.)
+            var me = _player();
+            PanelNotOpen(_logger, key.ToString(), _reader.ReadMenus().ToString(), me.Mode.ToString(), me.Area.ToString());
             throw new AutomationStoppedException("A panel did not open.");
+        }
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
     }
 
@@ -304,6 +310,9 @@ public sealed partial class GameUi
     ];
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; her mode {Mode}, in {Area}.")]
+    private static partial void PanelNotOpen(ILogger logger, string key, string menus, string mode, string area);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Spent a stat point on {Stat} ({Value}).")]
     private static partial void LogStatSpent(ILogger logger, StatId stat, int value);
