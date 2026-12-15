@@ -201,7 +201,7 @@ public sealed partial class GambleService
                 var carried = inventory.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 var equipped = inventory.Where(i => i.Location == ItemLocation.Equipped).ToList();
                 var goods = inventory.Where(i => i.Location == ItemLocation.Vendor).ToList();
-                var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).Concat(ForMercenary(inventory, goods))
+                var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).OrderByDescending(Odds).Concat(ForMercenary(inventory, goods))
                     .FirstOrDefault(g => InventoryRoom.FitsKeepingReserve(carried, g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1));
                 if (choice is null)
                 {
@@ -219,7 +219,12 @@ public sealed partial class GambleService
                 var paid = before - _shops.Purse();
                 (count, spent) = (count + 1, spent + paid);
                 var got = _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Inventory && !known.Contains(i.Id));
-                Log(_logger, $"Gambling {Describe(choice.Class)} at {name}: {paid:N0} gold" + (got is null ? "." : $"; it is {Quality(got.Quality)}."));
+                var better = got is not null && got.IsIdentified && _rules.IsUpgrade(got, _roles.Player.Player(), equipped);
+                if (got is not null && WorthGambling.Contains(got.Class))
+                    _outcomes[KindOf(got.Class)] = (_outcomes.GetValueOrDefault(KindOf(got.Class)).Tries + 1, _outcomes.GetValueOrDefault(KindOf(got.Class)).Better + (better ? 1 : 0));
+                var tally = _outcomes.GetValueOrDefault(KindOf(choice.Class));
+                Log(_logger, $"Gambling {Describe(choice.Class)} at {name}: {paid:N0} gold" + (got is null ? "." : $"; it is {Quality(got.Quality)}{(better ? ", better than what she wears" : "")}")
+                    + (tally.Tries > 0 ? $" ({tally.Better} of {tally.Tries} so far better)." : "."));
             }
         }
         finally
@@ -235,6 +240,17 @@ public sealed partial class GambleService
 
         return count > 0;
     }
+
+    // Which kind is gambled first: the one whose gambles have most often beaten what she wears, (better + 1) / (tries + 2),
+    // so a kind whose slot is already hard to beat (a good amulet) gives way to one that still gains (her rings). Before
+    // any gamble every kind is even and the guides' order stands. (The user, 15 December 2026: amulets were always chosen,
+    // never rings, though her amulet could hardly be bettered and her rings could. One game's tally, the process's.)
+    private readonly Dictionary<ItemId, (int Tries, int Better)> _outcomes = [];
+
+    private static ItemId KindOf(ItemId item) => item is ItemId.Diadem or ItemId.Tiara or ItemId.Coronet ? ItemId.Circlet : item;
+
+    private double Odds(Item goods) =>
+        _outcomes.GetValueOrDefault(KindOf(goods.Class)) is var (tries, better) ? (better + 1.0) / (tries + 2.0) : 0.5;
 
     // His gambles, after hers: while he is alive beside her and the stash's rules are known.
     private IReadOnlyList<Item> ForMercenary(IReadOnlyList<Item> inventory, IReadOnlyList<Item> goods) =>
