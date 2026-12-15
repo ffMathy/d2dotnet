@@ -121,6 +121,12 @@ public sealed record SurvivalContext
     /// <summary>True when one teleport takes her to her own standing portal, and she can cast it; read only in a hit-and-run level.</summary>
     public bool OwnPortalOneHopOff { get; init; }
 
+    /// <summary>
+    /// Where one blink, the first of at most two, takes her clear of every enemy about (beyond what reaches her for the next
+    /// seconds); null when she has no blink, or no such spot is in reach. Searched only when asked.
+    /// </summary>
+    public Func<Point?> SafeLanding { get; init; } = static () => null;
+
     /// <summary>The town portals she can open (scrolls and the tome's charges).</summary>
     public int TownPortals { get; init; }
 

@@ -24,7 +24,7 @@ public interface ITargetSelector
     Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates);
 }
 
-/// <summary>Summoners with a clear line first, then the mana drainers (for a spell), then a clear line, then the nearest.</summary>
+/// <summary>Summoners with a clear line first, then those that curse her, then the mana drainers (for a spell), then a clear line, then the nearest.</summary>
 public sealed class SummonersFirstSelector : ITargetSelector
 {
     private readonly MonsterQueries _monsters;
@@ -70,7 +70,7 @@ public sealed class SummonersFirstSelector : ITargetSelector
             // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
             // her. One that comes into reach later ends another's fight: SummonerPriority.)
             // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
-            .ThenByDescending(m => _monsters.MakerRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
+            .ThenByDescending(m => _monsters.KillFirstRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
             .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
             .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
             .ThenBy(m => player.Position.DistanceTo(m.Position))

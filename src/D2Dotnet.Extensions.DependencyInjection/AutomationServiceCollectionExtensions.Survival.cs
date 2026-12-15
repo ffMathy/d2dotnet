@@ -11,6 +11,7 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -34,9 +35,9 @@ public static partial class AutomationServiceCollectionExtensions
         // The survival check: the policy's decision, acted on, over the context read at each check.
         services.TryAddSingleton(sp => new SurvivalContextReader(sp.Get<GameReader>(), sp.Get<RetreatOptions>(), sp.Get<CurrentGame>().ProfileOf, sp.Get<IActMap>(),
             sp.Get<Retreat>(), sp.Get<FieldMode>(), sp.Get<TownPortalService>(), sp.Get<MonsterQueries>(), sp.Get<IRestockPlan>())
-            { HeldUp = sp.Get<HeldUpWatch>() });
+            { HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp) });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
-            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>() });
+            sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
 
         // The upkeep at each step (the repairs, the mercenary kept alive with her belt's potions, the survival check) and the
         // mana top-up.
@@ -137,4 +138,15 @@ public static partial class AutomationServiceCollectionExtensions
         sp.Get<SkillKeyBinder>(),
         new CorpsePickupHandler(sp.Get<CorpseRecovery>(), sp.Get<GameReader>(), sp.Late<ITraveler>(), sp.Log<CorpsePickupHandler>()),
     ];
+
+    // Where a blink (of two at most) takes her clear of them all: for a class with one, her Teleport's cast reaching it, out of
+    // the fire on the ground (the hop away of the survival policy).
+    private static Func<MainPlayer, IReadOnlyList<Monster>, Point?> SafeLandingOf(IServiceProvider sp) => (her, enemies) =>
+    {
+        if (!sp.Get<IMovement>().Can(MobilityKind.Blink, new MoveContext(her, Fleeing: true)))
+            return null;
+        var (fire, casts) = (sp.Get<HazardService>().GroundFire(), sp.Get<TeleportPlanner>());
+        return OutOfThePack.SafeLanding(sp.Get<IPlayerGrid>().GridHere(), her.Position, [.. enemies.Select(m => m.Position)],
+            p => casts.Reaches(her.Position, p) && !HazardService.InFire(p, fire));
+    };
 }

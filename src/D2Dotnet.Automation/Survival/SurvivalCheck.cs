@@ -1,4 +1,6 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -44,6 +46,9 @@ public sealed partial class SurvivalCheck
 
     /// <summary>What the monsters near are to her (null: any near ends a wait for mana).</summary>
     public IThreatAssessment? Threats { get; init; }
+
+    /// <summary>The blink of a hop away (null: none, and a hop away is a way out of the game instead).</summary>
+    public Lazy<IMovement>? Movement { get; init; }
 
     /// <summary>A check deciding through <paramref name="policy"/> and drinking through <paramref name="drinker"/>.</summary>
     /// <param name="policy">The decision.</param>
@@ -218,6 +223,18 @@ public sealed partial class SurvivalCheck
                 return true;
             case SurvivalAction.Retreat or SurvivalAction.LeaveGame:
                 Flee(decision, c);
+                return true;
+            case SurvivalAction.HopAway:
+                AskedFor(decision, c);
+                LastDecision = decision;
+                if (decision.Landing is { } to && Movement?.Value is { } movement
+                    && await movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) == MobilityKind.Blink)
+                {
+                    CombatLog.Line(_logger, $"Hopped away to {to}: {decision.Reason}");
+                    return true;
+                }
+
+                Flee(new SurvivalDecision(SurvivalAction.LeaveGame, $"{decision.Reason} The hop did not go."), c);
                 return true;
             case SurvivalAction.WaitForMana:
                 AskedFor(decision, c);

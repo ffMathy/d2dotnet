@@ -48,6 +48,12 @@ public sealed record SurvivalOptions
     public TimeSpan QuitTakes { get; init; } = TimeSpan.FromSeconds(0.8);
 
     /// <summary>
+    /// A hop away out of them takes this long under their blows: the first Teleport's cast and the wait for her to move, some
+    /// 0.4 s in the logs of runs 2777 and 2778 (a second hop is cast from a landing clear of them).
+    /// </summary>
+    public TimeSpan HopAwayTakes { get; init; } = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>
     /// A new town portal opened and entered (the runs 2600 to 2676: in after 1.8 s at the median, 2.5 s at one in ten).
     /// </summary>
     public TimeSpan PortalTakes { get; init; } = TimeSpan.FromSeconds(2.5);

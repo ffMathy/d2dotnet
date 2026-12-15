@@ -407,6 +407,9 @@ public sealed partial class GameDatabase
         PoisonRows(GetTable("missiles"), "Missile", ["SubMissile1", "SubMissile2", "SubMissile3"], missilePoison, null);
         PoisonRows(GetTable("skills"), "skill", ["srvmissile", "srvmissilea", "srvmissileb", "srvmissilec", "cltmissile", "cltmissilea"], poisonOf,
             m => missilePoison.GetValueOrDefault(m));
+        // (Its curses: a skill whose auratargetstate is a state states.txt marks a curse: an Oblivion Knight's Decrepify, a
+        // Succubus witch's Amplify Damage and Weaken.)
+        var cursing = CursingSkills();
         var records = GameRows(t, code).Select((r, i) =>
         {
             var spawned = t.GetString(r, spawn);
@@ -421,6 +424,7 @@ public sealed partial class GameDatabase
                 IsSummoner = spawned.Length > 0 || skills.Any(c => SummoningSkills.Contains(t.GetString(r, c))),
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
+                Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
@@ -443,6 +447,23 @@ public sealed partial class GameDatabase
     }
 
     // Monster skills (skills.txt names) that make more monsters.
+    // The skills that lay a curse: skills.txt's auratargetstate one of the states states.txt's curse column marks.
+    private HashSet<string> CursingSkills()
+    {
+        var cursing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (GetTable("states") is not { } states || GetTable("skills") is not { } skills || states.FindColumn("curse") is var curse && curse < 0
+            || skills.FindColumn("auratargetstate") is var target && target < 0)
+            return cursing;
+        var curseStates = Enumerable.Range(0, states.RowCount).Where(r => states.GetInt32(r, curse) != 0).Select(r => states.GetString(r, "state")).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        for (var row = 0; row < skills.RowCount; row++)
+        {
+            if (skills.GetString(row, target) is { Length: > 0 } state && curseStates.Contains(state))
+                cursing.Add(skills.GetString(row, "skill"));
+        }
+
+        return cursing;
+    }
+
     private static readonly FrozenSet<string> SummoningSkills = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Resurrect", "Resurrect2", "Nest", "MagottLay" }.ToFrozenSet(StringComparer.OrdinalIgnoreCase);
 
     private GameTable<int, SuperUniqueInfo> LoadSuperUniques()

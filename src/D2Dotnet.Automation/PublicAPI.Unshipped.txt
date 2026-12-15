@@ -59,7 +59,7 @@ static D2Dotnet.Automation.Navigation.WarpStand.Reaches(D2Dotnet.Maps.MapGrid! g
 D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
 D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
 D2Dotnet.Automation.Movement.TeleportPlanner.Reaches(D2Dotnet.Point from, D2Dotnet.Point to) -> bool
-static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null, int clear = 13) -> D2Dotnet.Point?
+static D2Dotnet.Automation.Combat.OutOfThePack.Landing(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null, int clear = 13, int? reach = null) -> D2Dotnet.Point?
 static D2Dotnet.Automation.Navigation.Walker.BackOnto(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 static D2Dotnet.Automation.Town.StashService.WorthLeast(double worth, System.Collections.Generic.IEnumerable<double>! stashed) -> bool
 static D2Dotnet.Automation.Town.TownSeller.RunewordOfNoUse(bool canWear, bool upgrade, bool? mercenaryUpgrade) -> bool
@@ -2023,3 +2023,46 @@ D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
 D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
 D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Landings.get -> D2Dotnet.Automation.Movement.BlinkLandings?
+D2Dotnet.Automation.Combat.CrowdBlast.Landings.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Damage.get -> System.Lazy<D2Dotnet.Data.SkillDamage!>?
+D2Dotnet.Automation.Combat.CrowdBlast.Damage.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.CrowdBlast.Profiles.init -> void
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AfterHop.get -> System.TimeSpan
+D2Dotnet.Automation.Combat.CrowdBlastOptions.AfterHop.init -> void
+D2Dotnet.Automation.Combat.OutOfThePack.Healing.get -> System.Func<D2Dotnet.Game.MainPlayer!, double>?
+D2Dotnet.Automation.Combat.OutOfThePack.Healing.init -> void
+static readonly D2Dotnet.Automation.Combat.OutOfThePack.OutpacedWithin -> System.TimeSpan
+D2Dotnet.Automation.Movement.BlinkLandings
+D2Dotnet.Automation.Movement.BlinkLandings.BlinkLandings(System.TimeProvider! time) -> void
+D2Dotnet.Automation.Movement.BlinkLandings.Landed(D2Dotnet.Point at) -> void
+D2Dotnet.Automation.Movement.BlinkLandings.Fresh(System.TimeSpan within) -> D2Dotnet.Point?
+D2Dotnet.Automation.Movement.BlinkLandings.FollowedUp() -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.Landings.get -> D2Dotnet.Automation.Movement.BlinkLandings?
+D2Dotnet.Automation.Movement.CastBlinkMobility.Landings.init -> void
+D2Dotnet.Automation.Movement.LeapMobility.Landings.get -> D2Dotnet.Automation.Movement.BlinkLandings?
+D2Dotnet.Automation.Movement.LeapMobility.Landings.init -> void
+D2Dotnet.Automation.World.MonsterQueries.LaysCurses(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.World.MonsterQueries.KillFirstRank(D2Dotnet.Game.Monster! monster) -> int
+D2Dotnet.Automation.Combat.CrowdBlast.BeforeHopAsync(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Point landing, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Combat.CrowdBlast.BlastBeforeHop(System.TimeSpan fall, System.TimeSpan cover, System.TimeSpan release, System.Collections.Generic.IEnumerable<double>! arrivals) -> bool
+D2Dotnet.Automation.Movement.BlinkLandings.BlastedAhead(D2Dotnet.Point landing) -> void
+D2Dotnet.Automation.Movement.CastBlinkMobility.BeforeHop.get -> System.Func<D2Dotnet.Point, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Movement.CastBlinkMobility.BeforeHop.init -> void
+D2Dotnet.Automation.Movement.LeapMobility.BeforeHop.get -> System.Func<D2Dotnet.Point, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
+D2Dotnet.Automation.Movement.LeapMobility.BeforeHop.init -> void
+const D2Dotnet.Automation.Combat.OutOfThePack.NearlyAsFar = 0.7 -> double
+D2Dotnet.Automation.Survival.SurvivalAction.HopAway = 9 -> D2Dotnet.Automation.Survival.SurvivalAction
+D2Dotnet.Automation.Survival.SurvivalDecision.Landing.get -> D2Dotnet.Point?
+D2Dotnet.Automation.Survival.SurvivalDecision.Landing.init -> void
+D2Dotnet.Automation.Survival.SurvivalContext.SafeLanding.get -> System.Func<D2Dotnet.Point?>!
+D2Dotnet.Automation.Survival.SurvivalContext.SafeLanding.init -> void
+D2Dotnet.Automation.Survival.SurvivalContextReader.SafeLanding.get -> System.Func<D2Dotnet.Game.MainPlayer!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!, D2Dotnet.Point?>?
+D2Dotnet.Automation.Survival.SurvivalContextReader.SafeLanding.init -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.Movement.get -> System.Lazy<D2Dotnet.Automation.Movement.IMovement!>?
+D2Dotnet.Automation.Survival.SurvivalCheck.Movement.init -> void
+D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayTakes.get -> System.TimeSpan
+D2Dotnet.Automation.Survival.SurvivalOptions.HopAwayTakes.init -> void
+const D2Dotnet.Automation.Combat.OutOfThePack.Safe = 25 -> int
+static D2Dotnet.Automation.Combat.OutOfThePack.SafeLanding(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! enemies, System.Func<D2Dotnet.Point, bool>? reached = null) -> D2Dotnet.Point?

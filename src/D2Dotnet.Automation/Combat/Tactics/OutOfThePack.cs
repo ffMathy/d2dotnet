@@ -123,6 +123,26 @@ public sealed class OutOfThePack : IFightTactic
         Threats is { } threats && close.Count > 0
         && threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond * HopOutTakes.TotalSeconds >= (player.GetStat(StatId.Life) ?? 0) / 2.0;
 
+    /// <summary>What her potions give her a second (null: not counted, and a crowd is never left for outpacing them).</summary>
+    public Func<MainPlayer, double>? Healing { get; init; }
+
+    /// <summary>
+    /// A crowd whose blows, less what her potions give back, would take all the life she has within this long is left: before
+    /// the survival rule has to take her out of the game.
+    /// </summary>
+    // (Runs 2777 to 2782, the Chaos Sanctuary: 20 game leaves at 30-50 % among Oblivion Knights and Doom Knights, cursed, 120 to
+    // 230 a second lost against 23 to 40 healed: some 3 s of life left each time, and she stood on among them. The guides:
+    // keep away from the packs and fight them from range, Maxroll's "Meteor Sorceress", "Try not to be too close to your enemies".)
+    public static readonly TimeSpan OutpacedWithin = TimeSpan.FromSeconds(5);
+
+    /// <summary>True when what a crowd is forecast to take a second, less her potions' healing, empties her life within <see cref="OutpacedWithin"/>.</summary>
+    internal static bool Outpaced(double lifePerSecond, double healing, int life) =>
+        lifePerSecond - healing is var net && net > 0 && life / net < OutpacedWithin.TotalSeconds;
+
+    private bool Outpaced(MainPlayer player, IReadOnlyCollection<Monster> close) =>
+        Threats is { } threats && Healing is { } healing && close.Count > 0
+        && Outpaced(threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond, healing(player), player.GetStat(StatId.Life) ?? 0);
+
     /// <inheritdoc/>
     public int Order => 550;
 
@@ -135,7 +155,7 @@ public sealed class OutOfThePack : IFightTactic
         if (context.Session.PackHops >= MostHops || _monsters.Enemies(player.Position, Close).Where(m => !IsWisp(m.Class)).ToList() is var close && close.Count is var pack
             && close.Any(_monsters.ExplodesOnDeath) is var beside
             && (beside || _monsters.Enemies(player.Position, Reach).Any(m => BlowsUpOnHer(m, m.Position.DistanceTo(player.Position)))) is var blast
-            && Deadly(player, close) is var deadly && !blast && !deadly && pack < PackByBoss
+            && Deadly(player, close) is var deadly && Outpaced(player, close) is var outpaced && !blast && !deadly && !outpaced && pack < PackByBoss
             || now - _last < (blast || deadly ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
@@ -143,7 +163,7 @@ public sealed class OutOfThePack : IFightTactic
         // (So many that none of her attacks hurts: they are never thinned out, so out at once, her life full or not. Nightmare's
         // Doom Knights at the Chaos Sanctuary's door, 2026-12-14: 100% life to 59% within 3 s beside them.)
         var unhurt = close.Count(m => _monsters.IsImmune(player, m)) >= PackByBoss;
-        if (!boss && !blast && !unhurt && !deadly && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
+        if (!boss && !blast && !unhurt && !deadly && !outpaced && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Where() is not { } to)
             return TacticResult.Pass;
         Point? Where()
@@ -154,23 +174,25 @@ public sealed class OutOfThePack : IFightTactic
             // (A deadly crowd with no landing 13 clear of all: the clearest there is, on the side they are not on, rather than none.
             // In the replay of run2739 06:37:38 none was 13 clear, and she stayed among them.)
             return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside)
-                : Landing(context.Grid, player.Position, enemies, reached, known) ?? (deadly ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear) : null);
+                : Landing(context.Grid, player.Position, enemies, reached, known, reach: RangedPositioning.CastRange) ?? (deadly || outpaced ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
         }
 
         _last = now;
         context.Session.PackHops++;
-        _reporter.Step = $"hopping {(blast ? "clear of one that blows up as it dies" : $"out of {pack} monsters round her")}";
+        _reporter.Step = $"hopping {(blast ? "clear of one that blows up as it dies" : outpaced ? $"out of {pack} monsters that hurt her faster than her potions heal" : $"out of {pack} monsters round her")}";
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way she came" : ", new ground")}.");
+        CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about{(outpaced ? ", her potions outpaced" : "")}): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way she came" : ", new ground")}.");
         return TacticResult.End("out of the pack");
     }
 
     /// <summary>
-    /// The walkable landing within a hop of <paramref name="at"/> that is the farthest from every one of
-    /// <paramref name="enemies"/>, one in sight of the nearest of them before one that is not, and before all one on ground
-    /// she has been over, what she came to first before the rest (the ground ahead only looks empty, and what she was driven
-    /// onto a moment ago is no way back); null when none is <paramref name="clear"/> from them all.
+    /// The landing for a hop away from <paramref name="enemies"/>, the one choice of every hop out: of every walkable subtile
+    /// within a hop of <paramref name="at"/> (all of them searched, not a coarse sample), the farthest from the nearest of them
+    /// from which her attack still reaches that nearest one (<paramref name="reach"/>), else the farthest of all; one in sight
+    /// of the nearest before one that is not; and among those nearly as far (<see cref="NearlyAsFar"/>), one on ground she
+    /// has been over, what she came to first before the rest (the ground ahead only looks empty, and what she was driven onto a
+    /// moment ago is no way back). Null when none is <paramref name="clear"/> from them all.
     /// </summary>
     /// <param name="grid">The level's grid.</param>
     /// <param name="at">Where she stands.</param>
@@ -178,23 +200,63 @@ public sealed class OutOfThePack : IFightTactic
     /// <param name="reached">Whether a cast reaches a landing (any, when null).</param>
     /// <param name="known">How early she came there first, lower the earlier; null: never (not asked, when null).</param>
     /// <param name="clear">How far from them all it is at the least.</param>
-    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null, int clear = Clear)
+    /// <param name="reach">How far her attack reaches: a landing from which the nearest is within it goes first (null: any).</param>
+    // (The user, 15 December 2026: "When she teleports away from monsters, she doesn't go very far away from them ... the best
+    // teleport spot that is furthest away from any enemy, yet close enough to be in range of the enemies." Every other subtile
+    // was looked at, and any landing she had walked over won over a farther one: hops of 13 to 15 off the pack.)
+    // (A teleport crosses walls, so the search is of every walkable subtile in its reach, not a flood of the ground joined to hers.)
+    public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null, int clear = Clear,
+        int? reach = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
         if (enemies.Count == 0)
             return null;
-        var steps = Enumerable.Range(-Reach / 2, Reach + 1);
-        var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + 2 * x, at.Y + 2 * y)))
+        var steps = Enumerable.Range(-Reach, 2 * Reach + 1);
+        var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + x, at.Y + y)))
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
             .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
-            .Where(l => l.Off >= clear).OrderByDescending(l => l.Off).ToList();
-        if (known is not null && landings.Select(l => (Landing: l, Since: known(l.At))).Where(l => l.Since is not null).OrderBy(l => l.Since).Select(l => l.Landing).ToList() is { Count: > 0 } back)
-            landings = back;
-        landings = landings.Take(40).ToList();
+            .Where(l => l.Off >= clear).ToList();
+        if (reach is { } within && landings.Where(l => l.Off <= within).ToList() is { Count: > 0 } inReach)
+            landings = inReach;
+        landings = [.. landings.OrderByDescending(l => l.Off)];
         if (landings.Count == 0)
             return null;
+        var far = landings.Where(l => l.Off >= landings[0].Off * NearlyAsFar).ToList();
+        if (known is not null && far.Select(l => (Landing: l, Since: known(l.At))).Where(l => l.Since is not null).OrderBy(l => l.Since).ThenByDescending(l => l.Landing.Off).Select(l => l.Landing).ToList() is { Count: > 0 } back)
+            far = back;
         bool Sees(Point p) => grid.IsLineClear(p, enemies.MinBy(e => e.DistanceTo(p)));
-        return (landings.Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault()) ?? landings[0].At;
+        return far.Take(40).Where(l => Sees(l.At)).Select(l => (Point?)l.At).FirstOrDefault() ?? far[0].At;
     }
+
+    /// <summary>How far from every enemy a spot to drink at is: beyond what a monster runs or a pack's shots cross in a few seconds.</summary>
+    // (The Chaos Sanctuary's Doom and Oblivion Knights run 7 to 9 a second and shoot from 15 (MonsterStrength.ShotReach).)
+    public const int Safe = 25;
+
+    /// <summary>
+    /// The first hop to a spot <see cref="Safe"/> from every one of <paramref name="enemies"/>: in one hop when there is one,
+    /// else the hop from whose landing a second one reaches such a spot; null when neither does.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she stands.</param>
+    /// <param name="enemies">Where they stand.</param>
+    /// <param name="reached">Whether a cast reaches a landing from where she stands (any, when null).</param>
+    public static Point? SafeLanding(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(enemies);
+        if (enemies.Count == 0)
+            return null;
+        if (Landing(grid, at, enemies, reached, clear: Safe) is { } one)
+            return one;
+        // (The second hop is asked of the first's landings farthest off, a few of them: the whole search for each costs too much.)
+        var firsts = Enumerable.Range(0, 8).Select(i => (Angle: i * Math.PI / 4, Off: (double)Reach))
+            .Select(d => new Point(at.X + (int)Math.Round(d.Off * Math.Cos(d.Angle)), at.Y + (int)Math.Round(d.Off * Math.Sin(d.Angle))))
+            .Where(p => grid.IsWalkable(p) && (reached?.Invoke(p) ?? true) && enemies.Min(e => e.DistanceTo(p)) >= Clear)
+            .OrderByDescending(p => enemies.Min(e => e.DistanceTo(p))).Select(p => (Point?)p);
+        return firsts.FirstOrDefault(p => Landing(grid, p!.Value, enemies, clear: Safe) is not null);
+    }
+
+    /// <summary>How far, of the farthest landing's distance, one on ground she has been over may lie and still go first.</summary>
+    public const double NearlyAsFar = 0.7;
 }

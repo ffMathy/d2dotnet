@@ -23,6 +23,12 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed partial class LeapMobility : IMobility
 {
+    /// <summary>Told of each landing (null: nobody is).</summary>
+    public BlinkLandings? Landings { get; init; }
+
+    /// <summary>Asked before each leap, with its landing: a blast cast there first when what chases her will be there as it lands (null: nothing).</summary>
+    public Func<Point, CancellationToken, Task>? BeforeHop { get; init; }
+
     private readonly HeartbeatPlayer _player;
     private readonly SkillMana _mana;
     private readonly SkillKeyBinder _skillKeys;
@@ -164,6 +170,8 @@ public sealed partial class LeapMobility : IMobility
             return false;
         if (ClearLanding is { } clear)
             landing = clear(player.Position, landing);
+        if (BeforeHop is { } before)
+            await before(landing, cancellationToken).ConfigureAwait(false);
         if (_caster.KeyFor(SkillId.Leap) is null)
         {
             Log(_logger, "No Leap: it has no key.");
@@ -187,7 +195,10 @@ public sealed partial class LeapMobility : IMobility
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "LeapTo", cancellationToken).ConfigureAwait(false);
             if (_player.Player().Position.DistanceTo(start) >= 2)
+            {
+                Landings?.Landed(_player.Player().Position);
                 return true;
+            }
         }
 
         Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_player.Player().Position}).");

@@ -173,6 +173,18 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more at {drain:F0} a second");
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
 
+        // A hop out of them, to a spot clear of them all, and her potions drunk there: the first way out while she has potions,
+        // faster than a portal and nothing given back as leaving the game does. Only when she outlives the hops: only the first
+        // is cast among them, the second from a landing clear of them.
+        // (The user, 15 December 2026: "Teleporting away should be faster than town portaling. So that should always be the first
+        // choice when there are potions left, and there is a spot that is far away from monsters to teleport to in one or two
+        // hops." Runs 2777 and 2778: 20 game leaves and 9 town trips at 30-50 %, cursed among Oblivion Knights, her belt full.)
+        SurvivalDecision? HopAway(string why) =>
+            (InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any())
+            && LifeAfter(v, Seconds(_options.HopAwayTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
+                ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them, her potions drunk there.") { Landing = to }
+                : null;
+
         if (c.Retreating)
         {
             // On the way to town: out of the game if it gets that close all the same.
@@ -210,6 +222,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // 65-73 % either, run2773.)
             if (Rejuvenate($"a boss near, {what}") is { } instead)
                 return instead;
+            if (HopAway($"A boss near, {what}") is { } away)
+                return away;
             return LifeAfter(v, WayToTown(c), 0, best) > 0
                 ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through her portal (the boss stays hurt).")
                 : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to her portal is too long{Rejuvenations(c)}.");
@@ -221,6 +235,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             return drink;
         if (leftAtQuit < threat.Blow)
         {
+            if (HopAway(what) is { } away)
+                return away;
             // Her own portal standing a few steps or one teleport off in a boss's level, when she lives till she is through it: into
             // it (the boss stays hurt, what was killed stays dead), not out of the game. (In the Chaos Sanctuary five flights of
             // runs 2670 to 2673 left the game with her portal standing at the entrance, and each brought everything back.)
@@ -239,6 +255,8 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             && LifeAfter(v, WayToTown(c) + Seconds(_options.PortalSlack), threat.Loss, best) < threat.Blow
             && !InBelt(c, PotionType.Rejuvenation).Any()) // (one heals at once: it is kept till the rule above drinks it)
         {
+            if (HopAway($"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}") is { } away)
+                return away;
             if ((PortalClose(c) || c.TownPortals > 0 && c.Now - c.Timers.LastFleeToTown > TimeSpan.FromMinutes(1)) && LifeAfter(v, WayToTown(c), 0, best) > 0)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}, needs {v.Needed:F0} a second, {Healing(v, best)}: to town to heal.") { FleeToTown = true };
         }

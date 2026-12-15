@@ -1,0 +1,184 @@
+using System.Collections.Frozen;
+using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Tests.Golden;
+using D2Dotnet.Automation.Tests.Session;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+
+namespace D2Dotnet.Automation.Tests.Combat;
+
+// The Chaos Sanctuary's seals, runs 2777 to 2782: some 30 tries, no seal boss killed, 20 game leaves at 30-50 % cursed by
+// Oblivion Knights. The guides (Maxroll's "Chaos Sanctuary Farming Guide" and "Meteor Sorceress", GamerGuides' "Chaos Sanctuary"):
+// the Oblivion Knights first, keep from the packs, a Meteor on or ahead of what comes. And the user's rule: a blast after each
+// teleport while monsters come at her.
+public sealed partial class FightEngineTests
+{
+    [GoldenFact]
+    public void Who_curses_is_in_the_games_tables()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        Assert.True(f.Monsters.LaysCurses(Foe(1, new Point(110, 100), MonsterId.OblivionKnight)));
+        Assert.True(f.Monsters.LaysCurses(Foe(1, new Point(110, 100), MonsterId.Dominus)));
+        Assert.False(f.Monsters.LaysCurses(Foe(1, new Point(110, 100), MonsterId.DoomKnight)));
+        Assert.False(f.Monsters.LaysCurses(Foe(1, new Point(110, 100), MonsterId.VenomLord)));
+        Assert.False(f.Monsters.LaysCurses(Foe(1, new Point(110, 100), MonsterId.Zombie)));
+        // A maker before one that curses, one that curses before the rest.
+        Assert.True(f.Monsters.KillFirstRank(Foe(1, new Point(110, 100), MonsterId.FallenShaman)) > f.Monsters.KillFirstRank(Foe(1, new Point(110, 100), MonsterId.OblivionKnight)));
+        Assert.Equal(0, f.Monsters.KillFirstRank(Foe(1, new Point(110, 100), MonsterId.DoomKnight)));
+    }
+
+    [GoldenFact]
+    public async Task The_Oblivion_Knight_goes_before_the_Doom_Knights_nearer_to_her()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var (doom, other, knight) = (Foe(1, new Point(105, 100), MonsterId.DoomKnight), Foe(2, new Point(104, 103), MonsterId.DoomKnight), Foe(3, new Point(100, 116), MonsterId.OblivionKnight));
+        Assert.Equal(knight, new SummonersFirstSelector(f.Monsters).Next(f.Roles.Her, Open(), [doom, other, knight]));
+        // Come into reach while she fights a Doom Knight: that fight ends for him.
+        f.World.Monsters.AddRange([doom, other, knight]);
+        Assert.Equal(TacticResult.End("left for one that curses her"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
+        // Not his own fight for another Oblivion Knight.
+        Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(knight)));
+    }
+
+    [Theory]
+    // Logged as she left: 120 to 230 a second lost against 23 to 40 healed, her 825 at 30-50 %.
+    [InlineData(230, 23, 412, true)]
+    [InlineData(120, 40, 330, true)]
+    [InlineData(200, 30, 825, true)]
+    // A pack her potions keep up with, or one that takes long enough to be fought.
+    [InlineData(40, 40, 400, false)]
+    [InlineData(60, 23, 825, false)]
+    public void A_crowd_that_outpaces_her_potions_is_left_before_she_has_to_leave_the_game(double lost, double healed, int life, bool leaves) =>
+        Assert.Equal(leaves, OutOfThePack.Outpaced(lost, healed, life));
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, SkillId.Meteor)]
+    [InlineData(CharacterClass.Druid, SkillId.Fissure)]
+    public async Task After_a_teleport_a_blast_goes_where_those_coming_at_her_will_be(CharacterClass who, SkillId area)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        MainPlayer Hers(int mana) => Fiery(f, mana) with
+        {
+            Class = who,
+            Skills = new Dictionary<SkillId, SkillPoints> { [area] = new(20, 0, 0), [SkillId.Teleport] = new(1, 0, 0) }.ToFrozenDictionary(),
+        };
+        f.Roles.Her = Hers(1000);
+        var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
+        input.OnCast = () => f.Roles.Her = Hers((f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
+        var landings = new BlinkLandings(f.Clock.Time);
+        var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
+            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings };
+        async Task<bool> Coming(params int[] off)
+        {
+            motion.ForgetGame();
+            for (var step = 0; step < 2; step++)
+            {
+                f.World.Monsters.Clear();
+                for (var i = 0; i < off.Length; i++)
+                    f.World.Monsters.Add(Foe((uint)(i + 1), new Point(100 + off[i] - 2 * step, 100 + i)));
+                motion.Read(f.World.Monsters);
+                if (step == 0)
+                    f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+            }
+
+            return await blast.BeforeAttackAsync(f.Roles.Her);
+        }
+
+        // Without a hop two coming are too few for a blast.
+        Assert.False(await Coming(14, 16));
+        // Set down by a teleport, the two coming at her are enough, once.
+        landings.Landed(f.Roles.Her.Position);
+        Assert.True(await Coming(14, 16));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{area} after her hop, where 2 Zombie headed for her will be", StringComparison.Ordinal));
+        Assert.Null(landings.Fresh(TimeSpan.FromSeconds(5)));
+        // Not with one at her already: the cast holds her among them.
+        f.Clock.Fake.Advance(TimeSpan.FromSeconds(5));
+        landings.Landed(f.Roles.Her.Position);
+        Assert.False(await Coming(4, 14));
+        Assert.Equal(1, input.RightClicks);
+    }
+
+    [Theory]
+    // A Meteor (2.4 s down, a quarter second to leave her hands): one that runs to the landing in 1.5 s walks into it, one 5 s off
+    // is not there yet: the blast follows the landing instead.
+    [InlineData(2.4, 0, 1.5, true)]
+    [InlineData(2.4, 0, 5, false)]
+    // A Blizzard comes down at once and rains on 4 s: one there in 3 s is still hit.
+    [InlineData(0, 4, 3, true)]
+    [InlineData(0, 0, 1, false)]
+    public void A_blast_goes_before_the_hop_only_when_the_chasers_reach_the_landing_by_the_time_it_hits(double fall, double cover, double arrives, bool before) =>
+        Assert.Equal(before, CrowdBlast.BlastBeforeHop(TimeSpan.FromSeconds(fall), TimeSpan.FromSeconds(cover), TimeSpan.FromSeconds(0.25), [arrives]));
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, SkillId.Meteor)]
+    [InlineData(CharacterClass.Druid, SkillId.Fissure)]
+    public async Task Chased_by_fast_ones_she_blasts_the_landing_before_the_hop_and_not_again_after_it(CharacterClass who, SkillId area)
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        MainPlayer Hers(int mana) => Fiery(f, mana) with
+        {
+            Class = who,
+            Skills = new Dictionary<SkillId, SkillPoints> { [area] = new(20, 0, 0), [SkillId.Teleport] = new(1, 0, 0) }.ToFrozenDictionary(),
+        };
+        f.Roles.Her = Hers(1000);
+        var (input, motion) = (new Clicks(), new MonsterMotionTracker(f.Clock.Time));
+        input.OnCast = () => f.Roles.Her = Hers((f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
+        var landings = new BlinkLandings(f.Clock.Time);
+        var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
+            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings, Strength = new MonsterStrength(f.Data) };
+        // Two coming at her from the side she hops to, the landing 14 off and they beside it.
+        var landing = new Point(114, 100);
+        for (var step = 0; step < 2; step++)
+        {
+            f.World.Monsters.Clear();
+            f.World.Monsters.AddRange([Foe(1, new Point(118 - 2 * step, 100)), Foe(2, new Point(118 - 2 * step, 102))]);
+            motion.Read(f.World.Monsters);
+            if (step == 0)
+                f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(500));
+        }
+
+        Assert.True(await blast.BeforeHopAsync(f.Roles.Her, landing));
+        Assert.Equal(1, input.RightClicks);
+        Assert.Contains(f.Lines.Lines, l => l.StartsWith($"{area} at the spot she hops to, before the hop", StringComparison.Ordinal));
+        // Set down there: that landing is seen to.
+        landings.Landed(landing);
+        Assert.Null(landings.Fresh(TimeSpan.FromSeconds(5)));
+        // None before a hop with nobody coming.
+        motion.ForgetGame();
+        f.World.Monsters.Clear();
+        Assert.False(await blast.BeforeHopAsync(f.Roles.Her, landing));
+    }
+
+    [Fact]
+    public void A_hop_out_lands_as_far_from_the_pack_as_her_attack_still_reaches()
+    {
+        // (The user: "she doesn't go very far away from them": the farthest spot from every enemy, yet in range of them.)
+        var me = new Point(100, 100);
+        Point[] enemies = [new(96, 100), new(97, 98), new(97, 103), new(95, 101)];
+        var grid = new Fixture().Context(Foe(1, enemies[0])).Grid;
+        var farthest = OutOfThePack.Landing(grid, me, enemies);
+        Assert.NotNull(farthest);
+        var off = enemies.Min(e => e.DistanceTo(farthest!.Value));
+        Assert.True(off >= 26, $"{off:0.0} off the nearest");
+        // Her attack reaching 20: as far as that, no farther, and not nearer than it need be.
+        var inReach = OutOfThePack.Landing(grid, me, enemies, reach: 20);
+        Assert.NotNull(inReach);
+        Assert.InRange(enemies.Min(e => e.DistanceTo(inReach!.Value)), 19, 20);
+    }
+
+    [Fact]
+    public void A_safe_spot_is_found_a_hop_off_or_two()
+    {
+        var me = new Point(100, 100);
+        var grid = new Fixture().Context(Foe(1, me)).Grid;
+        // A pack beside her: one hop is enough.
+        Point[] near = [new(96, 100), new(97, 98)];
+        Assert.True(OutOfThePack.SafeLanding(grid, me, near) is { } one && near.Min(e => e.DistanceTo(one)) >= OutOfThePack.Safe);
+        // Hemmed in on every side at 8: no spot 25 clear a hop off, but one from where the hop lands.
+        Point[] ring = [.. Enumerable.Range(0, 12).Select(i => new Point(100 + (int)(8 * Math.Cos(i * Math.PI / 6)), 100 + (int)(8 * Math.Sin(i * Math.PI / 6))))];
+        Assert.Null(OutOfThePack.Landing(grid, me, ring, clear: OutOfThePack.Safe));
+        Assert.True(OutOfThePack.SafeLanding(grid, me, ring) is { } first && OutOfThePack.Landing(grid, first, ring, clear: OutOfThePack.Safe) is not null);
+    }
+}

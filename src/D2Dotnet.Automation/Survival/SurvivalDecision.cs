@@ -31,6 +31,9 @@ public enum SurvivalAction
 
     /// <summary>Out of the game at once: the SampleBot's <c>LowLife</c>.</summary>
     LeaveGame,
+
+    /// <summary>A blink to <see cref="SurvivalDecision.Landing"/>, clear of them all, and her potions drunk there: faster than a portal to town.</summary>
+    HopAway,
 }
 
 /// <summary>The decision of a survival check (<see cref="ISurvivalPolicy"/>).</summary>
@@ -60,6 +63,9 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
     /// the time of the last one.
     /// </summary>
     public bool Emergency { get; init; }
+
+    /// <summary>Where a <see cref="SurvivalAction.HopAway"/> goes.</summary>
+    public Point? Landing { get; init; }
 
     /// <summary>A retreat from a fast fall: it marks the time (not twice within a minute).</summary>
     public bool FleeToTown { get; init; }

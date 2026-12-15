@@ -6,7 +6,10 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 35 of docs/architecture.md: the summoner's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
 // comments: the fight ends, and the clear of the area (AreaClearer, its SummonersFirstSelector) picks the summoner next.
 
-/// <summary>A summoner come into reach, with a clear shot at it, goes first: the fight of another ends ("left for a summoner").</summary>
+/// <summary>
+/// A summoner, or one that curses her, come into reach with a clear shot at it, goes first (<see cref="MonsterQueries.KillFirstRank"/>):
+/// the fight of another ends ("left for a summoner").
+/// </summary>
 public sealed class SummonerPriority : IFightTactic
 {
     private readonly MonsterQueries _monsters;
@@ -48,16 +51,16 @@ public sealed class SummonerPriority : IFightTactic
         // with him ends at once as no shot). Else she left each Flayer for a Flayer Shaman behind five of them, and
         // fought nothing at all while they hit her: three times driven out of the Flayer Jungle.
         // And one that makes the makers before what it made: an egg's fight is left for the sand maggot that lays them.
-        var rank = _monsters.MakerRank(monster);
+        var rank = _monsters.KillFirstRank(monster);
         var blows = _monsters.ExplodesOnDeath(monster);
         if (!(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Any(m => _monsters.MakerRank(m) > rank && Blasts?.SeenTo(m.Position) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Any(m => _monsters.KillFirstRank(m) > rank && Blasts?.SeenTo(m.Position) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
-            return TacticResult.End("left for a summoner");
+            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses her" : "left for a summoner");
 
         // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes her.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows

@@ -254,6 +254,22 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkHealing, Policy.Evaluate(hit with { Enemies = [Foe(60)] }).Action);
     }
 
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Assassin)]
+    public void With_potions_and_a_clear_spot_a_hop_or_two_off_she_teleports_there_rather_than_leave_or_go_to_town(CharacterClass who)
+    {
+        // (Runs 2777 and 2778: out of the game at 30-50 %, cursed among six Oblivion Knights, her belt full of potions.)
+        var safe = new Point(Here.X - 30, Here.Y);
+        var cursed = InNightmare(Context(life: 33, belt: BeltOf(Greater), enemies: Pack(6, 8), @class: who)) with { States = [StateId.AmplifyDamage], TownPortals = 5 };
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed).Action);
+        var hop = Policy.Evaluate(cursed with { SafeLanding = () => safe });
+        Assert.Equal(SurvivalAction.HopAway, hop.Action);
+        Assert.Equal(safe, hop.Landing);
+        // No potion left to drink there: out, as before.
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
+    }
+
     [Fact]
     public void A_dangerous_curse_in_a_crowd_or_by_a_champion_keeps_more_life_back()
     {

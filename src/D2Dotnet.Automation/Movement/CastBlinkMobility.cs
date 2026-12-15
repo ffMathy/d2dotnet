@@ -78,6 +78,12 @@ public abstract partial class CastBlinkMobility : IMobility
     /// </summary>
     public Func<Point, Point, Point>? ClearLanding { get; init; }
 
+    /// <summary>Told of each landing (null: nobody is).</summary>
+    public BlinkLandings? Landings { get; init; }
+
+    /// <summary>Asked before each blink, with its landing: a blast cast there first when what chases her will be there as it lands (null: nothing).</summary>
+    public Func<Point, CancellationToken, Task>? BeforeHop { get; init; }
+
     /// <summary>The skill cast.</summary>
     public abstract SkillId Skill { get; }
 
@@ -160,6 +166,11 @@ public abstract partial class CastBlinkMobility : IMobility
         // No skill works in a town: in Kurast Docks two casts that could not move her cost 10 s.
         if (player.Area.IsTown())
             return false;
+        if (BeforeHop is { } before)
+        {
+            await before(point, cancellationToken).ConfigureAwait(false);
+            player = _player.Player();
+        }
         if (!_mana.CanCast(player, Skill, fleeing))
         {
             Log(_logger, $"No {Name}: not the mana for it ({player.GetStat(StatId.Mana)}).");
@@ -221,7 +232,10 @@ public abstract partial class CastBlinkMobility : IMobility
             // 531 "No Teleport" in runs 2700 to 2739 were hops under 5, the one of run2739 06:37:37 among them, before her death.)
             if (now.Position.DistanceTo(start) > 4
                 || now.Position.DistanceTo(start) >= start.DistanceTo(point) / 2 && now.Position.DistanceTo(point) < start.DistanceTo(point))
+            {
+                Landings?.Landed(now.Position);
                 return true;
+            }
 
             var mode = now.Mode.ToString();
             if (modes.Count == 0 || modes[^1] != mode)

@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -46,6 +48,12 @@ public sealed record CrowdBlastOptions
 
     /// <summary>How far from where it comes down the blast hits, in subtiles (one less than skills.txt's 6 for the Meteor).</summary>
     public int Radius { get; init; } = 5;
+
+    /// <summary>
+    /// How long after a blink (a Teleport, any class's) a blast goes where those coming at her will be, one of them enough: the
+    /// user's rule, "every time she teleports, a Meteor on herself while monsters are headed towards her".
+    /// </summary>
+    public TimeSpan AfterHop { get; init; } = TimeSpan.FromSeconds(1.5);
 
     /// <summary>The skill's level at the least (a level 1 Meteor hurts next to nothing, and its cast holds her there).</summary>
     public int MinimumLevel { get; init; } = 10;
@@ -126,12 +134,21 @@ public sealed class CrowdBlast : IAttackTactics
     /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
+    /// <summary>Where her last blink set her down (null: no blast follows a landing up).</summary>
+    public BlinkLandings? Landings { get; init; }
+
+    /// <summary>What a cast of each skill does by skills.txt: the blast is the one that does most to those about (null: the first of <see cref="CrowdBlastOptions.Blasts"/>).</summary>
+    public Lazy<SkillDamage>? Damage { get; init; }
+
+    /// <summary>Her profile, for how many times each blast hits one (null: once).</summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
     /// <inheritdoc/>
     public async Task<bool> BeforeAttackAsync(MainPlayer player, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(player);
         LogHowItWent();
-        if (Blast(player) is not { } skill)
+        if (Blast(player, _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).ToList()) is not { } skill)
             return false;
         var near = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _monsters.Resistance(player, m, SkillTableAttack.ResistanceOf(skill) ?? StatId.FireResist) < 95 && Shots?.Enough(player, m) != true).ToList();
         // (The cast holds her where she stands: one that blows up as it dies is there before she could hop. Durance of Hate 1,
@@ -139,6 +156,9 @@ public sealed class CrowdBlast : IAttackTactics
         if (_monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
             .Any(m => OutOfThePack.BlowsUpOnHer(_monsters, Strength, m, m.Position.DistanceTo(player.Position), player.CastingFrames / 25.0 + HopTakes)))
             return false;
+        if (await AfterHopAsync(player, skill, near, cancellationToken).ConfigureAwait(false) is { } followed)
+            return followed;
+
         // (Not with a boss about: the fight steps away from those beside her instead. A Meteor's cast beside a Doom Knight,
         // Infector of Souls on his way, was her last.)
         if (!_monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique)
@@ -226,12 +246,97 @@ public sealed class CrowdBlast : IAttackTactics
             && (off <= _options.AtArmsLength || off <= _options.Near && _motion.ComesCloser(m, player.Position)));
     }
 
-    // The best blast she knows well enough, has the mana for, and the game would cast now.
-    private SkillId? Blast(MainPlayer player) =>
-        // (Those named first, then any other of hers that comes down on a spot: a Druid's Fissure, a Warlock's Abyss.)
-        _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Level >= _options.MinimumLevel && !_cooldowns.Cooling(s)
-                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null))
-            .Select(s => (SkillId?)s).FirstOrDefault();
+    // The best blast she knows well enough, has the mana for, and the game would cast now: of those, the one that does most to
+    // those about by skills.txt (her points, synergies, masteries and the hits a cast lands, less what each resists), the order of
+    // the options where none is known; one shared choice for every class's blasts.
+    // (Those named first, then any other of hers that comes down on a spot: a Druid's Fissure, a Warlock's Abyss.)
+    internal SkillId? Blast(MainPlayer player, IReadOnlyCollection<Monster> about)
+    {
+        var usable = _options.Blasts.Concat(player.Skills.Keys.Where(s => _cooldowns.CoverOf(s) > TimeSpan.Zero).Order()).Distinct().Where(s => player.Skills.TryGetValue(s, out var points) && points.Level >= _options.MinimumLevel && !_cooldowns.Cooling(s)
+                && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null)).ToList();
+        if (usable.Count < 2 || Damage?.Value is not { } damage || about.Count == 0)
+            return usable.Count == 0 ? null : usable[0];
+        var hits = Profiles?.For(player).Skills.HitsPerCast;
+        return usable.Select((s, order) => (Skill: s, Order: order, Worth: about.Sum(m => AttackWorth.Of(damage, player, s, hits?.GetValueOrDefault(s, 1) ?? 1,
+                SkillTableAttack.ResistanceOf(s) is { } by ? _monsters.Resistance(player, m, by) : 0))))
+            .OrderByDescending(s => s.Worth).ThenBy(s => s.Order).First().Skill;
+    }
+
+    /// <summary>
+    /// Before a blink to <paramref name="landing"/>: with those chasing her fast enough to be at the landing by the time a blast
+    /// cast there now comes down (or while it still rains there), it is cast there first, so they walk into it; otherwise
+    /// nothing, and the blast follows the landing (<see cref="CrowdBlastOptions.AfterHop"/>). True when one was cast.
+    /// </summary>
+    /// <param name="player">Her, before the hop.</param>
+    /// <param name="landing">Where the blink sets her down.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    // (The user, 15 December 2026: "when monsters move that fast, she should always cast meteor on the spot she's about to teleport
+    // in, so that the monsters will still take damage, if possible. Or right after.")
+    public async Task<bool> BeforeHopAsync(MainPlayer player, Point landing, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        if (player.Area.IsTown() || Landings is null)
+            return false;
+        var about = _monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary).Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m)).ToList();
+        // (Not with one at her already: the cast holds her among them, the hop out waiting on it.)
+        if (about.Count == 0 || landing.DistanceTo(player.Position) > _options.Reach || _monsters.Enemies(player.Position, _options.AtArmsLength).Any()
+            || Blast(player, about) is not { } skill || Line?.Open(skill, player.Position, landing) == false
+            // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
+            || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
+            return false;
+        var arrivals = about.Select(m => Strength?.Of(m.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(m) is > 0 and var pace
+            ? Math.Max(0, m.Position.DistanceTo(landing) - _options.Radius) / pace : double.PositiveInfinity);
+        if (!BlastBeforeHop(SkillCooldowns.FallOf(skill), _cooldowns.CoverOf(skill), TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25), arrivals))
+            return false;
+        if (!await CastAsync(player, skill, landing, $"at the spot she hops to, before the hop: {Kinds(about)} chasing her will be there as it comes down", cancellationToken).ConfigureAwait(false))
+            return false;
+        Landings.BlastedAhead(landing);
+        return true;
+    }
+
+    /// <summary>
+    /// True when a blast cast at the landing now hurts those chasing her: one of them is within its reach by the time it comes
+    /// down (<paramref name="fall"/> and the half of the cast before it leaves her hands), or while it goes on there
+    /// (<paramref name="cover"/>: a Blizzard's rain).
+    /// </summary>
+    /// <param name="fall">How long it takes to come down (a Meteor's 2.4 s; zero for one that hits at once).</param>
+    /// <param name="cover">How long it hits there from the cast (zero: only as it comes down).</param>
+    /// <param name="release">The cast's time before it leaves her hands.</param>
+    /// <param name="arrivals">In how many seconds each chaser is within its reach of the landing.</param>
+    public static bool BlastBeforeHop(TimeSpan fall, TimeSpan cover, TimeSpan release, IEnumerable<double> arrivals)
+    {
+        ArgumentNullException.ThrowIfNull(arrivals);
+        var lasts = ((fall > cover ? fall : cover) + release).TotalSeconds;
+        return arrivals.Any(t => t <= lasts);
+    }
+
+    // Just set down by a blink, those headed for her: a blast where they will be as it comes down, one of them enough, once a
+    // landing. Not with one at her already (the cast holds her among them) nor one that blows up as it dies. Null: not for this.
+    // (The user's rule; Maxroll's "Meteor Sorceress": "continually cast either on top of or leading your targets", the fall's delay
+    // counted.)
+    private async Task<bool?> AfterHopAsync(MainPlayer player, SkillId skill, IReadOnlyCollection<Monster> near, CancellationToken cancellationToken)
+    {
+        if (Landings?.Fresh(_options.AfterHop) is null)
+            return null;
+        if (_monsters.Enemies(player.Position, _options.AtArmsLength).Any())
+        {
+            Landings.FollowedUp();
+            return null;
+        }
+
+        var coming = near.Where(m => _motion.ComesCloser(m, player.Position) && !_monsters.ExplodesOnDeath(m)).ToList();
+        if (coming.Count == 0)
+            return null;
+        var ahead = SkillCooldowns.FallOf(skill) + TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25);
+        bool Lands(Point at) => at.DistanceTo(player.Position) <= _options.Reach && Line?.Open(skill, player.Position, at) != false;
+        if (_forecast.Best(coming, ahead, _options.Radius, [player.Position], Lands) is not { Hit.Count: > 0 } spot)
+            return null;
+        Landings.FollowedUp();
+        var went = await CastAsync(player, skill, spot.At, $"after her hop, where {Kinds(spot.Hit)} headed for her will be when it falls ({spot.At.DistanceTo(player.Position):F0} off her)", cancellationToken).ConfigureAwait(false);
+        if (went && SkillCooldowns.FallOf(skill) > TimeSpan.Zero)
+            _aimedAhead = (spot, _clock.Time.GetUtcNow() + SkillCooldowns.FallOf(skill));
+        return went;
+    }
 
     /// <summary>Casts <paramref name="skill"/> at a spot, whoever is there: true when her mana says it went.</summary>
     /// <param name="player">Her.</param>

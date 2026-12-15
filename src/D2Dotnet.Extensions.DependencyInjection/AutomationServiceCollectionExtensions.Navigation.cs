@@ -31,10 +31,12 @@ public static partial class AutomationServiceCollectionExtensions
         // Whether she has the mana for a skill, and what it costs.
         services.TryAddSingleton(sp => new SkillMana(sp.Get<GameDatabase>(), sp.Get<IReadOnlyList<IMobility>>, sp.Get<CurrentGame>().ProfileOf));
 
+        // Where her last blink set her down, for what follows a landing up.
+        services.TryAddSingleton(sp => new BlinkLandings(sp.Get<IGameClock>().Time));
         // Teleport: the cast, each hop of a trip timed.
         services.TryAddSingleton(sp => new TeleportMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Log<TeleportMobility>()) { ClearLanding = ClearOfFire(sp) });
+            sp.Log<TeleportMobility>()) { ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
@@ -45,13 +47,15 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LeapMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<IPlayerGrid>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Log<LeapMobility>())
         {
+            Landings = sp.Get<BlinkLandings>(),
+            BeforeHop = BlastAhead(sp),
             ClearLanding = (from, to) => sp.Get<HazardService>().ClearLanding(to, p => p.DistanceTo(from) <= to.DistanceTo(from) && sp.Get<IPlayerGrid>().GridHere().IsWalkClear(from, p)),
         });
         // Blade Warp (stage 50): a Warlock's blink from 18, with a melee weapon in her hand; unused by a class without the
         // skill.
         services.TryAddSingleton(sp => new BladeWarpMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { ClearLanding = ClearOfFire(sp) });
+            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // Her ways of moving (stage 41: the one list the movement, the hidden wall's handler and the keys bound read):
         // Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill, and a skill she
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).
@@ -179,4 +183,8 @@ public static partial class AutomationServiceCollectionExtensions
         new SidestepStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IStraightWalk>(), logger: sp.Log<SidestepStuckHandler>()),
         new GiveUpStuckHandler(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenshots>()),
     ]);
+
+    // Before a blink: a blast at its landing first when those chasing her will be there as it comes down (the CrowdBlast's).
+    private static Func<Point, CancellationToken, Task> BlastAhead(IServiceProvider sp) =>
+        (to, cancellationToken) => sp.Get<CrowdBlast>().BeforeHopAsync(sp.Get<HeartbeatPlayer>().Player(), to, cancellationToken);
 }

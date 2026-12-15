@@ -55,6 +55,9 @@ public sealed class SurvivalContextReader
     /// <summary>Whether something holds the bot up; null: never asked.</summary>
     public HeldUpWatch? HeldUp { get; init; }
 
+    /// <summary>Where a blink (of two at most) takes her clear of the enemies given, from where she stands (null: she has none).</summary>
+    public Func<MainPlayer, IReadOnlyList<Monster>, Point?>? SafeLanding { get; init; }
+
     // The read of a check (stage 24's SurvivalContextOf, without the life seen and the times: the check adds them).
     /// <summary>The survival context read now for <paramref name="player"/>, without the life seen and the potions' times.</summary>
     /// <param name="player">Her, as just read.</param>
@@ -64,6 +67,7 @@ public sealed class SurvivalContextReader
         var now = DateTime.UtcNow;
         var inventory = _reader.ReadInventory();
         var hitAndRun = _retreatOptions.HitAndRunAreas.Contains(player.Area);
+        IReadOnlyList<Monster> enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)];
         return new SurvivalContext
         {
             Now = now,
@@ -85,7 +89,8 @@ public sealed class SurvivalContextReader
             OwnPortalDistance = hitAndRun && _portals.OwnPortalHere(player, 400) is { } portal ? player.Position.DistanceTo(portal.Position) : null,
             OwnPortalOneHopOff = hitAndRun && _portals.OwnPortalOneHopOff(player) is not null,
             TownPortals = inventory.TownPortalCharges(),
-            Enemies = [.. _monsters.Enemies(player.Position, DefaultSurvivalPolicy.ShotFrom)],
+            Enemies = enemies,
+            SafeLanding = () => SafeLanding?.Invoke(player, enemies),
             Belt = inventory.Belt,
             Carried = [.. inventory.Items.Where(i => i.Location == ItemLocation.Inventory)],
             HeldUp = HeldUp is { IsHeldUp: true } watch ? watch.Lately : TimeSpan.Zero,

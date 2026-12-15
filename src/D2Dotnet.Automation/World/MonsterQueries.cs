@@ -233,6 +233,24 @@ public sealed class MonsterQueries
         return _data.Monsters.Find(monster.Class)?.MakerRank ?? 0;
     }
 
+    /// <summary>True when one of its skills lays a curse on her (<see cref="Data.MonsterInfo.Curses"/>: an Oblivion Knight, a Succubus witch).</summary>
+    /// <param name="monster">The monster.</param>
+    public bool LaysCurses(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.Curses == true;
+    }
+
+    /// <summary>
+    /// How soon it is to be killed, before the rest, whatever is nearer: 0 for most; 1 for one that curses her; above that a maker
+    /// of monsters, the higher the more kinds come out of it (<see cref="MakerRank"/>).
+    /// </summary>
+    /// <param name="monster">The monster.</param>
+    // (The guides on the Chaos Sanctuary: kill the Oblivion Knights first, their Amplify Damage, Decrepify and Lower Resist are what
+    // make the others deadly: Maxroll's "Chaos Sanctuary Farming Guide", GamerGuides' "Chaos Sanctuary", d2emu's Terror Zone guide.
+    // runs 2777 to 2782: 20 game leaves at 30-50 % cursed by them, 120-230 life a second lost against 23-40 healed.)
+    public int KillFirstRank(Monster monster) => MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) ? 1 : 0;
+
     /// <summary>
     /// The nearest other enemy standing in the line from <paramref name="from"/> to the target, which a bolt would hit
     /// instead; null when the line is free of monsters.

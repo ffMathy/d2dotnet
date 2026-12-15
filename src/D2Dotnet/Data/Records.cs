@@ -88,6 +88,13 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool DrainsMana { get; init; }
 
     /// <summary>
+    /// True when one of its skills lays a curse (skills.txt's <c>auratargetstate</c> a state states.txt's <c>curse</c> marks): the
+    /// Oblivion Knights' Decrepify, the Succubus witches' Amplify Damage and Weaken. Killed first: what they leave of her
+    /// defences is what all the others hit.
+    /// </summary>
+    public bool Curses { get; init; }
+
+    /// <summary>
     /// True when the monster's hits poison (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>pois</c>):
     /// Andariel, the spiders, the zombies.
     /// </summary>
