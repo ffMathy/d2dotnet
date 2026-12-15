@@ -410,6 +410,10 @@ public sealed partial class GameDatabase
         var records = GameRows(t, code).Select((r, i) =>
         {
             var spawned = t.GetString(r, spawn);
+            int PoisonIn(string suffix) => Enumerable.Range(1, 3)
+                    .Select(n => (Type: t.GetColumnIndex($"El{n}Type"), Dur: t.GetColumnIndex($"El{n}Dur{suffix}")))
+                    .Where(c => c.Type >= 0 && c.Dur >= 0 && t.GetString(r, c.Type) == "pois").Select(c => t.GetInt32(r, c.Dur))
+                    .Concat(skills.Select(c => poisonOf.GetValueOrDefault(t.GetString(r, c)))).DefaultIfEmpty(0).Max();
             return new MonsterInfo((MonsterId)i, t.GetString(r, code), t.GetString(r, nameKey))
             {
                 Ai = t.GetString(r, ai),
@@ -418,10 +422,7 @@ public sealed partial class GameDatabase
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
-                PoisonFrames = [.. new[] { "", "(N)", "(H)" }.Select(suffix => Enumerable.Range(1, 3)
-                    .Select(n => (Type: t.GetColumnIndex($"El{n}Type"), Dur: t.GetColumnIndex($"El{n}Dur{suffix}")))
-                    .Where(c => c.Type >= 0 && c.Dur >= 0 && t.GetString(r, c.Type) == "pois").Select(c => t.GetInt32(r, c.Dur))
-                    .Concat(skills.Select(c => poisonOf.GetValueOrDefault(t.GetString(r, c)))).DefaultIfEmpty(0).Max())],
+                PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
                 ResistancesHell = ReadResistances(t, r, "(H)"),

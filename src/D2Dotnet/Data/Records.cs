@@ -97,7 +97,7 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// The longest poison of its hits, in frames (25 a second), in Normal, Nightmare and Hell: the <c>El1Dur</c> to <c>El3Dur</c>
     /// columns of a <c>pois</c> element, and their <c>(N)</c> and <c>(H)</c>; 0 where it poisons not.
     /// </summary>
-    public IReadOnlyList<int> PoisonFrames { get; init; } = [0, 0, 0];
+    public PoisonFrames PoisonFrames { get; init; }
 
     /// <summary>The resistances in Normal (the <c>ResDm</c>, <c>ResMa</c>, <c>ResFi</c>, <c>ResLi</c>, <c>ResCo</c> and <c>ResPo</c> columns).</summary>
     public Resistances Resistances { get; init; }
@@ -455,4 +455,14 @@ public sealed record UniqueItemInfo(int Index, string Name, string Code)
 
     /// <summary>What it gives (prop1 to prop12).</summary>
     public IReadOnlyList<ItemProperty> Properties { get; init; } = [];
+}
+
+/// <summary>The longest poison of a monster's hits and skills, in frames (25 a second), in Normal, Nightmare and Hell.</summary>
+/// <param name="Normal">In Normal.</param>
+/// <param name="Nightmare">In Nightmare.</param>
+/// <param name="Hell">In Hell.</param>
+public readonly record struct PoisonFrames(int Normal, int Nightmare, int Hell)
+{
+    /// <summary>On <paramref name="difficulty"/>.</summary>
+    public int On(Difficulty difficulty) => difficulty switch { Difficulty.Nightmare => Nightmare, Difficulty.Hell => Hell, _ => Normal };
 }

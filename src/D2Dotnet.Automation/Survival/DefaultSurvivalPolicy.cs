@@ -48,7 +48,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     public DefaultSurvivalPolicy(SurvivalOptions options, GameDatabase data)
         : this(options, id => data.Monsters.Find(id)?.Poisons == true, new PotionEffects(data))
     {
-        PoisonFrames = (id, difficulty) => data.Monsters.Find(id)?.PoisonFrames[(int)difficulty] ?? 0;
+        PoisonFrames = (id, difficulty) => data.Monsters.Find(id)?.PoisonFrames.On(difficulty) ?? 0;
     }
 
     /// <summary>
