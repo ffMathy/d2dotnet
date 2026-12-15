@@ -277,6 +277,17 @@ public sealed partial class VendorPanel
         return bought;
     }
 
+    // How many of it she carries: loose in the bag and the belt, and in its tome for a scroll.
+    private int Carried(ItemId item)
+    {
+        var tome = item == ItemId.ScrollOfTownPortal ? ItemId.TomeOfTownPortal : item == ItemId.ScrollOfIdentify ? ItemId.TomeOfIdentify : (ItemId?)null;
+        return _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Belt)
+            .Sum(i => i.Class == item ? 1 : i.Class == tome ? i.GetStat(StatId.Quantity) ?? 0 : 0);
+    }
+
+    // Dearer than any potion or scroll a vendor sells (a Greater Mana Potion is a few hundred in Hell).
+    private const int NoPriceMatters = 5_000;
+
     /// <summary>From how many on one click that fills is worth looking at the price first.</summary>
     public const int FillFrom = 3;
 
@@ -302,7 +313,11 @@ public sealed partial class VendorPanel
             && _reader.ReadInventory().Items.FirstOrDefault(v => v.Location == ItemLocation.Vendor && v.Class == item) is { } goods)
         {
             var started = Now();
-            if (await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) is { } price and > 0 && (long)price * fills <= Purse() - keepGold)
+            var carried = Carried(item);
+            // Rich enough that no price of potions or scrolls matters: no price read (the tooltip read empty in run 2789, and no
+            // click had ever filled: 12 potions one by one at the game's half-second pace).
+            var price = (long)NoPriceMatters * fills <= Purse() - keepGold ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? -1;
+            if (price >= 0 && (long)price * fills <= Purse() - keepGold)
             {
                 await WaitToBuyAsync("Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 var gold = Purse();
@@ -317,7 +332,7 @@ public sealed partial class VendorPanel
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 }
 
-                got = (gold - Purse()) / price;
+                got = price > 0 ? (gold - Purse()) / (int)price : Math.Max(0, Carried(item) - carried);
                 Pace.FillsWork = got != 1;
                 LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
             }
