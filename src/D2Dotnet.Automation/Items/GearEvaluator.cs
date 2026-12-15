@@ -688,9 +688,19 @@ public sealed partial class GearEvaluator : IItemEvaluator
     // As MercenaryScore, for this mercenary: his kind and level are what defence is worth by.
     internal double? MercenaryScore(Item item, Monster mercenary)
     {
-        MercenaryNeeds(mercenary);
-        return MercenaryScore(item);
+        var needs = MercenaryNeeds(mercenary);
+        // (What he wears is scored again for every item weighed against it: with his needs worked out anew each time, 150 runewords made up in the wishes took 110 ms. The
+        // score of an item stays while his needs do.)
+        if (_mercenaryScores.TryGetValue(item, out var known) && ReferenceEquals(known.Needs, needs))
+            return known.Score;
+        var score = MercenaryScore(item);
+        _mercenaryScores.AddOrUpdate(item, new MercenaryScored(needs, score));
+        return score;
     }
+
+    private sealed record MercenaryScored(GearNeeds Needs, double? Score);
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Item, MercenaryScored> _mercenaryScores = new();
 
     internal static double AurasWorth(Item item) => item.Stats.Where(s => s.Id == StatId.Aura).Sum(s => s.Value) * 15;
 

@@ -20,6 +20,8 @@ public sealed partial class GearEvaluator
     private (MonsterId Kind, int Level) _mercenary = (UsualMercenary, 0);
     private GearNeeds? _mercenaryNeeds;
 
+    private (MonsterId, int, ActId?, Difficulty)? _mercenaryAsked;
+
     internal GearNeeds MercenaryNeeds(Monster mercenary)
     {
         _mercenary = (mercenary.Class, mercenary.GetStat(StatId.Level) ?? 0);
@@ -29,9 +31,14 @@ public sealed partial class GearEvaluator
     // A fighter with no build: the Barbarian's needs before he had a build (no skills, no pages, no element, not a caster).
     internal GearNeeds MercenaryNeeds()
     {
-        var defense = Defenses.For(_mercenary.Kind, _mercenary.Level, _act, Difficulty);
-        if (_mercenaryNeeds is { } known && known.Difficulty == Difficulty && known.Defense == defense)
+        // (Asked again for every item weighed for him: the hirelings' table looked through each time took 55 ms of the wishes.)
+        var asked = (_mercenary.Kind, _mercenary.Level, _act, Difficulty);
+        if (_mercenaryNeeds is { } known && _mercenaryAsked == asked)
             return known;
+        _mercenaryAsked = asked;
+        var defense = Defenses.For(_mercenary.Kind, _mercenary.Level, _act, Difficulty);
+        if (_mercenaryNeeds is { } same && same.Difficulty == Difficulty && same.Defense == defense)
+            return same;
         var generic = Profiles.Generic(CharacterClass.Barbarian);
         return _mercenaryNeeds = new GearNeeds
         {
