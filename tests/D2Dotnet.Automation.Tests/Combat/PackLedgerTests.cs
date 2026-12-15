@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -33,7 +34,11 @@ public class PackLedgerTests
         Assert.Contains("Said: 500 life (50%)", line, StringComparison.Ordinal);
         Assert.Contains("Was: 452 life (45% of 1000)", line, StringComparison.Ordinal);
         Assert.Contains("blows 2, hardest 250, trickled 2, from 1000 to lowest 698", line, StringComparison.Ordinal);
-        Assert.Contains("by who struck: Zombie 452", line, StringComparison.Ordinal);
+        Assert.Contains("by who struck: Zombie 452;", line, StringComparison.Ordinal);
+        // Three near, one of them striking, for most of the fight: a third of the time near is striking.
+        var kind = System.Text.RegularExpressions.Regex.Match(line, @"by kind, seconds near and striking: Zombie (\d+\.\d)/(\d+\.\d)\.$");
+        Assert.True(kind.Success, line);
+        Assert.InRange(double.Parse(kind.Groups[2].Value, CultureInfo.InvariantCulture) / double.Parse(kind.Groups[1].Value, CultureInfo.InvariantCulture), 0.25, 0.45);
     }
 
     [Fact]

@@ -158,6 +158,11 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         private int _blows, _hops, _largest;
         private Point _at = her.Position;
         private TimeSpan _gap;
+
+        // Each kind's seconds near her and seconds striking, summed over those of it (how much of the time a kind strikes, 15 December
+        // 2026: of ten near her about one).
+        private readonly Dictionary<MonsterId, (double Near, double Striking)> _byKind = [];
+        private Dictionary<MonsterId, (int Near, int Striking)> _kinds = [];
         private DateTimeOffset _sampled = began;
         private (int Near, int Arm, int Striking) _sample;
 
@@ -217,6 +222,13 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             _nearSeconds += since * _sample.Near;
             _armSeconds += since * _sample.Arm;
             _strikingSeconds += since * _sample.Striking;
+            foreach (var (kind, (n, s)) in _kinds)
+            {
+                var sum = _byKind.GetValueOrDefault(kind);
+                _byKind[kind] = (sum.Near + (since * n), sum.Striking + (since * s));
+            }
+
+            _kinds = near.GroupBy(m => m.Class).ToDictionary(g => g.Key, g => (g.Count(), g.Count(Strikes)));
             _sampled = now;
             _sample = (near.Count, near.Count(m => m.Position.DistanceTo(her.Position) <= Arm), near.Count(Strikes));
             foreach (var monster in near)
@@ -261,7 +273,7 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             return F($"Pack measured in {Area}, {how}: met {_met.Count}, killed {_killed.Count}, most near {_largest}, still near {_near.Count}.")
                 + F($" Said: {report.LifeShare * life:0} life ({report.LifeShare * 100:0}%) in {report.Seconds:0.0} s")
                 + (parts is null ? "" : F($", at once {parts.AtOnce}, hits a second {parts.HitsPerSecond:0.0}, to kill {parts.KillSeconds:0.0} s, held {parts.Held * 100:0}%, striking {parts.Striking * 100:0}%, blasts {parts.Blasts:0}, healed {parts.Healed:0}, a second: {Of(parts.PerSecond)}"))
-                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms, by who struck: {Of(_by)}.");
+                + F($". Was: {_lost:0} life ({_lost / _most * 100:0}% of {_most:0}) in {seconds:0.0} s, blows {_blows}, hardest {_hardest:0}, trickled {_trickled:0}, from {_first:0} to lowest {_lowest:0}, hops {_hops}, near {_nearSeconds / seconds:0.0}, at arm's length {_armSeconds / seconds:0.0}, striking {_strikingSeconds / seconds:0.0}, longest gap {_gap.TotalMilliseconds:0} ms, by who struck: {Of(_by)}; by kind, seconds near and striking: {string.Join(", ", _byKind.Where(k => k.Value.Near >= 0.05).OrderByDescending(k => k.Value.Near).Select(k => F($"{k.Key} {k.Value.Near:0.0}/{k.Value.Striking:0.0}")))}.");
         }
 
         private static string F(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
