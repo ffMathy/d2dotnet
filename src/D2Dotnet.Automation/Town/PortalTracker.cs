@@ -25,6 +25,17 @@ public sealed class PortalTracker : IGameLifecycleHandler
     /// <param name="cameOutAt">Where in town she came out of it, when known.</param>
     public void Remember(AreaId area, Point? cameOutAt = null) => (Area, CameOutAt) = (area, cameOutAt);
 
+    /// <summary>
+    /// Where in the field her last portal was opened (a new one closes it): known after the game drops it from its objects,
+    /// as it does with the rooms far behind her (run2781: "out of sight" a hop or two later). Null when none this game.
+    /// </summary>
+    public (AreaId Area, Point At)? Opened { get; private set; }
+
+    /// <summary>Remembers where she just opened a portal in the field.</summary>
+    /// <param name="area">The level.</param>
+    /// <param name="at">Where it stands.</param>
+    public void Open(AreaId area, Point at) => Opened = (area, at);
+
     /// <summary>Forgets the way back through the town portal (taken, or it leads somewhere too dangerous).</summary>
     public void Forget() => (Area, CameOutAt) = (null, null);
 
@@ -36,6 +47,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask BeforeLeavingAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
+        Opened = null;
         return default;
     }
 
@@ -43,6 +55,7 @@ public sealed class PortalTracker : IGameLifecycleHandler
     public ValueTask AfterEnteringAsync(GameLifecycleContext context, CancellationToken cancellationToken = default)
     {
         Forget();
+        Opened = null;
         return default;
     }
 }

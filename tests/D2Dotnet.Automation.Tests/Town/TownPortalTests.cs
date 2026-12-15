@@ -255,7 +255,7 @@ public sealed class TownPortalTests
     }
 
     [Fact]
-    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_eight_teleports_behind()
+    public async Task Her_portal_comes_along_in_a_boss_s_level_when_nothing_is_near_and_it_is_more_than_three_teleports_behind()
     {
         async Task<bool> BroughtAsync(AreaId area, int behind, bool monster, int scrolls)
         {
@@ -274,13 +274,32 @@ public sealed class TownPortalTests
             return game.Objects.Single().Id == new UnitId(99);
         }
 
-        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 330, monster: false, scrolls: 10));
+        Assert.True(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 10));
         Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 30, monster: false, scrolls: 10));
-        // (Some hops behind is still the way out: at 35 she opened six in 30 s, run2777; at 120 five in 7 s, run2780.)
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 300, monster: false, scrolls: 10));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 330, monster: true, scrolls: 10));
-        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 330, monster: false, scrolls: 3));
-        Assert.False(await BroughtAsync(AreaId.BlackMarsh, 330, monster: false, scrolls: 10));
+        // (Some hops behind is still the way out: at 35 she opened six in 30 s, run2777; five in 7 s with it out of sight, run2780.)
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 100, monster: false, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: true, scrolls: 10));
+        Assert.False(await BroughtAsync(AreaId.ChaosSanctuary, 130, monster: false, scrolls: 3));
+        Assert.False(await BroughtAsync(AreaId.BlackMarsh, 130, monster: false, scrolls: 10));
+    }
+
+    [Fact]
+    public async Task The_portal_she_left_behind_counts_where_it_was_opened_when_the_game_no_longer_shows_it()
+    {
+        // (run2780-2781: the game drops a portal a hop or two behind from its objects; each was taken for none, 5 in 7 s.)
+        var (service, _, game) = Make();
+        game.Player = FakeGame.Alive(AreaId.ChaosSanctuary);
+        game.TomeKey = 5;
+        game.Inventory = new Inventory
+        {
+            Items = [new Item { Id = new UnitId(7), Class = ItemId.TomeOfTownPortal, Location = ItemLocation.Inventory, Stats = new StatList([new Stat(StatId.Quantity, 10)]) }],
+        };
+        await service.BringPortalAlongAsync();
+        Assert.Single(game.Objects);
+        game.Objects.Clear();
+        game.Player = game.Player with { Position = new Point(game.Player.Position.X + 80, game.Player.Position.Y) };
+        await service.BringPortalAlongAsync();
+        Assert.Empty(game.Objects);
     }
 
     [Fact]

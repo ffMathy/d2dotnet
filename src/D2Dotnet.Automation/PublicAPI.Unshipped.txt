@@ -2021,3 +2021,5 @@ static D2Dotnet.Automation.Town.GamblingOptions.operator !=(D2Dotnet.Automation.
 static D2Dotnet.Automation.Town.GamblingOptions.operator ==(D2Dotnet.Automation.Town.GamblingOptions? left, D2Dotnet.Automation.Town.GamblingOptions? right) -> bool
 D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
 D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
+D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
+D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void

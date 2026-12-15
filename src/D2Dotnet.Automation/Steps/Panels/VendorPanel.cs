@@ -157,7 +157,8 @@ public sealed partial class VendorPanel
         while (Now() < deadline)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.PriceOf", cancellationToken).ConfigureAwait(false);
-            if (Tooltip() is { } text && GameReader.PriceIn(text) is { } price
+            _lastTooltip = Tooltip();
+            if (_lastTooltip is { } text && GameReader.PriceIn(text) is { } price
                 && (text != before || Now() >= renewed && goods.Info?.Name is { } name && text.Contains(name, StringComparison.OrdinalIgnoreCase)))
                 return price;
         }
@@ -172,6 +173,9 @@ public sealed partial class VendorPanel
     // (Measured in run2664: clicks 133 and 434 ms after the last were refused, those 620 ms and more after it sold. With
     // the game at its full frame rate a payment shows after 60 to 300 ms: the second potion was then refused, 1.5 s were
     // waited for it, and she left with 1 of the 14 mana potions wanted.)
+    // The last tooltip read for a price, for the line of goods that showed none (gambles at Jamella, run2781).
+    private string? _lastTooltip;
+
     public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
         sinceLast >= BetweenPurchases ? TimeSpan.Zero : BetweenPurchases - sinceLast;
 
@@ -207,7 +211,7 @@ public sealed partial class VendorPanel
             price = await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false);
             if (price is null || price > most)
             {
-                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : "shows no price", most);
+                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : $"shows no price (the tooltip: \"{_lastTooltip?.ReplaceLineEndings(" | ")}\")", most);
                 return false;
             }
         }

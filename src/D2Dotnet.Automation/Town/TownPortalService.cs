@@ -438,11 +438,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     {
         var player = Player();
         if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
+            || _tracker.Opened is { } left && left.Area == player.Area && player.Position.DistanceTo(left.At) <= BroughtWithin
             || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
         // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
-        var left = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
-        Log(_logger, $"Her portal brought along: the last one {left}.");
+        var behind = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
+        Log(_logger, $"Her portal brought along: the last one {behind}.");
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
@@ -457,10 +458,11 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
-    // Eight teleports back (some 2 s of hops) is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in
-    // 30 s in the Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last; at three hops still 5 in 7 s
-    // (run2780, 10:18:43-10:18:50), her hops 0.3 s apart.
-    private const int BroughtWithin = 8 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
+    // Three teleports back is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in 30 s in the
+    // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last. And the one left behind is measured where
+    // it was opened (PortalTracker.Opened): the game drops it from its objects a hop or two later, and she opened 5 in 7 s
+    // with it "out of sight" (run2780 10:18:43-10:18:50, run2781).
+    private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
 
     private DateTime _bringNotBefore;
 
@@ -483,7 +485,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         var deadline = Now() + wait;
         while (Now() < deadline && OwnPortalHere(Player(), 12) is null)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
-        var opened = OwnPortalHere(Player(), 12) is not null;
+        var portal = OwnPortalHere(Player(), 12);
+        var opened = portal is not null;
+        if (portal is not null)
+            _tracker.Open(player.Area, portal.Position);
         Log(_logger, opened ? $"A town portal opened in {player.Area}, left standing as the way out." : "The town portal to leave standing did not open.");
         return opened;
     }
