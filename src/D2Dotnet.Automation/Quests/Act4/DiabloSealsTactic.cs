@@ -210,6 +210,9 @@ public sealed class DiabloSealsTactic : IBossTactic
         throw new NeedTownException($"{life}% life, too little for {side.Name}: healed in town before his seal is opened.");
     }
 
+    /// <summary>A seal boss none of her attacks hurt and immune to lightning as well is not fought.</summary>
+    internal static bool NotToFight(bool immuneToHer, int lightningResisted) => immuneToHer && lightningResisted >= 100;
+
     // Whether none of her attacks hurts the super unique of this row, by the game's tables (he is not there yet).
     private bool ImmuneToHer(int boss)
     {
@@ -267,6 +270,11 @@ public sealed class DiabloSealsTactic : IBossTactic
             if (boss is null)
                 return;
             var name = Sides.FirstOrDefault(s => s.Boss == boss.SuperUniqueId)?.Name ?? boss.Class.ToString();
+            // (One none of her attacks hurts and immune to lightning too, which Static Field could take down to its floor
+            // only: not fought, a new game gives him other modifiers. The coordinator's condition for the try of 15 December 2026.)
+            var monsters = _services.Acts.Monsters;
+            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist)))
+                throw new TooDangerousException($"{Titled(name)} is immune to all she casts, lightning too: a new game for other modifiers.");
             Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting him.");
             // (Still alive when a fight of him ends otherwise, a trip to town among it: kept so until he is seen dead.)
             if (boss.SuperUniqueId is { } id)

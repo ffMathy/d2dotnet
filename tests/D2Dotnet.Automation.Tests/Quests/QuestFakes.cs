@@ -135,6 +135,9 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
 
     bool IHurtCheck.CanHurt(MainPlayer player, Monster target)
     {
+        // (No rule for it set: everything is hurt, as the seal bosses are asked whether they can be.)
+        if (FireHurtsUpTo is null)
+            return true;
         var kind = Database.Monsters.Find(target.Class)!;
         return kind.ResistancesIn(On).Of(StatId.FireResist) + (target.Mods.Contains(9) ? 50 : 0) <= FireHurtsUpTo;
     }
@@ -150,7 +153,7 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
     public QuestServices Services(ILogger? logger = null, bool equipment = true) =>
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
-                new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => FireHurtsUpTo is null ? throw new NotSupportedException("The quests ask not what hurts a monster.") : this)),
+                new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
                 this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Room = Room, Folder = Folder },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
 

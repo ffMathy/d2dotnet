@@ -498,4 +498,12 @@ public sealed partial class Act4QuestsTests
         SuperUniqueId = superUnique,
         Stats = new StatList([new Stat(StatId.Life, Monster.FullLife)]),
     };
+
+    [Fact]
+    public void A_seal_boss_immune_to_all_she_casts_and_to_lightning_is_not_fought()
+    {
+        Assert.True(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 100));
+        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(true, 75)); // (Static Field takes him down, the mercenary kills)
+        Assert.False(D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.NotToFight(false, 100));
+    }
 }

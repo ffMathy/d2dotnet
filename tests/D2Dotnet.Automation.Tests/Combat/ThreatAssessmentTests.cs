@@ -262,11 +262,11 @@ public class ThreatAssessmentTests(ITestOutputHelper output)
 
     private void Say(ThreatReport report) => output.WriteLine($"{report.Grade}: {report.Reason} ({report.LifePerSecond:F0}/s)");
 
-    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0)
+    internal static ThreatAssessment Threat(Difficulty difficulty, GameDatabase? data = null, double healing = 0, Func<MonsterId, double>? share = null)
     {
         data ??= GoldenGame.Install!.Data;
         var acts = new Acts(difficulty);
-        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default, _ => healing);
+        return new ThreatAssessment(data, new MonsterStrength(data), acts, new MonsterQueries(new NavWorld(() => null).Reader, data, acts, new Lazy<IHurtCheck>(() => throw new NotSupportedException())), CharacterProfileProvider.Default, _ => healing) { StrikeShare = share };
     }
 
     internal static Monster One(uint id, MonsterId kind, Point at) => new() { Id = new UnitId(id), Class = kind, Position = at };
