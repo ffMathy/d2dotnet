@@ -86,7 +86,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.AddSingleton<IAimCalibration>(sp => sp.GetRequiredService<GameWindowAim>());
 
         // The stop key (stage 69, step 3: was the SampleBot's EndKey): End held down, the heartbeat's first guard reads it.
-        services.TryAddSingleton<IStopKey, EndKey>();
+        services.TryAddSingleton<IStopKey>(sp => new EndKey(sp.GetRequiredService<GameWindow>()));
 
         // The game window's pictures (was the SampleBot's Bot.Screenshot and Save): in the data folder's screenshots folder,
         // the overlay's last frame laid over each when one is registered.

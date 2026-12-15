@@ -8,6 +8,18 @@ namespace D2Dotnet.Automation.Windows;
 /// <summary>The stop key of the SampleBot: End, held down (read with GetAsyncKeyState, as Bot.Player() read it).</summary>
 public sealed class EndKey : IStopKey
 {
+    private readonly GameWindow? _window;
+
+    /// <summary>End held down anywhere.</summary>
+    public EndKey()
+    {
+    }
+
+    /// <summary>End held down while <paramref name="window"/> is the one in front: End typed in another program does not stop her.</summary>
+    // (The key is read from the whole keyboard; the user types beside her as she plays, and End in an editor stopped run 2836,
+    // 15 December 2026.)
+    public EndKey(GameWindow window) => _window = window ?? throw new ArgumentNullException(nameof(window));
+
     /// <inheritdoc />
-    public bool IsPressed => Interop.IsKeyDown(Interop.VkEnd);
+    public bool IsPressed => Interop.IsKeyDown(Interop.VkEnd) && (_window is null || Interop.GetForegroundWindow() == _window.Handle);
 }
