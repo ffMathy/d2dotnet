@@ -145,9 +145,10 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         // (Gold covers what she wants: an unidentified magic one for a slot she has filled is taken only to be sold. Run2727,
         // 2.2 million gold: a magic maul, two-handed sword, great helm and throwing spear each cost a trip by portal of 24 s
         // and sold for 655 to 5,641. Gold falling under the goal brings the sale back; an empty slot still takes them.)
-        if (item.Quality == ItemQuality.Magic && !item.IsIdentified && Wishes?.For(item) is null && !_items.IsBase(item)
+        if (item.Quality == ItemQuality.Magic && !item.IsIdentified && !_items.IsBase(item)
             && _items.SlotOf(item) is var slot and not GearSlot.None && equipped.Any(e => _items.SlotOf(e) == slot)
-            && inventory.Gold + inventory.StashGold.Sum() is var held && held >= Math.Max(SellPolicy.SellingBelowGold, GoldWanted?.Invoke() ?? 0))
+            && inventory.Gold + inventory.StashGold.Sum() is var held && held >= Math.Max(SellPolicy.SellingBelowGold, GoldWanted?.Invoke() ?? 0)
+            && Wishes?.For(item) is null)
         {
             if (!_saidRich && Logger is { } said)
                 InteractionLog.Line(said, $"Magic finds for a slot she has filled are left lying now: her {held:N0} gold covers what she wants to buy.");

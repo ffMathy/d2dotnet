@@ -81,7 +81,7 @@
   Magic Defender Ground 12536,11067: picked up
   Normal OrtRune Ground 12538,11069: picked up
   Magic GreatSword Ground 12538,11067: left
-  Magic SharkskinBelt Ground 12538,11065: picked up
+  Magic SharkskinBelt Ground 12538,11065: left
   Normal Arrows Ground 12540,11067: left
   Normal RalRune Ground 12540,11065: picked up
   Normal SuperManaPotion Ground 12542,11053: picked up
@@ -123,7 +123,7 @@
   Normal Gold Ground 12531,11071: picked up
   Normal GreaterManaPotion Ground 12533,11071: picked up
   Normal SuperHealingPotion Ground 12528,11069: picked up
-  Magic Amulet Ground 12530,11069: picked up
+  Magic Amulet Ground 12530,11069: left
   Normal SuperManaPotion Ground 12532,11069: picked up
 #26 fight in TowerCellarLevel5 (level 56): 5 cells free
   Normal ThrowingSpear Ground 12532,11077: left
@@ -139,7 +139,7 @@
   Normal SuperManaPotion Ground 12534,11082: picked up
   Normal GreaterManaPotion Ground 12533,11071: picked up
   Normal GreaterHealingPotion Ground 12536,11081: picked up
-  Magic Amulet Ground 12530,11069: picked up
+  Magic Amulet Ground 12530,11069: left
   Rare Quhab Ground 12538,11078: left
   Normal SuperHealingPotion Ground 12528,11069: picked up
   Normal SuperManaPotion Ground 12532,11069: picked up
@@ -281,7 +281,7 @@
   Normal GreaterHealingPotion Ground 12595,11071: left
   Normal GreaterHealingPotion Ground 12579,11068: left
   Normal Gold Ground 12597,11072: left
-  Magic WarHat Ground 12577,11068: picked up
+  Magic WarHat Ground 12577,11068: left
   Normal GreaterManaPotion Ground 12575,11068: picked up
   Normal Gold Ground 12599,11071: left
 #66 loot in TowerCellarLevel5 (level 56): 6 cells free
@@ -292,7 +292,7 @@
   Normal Gold Ground 12592,11073: left
   Normal Gold Ground 12586,11070: left
   Normal GreaterHealingPotion Ground 12579,11068: left
-  Magic WarHat Ground 12577,11068: picked up
+  Magic WarHat Ground 12577,11068: left
   Normal GreaterManaPotion Ground 12575,11068: picked up
 #67 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal Gold Ground 12549,11100: left
