@@ -53,6 +53,12 @@ public sealed record VisitOptions
 
     /// <summary>Each clicked until it is open (its mode no longer idle); false to only go there.</summary>
     public bool Operate { get; init; } = true;
+
+    /// <summary>
+    /// Non-null when each calls a boss (Diablo's seals): given where the object is, where what it calls comes out. Every
+    /// monster about both is then killed before it is opened (<see cref="QuestServices.ClearBeforeCallingAsync"/>).
+    /// </summary>
+    public Func<Point, IReadOnlyList<Point>>? CallsABossAt { get; init; }
 }
 
 /// <summary>
@@ -356,6 +362,9 @@ public sealed partial class QuestSteps
             Log(_logger, $"{_name}: to {next.Object}.");
             await _bot.WalkToAsync(next.Spot, o.ArriveWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
+            bool Idle() => _bot.ReadObjects().Any(x => x.Class == next.Object && x.Mode == 0);
+            if (o.Operate && o.CallsABossAt is { } calls && Idle())
+                await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
             if (o.Operate)
             {
                 // (Open once no object of its class in sight is idle.)

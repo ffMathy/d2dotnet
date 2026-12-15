@@ -1995,7 +1995,7 @@ D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.init -> void
 const D2Dotnet.Automation.Town.TownTaskNames.Gamble = "Gamble" -> string!
 D2Dotnet.Automation.Town.GambleService
 D2Dotnet.Automation.Town.GambleService.GambleAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.GambleService.GambleService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.IItemEvaluator! rules, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Town.TownServiceRoles! roles, D2Dotnet.Automation.Town.GamblingOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.GambleService!>? logger = null) -> void
+D2Dotnet.Automation.Town.GambleService.GambleService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.IItemEvaluator! rules, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Town.TownServiceRoles! roles, D2Dotnet.Automation.Town.GamblingOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.GambleService!>? logger = null, D2Dotnet.Automation.Items.IStashPolicy? stash = null) -> void
 D2Dotnet.Automation.Town.GambleService.KeepGold.get -> int
 D2Dotnet.Automation.Town.GamblingOptions
 D2Dotnet.Automation.Town.GamblingOptions.GamblingOptions() -> void
@@ -2024,3 +2024,7 @@ D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
 D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MercenarySpareHealing = 4 -> int
+D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCallingAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Func<D2Dotnet.Game.Monster!, bool>? called = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.get -> System.Func<D2Dotnet.Point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.init -> void
+static D2Dotnet.Automation.Town.GambleService.ChooseForMercenary(D2Dotnet.Automation.Items.IStashPolicy! rules, D2Dotnet.Game.Monster! mercenary, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! wears, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! goods) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!

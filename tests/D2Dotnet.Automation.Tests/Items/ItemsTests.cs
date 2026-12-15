@@ -263,6 +263,23 @@ public sealed class ItemsTests
         Assert.True(policy.IsCharm(Of("cm1")));
     }
 
+    [GoldenFact]
+    public void Life_leech_weighs_most_for_the_mercenary_who_drinks_no_potion()
+    {
+        var gear = Gear();
+        var plain = Of("cap") with { Quality = ItemQuality.Magic, IsIdentified = true };
+        var leech = plain with { Stats = new StatList([new Stat(StatId.LifeSteal, 8)]) };
+        var life = plain with { Stats = new StatList([new Stat(StatId.MaxLife, 30)]) };
+
+        var forHim = gear.MercenaryScore(leech)!.Value - gear.MercenaryScore(plain)!.Value;
+        var forABarbarian = gear.Score(leech, CharacterClass.Barbarian)!.Value - gear.Score(plain, CharacterClass.Barbarian)!.Value;
+
+        // (The score smooths a little: about 10 life points a percent.)
+        Assert.InRange(forHim, 0.9 * 8 * GearEvaluator.MercenaryLifeStealWorth, 8 * GearEvaluator.MercenaryLifeStealWorth);
+        Assert.True(forHim > 4 * forABarbarian);
+        Assert.True(gear.MercenaryScore(leech) > gear.MercenaryScore(life));
+    }
+
     // ---- RunewordPlanner ----
 
     [GoldenFact]

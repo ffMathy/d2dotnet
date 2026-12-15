@@ -9,7 +9,7 @@
    named safe points. Today `Bot.Player()` (Bot.cs:104-128) hides those reactions inside a read. That coupling goes,
    with its behaviour unchanged.
 3. **One wait primitive.** Every wait is an `IGameClock` call: `Sleep`, `DelayAsync` or `UntilAsync`. It measures
-   itself and logs Idle and Slow lines over 200 ms, so the CLAUDE.md delay rule is visible in the log and testable
+   itself and logs Idle and Slow lines over 200 ms, so the .claude/rules delay rule is visible in the log and testable
    with `FakeTimeProvider`. `Thread.Sleep` and a bare `Task.Delay` are banned in the automation projects by
    `BannedApiAnalyzers`. The same ban holds `SetCursorPos`, `SendInput`, `mouse_event`, `keybd_event`,
    `SetForegroundWindow` and `SetFocus` (as P/Invokes, through the repository's own analyzer and
@@ -51,5 +51,5 @@
 12. **Observability through events.** Library code never takes a screenshot or draws on the overlay. It publishes
     typed events (`AreaEntered`, `ActivityStarted`, `CharacterDied`, `CharacterStuck`, `LogWritten`, and `KeyMoment` for
     what is worth a picture: a boss found or killed, a quest done). `ProofTrail`, the overlay and the log subscribe. Every activity choice and every town task
-    carries a reason string in plain words, for the panel and the log (CLAUDE.md: name things as a player would,
+    carries a reason string in plain words, for the panel and the log (.claude/rules: name things as a player would,
     never a coordinate or an id).

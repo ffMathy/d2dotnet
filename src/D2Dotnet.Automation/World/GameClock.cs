@@ -71,7 +71,7 @@ public sealed partial class GameClock : IGameClock
     /// <inheritdoc />
     public TimeProvider Time { get; }
 
-    /// <summary>Over this a wait is logged (CLAUDE.md: every delay over 200 ms is a bug to look at).</summary>
+    /// <summary>Over this a wait is logged (.claude/rules: every delay over 200 ms is a bug to look at).</summary>
     public TimeSpan SlowThreshold { get; init; } = TimeSpan.FromMilliseconds(200);
 
     /// <summary>How often <see cref="UntilAsync"/> checks its condition.</summary>

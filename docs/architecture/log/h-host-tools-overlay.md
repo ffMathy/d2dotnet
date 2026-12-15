@@ -127,7 +127,7 @@ public `RetreatAsync` implements). The read-only raw probes are `d2dotnet re ...
 `LiveGame`, run beside a playing bot: `re ui-flags` (D2_UI_FLAGS and `--ui-flags`), `re walls` (`--walls`, its
 screenshot `LiveGame.Screenshot`, the window captured read only), `re warps`, `re mercs`, `re cursor`, `re quests`, `re
 collision` (D2_COLL), `re levels`, `re level-rooms` (D2_LEVELSCAN), `re room2`, `re room`; `BotOptions` lost `Walls`
-and `UiFlags`. Deleted, as they aimed by screen position or wrote the hover by hand (CLAUDE.md: a unit is clicked through
+and `UiFlags`. Deleted, as they aimed by screen position or wrote the hover by hand (.claude/rules: a unit is clicked through
 `ClickTargets.Interact`): D2_HOVERCLICK, D2_CLICKWARP, D2_OPENDOOR, D2_CLICKBOX, D2_SWEEP and D2_HOOK (the hook's call
 counts went with it: its body peeked at screen points). The SampleBot reads no D2_* variable by name any more (D2_RUN and
 D2_HANG come through `BotOptions.FromEnvironment`). Departures, and why: (1) until stage 69 only the SampleBot can make a

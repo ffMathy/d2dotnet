@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 43 of docs/architecture.md: one cast of a skill that is not the attack's burst (section 5.2's ISkillCaster
 // CastAtSelfAsync, and a curse or a summon at a unit or a spot), for the new roles (ProfileBuffs, ProfileSummons, the
 // immunity's curse, the traps). The same steps as the attack's burst: the skill made the right skill by its key
-// (SkillTableAttack.Select's), a unit held as the game's hovered unit while the click goes (CLAUDE.md: units targeted
+// (SkillTableAttack.Select's), a unit held as the game's hovered unit while the click goes (.claude/rules: units targeted
 // through memory), the aim, a right click standing still, then the click's settle. Departure: a class here, not a member
 // of ISkillCaster, as the aim and the hover were still the bot's then (the ILegacyAttack seam).
 // (Stage 62: the casts are asynchronous, the select and the click's settle awaited, a token passed down.)
