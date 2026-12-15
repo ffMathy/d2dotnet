@@ -414,24 +414,37 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { UsesMana = false }));
     }
 
-    /// <summary>Poisoned beside a poisoning pack: the poison's whole length counts, so she gets out sooner; without poison nothing changes.</summary>
+    /// <summary>
+    /// Poisoned: the poison's own drain from the tables counts over all its length, beside a pack too; the monsters' blows only
+    /// over the way out. The leaves of run2730 to run2732 (an Oblivion Knight's poison, 7 a second in Nightmare's Sanctuary by the
+    /// tables) do not happen again; a strong poison against a low life still gets her out.
+    /// </summary>
     [Theory]
     [InlineData(CharacterClass.Sorceress)]
     [InlineData(CharacterClass.Paladin)]
-    public void Poisoned_the_poison_left_by_the_tables_counts_not_only_the_way_out(CharacterClass @class)
+    public void Poisoned_the_poisons_own_drain_counts_over_its_length(CharacterClass @class)
     {
-        var poisonAware = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonFrames = (_, _) => 250 };
-        var fight = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(4, distance: 12)), 3)) with { States = [StateId.Poison] };
+        DefaultSurvivalPolicy Poisoning(double perSecond) =>
+            new(new SurvivalOptions(), _ => true) { PoisonFrames = (_, _) => 250, PoisonPerSecond = (_, _, _) => perSecond };
         bool Out(SurvivalDecision d) => d.Action is SurvivalAction.LeaveGame or SurvivalAction.Retreat or SurvivalAction.DrinkRejuvenation;
-        Assert.False(Out(Policy.Evaluate(fight)));
-        Assert.False(Out(poisonAware.Evaluate(fight))); // (off until the poison's own drain is known: run2732 04:46:25)
-        Assert.False(Out(poisonAware.Evaluate(fight with { States = [] })));
-        // (At full life, losing nothing, the pack about does not drive her out for being poisoned: run2730, 03:54:42.)
-        Assert.False(Out(poisonAware.Evaluate(InNightmare(Context(life: 100, @class: @class, enemies: Pack(4))) with { States = [StateId.Poison] })));
-        // (Beside a pack in melee its blows are most of the loss: not counted over the poison's length, run2731 04:11:40.)
-        Assert.False(Out(poisonAware.Evaluate(fight with { Enemies = Pack(4) })));
-        Assert.Equal(14, poisonAware.PoisonLeft(fight)); // (Nightmare's -40 % lengthens it)
-        Assert.Equal(7, poisonAware.PoisonLeft(fight with { PoisonLengthReduced = 70 }));
-        Assert.Equal(2.5, poisonAware.PoisonLeft(fight with { Difficulty = Difficulty.Normal, PoisonLengthReduced = 90 }));
+        SurvivalContext Fight(int life, double losing, int pack, int distance) =>
+            InNightmare(Falling(Context(life: life, @class: @class, enemies: Pack(pack, distance: distance)), losing)) with { States = [StateId.Poison] };
+        var knight = Poisoning(6.8 * 100 / 814); // (her 814 life as 100)
+        // (run2731 04:11:40 at 90 %, run2732 04:42:44 at 91 % and 04:46:25 at 72 %, beside packs in melee and further off.)
+        foreach (var (life, losing, pack, distance) in new[] { (90, 59.0, 6, 3), (91, 70, 6, 3), (72, 36, 6, 12), (86, 89, 11, 3), (100, 0, 4, 3) })
+            Assert.False(Out(knight.Evaluate(Fight(life, losing * 100 / 814, pack, distance))));
+        // (A poison that takes more than any potion gives, at 45 %, far from the pack: out, and only for the poison.)
+        var strong = Fight(45, 3, 4, 12);
+        Assert.True(Out(Poisoning(40).Evaluate(strong)));
+        Assert.False(Out(Poisoning(40).Evaluate(strong with { States = [] })));
+        // (Andariel's poison, 15.8 a second in Nightmare by the tables, at 28 % with no healing left, as run274 died: out, beside her too.)
+        var andariel = Poisoning(15.8 * 100 / 814);
+        Assert.True(Out(andariel.Evaluate(Fight(28, 1, 1, 3))));
+        Assert.True(Out(andariel.Evaluate(Fight(28, 1, 1, 12))));
+        Assert.Equal(14, knight.PoisonLeft(strong)); // (Nightmare's -40 % lengthens it)
+        Assert.Equal(7, knight.PoisonLeft(strong with { PoisonLengthReduced = 70 }));
+        Assert.Equal(2.5, knight.PoisonLeft(strong with { Difficulty = Difficulty.Normal, PoisonLengthReduced = 90 }));
+        Assert.Equal(40 * 1.4, Poisoning(40).PoisonDrain(strong), 3); // (no resistance, less Nightmare's 40)
+        Assert.Equal(40 * 0.25, Poisoning(40).PoisonDrain(strong with { PoisonResist = 200 }), 3); // (75 % at most)
     }
 }

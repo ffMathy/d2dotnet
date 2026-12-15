@@ -34,14 +34,27 @@ public sealed class DiabloSealsTactic : IBossTactic
     public static readonly IReadOnlyList<ObjectId> Seals =
         [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
 
-    private sealed record Side(int Boss, string Name, ImmutableArray<ObjectId> Seals);
+    private sealed record Side(int Boss, string Name, ImmutableArray<ObjectId> Seals)
+    {
+        /// <summary>Where the boss comes out, by the layout of its seal's preset; null: at the seal.</summary>
+        public Lair? Lair { get; init; }
+    }
+
+    // Where a seal boss comes out when it is not at its seal: the Sanctuary's seal rooms come in two layouts, told by the
+    // seal's preset lying on the line Mark (its x or y); in the first he comes at First, else at Second. Lord De Seis comes
+    // out well off his seal: kolbot's Diablo.js (getLayout(394, 7773); 7771,5196 or 7798,5186), and d2bs's other
+    // Sanctuary scripts have the same. Five tries in the logs watched 5 s within 60 of his seal and never met him.
+    private sealed record Lair(int Mark, Point First, Point Second)
+    {
+        public Point Of(Point seal) => seal.X == Mark || seal.Y == Mark ? First : Second;
+    }
 
     // The seal bosses (superuniques.txt's rows) with their seals (objects.txt's 392 to 396), in the order they are taken:
     // one seal calls Lord De Seis, two the Infector of Souls (the log's: DiabloSeal1 opened, the Infector came) and two the
     // Grand Vizier of Chaos, who is immune to fire from Nightmare on and is taken with all else dead.
     private static readonly ImmutableArray<Side> Sides =
     [
-        new(37, "Lord De Seis", [ObjectId.DiabloSeal3]),
+        new(37, "Lord De Seis", [ObjectId.DiabloSeal3]) { Lair = new Lair(7773, new Point(7771, 5196), new Point(7798, 5186)) },
         new(36, "the Infector of Souls", [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2]),
         new(38, "the Grand Vizier of Chaos", [ObjectId.DiabloSeal4, ObjectId.DiabloSeal5]),
     ];
@@ -150,7 +163,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             {
                 // (Opened before a trip to town, and its boss not met: he waits there.)
                 if (!Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss))
-                    await HuntAsync(side.Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList(), cancellationToken).ConfigureAwait(false);
+                    await HuntAsync(SpotsOf(side), cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -161,6 +174,14 @@ public sealed class DiabloSealsTactic : IBossTactic
                     Progress.Open.Add(seal);
                     await bot.Clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "TerrorsEndQuest.Run", ct).ConfigureAwait(false);
                     await FightSealBossesAsync(ct).ConfigureAwait(false);
+                    // (Not met at his seal: where he comes out.)
+                    if (side.Lair is { } lair && !Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss)
+                        && bot.PresetPosition(seal) is { } at)
+                    {
+                        Log($"{Titled(side.Name)} did not come to his seal: to where he comes out.");
+                        await HuntAsync([lair.Of(at)], ct).ConfigureAwait(false);
+                    }
+
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
                         HealedFor(side);
                 })
@@ -173,9 +194,16 @@ public sealed class DiabloSealsTactic : IBossTactic
                 throw new NavigationStuckException($"{Titled(alive.Name)} is still alive: Diablo does not come while he is.");
             Log($"{Titled(alive.Name)} is still alive: back to him before Diablo.");
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
-            await HuntAsync(alive.Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList(), cancellationToken).ConfigureAwait(false);
+            await HuntAsync(SpotsOf(alive), cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // Where a side's boss is looked for: its seals, and where he comes out.
+    private List<Point> SpotsOf(Side side) =>
+    [
+        .. side.Seals.Select(s => _services.PresetPosition(s)).OfType<Point>(),
+        .. side.Lair is { } lair ? side.Seals.Select(s => _services.PresetPosition(s)).OfType<Point>().Select(lair.Of) : [],
+    ];
 
     private static string Titled(string name) => char.ToUpperInvariant(name[0]) + name[1..];
 

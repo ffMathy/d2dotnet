@@ -279,7 +279,8 @@ public sealed partial class Act4QuestsTests
 
         Assert.Contains("Diablo did not come: hunting the seal bosses still alive round the seals.", log.Lines);
         Assert.Equal(40, bot.Clock.Waits.Count(w => w == "TerrorsEndQuest.WaitForDiablo"));
-        Assert.Equal(["WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal))); // (his seal only)
+        // (Not met at his seal when it opened: where Lord De Seis comes out, then his seal.)
+        Assert.Equal(["WalkTo (7798, 5186) within 8", "WalkTo (1200, 1000) within 8"], bot.Calls.Where(c => c.EndsWith("within 8", StringComparison.Ordinal)));
         Assert.Single(bot.Calls, "FightBoss Lord De Seis");
         Assert.Equal("Proof Diablo killed", bot.Calls[^3]);
     }

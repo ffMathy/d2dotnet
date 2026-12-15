@@ -49,7 +49,16 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         : this(options, id => data.Monsters.Find(id)?.Poisons == true, new PotionEffects(data))
     {
         PoisonFrames = (id, difficulty) => data.Monsters.Find(id)?.PoisonFrames.On(difficulty) ?? 0;
+        var strength = new MonsterStrength(data);
+        PoisonPerSecond = (m, difficulty, area) =>
+            strength.Of(m.Class, difficulty, data.Levels.Find(area)?.MonsterLevelIn(difficulty) ?? 0, m.Type)?.PoisonPerSecond ?? 0;
     }
+
+    /// <summary>
+    /// What a monster's poison takes from her a second, before her resistance, by the tables (<see cref="MonsterMight.PoisonPerSecond"/>);
+    /// null: not known, the poison's length not counted.
+    /// </summary>
+    public Func<Monster, Difficulty, AreaId, double>? PoisonPerSecond { get; init; }
 
     /// <summary>
     /// The longest poison a monster class's hits give, in frames, on a difficulty (null: not known, the poison counted only while
@@ -60,11 +69,18 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // How long the poison on her may still last: the longest of those near her that poison, by the tables (25 frames a second),
     // shortened by her poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
     // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when she is not poisoned.
-    // Beyond this none hits her in melee: her loss is the poison's (and a shooter's).
-    private const int PoisonAloneBeyond = 6;
 
-    // Whether the poison's drain a second is its own (from the tables), not the loss seen: not yet.
-    private const bool PoisonDrainKnown = false;
+    // What the poison on her takes a second after her resistance: the strongest of those near her that poison (only one is
+    // known to have struck; monsters' poisons add up, Maxroll "Poison Damage"), her resistance less the difficulty's penalty,
+    // 40 in Nightmare and 100 in Hell, at most 75 % (Maxroll "Resistances"). 0 when not poisoned or not known.
+    internal double PoisonDrain(SurvivalContext c)
+    {
+        if (!c.States.Contains(StateId.Poison) || PoisonPerSecond is not { } of || c.Difficulty is not { } difficulty)
+            return 0;
+        var strongest = c.EnemiesWithin(ShotFrom).Select(m => of(m, difficulty, c.Area)).DefaultIfEmpty(0).Max();
+        var penalty = difficulty switch { Difficulty.Nightmare => 40, Difficulty.Hell => 100, _ => 0 };
+        return strongest * (1 - (Math.Clamp(c.PoisonResist - penalty, -100, 75) / 100.0));
+    }
 
     internal double PoisonLeft(SurvivalContext c)
     {
@@ -147,17 +163,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var threat = ThreatOf(c, around, v.Max);
         var best = BestHealing(c, v);
         var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
-        // (Poisoned: what she is losing now, the poison's drain in it, over all the poison has left, not only while she leaves;
-        // run274 fought on poisoned at 28 % and died. Only the loss seen: what the monsters about might still do is counted
-        // over the way out alone, as before; over the poison's 14 s it drove her out at full life, run2730 03:54:42.)
-        // (Only with no monster about to hit her: the loss seen is then the poison's alone. Beside a pack it is mostly their blows,
-        // and over 20 s it drove her out at 90 %, run2731 04:11:40. The poison's own drain from the tables is to come.)
+        // (Poisoned: the poison's own drain from the tables over all it has left, beyond the way out, beside a pack too: the loss
+        // seen over the poison's length counted the monsters' blows as poison and drove her out of fights she was winning, at
+        // 90 % run2731 04:11:40, at 72 % and 92 % in the Chaos Sanctuary run2732. The pack's blows count over the way out alone.)
         var what0 = "";
-        // (Off until the drain is the poison's own from the tables: shooters' hits too are in the loss seen, and over 20 s they
-        // drove her out of the Chaos Sanctuary at 72 %, run2732 04:46:25.)
-        if (PoisonDrainKnown && PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes) && !c.EnemiesWithin(PoisonAloneBeyond).Any()
-            && LifeAfter(v, poisonLeft, 0, best) is var afterPoison && afterPoison < leftAtQuit)
-            (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more");
+        var quit = Seconds(_options.QuitTakes);
+        if (PoisonLeft(c) is var poisonLeft && poisonLeft > quit && PoisonDrain(c) is > 0 and var drain
+            && leftAtQuit - Math.Max(0, drain - Math.Max(best, v.Working.Rate)) * (poisonLeft - quit) is var afterPoison && afterPoison < leftAtQuit)
+            (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more at {drain:F0} a second");
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
 
         if (c.Retreating)

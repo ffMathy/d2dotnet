@@ -78,6 +78,7 @@ public sealed class SurvivalContextReader
             States = player.States,
             Difficulty = _actMap.KnownAct?.Difficulty,
             PoisonLengthReduced = player.GetStat(StatId.PoisonLengthReduced) ?? 0,
+            PoisonResist = player.GetStat(StatId.PoisonResist) ?? 0,
             Retreating = _retreat.Retreating,
             NoPotions = _fieldMode.NoPotions,
             InHitAndRunLevel = hitAndRun,

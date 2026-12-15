@@ -145,11 +145,11 @@ public sealed partial class MercenaryTender
         var belt = _reader.ReadInventory().Belt;
         var healing = belt.Items.Count(i => i.IsHealingPotion);
         var pack = life < 50 ? _monsters.Enemies(mercenary.Position, PackWithin).Count() : 0;
-        var rejuvenation = life < 25 || pack >= Pack ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
-        // (Her last one is hers while she is hurt herself.)
-        if (player.LifePercent < 70 && belt.Items.Count(i => i.IsRejuvenationPotion) < 2)
-            rejuvenation = null;
-        var potion = rejuvenation ?? (life < 25 ? belt.FindPotion(PotionType.Healing) : null) ?? (healing > 2 ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
+        // (Her own come first: two healing and two rejuvenations stay in the belt for her whatever his life. In the first try of
+        // the Chaos Sanctuary he was given 2 healing and 3 rejuvenations in under three minutes, and her healing ran out.)
+        var rejuvenation = (life < 25 || pack >= Pack) && belt.Items.Count(i => i.IsRejuvenationPotion) > KeptForHer
+            ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
+        var potion = rejuvenation ?? (healing > KeptForHer ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
             return;
         _input.ShiftPressKey(key);
@@ -162,7 +162,7 @@ public sealed partial class MercenaryTender
     // once. Among 11 to 15 Doom Knights he lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) he died three times
     // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which he lived to drink up. So they are given
     // early, when they can still tell, and from half his life down, in a pack, only what heals at once.
-    private const int HealBelow = 75, Pack = 4, PackWithin = 8;
+    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForHer = 2;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

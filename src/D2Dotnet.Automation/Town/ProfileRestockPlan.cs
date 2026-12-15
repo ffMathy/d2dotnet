@@ -144,8 +144,10 @@ public sealed class ProfileRestockPlan : IRestockPlan
     }
 
     /// <summary>
-    /// The layout with a column for rejuvenation potions: the last one of the kind holding the most, of healing when as many
-    /// hold healing as mana (a rejuvenation heals; nothing else gives a caster her mana). As it is when no kind has two.
+    /// The layout with a column for rejuvenation potions: the last one of the kind holding the most, of mana when as many hold
+    /// healing as mana. A rejuvenation gives life and mana both (35 %, a full one all; Arreat Summit, "Potions"), and her healing
+    /// is what keeps her alive: a caster's two healing and two mana became one healing beside two mana, and her healing ran out
+    /// in the Chaos Sanctuary (run2732). As it is when no kind has two.
     /// </summary>
     /// <param name="layout">The four columns.</param>
     public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout)
@@ -155,7 +157,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
         int healing = columns.Count(t => t == PotionType.Healing), mana = columns.Count(t => t == PotionType.Mana);
         if (columns.Contains(PotionType.Rejuvenation) || Math.Max(healing, mana) < 2)
             return columns;
-        columns[Array.LastIndexOf(columns, healing >= mana ? PotionType.Healing : PotionType.Mana)] = PotionType.Rejuvenation;
+        columns[Array.LastIndexOf(columns, healing > mana ? PotionType.Healing : PotionType.Mana)] = PotionType.Rejuvenation;
         return columns;
     }
 

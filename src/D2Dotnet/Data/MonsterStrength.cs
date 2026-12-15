@@ -24,6 +24,12 @@ public sealed record MonsterBlow(double Physical, double AttackRating, Immutable
 /// <param name="LevelDamage">monlvl.txt's damage of its level, which its blows are shares of: a charged bolt's, about.</param>
 public sealed record MonsterMight(int Level, double Life, double Speed, int Reach, double BlowsPerSecond, ImmutableArray<MonsterBlow> Blows, double LevelDamage)
 {
+    /// <summary>
+    /// What its strongest poison takes a second while it lasts, before her resistance: monstats' El poison or a skill's (or its
+    /// missile's) EType pois, a frame's 256ths times 25 frames a second. Monsters' poisons add up on her (Maxroll, "Poison Damage").
+    /// </summary>
+    public double PoisonPerSecond { get; init; }
+
     /// <summary>What its Lower Resist takes off her fire, cold, lightning and poison resistance, in points; 0 when it casts none.</summary>
     public int LowersResistances { get; init; }
 
@@ -269,12 +275,19 @@ public sealed class MonsterStrength
                     blows.Add(new MonsterBlow(physical, Math.Max(1, Scaled(mode + "TH", "TH") * (1 + rating / 100.0)), elements.ToImmutable()));
             }
 
+            var poison = 0.0;
+            for (var n = 1; n <= 3; n++)
+                if (SkillTraits.ElementOf(Text($"El{n}Type")) == Element.Poison)
+                    poison = Math.Max(poison, (Scaled($"El{n}MinD", "DM") + Scaled($"El{n}MaxD", "DM")) / 2 * (1 + element / 100.0) * FramesPerSecond / 256.0);
+
             var casts = false;
             var curses = new List<(string Name, int Level)>();
             for (var n = 1; n <= 8; n++)
             {
                 if (Text($"Skill{n}") is { Length: > 0 } curse)
                     curses.Add((curse, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels));
+                if (Text($"Skill{n}") is { Length: > 0 } poisons)
+                    poison = Math.Max(poison, PoisonOf(poisons, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels) * (1 + element / 100.0));
                 if (Text($"Skill{n}") is { Length: > 0 } name && Spell(name, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels) is { } spell)
                 {
                     blows.Add(spell with { Elemental = [.. spell.Elemental.Select(e => (e.Element, e.Damage * (1 + element / 100.0)))] });
@@ -296,6 +309,7 @@ public sealed class MonsterStrength
                 Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
                 Ai = Text("AI"),
+                PoisonPerSecond = poison,
                 PauseFrames = Math.Max(0, Cell("aidel")),
                 Moves = MovesOf(row, d, blows.Count > 0 ? blows.ToImmutable() : [], element),
                 LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)
@@ -399,6 +413,27 @@ public sealed class MonsterStrength
             }
 
             return null;
+        }
+
+        // A skill's poison a second at a level: its own EType pois, else its missiles' and theirs (a frame's 256ths, 25 a second).
+        private double PoisonOf(string name, int level)
+        {
+            if (!_skillRows.TryGetValue(name, out var skill))
+                return 0;
+            double Of(ExcelTable table, int row, string minStep, string maxStep) => table.GetString(row, "EType") != "pois" ? 0
+                : (Stepped(table, row, "EMin", minStep, level) + Stepped(table, row, "EMax", maxStep, level)) / 2 * FramesPerSecond / 256.0;
+            var most = Of(_skills, skill, "EMinLev", "EMaxLev");
+            foreach (var column in new[] { "srvmissile", "srvmissilea", "srvmissileb", "srvmissilec" })
+            {
+                if (_skills.GetColumnIndex(column) < 0 || !_missileRows.TryGetValue(_skills.GetString(skill, column), out var missile))
+                    continue;
+                most = Math.Max(most, Of(_missiles, missile, "MinELev", "MaxELev"));
+                foreach (var sub in new[] { "SubMissile1", "SubMissile2", "SubMissile3" })
+                    if (_missiles.GetColumnIndex(sub) >= 0 && _missileRows.TryGetValue(_missiles.GetString(missile, sub), out var child))
+                        most = Math.Max(most, Of(_missiles, child, "MinELev", "MaxELev"));
+            }
+
+            return most;
         }
 
         // The levels from which the next of the five steps a level counts (as SkillDamage's).

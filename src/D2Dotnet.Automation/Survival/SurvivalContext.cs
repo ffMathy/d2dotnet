@@ -97,6 +97,9 @@ public sealed record SurvivalContext
     /// <summary>Her poison length reduction, in percent (her stat PoisonLengthReduced).</summary>
     public int PoisonLengthReduced { get; init; }
 
+    /// <summary>Her poison resistance as her stat has it, before the difficulty's penalty, in percent.</summary>
+    public int PoisonResist { get; init; }
+
     /// <summary>True on the way to town (a retreat under way).</summary>
     public bool Retreating { get; init; }
 

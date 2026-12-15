@@ -86,8 +86,9 @@ public sealed class TownServicesTests
         var needs = BeltNeeds.Of(new Belt { Equipped = ItemId.Belt }, TwoAndTwo);
         Assert.Equal((6, 6), (needs[PotionType.Healing], needs[PotionType.Mana]));
 
-        // A healing column of one, a rejuvenation's of one, a mana column of two in the first place: 2 healing, 2 rejuvenations,
-        // 1 mana, and the empty column is the mana column still missing.
+        // A healing column of one, a rejuvenation's of one, a mana column of two in the first place: with the rejuvenations in
+        // a mana column (healing, healing, mana, rejuvenation) the empty column is the healing one still missing: 5 healing,
+        // 2 rejuvenations, 1 mana.
         var begun = new Belt
         {
             Equipped = ItemId.Belt,
@@ -99,7 +100,7 @@ public sealed class TownServicesTests
         };
         var layout = ProfileRestockPlan.WithRejuvenations(TwoAndTwo);
         needs = BeltNeeds.Of(begun, layout);
-        Assert.Equal((2, 2, 4), (needs[PotionType.Healing], needs[PotionType.Rejuvenation], needs[PotionType.Mana]));
+        Assert.Equal((5, 2, 1), (needs[PotionType.Healing], needs[PotionType.Rejuvenation], needs[PotionType.Mana]));
         Assert.Equal(begun.Rows * 4 - begun.Items.Count, needs.Values.Sum());
         Assert.Null(BeltNeeds.ColumnToFree(begun, layout));
     }
@@ -192,7 +193,7 @@ public sealed class TownServicesTests
         var (plan, game, legacy) = Plan(CharacterClass.Sorceress, AreaId.KurastDocks);
         legacy.Carried.Add(ItemId.HoradricCube);
         PotionType[] plain = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
-        PotionType[] kept = [PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Mana];
+        PotionType[] kept = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Rejuvenation];
         Assert.Equal(plain, plan.BeltLayout());
         game.Inventory = new Inventory { Items = [Carried(ItemId.ChippedRuby, "gem0", 0, 0) with { Location = ItemLocation.StackedStash }] };
         Assert.True(plan.WantsCubeRejuvenation());

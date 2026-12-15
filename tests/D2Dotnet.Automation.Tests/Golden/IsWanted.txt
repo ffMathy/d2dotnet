@@ -265,7 +265,7 @@
   Normal Gold Ground 12595,11078: left
 #65 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal GreaterHealingPotion Ground 12589,11076: left
-  Normal SuperManaPotion Ground 12591,11077: picked up
+  Normal SuperManaPotion Ground 12591,11077: left
   Normal Gold Ground 12589,11074: picked up
   Normal AntidotePotion Ground 12593,11077: left
   Normal GreaterHealingPotion Ground 12591,11075: left
@@ -282,7 +282,7 @@
   Normal GreaterHealingPotion Ground 12579,11068: left
   Normal Gold Ground 12597,11072: left
   Magic WarHat Ground 12577,11068: left
-  Normal GreaterManaPotion Ground 12575,11068: picked up
+  Normal GreaterManaPotion Ground 12575,11068: left
   Normal Gold Ground 12599,11071: left
 #66 loot in TowerCellarLevel5 (level 56): 6 cells free
   Normal GreaterHealingPotion Ground 12589,11076: left
@@ -293,7 +293,7 @@
   Normal Gold Ground 12586,11070: left
   Normal GreaterHealingPotion Ground 12579,11068: left
   Magic WarHat Ground 12577,11068: left
-  Normal GreaterManaPotion Ground 12575,11068: picked up
+  Normal GreaterManaPotion Ground 12575,11068: left
 #67 fight in TowerCellarLevel5 (level 56): 6 cells free
   Normal Gold Ground 12549,11100: left
   Normal Gold Ground 12551,11100: left

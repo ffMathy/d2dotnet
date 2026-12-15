@@ -1975,3 +1975,7 @@ D2Dotnet.Automation.Goals.LetThroughPolicy.Record(D2Dotnet.Automation.Activities
 D2Dotnet.Automation.Goals.LetThroughPolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
 D2Dotnet.Automation.Goals.LetThroughServices
 static D2Dotnet.Automation.Goals.LetThroughServices.LetThrough(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string? quest) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Automation.Survival.SurvivalContext.PoisonResist.get -> int
+D2Dotnet.Automation.Survival.SurvivalContext.PoisonResist.init -> void
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonPerSecond.get -> System.Func<D2Dotnet.Game.Monster!, D2Dotnet.Difficulty, D2Dotnet.AreaId, double>?
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonPerSecond.init -> void

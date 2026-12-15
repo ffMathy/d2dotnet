@@ -24,7 +24,7 @@ public sealed class MercenaryTenderTests
     public void A_reading_that_stands_still_after_a_potion_pauses_his_potions_for_two_minutes()
     {
         var f = new Fixture();
-        f.Mercenary(life: 60);
+        f.Mercenary(life: 80);
         f.Tend();
         Assert.Empty(f.Input.Keys);
 
@@ -56,7 +56,7 @@ public sealed class MercenaryTenderTests
     public void A_potion_that_raises_his_life_is_followed_by_the_next_after_two_and_a_half_seconds()
     {
         var f = new Fixture();
-        f.Mercenary(life: 60);
+        f.Mercenary(life: 80);
         f.Tend();
         f.Mercenary(life: 20);
         f.Tend();
@@ -77,14 +77,10 @@ public sealed class MercenaryTenderTests
     [Fact]
     public void Hit_for_more_than_the_potion_gave_he_gets_the_next_one()
     {
-        var f = new Fixture();
-        f.Mercenary(life: 60);
+        var f = new Fixture { Healings = 4 };
+        f.Mercenary(life: 80);
         f.Tend();
         f.Mercenary(life: 47);
-        f.Tend();
-        // (Her belt holds two healing potions: the last two go to him only below a quarter.)
-        Assert.Empty(f.Input.Keys);
-        f.Mercenary(life: 24);
         f.Tend();
         Assert.Equal([BeltKey], f.Input.Keys);
 
@@ -111,8 +107,8 @@ public sealed class MercenaryTenderTests
     [Fact]
     public void In_a_pack_he_gets_what_heals_at_once_from_half_his_life_down()
     {
-        var f = new Fixture { Rejuvenations = 2 };
-        f.Mercenary(life: 60);
+        var f = new Fixture { Healings = 1, Rejuvenations = 3 };
+        f.Mercenary(life: 80);
         f.Tend();
         f.Pack(5);
         f.Mercenary(life: 45);
@@ -120,11 +116,24 @@ public sealed class MercenaryTenderTests
         Assert.Contains(f.Lines, l => l.Contains("45%: gave him a RejuvenationPotion", StringComparison.Ordinal));
     }
 
+    /// <summary>The first try of the Chaos Sanctuary: he was given 2 healing and 3 rejuvenations in three minutes, and her healing ran out.</summary>
+    [Fact]
+    public void Two_healing_and_two_rejuvenations_stay_hers_whatever_his_life()
+    {
+        var f = new Fixture { Healings = 2, Rejuvenations = 2 };
+        f.Mercenary(life: 80);
+        f.Tend();
+        f.Pack(5);
+        f.Mercenary(life: 20);
+        f.Tend();
+        Assert.Empty(f.Input.Keys);
+    }
+
     [Fact]
     public void Her_last_rejuvenation_stays_hers_while_she_is_hurt()
     {
         var f = new Fixture { Rejuvenations = 1, HerLife = 60 };
-        f.Mercenary(life: 60);
+        f.Mercenary(life: 80);
         f.Tend();
         f.Pack(5);
         f.Mercenary(life: 20);
@@ -152,7 +161,7 @@ public sealed class MercenaryTenderTests
     public void His_death_is_told_with_his_last_readings_and_the_last_potion()
     {
         var f = new Fixture();
-        foreach (var life in new[] { 60, 45, 20 })
+        foreach (var life in new[] { 80, 45, 20 })
         {
             f.Mercenary(life);
             f.Tend();
@@ -161,7 +170,7 @@ public sealed class MercenaryTenderTests
 
         f.Mercenary(life: 0);
         f.Tend();
-        Assert.Contains("his life 60% 3.0 s, 45% 2.0 s, 20% 1.0 s before; round him no monster; his last potion 1.0 s before.", Assert.Single(f.Lines, l => l.Contains("died", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.Contains("his life 80% 3.0 s, 45% 2.0 s, 20% 1.0 s before; round him no monster; his last potion 2.0 s before.", Assert.Single(f.Lines, l => l.Contains("died", StringComparison.Ordinal)), StringComparison.Ordinal);
     }
 
     private sealed class Fixture : IGameReadSource
@@ -189,7 +198,7 @@ public sealed class MercenaryTenderTests
 
         public int HerLife { get; init; } = 100;
 
-        public int Healings { get; init; } = 2;
+        public int Healings { get; init; } = 3;
 
         public int Rejuvenations { get; init; }
 
@@ -199,7 +208,7 @@ public sealed class MercenaryTenderTests
             Stats = new StatList([new Stat(StatId.Life, HerLife), new Stat(StatId.MaxLife, 100)]),
         };
 
-        // Two healing potions in her belt (not more: the surplus rule is not asked), or as a test has it.
+        // Three healing potions in her belt (one more than are kept for her), or as a test has it.
         private Inventory Inventory => new()
         {
             Belt = new Belt
