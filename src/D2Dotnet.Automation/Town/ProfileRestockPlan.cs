@@ -93,7 +93,21 @@ public sealed class ProfileRestockPlan : IRestockPlan
     // Her profile (the class's, read from her each time: a new character may be of another class).
     private CharacterProfile Profile() => _profiles.For(_player.Player());
 
-    int IRestockPlan.SpareHealing => Profile().Belt.SpareHealing;
+    int IRestockPlan.SpareHealing => SpareHealingNow();
+
+    /// <summary>
+    /// The healing potions carried in the inventory for the mercenary, while one is with her: a belt column's worth, moved
+    /// into the belt as it empties.
+    /// </summary>
+    // (Her belt was all there was for both of them: in run2783 (2026-12-15) the Chaos Sanctuary emptied it, "0 healing and 0
+    // rejuvenations in her belt" at 12:09:20 with his life at 46%, and in run2782 he lay at 41% to 7% from 12:04:07 to his
+    // death at 12:04:23 unhealed, the belt refilled with 3 at 12:02:20 and 5 of its healing potions given to him since,
+    // 2 drunk by her. Every class with a mercenary shares the belt with him the same way.)
+    public const int MercenarySpareHealing = 4;
+
+    // Her profile's spares, and his share while a mercenary is with her.
+    private int SpareHealingNow() =>
+        Profile().Belt.SpareHealing + (_reader.ReadMonsters().Any(m => m.IsMercenary) ? MercenarySpareHealing : 0);
 
     int IRestockPlan.SpareMana => Profile().Belt.SpareMana;
 
@@ -119,7 +133,7 @@ public sealed class ProfileRestockPlan : IRestockPlan
         // (Half the loot room, as for mana, and before it: with the loot room whole, the mana spares took the cells and
         // she went into Nightmare's Dark Wood with no healing potion left, and died to a pack of Brutes.)
         var free = InventoryRoom.FreeCellsOf(carried) - LootRoom / 2;
-        var spare = Math.Max(0, Math.Min(Profile().Belt.SpareHealing - carried.Count(i => i.IsHealingPotion), free));
+        var spare = Math.Max(0, Math.Min(SpareHealingNow() - carried.Count(i => i.IsHealingPotion), free));
         return (Math.Max(0, room), spare);
     }
 

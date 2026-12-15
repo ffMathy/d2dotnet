@@ -2023,3 +2023,4 @@ D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
 D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void
 D2Dotnet.Automation.Town.PortalTracker.Opened.get -> (D2Dotnet.AreaId Area, D2Dotnet.Point At)?
 D2Dotnet.Automation.Town.PortalTracker.Open(D2Dotnet.AreaId area, D2Dotnet.Point at) -> void
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MercenarySpareHealing = 4 -> int
