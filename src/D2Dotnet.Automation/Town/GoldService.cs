@@ -38,6 +38,24 @@ public sealed partial class GoldService
     public const int PersonalMost = 2_500_000;
 
     /// <summary>
+    /// The stash page gold goes into: her own while it has room, else the first shared page with room, each holding
+    /// <see cref="PersonalMost"/> of its own (Icy Veins' forum, "Tip: how to save your gold when dying in Diablo 2
+    /// Resurrected": 2.5 million a shared tab, and safe there from the death's penalty); null when all are full.
+    /// </summary>
+    /// <param name="stashGold">The gold on each page, her own first.</param>
+    public static int? DepositTab(IReadOnlyList<int> stashGold)
+    {
+        ArgumentNullException.ThrowIfNull(stashGold);
+        for (var tab = 0; tab < Math.Max(1, stashGold.Count); tab++)
+        {
+            if ((tab < stashGold.Count ? stashGold[tab] : 0) + DepositOver <= PersonalMost)
+                return tab;
+        }
+
+        return null;
+    }
+
+    /// <summary>
     /// The least worth a walk to the stash while gold farming, where everything carried goes into it (see
     /// <see cref="Movement(int, int, int, bool)"/>).
     /// </summary>
@@ -125,7 +143,8 @@ public sealed partial class GoldService
     public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var purse = _reader.ReadInventory();
-        var movement = Movement(purse.Gold, purse.StashGold.FirstOrDefault(), purse.StashGold.Skip(1).Sum(), _roles.Field.Farming);
+        var into = DepositTab(purse.StashGold);
+        var movement = Movement(purse.Gold, into is { } tab ? purse.StashGold[tab] : PersonalMost, purse.StashGold.Skip(1).Sum(), _roles.Field.Farming);
         if (movement < 0)
         {
             await WithdrawAsync(ui, -movement, sharedOnly: true, cancellationToken).ConfigureAwait(false);
@@ -142,7 +161,10 @@ public sealed partial class GoldService
 
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
-        await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (into is null or 0)
+            await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
+        else
+            await _stash.ShowSharedPageAsync(into.Value - 1, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var gold = _reader.ReadInventory().Gold;
         // (The gold dialog of stage 21: its button, and Enter for what it offers, which is all of it.)

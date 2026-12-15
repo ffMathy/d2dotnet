@@ -247,6 +247,15 @@ public sealed class TownServicesTests
     public void Gold_goes_into_the_stash_once_it_is_much_and_comes_out_only_where_the_shops_do_not_reach(int carried, int personal, int shared, int movement) =>
         Assert.Equal(movement, GoldService.Movement(carried, personal, shared));
 
+    [Fact]
+    public void Gold_goes_to_her_own_page_then_to_the_first_shared_page_with_room()
+    {
+        Assert.Equal(0, GoldService.DepositTab([0, 0, 0, 0]));
+        Assert.Equal(1, GoldService.DepositTab([GoldService.PersonalMost, 0, 0, 0]));
+        Assert.Equal(3, GoldService.DepositTab([GoldService.PersonalMost, GoldService.PersonalMost, GoldService.PersonalMost - 10_000, 5]));
+        Assert.Null(GoldService.DepositTab([GoldService.PersonalMost, GoldService.PersonalMost, GoldService.PersonalMost, GoldService.PersonalMost]));
+    }
+
     [Theory]
     [InlineData(8_622, 0, 8_622)]
     [InlineData(1_000, 50_000, 1_000)]
