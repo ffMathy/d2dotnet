@@ -234,6 +234,7 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")))
         {
             MetAtOnce = near.Sum(f => f.PerSecond * seconds + f.Blast) / life,
+            OneBlowKills = most >= life,
             Parts = new ThreatParts(near.Count, near.Sum(f => f.Hits), stay == ThreatStay.Fighting ? foes.Sum(f => f.KillSeconds) : 0, held, share, blasts, healed,
                 near.SelectMany(f => f.Made).Concat(shocks > 0 ? [(Of: nameof(Element.Lightning), PerSecond: shocks)] : []).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),
         };

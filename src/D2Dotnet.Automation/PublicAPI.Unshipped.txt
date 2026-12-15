@@ -1687,6 +1687,8 @@ D2Dotnet.Automation.World.ThreatReport.LifeShare.get -> double
 D2Dotnet.Automation.World.ThreatReport.LifeShare.init -> void
 D2Dotnet.Automation.World.ThreatReport.MetAtOnce.get -> double
 D2Dotnet.Automation.World.ThreatReport.MetAtOnce.init -> void
+D2Dotnet.Automation.World.ThreatReport.OneBlowKills.get -> bool
+D2Dotnet.Automation.World.ThreatReport.OneBlowKills.init -> void
 D2Dotnet.Automation.World.ThreatReport.Parts.get -> D2Dotnet.Automation.World.ThreatParts?
 D2Dotnet.Automation.World.ThreatReport.Parts.init -> void
 D2Dotnet.Automation.World.ThreatReport.Reason.get -> string!
@@ -1736,6 +1738,7 @@ const D2Dotnet.Automation.Combat.PlainBossTactic.InReach = 30 -> int
 const D2Dotnet.Automation.Combat.ShotLead.HitsAnyway = 1 -> double
 const D2Dotnet.Automation.Combat.ShotLead.SubtilesPerVelocity = 1.17 -> double
 const D2Dotnet.Automation.Farming.LowerDifficultyBases.WorthTheTrip = 50 -> double
+const D2Dotnet.Automation.Goals.PlaceDanger.BurstsTooMuch = 0.6 -> double
 const D2Dotnet.Automation.Goals.PlaceDanger.TooMuch = 2 -> double
 const D2Dotnet.Automation.Goals.PlaceDanger.TooMuchUntried = 1.5 -> double
 const D2Dotnet.Automation.Interaction.DefaultPickupPolicy.RejuvenationsWaiting = 3 -> int

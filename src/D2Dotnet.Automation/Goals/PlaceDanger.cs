@@ -67,6 +67,13 @@ public sealed class PlaceDanger : IPlaceDanger
     // was out by half of what was lost either way. So a place judged from the tables alone has a margin.)
     public const double TooMuchUntried = 1.5;
 
+    /// <summary>
+    /// The share from which a place whose worst pack bursts (dolls, Undead Stygian and the like) is too dangerous: a burst is not
+    /// drunk through or stepped out of, as the measured fights the other limits come from are. (Both deaths in the Durance of
+    /// Hate, 14 December 2026, 04:27 and 10:30: Stygian Dolls bursting together, from 87 % and 58 % of her life to none.)
+    /// </summary>
+    public const double BurstsTooMuch = 0.6;
+
     /// <summary>Whether the assessment has been held to fights in the place (null: taken as held).</summary>
     public Func<AreaId, bool>? Fought { get; init; }
 
@@ -92,13 +99,18 @@ public sealed class PlaceDanger : IPlaceDanger
 
     /// <summary>By what <paramref name="threats"/> makes of a place: the worse of its packs and of who stands there for certain, with their guards and curses.</summary>
     public PlaceDanger(IThreatAssessment threats)
-        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.Grade == ThreatGrade.Deadly ? Math.Max(TooMuch, worst.LifeShare) : worst.LifeShare)
+        // (Shut whatever the share where one blow or burst takes all her life, which the share does not show: the Durance's dolls,
+        // 14 December 2026. Not for the Deadly grade by the share alone: that is graded from 60 %, and kept the rescue on Mount
+        // Arreat waiting on Siege Beasts said to take 76 % after the limit was raised to 200 %.)
+        : this((her, area) => threats.AssessArea(her, area).Worst is var worst && worst.OneBlowKills ? Math.Max(TooMuch, worst.LifeShare)
+            : worst.Parts is { Blasts: > 0 } ? worst.LifeShare * TooMuch / BurstsTooMuch : worst.LifeShare)
     {
         ArgumentNullException.ThrowIfNull(threats);
         _reason = (her, area) => threats.AssessArea(her, area) is var a ? $"{(a.Worst == a.Encounter ? "who stands there" : "its packs")}: {a.Worst.Reason}" : null;
     }
 
     private readonly Func<MainPlayer, AreaId, string?>? _reason;
+
 
     /// <inheritdoc/>
     public PlaceVerdict? TooDangerous(MainPlayer her, AreaId place, Difficulty difficulty)
