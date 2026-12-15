@@ -310,8 +310,25 @@ internal sealed class BossRounds
                     if (guardFights.Count > 0 && waits < 6 && Guards(found, PlainBossTactic.Coming).Count > 0)
                     {
                         waits++;
-                        for (var i = 0; i < 40 && Guards(found).Count == 0; i++)
+                        // Only while they do come: the nearest of them no nearer in half a second, and the wait is over.
+                        // (Run 2786: 8 s stood still for Storm Casters and Oblivion Knights who kept their places.)
+                        double Nearest() => Guards(found, PlainBossTactic.Coming).Select(g => _player.Player().Position.DistanceTo(g.Position)).DefaultIfEmpty(double.MaxValue).Min();
+                        var nearest = Nearest();
+                        for (var i = 1; i <= 40 && Guards(found).Count == 0; i++)
+                        {
                             await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossRounds.LetThemCome", cancellationToken).ConfigureAwait(false);
+                            if (i % 10 != 0)
+                                continue;
+                            var now = Nearest();
+                            if (now > nearest - 1)
+                            {
+                                waits = 6;
+                                break;
+                            }
+
+                            nearest = now;
+                        }
+
                         if (Guards(found).Count > 0)
                             continue;
                     }
