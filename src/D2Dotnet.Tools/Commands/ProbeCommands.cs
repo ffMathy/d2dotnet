@@ -132,7 +132,16 @@ public sealed class GearProbe : LiveProbeCommand
             // Her own points, the best of it all together, and one that waits for points.
             var her = game.Player();
             output.WriteLine($"Level {her.Level}, {her.BaseStats.GetValue(StatId.Strength)} strength and {her.BaseStats.GetValue(StatId.Dexterity)} dexterity of her own.");
-            output.WriteLine($"Best together: {string.Join(", ", game.Outfits.Best().Pieces.Select(p => $"{p.Class} ({p.Location})"))}.");
+            var best = game.Outfits.Best();
+            output.WriteLine($"Best together: {string.Join(", ", best.Pieces.Select(p => $"{p.Class} ({p.Location})"))} (worth {best.Worth:F1}).");
+            // What each worn piece is worth to the outfit: the best of all without it, and what takes its place.
+            var all = reader.ReadInventory().Items;
+            foreach (var piece in best.Pieces.Where(p => p.Location == ItemLocation.Equipped))
+            {
+                var without = game.Outfits.Best(her, [.. all.Where(i => i.Id != piece.Id)]);
+                output.WriteLine($"  without the worn {piece.Class}: worth {without.Worth - best.Worth:+0.0;-0.0}, in its place {string.Join(", ", without.Pieces.Where(p => !best.Holds(p.Id)).Select(p => $"{p.Class} ({p.Location})").DefaultIfEmpty("nothing"))}.");
+            }
+
             if (game.Outfits.Waiting() is { } waiting)
                 output.WriteLine($"{waiting.Lacks} short of {waiting.For} (the outfit {waiting.Gain:+0;-0}: {waiting.Why}).");
             // The set items she owns, set by set: what each set's pieces together would add with their bonuses.

@@ -320,7 +320,10 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         var forHim = now.Mercenary is { } mercenary && gear.IsMercenaryUpgrade(item, mercenary, now.Wears);
         if (gear.SlotOf(item) is not GearSlot.None)
         {
-            if (gear.IsUpgrade(item, now.Her, now.Worn))
+            // (With an outfit planner, "better" is what the wearing asks: the best of all she owns, her charms counted. 15 December
+            // 2026: two resistance rings kept for hours as "better than what she wears", +6 and +2 by the worn set alone, never put
+            // on: with her charms her fire resistance was at its cap, and the outfit was worse by 2.3 without her Energy ring.)
+            if (Outfits is { } outfits ? item.IsIdentified && outfits.Best().Holds(item.Id) : gear.IsUpgrade(item, now.Her, now.Worn))
                 return new Wish(WishKind.Gear, "better than what she wears");
             if (gear.IsWorthRepairing(item, now.Her, now.Worn))
                 return new Wish(WishKind.Gear, "better than what she wears, once it is repaired");
@@ -330,8 +333,6 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 ? now.Pair.Value : gear.PairOfHands(now.Her, now.Worn, owned);
             if (pair.Any(p => p.Id == item.Id))
                 return new Wish(WishKind.Gear, "a weapon and a shield, better together than what she holds");
-            if (item.IsIdentified && Outfits?.Best().Holds(item.Id) == true)
-                return new Wish(WishKind.Gear, "part of the best she can wear together");
             if (item.Quality == ItemQuality.Set && gear.SetGroup(now.Her, now.Worn, owned).Any(p => p.Id == item.Id))
                 return new Wish(WishKind.Gear, "better than what she wears together with the rest of its set");
         }

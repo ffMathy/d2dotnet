@@ -53,6 +53,23 @@ public sealed class WishListTests
         Assert.Null(wishes.For(far));
     }
 
+    // (15 December 2026: two resistance rings kept for hours as "better than what she wears" and never put on: by the worn set
+    // alone they were, with her charms her fire resistance was at its cap and the outfit was worse.)
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void A_ring_better_only_without_her_charms_is_not_kept_as_better_than_what_she_wears(CharacterClass characterClass)
+    {
+        var worn = Of("rin", 8, new Stat(StatId.MaxLife, 10)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped };
+        var other = Of("rin", 9, new Stat(StatId.MaxLife, 10)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Equipped, Position = new Point(7, 0) };
+        var ring = Of("rin", 20, new Stat(StatId.FireResist, 30)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
+        var charm = Of("cm3", 21, new Stat(StatId.FireResist, 200)) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory };
+        var without = new Bank(characterClass, [worn, other, ring]);
+        Assert.Equal(new Wish(WishKind.Gear, "better than what she wears"), without.Get<IWishList>().For(ring));
+        var with = new Bank(characterClass, [worn, other, ring, charm]);
+        Assert.NotEqual(new Wish(WishKind.Gear, "better than what she wears"), with.Get<IWishList>().For(ring));
+    }
+
     [GoldenFact]
     public void Keys_and_gems_are_wanted_up_to_a_number_and_the_rest_may_be_sold()
     {

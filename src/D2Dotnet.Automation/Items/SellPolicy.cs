@@ -46,7 +46,8 @@ public sealed class SellPolicy : IGameLifecycleHandler
                // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
                && item.Class != ItemId.Key
                && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted))
-               && !_gear.IsUpgrade(item, player, equipped)
+               // (With a wish list, whether it is better than what she wears is its question: the outfit planner's, her charms counted.)
+               && (Wishes is not null || !_gear.IsUpgrade(item, player, equipped))
                && !IsGoodCharm(item, player)
                && !_gear.IsBase(item)
                // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
