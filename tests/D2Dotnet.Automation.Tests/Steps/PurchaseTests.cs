@@ -114,6 +114,18 @@ public sealed class PurchaseTests
         Assert.Equal(["close", "open"], opener.Told);
     }
 
+    [Fact]
+    public async Task A_gamble_s_price_is_read_with_the_game_told_the_cursor_is_over_it()
+    {
+        // (run2782: the aim alone was kept for a click that never came; the game showed no tooltip, no gamble was bought.)
+        var amulet = new Item { Id = new UnitId(9), Class = ItemId.Amulet, Info = Info(ItemId.Amulet, "amul"), Location = ItemLocation.Vendor, Position = new Point(9, 1), Quality = ItemQuality.LowQuality };
+        _scene.Game.Inventory = _scene.Game.Inventory with { Items = [amulet] };
+        _scene.Ui.AimLeftPanel(HdLayout.Default.VendorGrid.CentreOfCells((9, 1), 1, 1));
+        var over = _scene.Input.Aim;
+        var gamble = Shop(tooltip: () => _scene.Input.Hovered == over ? "Amulet\nCost: 1500" : null);
+        Assert.True(await gamble.BuyThisAsync(amulet, atMost: 5_000));
+    }
+
     private sealed class Opener(Action closed) : INpcDialogOpener
     {
         public List<string> Told { get; } = [];
@@ -132,12 +144,12 @@ public sealed class PurchaseTests
         }
     }
 
-    private VendorPanel Shop(INpcDialogOpener? opener = null) => new(_scene.Game.Reader, _scene.Ui,
+    private VendorPanel Shop(INpcDialogOpener? opener = null, Func<string?>? tooltip = null) => new(_scene.Game.Reader, _scene.Ui,
         new NpcDialog(_scene.Game.Reader, _scene.Input, () => _scene.Game.Player!, _scene.Clock, TestHost.Stand<ILearnedClickStore>(),
             new Lazy<INpcDialogOpener>(() => opener ?? TestHost.Stand<INpcDialogOpener>()), TestHost.Stand<IScreenAim>()), _scene.Clock, HdLayout.Default)
     {
         Pace = _pace,
-        ReadTooltip = () => $"{_scene.Now:O}\nCost: 500",
+        ReadTooltip = tooltip ?? (() => $"{_scene.Now:O}\nCost: 500"),
     };
 
     private static Item Good(uint id, ItemId item, int x) =>

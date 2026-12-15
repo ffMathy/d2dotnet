@@ -47,6 +47,9 @@ internal sealed class PanelScene
 
         public void AimAt((int X, int Y) screen) => _aim = screen;
 
+        /// <summary>Where the next click or key aims.</summary>
+        public (int X, int Y) Aim => _aim;
+
         public void LeftClick() => Click(nameof(LeftClick));
 
         public void RightClick() => Click(nameof(RightClick));
@@ -67,11 +70,19 @@ internal sealed class PanelScene
         {
         }
 
-        public T Peek<T>((int X, int Y) screen, Func<T> read) => read();
+        /// <summary>Where the game was last told the cursor is (a peek, a click); null before any.</summary>
+        public (int X, int Y)? Hovered { get; private set; }
+
+        public T Peek<T>((int X, int Y) screen, Func<T> read)
+        {
+            Hovered = screen;
+            return read();
+        }
 
         private void Click(string kind)
         {
             Kinds.Add(kind);
+            Hovered = _aim;
             Clicked(kind, _aim);
         }
     }

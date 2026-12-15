@@ -21,24 +21,35 @@ public sealed class ShopProbe : LiveProbeCommand
     {
         var (process, output) = (game.Process, context.Output);
         var until = DateTime.UtcNow.AddSeconds(int.Parse(arguments.Option("seconds") ?? "300"));
-        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var seen = new Dictionary<string, string>(StringComparer.Ordinal);
         while (DateTime.UtcNow < until)
         {
             var manager = process.ReadPointer(unchecked(process.ModuleBaseAddress + game.Reader.Offsets.PanelManager));
             foreach (var (panel, name) in Children(process, manager).Where(c => c.Name.Contains("Vendor", StringComparison.Ordinal) || c.Name.Contains("Gamb", StringComparison.Ordinal) || c.Name.Contains("Shop", StringComparison.Ordinal) || c.Name.Contains("Trade", StringComparison.Ordinal)))
                 Dump(process, panel, name, 0, seen, output);
+            var goods = string.Join(", ", game.Reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor)
+                .Select(i => $"{i.Quality} {i.Class} page {i.Page} at {i.Position.X},{i.Position.Y}{(i.IsHovered ? " HOVERED" : "")}"));
+            if (!seen.TryGetValue("goods", out var shownGoods) || shownGoods != goods)
+                output.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] goods: {goods}");
+            seen["goods"] = goods;
             Thread.Sleep(100);
         }
 
         return 0;
     }
 
-    private static void Dump(GameProcess process, nuint widget, string path, int depth, HashSet<string> seen, TextWriter output)
+    private static void Dump(GameProcess process, nuint widget, string path, int depth, Dictionary<string, string> seen, TextWriter output)
     {
         var shown = process.ReadByte(unchecked(widget + 0x50)) != 0 && process.ReadByte(unchecked(widget + 0x51)) != 0;
-        var line = $"{path} shown {shown}" + (Text(process, widget, 0x558, 0x568) is { } text ? $" text@558 \"{text.ReplaceLineEndings(" | ")}\"" : "");
-        if (seen.Add(line))
-            output.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {line}");
+        // (Every text of the widget with a price in it, wherever it is held: a gamble's may not be where a sale's is.)
+        var priced = Enumerable.Range(0, 0x100).Select(i => (nuint)(i * 8))
+            .Select(at => (At: at, Text: Text(process, widget, at, at + 0x10)))
+            .Where(t => t.Text is { } x && x.Contains("Cost", StringComparison.Ordinal))
+            .Select(t => $" text@{t.At:X} \"{t.Text!.ReplaceLineEndings(" | ")}\"");
+        var line = $"shown {shown}" + (Text(process, widget, 0x558, 0x568) is { } text ? $" text@558 \"{text.ReplaceLineEndings(" | ")}\"" : " text@558 none") + string.Concat(priced);
+        if (!seen.TryGetValue(path, out var before) || before != line)
+            output.WriteLine($"[{DateTime.Now:HH:mm:ss.fff}] {path} {line}");
+        seen[path] = line;
         if (depth < 4)
             foreach (var (child, name) in Children(process, widget))
                 Dump(process, child, $"{path}/{name}", depth + 1, seen, output);
@@ -51,7 +62,7 @@ public sealed class ShopProbe : LiveProbeCommand
             var (text, length) = (process.ReadPointer(unchecked(widget + at)), process.ReadUInt32(unchecked(widget + lengthAt)));
             return text == 0 || length is 0 or > 2000 ? null : process.ReadString(text, (int)length);
         }
-        catch (InvalidOperationException)
+        catch (Exception error) when (error is not D2Dotnet.Automation.World.AutomationInterruptedException)
         {
             return null;
         }

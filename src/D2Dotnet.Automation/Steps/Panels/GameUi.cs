@@ -188,15 +188,26 @@ public sealed partial class GameUi
         _input.RightClickStandingStill();
     }
 
-    /// <summary>The cursor over a point of a left panel, without a click (as <see cref="ClickLeftPanel"/> has the point).</summary>
-    public void AimLeftPanel((int X, int Y) point)
+    /// <summary>
+    /// The cursor over a point of a left panel, without a click (as <see cref="ClickLeftPanel"/> has the point): the game is
+    /// told the cursor moved there, so it shows what is under it (a shop's goods and their price).
+    /// </summary>
+    // (An aim alone is only kept for the next click or key: the game was told nothing, and no gamble at Jamella ever
+    // showed a price, run2782: the shop panel's text stayed empty all through the second of each look.)
+    public void HoverLeftPanel((int X, int Y) point) => _input.Peek(LeftPanelScreen(point), () => true);
+
+    /// <summary>Where the next click or key aims: a point of a left panel (as <see cref="ClickLeftPanel"/> has it). The game is told nothing till then.</summary>
+    public void AimLeftPanel((int X, int Y) point) => _input.AimAt(LeftPanelScreen(point));
+
+    // A point of a left panel in screen pixels, with the calibration the stat buttons found (by height, when none is kept yet).
+    private (int X, int Y) LeftPanelScreen((int X, int Y) point)
     {
         LoadCalibration();
         var (left, top, width, height) = _window.ClientArea();
         var s = _calibration?.Scale() ?? height / _layout.ReferenceHeight;
         var x = left + width * _layout.LeftAnchor.X + (_layout.LeftPanel.X + point.X) * s;
         var y = top + height * _layout.LeftAnchor.Y + (_layout.LeftPanel.Y + point.Y) * s;
-        _input.AimAt(((int)Math.Round(x), (int)Math.Round(y)));
+        return ((int)Math.Round(x), (int)Math.Round(y));
     }
 
     /// <summary>Clicks a point of a right panel (the inventory, the skill tree), in reference pixels from its corner.</summary>
