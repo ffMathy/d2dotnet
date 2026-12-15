@@ -1,7 +1,7 @@
 using System.Collections.Frozen;
 using D2Dotnet.Game;
 
-namespace D2Dotnet.Automation.Goals;
+namespace D2Dotnet.Automation.World;
 
 /// <summary>Where each quest is fought: the hardest place it takes her to, and what a player calls what waits there.</summary>
 public static class QuestPlaces

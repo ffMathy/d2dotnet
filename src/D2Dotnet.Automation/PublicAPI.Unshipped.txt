@@ -604,7 +604,6 @@ D2Dotnet.Automation.Goals.PlaceVerdict.LifeShare.get -> double
 D2Dotnet.Automation.Goals.PlaceVerdict.PlaceVerdict(double lifeShare, System.Func<(D2Dotnet.Game.Element Element, int Has, int Wanted)?>! lacking) -> void
 D2Dotnet.Automation.Goals.PlaceVerdict.Reason.get -> string?
 D2Dotnet.Automation.Goals.PlaceVerdict.Reason.init -> void
-D2Dotnet.Automation.Goals.QuestPlaces
 D2Dotnet.Automation.Goals.SafePlacePolicy
 D2Dotnet.Automation.Goals.SafePlacePolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
 D2Dotnet.Automation.Goals.SafePlacePolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
@@ -1640,6 +1639,7 @@ D2Dotnet.Automation.World.NeedTownException.ForHerLife.get -> bool
 D2Dotnet.Automation.World.NeedTownException.ForHerLife.init -> void
 D2Dotnet.Automation.World.PlayerGrid.Costs.get -> System.Func<D2Dotnet.Game.MainPlayer!, D2Dotnet.Maps.GroundCosts?>?
 D2Dotnet.Automation.World.PlayerGrid.Costs.init -> void
+D2Dotnet.Automation.World.QuestPlaces
 D2Dotnet.Automation.World.ResistancePierce
 D2Dotnet.Automation.World.ResistancePierce.Left(D2Dotnet.Game.MainPlayer! player, D2Dotnet.StatId resistance, int own, int cursed = 0) -> int
 D2Dotnet.Automation.World.ResistancePierce.ResistancePierce(System.Lazy<D2Dotnet.Data.SkillDamage!>? masteries = null) -> void
@@ -1946,7 +1946,6 @@ static D2Dotnet.Automation.Farming.SocketWays.operator !=(D2Dotnet.Automation.Fa
 static D2Dotnet.Automation.Farming.SocketWays.operator ==(D2Dotnet.Automation.Farming.SocketWays? left, D2Dotnet.Automation.Farming.SocketWays? right) -> bool
 static D2Dotnet.Automation.Goals.Goals.CompleteEachDifficulty(D2Dotnet.Automation.Quests.QuestScope scope, D2Dotnet.Automation.Quests.QuestCatalog! catalog, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Goals.PlacedActivity!>? extras = null) -> D2Dotnet.Automation.Goals.IGoal!
 static D2Dotnet.Automation.Goals.LetThroughServices.LetThrough(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string? quest) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
-static D2Dotnet.Automation.Goals.QuestPlaces.Of(D2Dotnet.QuestId quest) -> (D2Dotnet.AreaId Place, string! Name)?
 static D2Dotnet.Automation.Items.BaseHunter.WorthTheRound(int gold, bool savingUp) -> bool
 static D2Dotnet.Automation.Items.BasePrices.AtMost(D2Dotnet.Data.ItemInfo! kind) -> int
 static D2Dotnet.Automation.Items.BasePrices.Worth(double gain) -> int
@@ -2053,6 +2052,7 @@ static D2Dotnet.Automation.Town.TownSeller.RunewordOfNoUse(bool canWear, bool up
 static D2Dotnet.Automation.Town.TownTaskWords.Doing(string! task) -> string?
 static D2Dotnet.Automation.World.AreaThreat.operator !=(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
 static D2Dotnet.Automation.World.AreaThreat.operator ==(D2Dotnet.Automation.World.AreaThreat? left, D2Dotnet.Automation.World.AreaThreat? right) -> bool
+static D2Dotnet.Automation.World.QuestPlaces.Of(D2Dotnet.QuestId quest) -> (D2Dotnet.AreaId Place, string! Name)?
 static D2Dotnet.Automation.World.ThreatParts.operator !=(D2Dotnet.Automation.World.ThreatParts? left, D2Dotnet.Automation.World.ThreatParts? right) -> bool
 static D2Dotnet.Automation.World.ThreatParts.operator ==(D2Dotnet.Automation.World.ThreatParts? left, D2Dotnet.Automation.World.ThreatParts? right) -> bool
 static D2Dotnet.Automation.World.ThreatReport.None.get -> D2Dotnet.Automation.World.ThreatReport!

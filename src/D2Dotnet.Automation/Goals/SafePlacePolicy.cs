@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.World;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
