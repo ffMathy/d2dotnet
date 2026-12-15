@@ -60,6 +60,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // How long the poison on her may still last: the longest of those near her that poison, by the tables (25 frames a second),
     // shortened by her poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
     // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when she is not poisoned.
+    // Beyond this none hits her in melee: her loss is the poison's (and a shooter's).
+    private const int PoisonAloneBeyond = 6;
+
     internal double PoisonLeft(SurvivalContext c)
     {
         if (!c.States.Contains(StateId.Poison) || PoisonFrames is not { } frames || c.Difficulty is not { } difficulty)
@@ -144,8 +147,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (Poisoned: what she is losing now, the poison's drain in it, over all the poison has left, not only while she leaves;
         // run274 fought on poisoned at 28 % and died. Only the loss seen: what the monsters about might still do is counted
         // over the way out alone, as before; over the poison's 14 s it drove her out at full life, run2730 03:54:42.)
+        // (Only with no monster about to hit her: the loss seen is then the poison's alone. Beside a pack it is mostly their blows,
+        // and over 20 s it drove her out at 90 %, run2731 04:11:40. The poison's own drain from the tables is to come.)
         var what0 = "";
-        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes)
+        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes) && !c.EnemiesWithin(PoisonAloneBeyond).Any()
             && LifeAfter(v, poisonLeft, 0, best) is var afterPoison && afterPoison < leftAtQuit)
             (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more");
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";

@@ -421,13 +421,15 @@ public sealed class DefaultSurvivalPolicyTests
     public void Poisoned_the_poison_left_by_the_tables_counts_not_only_the_way_out(CharacterClass @class)
     {
         var poisonAware = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonFrames = (_, _) => 250 };
-        var fight = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(4)), 3)) with { States = [StateId.Poison] };
+        var fight = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(4, distance: 12)), 3)) with { States = [StateId.Poison] };
         bool Out(SurvivalDecision d) => d.Action is SurvivalAction.LeaveGame or SurvivalAction.Retreat or SurvivalAction.DrinkRejuvenation;
         Assert.False(Out(Policy.Evaluate(fight)));
         Assert.True(Out(poisonAware.Evaluate(fight)));
         Assert.False(Out(poisonAware.Evaluate(fight with { States = [] })));
         // (At full life, losing nothing, the pack about does not drive her out for being poisoned: run2730, 03:54:42.)
         Assert.False(Out(poisonAware.Evaluate(InNightmare(Context(life: 100, @class: @class, enemies: Pack(4))) with { States = [StateId.Poison] })));
+        // (Beside a pack in melee its blows are most of the loss: not counted over the poison's length, run2731 04:11:40.)
+        Assert.False(Out(poisonAware.Evaluate(fight with { Enemies = Pack(4) })));
         Assert.Equal(14, poisonAware.PoisonLeft(fight)); // (Nightmare's -40 % lengthens it)
         Assert.Equal(7, poisonAware.PoisonLeft(fight with { PoisonLengthReduced = 70 }));
         Assert.Equal(2.5, poisonAware.PoisonLeft(fight with { Difficulty = Difficulty.Normal, PoisonLengthReduced = 90 }));
