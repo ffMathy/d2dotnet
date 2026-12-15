@@ -440,6 +440,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!_retreat.Options.HitAndRunAreas.Contains(player.Area) || Now() < _bringNotBefore || OwnPortalHere(player, BroughtWithin) is not null
             || _roles.Threats.Disturbed(_roles.Monsters, player, ClearToOpen) || ScrollsCarried() <= ScrollsKept)
             return;
+        // (How far the one left behind was, if it is seen at all: the game drops objects of rooms far off.)
+        var left = OwnPortalHere(player, int.MaxValue) is { } old ? $"{player.Position.DistanceTo(old.Position):F0} behind" : "out of sight";
+        Log(_logger, $"Her portal brought along: the last one {left}.");
         if (!await OpenHereAsync(player, TimeSpan.FromSeconds(1.2), cancellationToken).ConfigureAwait(false))
             _bringNotBefore = Now().AddSeconds(10);
     }
@@ -454,9 +457,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     }
 
     // How far behind her portal may stand, how clear it is to be round her to open another, and the scrolls not used for it.
-    // Three teleports back is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in 30 s in the
-    // Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last.
-    private const int BroughtWithin = 3 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
+    // Eight teleports back (some 2 s of hops) is still a way out: at 35 (one hop) she opened one after nearly every hop, 6 in
+    // 30 s in the Chaos Sanctuary (run2777, 09:04:06-09:05:22), each one closing the last; at three hops still 5 in 7 s
+    // (run2780, 10:18:43-10:18:50), her hops 0.3 s apart.
+    private const int BroughtWithin = 8 * OneHop, ClearToOpen = 15, ScrollsKept = 3;
 
     private DateTime _bringNotBefore;
 

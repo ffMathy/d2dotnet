@@ -258,6 +258,12 @@ public sealed class TownVisitProfile
         new(TownTaskNames.ReplaceBroken),
         new(TownTaskNames.RefillBelt),
         new(TownTaskNames.TopUpPotions),
+        // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million she
+        // never gambled. What a gamble gave is identified, and sold when of no use, in the same visit.)
+        new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler")
+        {
+            IfChanged = [new(TownTaskNames.IdentifyLeftovers), new(TownTaskNames.CloseDialog)],
+        },
         // (The potions bought for the cube's rejuvenations are in the inventory then: made, and into their column.)
         new(TownTaskNames.CubeRejuvenations),
         new(TownTaskNames.RefillBelt),

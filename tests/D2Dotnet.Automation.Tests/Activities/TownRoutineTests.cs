@@ -303,7 +303,7 @@ public sealed class TownRoutineTests
     {
         var h = Harness.ForDefaults();
         await h.Routine().RunAsync(TownVisitProfile.Quick);
-        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "RefillBelt", "TopUpPotions", "CubeRejuvenations", "RefillBelt"], h.Log);
+        Assert.Equal(["AnnounceQuickVisit", "RepairBroken", "ReplaceBroken", "RefillBelt", "TopUpPotions", "Gamble [over a million gold: rings, amulets and circlets gambled at the act's gambler]", "CubeRejuvenations", "RefillBelt"], h.Log);
     }
 
     // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.

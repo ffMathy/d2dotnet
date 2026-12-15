@@ -264,7 +264,12 @@ public sealed class CrowdBlast : IAttackTactics
         }
 
         if (went)
+        {
             _cooldowns.Cast(skill, at);
+            // (Which spell her mana went on: Static Field's casts took 25% off none of those in its reach, run2778.)
+            var now = _player.Player();
+            CombatLog.Line(_logger, $"Cast as {skill} ({cost} mana): mode {now.Mode}, right hand {now.RightSkill}, left hand {now.LeftSkill}, mana {before} to {now.GetStat(StatId.Mana) ?? 0}, at each click {string.Join(", ", seen)}.");
+        }
         CombatLog.Line(_logger, went ? $"{skill} {why}." : $"{skill} {why}: not cast, her mana did not fall ({at.DistanceTo(_player.Player().Position):F0} off, the line {(Line?.Open(skill, _player.Player().Position, at) == false ? "blocked" : "open")}, mana {before} at the most and it costs {cost}; what she was at, the spell in her hand and her mana at each click: {string.Join(", ", seen)}; hers coming down there: {_reader.ReadMissiles().Count(m => m.Position.DistanceTo(at) <= 2)}).");
         return went;
     }
