@@ -206,7 +206,10 @@ public sealed class FightEngine : IMonsterFight
             var unreached = session.Attacks == 0 && first is not null && _monsters.IsSummoner(first);
             _blacklist.GiveUp(id, unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1));
             _screenshots.Screenshot($"gave up on {name}");
-            if (first is not null && !unreached && endLife >= (startLife ?? 100))
+            // (Only after shots that did nothing: no shot at all, a wall between, says nothing of what hurts it. Run 2793: Oblivion
+            // Knights and Storm Casters left alone in the Chaos Sanctuary after three times "round the wall", and the clearing
+            // before each seal fought none of them.)
+            if (first is not null && !unreached && session.Attacks > 0 && endLife >= (startLife ?? 100))
             {
                 var key = (_player.Player().Area, first.Class);
                 if (_blacklist.NoteUnhurt(key.Area, key.Class) == 3)
