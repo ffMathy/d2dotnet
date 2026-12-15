@@ -424,7 +424,7 @@ public sealed class DefaultSurvivalPolicyTests
         var fight = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(4, distance: 12)), 3)) with { States = [StateId.Poison] };
         bool Out(SurvivalDecision d) => d.Action is SurvivalAction.LeaveGame or SurvivalAction.Retreat or SurvivalAction.DrinkRejuvenation;
         Assert.False(Out(Policy.Evaluate(fight)));
-        Assert.True(Out(poisonAware.Evaluate(fight)));
+        Assert.False(Out(poisonAware.Evaluate(fight))); // (off until the poison's own drain is known: run2732 04:46:25)
         Assert.False(Out(poisonAware.Evaluate(fight with { States = [] })));
         // (At full life, losing nothing, the pack about does not drive her out for being poisoned: run2730, 03:54:42.)
         Assert.False(Out(poisonAware.Evaluate(InNightmare(Context(life: 100, @class: @class, enemies: Pack(4))) with { States = [StateId.Poison] })));

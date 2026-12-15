@@ -63,6 +63,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     // Beyond this none hits her in melee: her loss is the poison's (and a shooter's).
     private const int PoisonAloneBeyond = 6;
 
+    // Whether the poison's drain a second is its own (from the tables), not the loss seen: not yet.
+    private const bool PoisonDrainKnown = false;
+
     internal double PoisonLeft(SurvivalContext c)
     {
         if (!c.States.Contains(StateId.Poison) || PoisonFrames is not { } frames || c.Difficulty is not { } difficulty)
@@ -150,7 +153,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (Only with no monster about to hit her: the loss seen is then the poison's alone. Beside a pack it is mostly their blows,
         // and over 20 s it drove her out at 90 %, run2731 04:11:40. The poison's own drain from the tables is to come.)
         var what0 = "";
-        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes) && !c.EnemiesWithin(PoisonAloneBeyond).Any()
+        // (Off until the drain is the poison's own from the tables: shooters' hits too are in the loss seen, and over 20 s they
+        // drove her out of the Chaos Sanctuary at 72 %, run2732 04:46:25.)
+        if (PoisonDrainKnown && PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes) && !c.EnemiesWithin(PoisonAloneBeyond).Any()
             && LifeAfter(v, poisonLeft, 0, best) is var afterPoison && afterPoison < leftAtQuit)
             (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more");
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
