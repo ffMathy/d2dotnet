@@ -48,6 +48,24 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     public DefaultSurvivalPolicy(SurvivalOptions options, GameDatabase data)
         : this(options, id => data.Monsters.Find(id)?.Poisons == true, new PotionEffects(data))
     {
+        PoisonFrames = (id, difficulty) => data.Monsters.Find(id)?.PoisonFrames[(int)difficulty] ?? 0;
+    }
+
+    /// <summary>
+    /// The longest poison a monster class's hits give, in frames, on a difficulty (null: not known, the poison counted only while
+    /// the way out is taken).
+    /// </summary>
+    public Func<MonsterId, Difficulty, int>? PoisonFrames { get; init; }
+
+    // How long the poison on her may still last: the longest of those near her that poison, by the tables (25 frames a second),
+    // shortened by her poison length reduction (at most 75 %) in Normal; in Nightmare and Hell the difficulty's penalty on it is
+    // not known here, so none is counted (Bkelly's "Tao of Poison"; a capped 75 %, Lurker Lounge). 0 when she is not poisoned.
+    internal double PoisonLeft(SurvivalContext c)
+    {
+        if (!c.States.Contains(StateId.Poison) || PoisonFrames is not { } frames || c.Difficulty is not { } difficulty)
+            return 0;
+        var longest = c.EnemiesWithin(ShotFrom).Select(m => frames(m.Class, difficulty)).DefaultIfEmpty(0).Max() / 25.0;
+        return difficulty == Difficulty.Normal ? longest * (1 - (Math.Clamp(c.PoisonLengthReduced, 0, 75) / 100.0)) : longest;
     }
 
     /// <summary>The act bosses, whose fights the rejuvenation potions are kept for.</summary>
@@ -122,6 +140,10 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         var threat = ThreatOf(c, around, v.Max);
         var best = BestHealing(c, v);
         var leftAtQuit = LifeAfter(v, Seconds(_options.QuitTakes), threat.Loss, best);
+        // (Poisoned: what the poison takes over all it has left, not only while she leaves; run274 died of a Venom Lord's,
+        // fought on at 28 %.)
+        if (PoisonLeft(c) is > 0 and var poisonLeft && poisonLeft > Seconds(_options.QuitTakes))
+            leftAtQuit = Math.Min(leftAtQuit, LifeAfter(v, poisonLeft, threat.Loss, best));
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}";
 
         if (c.Retreating)

@@ -93,6 +93,12 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     /// </summary>
     public bool Poisons { get; init; }
 
+    /// <summary>
+    /// The longest poison of its hits, in frames (25 a second), in Normal, Nightmare and Hell: the <c>El1Dur</c> to <c>El3Dur</c>
+    /// columns of a <c>pois</c> element, and their <c>(N)</c> and <c>(H)</c>; 0 where it poisons not.
+    /// </summary>
+    public IReadOnlyList<int> PoisonFrames { get; init; } = [0, 0, 0];
+
     /// <summary>The resistances in Normal (the <c>ResDm</c>, <c>ResMa</c>, <c>ResFi</c>, <c>ResLi</c>, <c>ResCo</c> and <c>ResPo</c> columns).</summary>
     public Resistances Resistances { get; init; }
 

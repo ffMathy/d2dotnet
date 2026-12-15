@@ -94,6 +94,9 @@ public sealed record SurvivalContext
     /// <summary>The difficulty of the game, or null when not known yet.</summary>
     public Difficulty? Difficulty { get; init; }
 
+    /// <summary>Her poison length reduction, in percent (her stat PoisonLengthReduced).</summary>
+    public int PoisonLengthReduced { get; init; }
+
     /// <summary>True on the way to town (a retreat under way).</summary>
     public bool Retreating { get; init; }
 

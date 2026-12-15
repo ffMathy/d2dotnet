@@ -413,4 +413,20 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.DrinkMana, Policy.Evaluate(beset with { Belt = BeltOf(Potion(PotionType.Mana, 0)) }).Action);
         Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { UsesMana = false }));
     }
+
+    /// <summary>Poisoned beside a poisoning pack: the poison's whole length counts, so she gets out sooner; without poison nothing changes.</summary>
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void Poisoned_the_poison_left_by_the_tables_counts_not_only_the_way_out(CharacterClass @class)
+    {
+        var poisonAware = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonFrames = (_, _) => 250 };
+        var fight = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(4)), 3)) with { States = [StateId.Poison] };
+        bool Out(SurvivalDecision d) => d.Action is SurvivalAction.LeaveGame or SurvivalAction.Retreat or SurvivalAction.DrinkRejuvenation;
+        Assert.False(Out(Policy.Evaluate(fight)));
+        Assert.True(Out(poisonAware.Evaluate(fight)));
+        Assert.False(Out(poisonAware.Evaluate(fight with { States = [] })));
+        Assert.Equal(10, poisonAware.PoisonLeft(fight));
+        Assert.Equal(2.5, poisonAware.PoisonLeft(fight with { Difficulty = Difficulty.Normal, PoisonLengthReduced = 90 }));
+    }
 }

@@ -1965,3 +1965,7 @@ D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.init -> void
 D2Dotnet.Automation.Combat.ThreatAssessment.AssessBoss(D2Dotnet.Game.MainPlayer! her, D2Dotnet.MonsterId boss) -> D2Dotnet.Automation.World.ThreatReport!
 const D2Dotnet.Automation.Town.GoldService.PersonalMost = 2500000 -> int
 static D2Dotnet.Automation.Town.GoldService.DepositTab(System.Collections.Generic.IReadOnlyList<int>! stashGold) -> int?
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonFrames.get -> System.Func<D2Dotnet.MonsterId, D2Dotnet.Difficulty, int>?
+D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonFrames.init -> void
+D2Dotnet.Automation.Survival.SurvivalContext.PoisonLengthReduced.get -> int
+D2Dotnet.Automation.Survival.SurvivalContext.PoisonLengthReduced.init -> void
