@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Tests.Architecture;
 using D2Dotnet.Automation.World;
@@ -94,7 +95,9 @@ public sealed class SampleBotServicesTests
         var plain = new ServiceCollection().AddSampleBot();
         var count = plain.Count;
         Assert.Equal(count, plain.LetThrough(null).Count);
-        using var provider = new ServiceCollection().AddSampleBot().LetThrough("Act4TerrorsEnd").BuildServiceProvider();
-        Assert.Equal("LetThroughPolicy", provider.GetRequiredService<D2Dotnet.Automation.Goals.IRequiredLevelPolicy>().GetType().Name);
+        var through = new ServiceCollection().AddSampleBot().LetThrough("Act4TerrorsEnd");
+        Assert.Equal(count, through.Count);
+        var policy = Assert.Single(through, d => d.ServiceType == typeof(D2Dotnet.Automation.Goals.IRequiredLevelPolicy));
+        Assert.Contains(nameof(LetThroughServices), policy.ImplementationFactory!.Method.DeclaringType!.FullName, StringComparison.Ordinal);
     }
 }

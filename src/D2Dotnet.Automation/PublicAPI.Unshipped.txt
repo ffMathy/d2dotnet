@@ -1969,3 +1969,9 @@ D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonFrames.get -> System.Fu
 D2Dotnet.Automation.Survival.DefaultSurvivalPolicy.PoisonFrames.init -> void
 D2Dotnet.Automation.Survival.SurvivalContext.PoisonLengthReduced.get -> int
 D2Dotnet.Automation.Survival.SurvivalContext.PoisonLengthReduced.init -> void
+D2Dotnet.Automation.Goals.LetThroughPolicy
+D2Dotnet.Automation.Goals.LetThroughPolicy.LetThroughPolicy(D2Dotnet.Automation.Goals.IRequiredLevelPolicy! inner, string! quest) -> void
+D2Dotnet.Automation.Goals.LetThroughPolicy.Record(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Goals.TryOutcome outcome) -> void
+D2Dotnet.Automation.Goals.LetThroughPolicy.RequiredLevel(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Goals.LetThroughServices
+static D2Dotnet.Automation.Goals.LetThroughServices.LetThrough(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, string? quest) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
