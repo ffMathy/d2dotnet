@@ -46,7 +46,10 @@ public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDa
             return level;
         var why = verdict.Lacking is var (element, has, wanted)
             ? $"{name} waits: {Named(element)} resistance {has}, {wanted} wanted"
-            : $"{name} waits: the monsters there take {Math.Min(99, verdict.LifeShare * 100):F0}% of her life in one fight";
+            // (Not "99 %" for a fight that takes her life twenty times over: Diablo's did, 15 December 2026.)
+            : verdict.LifeShare >= 2 ? $"{name} waits: the monsters there would take more than her life, over {Math.Floor(verdict.LifeShare):F0} times, in one fight"
+            : verdict.LifeShare >= 1 ? $"{name} waits: the monsters there would take more than all her life in one fight"
+            : $"{name} waits: the monsters there take {verdict.LifeShare * 100:F0}% of her life in one fight";
         _why[activity] = why;
         if (_said != why)
             Log(_logger, $"{_said = why} (they take {verdict.LifeShare * 100:F0}% of her life in one fight now).");

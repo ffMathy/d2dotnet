@@ -128,10 +128,10 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         {
             _logger.Log(LogLevel.Information, "{Line}", pack.Told(how));
             // (What it was said of, for the fights that tell something: the assessment can be asked again of the very same.)
-            // (One broken off was said of whole and took a part: it counts only when it took more than that. What is said counts up to
-            // her life: one wild guess does not make good for many too low.)
+            // (One broken off was said of whole and took a part: it counts when it took more than that, or lasted half the time it was
+            // said to. What is said counts up to her life: one wild guess does not make good for many too low.)
             var said = Math.Min(pack.Said.Value.Report.LifeShare, 1) * pack.Said.Value.Life;
-            if ((pack.Killed && how is ("over" or "she died")) || pack.Lost > said)
+            if ((pack.Killed && how is ("over" or "she died")) || pack.Lost > said || (pack.Killed && pack.Seconds >= pack.Said.Value.Report.Seconds / 2))
                 Fought?.Invoke(pack.Area, said, pack.Lost);
             if (pack.Counts)
             {
@@ -174,6 +174,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         public bool Killed => _killed.Count > 0;
 
         public double Lost => _lost;
+
+        public double Seconds => _seconds;
 
         public bool Counts => _killed.Count > 0 || _lost > 0;
 

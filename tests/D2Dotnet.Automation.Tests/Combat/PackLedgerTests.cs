@@ -87,7 +87,7 @@ public class PackLedgerTests
             Beat(life, Monsters(2, striking: 1));
         }
 
-        // Left for another level: a part of what was said, then more.
+        // Left for another level at once: a part of what was said, then more.
         Pack(900);
         Beat(900, [], area: AreaId.ColdPlains);
         Assert.Empty(fought);
@@ -106,6 +106,15 @@ public class PackLedgerTests
         Beat(1000, Monsters(3, striking: 1));
         Beat(0, Monsters(3, striking: 1));
         Assert.Equal((AreaId.BloodMoor, 500.0, 1000.0), fought[^1]);
+
+        // Broken off after half the time it was said to last (10 s), some of them dead: it tells too.
+        var count = fought.Count;
+        Beat(1000, Monsters(3, striking: 1));
+        for (var i = 0; i < 70; i++)
+            Beat(1000, Monsters(i < 60 ? 3 : 2, striking: 1));
+        Beat(1000, [], area: AreaId.ColdPlains);
+        Assert.Equal((AreaId.BloodMoor, 500.0, 0.0), fought[^1]);
+        Assert.Equal(count + 1, fought.Count);
     }
 
     [Fact]

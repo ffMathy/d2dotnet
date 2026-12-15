@@ -82,6 +82,9 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         var baal = new GoalFakes.StepActivity("Baal", QuestId.Act5EveOfDestruction);
         Assert.Equal(66, policy.RequiredLevel(baal, Context));
         Assert.Equal("Baal waits: the monsters there take 80% of her life in one fight", policy.Why(baal));
+        var (more, _) = Policy(() => Her(65, cold: 75), (_, _) => 24.3);
+        more.RequiredLevel(baal, Context);
+        Assert.Equal("Baal waits: the monsters there would take more than her life, over 24 times, in one fight", more.Why(baal));
     }
 
     [Fact]
