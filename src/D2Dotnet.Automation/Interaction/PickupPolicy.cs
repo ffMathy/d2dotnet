@@ -96,6 +96,14 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
     public GoldHunt? Hunt { get; init; }
 
+    /// <summary>
+    /// The gold her named purchases want, already times what is missing over (null: none). While what she holds covers it and
+    /// <see cref="SellPolicy.SellingBelowGold"/>, a find kept only to be sold is worth nothing to her.
+    /// </summary>
+    public Func<int>? GoldWanted { get; init; }
+
+    private bool _saidRich;
+
     /// <summary>Told once when magic items begin to be left lying, and why.</summary>
     public ILogger? Logger { get; init; }
 
@@ -134,6 +142,18 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             return PickupDecision.Leave;
         if (item.Class == ItemId.Gold)
             return PickupDecision.Take;
+        // (Gold covers what she wants: an unidentified magic one for a slot she has filled is taken only to be sold. Run2727,
+        // 2.2 million gold: a magic maul, two-handed sword, great helm and throwing spear each cost a trip by portal of 24 s
+        // and sold for 655 to 5,641. Gold falling under the goal brings the sale back; an empty slot still takes them.)
+        if (item.Quality == ItemQuality.Magic && !item.IsIdentified && Wishes?.For(item) is null && !_items.IsBase(item)
+            && _items.SlotOf(item) is var slot and not GearSlot.None && equipped.Any(e => _items.SlotOf(e) == slot)
+            && inventory.Gold + inventory.StashGold.Sum() is var held && held >= Math.Max(SellPolicy.SellingBelowGold, GoldWanted?.Invoke() ?? 0))
+        {
+            if (!_saidRich && Logger is { } said)
+                InteractionLog.Line(said, $"Magic finds for a slot she has filled are left lying now: her {held:N0} gold covers what she wants to buy.");
+            _saidRich = true;
+            return PickupDecision.Leave;
+        }
         if (Hunt is { On: true } && Wishes?.For(item) is null && OnlySells(item, player, equipped) && LeavesToSell(inventory))
             return PickupDecision.Leave;
         // (Gold farming: plain weapons and armour too, they sell.)

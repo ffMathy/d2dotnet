@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
@@ -154,6 +155,7 @@ public static partial class AutomationServiceCollectionExtensions
             Wishes = sp.Get<IWishList>(),
             Hunt = sp.Get<GoldHunt>(),
             Logger = sp.Log<DefaultPickupPolicy>(),
+            GoldWanted = () => sp.Get<IFundsRequests>() is FundsRequests funds ? (int)Math.Min(int.MaxValue, funds.TimesMissing * funds.Target) : sp.Get<IFundsRequests>().Target,
         });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),
             sp.Get<IWalkState>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Late<IRoomMaker>(), sp.Get<IWalker>(), sp.Get<GameReader>(), sp.Get<IGameInput>(),

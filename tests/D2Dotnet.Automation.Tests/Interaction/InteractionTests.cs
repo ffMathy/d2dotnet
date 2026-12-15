@@ -93,6 +93,20 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public void With_gold_that_covers_what_she_wants_an_unidentified_magic_find_for_a_filled_slot_is_left()
+    {
+        var rules = new Rules();
+        var armour = new Item { Id = new UnitId(50), Class = ItemId.Cap, Location = ItemLocation.Equipped };
+        Item Find() => Ground(ItemId.Cap, "helm", 2, 2) with { Quality = ItemQuality.Magic };
+        PickupContext Rich(int gold, params Item[] worn) => new(Her(), new Inventory { Items = [.. worn], Gold = gold, StashGold = [0, 0, 0, 0] }, null);
+        Assert.Equal(PickupVerdict.Leave, rules.Policy().Decide(Find(), Rich(2_000_000, armour)).Verdict);
+        // Under the goal, an empty slot, or a purchase wanting more: as before.
+        Assert.Equal(PickupVerdict.Take, rules.Policy().Decide(Find(), Rich(50_000, armour)).Verdict);
+        Assert.Equal(PickupVerdict.Take, rules.Policy().Decide(Find(), Rich(2_000_000)).Verdict);
+        Assert.Equal(PickupVerdict.Take, new DefaultPickupPolicy(rules, rules, rules.Field) { GoldWanted = () => 3_000_000 }.Decide(Find(), Rich(2_000_000, armour)).Verdict);
+    }
+
+    [Fact]
     public void A_loose_scroll_is_left()
     {
         // (Stage 69, step 13: KeepPolicy.IsLooseScroll with a full tome, as the bot asked it: its tome carried with its 20.)
