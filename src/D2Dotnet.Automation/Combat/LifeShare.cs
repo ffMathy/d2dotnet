@@ -12,20 +12,8 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>When a skill that takes a share of the life of everything round her is cast.</summary>
 public sealed record LifeShareOptions
 {
-    /// <summary>
-    /// The percent of its life under which a monster is not worth a cast: a share of what is left is worth less and less, and
-    /// her own attack does as much by then.
-    /// </summary>
-    public int Least { get; init; } = 40;
-
     /// <summary>How far over the difficulty's floor (33% in Nightmare, 50% in Hell) its life has to be.</summary>
     public int OverFloor { get; init; } = 10;
-
-    /// <summary>How many that resist her attacks make a pack worth it.</summary>
-    public int Pack { get; init; } = 3;
-
-    /// <summary>The percent they resist of her attacks from which they count to <see cref="Pack"/>.</summary>
-    public int PackResists { get; init; } = 50;
 
     /// <summary>Casts in a row that took nothing off anyone, after which it is let be for <see cref="LetBe"/>.</summary>
     public int Fruitless { get; init; } = 2;
@@ -41,7 +29,8 @@ public sealed record LifeShareOptions
 
 /// <summary>
 /// The skill of her profile that takes a share of the life of everything round her (the Sorceress's Static Field), cast
-/// where she stands at a boss within its reach, or at a pack that resists her attacks, until the difficulty's floor.
+/// where she stands when what it takes off those in its reach each second is more than her best other attack would, until
+/// the difficulty's floor.
 /// </summary>
 public sealed class LifeShare
 {
@@ -52,6 +41,7 @@ public sealed class LifeShare
     private readonly MonsterQueries _monsters;
     private readonly IActMap _acts;
     private readonly SkillMana _mana;
+    private readonly SkillOnTarget _damage;
     private readonly SkillCast _cast;
     private readonly CrowdBlast _blast;
     private readonly ICharacterProfileProvider _profiles;
@@ -71,6 +61,7 @@ public sealed class LifeShare
     /// <param name="monsters">The enemies about and what they resist.</param>
     /// <param name="acts">The difficulty played.</param>
     /// <param name="mana">Whether she has the mana.</param>
+    /// <param name="damage">What a cast of it, and of her other attacks, takes off them.</param>
     /// <param name="cast">Whether the skill is on a key.</param>
     /// <param name="blast">The cast at her own spot.</param>
     /// <param name="profiles">Her profile: the skill, or none.</param>
@@ -78,19 +69,20 @@ public sealed class LifeShare
     /// <param name="clock">The times of the casts.</param>
     /// <param name="options">When (the defaults when null).</param>
     /// <param name="logger">The log lines.</param>
-    public LifeShare(GameDatabase data, MonsterQueries monsters, IActMap acts, SkillMana mana, SkillCast cast, CrowdBlast blast, ICharacterProfileProvider profiles,
+    public LifeShare(GameDatabase data, MonsterQueries monsters, IActMap acts, SkillMana mana, SkillOnTarget damage, SkillCast cast, CrowdBlast blast, ICharacterProfileProvider profiles,
         IActivityReporter reporter, IGameClock clock, LifeShareOptions? options = null, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(acts);
         ArgumentNullException.ThrowIfNull(mana);
+        ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(cast);
         ArgumentNullException.ThrowIfNull(blast);
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_data, _monsters, _acts, _mana, _cast, _blast, _profiles, _reporter, _time, _clock) = (data, monsters, acts, mana, cast, blast, profiles, reporter, clock.Time, clock);
+        (_data, _monsters, _acts, _mana, _damage, _cast, _blast, _profiles, _reporter, _time, _clock) = (data, monsters, acts, mana, damage, cast, blast, profiles, reporter, clock.Time, clock);
         (_options, _logger) = (options ?? new LifeShareOptions(), logger ?? NullLogger.Instance);
     }
 
@@ -101,11 +93,23 @@ public sealed class LifeShare
         if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Level == 0
             || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
             return [];
-        var least = Math.Max(_options.Least, FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor);
+        // (The user's rule: only when what it takes off those it reaches is more than her best other attack would take off
+        // them in the same time, both by the one damage estimate that chooses her attacks, SkillOnTarget.)
+        var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
         var reached = _monsters.Enemies(player.Position, kind.ReachAt(points.Level))
             .Where(m => m.LifePercent > least && _monsters.Resistance(player, m, ResistanceTo(kind.Element)) < 95).ToList();
-        return reached.Any(IsBoss) || reached.Count(m => _monsters.Resisted(player, m) >= _options.PackResists) >= _options.Pack ? reached : [];
+        if (reached.Count == 0)
+            return [];
+        var target = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
+        var share = _damage.PerSecond(player, skill, target, reached);
+        var other = _profiles.For(player).Skills.Attacks.Where(a => a != skill)
+            .Select(a => (Skill: a, PerSecond: _damage.PerSecond(player, a, target, reached))).MaxBy(a => a.PerSecond);
+        _weighed = (share, other.Skill, other.PerSecond);
+        return share > other.PerSecond ? reached : [];
     }
+
+    // The last weighing, for the log: what a cast would take each second, and her best other attack.
+    private (double Share, SkillId Other, double OtherPerSecond) _weighed;
 
     /// <summary>Casts it where she stands when it is worth it (<see cref="Worth"/>): true when it went.</summary>
     public async Task<bool> CastAsync(MainPlayer player, CancellationToken cancellationToken = default)
@@ -123,7 +127,7 @@ public sealed class LifeShare
         // before the cast: the cast returns once her mana is spent, and the game has taken its share by then (run2782: Doom
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
         var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
-        var went = await _blast.CastAsync(player, skill, player.Position, $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life", cancellationToken).ConfigureAwait(false);
+        var went = await _blast.CastAsync(player, skill, player.Position, $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", cancellationToken).ConfigureAwait(false);
         if (went)
         {
             _last = (_time.GetUtcNow(), near.ToDictionary(m => m.Id, m => m.LifePercent ?? 0),

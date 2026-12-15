@@ -39,6 +39,8 @@ public sealed class SkillOnTarget
     private readonly Lazy<SkillDamage> _damage;
     private readonly Lazy<MonsterPowers> _powers;
     private readonly Lazy<Dictionary<SkillId, Cells>> _cells;
+    private readonly Dictionary<SkillId, ShareOfLife?> _shares = [];
+    private readonly Dictionary<Difficulty, int> _floors = [];
 
     private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Cooldown, int Radius);
 
@@ -103,6 +105,8 @@ public sealed class SkillOnTarget
         var level = SkillLevels.Total(_data, player, skill);
         if (level <= 0 || !_cells.Value.TryGetValue(skill, out var cells))
             return 0;
+        if (ShareOf(skill) is { } share)
+            return ShareTaken(player, share, monster);
         int Points(SkillId s) => player.Skills.TryGetValue(s, out var points) ? points.Level : 0;
         var own = _damage.Value.At(skill, level, Points);
         var resistance = SkillTableAttack.ResistanceOf(skill) is { } stat ? _monsters.Resistance(player, monster, stat) : 0;
@@ -123,6 +127,43 @@ public sealed class SkillOnTarget
         double weapon = Math.Max((player.GetStat(StatId.MinDamage) ?? 0) + (player.GetStat(StatId.MaxDamage) ?? 0), (player.GetStat(StatId.TwoHandedMinDamage) ?? 0) + (player.GetStat(StatId.TwoHandedMaxDamage) ?? 0)) / 2.0;
         damage += weapon * cells.WeaponShare / 128 * (100 - Math.Clamp(_monsters.Resistance(player, monster, StatId.DamageReduced), -100, 100)) / 100.0;
         return damage * ChanceToHit(player, monster, cells.ToHit + cells.ToHitPerLevel * (level - 1));
+    }
+
+    /// <summary>
+    /// What a skill that takes a share of the life left (Static Field) is, as skills.txt has it; null for any other.
+    /// </summary>
+    public ShareOfLife? ShareOf(SkillId skill) => _shares.TryGetValue(skill, out var share) ? share : _shares[skill] = ShareOfLife.Of(_data, skill);
+
+    // A share of the life it has left, lowered by its resistance to the share's element, never below the difficulty's floor
+    // (difficultylevels.txt's StaticFieldMin: 33% of its life in Nightmare, 50% in Hell; no other rule for bosses: the Arreat
+    // Summit's and purediablo's Static Field pages, https://www.purediablo.com/d2wiki/Static_Field,
+    // https://diablo2.diablowiki.net/Static_Field).
+    private double ShareTaken(MainPlayer player, ShareOfLife share, Monster monster)
+    {
+        if (PowerOf(player, monster) is not { Life: > 0 } power || LifeLeft(player, monster) is not { } life)
+            return 0;
+        var difficulty = _difficulty();
+        var floor = (_floors.TryGetValue(difficulty, out var f) ? f : _floors[difficulty] = ShareOfLife.Floor(_data, difficulty)) * power.Life / 100;
+        var resistance = Math.Clamp(_monsters.Resistance(player, monster, LifeShare.ResistanceTo(share.Element)), -100, 100);
+        return Math.Clamp(life * share.Percent / 100.0 * (100 - resistance) / 100.0, 0, Math.Max(0, life - floor));
+    }
+
+    /// <summary>
+    /// What a cast of <paramref name="skill"/> at <paramref name="target"/> takes each second from it and those of
+    /// <paramref name="about"/> its blast reaches (for a skill round her, every one of them), in points; the cast's time is
+    /// her casting frames, or the skill's own wait when that is longer.
+    /// </summary>
+    public double PerSecond(MainPlayer player, SkillId skill, Monster target, IReadOnlyCollection<Monster> about)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        ArgumentNullException.ThrowIfNull(about);
+        var radius = RadiusOf(skill);
+        var hit = ShareOf(skill) is not null
+            ? about
+            : about.Where(m => m.Id != target.Id && radius > 0 && m.Position.DistanceTo(target.Position) <= radius).Append(target);
+        var seconds = Math.Max(player.CastingFrames / 25.0, CooldownOf(skill).TotalSeconds);
+        return hit.Sum(m => DamageTo(player, skill, m)) / Math.Max(0.04, seconds);
     }
 
     /// <summary>How far one hit of <paramref name="skill"/> strays from its middle damage either way, as a share of it.</summary>
