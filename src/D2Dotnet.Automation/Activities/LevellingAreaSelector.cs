@@ -189,8 +189,23 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
                 worth.Add(place);
         }
 
+        // (Once an area is used up, the next is worth going on to only while it gives more than the best does over a whole
+        // cycle, its new game and town in it: a City trip of 2 minutes at 500,000 and 45 s besides is 364,000 a minute, more
+        // than the River's 212,000 to 284,000 that run2727 went on to. The coordinator's rule, 15 December 2026.)
+        if (worth.Count > 1)
+            worth = WorthGoingOn(worth, (_memory.TripTo(worth[0].Id) is { } t && t > TimeSpan.Zero ? t : UsualTrip).TotalMinutes, NewGameCost.TotalMinutes);
         return Enumerable.Reverse(worth).Select(l => l.Id).ToList();
     }
+
+    /// <summary>The best (first) and those after it that give more a minute than it does over a cycle of its trip and the new game.</summary>
+    internal static List<(AreaId Id, double Gives)> WorthGoingOn(List<(AreaId Id, double Gives)> best, double tripMinutes, double newGameMinutes)
+    {
+        var cycle = best[0].Gives * tripMinutes / (tripMinutes + newGameMinutes);
+        return [best[0], .. best.Skip(1).Where(l => l.Gives > cycle)];
+    }
+
+    /// <summary>What a new game and the town after it take, beside a trip (run2727: 17.5 s for the game, about 25 s of town).</summary>
+    public TimeSpan NewGameCost { get; init; } = TimeSpan.FromSeconds(45);
 
     // The palace (its harem and cellars) is kept shut by Jerhyn's guards until the Tainted Sun is done: chosen for
     // levelling before that, she walked into the guards for a minute at a time, again and again (Nightmare, level 49).

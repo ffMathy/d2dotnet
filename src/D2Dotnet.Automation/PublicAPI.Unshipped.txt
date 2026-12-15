@@ -1960,3 +1960,5 @@ const D2Dotnet.Automation.Persistence.StrikeShares.Enough = 10 -> int
 const D2Dotnet.Automation.Persistence.StrikeShares.Percentile = 0.9 -> double
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.GoldWanted.get -> System.Func<int>?
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.GoldWanted.init -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.get -> System.TimeSpan
+D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.init -> void

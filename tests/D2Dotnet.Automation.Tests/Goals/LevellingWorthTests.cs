@@ -162,6 +162,16 @@ public sealed class LevellingWorthTests
     }
 
     [Fact]
+    public void After_the_best_area_the_next_is_gone_on_to_only_while_it_beats_the_best_over_a_cycle_with_its_new_game()
+    {
+        // Run2727's: the City 500,000 a minute over 2-minute trips; with 45 s besides its cycle is 364,000 a minute.
+        List<(AreaId, double)> worth = [(AreaId.CityOfTheDamned, 500_000), (AreaId.RiverOfFlame, 280_000), (AreaId.ChaosSanctuary, 400_000)];
+        Assert.Equal([AreaId.CityOfTheDamned, AreaId.ChaosSanctuary], LevellingAreaSelector.WorthGoingOn(worth, 2, 0.75).Select(l => l.Item1));
+        // A dear new game: the River too.
+        Assert.Equal(3, LevellingAreaSelector.WorthGoingOn(worth, 2, 2).Count);
+    }
+
+    [Fact]
     public async Task She_levels_where_it_gives_the_most_and_leaves_what_gives_much_less()
     {
         var bot = new LevellingFundsFarmingTests.FakeLevelling { Me = At(0) };
