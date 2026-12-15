@@ -94,7 +94,7 @@ public sealed partial class TownSeller
         foreach (var kept in Carried().Where(i => toSell.All(t => t.Id != i.Id) && _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem && _selling.ExplainOnce(i.Id)))
             Log(_logger, $"Carried, not sold: the {kept.Quality} {kept.Class}: {(_wishes.For(kept) is { } wish ? wish.Reason : "not identified yet")}.");
         foreach (var item in toSell.Where(i => i.IsRuneword))
-            Log(_logger, $"The runeword {item.Class} is of no use to her (she wears better, or cannot wear it) or the mercenary: sold.");
+            Log(_logger, $"The runeword {item.Class} is wanted by none of the wish list's rules (not better than what she or the mercenary wears): sold.");
         // (Whatever gold she has: her bag holds nothing but what she needs when she leaves the town. A normal Plate Mail was
         // carried for hours, and her armour could not come off for Charsi's imbue, nor a big item be picked up.)
         if (toSell.Count == 0)

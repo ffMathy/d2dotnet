@@ -317,6 +317,10 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
     private Wish? GearWish(Item item, Now now)
     {
         var gear = _of.Gear;
+        // (Not seen yet since the bot started, the mercenary cannot be asked: a runeword is kept until he is. 15 December 2026,
+        // 20:03: Hustle made for him three minutes before, sold 26 s after a restart, before he had come into sight.)
+        if (now.Mercenary is null && item.IsRuneword && now.Items.Any(i => i.Location == ItemLocation.Mercenary))
+            return new Wish(WishKind.Gear, "perhaps the mercenary's, who has not been seen yet");
         var forHim = now.Mercenary is { } mercenary && gear.IsMercenaryUpgrade(item, mercenary, now.Wears);
         if (gear.SlotOf(item) is not GearSlot.None)
         {
