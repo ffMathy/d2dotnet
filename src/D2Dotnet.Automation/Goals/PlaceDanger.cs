@@ -54,13 +54,18 @@ public delegate double LifeTaken(MainPlayer her, AreaId area);
 /// </remarks>
 public sealed class PlaceDanger : IPlaceDanger
 {
-    /// <summary>The share of her life from which a place is too dangerous.</summary>
-    public const double TooMuch = 0.6;
+    /// <summary>The share of her life, as the assessment says it, from which a place is too dangerous.</summary>
+    // (The assessment says a fight where she stands and takes it; she moves, drinks and leaves. 15,370 packs measured in runs
+    // 2700 to 2831, 15 December 2026, said against what they took: said under 30 %, 1 in 10 took over 3 %; said 60 to 99 %, over
+    // 21 %; 100 to 150, 23 %; 150 to 200, 24 %; 200 to 400, 28 %, and 3 of 312 over 70 %; said over 400 %, 48 %, and 46 of 1,315
+    // over 70 %. At 60 % the rescue of Mount Arreat's soldiers waited for levels on a pack of Siege Beasts said to take 76 %, and
+    // she levelled in the River of Flame, whose monsters give her nothing.)
+    public const double TooMuch = 2.0;
 
     /// <summary>The same for a place none of whose packs she has fought yet (<see cref="Fought"/>).</summary>
     // (A place that is open at 57 % and shut at 60 is finer than the assessment is: of 69 packs asked again on 15 December 2026 it
     // was out by half of what was lost either way. So a place judged from the tables alone has a margin.)
-    public const double TooMuchUntried = 0.45;
+    public const double TooMuchUntried = 1.5;
 
     /// <summary>Whether the assessment has been held to fights in the place (null: taken as held).</summary>
     public Func<AreaId, bool>? Fought { get; init; }

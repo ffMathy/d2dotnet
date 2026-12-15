@@ -21,7 +21,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     };
 
     // A place whose monsters do cold damage: what they take falls with the resistance.
-    private static double Cold(MainPlayer her, AreaId area) => area == AreaId.ChaosSanctuary ? 1.0 * (100 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 100 : 0.1;
+    private static double Cold(MainPlayer her, AreaId area) => area == AreaId.ChaosSanctuary ? PlaceDanger.TooMuch / 0.6 * (100 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 100 : 0.1;
 
     private static (SafePlacePolicy Policy, ListLogger<SafePlacePolicy> Logger) Policy(Func<MainPlayer> her, LifeTaken? taken = null)
     {
@@ -39,7 +39,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         Assert.Equal("Diablo waits: cold resistance -9, 45 wanted", policy.Why(diablo));
 
         Assert.Equal(66, policy.RequiredLevel(diablo, Context));
-        Assert.Equal(["Diablo waits: cold resistance -9, 45 wanted (they take 109% of her life in one fight now; no more known)."], logger.Lines);
+        Assert.Equal(["Diablo waits: cold resistance -9, 45 wanted (they take 363% of her life in one fight now; no more known)."], logger.Lines);
 
         // The ring that gives it, put on: he does not wait, whatever her level.
         her = Her(60, cold: 45);
@@ -51,11 +51,11 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     public void A_place_she_has_fought_nothing_in_is_shut_from_less_than_one_she_knows()
     {
         var known = false;
-        var danger = new PlaceDanger((_, _) => 0.5) { Fought = _ => known };
+        var danger = new PlaceDanger((_, _) => 1.6) { Fought = _ => known };
         Assert.NotNull(danger.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
         known = true;
         Assert.Null(danger.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
-        Assert.Null(new PlaceDanger((_, _) => 0.44) { Fought = _ => false }.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
+        Assert.Null(new PlaceDanger((_, _) => 1.4) { Fought = _ => false }.TooDangerous(Her(65, cold: 0), AreaId.OuterSteppes, Difficulty.Nightmare));
     }
 
     [Fact]
@@ -65,7 +65,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
         var (policy, _) = Policy(() => Her(65, cold: 0, life: 10), (her, _) =>
         {
             seen = her.GetStat(StatId.Life) ?? 0;
-            return 0.59;
+            return 1.99;
         });
         Assert.Equal(40, policy.RequiredLevel(new GoalFakes.StepActivity("Diablo", QuestId.Act4TerrorsEnd), Context));
         Assert.Equal(800, seen);
@@ -78,10 +78,10 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     [Fact]
     public void Where_no_resistance_is_enough_the_panel_tells_what_they_take()
     {
-        var (policy, _) = Policy(() => Her(65, cold: 75), (_, _) => 0.8);
+        var (policy, _) = Policy(() => Her(65, cold: 75), (_, _) => 2.2);
         var baal = new GoalFakes.StepActivity("Baal", QuestId.Act5EveOfDestruction);
         Assert.Equal(66, policy.RequiredLevel(baal, Context));
-        Assert.Equal("Baal waits: the monsters there take 80% of her life in one fight", policy.Why(baal));
+        Assert.Equal("Baal waits: the monsters there would take more than her life, over 2 times, in one fight", policy.Why(baal));
         var (more, _) = Policy(() => Her(65, cold: 75), (_, _) => 24.3);
         more.RequiredLevel(baal, Context);
         Assert.Equal("Baal waits: the monsters there would take more than her life, over 24 times, in one fight", more.Why(baal));
@@ -92,7 +92,7 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     {
         // Fire and cold alike: neither alone brings it under, both do; cold takes the more off.
         var (policy, _) = Policy(() => Her(65, cold: 0, fire: 35), (her, _) =>
-            0.2 + (0.6 * (75 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 75) + (0.45 * (75 - Math.Min(75, (her.GetStat(StatId.FireResist) ?? 0) - 40)) / 40));
+            PlaceDanger.TooMuch / 0.6 * (0.2 + (0.6 * (75 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 75) + (0.45 * (75 - Math.Min(75, (her.GetStat(StatId.FireResist) ?? 0) - 40)) / 40)));
         var diablo = new GoalFakes.StepActivity("Diablo", QuestId.Act4TerrorsEnd);
         Assert.Equal(66, policy.RequiredLevel(diablo, Context));
         Assert.Equal("Diablo waits: cold resistance 0, 75 wanted", policy.Why(diablo));
