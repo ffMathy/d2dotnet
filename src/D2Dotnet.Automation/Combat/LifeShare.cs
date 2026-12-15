@@ -61,7 +61,7 @@ public sealed class LifeShare
     private readonly ILogger _logger;
     private readonly Dictionary<SkillId, ShareOfLife?> _kinds = [];
     private readonly Dictionary<Difficulty, int> _floors = [];
-    private (DateTimeOffset At, Dictionary<UnitId, int> Lives)? _last;
+    private (DateTimeOffset At, Dictionary<UnitId, int> Lives, Dictionary<UnitId, (MonsterId Class, double Distance)> Where)? _last;
     private DateTimeOffset _letBeUntil;
     private int _fruitless;
 
@@ -119,7 +119,13 @@ public sealed class LifeShare
         _reporter.Step = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside her" : $"the {reached.Count} round her")}";
         var went = await _blast.CastAsync(player, skill, player.Position, $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life", cancellationToken).ConfigureAwait(false);
         if (went)
-            _last = (_time.GetUtcNow(), reached.ToDictionary(m => m.Id, m => m.LifePercent ?? 0));
+        {
+            // (Every monster within twice the reach, to learn where the cast truly stops hurting: its reach in skills.txt may not
+            // be in the game's subtiles. 15 December 2026: 6 of 41 casts took nothing off the one aimed at.)
+            var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
+            _last = (_time.GetUtcNow(), near.ToDictionary(m => m.Id, m => m.LifePercent ?? 0),
+                near.ToDictionary(m => m.Id, m => (m.Class, Math.Sqrt(Math.Pow(m.Position.X - player.Position.X, 2) + Math.Pow(m.Position.Y - player.Position.Y, 2)))));
+        }
         else
             Fruitless($"{skill} would not be cast");
         return went;
@@ -134,6 +140,7 @@ public sealed class LifeShare
         if (_time.GetUtcNow() - last.At > Compared)
             return;
         var now = _monsters.Enemies(player.Position, 40).Where(m => last.Lives.ContainsKey(m.Id)).ToDictionary(m => m.Id, m => m.LifePercent ?? 0);
+        CombatLog.Line(_logger, $"The share of life taken, by distance at the cast: {string.Join(", ", last.Where.OrderBy(w => w.Value.Distance).Select(w => $"{w.Value.Class} at {w.Value.Distance:F1}: {last.Lives[w.Key]}% to {(now.TryGetValue(w.Key, out var after) ? $"{after}%" : "gone")}"))}.");
         // (One gone is dead, or out of sight: it tells nothing, and counts as hurt.)
         if (last.Lives.Any(l => !now.TryGetValue(l.Key, out var life) || life < l.Value))
             _fruitless = 0;
