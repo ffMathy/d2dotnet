@@ -235,14 +235,14 @@ public sealed partial class Act4QuestsTests
             "TopUpMana 70", "WalkTo (1200, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal3", "FightBoss Lord De Seis", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1100, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal1", "FightBoss the Infector of Souls", "FightNearby 30", "PickUpNearby 30",
             "TopUpMana 70", "WalkTo (1300, 1000) within 6", "FightNearby 30", "UseObject DiabloSeal5", "FightBoss the Grand Vizier of Chaos", "FightNearby 30", "PickUpNearby 30",
-            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30",
+            "Proof the seals open", "TopUpMana 70", "WalkTo (1500, 1500) within 10", "FightBoss Diablo", "Proof Diablo killed", "FightNearby 20", "PickUpNearby 30", "TravelTo PandemoniumFortress", "TalkTo Tyrael2 6",
         ], bot.Calls);
         Assert.Equal(
         [
             "Terror's End: to the Chaos Sanctuary.", "Terror's End: to DiabloSeal3.", "DiabloSeal3 is open.",
             "Lord De Seis is 5 away: fighting him.", "Terror's End: to DiabloSeal1.", "DiabloSeal1 is open.",
             "The Infector of Souls is 5 away: fighting him.", "Terror's End: to DiabloSeal5.", "DiabloSeal5 is open.",
-            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: the quest log has not moved on.",
+            "The Grand Vizier of Chaos is 5 away: fighting him.", "Diablo killed.", "Looted Diablo: nothing lay there.", "Terror's End: Diablo is dead; to Tyrael for the quest.", "Terror's End: the quest log has not moved on.",
         ], log.Lines);
         // (No wait after a seal: the watch for its boss begins at once, run2737.)
         Assert.DoesNotContain(bot.Clock.Waits, w => w != "Quest.Counted");

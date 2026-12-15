@@ -388,6 +388,16 @@ public sealed class TerrorsEnd : QuestActivity
         await bot.TravelToAsync(AreaId.ChaosSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _seals.FightAsync(Diablo(bot.Player()), cancellationToken).ConfigureAwait(false);
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        // The quest log moves on only once Tyrael is spoken to in the Pandemonium Fortress (StrategyWiki's and almarsguides'
+        // Terror's End). Run 2794: Diablo killed at 15:45:48, the log unmoved, and she went back to hunt seals for him again.
+        if (!IsDone(q.Context))
+        {
+            q.Log("Terror's End: Diablo is dead; to Tyrael for the quest.");
+            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Tyrael2, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        }
+
         q.Log(IsDone(q.Context) ? "Terror's End: the goal is met." : "Terror's End: the quest log has not moved on.");
     }
 }
