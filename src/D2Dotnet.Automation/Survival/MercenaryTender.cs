@@ -97,8 +97,8 @@ public sealed partial class MercenaryTender
     /// <summary>
     /// The mercenary kept alive: below three quarters of his life, a healing potion from her belt (Shift and the belt key
     /// give it to him), one after another as each has worked; below half one every 2.5 s, and a rejuvenation when a pack is
-    /// round him or he is below a quarter, unless it is her last and her own life is in question; not her last two healing
-    /// potions unless he is below a quarter. His death is logged with a screenshot. (Nothing healed him before: he died again and again in
+    /// round him or he is below a quarter, unless it is her last and her own life is in question; not her last two of either unless he is below a
+    /// quarter and her own life is not in question (then one of each stays hers). His death is logged with a screenshot. (Nothing healed him before: he died again and again in
     /// the Chaos Sanctuary under Amplify Damage and Decrepify, and every new one cost gold.)
     /// </summary>
     /// <param name="player">Her, as just read.</param>
@@ -128,9 +128,13 @@ public sealed partial class MercenaryTender
         // none for two minutes. (Lower, it moves: the blows took more than the potion gave. Read as a potion that did not
         // take, he was left without for two minutes in the middle of a pack: 13 of 33 potions, and 7 of his 9 deaths in
         // runs 2640 to 2665 fell within those two minutes; not one of the 13 readings had stood still.)
-        if (_mercenaryFed is { } fed && Now() - fed.At > TimeSpan.FromSeconds(1.5))
+        // (Judged only when no monster is near him and the potion has had time to show: run2777 and run2778 (2026-12-15)
+        // paused his potions five times in the Chaos Sanctuary, at 72%, 61%, 68%, 71% and 67% 1.5 s after a potion, his
+        // life held by the potion against the Doom Knights' blows; he died 17 to 77 s later each time, unhealed.)
+        if (_mercenaryFed is { } fed && Now() - fed.At > StillAfter)
         {
-            if (mercenary?.Id == fed.Id && life == fed.Life)
+            if (mercenary?.Id == fed.Id && life == fed.Life && !_lives.Any(l => l.At > fed.At)
+                && !_monsters.Enemies(mercenary.Position, PackWithin).Any())
             {
                 _mercenaryFeedingPausedUntil = Now().AddMinutes(2);
                 Log(_logger, $"The mercenary's life still reads {life}% after a potion: no more potions for him for two minutes.");
@@ -151,12 +155,27 @@ public sealed partial class MercenaryTender
         // the Chaos Sanctuary, run2735, he was given 3 rejuvenations and 14 healing potions while she drank 15 and left the game
         // six times with none or too little left; her healing potions gave 23 to 41 a second against 77 to 335 lost, his
         // healing potions cost her little there, his rejuvenations a way out each.)
-        var sheNeedsThem = _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
-        var rejuvenation = (life < 25 || pack >= Pack) && !sheNeedsThem && belt.Items.Count(i => i.IsRejuvenationPotion) > KeptForHer
+        // (Weighed against hers: below a quarter of his life, with hers out of question, one of each stays hers instead of two,
+        // and her grown reserve does not hold his rejuvenation back. In run2777 he lay at 14% to 6% for 3.3 s among Doom Knights
+        // and Venom Lords, her life at 73%, and got nothing: her last two were kept. He is the one who hurts what resists her.)
+        var hisNeedFirst = life < 25 && (player.LifePercent ?? 0) >= HerLifeSafe;
+        var kept = hisNeedFirst ? 1 : KeptForHer;
+        var sheNeedsThem = !hisNeedFirst && _plan.Rejuvenations > Town.ProfileRestockPlan.Rejuvenations;
+        var rejuvenations = belt.Items.Count(i => i.IsRejuvenationPotion);
+        var rejuvenation = (life < 25 || pack >= Pack) && !sheNeedsThem && rejuvenations > kept
             ? belt.FindPotion(PotionType.Rejuvenation, largest: false) : null;
-        var potion = rejuvenation ?? (healing > KeptForHer ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
+        var potion = rejuvenation ?? (healing > kept ? _plan.Surplus(belt, PotionType.Healing) ?? belt.FindPotion(PotionType.Healing) : null);
         if (potion is null || _keys().UseBelt[potion.Position.X].VirtualKey() is not { } key)
+        {
+            if (life < 50 && Now() - _toldNoneAt > TimeSpan.FromSeconds(5))
+            {
+                _toldNoneAt = Now();
+                Log(_logger, $"The mercenary's life is {life}%, and no potion for him: {healing} healing and {rejuvenations} rejuvenations in her belt, her life {player.LifePercent}%{(sheNeedsThem ? ", she has needed rejuvenations lately" : "")}.");
+            }
+
             return;
+        }
+
         _input.ShiftPressKey(key);
         _mercenaryFedAt = Now();
         _mercenaryFed = (mercenary.Id, life, Now());
@@ -167,7 +186,9 @@ public sealed partial class MercenaryTender
     // once. Among 11 to 15 Doom Knights he lost 7 to 20% a second: in runs 2691 to 2695 (2026-12-14) he died three times
     // with healing potions given at 26%, 25%, 18%, 19%, 45% and 18%, none of which he lived to drink up. So they are given
     // early, when they can still tell, and from half his life down, in a pack, only what heals at once.
-    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForHer = 2;
+    private const int HealBelow = 75, Pack = 4, PackWithin = 8, KeptForHer = 2, HerLifeSafe = 60;
+    private static readonly TimeSpan StillAfter = TimeSpan.FromSeconds(4);
+    private DateTime _toldNoneAt = DateTime.MinValue;
     private static readonly TimeSpan Between = TimeSpan.FromSeconds(2.5), Works = TimeSpan.FromSeconds(7);
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

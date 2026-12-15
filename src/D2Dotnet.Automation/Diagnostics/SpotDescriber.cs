@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 // Stage 69 (step 3) of docs/architecture.md: the SampleBot's Bot.Describe (Bot.Walk.cs) moved here verbatim, its
 // comments with it, reading the game's reader and the act's map (ActMapCache) as the bot did. What it returns is what
-// the overlay's panel shows of a walk ("walking to Akara"): kept word for word (CLAUDE.md, the panel speaks to people).
+// the overlay's panel shows of a walk ("walking to Akara"): kept word for word (.claude/rules, the panel speaks to people).
 
 /// <summary>
 /// Names a spot as a player would: what is there (an NPC, an object, an item on the ground, a monster), else what the

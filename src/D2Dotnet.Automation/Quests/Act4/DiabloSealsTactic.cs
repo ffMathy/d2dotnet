@@ -183,7 +183,7 @@ public sealed class DiabloSealsTactic : IBossTactic
 
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
                         HealedFor(side);
-                })
+                }, new VisitOptions { CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [] })
                 .RunAsync(cancellationToken).ConfigureAwait(false);
         }
 

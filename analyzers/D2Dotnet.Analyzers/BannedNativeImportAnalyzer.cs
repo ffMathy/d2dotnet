@@ -7,7 +7,7 @@ namespace D2Dotnet.Analyzers;
 
 /// <summary>
 /// The bot plays the game in the background, unfocused, and never moves the player's real mouse, types on their
-/// keyboard or takes the focus (CLAUDE.md, "Input: never the real mouse or keyboard"). BannedApiAnalyzers bans members
+/// keyboard or takes the focus (.claude/rules, "Input: never the real mouse or keyboard"). BannedApiAnalyzers bans members
 /// by their documentation id, which names the declaring type, so it cannot see a P/Invoke a file declares for itself
 /// (<c>[DllImport("user32.dll")] static extern uint SendInput(...)</c> in any class). This analyzer does: any method
 /// imported from native code (<c>DllImport</c> or <c>LibraryImport</c>) whose entry point, or name when no entry point

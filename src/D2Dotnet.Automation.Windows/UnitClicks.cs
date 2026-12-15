@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Windows;
 // --record input's Targeted call is ITargetObserver, called when the input is one.
 
 /// <summary>
-/// Clicks units with the targeter registered for the hook (CLAUDE.md, "Input"): with the hook in the game, through its
+/// Clicks units with the targeter registered for the hook (.claude/rules, "Input"): with the hook in the game, through its
 /// memory (<see cref="MemoryUnitTargeter"/>), the unit written in as the game's hovered unit while the click goes; without
 /// it, searched for on the screen (<see cref="ScreenSearchTargeter"/>). The screen is searched with the hook in only when
 /// a click asks for it (her corpse's fifth try).

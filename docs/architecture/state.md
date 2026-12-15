@@ -17,7 +17,7 @@ map's lists gets one lifetime.
 | `GameReader.ScanNext` (library static, GameReader.Units.cs:53) | a parameter of the scan: `ScanUnitTables(tables, next)` (stage 13) |
 | `SavedCharacters.Folder` (static) | `ISaveFolder` instance |
 | `timeBeginPeriod(1)`, `SetThreadExecutionState` (Program.cs:243-246, never reset) | `ProcessTuning : IDisposable`, owned by the host |
-| The input hook's guard | `InputHook` singleton; stays installed between runs as CLAUDE.md requires |
+| The input hook's guard | `InputHook` singleton; stays installed between runs as .claude/rules requires |
 | `Bot._newGameForRoute` (once per process, never reset; critic) | **kept once per process**: a `NewGameFallbackBudget` singleton. Making it per game would change behaviour during a move; if wanted, it is a separate `behaviour:` commit |
 | `Bot.Healers`, `BossLairs`, `HitAndRun`, `ActBosses` (4177-4198), `QuestRunner.Quests` (Quests.cs:365) | `FrozenSet`/`IReadOnlyList` data: `TownNpcs`, `Acts`, `RetreatOptions.HitAndRunAreas`, `QuestCatalog` |
 
