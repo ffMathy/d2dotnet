@@ -132,7 +132,7 @@ public static partial class AutomationServiceCollectionExtensions
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())),
         });
         services.TryAddSingleton<LifeShareOptions>();
-        services.TryAddSingleton(sp => new LifeShare(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<CrowdBlast>(),
+        services.TryAddSingleton(sp => new LifeShare(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Get<SkillMana>(), sp.Get<SkillOnTarget>(), sp.Get<SkillCast>(), sp.Get<CrowdBlast>(),
             sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Get<LifeShareOptions>(), sp.Log<LifeShare>()));
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();

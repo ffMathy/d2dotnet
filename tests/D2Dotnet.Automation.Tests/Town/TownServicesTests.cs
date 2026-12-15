@@ -77,6 +77,23 @@ public sealed class TownServicesTests
         Assert.Equal((11, 0), plan.PotionsWanted());
     }
 
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void A_mercenary_with_her_has_a_belt_column_of_healing_potions_carried_for_him(CharacterClass characterClass)
+    {
+        // (run2783: the belt alone fed them both, and in the Chaos Sanctuary it was empty with his life at 46%.)
+        var (plan, game, _) = Plan(characterClass, AreaId.PandemoniumFortress);
+        game.Inventory = new Inventory { Belt = new Belt { Equipped = ItemId.Belt } };
+        game.Monsters.Add(new Monster { Id = new UnitId(9), Class = MonsterId.Act5Hireling1Hand, Position = new Point(1, 1) });
+        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing, plan.PotionsWanted().Spare);
+        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing, ((IRestockPlan)plan).SpareHealing);
+        game.Inventory = game.Inventory with { Items = [Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 0, 0)] };
+        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing - 1, plan.PotionsWanted().Spare);
+        game.Monsters.Clear();
+        Assert.Equal(0, plan.PotionsWanted().Spare);
+    }
+
     private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
 
     [Fact]
@@ -502,6 +519,8 @@ public sealed class TownServicesTests
 
         public Inventory Inventory { get; set; } = new();
 
+        public List<Monster> Monsters { get; } = [];
+
         public Dictionary<QuestId, QuestStatus> Quests { get; } = [];
 
         public GameReader Reader { get; }
@@ -514,7 +533,7 @@ public sealed class TownServicesTests
             "MainPlayer" => Player,
             "Inventory" => Inventory,
             "Quests" => (object)new Dictionary<QuestId, QuestStatus>(Quests),
-            "Monsters" => new List<Monster>(),
+            "Monsters" => new List<Monster>(Monsters),
             "IsInGame" or "PlayerInWorld" => Player is not null,
             _ => throw new InvalidOperationException($"A read of {read}, which this fake does not hold."),
         })!;
