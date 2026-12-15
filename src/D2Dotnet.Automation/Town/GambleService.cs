@@ -63,6 +63,7 @@ public sealed partial class GambleService
     private readonly TownServiceRoles _roles;
     private readonly GamblingOptions _options;
     private readonly ILogger _logger;
+    private readonly IStashPolicy? _stash;
 
     /// <summary>Gambling through <paramref name="shops"/>.</summary>
     /// <param name="reader">The gold, what she wears and carries, the gambler's goods.</param>
@@ -74,9 +75,11 @@ public sealed partial class GambleService
     /// <param name="roles">Her, the act's town, the dialog closed, the moments pictured.</param>
     /// <param name="options">The gold kept and the time per visit; the defaults when null.</param>
     /// <param name="logger">The log lines.</param>
+    /// <param name="stash">What the mercenary wears each item in and what it is worth to him, to gamble for him too; none: for her only.</param>
     public GambleService(GameReader reader, IGameClock clock, IItemEvaluator rules, ShopService shops, NpcDialog dialog, MercenaryService mercenary,
-        TownServiceRoles roles, GamblingOptions? options = null, ILogger<GambleService>? logger = null)
+        TownServiceRoles roles, GamblingOptions? options = null, ILogger<GambleService>? logger = null, IStashPolicy? stash = null)
     {
+        _stash = stash;
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(rules);
@@ -143,6 +146,31 @@ public sealed partial class GambleService
     }
 
     /// <summary>
+    /// The gambler's goods worth a gamble for the mercenary, the most worth first: a base for his slots (helm, armour, his
+    /// hireling's weapon, the iron wolf's shield) that he can wear, for a slot that can gain (<see cref="SlotCanGain"/>),
+    /// whose plain base is already worth what he wears there, so any magic, rare or unique roll on it (leech, resistances,
+    /// life) is an upgrade. (He dies without leech and resistances in Nightmare: invenglobal.com/articles/15240; his slots
+    /// by hireling: maxroll.gg/d2/resources/mercenary.)
+    /// </summary>
+    /// <param name="rules">His slot of an item and its worth to him (the gear evaluator's mercenary weighing).</param>
+    /// <param name="mercenary">Him, alive.</param>
+    /// <param name="wears">What he wears.</param>
+    /// <param name="goods">The gambler's goods.</param>
+    public static IReadOnlyList<Item> ChooseForMercenary(IStashPolicy rules, Monster mercenary, IReadOnlyList<Item> wears, IEnumerable<Item> goods)
+    {
+        ArgumentNullException.ThrowIfNull(rules);
+        ArgumentNullException.ThrowIfNull(mercenary);
+        ArgumentNullException.ThrowIfNull(wears);
+        ArgumentNullException.ThrowIfNull(goods);
+        double WornScore(GearSlot slot) => wears.Where(w => rules.MercenarySlotOf(w, mercenary.Class) == slot).Select(w => rules.MercenaryScore(w) ?? 0).DefaultIfEmpty(0).Max();
+        return [.. goods.Select(g => (Goods: g, Slot: rules.MercenarySlotOf(g, mercenary.Class), Score: rules.MercenaryScore(g) ?? 0))
+            .Where(g => g.Slot != GearSlot.None && GearEvaluator.MercenaryCanWear(mercenary, g.Goods)
+                        && SlotCanGain(g.Slot, [.. wears.Where(w => rules.MercenarySlotOf(w, mercenary.Class) == g.Slot)])
+                        && g.Score >= WornScore(g.Slot))
+            .OrderByDescending(g => g.Score - WornScore(g.Slot)).Select(g => g.Goods)];
+    }
+
+    /// <summary>
     /// While she has more than <see cref="GamblingOptions.KeepGold"/> (and saves up for nothing): what pays at the act's
     /// gambler, gambled until the gold, the bag's room or the visit's time (<see cref="GamblingOptions.MaxTimePerVisit"/>)
     /// runs out. True when something was gambled.
@@ -172,7 +200,8 @@ public sealed partial class GambleService
                 var inventory = _reader.ReadInventory().Items;
                 var carried = inventory.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 var equipped = inventory.Where(i => i.Location == ItemLocation.Equipped).ToList();
-                var choice = Choose(_rules, _roles.Player.Player(), equipped, inventory.Where(i => i.Location == ItemLocation.Vendor))
+                var goods = inventory.Where(i => i.Location == ItemLocation.Vendor).ToList();
+                var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).Concat(ForMercenary(inventory, goods))
                     .FirstOrDefault(g => InventoryRoom.FitsKeepingReserve(carried, g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1));
                 if (choice is null)
                 {
@@ -206,6 +235,12 @@ public sealed partial class GambleService
 
         return count > 0;
     }
+
+    // His gambles, after hers: while he is alive beside her and the stash's rules are known.
+    private IReadOnlyList<Item> ForMercenary(IReadOnlyList<Item> inventory, IReadOnlyList<Item> goods) =>
+        _stash is not null && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } him
+            ? ChooseForMercenary(_stash, him, [.. inventory.Where(i => i.Location == ItemLocation.Mercenary)], goods)
+            : [];
 
     private static string Quality(ItemQuality quality) => quality switch
     {
