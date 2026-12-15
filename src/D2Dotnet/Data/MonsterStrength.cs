@@ -57,7 +57,24 @@ public sealed record MonsterMight(int Level, double Life, double Speed, int Reac
 
     /// <summary>What its Amplify Damage or Decrepify takes off her physical resistance, in points; 0 when it casts neither.</summary>
     public int LowersPhysical { get; init; }
+
+    /// <summary>Its way of fighting (monstats.txt's <c>AI</c>), which says how often it does what (<see cref="BossHabits"/>).</summary>
+    public string Ai { get; init; } = "";
+
+    /// <summary>The frames it waits between two things it does (monstats.txt's <c>aidel</c> of the difficulty).</summary>
+    public int PauseFrames { get; init; }
+
+    /// <summary>Each thing it can do, by name: its swings (<c>A1</c>, <c>A2</c>) and its skills (skills.txt's names), with what each does.</summary>
+    public ImmutableArray<MonsterMove> Moves { get; init; } = [];
 }
+
+/// <summary>One thing a monster can do: a swing or a skill, what each of its hits takes, how many meet her and how long it takes.</summary>
+/// <param name="Of">Its name: <c>A1</c>, <c>A2</c>, or the skill's in skills.txt.</param>
+/// <param name="Blow">What one hit of it does; null for one that does no harm by itself (a leap, a summoning).</param>
+/// <param name="Hits">How many of its hits meet one who stands in it: a stream's many (its frames), else one.</param>
+/// <param name="Frames">How long it takes, in frames of 25 a second.</param>
+/// <param name="Summons">What it raises (skills.txt's <c>summon</c>: Diablo's Bone Prison raises bone walls round her); null for none.</param>
+public sealed record MonsterMove(string Of, MonsterBlow? Blow, int Hits, int Frames, MonsterId? Summons);
 
 /// <summary>A pack of a kind as the game places it (<see cref="MonsterStrength.PackOf"/>).</summary>
 /// <param name="Kind">The kind.</param>
@@ -278,9 +295,72 @@ public sealed class MonsterStrength
                 Walks = _monsters.GetInt32(row, "Velocity"),
                 Hurries = HurryOf(Text("AI")),
                 LowersResistances = curses.Select(c => LowerResist(c.Name, c.Level)).DefaultIfEmpty(0).Max(),
+                Ai = Text("AI"),
+                PauseFrames = Math.Max(0, Cell("aidel")),
+                Moves = MovesOf(row, d, blows.Count > 0 ? blows.ToImmutable() : [], element),
                 LowersPhysical = curses.Select(c => c.Name is "Amplify Damage" or "Decrepify" && _skillRows.TryGetValue(c.Name, out var curse)
                     ? Math.Abs(_skills.GetInt32(curse, "Param5")) : 0).DefaultIfEmpty(0).Max(),
             };
+        }
+
+        // Its swings and its skills one by one, by name: a swing as worked out above, a skill as Spell has it and more fully (its
+        // missile's physical part, the missile it leaves where its own does nothing, a stream's every frame).
+        private ImmutableArray<MonsterMove> MovesOf(int row, int d, ImmutableArray<MonsterBlow> blows, double element)
+        {
+            var moves = ImmutableArray.CreateBuilder<MonsterMove>();
+            var swing = 0;
+            foreach (var mode in new[] { "A1", "A2" })
+            {
+                // (The blows above are A1's and A2's first, in that order, each that does any harm.)
+                var hurts = _monsters.GetString(row, mode + "MinD" + (d switch { 1 => "(N)", 2 => "(H)", _ => "" })).Length > 0 || Enumerable.Range(1, 3).Any(n => _monsters.GetString(row, $"El{n}Mode").Equals(mode, StringComparison.OrdinalIgnoreCase));
+                if (hurts && swing < blows.Length)
+                    moves.Add(new MonsterMove(mode, blows[swing++], 1, (int)BlowFrames, null));
+            }
+
+            for (var n = 1; n <= 8; n++)
+            {
+                if (_monsters.GetString(row, $"Skill{n}") is { Length: > 0 } name && Move(name, Math.Max(1, _monsters.GetInt32(row, $"Sk{n}lvl")) + _bonuses[d].SkillLevels, element) is { } move)
+                    moves.Add(move);
+            }
+
+            return moves.ToImmutable();
+        }
+
+        private MonsterMove? Move(string name, int level, double element)
+        {
+            if (!_skillRows.TryGetValue(name, out var skill))
+                return null;
+            var summons = Find(_skills.GetString(skill, "summon"));
+            MonsterBlow? blow = Damage(_skills, skill, "EType", "EMin", "EMinLev", "EMax", "EMaxLev", level);
+            var (hits, frames) = (1, (int)BlowFrames);
+            foreach (var column in new[] { "srvmissile", "srvmissilea" })
+            {
+                if (blow is not null || !_missileRows.TryGetValue(_skills.GetString(skill, column), out var missile))
+                    continue;
+                // (A missile that only makes others, a Firestorm's maker, harms by what it makes.)
+                if (Thrown(missile, level) is null && _missileRows.TryGetValue(_missiles.GetString(missile, "SubMissile1"), out var made))
+                    missile = made;
+                blow = Thrown(missile, level);
+                if (blow is not null && _missiles.GetInt32(missile, "DamageRate") > 0)
+                {
+                    // A stream: one missile each frame for as long as the skill's first parameter says (Diablo's hose 40, D2MOO's
+                    // SKILLS_SrvDo152_DiabLight and SKILLS_SetInfernoFrame), or StreamHits where it says nothing.
+                    var length = _skills.GetInt32(skill, "Param1");
+                    (hits, frames) = length > StreamHits ? (length, Math.Max(frames, length)) : ((int)StreamHits, frames);
+                }
+            }
+
+            blow = blow is null ? null : blow with { Elemental = [.. blow.Elemental.Select(e => (e.Element, e.Damage * (1 + element / 100.0)))] };
+            return blow is null && summons is null ? new MonsterMove(name, null, 0, frames, null) : new MonsterMove(name, blow, blow is null ? 0 : hits, frames, summons);
+        }
+
+        // A missile's hit: its element's damage and its physical part, both by its level steps and its shift.
+        private MonsterBlow? Thrown(int missile, int level)
+        {
+            var elemental = Damage(_missiles, missile, "EType", "EMin", "MinELev", "Emax", "MaxELev", level);
+            var scale = _missiles.IsEmpty(missile, _missiles.GetColumnIndex("HitShift")) ? 1 : Math.Pow(2, _missiles.GetInt32(missile, "HitShift") - 8);
+            var physical = (Stepped(_missiles, missile, "MinDamage", "MinLevDam", level) + Stepped(_missiles, missile, "MaxDamage", "MaxLevDam", level)) / 2 * scale;
+            return physical <= 0 ? elemental : new MonsterBlow(physical, 0, elemental?.Elemental ?? []);
         }
 
         // Lower Resist, an Oblivion Knight's among his curses: the game's diminishing step between the row's two numbers.
@@ -324,24 +404,28 @@ public sealed class MonsterStrength
         // The levels from which the next of the five steps a level counts (as SkillDamage's).
         private static readonly ImmutableArray<int> StepsFrom = [1, 8, 16, 22, 28];
 
+        // A number with what each level adds to it, in the five steps.
+        private static double Stepped(ExcelTable table, int row, string first, string step, int level)
+        {
+            if (table.GetColumnIndex(first) < 0)
+                return 0;
+            double value = table.GetInt32(row, first);
+            for (var i = 0; i < StepsFrom.Length; i++)
+            {
+                var to = i + 1 < StepsFrom.Length ? StepsFrom[i + 1] : int.MaxValue;
+                if (table.GetColumnIndex($"{step}{i + 1}") >= 0)
+                    value += table.GetInt32(row, $"{step}{i + 1}") * Math.Max(0, Math.Min(level, to) - StepsFrom[i]);
+            }
+
+            return value;
+        }
+
         private static MonsterBlow? Damage(ExcelTable table, int row, string type, string min, string minStep, string max, string maxStep, int level)
         {
             if (SkillTraits.ElementOf(table.GetString(row, type)) is not { } element || element == Element.Poison)
                 return null;
-            double At(string first, string step)
-            {
-                double value = table.GetInt32(row, first);
-                for (var i = 0; i < StepsFrom.Length; i++)
-                {
-                    var to = i + 1 < StepsFrom.Length ? StepsFrom[i + 1] : int.MaxValue;
-                    value += table.GetInt32(row, $"{step}{i + 1}") * Math.Max(0, Math.Min(level, to) - StepsFrom[i]);
-                }
-
-                return value;
-            }
-
             var scale = table.IsEmpty(row, table.GetColumnIndex("HitShift")) ? 1 : Math.Pow(2, table.GetInt32(row, "HitShift") - 8);
-            var damage = (At(min, minStep) + At(max, maxStep)) / 2 * scale;
+            var damage = (Stepped(table, row, min, minStep, level) + Stepped(table, row, max, maxStep, level)) / 2 * scale;
             return damage > 0 ? new MonsterBlow(0, 0, [(element, damage)]) : null;
         }
     }

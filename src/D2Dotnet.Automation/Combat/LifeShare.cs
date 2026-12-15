@@ -155,7 +155,7 @@ public sealed class LifeShare
 
     private int FloorOf(Difficulty difficulty) => _floors.TryGetValue(difficulty, out var floor) ? floor : _floors[difficulty] = ShareOfLife.Floor(_data, difficulty);
 
-    private static StatId ResistanceTo(Element element) => element switch
+    internal static StatId ResistanceTo(Element element) => element switch
     {
         Element.Fire => StatId.FireResist,
         Element.Cold => StatId.ColdResist,

@@ -1,6 +1,6 @@
-Set Amulet Stash 3,9 (seen at 0): score 18, gain -69.9, upgrade False, to sell False, carried to sell False
+Set Amulet Stash 3,9 (seen at 0): score 18, gain -70.09, upgrade False, to sell False, carried to sell False
 Set TowerShield Stash 7,5 (seen at 0): score 120.71, gain none, upgrade False, to sell False, carried to sell False
-Set PlatedBelt Stash 3,8 (seen at 0): score 194.38, gain 10.89, upgrade False, to sell False, carried to sell False
+Set PlatedBelt Stash 3,8 (seen at 0): score 194.38, gain 11.09, upgrade False, to sell False, carried to sell False
 Set WarSword Stash 6,5 (seen at 0): score 2.2, gain -348.28, upgrade False, to sell False, carried to sell False
 Normal RalRune Inventory 8,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TomeOfTownPortal Inventory 9,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -9,8 +9,8 @@ Normal Key Inventory 7,3 (seen at 0): score 0, gain none, upgrade False, to sell
 Magic HeavyGloves Equipped 10,0 (seen at 0): score 40.19, gain 0, upgrade False, to sell False, carried to sell False
 Normal TomeOfIdentify Inventory 9,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Magic HeavyBoots Equipped 9,0 (seen at 0): score 66.59, gain 0, upgrade False, to sell False, carried to sell False
-Set Helm Stash 0,8 (seen at 0): score 68.94, gain -100.72, upgrade False, to sell False, carried to sell False
-Set Helm Stash 2,6 (seen at 0): score 72.84, gain -99.43, upgrade False, to sell False, carried to sell False
+Set Helm Stash 0,8 (seen at 0): score 68.94, gain -100.47, upgrade False, to sell False, carried to sell False
+Set Helm Stash 2,6 (seen at 0): score 72.84, gain -99.18, upgrade False, to sell False, carried to sell False
 Normal HoradricCube Inventory 7,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Inventory 8,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Magic Belt Equipped 8,0 (seen at 0): score 201.49, gain 0, upgrade False, to sell False, carried to sell False
@@ -20,7 +20,7 @@ Normal GreaterHealingPotion Inventory 4,3 (seen at 0): score 0, gain none, upgra
 Magic Ring Equipped 7,0 (seen at 0): score 36.3, gain 10.19, upgrade True, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 7,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Unique Ring Stash 0,6 (seen at 0): score 12.3, gain -1.19, upgrade False, to sell False, carried to sell False
-Set ChainBoots Stash 2,4 (seen at 0): score 52.58, gain -29.84, upgrade False, to sell False, carried to sell False
+Set ChainBoots Stash 2,4 (seen at 0): score 52.58, gain -29.96, upgrade False, to sell False, carried to sell False
 Normal AntidotePotion Inventory 3,3 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Set ShortWarBow Stash 4,2 (seen at 0): score 1, gain -349.48, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 4,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -32,7 +32,7 @@ Normal GreaterManaPotion Inventory 2,3 (seen at 0): score 0, gain none, upgrade 
 Normal GreaterManaPotion Inventory 3,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 4,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 5,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set HeavyBoots Stash 2,2 (seen at 0): score 34.49, gain -71.08, upgrade False, to sell False, carried to sell False
+Set HeavyBoots Stash 2,2 (seen at 0): score 34.49, gain -71.45, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 2,2 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterManaPotion Inventory 3,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 4,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -40,7 +40,7 @@ Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 0): score 335.98, gain 
 Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 0): score 53.8, gain -296.68, upgrade False, to sell False, carried to sell False
 Set Buckler Stash 0,3 (seen at 0): score 13.69, gain none, upgrade False, to sell False, carried to sell False
 Normal AntidotePotion Inventory 2,1 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Set Gauntlets Stash 3,0 (seen at 0): score 20.88, gain -53.2, upgrade False, to sell False, carried to sell False
+Set Gauntlets Stash 3,0 (seen at 0): score 20.88, gain -53.47, upgrade False, to sell False, carried to sell False
 Normal GreaterHealingPotion Inventory 3,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal HardLeatherArmor (runeword) [2] Equipped 3,0 (seen at 0): score 131.16, gain 0, upgrade False, to sell False, carried to sell False
 Magic AncientArmor Mercenary 3,0 (seen at 0): score 163.57, gain 62.44, upgrade False, to sell False, carried to sell True
@@ -53,7 +53,7 @@ Normal Helm (runeword) [2] Equipped 1,0 (seen at 0): score 173.53, gain 0, upgra
 Normal SolRune Socket 1,0 (seen at 0): score 10.5, gain none, upgrade False, to sell False, carried to sell False
 Normal EthRune Socket 1,0 (seen at 0): score 4.5, gain none, upgrade False, to sell False, carried to sell False
 Normal RalRune Socket 1,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
-Rare Mask [1] Mercenary 1,0 (seen at 0): score 97.36, gain -74.69, upgrade False, to sell False, carried to sell True
+Rare Mask [1] Mercenary 1,0 (seen at 0): score 97.36, gain -74.42, upgrade False, to sell False, carried to sell True
 Normal TirRune Socket 1,0 (seen at 0): score 3, gain none, upgrade False, to sell False, carried to sell False
 Normal ThulRune StackedStash 0,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal EthRune StackedStash 0,0 (seen at 0): score 0, gain none, upgrade False, to sell False, carried to sell False
@@ -277,7 +277,7 @@ Normal OrtRune Inventory 4,1 (seen at 18): score 0, gain none, upgrade False, to
 Normal GnarledStaff (runeword) [2] Equipped 4,0 (seen at 18): score 335.98, gain 0, upgrade False, to sell False, carried to sell False
 Normal Bardiche (runeword) [2] Mercenary 4,0 (seen at 18): score 53.8, gain -296.68, upgrade False, to sell False, carried to sell False
 Magic AncientArmor Mercenary 3,0 (seen at 18): score 163.57, gain 62.44, upgrade False, to sell False, carried to sell True
-Rare Mask [1] Mercenary 1,0 (seen at 18): score 97.36, gain -74.69, upgrade False, to sell False, carried to sell True
+Rare Mask [1] Mercenary 1,0 (seen at 18): score 97.36, gain -74.42, upgrade False, to sell False, carried to sell True
 Normal TirRune Socket 1,0 (seen at 18): score 3, gain none, upgrade False, to sell False, carried to sell False
 Normal TirRune Socket 0,0 (seen at 18): score 3, gain none, upgrade False, to sell False, carried to sell False
 Normal AmnRune Socket 0,0 (seen at 18): score 1.4, gain none, upgrade False, to sell False, carried to sell False
@@ -503,20 +503,20 @@ Normal Gold Ground 12617,11125 (seen at 65): score 0, gain none, upgrade False, 
 Normal Gold Ground 12619,11125 (seen at 65): score 0, gain none, upgrade False, to sell False, carried to sell False
 Normal Gold Ground 12620,11130 (seen at 65): score 0, gain none, upgrade False, to sell False, carried to sell False
 worn Magic HeavyGloves Equipped 10,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Magic HeavyGloves Equipped 10,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Magic HeavyGloves Equipped 10,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Magic HeavyBoots Equipped 9,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Magic HeavyBoots Equipped 9,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Magic HeavyBoots Equipped 9,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Magic Belt Equipped 8,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Magic Belt Equipped 8,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Magic Belt Equipped 8,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Magic Ring Equipped 7,0 with more Vitality: +1 gains 12.19: upgrade, +2 gains 14.19: upgrade, +3 gains 16.19: upgrade, +4 gains 18.19: upgrade, +5 gains 20.19: upgrade, +6 gains 22.19: upgrade, +8 gains 26.19: upgrade, +10 gains 30.19: upgrade, +15 gains 40.19: upgrade
-worn Magic Ring Equipped 7,0 with more FireResist: +1 gains 12.42: upgrade, +2 gains 14.65: upgrade, +3 gains 16.88: upgrade, +4 gains 19.11: upgrade, +5 gains 21.34: upgrade, +6 gains 23.57: upgrade, +8 gains 28.03: upgrade, +10 gains 32.49: upgrade, +15 gains 43.64: upgrade
+worn Magic Ring Equipped 7,0 with more FireResist: +1 gains 12.43: upgrade, +2 gains 14.67: upgrade, +3 gains 16.91: upgrade, +4 gains 19.15: upgrade, +5 gains 21.39: upgrade, +6 gains 23.63: upgrade, +8 gains 28.11: upgrade, +10 gains 32.59: upgrade, +15 gains 43.79: upgrade
 worn Magic Ring Equipped 6,0 with more Vitality: +1 gains 17.31: upgrade, +2 gains 19.31: upgrade, +3 gains 21.31: upgrade, +4 gains 23.31: upgrade, +5 gains 25.31: upgrade, +6 gains 27.31: upgrade, +8 gains 31.31: upgrade, +10 gains 35.31: upgrade, +15 gains 45.31: upgrade
-worn Magic Ring Equipped 6,0 with more FireResist: +1 gains 17.54: upgrade, +2 gains 19.77: upgrade, +3 gains 22: upgrade, +4 gains 24.23: upgrade, +5 gains 26.46: upgrade, +6 gains 28.69: upgrade, +8 gains 33.15: upgrade, +10 gains 37.61: upgrade, +15 gains 48.76: upgrade
+worn Magic Ring Equipped 6,0 with more FireResist: +1 gains 17.55: upgrade, +2 gains 19.79: upgrade, +3 gains 22.03: upgrade, +4 gains 24.27: upgrade, +5 gains 26.51: upgrade, +6 gains 28.75: upgrade, +8 gains 33.23: upgrade, +10 gains 37.71: upgrade, +15 gains 48.91: upgrade
 worn Normal GnarledStaff (runeword) [2] Equipped 4,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Normal GnarledStaff (runeword) [2] Equipped 4,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Normal GnarledStaff (runeword) [2] Equipped 4,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Normal HardLeatherArmor (runeword) [2] Equipped 3,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Normal HardLeatherArmor (runeword) [2] Equipped 3,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Normal HardLeatherArmor (runeword) [2] Equipped 3,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Magic Amulet Equipped 2,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Magic Amulet Equipped 2,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Magic Amulet Equipped 2,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade
 worn Normal Helm (runeword) [2] Equipped 1,0 with more Vitality: +1 gains 2: upgrade, +2 gains 4: upgrade, +3 gains 6: upgrade, +4 gains 8: upgrade, +5 gains 10: upgrade, +6 gains 12: upgrade, +8 gains 16: upgrade, +10 gains 20: upgrade, +15 gains 30: upgrade
-worn Normal Helm (runeword) [2] Equipped 1,0 with more FireResist: +1 gains 2.23: upgrade, +2 gains 4.46: upgrade, +3 gains 6.69: upgrade, +4 gains 8.92: upgrade, +5 gains 11.15: upgrade, +6 gains 13.38: upgrade, +8 gains 17.84: upgrade, +10 gains 22.3: upgrade, +15 gains 33.45: upgrade
+worn Normal Helm (runeword) [2] Equipped 1,0 with more FireResist: +1 gains 2.24: upgrade, +2 gains 4.48: upgrade, +3 gains 6.72: upgrade, +4 gains 8.96: upgrade, +5 gains 11.2: upgrade, +6 gains 13.44: upgrade, +8 gains 17.92: upgrade, +10 gains 22.4: upgrade, +15 gains 33.6: upgrade

@@ -1958,3 +1958,4 @@ D2Dotnet.Automation.Persistence.StrikeShares.Of(D2Dotnet.MonsterId kind) -> doub
 D2Dotnet.Automation.Persistence.StrikeShares.StrikeShares(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who, System.Func<D2Dotnet.MonsterId, bool>! shoots) -> void
 const D2Dotnet.Automation.Persistence.StrikeShares.Enough = 10 -> int
 const D2Dotnet.Automation.Persistence.StrikeShares.Percentile = 0.9 -> double
+D2Dotnet.Automation.Combat.ThreatAssessment.AssessBoss(D2Dotnet.Game.MainPlayer! her, D2Dotnet.MonsterId boss) -> D2Dotnet.Automation.World.ThreatReport!
