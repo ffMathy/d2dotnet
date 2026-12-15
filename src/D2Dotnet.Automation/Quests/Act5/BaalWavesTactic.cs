@@ -121,7 +121,12 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         var lastInputs = _services.InputCount;
         // (Levelling, his portal counts only once a wave's leader has been seen: from the throne room he was taken for gone
         // before any wave, and she left after 40 s each time for a new game. 15 December 2026, 22:47.)
-        bool Over() => PortalOpen() && (levelling is null || wavesBegun);
+        // (Levelling: over once the fifth wave's leader has come out and none is left about. Baal on his throne is not in
+        // sight from her spot, so he was taken for gone through his portal the moment the first wave came out: she left
+        // before it reached her, 22:54, 15 December 2026.)
+        var leadersBefore = _leaders.Count;
+        bool Over() => levelling is null ? PortalOpen()
+            : _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
@@ -130,7 +135,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
             // near it is near enough.)
             // (16 east, 18 south since the area skill laid ahead: 26 east was out of its reach of the spot they come out at.)
-            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 16, at.Y + 18), 10) is { } aside
+            // (As far from where they come out as her area skill still reaches them, 18 off: further back is safer.)
+            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 17, at.Y + 20), 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > 12)
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);

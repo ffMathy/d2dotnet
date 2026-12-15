@@ -319,7 +319,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ThroneOfDestruction", "WalkTo (1516, 1018) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
+            "TravelTo ThroneOfDestruction", "WalkTo (1517, 1020) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
