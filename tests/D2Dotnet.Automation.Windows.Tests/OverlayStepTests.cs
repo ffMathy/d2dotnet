@@ -4,7 +4,7 @@ namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
 /// The panel's line for what she does (<c>OverlayText.Short</c> of D2Dotnet.Overlay, moved from the SampleBot's Overlay at stage 68) speaks to people: no coordinates, no unit ids,
-/// names spaced out (CLAUDE.md, "The panel speaks to people").
+/// names spaced out (.claude/rules, "The panel speaks to people").
 /// </summary>
 public sealed class OverlayStepTests
 {

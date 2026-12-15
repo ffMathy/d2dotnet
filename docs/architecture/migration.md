@@ -23,7 +23,7 @@
   commit (`behaviour: ...`) with its own live proof. A rewritten decision runs in shadow mode first.
 - **Golden tests before a move.** Any pure decision a stage moves is pinned by a golden test over recorded
   snapshots before the move, and must still pass after it.
-- **Any problem seen in a live check is fixed at its root** before the stage closes (CLAUDE.md), with the evidence
+- **Any problem seen in a live check is fixed at its root** before the stage closes (.claude/rules), with the evidence
   (log, screenshots, memory, a diagnostic line) in the commit message.
 
 ## 12.2 Stages

@@ -1,6 +1,6 @@
 # Native APIs no project may import (DllImport or LibraryImport), checked at compile time by D2Dotnet.Analyzers'
 # BannedNativeImportAnalyzer (D2D0001). The bot plays the game in the background, unfocused, while the user keeps the
-# mouse and keyboard: all its input is window messages to the game and the input hook in the game (CLAUDE.md,
+# mouse and keyboard: all its input is window messages to the game and the input hook in the game (.claude/rules,
 # "Input: never the real mouse or keyboard"). The input hook names some of these only as strings to GetProcAddress,
 # to block the game's own calls, which is no import. tests/D2Dotnet.Tests/NoRealInputTests.cs checks the same list as text.
 # One API per line: Name;why. An A or W suffix is the same API.

@@ -34,7 +34,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <!--
-    Real input is banned at compile time in every project (docs/architecture.md, principle 3, stage 4; CLAUDE.md,
+    Real input is banned at compile time in every project (docs/architecture.md, principle 3, stage 4; .claude/rules,
     "Input: never the real mouse or keyboard"): BannedApiAnalyzers bans the framework members in BannedSymbols.txt
     (RS0030), and the repository's own analyzer bans a P/Invoke of any API in BannedNativeImports.txt (D2D0001), which
     a documentation id cannot name. Both are errors (TreatWarningsAsErrors).
