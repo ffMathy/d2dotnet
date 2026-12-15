@@ -37,6 +37,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // How often it is laid while none is about: a Meteor falls in about a second, Blizzard lasts four.
     private static readonly TimeSpan LayEvery = TimeSpan.FromSeconds(1.2);
 
+    // How far from the throne its room reaches (kolbot's throne-room box is 50 wide and 75 deep, the throne near its top).
+    private const int ThroneRoom = 45;
+
     /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
     public BaalWavesTactic(QuestServices services)
     {
@@ -115,6 +118,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         Log($"Eve of Destruction: Baal's throne at {throne?.ToString() ?? "no known spot"}.");
         if (throne is null)
             await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone), cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Only the monsters of the throne room, where the waves come out: the rest of the level is not worth the time (the
+        // user, 15 December 2026).
+        bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
         // The waves come out before the throne: fought there until Baal has gone through his portal.
         var until = Now().AddMinutes(12);
         var lastFight = Now();
@@ -154,7 +160,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                     Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
                 }
             }
-            await _services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.FightNearbyAsync(40, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
             var spot = throne ?? throneSeen;
@@ -188,19 +194,19 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 {
                     Log("Eve of Destruction: no wave yet; clearing the throne room.");
                     await bot.WalkToAsync(new Point(room.X, room.Y + 18), arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _services.FightNearbyAsync(45, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(45, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
                 // Begun, and quiet for 20 s: the wave's stragglers are elsewhere (wave 5's minions followed her to
                 // her portal by the entrance and stayed there, and she waited beside the throne with the wave never
                 // over): the nearest of them sought out.
                 else if (wavesBegun && Now() - lastFight > TimeSpan.FromSeconds(20)
-                         && _services.Enemies(bot.Player().Position, 200).Where(m => m.Class != MonsterId.BaalThrone)
+                         && _services.Enemies(bot.Player().Position, 200).Where(InTheRoom)
                              .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is { } straggler)
                 {
                     Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
                     await bot.WalkToAsync(straggler.Position, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _services.FightNearbyAsync(30, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(30, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
             }
@@ -219,7 +225,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             {
                 Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
                 await bot.WalkToAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _services.FightNearbyAsync(20, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _services.FightNearbyAsync(20, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
             }
 

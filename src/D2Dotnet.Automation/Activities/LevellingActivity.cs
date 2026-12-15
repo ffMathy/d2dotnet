@@ -179,7 +179,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 if (area == AreaId.Tristram)
                     await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
                 else
-                    await _roles.Traveler.TravelToAsync(area, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // (Not fighting on the way to Baal's waves: only they are worth the time there.)
+                    await _roles.Traveler.TravelToAsync(area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (For the monsters in it: they are fought, not hopped past.)
                 if (_roles.Field is { } field)
                     field.Clearing = true;
