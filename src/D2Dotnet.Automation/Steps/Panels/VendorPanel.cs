@@ -332,7 +332,11 @@ public sealed partial class VendorPanel
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 }
 
-                got = price > 0 ? (gold - Purse()) / (int)price : Math.Max(0, Carried(item) - carried);
+                // (No price read before: what she carries more, else the price read now, else the fill it should have bought.)
+                if (price == 0)
+                    price = Carried(item) - carried is > 0 and var more ? (gold - Purse()) / more
+                        : gold == Purse() ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? 0;
+                got = price > 0 ? (gold - Purse()) / (int)price : gold > Purse() ? fills : 0;
                 Pace.FillsWork = got != 1;
                 LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
             }
