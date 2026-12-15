@@ -1,3 +1,4 @@
+using System.Globalization;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
@@ -144,7 +145,9 @@ public sealed partial class GoldService
         if (await WaitAsync(() => _reader.ReadInventory().Gold < gold, 2, cancellationToken).ConfigureAwait(false))
             Log(_logger, $"Stashed {gold - _reader.ReadInventory().Gold} gold (stash: {_reader.ReadInventory().StashGold.Sum()}).");
         else
-            _roles.Proof.Failure("Could not stash the gold.");
+            _roles.Proof.Failure(_reader.ReadInventory() is var now
+                ? string.Create(CultureInfo.InvariantCulture, $"Could not stash the gold: {now.Gold} carried, {now.StashGold.FirstOrDefault()} on her own page, {now.StashGold.Skip(1).Sum()} on the shared ones; the stash panel {(_reader.ReadMenus().Stash ? "open" : "closed")}.")
+                : "Could not stash the gold.");
         await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
