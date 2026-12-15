@@ -119,7 +119,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         var until = Now().AddMinutes(12);
         var lastFight = Now();
         var lastInputs = _services.InputCount;
-        while (!PortalOpen() && Now() < until && levelling?.Invoke() != true)
+        // (Levelling, his portal counts only once a wave's leader has been seen: from the throne room he was taken for gone
+        // before any wave, and she left after 40 s each time for a new game. 15 December 2026, 22:47.)
+        bool Over() => PortalOpen() && (levelling is null || wavesBegun);
+        while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
             // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
@@ -221,7 +224,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // them back.
         if (levelling is not null)
         {
-            Log(PortalOpen() ? "Eve of Destruction: the waves beaten, for the experience." : "Eve of Destruction: levelled on the waves.");
+            Log(Over() ? "Eve of Destruction: the waves beaten, for the experience." : "Eve of Destruction: levelled on the waves.");
             await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
