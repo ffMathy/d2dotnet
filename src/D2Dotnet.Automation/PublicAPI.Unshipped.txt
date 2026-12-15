@@ -1948,3 +1948,4 @@ D2Dotnet.Automation.Activities.LevellingAreaSelector.PerMinute(D2Dotnet.AreaId a
 D2Dotnet.Automation.Combat.ShotsInFlight.FliesThrough(D2Dotnet.Game.UnitId monster) -> bool
 D2Dotnet.Automation.World.TargetBlacklist.Hidden.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
 D2Dotnet.Automation.World.TargetBlacklist.Hidden.init -> void
+D2Dotnet.Automation.Combat.ThreatAssessment.AssessBoss(D2Dotnet.Game.MainPlayer! her, D2Dotnet.MonsterId boss) -> D2Dotnet.Automation.World.ThreatReport!

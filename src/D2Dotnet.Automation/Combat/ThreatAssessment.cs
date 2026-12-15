@@ -121,7 +121,7 @@ public sealed record ThreatOptions
 /// (Dexterity - 15) / (2 x level). Resistances are the character screen's, the difficulty's penalty off them
 /// (<see cref="GearValue.ShownResist"/>). Her mercenary and summons, who take some of the blows, are not counted.
 /// </remarks>
-public sealed class ThreatAssessment : IThreatAssessment
+public sealed partial class ThreatAssessment : IThreatAssessment
 {
     private readonly GameDatabase _data;
     private readonly MonsterStrength _strength;
@@ -247,6 +247,9 @@ public sealed class ThreatAssessment : IThreatAssessment
             : certain.Select(c => new[] { c }).ToList();
         var encounter = fights.Select(fight =>
         {
+            // (An act boss alone is his own fight, skill by skill: AssessBoss.)
+            if (fight is [{ Type: MonsterType.Normal, Guards: 0 } boss] && CertainMonsters.BossesOf(area).Contains(boss.Kind))
+                return AssessBoss(there, boss.Kind);
             var all = new List<Monster>();
             foreach (var one in fight)
             {
