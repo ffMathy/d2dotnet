@@ -96,11 +96,15 @@ D2Dotnet.Automation.Activities.LevellingActivity.Reporter.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Experience.get -> D2Dotnet.Data.MonsterExperience?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Experience.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.ExperienceOf(D2Dotnet.AreaId area, int characterLevel) -> double
+D2Dotnet.Automation.Activities.LevellingAreaSelector.Furthest() -> D2Dotnet.AreaId?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.KindsOf.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.Difficulty, System.Collections.Generic.IEnumerable<D2Dotnet.MonsterId>!>?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.KindsOf.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.get -> System.TimeSpan
 D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.init -> void
+D2Dotnet.Automation.Activities.LevellingAreaSelector.NotPast(D2Dotnet.AreaId area, D2Dotnet.AreaId? furthest) -> bool
 D2Dotnet.Automation.Activities.LevellingAreaSelector.PerMinute(D2Dotnet.AreaId area, int characterLevel) -> double
+D2Dotnet.Automation.Activities.LevellingAreaSelector.QuestStates.get -> System.Func<System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>!>?
+D2Dotnet.Automation.Activities.LevellingAreaSelector.QuestStates.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.get -> System.Func<D2Dotnet.AreaId, bool>?
 D2Dotnet.Automation.Activities.LevellingAreaSelector.Safe.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.TooLowIn(D2Dotnet.AreaId area, int characterLevel) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!

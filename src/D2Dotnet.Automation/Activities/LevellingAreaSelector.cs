@@ -80,6 +80,36 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     /// <summary>The kinds of monsters an area is filled with on a difficulty.</summary>
     public Func<AreaId, Difficulty, IEnumerable<MonsterId>>? KindsOf { get; init; }
 
+    /// <summary>The quests' states on the difficulty played (null: not known, and no area is held back by them).</summary>
+    public Func<IReadOnlyDictionary<QuestId, QuestStatus>>? QuestStates { get; init; }
+
+    /// <summary>
+    /// The place of the latest quest in progress (started and not completed), else of the first not completed; the levelling
+    /// goes nowhere past it (see <see cref="NotPast"/>). Null when none is known.
+    /// </summary>
+    public AreaId? Furthest()
+    {
+        if (QuestStates?.Invoke() is not { } states)
+            return null;
+        var hard = Enum.GetValues<QuestId>().Where(q => QuestPlaces.Of(q) is not null).Order().ToList();
+        var open = hard.Where(q => !states.GetValueOrDefault(q).IsCompleted()).ToList();
+        var going = open.LastOrDefault(q => states.GetValueOrDefault(q) != QuestStatus.None);
+        return going != default || open.Count > 0 ? QuestPlaces.Of(going != default ? going : open[0])?.Place : null;
+    }
+
+    /// <summary>
+    /// Whether <paramref name="area"/> is no later than <paramref name="furthest"/>: of an earlier act, or of its act and numbered
+    /// no higher (levels.txt numbers each act's areas in the order they are reached). (The user, 15 December 2026: never level
+    /// in a region later than the latest quest in progress; she had walked all Act 5 to the Worldstone Keep for its experience
+    /// while the rescue on Mount Arreat was open.)
+    /// </summary>
+    public bool NotPast(AreaId area, AreaId? furthest)
+    {
+        if (furthest is not { } last || _data.Levels.Find(last)?.Act is not { } lastAct || _data.Levels.Find(area)?.Act is not { } act)
+            return true;
+        return act < lastAct || (act == lastAct && (int)area <= (int)last);
+    }
+
     // The wilderness each act levels in, nearest the town first.
     /// <summary>
     /// Where the levelling guides send a character of the level (Maxroll, d2db: Normal), best last: the Den of Evil to
@@ -107,6 +137,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         // The guides' places for the level (the Act 2 tombs, Travincal, Baal's throne, the Chaos Sanctuary, the Pit),
         // when the character can get there (on foot from town, or from a waypoint it has).
         var player = _player.Player();
+        var furthest = Furthest();
         var guided = _plan.Areas(_act.Act.Difficulty, _act.Act.Act, characterLevel)
             .Where(a => _act.Act.FindRoute(_traveler.Town, a) is not null
                         || _act.Act.Levels.Any(l => _waypoints.Has(player, l.Id) && _act.Act.FindRoute(l.Id, a) is not null))
@@ -114,6 +145,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
             // through the portal into wave 4 twice, driven out at 53% each time).
             .Where(a => a != AreaId.ThroneOfDestruction || _quests.QuestDone(QuestId.Act5EveOfDestruction))
             .Where(PalaceOpen)
+            .Where(a => NotPast(a, furthest))
             .ToList();
         var here = guided.Count > 0 ? guided : BestLevellingAreas(characterLevel);
         return Safe is null || Experience is null ? here : MostExperience(here, characterLevel) is { Count: > 0 } better ? better : here;
@@ -174,12 +206,14 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     {
         var difficulty = _act.Act.Difficulty;
         var player = _player.Player();
+        var furthest = Furthest();
         // (The best first, and whether one is safe asked only of those still in question: that is a fight worked out for each
         // kind of monster there, 14 s for all the waypoints' places. 14 December 2026.)
         var worth = new List<(AreaId Id, double Gives)>();
         foreach (var place in _data.Levels
             .Where(l => here.Contains(l.Id) || (_waypoints.HasBeenInAct(l.Act, _act.Act.Act) && _waypoints.Has(player, l.Id)))
-            .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id))
+            .Where(l => l.MonsterLevelIn(difficulty) > 0 && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && !_memory.IsTooHard(l.Id, characterLevel) && PalaceOpen(l.Id)
+                        && NotPast(l.Id, furthest))
             .Select(l => (l.Id, Gives: PerMinute(l.Id, characterLevel)))
             .Reverse().OrderByDescending(l => l.Gives))
         {
@@ -227,10 +261,11 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
     public List<AreaId> BestLevellingAreas(int characterLevel)
     {
         var difficulty = _act.Act.Difficulty;
+        var furthest = Furthest();
         var here = _act.Act.Levels
             .Select(l => (l.Id, Monsters: _data.Levels.Find(l.Id)?.MonsterLevelIn(difficulty) ?? 0))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1 && !NotForLevelling.Contains(l.Id)
-                        && l.Id != _traveler.Town && _act.Act.FindRoute(_traveler.Town, l.Id) is not null && PalaceOpen(l.Id))
+                        && l.Id != _traveler.Town && _act.Act.FindRoute(_traveler.Town, l.Id) is not null && PalaceOpen(l.Id) && NotPast(l.Id, furthest))
             .OrderBy(l => l.Monsters)
             .TakeLast(4)
             .ToList();
@@ -241,7 +276,7 @@ public sealed class LevellingAreaSelector : ILevellingAreaSelector
         var player = _player.Player();
         var elsewhere = _data.Levels
             .Where(l => l.Act != _act.Act.Act && l.Act is { } act && _waypoints.HasBeenInAct(act, _act.Act.Act) && _waypoints.Has(player, l.Id)
-                        && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id))
+                        && !l.Id.IsTown() && !NotForLevelling.Contains(l.Id) && NotPast(l.Id, furthest))
             .Select(l => (l.Id, Monsters: l.MonsterLevelIn(difficulty)))
             .Where(l => l.Monsters > 0 && l.Monsters <= characterLevel + 1)
             .Reverse().OrderByDescending(l => l.Monsters).Where(l => Safe?.Invoke(l.Id) != false).Take(2)
