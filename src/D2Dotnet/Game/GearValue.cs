@@ -52,6 +52,12 @@ public sealed record GearNeeds
 
     /// <summary>Resistances the character has without gear (from skills or quests), added to the gear's.</summary>
     public int BaseResist { get; init; }
+
+    /// <summary>
+    /// What a percent of life stolen per hit is worth, in life points; null: the usual (2 for a fighter, 0.2 for a caster).
+    /// More for one who drinks no potion and lives by his hits (the mercenary).
+    /// </summary>
+    public double? LifeStealWorth { get; init; }
 }
 
 /// <summary>What a point of each resistance below its cap is worth, in points of life; none below 0.</summary>
@@ -236,7 +242,7 @@ public static class GearValue
         score += Stat(StatId.ChanceToBlock) * (caster ? 0.5 : 0.8);
         score += Stat(StatId.ManaAfterKill) * (caster ? 1.5 : 0.5) + Stat(StatId.LifeAfterEachKill);
         score += Stat(StatId.MagicFind) * 0.3 + Stat(StatId.GoldFind) * 0.05;
-        score += (Stat(StatId.LifeSteal) + Stat(StatId.ManaSteal)) * (caster ? 0.2 : 2);
+        score += Stat(StatId.LifeSteal) * (needs.LifeStealWorth ?? (caster ? 0.2 : 2)) + Stat(StatId.ManaSteal) * (caster ? 0.2 : 2);
         score += Stat(StatId.NormalDamageReduction) * 1.5 + Stat(StatId.MagicDamageReduction) * 1.5 + Stat(StatId.DamageReduced) * 3;
         score += Stat(StatId.CannotBeFrozen) > 0 ? 25 : 0;
 
