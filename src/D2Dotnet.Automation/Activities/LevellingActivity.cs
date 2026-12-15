@@ -147,7 +147,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             if (!ready.SequenceEqual(told))
                 Log(_logger, $"Level {characterLevel}: levelling to {level} in {string.Join(", ", ready)}.");
             told = ready;
-            if (ready.Where(a => !_memory.IsTooHard(a, characterLevel)).ToList() is { Count: > 0 } easier)
+            // (Baal's waves are never given up for an easier area: a death there is a try that levels her, as the quest's are,
+            // and the Halls of Pain gave a third of what the waves do. 23:09, 15 December 2026, after a death on a pillar.)
+            if (ready.Where(a => !_memory.IsTooHard(a, characterLevel) || (a == AreaId.ThroneOfDestruction && _roles.Waves is not null)).ToList() is { Count: > 0 } easier)
                 ready = easier;
             else if (_areas.EasierThan(ready, characterLevel) is { Count: > 0 } elsewhere)
             {
