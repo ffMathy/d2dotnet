@@ -32,6 +32,12 @@ public sealed partial class GoldService
     public const int DepositOver = 25_000;
 
     /// <summary>
+    /// The most the stash's personal page holds (run2728, 15 December 2026: "2500000 on her own page" when the deposit of 459,495
+    /// failed eleven times in an hour, at 3 to 8 s each).
+    /// </summary>
+    public const int PersonalMost = 2_500_000;
+
+    /// <summary>
     /// The least worth a walk to the stash while gold farming, where everything carried goes into it (see
     /// <see cref="Movement(int, int, int, bool)"/>).
     /// </summary>
@@ -76,7 +82,7 @@ public sealed partial class GoldService
     /// do not draw on, what she carries and has on the <paramref name="personal"/> tab lacks of the float; 0 for nothing.
     /// </summary>
     public static int Movement(int carried, int personal, int shared) =>
-        carried > DepositOver ? carried
+        carried > DepositOver ? (personal + DepositOver <= PersonalMost ? carried : 0)
         : -Math.Clamp(CarryFloat - carried - personal, 0, Math.Max(shared, 0));
 
     /// <summary>

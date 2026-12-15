@@ -1963,3 +1963,4 @@ D2Dotnet.Automation.Interaction.DefaultPickupPolicy.GoldWanted.init -> void
 D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.get -> System.TimeSpan
 D2Dotnet.Automation.Activities.LevellingAreaSelector.NewGameCost.init -> void
 D2Dotnet.Automation.Combat.ThreatAssessment.AssessBoss(D2Dotnet.Game.MainPlayer! her, D2Dotnet.MonsterId boss) -> D2Dotnet.Automation.World.ThreatReport!
+const D2Dotnet.Automation.Town.GoldService.PersonalMost = 2500000 -> int
