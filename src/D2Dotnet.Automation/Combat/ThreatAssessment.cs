@@ -132,6 +132,12 @@ public sealed class ThreatAssessment : IThreatAssessment
     private readonly ThreatOptions _options;
     private readonly SkillOnTarget _onTarget;
 
+    /// <summary>
+    /// The share of the time near her that a kind strikes, in a fight she fights out (null: all the time). Walking past and the
+    /// portal's round take all of them at once.
+    /// </summary>
+    public Func<MonsterId, double>? StrikeShare { get; init; }
+
     /// <summary>The threat by the tables of <paramref name="data"/>.</summary>
     /// <param name="data">The game's tables.</param>
     /// <param name="strength">What each monster does and stands.</param>
@@ -339,7 +345,7 @@ public sealed class ThreatAssessment : IThreatAssessment
             return foe.Life <= 0 ? (ReferenceEquals(foe, foes[target]) ? 1 / Math.Max(1, (foe.KillSeconds - _options.PerKillSeconds) / _options.AttackSeconds) : 0) : damage / foe.Life;
         }
 
-        return [.. foes.Select(f => new FightForecast.Fighter(her.Position.DistanceTo(f.Monster.Position), f.Arrives, f.Shoots, f.PerSecond, f.Flinches, f.Shock, [.. foes.Select((_, i) => Share(f, i))]))];
+        return [.. foes.Select(f => new FightForecast.Fighter(her.Position.DistanceTo(f.Monster.Position), f.Arrives, f.Shoots, f.PerSecond * (StrikeShare?.Invoke(f.Monster.Class) ?? 1), f.Flinches, f.Shock, [.. foes.Select((_, i) => Share(f, i))]))];
     }
 
     // Her best attack on it (null: the weapon's swing) and what it takes off it.

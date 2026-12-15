@@ -1948,3 +1948,13 @@ D2Dotnet.Automation.Activities.LevellingAreaSelector.PerMinute(D2Dotnet.AreaId a
 D2Dotnet.Automation.Combat.ShotsInFlight.FliesThrough(D2Dotnet.Game.UnitId monster) -> bool
 D2Dotnet.Automation.World.TargetBlacklist.Hidden.get -> System.Func<D2Dotnet.Game.UnitId, bool>?
 D2Dotnet.Automation.World.TargetBlacklist.Hidden.init -> void
+D2Dotnet.Automation.Combat.PackLedger.Struck.get -> System.Action<D2Dotnet.MonsterId, double, double, bool>?
+D2Dotnet.Automation.Combat.PackLedger.Struck.init -> void
+D2Dotnet.Automation.Combat.ThreatAssessment.StrikeShare.get -> System.Func<D2Dotnet.MonsterId, double>?
+D2Dotnet.Automation.Combat.ThreatAssessment.StrikeShare.init -> void
+D2Dotnet.Automation.Persistence.StrikeShares
+D2Dotnet.Automation.Persistence.StrikeShares.Note(D2Dotnet.MonsterId kind, double near, double striking, bool died) -> void
+D2Dotnet.Automation.Persistence.StrikeShares.Of(D2Dotnet.MonsterId kind) -> double
+D2Dotnet.Automation.Persistence.StrikeShares.StrikeShares(D2Dotnet.Automation.Persistence.DataFolder! folder, System.Func<(string! Character, D2Dotnet.Difficulty Difficulty)?>! who, System.Func<D2Dotnet.MonsterId, bool>! shoots) -> void
+const D2Dotnet.Automation.Persistence.StrikeShares.Enough = 10 -> int
+const D2Dotnet.Automation.Persistence.StrikeShares.Percentile = 0.9 -> double

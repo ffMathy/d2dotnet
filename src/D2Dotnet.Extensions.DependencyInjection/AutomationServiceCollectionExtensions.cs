@@ -123,6 +123,8 @@ public static partial class AutomationServiceCollectionExtensions
             Yields = sp.GetRequiredService<IAreaYieldStore>(),
             Who = () => WhoPlays(sp),
         });
+        services.TryAddSingleton(sp => new StrikeShares(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp),
+            kind => sp.GetRequiredService<MonsterStrength>().Of(kind, Difficulty.Normal, 0, MonsterType.Normal)?.Reach == MonsterStrength.ShotReach));
         services.TryAddSingleton(sp => new FoughtPlaces(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
@@ -324,7 +326,7 @@ public static partial class AutomationServiceCollectionExtensions
         // (Her potions and her flight at every wait: the survival check needs the game's tables, which a host that only reads the
         // game does not register.)
         IHeartbeatGuard[] survival = services.GetService<GameDatabase>() is null ? [] : [new SurvivalGuard(services.Late<SurvivalCheck>(), () => input.Value?.UnderWay == true), new PackLedger(services.Late<IThreatAssessment>(), services.GetRequiredService<ILogger<PackLedger>>())
-            { Fought = services.GetRequiredService<FoughtPlaces>().Note, Bursting = (() => services.GetRequiredService<GameReader>().ReadMissiles(), m => services.GetRequiredService<GameDatabase>().Monsters.Find(m.Class)?.ExplodesOnDeath == true) }];
+            { Fought = services.GetRequiredService<FoughtPlaces>().Note, Struck = services.GetRequiredService<StrikeShares>().Note, Bursting = (() => services.GetRequiredService<GameReader>().ReadMissiles(), m => services.GetRequiredService<GameDatabase>().Monsters.Find(m.Class)?.ExplodesOnDeath == true) }];
         var heartbeat = new Heartbeat([stop, death, arrival, stuck, services.GetRequiredService<WalkedGround>(), .. survival], state);
         if (services.GetService<IScreenshots>() is not null)
         {

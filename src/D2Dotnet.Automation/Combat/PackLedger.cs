@@ -57,6 +57,9 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
     /// </summary>
     public Action<AreaId, double, double>? Fought { get; init; }
 
+    /// <summary>Told after each fight, for each kind in it: its seconds near her and striking, and whether she died or fled (null: nobody is told).</summary>
+    public Action<MonsterId, double, double, bool>? Struck { get; init; }
+
     /// <summary>After the stop key, before the death (which ends the beat): the blow that killed her belongs to the pack.</summary>
     public int Order => DeathGuard.DefaultOrder - 10;
 
@@ -133,6 +136,9 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             var said = Math.Min(pack.Said.Value.Report.LifeShare, 1) * pack.Said.Value.Life;
             if ((pack.Killed && how is ("over" or "she died")) || pack.Lost > said || (pack.Killed && pack.Seconds >= pack.Said.Value.Report.Seconds / 2))
                 Fought?.Invoke(pack.Area, said, pack.Lost);
+            // (Each kind's time near her and striking; she fled when she left it hurt.)
+            foreach (var (kind, (near, striking)) in pack.ByKind)
+                Struck?.Invoke(kind, near, striking, how == "she died" || (how == "left" && pack.Lost > 0));
             if (pack.Counts)
             {
                 if (pack.Her != _her)
@@ -181,6 +187,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
         public double Lost => _lost;
 
         public double Seconds => _seconds;
+
+        public IReadOnlyDictionary<MonsterId, (double Near, double Striking)> ByKind => _byKind;
 
         public bool Counts => _killed.Count > 0 || _lost > 0;
 

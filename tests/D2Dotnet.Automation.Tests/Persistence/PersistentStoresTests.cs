@@ -70,6 +70,25 @@ public sealed class PersistentStoresTests : IDisposable
         Assert.False(new FoughtPlaces(_data, () => null).Known(AreaId.RiverOfFlame));
     }
 
+    [Fact]
+    public void A_kind_strikes_its_high_share_never_under_a_fight_she_died_in_and_one_not_met_takes_its_way_of_fighting_s()
+    {
+        StrikeShares Shares() => new(_data, () => ("Testing", Difficulty.Nightmare), kind => kind == MonsterId.FallenShaman);
+        var shares = Shares();
+        Assert.Equal(1, shares.Of(MonsterId.Zombie));
+        // Ten fights of 0.0 to 0.9 of the time striking: the 90th percentile.
+        for (var fight = 0; fight < 10; fight++)
+            shares.Note(MonsterId.Zombie, 10, fight, died: false);
+        shares.Note(MonsterId.Zombie, 0.5, 0.5, died: false); // (too short to tell)
+        Assert.Equal(0.8, Shares().Of(MonsterId.Zombie), 3);
+        // A kind not met: that of its way of fighting; one that shoots, with nobody of its way met: all the time.
+        Assert.Equal(0.8, shares.Of(MonsterId.Fallen), 3);
+        Assert.Equal(1, shares.Of(MonsterId.FallenShaman));
+        // She died where it struck all the time.
+        shares.Note(MonsterId.Zombie, 10, 10, died: true);
+        Assert.Equal(1, shares.Of(MonsterId.Zombie), 3);
+    }
+
     private static string SourceFolder([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     private string In(string name) => Path.Combine(_folder, name);
