@@ -188,6 +188,15 @@ public sealed partial class RestockService
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
             // (A kind's columns with one click, when no column empty for another kind would be filled with it.)
             int Fills(PotionType type) => BeltFill.Slots(_reader.ReadInventory().Belt, layout, type);
+            // An empty column for the other kind keeps the click from filling (it would take that column too): one potion of
+            // the other kind first, bought alone, claims it. (Run 2786: 6 healing and 6 mana one by one, half a second each
+            // by the game's pace, 10 to 19 s at Jamella; no click had ever filled.)
+            foreach (var (kind, other, otherItem) in new[] { (PotionType.Healing, PotionType.Mana, mana), (PotionType.Mana, PotionType.Healing, healing) })
+            {
+                if (Fills(kind) == 0 && Lacking(kind) >= VendorPanel.FillFrom && Lacking(other) > 0)
+                    await _shops.BuyFillAsync(ui, otherItem, 0, 1, cancellationToken).ConfigureAwait(false);
+            }
+
             await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
             await _shops.BuyFillAsync(ui, mana, Fills(PotionType.Mana), Lacking(PotionType.Mana), cancellationToken).ConfigureAwait(false);
             if (_roles.Field.NoPotions)
