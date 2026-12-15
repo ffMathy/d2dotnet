@@ -108,7 +108,14 @@ public sealed partial class RestockService
         // in Act 5.)
         var caster = _plan.UsesMana(_roles.Player.Player().Class);
         var manaMissing = _plan.ManaMissing();
-        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !_plan.WantsCubeRejuvenation() && _roles.Carried.KeysCarried() >= _plan.MinKeys)
+        // What the belt lacks of the kinds a shop sells: its rejuvenation slots are filled from the cube, never here.
+        // (Two empty rejuvenation slots sent her back to Jamella for "2 potions for the belt" and nothing bought, 4 s, run2736 05:47:09.)
+        var beltNeeds = BeltNeeds.Of(_reader.ReadInventory().Belt, _plan.BeltLayout());
+        room = new[] { PotionType.Healing, PotionType.Mana }
+            .Sum(t => Math.Max(0, beltNeeds.GetValueOrDefault(t) - Carried().Count(i => InventoryRoom.FitsColumn(i, t))));
+        var cubeShort = _plan.WantsCubeRejuvenation() && CubePotionsWanted() is var each
+                        && (Carried().Count(i => i.IsHealingPotion) < each || Carried().Count(i => i.IsManaPotion) < each);
+        if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && _roles.Carried.KeysCarried() >= _plan.MinKeys)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
         var vendor = seller;
@@ -217,8 +224,7 @@ public sealed partial class RestockService
                 var cheapHealing = goods.Where(g => g.IsPotionOf(PotionType.Healing)).Select(g => g.Class).DefaultIfEmpty(healing).Min();
                 var cheapMana = goods.Where(g => g.IsPotionOf(PotionType.Mana)).Select(g => g.Class).DefaultIfEmpty(mana).Min();
                 // (For as many as there are gems and cells for: what is left over would lie in the inventory.)
-                var made = Math.Min(_plan.Rejuvenations - _plan.RejuvenationsCarried(), ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
-                var wantedEach = 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) - 1) / 7);
+                var wantedEach = CubePotionsWanted();
                 await _shops.BuyAsync(ui, cheapHealing, Math.Min(InventoryRoom.FreeCellsOf(Carried()) / 2, Math.Max(0, wantedEach - Carried().Count(i => i.IsHealingPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
@@ -239,6 +245,13 @@ public sealed partial class RestockService
 
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
             await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // Each of healing and mana potions the cube's rejuvenations take (three a potion), for as many as there are gems and cells for.
+    private int CubePotionsWanted()
+    {
+        var made = Math.Min(_plan.Rejuvenations - _plan.RejuvenationsCarried(), ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
+        return 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) - 1) / 7);
     }
 
     // The tomes and their scrolls from the town's scroll seller when the potion seller has none (Drognan).
