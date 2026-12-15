@@ -64,6 +64,13 @@ public sealed class AreaClearer : INearbyFight
             ? e.Of(her, her.Position, [monster], ThreatStay.Fighting).Grade == ThreatGrade.Deadly
             : her.Level < MonsterQueries.DeadlyBelowLevel);
 
+    // What the forecast said of one that made her leave, to be held against what it does (run2773 08:00:13: a lightning-enchanted
+    // Venom Lord 18 away ended a Terror's End try; nothing told how much it was said to take).
+    private string Forecast(MainPlayer her, Monster monster) =>
+        Engagement?.Of(her, her.Position, [monster], ThreatStay.Fighting) is { } said
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" (said: {said.LifeShare * 100:0}% of her life in {said.Seconds:0.0} s, {said.LifePerSecond:0} a second; {said.Reason})")
+            : "";
+
     private string Step
     {
         get => _reporter.Step;
@@ -93,7 +100,7 @@ public sealed class AreaClearer : INearbyFight
             Step = $"{outer} (looking for a fight)";
             if (!_walk.Retreating && _player.Player() is var me
                 && _monsters.Enemies(me.Position, 25).FirstOrDefault(m => TooDeadly(me, m)) is { } deadly)
-                throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous {(Engagement is null ? $"below level {MonsterQueries.DeadlyBelowLevel}" : $"for her at level {me.Level}")}.");
+                throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me.Position.DistanceTo(deadly.Position):F0} away; too dangerous {(Engagement is null ? $"below level {MonsterQueries.DeadlyBelowLevel}" : $"for her at level {me.Level}")}{Forecast(me, deadly)}.");
             var player = _player.Player();
             var grid = _grid.GridHere();
             // (One on the run to blow up at her is shot on its way, from as far as she sees it.)

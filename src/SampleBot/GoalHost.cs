@@ -98,11 +98,9 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         var commands = new GameCommandRunner(GameCommands.All());
         var session = GameSession.From(provider, Console.Out);
         var command = options.Run is { Length: > 0 } named ? commands.Find(named) : null;
+        // (A D2_RUN naming no command is said once and the normal run played: an exit had the supervisor start her 30 times.)
         if (options.Run is { Length: > 0 } unknown && command is null)
-        {
-            Console.WriteLine(commands.NoSuchCommand(unknown));
-            return 2;
-        }
+            log.Activity.Write(commands.RefusedForTheNormalRun(unknown));
 
         if (command is ({ IsRun: false } probe, var probeArguments))
             return await probe.RunAsync(session, probeArguments, cancellationToken);

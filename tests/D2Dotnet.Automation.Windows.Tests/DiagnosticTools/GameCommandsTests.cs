@@ -155,6 +155,18 @@ public sealed class GameCommandsTests
         Assert.Equal(["TravelTo ColdPlains"], session.Rig.Bot.Calls);
     }
 
+    [Theory]
+    [InlineData("Act4TerrorsEnd", " Meant: \"quest Act4TerrorsEnd\"? Playing the normal run instead.")]
+    [InlineData("act4terrorsend", " Meant: \"quest Act4TerrorsEnd\"? Playing the normal run instead.")]
+    [InlineData("dance", " Playing the normal run instead.")]
+    [InlineData("12345", " Playing the normal run instead.")]
+    public void The_bot_s_wrong_words_name_the_quest_meant_and_the_normal_run_follows(string script, string ending)
+    {
+        var refused = new GameCommandRunner(GameCommands.All()).RefusedForTheNormalRun(script);
+        Assert.StartsWith($"D2_RUN: \"{script}\" is no command (act N", refused, StringComparison.Ordinal);
+        Assert.EndsWith(ending, refused, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_script_s_wrong_words_are_said_with_the_scripts_list_and_exit_2()
     {

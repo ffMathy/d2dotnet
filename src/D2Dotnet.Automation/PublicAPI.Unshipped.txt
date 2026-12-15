@@ -2019,3 +2019,5 @@ override D2Dotnet.Automation.Town.GamblingOptions.GetHashCode() -> int
 override D2Dotnet.Automation.Town.GamblingOptions.ToString() -> string!
 static D2Dotnet.Automation.Town.GamblingOptions.operator !=(D2Dotnet.Automation.Town.GamblingOptions? left, D2Dotnet.Automation.Town.GamblingOptions? right) -> bool
 static D2Dotnet.Automation.Town.GamblingOptions.operator ==(D2Dotnet.Automation.Town.GamblingOptions? left, D2Dotnet.Automation.Town.GamblingOptions? right) -> bool
+D2Dotnet.Automation.Combat.PackLedger.Doing.get -> System.Func<string!>?
+D2Dotnet.Automation.Combat.PackLedger.Doing.init -> void

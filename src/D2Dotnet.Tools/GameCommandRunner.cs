@@ -48,4 +48,16 @@ public sealed class GameCommandRunner
     /// <summary>What to say when <paramref name="script"/> names no command (the old scripts' words, then every command).</summary>
     public string NoSuchCommand(string script) =>
         $"D2_RUN: \"{script.Replace('\n', ' ')}\" is no command ({ScriptCommands}; or one of: {string.Join(", ", _commands.Select(c => c.Name).Order(StringComparer.Ordinal))}).";
+
+    /// <summary>
+    /// What to say when <paramref name="script"/> names no command and the normal run is played instead (an exit made the
+    /// supervisor start the bot 30 times in six minutes, 15 December 2026, for "Act4TerrorsEnd" in place of "quest
+    /// Act4TerrorsEnd"): the commands, the quest it may have meant, and that the normal run follows.
+    /// </summary>
+    public string RefusedForTheNormalRun(string script)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        var meant = Enum.TryParse<QuestId>(script.Trim(), ignoreCase: true, out var quest) && Enum.IsDefined(quest) ? $" Meant: \"quest {quest}\"?" : "";
+        return $"{NoSuchCommand(script)}{meant} Playing the normal run instead.";
+    }
 }
