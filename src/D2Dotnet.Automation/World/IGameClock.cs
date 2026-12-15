@@ -3,7 +3,7 @@ namespace D2Dotnet.Automation.World;
 /// <summary>
 /// The only way the automation waits (docs/architecture.md, principle 3 and section 5.1). Each call is measured, names
 /// its reason, and logs a Slow line when it took over 200 ms more than it was meant to (<see cref="GameClock"/>), so
-/// the delay rule of CLAUDE.md shows in the log and can be tested with a fake <see cref="TimeProvider"/>.
+/// the delay rule of .claude/rules shows in the log and can be tested with a fake <see cref="TimeProvider"/>.
 /// <c>Thread.Sleep</c> and a <c>Task.Delay</c> without a <see cref="TimeProvider"/> are banned in the automation
 /// projects (BannedWaits.txt). Each wait also observes cancellation, and from stage 23 it can be a safe point that beats
 /// the heartbeat (<see cref="ClockOptions.BeatOnWait"/>, on a thread given one by <see cref="BeatOn"/>).

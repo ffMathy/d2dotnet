@@ -1,0 +1,14 @@
+# Operating the bot: stop and fix every issue, at its root
+
+While the bot runs, every problem it shows is yours to fix there and then, not to note and watch go by: a stop, a
+death, a loop, a quest not counted as done, a retreat that should not happen, an item kept or sold wrongly, an idle
+stretch, a wrong log line. Stop what you are doing, find why it happened, fix it, swap the fix in, and check it live.
+
+- Fix the root cause, not the symptom. Ask why until the answer is the actual defect (a wrong map, a misread flag, a
+  rule that misses a case), and fix that. A retry, a longer wait or a bigger limit is not a fix unless the cause
+  really is timing; a fallback that hides the failure is not a fix at all.
+- Prove the cause before fixing it: the log, the screenshots, the game's memory or a diagnostic log line added for it.
+  Never fix a guess; if the evidence is missing, add the logging first, swap it in and read it.
+- Prefer the fix that holds for every case of its kind (every act, difficulty, NPC, item, level) over one for the
+  case seen.
+- After the fix is in, watch for the same problem again; if it comes back, the root cause was not found.

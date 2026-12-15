@@ -13,7 +13,7 @@ namespace D2Dotnet.Automation.Combat;
 // blown up: Bone Spear or Teeth kills one or two, the blast clears the pack round them (Maxroll's Necromancer leveling
 // guide, read 2026-12-11: "Bone Spear kills 1-2 monsters, then Corpse Explosion on their corpses clears the pack"). The
 // same lookup gives the immunity's corpse beside a magic immune (ImmunityFallback.AtCorpse). The corpse is targeted as the
-// game's hovered unit while the click goes (SkillCast.AtUnit; CLAUDE.md: units through memory), never by its place on
+// game's hovered unit while the click goes (SkillCast.AtUnit; .claude/rules: units through memory), never by its place on
 // the screen. A hook of SkillTableAttack (IAttackTactics, beside the Sorceress's Meteor in an AttackTacticsChain), not a
 // decorator, as the plan's table named it: the hook is where a cast before the aim goes (stage 36's departure).
 //
