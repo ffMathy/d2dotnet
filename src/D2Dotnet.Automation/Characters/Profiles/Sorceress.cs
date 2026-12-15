@@ -119,7 +119,7 @@ public static partial class Profiles
                 Respec = null,
                 Skills =
                 [
-                    new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.Teleport, 1), new(SkillId.StaticField, 6),
+                    new(SkillId.Warmth, 1), new(SkillId.FrozenArmor, 1), new(SkillId.Teleport, 1), new(SkillId.StaticField, 1),
                     new(SkillId.FrozenOrb, 20), new(SkillId.ColdMastery, 1), new(SkillId.FireBall, 20), new(SkillId.FireMastery, 1),
                     new(SkillId.ColdMastery, 10), new(SkillId.FireBolt, 20), new(SkillId.ColdMastery, 17), new(SkillId.IceBolt, 20),
                     new(SkillId.FireMastery, 20),
