@@ -22,6 +22,30 @@ public sealed partial class LootSale
 {
     // A shop's goods (vendorpanellayouthd, a left panel) are from (91, 233), in 98-pixel cells: an item is dropped on them.
     private const int Cell = 98;
+    // What the shop's pages hold, and on which a place of the item's size is free: a vendor takes an item only where it has room
+    // for it (a diagnosis; a Throwing Spear and a Morning Star were refused, 14 and 15 December 2026).
+    private string ShopRoom(Item item)
+    {
+        var (width, height) = ItemGrid.SizeOf(item);
+        var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+        return $"Its size {width}x{height}; the shop: " + string.Join("; ", goods.GroupBy(g => g.Page).OrderBy(g => g.Key).Select(page =>
+        {
+            var taken = new bool[10, 10];
+            foreach (var good in page)
+            {
+                var (w, h) = ItemGrid.SizeOf(good);
+                for (var x = good.Position.X; x < Math.Min(10, good.Position.X + w); x++)
+                    for (var y = good.Position.Y; y < Math.Min(10, good.Position.Y + h); y++)
+                        if (x >= 0 && y >= 0)
+                            taken[x, y] = true;
+            }
+
+            var free = Enumerable.Range(0, 11 - width).Any(x => Enumerable.Range(0, 11 - height).Any(y =>
+                Enumerable.Range(x, width).All(a => Enumerable.Range(y, height).All(b => !taken[a, b]))));
+            return $"page {page.Key} {page.Count()} goods, {(free ? "room" : "no room")} for it";
+        })) + ".";
+    }
+
     private static readonly (int X, int Y) ShopDropPoint = (91 + 5 * Cell, 233 + 4 * Cell);
 
     private readonly GameReader _reader;
@@ -149,7 +173,7 @@ public sealed partial class LootSale
             }
             else
             {
-                _proof.Failure($"Could not sell {item.Class}; putting it back.");
+                _proof.Failure($"Could not sell {item.Class}; putting it back. {ShopRoom(item)}");
                 ui.ClickRightPanel(_inventory.CentreOf(item));
                 await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
             }
