@@ -182,7 +182,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             if (leftAtQuit >= kept)
                 return null;
             return Rejuvenate($"{what}, on the way to town")
-                ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late.");
+                ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late{Rejuvenations(c)}.");
         }
 
         // The bot itself held up (the machine busy, a stall): what it does comes a second or more late, and between two looks at
@@ -193,7 +193,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             var late = $"the computer is too busy, the bot was held up {Seconds(c.HeldUp):F1} s of the last {Seconds(HeldUpWatch.Within):F0}";
             return (PortalClose(c) || c.TownPortals > 0) && LifeAfter(v, WayToTown(c) + Seconds(c.HeldUp), threat.Loss, best) >= threat.Blow
                 ? new SurvivalDecision(SurvivalAction.Retreat, $"{what}; {late}: to town until it is not.") { FleeToTown = true }
-                : new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}; {late}: out of the game.");
+                : new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}; {late}: out of the game{Rejuvenations(c)}.");
         }
 
         // Beside a boss in a hit-and-run level, her portal standing or a scroll for a new one: the way to town, judged by what
@@ -205,7 +205,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 return instead;
             return LifeAfter(v, WayToTown(c), 0, best) > 0
                 ? new SurvivalDecision(SurvivalAction.Retreat, $"A boss near, {what}: to town through her portal (the boss stays hurt).")
-                : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to her portal is too long.");
+                : new SurvivalDecision(SurvivalAction.LeaveGame, $"A boss near, {what}: the way to her portal is too long{Rejuvenations(c)}.");
         }
 
         // The next second may be her last: what hits her takes more than she has before any potion over time acts.
@@ -221,7 +221,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // before it stood).
             if (PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, 0, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through her portal (the boss stays hurt).");
-            return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}.");
+            return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}{Rejuvenations(c)}.");
         }
 
         // The potions do not keep up, and have not for a second: to town by portal while there is the time for it, healed there
@@ -386,6 +386,14 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     }
 
     // The potions of a kind she can drink with a key now, and what each gives her.
+    // On a way out: the rejuvenations in the belt, none in reach of a key told (one left there at 33 % in the Chaos Sanctuary,
+    // run2735 05:34:51, is to be explained). Empty with none in the belt.
+    private string Rejuvenations(SurvivalContext c)
+    {
+        var all = c.Belt.Items.Where(i => i.IsPotionOf(PotionType.Rejuvenation)).ToList();
+        return all.Count == 0 ? "" : $" ({all.Count} rejuvenations in the belt, {InBelt(c, PotionType.Rejuvenation).Count()} at hand; at {string.Join(", ", all.Select(i => $"{i.Position.X},{i.Position.Y}"))})";
+    }
+
     private IEnumerable<(Item Potion, PotionEffect Effect)> InBelt(SurvivalContext c, PotionType kind)
     {
         foreach (var item in c.Belt.Items)
