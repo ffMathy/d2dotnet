@@ -101,7 +101,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         var guide = activity is IQuestActivity { WaitsForGuideLevel: true } ? BossLevel(activity) : 0;
         if (guide > 0)
             guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(key)) + _beatenByBoss.GetValueOrDefault(key) / 2;
-        return Math.Max(Math.Max(activity.MinimumLevel(context), guide), HardTryLevel(key));
+        return Math.Max(Math.Max(activity.MinimumLevel(context), guide), activity is Quests.QuestActivity { TriesLevelHer: true } ? 0 : HardTryLevel(key));
     }
 
     // Driven out (low life or mana, too dangerous, a death): CountBossBeating, as the ladder's catches called it.
@@ -195,7 +195,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
             || (_lastBeating.TryGetValue(key, out var last) && Now - last < TimeSpan.FromSeconds(60)))
             return;
         LoadHardTries(player);
-        if (worthIt)
+        if (worthIt || quest is Quests.QuestActivity { TriesLevelHer: true })
         {
             Log(_logger, $"{NameOf(quest)}: driven out, but the tries level her: not counted as too hard.");
             return;

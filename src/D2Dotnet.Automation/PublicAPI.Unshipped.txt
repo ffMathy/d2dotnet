@@ -163,6 +163,9 @@ D2Dotnet.Automation.Combat.AreaClearer.Engagement.get -> D2Dotnet.Automation.Com
 D2Dotnet.Automation.Combat.AreaClearer.Engagement.init -> void
 D2Dotnet.Automation.Combat.AreaClearer.Hunt.get -> D2Dotnet.Automation.Survival.GoldHunt?
 D2Dotnet.Automation.Combat.AreaClearer.Hunt.init -> void
+D2Dotnet.Automation.Combat.AreaPrecast
+D2Dotnet.Automation.Combat.AreaPrecast.AreaPrecast(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillTableAttack! skills, D2Dotnet.Automation.Combat.CrowdBlast! blast) -> void
+D2Dotnet.Automation.Combat.AreaPrecast.LayAsync(D2Dotnet.Point at, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Combat.AttackStrategyExtensions
 D2Dotnet.Automation.Combat.AttackTacticsChain.Prefers(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> D2Dotnet.SkillId?
 D2Dotnet.Automation.Combat.AttackWorth
@@ -405,6 +408,7 @@ D2Dotnet.Automation.Combat.SkillOnTarget.RadiusOf(D2Dotnet.SkillId skill) -> int
 D2Dotnet.Automation.Combat.SkillOnTarget.ShareOf(D2Dotnet.SkillId skill) -> D2Dotnet.Data.ShareOfLife?
 D2Dotnet.Automation.Combat.SkillOnTarget.SkillOnTarget(D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Difficulty>! difficulty) -> void
 D2Dotnet.Automation.Combat.SkillOnTarget.SwingOf(D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill) -> double
+D2Dotnet.Automation.Combat.SkillTableAttack.AreaSkillToLay(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.SkillId?
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.get -> D2Dotnet.Automation.Combat.SkillCooldowns!
 D2Dotnet.Automation.Combat.SkillTableAttack.Casts.init -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.Damage.get -> System.Lazy<D2Dotnet.Data.SkillDamage!>?
@@ -1118,6 +1122,8 @@ D2Dotnet.Automation.Quests.ActQuestRoles.ImbueBases.get -> D2Dotnet.Automation.I
 D2Dotnet.Automation.Quests.ActQuestRoles.ImbueBases.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Owed.get -> D2Dotnet.Automation.Quests.OwedLoot!
 D2Dotnet.Automation.Quests.ActQuestRoles.Owed.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Precast.get -> D2Dotnet.Automation.Combat.AreaPrecast?
+D2Dotnet.Automation.Quests.ActQuestRoles.Precast.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Room.get -> D2Dotnet.Automation.Items.IRoomMaker?
 D2Dotnet.Automation.Quests.ActQuestRoles.Room.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Sanctuary.get -> D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress!
@@ -1864,6 +1870,7 @@ override D2Dotnet.Automation.Persistence.HardTries.GetHashCode() -> int
 override D2Dotnet.Automation.Persistence.HardTries.ToString() -> string!
 override D2Dotnet.Automation.Quests.Act3.HellGate.IsErrand.get -> bool
 override D2Dotnet.Automation.Quests.Act3.HellGate.LogName.get -> string!
+override D2Dotnet.Automation.Quests.Act5.EveOfDestruction.TriesLevelHer.get -> bool
 override D2Dotnet.Automation.Quests.OwedDrop.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Quests.OwedDrop.GetHashCode() -> int
 override D2Dotnet.Automation.Quests.OwedDrop.ToString() -> string!
@@ -2079,6 +2086,7 @@ static readonly D2Dotnet.Automation.World.HeldUpWatch.TooLong -> System.TimeSpan
 static readonly D2Dotnet.Automation.World.HeldUpWatch.Within -> System.TimeSpan
 virtual D2Dotnet.Automation.Goals.LifeTaken.Invoke(D2Dotnet.Game.MainPlayer! her, D2Dotnet.AreaId area) -> double
 virtual D2Dotnet.Automation.Quests.QuestActivity.IsErrand.get -> bool
+virtual D2Dotnet.Automation.Quests.QuestActivity.TriesLevelHer.get -> bool
 ~override D2Dotnet.Automation.Survival.PidOutput.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Survival.PidOutput.ToString() -> string
 ~override D2Dotnet.Automation.Survival.PidState.Equals(object obj) -> bool

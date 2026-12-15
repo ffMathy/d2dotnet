@@ -105,6 +105,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>() });
         services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
+        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()));
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),

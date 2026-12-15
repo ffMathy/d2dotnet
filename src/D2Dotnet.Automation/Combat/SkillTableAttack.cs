@@ -447,6 +447,17 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         return chosen is { } skill && target is not null && Economy is { } economy && usable.Contains(skill) ? economy.Best(player, skill, target, usable) : chosen;
     }
 
+    /// <summary>
+    /// Her strongest skill that hits all round where it lands (her table's order), with points in it, that she can cast now:
+    /// to lay ahead where monsters will come out. Null when she has none.
+    /// </summary>
+    public SkillId? AreaSkillToLay(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return TableOf(player).FirstOrDefault(s => AreaSkills.Contains(s) && player.Skills.TryGetValue(s, out var points) && points.Level > 0
+            && _mana.CanCast(player, s, false) && (player.RightSkill == s || _caster.KeyFor(s) is not null) && WeaponCasts(s)) is var skill && skill != default ? skill : null;
+    }
+
     /// <summary>Weighs her skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
     public SkillEconomy? Economy { get; init; }
 

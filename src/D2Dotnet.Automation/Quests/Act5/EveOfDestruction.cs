@@ -14,6 +14,12 @@ public sealed class EveOfDestruction : QuestActivity
 {
     private readonly BaalWavesTactic _waves;
 
+    /// <inheritdoc/>
+    // (The guides level on Baal's waves: maxroll's "Nightmare Baal runs 41-60, Hell Chaos and Baal runs 60+", DiabloBytes'
+    // "Baal 58-70". 15 December 2026: driven out six times, she was sent to level in the Worldstone Keep's second level
+    // instead, for less experience than the waves give.)
+    public override bool TriesLevelHer => true;
+
     /// <summary>The quest through <paramref name="services"/>, the waves and Baal by <paramref name="waves"/>.</summary>
     public EveOfDestruction(QuestServices services, BaalWavesTactic waves)
         : base(services)

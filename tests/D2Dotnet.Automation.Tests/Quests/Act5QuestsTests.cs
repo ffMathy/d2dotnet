@@ -319,7 +319,7 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ThroneOfDestruction", "WalkTo (1526, 1015) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
+            "TravelTo ThroneOfDestruction", "WalkTo (1516, 1018) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
@@ -352,20 +352,22 @@ public sealed class Act5QuestsTests
         ThroneWorld(bot, leader: true);
         await tactic.FightAsync(EveOfDestruction.Baal(bot.Player()));
 
-        // Back from town: no leader in sight, and still begun (the throne gone to at once).
+        // Back from town: no leader in sight, and still begun (the throne room not cleared first; from her spot beside it,
+        // within 30 of the throne, the portal is seen open).
         log.Lines.Clear();
         bot.MoveTo(AreaId.ThroneOfDestruction);
         ThroneWorld(bot, leader: false);
         await tactic.FightAsync(EveOfDestruction.Baal(bot.Player()));
-        Assert.Contains($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", log.Lines);
+        Assert.DoesNotContain("Eve of Destruction: no wave yet; clearing the throne room.", log.Lines);
+        Assert.Contains("Baal killed.", log.Lines);
 
-        // A new tactic: not begun, so the throne room is cleared first.
+        // A new tactic: not begun, so never up to the throne; Baal gone from it in sight of her spot beside it is a game
+        // whose waves are beaten, his portal open. (From 26 east of it, out of 30, the throne room was cleared first.)
         var (fresh, freshServices, freshLog) = World(AreaId.ThroneOfDestruction);
         ThroneWorld(fresh, leader: false);
         await new BaalWavesTactic(freshServices).FightAsync(EveOfDestruction.Baal(fresh.Player()));
-        Assert.Contains("Eve of Destruction: no wave yet; clearing the throne room.", freshLog.Lines);
         Assert.DoesNotContain(freshLog.Lines, l => l.Contains("up to his throne", StringComparison.Ordinal));
-        Assert.Contains("WalkTo (1500, 1018) within 6", fresh.Calls);
+        Assert.Contains("Baal killed.", freshLog.Lines);
     }
 
     [Fact]

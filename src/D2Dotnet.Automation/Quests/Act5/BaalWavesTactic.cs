@@ -28,6 +28,15 @@ public sealed class BaalWavesTactic : IBossTactic
     // hour: the same game's waves.)
     private DateTimeOffset _wavesBegunAt = DateTimeOffset.MinValue;
 
+    // Where the waves come out (where a wave's leader was first seen, alive), the leaders seen, and the last area skill
+    // laid there. (One game's: unit ids and the throne's place.)
+    private Point? _comeOut;
+    private readonly HashSet<UnitId> _leaders = [];
+    private DateTimeOffset _laid = DateTimeOffset.MinValue;
+
+    // How often it is laid while none is about: a Meteor falls in about a second, Blizzard lasts four.
+    private static readonly TimeSpan LayEvery = TimeSpan.FromSeconds(1.2);
+
     /// <summary>The waves and Baal through <paramref name="services"/>.</summary>
     public BaalWavesTactic(QuestServices services)
     {
@@ -73,6 +82,8 @@ public sealed class BaalWavesTactic : IBossTactic
         // (The portal object is there from the start, before the waves: open once Baal has left his throne, seen
         // from close by. Taken for open at once, she went for the portal with the first wave not yet out.)
         Point? throneSeen = null;
+        // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
+        var wavesBegun = Now() - _wavesBegunAt < TimeSpan.FromMinutes(15);
         bool PortalOpen()
         {
             if (!bot.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal))
@@ -101,8 +112,6 @@ public sealed class BaalWavesTactic : IBossTactic
         var until = Now().AddMinutes(12);
         var lastFight = Now();
         var lastInputs = _services.InputCount;
-        // (Kept over a trip to town and back, within a quarter of an hour: the same game's waves.)
-        var wavesBegun = Now() - _wavesBegunAt < TimeSpan.FromMinutes(15);
         while (!PortalOpen() && Now() < until)
         {
             throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
@@ -110,22 +119,30 @@ public sealed class BaalWavesTactic : IBossTactic
             // 11 in front of it, the fourth wave came out on top of her and killed her.
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
             // near it is near enough.)
-            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 26, at.Y + 15), 10) is { } aside
+            // (16 east, 18 south since the area skill laid ahead: 26 east was out of its reach of the spot they come out at.)
+            if (throne is { } at && _services.NearestWalkable(new Point(at.X + 16, at.Y + 18), 10) is { } aside
                 && bot.Player().Position.DistanceTo(aside) > 12)
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
             // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
-            if (bot.ReadMonsters().Any(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60))
+            if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60) is { } leader)
             {
                 wavesBegun = true;
                 _wavesBegunAt = Now();
+                // Where a wave's leader is first seen, alive and before the throne, is where the waves come out.
+                if (leader.GetStat(StatId.Life) > 0 && !_leaders.Contains(leader.Id) && throne is { } t && leader.Position.DistanceTo(t) <= 25)
+                {
+                    _leaders.Add(leader.Id);
+                    _comeOut = leader.Position;
+                    Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
+                }
             }
             await _services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
             var spot = throne ?? throneSeen;
-            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 25
+            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 20
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                 && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
             {
@@ -135,6 +152,15 @@ public sealed class BaalWavesTactic : IBossTactic
             }
             if (!_services.Enemies(bot.Player().Position, 30).Any())
             {
+                // The next wave comes out into her area skill: laid where they come out while none is about.
+                if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
+                    && bot.Player() is var her && her.GetStat(StatId.Mana) >= her.GetStat(StatId.MaxMana) / 2)
+                {
+                    var comeOut = _comeOut ?? new Point(th.X, th.Y + 12);
+                    if (await precast.LayAsync(comeOut, "where Baal's next wave comes out", cancellationToken).ConfigureAwait(false))
+                        _laid = Now();
+                }
+
                 // (Before the waves only: between them the loot lies before the throne, where the next comes
                 // out; she went for it after Baal Subject 4 and wave 5's minions killed her there in a second.)
                 if (!wavesBegun)

@@ -527,6 +527,12 @@ public abstract class QuestActivity : IQuestActivity
     /// <inheritdoc/>
     public virtual bool WaitsForGuideLevel => !IsErrand;
 
+    /// <summary>
+    /// True when the quest's fight is itself the best levelling there is (Baal's waves): a try that drives her out still
+    /// levels her, so it never sends her to level elsewhere first.
+    /// </summary>
+    public virtual bool TriesLevelHer => false;
+
     /// <inheritdoc/>
     public virtual IReadOnlyList<MonsterId> RewardGivers => [];
 

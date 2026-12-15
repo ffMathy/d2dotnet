@@ -139,6 +139,9 @@ public sealed class ActQuestRoles
     /// <summary>Room made in the inventory before a reward falls; null: none is made.</summary>
     public IRoomMaker? Room { get; init; }
 
+    /// <summary>Her area skill laid ahead where monsters will come out; null without one.</summary>
+    public D2Dotnet.Automation.Combat.AreaPrecast? Precast { get; init; }
+
     /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
     public DataFolder? Folder { get; init; }
 
