@@ -66,6 +66,7 @@ public sealed partial class RunewordCrafter
             // (A plain one for Larzuk's reward waits for him.)
             var plan = _planner.BestFor(carried.Where(RunewordPlanner.IsPlain))
                 .Where(p => p.Route == SocketRoute.Socketed || (p.Route == SocketRoute.Cube && Cube is not null && !carried.Exists(i => i.Location == ItemLocation.Inventory && i.Class == p.Base.Class && i.Id != p.Base.Id)))
+                .Where(p => !WaitsForBetterBase(p))
                 .MaxBy(p => p.Gain * p.Chance);
             if (plan is null)
                 return made;
@@ -95,6 +96,20 @@ public sealed partial class RunewordCrafter
 
         return made;
     }
+
+    // A runeword her runes make once is not put in a poor base when a shop here sells a far better one (see
+    // RunewordPlanner.BetterBaseToWaitFor): the runes cannot be had back. Said once a runeword and base.
+    private bool WaitsForBetterBase(RunewordPlan plan)
+    {
+        if (_planner.BetterBaseToWaitFor(plan) is not { } better)
+            return false;
+        if (_toldWaiting.Add($"{plan.Runeword.Name}|{plan.Base.Class}"))
+            Log(_logger, $"Runeword: {plan.Runeword.Name} waits for a better base: a {WantedGuard.NameOf(better.Base)} would add {better.Gain:0}, "
+                         + $"the {WantedGuard.NameOf(plan.Base)} she has {plan.Gain:0}, and her runes make it only once.");
+        return true;
+    }
+
+    private readonly HashSet<string> _toldWaiting = new(StringComparer.Ordinal);
 
     /// <summary>
     /// In town: <paramref name="plan"/>'s plain base through the Horadric Cube with its recipe's two runes and perfect gem, for

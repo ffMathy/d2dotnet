@@ -874,6 +874,7 @@ D2Dotnet.Automation.Items.RunewordPlan.Partner.init -> void
 D2Dotnet.Automation.Items.RunewordPlan.Route.get -> D2Dotnet.Automation.Items.SocketRoute
 D2Dotnet.Automation.Items.RunewordPlan.Route.init -> void
 D2Dotnet.Automation.Items.RunewordPlanner.AimedAt.get -> D2Dotnet.Automation.Items.CountessRunewordPlan?
+D2Dotnet.Automation.Items.RunewordPlanner.BetterBaseToWaitFor(D2Dotnet.Automation.Items.RunewordPlan! plan) -> D2Dotnet.Automation.Items.RunewordPlan?
 D2Dotnet.Automation.Items.RunewordPlanner.ForLarzuk() -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.RunewordPlanner.KeepsGem(D2Dotnet.ItemId gem) -> bool
 D2Dotnet.Automation.Items.RunewordPlanner.LogSeen(D2Dotnet.Game.Item! base, D2Dotnet.Automation.Items.RunewordPlan? plan, string! where) -> void
@@ -1745,6 +1746,7 @@ const D2Dotnet.Automation.Items.GearEvaluator.BeltRow = 35 -> int
 const D2Dotnet.Automation.Items.GearEvaluator.GoldAtHand = 10 -> int
 const D2Dotnet.Automation.Items.OutfitPlanner.LevelsAhead = 5 -> int
 const D2Dotnet.Automation.Items.RunewordPlanner.LeastCubeChance = 0.5 -> double
+const D2Dotnet.Automation.Items.RunewordPlanner.WaitWhenBetterBy = 1.5 -> double
 const D2Dotnet.Automation.Items.RunewordPlanner.WorthAnHour = 150 -> double
 const D2Dotnet.Automation.Items.ShopSocketRecord.EnoughMagic = 60 -> int
 const D2Dotnet.Automation.Items.ShopSocketRecord.EnoughSeen = 20 -> int
@@ -1966,7 +1968,9 @@ static D2Dotnet.Automation.Items.OutfitOffer.operator ==(D2Dotnet.Automation.Ite
 static D2Dotnet.Automation.Items.OutfitPurchase.operator !=(D2Dotnet.Automation.Items.OutfitPurchase? left, D2Dotnet.Automation.Items.OutfitPurchase? right) -> bool
 static D2Dotnet.Automation.Items.OutfitPurchase.operator ==(D2Dotnet.Automation.Items.OutfitPurchase? left, D2Dotnet.Automation.Items.OutfitPurchase? right) -> bool
 static D2Dotnet.Automation.Items.QuestWeapons.NeedsHerWeapon(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Item!>! items, D2Dotnet.ItemId instead, System.Func<D2Dotnet.Game.Item!, D2Dotnet.Automation.Items.GearSlot>! slotOf, D2Dotnet.Game.UnitId? old = null) -> bool
+static D2Dotnet.Automation.Items.RunewordPlanner.Copies(D2Dotnet.Data.RunewordInfo! runeword, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.ItemId, int>! owned) -> int
 static D2Dotnet.Automation.Items.RunewordPlanner.IsPlain(D2Dotnet.Game.Item! item) -> bool
+static D2Dotnet.Automation.Items.RunewordPlanner.WaitsFor(D2Dotnet.Automation.Items.RunewordPlan! plan, D2Dotnet.Automation.Items.RunewordPlan? better, int copies) -> bool
 static D2Dotnet.Automation.Items.WaitingOutfit.operator !=(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
 static D2Dotnet.Automation.Items.WaitingOutfit.operator ==(D2Dotnet.Automation.Items.WaitingOutfit? left, D2Dotnet.Automation.Items.WaitingOutfit? right) -> bool
 static D2Dotnet.Automation.Items.WantedGuard.GivesWay(D2Dotnet.Game.Item! item) -> bool
@@ -2058,6 +2062,7 @@ static readonly D2Dotnet.Automation.Combat.SorceressMeteorTactics.LongStill -> S
 static readonly D2Dotnet.Automation.Diagnostics.IdleTotals.Every -> System.TimeSpan
 static readonly D2Dotnet.Automation.Farming.LowerDifficultyBases.Between -> System.TimeSpan
 static readonly D2Dotnet.Automation.Items.BaseHuntPatience.First -> System.TimeSpan
+static readonly D2Dotnet.Automation.Items.RunewordPlanner.LongestWait -> System.TimeSpan
 static readonly D2Dotnet.Automation.Survival.PotionDrinker.RejuvenationPaceWindow -> System.TimeSpan
 static readonly D2Dotnet.Automation.Survival.SurvivalCheck.AtLeastEvery -> System.TimeSpan
 static readonly D2Dotnet.Automation.Town.GambleService.WorthGambling -> System.Collections.Immutable.ImmutableArray<D2Dotnet.ItemId>
