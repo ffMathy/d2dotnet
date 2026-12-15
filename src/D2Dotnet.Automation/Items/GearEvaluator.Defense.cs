@@ -20,7 +20,13 @@ public sealed partial class GearEvaluator
     private (MonsterId Kind, int Level) _mercenary = (UsualMercenary, 0);
     private GearNeeds? _mercenaryNeeds;
 
-    private (MonsterId, int, ActId?, Difficulty)? _mercenaryAsked;
+    private (MonsterId, int, ActId?, Difficulty, ResistWorth)? _mercenaryAsked;
+
+    // What a percent of life stolen is worth to the mercenary, in life points: he drinks no potion and heals only by his
+    // hits, so the guides put leech first on his gear ("the most important option for mercenaries on their helms is life
+    // steal": invenglobal.com/articles/15240; maxroll.gg/d2/resources/mercenary dresses every hireling in a leech helm,
+    // Andariel's Visage or Vampire Gaze). 10 a percent makes Andariel's 10% worth about a polearm's damage.
+    internal const double MercenaryLifeStealWorth = 10;
 
     internal GearNeeds MercenaryNeeds(Monster mercenary)
     {
@@ -32,12 +38,14 @@ public sealed partial class GearEvaluator
     internal GearNeeds MercenaryNeeds()
     {
         // (Asked again for every item weighed for him: the hirelings' table looked through each time took 55 ms of the wishes.)
-        var asked = (_mercenary.Kind, _mercenary.Level, _act, Difficulty);
+        // (He goes where she goes: the resistances the monsters ahead hurt with weigh for him as for her.)
+        var resist = _hers?.Needs.Resist ?? ResistWorth.Usual;
+        var asked = (_mercenary.Kind, _mercenary.Level, _act, Difficulty, resist);
         if (_mercenaryNeeds is { } known && _mercenaryAsked == asked)
             return known;
         _mercenaryAsked = asked;
         var defense = Defenses.For(_mercenary.Kind, _mercenary.Level, _act, Difficulty);
-        if (_mercenaryNeeds is { } same && same.Difficulty == Difficulty && same.Defense == defense)
+        if (_mercenaryNeeds is { } same && same.Difficulty == Difficulty && same.Defense == defense && same.Resist == resist)
             return same;
         var generic = Profiles.Generic(CharacterClass.Barbarian);
         return _mercenaryNeeds = new GearNeeds
@@ -52,6 +60,8 @@ public sealed partial class GearEvaluator
             LifePerVitality = generic.LifePerVitality,
             ManaPerEnergy = generic.ManaPerEnergy,
             Defense = defense,
+            Resist = resist,
+            LifeStealWorth = MercenaryLifeStealWorth,
         };
     }
 

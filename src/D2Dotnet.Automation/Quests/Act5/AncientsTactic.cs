@@ -55,6 +55,8 @@ public sealed class AncientsTactic : IBossTactic
         bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
         if (!Awake())
         {
+            // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
+            await bot.ClearBeforeCallingAsync([altar], m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals.
             var until = clock.Time.GetUtcNow().AddSeconds(20);
