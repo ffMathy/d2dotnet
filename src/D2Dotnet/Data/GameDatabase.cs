@@ -388,6 +388,25 @@ public sealed partial class GameDatabase
         int ai = t.GetColumnIndex("AI"), spawn = t.GetColumnIndex("spawn"), explodes = t.GetColumnIndex("deathDmg");
         var skills = Enumerable.Range(1, 8).Select(n => t.GetColumnIndex("Skill" + n)).Where(c => c >= 0).ToArray();
         var elements = Enumerable.Range(1, 3).Select(n => t.GetColumnIndex($"El{n}Type")).Where(c => c >= 0).ToArray();
+        // (Poison from its skills and their missiles too: skills.txt's and missiles.txt's EType pois and ELen, frames.)
+        var poisonOf = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        static void PoisonRows(ExcelTable? table, string key, string[] missileColumns, Dictionary<string, int> into, Func<string, int>? missile)
+        {
+            if (table is null || table.FindColumn(key) is var k && k < 0 || table.FindColumn("EType") is var e && e < 0 || table.FindColumn("ELen") is var l && l < 0)
+                return;
+            var shots = missileColumns.Select(c => table.FindColumn(c)).Where(c => c >= 0).ToArray();
+            for (var row = 0; row < table.RowCount; row++)
+            {
+                var own = table.GetString(row, e) == "pois" ? table.GetInt32(row, l) : 0;
+                var fired = missile is null ? 0 : shots.Select(c => missile(table.GetString(row, c))).DefaultIfEmpty(0).Max();
+                if (Math.Max(own, fired) > 0)
+                    into[table.GetString(row, k)] = Math.Max(own, fired);
+            }
+        }
+        var missilePoison = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        PoisonRows(GetTable("missiles"), "Missile", ["SubMissile1", "SubMissile2", "SubMissile3"], missilePoison, null);
+        PoisonRows(GetTable("skills"), "skill", ["srvmissile", "srvmissilea", "srvmissileb", "srvmissilec", "cltmissile", "cltmissilea"], poisonOf,
+            m => missilePoison.GetValueOrDefault(m));
         var records = GameRows(t, code).Select((r, i) =>
         {
             var spawned = t.GetString(r, spawn);
@@ -401,7 +420,8 @@ public sealed partial class GameDatabase
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 PoisonFrames = [.. new[] { "", "(N)", "(H)" }.Select(suffix => Enumerable.Range(1, 3)
                     .Select(n => (Type: t.GetColumnIndex($"El{n}Type"), Dur: t.GetColumnIndex($"El{n}Dur{suffix}")))
-                    .Where(c => c.Type >= 0 && c.Dur >= 0 && t.GetString(r, c.Type) == "pois").Select(c => t.GetInt32(r, c.Dur)).DefaultIfEmpty(0).Max())],
+                    .Where(c => c.Type >= 0 && c.Dur >= 0 && t.GetString(r, c.Type) == "pois").Select(c => t.GetInt32(r, c.Dur))
+                    .Concat(skills.Select(c => poisonOf.GetValueOrDefault(t.GetString(r, c)))).DefaultIfEmpty(0).Max())],
                 Resistances = ReadResistances(t, r, ""),
                 ResistancesNightmare = ReadResistances(t, r, "(N)"),
                 ResistancesHell = ReadResistances(t, r, "(H)"),

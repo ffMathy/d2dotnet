@@ -9,9 +9,10 @@ public sealed class PoisonLengthTests
     public void The_Chaos_Sanctuarys_kinds_have_their_poison_lengths_by_difficulty()
     {
         var data = GoldenGame.Install!.Data;
-        // (The Venom Lords, the Infector among them, hit with no poison by the tables: their name is the only poison about them.)
-        foreach (var id in new[] { MonsterId.VenomLord, MonsterId.OblivionKnight, MonsterId.DoomKnight, MonsterId.StormCaster, MonsterId.Diablo })
+        // (The Oblivion Knights' skills poison for 14 s, Andariel's for 32 s; the Venom Lords, the Infector among them, not at all.)
+        foreach (var id in new[] { MonsterId.VenomLord, MonsterId.DoomKnight, MonsterId.StormCaster, MonsterId.Diablo })
             Assert.Equal([0, 0, 0], data.Monsters.Find(id)!.PoisonFrames);
-        Assert.Equal([30, 33, 225], data.Monsters.Find(MonsterId.Andariel)!.PoisonFrames);
+        Assert.Equal([350, 350, 350], data.Monsters.Find(MonsterId.OblivionKnight)!.PoisonFrames);
+        Assert.Equal([800, 800, 800], data.Monsters.Find(MonsterId.Andariel)!.PoisonFrames);
     }
 }

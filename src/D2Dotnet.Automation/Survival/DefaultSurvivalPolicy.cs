@@ -58,14 +58,15 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
     public Func<MonsterId, Difficulty, int>? PoisonFrames { get; init; }
 
     // How long the poison on her may still last: the longest of those near her that poison, by the tables (25 frames a second),
-    // shortened by her poison length reduction (at most 75 %) in Normal; in Nightmare and Hell the difficulty's penalty on it is
-    // not known here, so none is counted (Bkelly's "Tao of Poison"; a capped 75 %, Lurker Lounge). 0 when she is not poisoned.
+    // shortened by her poison length reduction less the difficulty's penalty, 40 in Nightmare and 100 in Hell, at most 75 % (a
+    // reduction below zero lengthens it; Maxroll's "Poison Damage", the 75 % cap also Lurker Lounge). 0 when she is not poisoned.
     internal double PoisonLeft(SurvivalContext c)
     {
         if (!c.States.Contains(StateId.Poison) || PoisonFrames is not { } frames || c.Difficulty is not { } difficulty)
             return 0;
         var longest = c.EnemiesWithin(ShotFrom).Select(m => frames(m.Class, difficulty)).DefaultIfEmpty(0).Max() / 25.0;
-        return difficulty == Difficulty.Normal ? longest * (1 - (Math.Clamp(c.PoisonLengthReduced, 0, 75) / 100.0)) : longest;
+        var penalty = difficulty switch { Difficulty.Nightmare => 40, Difficulty.Hell => 100, _ => 0 };
+        return longest * (1 - (Math.Clamp(c.PoisonLengthReduced - penalty, -100, 75) / 100.0));
     }
 
     /// <summary>The act bosses, whose fights the rejuvenation potions are kept for.</summary>

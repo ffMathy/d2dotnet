@@ -426,7 +426,8 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.False(Out(Policy.Evaluate(fight)));
         Assert.True(Out(poisonAware.Evaluate(fight)));
         Assert.False(Out(poisonAware.Evaluate(fight with { States = [] })));
-        Assert.Equal(10, poisonAware.PoisonLeft(fight));
+        Assert.Equal(14, poisonAware.PoisonLeft(fight)); // (Nightmare's -40 % lengthens it)
+        Assert.Equal(7, poisonAware.PoisonLeft(fight with { PoisonLengthReduced = 70 }));
         Assert.Equal(2.5, poisonAware.PoisonLeft(fight with { Difficulty = Difficulty.Normal, PoisonLengthReduced = 90 }));
     }
 }
