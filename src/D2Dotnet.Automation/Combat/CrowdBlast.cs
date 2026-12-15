@@ -134,6 +134,9 @@ public sealed class CrowdBlast : IAttackTactics
     /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
+    /// <summary>Her level's walls, for the doorways a blast is cast on (null: none is looked for).</summary>
+    public IPlayerGrid? Grid { get; init; }
+
     /// <summary>Where her last blink set her down (null: no blast follows a landing up).</summary>
     public BlinkLandings? Landings { get; init; }
 
@@ -176,6 +179,13 @@ public sealed class CrowdBlast : IAttackTactics
             && Lands(mercenary.Position)
             && near.Where(m => m.Position.DistanceTo(mercenary.Position) <= _options.NearMercenary).ToList() is var round && round.Count >= _options.Crowd && !round.Any(_monsters.ExplodesOnDeath))
             return await CastAsync(player, skill, mercenary.Position, $"on her mercenary's spot: {Kinds(round)} round him, and he has stood there for {still.TotalSeconds:F0} s", cancellationToken).ConfigureAwait(false);
+
+        // A doorway between her and a crowd beyond it, some of them coming: the blast on the doorway, where they come through
+        // one after the other (none twice while one still falls or burns there). Not with another at her.
+        if (Grid is { } grid && !_monsters.Enemies(player.Position, _options.Dangerous).Any()
+            && Chokepoint.Find(grid.GridHere(), player.Position, near.Where(m => !_monsters.ExplodesOnDeath(m)).ToList(), _options.Reach, _options.Crowd) is { } door
+            && door.Beyond.Any(m => _motion.ComesCloser(m, door.Gap)) && Lands(door.Gap) && !_cooldowns.FallingOn(skill, door.Gap, _options.Radius))
+            return await CastAsync(player, skill, door.Gap, $"on the doorway {door.Gap.DistanceTo(player.Position):F0} off her: {Kinds(door.Beyond)} on the other side, coming through it", cancellationToken).ConfigureAwait(false);
 
         // Where several will be when it comes down, though none of them is there yet.
         var fall = SkillCooldowns.FallOf(skill);

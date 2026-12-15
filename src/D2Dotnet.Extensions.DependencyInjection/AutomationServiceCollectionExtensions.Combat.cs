@@ -110,7 +110,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
             sp.Log<CrowdBlast>())
         {
-            Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>(), Landings = sp.Get<BlinkLandings>(),
+            Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())), Profiles = sp.Get<ICharacterProfileProvider>(),
         });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();

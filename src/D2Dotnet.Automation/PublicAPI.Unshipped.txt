@@ -178,6 +178,7 @@ D2Dotnet.Automation.Combat.BlastForecast.Spot.Spot(D2Dotnet.Point At, System.Col
 D2Dotnet.Automation.Combat.BossKite.BossKite(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null) -> void
 D2Dotnet.Automation.Combat.BossKite.Walked.get -> D2Dotnet.Automation.World.WalkedGround?
 D2Dotnet.Automation.Combat.BossKite.Walked.init -> void
+D2Dotnet.Automation.Combat.Chokepoint
 D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.ForgetGame() -> void
 D2Dotnet.Automation.Combat.CrowdBlast
 D2Dotnet.Automation.Combat.CrowdBlast.Allows(D2Dotnet.SkillId skill, D2Dotnet.Game.Monster? target) -> bool
@@ -188,6 +189,8 @@ D2Dotnet.Automation.Combat.CrowdBlast.ClosingIn(D2Dotnet.Game.MainPlayer! player
 D2Dotnet.Automation.Combat.CrowdBlast.CrowdBlast(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Combat.MonsterMotionTracker! motion, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Combat.SkillMana! mana, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Combat.SkillKeyBinder! keys, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Combat.SkillCooldowns! cooldowns, D2Dotnet.Automation.Combat.CrowdBlastOptions? options = null, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Damage.get -> System.Lazy<D2Dotnet.Data.SkillDamage!>?
 D2Dotnet.Automation.Combat.CrowdBlast.Damage.init -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
+D2Dotnet.Automation.Combat.CrowdBlast.Grid.init -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Landings.get -> D2Dotnet.Automation.Movement.BlinkLandings?
 D2Dotnet.Automation.Combat.CrowdBlast.Landings.init -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Line.get -> D2Dotnet.Automation.Combat.SpotLine?
@@ -1704,6 +1707,7 @@ D2Dotnet.Automation.World.WalkedGround.Order.get -> int
 D2Dotnet.Automation.World.WalkedGround.Since(D2Dotnet.AreaId area, D2Dotnet.Point spot) -> int?
 D2Dotnet.Automation.World.WalkedGround.WalkedGround() -> void
 const D2Dotnet.Automation.Activities.AreaDifficultyMemory.WorthAFlight = 0.05 -> double
+const D2Dotnet.Automation.Combat.Chokepoint.Narrow = 4 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Crowd = 3 -> int
 const D2Dotnet.Automation.Combat.CurseEvasion.Near = 14 -> int
 const D2Dotnet.Automation.Combat.Engagement.HurtBelow = 60 -> int
@@ -1895,6 +1899,8 @@ static D2Dotnet.Automation.Combat.AttackStrategyExtensions.StopsAtFirstHit(this 
 static D2Dotnet.Automation.Combat.AttackWorth.Of(D2Dotnet.Data.SkillDamage! damage, D2Dotnet.Game.MainPlayer! player, D2Dotnet.SkillId skill, double hits, int resistance) -> double
 static D2Dotnet.Automation.Combat.BlastForecast.Spot.operator !=(D2Dotnet.Automation.Combat.BlastForecast.Spot? left, D2Dotnet.Automation.Combat.BlastForecast.Spot? right) -> bool
 static D2Dotnet.Automation.Combat.BlastForecast.Spot.operator ==(D2Dotnet.Automation.Combat.BlastForecast.Spot? left, D2Dotnet.Automation.Combat.BlastForecast.Spot? right) -> bool
+static D2Dotnet.Automation.Combat.Chokepoint.Find(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point her, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! enemies, int reach, int crowd) -> (D2Dotnet.Point Gap, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! Beyond)?
+static D2Dotnet.Automation.Combat.Chokepoint.Width(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at, double px, double py) -> int
 static D2Dotnet.Automation.Combat.CrowdBlast.BlastBeforeHop(System.TimeSpan fall, System.TimeSpan cover, System.TimeSpan release, System.Collections.Generic.IEnumerable<double>! arrivals) -> bool
 static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator !=(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
 static D2Dotnet.Automation.Combat.CrowdBlastOptions.operator ==(D2Dotnet.Automation.Combat.CrowdBlastOptions? left, D2Dotnet.Automation.Combat.CrowdBlastOptions? right) -> bool
