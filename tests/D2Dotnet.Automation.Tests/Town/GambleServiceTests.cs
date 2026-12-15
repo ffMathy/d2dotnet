@@ -77,6 +77,45 @@ public sealed class GambleServiceTests
         Assert.Equal([ItemId.Ring], chosen);
     }
 
+    [GoldenTheory]
+    [InlineData(MonsterId.Guard, ItemId.Pike)]
+    [InlineData(MonsterId.Rogue2, ItemId.ShortBow)]
+    [InlineData(MonsterId.Act5Hireling2Hand, ItemId.ShortSword)]
+    public void The_mercenary_is_gambled_for_in_his_own_slots_by_his_hireling_kind(MonsterId kind, ItemId weapon)
+    {
+        var gear = new GearEvaluator(Data, _ => null);
+        var stash = new GearStashPolicy(gear, new SellPolicy(Data, gear));
+        var him = Him(kind);
+        var goods = new[] { Goods(ItemId.Helm), Goods(ItemId.LeatherArmor), Goods(weapon), Goods(ItemId.Ring), Goods(ItemId.Amulet) };
+
+        var chosen = GambleService.ChooseForMercenary(stash, him, [], goods).Select(g => g.Class).ToHashSet();
+
+        Assert.Equal(new[] { ItemId.Helm, ItemId.LeatherArmor, weapon }.Order(), chosen.Order());
+    }
+
+    [GoldenFact]
+    public void A_mercenary_slot_held_by_a_unique_or_a_better_base_is_not_gambled_for()
+    {
+        var gear = new GearEvaluator(Data, _ => null);
+        var stash = new GearStashPolicy(gear, new SellPolicy(Data, gear));
+        var unique = Worn(ItemId.Cap, ItemQuality.Unique) with { Info = Data.Items.Find(ItemId.Cap), Location = ItemLocation.Mercenary };
+        var armour = Worn(ItemId.LeatherArmor, ItemQuality.Rare) with
+        {
+            Info = Data.Items.Find(ItemId.LeatherArmor), Location = ItemLocation.Mercenary,
+            Stats = new StatList([new Stat(StatId.LifeSteal, 8), new Stat(StatId.FireResist, 30)]),
+        };
+
+        var chosen = GambleService.ChooseForMercenary(stash, Him(MonsterId.Guard), [unique, armour], [Goods(ItemId.Helm), Goods(ItemId.LeatherArmor), Goods(ItemId.Pike)]);
+
+        Assert.Equal([ItemId.Pike], chosen.Select(g => g.Class));
+    }
+
+    private static Monster Him(MonsterId kind) => new()
+    {
+        Id = new UnitId(9), Class = kind,
+        Stats = new StatList([new Stat(StatId.Level, 70), new Stat(StatId.Strength, 150), new Stat(StatId.Dexterity, 150), new Stat(StatId.Life, Monster.FullLife)]),
+    };
+
     private static Item Worn(ItemId id, ItemQuality quality) =>
         new() { Id = new UnitId(500 + (uint)id), Class = id, Quality = quality, IsIdentified = true, Location = ItemLocation.Equipped };
 

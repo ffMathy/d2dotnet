@@ -150,7 +150,7 @@ public static partial class AutomationServiceCollectionExtensions
         // caller's through new ones.
         services.TryAddSingleton(new GamblingOptions());
         services.TryAddSingleton(sp => new GambleService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(), sp.Get<NpcDialog>(),
-            sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Get<GamblingOptions>(), sp.Log<GambleService>()));
+            sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Get<GamblingOptions>(), sp.Log<GambleService>(), sp.Get<IStashPolicy>()));
         services.TryAddSingleton(sp => new TownTasks(
             new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<StashService>(), sp.Get<CubeUpgrades>(),
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
