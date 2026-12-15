@@ -37,7 +37,7 @@ public sealed class SorceressProfileTests
         (SkillId.FireBolt, 4), (SkillId.Warmth, 1), (SkillId.FrozenArmor, 1), (SkillId.FireBolt, 7),
         (SkillId.FireBall, 1), (SkillId.FireBall, 8),
         (SkillId.Teleport, 1), (SkillId.StaticField, 1), (SkillId.Meteor, 1), (SkillId.FireMastery, 1),
-        (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.StaticField, 6), (SkillId.FireMastery, 20), (SkillId.FireBolt, 20),
+        (SkillId.FireBall, 20), (SkillId.Meteor, 20), (SkillId.FireMastery, 20), (SkillId.FireBolt, 20),
     ];
 
     // CharacterBuild.SorceressStrength.

@@ -43,11 +43,11 @@ public static partial class Profiles
                 new(SkillId.FireBall, 1), new(SkillId.FireBall, 8),
                 new(SkillId.Teleport, 1), new(SkillId.StaticField, 1), new(SkillId.Meteor, 1), new(SkillId.FireMastery, 1),
                 new(SkillId.FireBall, 20), new(SkillId.Meteor, 20),
-                // (Static Field reaches 5 at level 1, where she never lets a boss come; 10 at level 6, as far as she keeps one
-                // off. A cast takes an eighth of what Nightmare's Diablo has left, 11,000 life at first, a Fire Ball of hers
-                // 1,500: five points of Fire Mastery, 15% of her fire, are worth less. Maxroll's Meteor Sorceress has the
-                // same: more points in it before it is relied on, read 2026-12-14.)
-                new(SkillId.StaticField, 6), new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
+                // (Static Field stays at its one point: a cast takes a quarter of a boss's life whatever its level, and more
+                // points only widen its radius. Maxroll's Fire Ball Meteor Sorceress (maxroll.gg/d2/guides/meteor-sorceress,
+                // read 2026-12-15) puts 1 point in it in every variant, to bring bosses to half life; only Maxroll's
+                // Sorceress leveling guide has 5, for its Lightning stage before a respec.)
+                new(SkillId.FireMastery, 20), new(SkillId.FireBolt, 20),
             ])
         {
             // The Strength a Sorceress's gear asks at her stage of the game. The guides' end is 156, a Spirit Monarch's
