@@ -54,7 +54,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 
     /// <summary>
     /// While she casts (a Teleport's landing still under way), how long her cast lasts by her faster cast rate (her
-    /// breakpoint's frames, <see cref="D2Dotnet.Automation.Movement.CastTiming"/>); null when she is not casting. The game takes no click while
+    /// breakpoint's frames, <see cref="D2Dotnet.Game.MainPlayer.CastingFrames"/>); null when she is not casting. The game takes no click while
     /// she casts, so a click waits until she is out of the cast's mode, for at most that long. Null: not looked at.
     /// </summary>
     // (83 first clicks at the Forgotten Tower's door took her nowhere, made just after the Teleport there with her still in

@@ -73,6 +73,9 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     public Engagement? Engagement { get; init; }
 
     /// <summary>The hunt for gold its chests are told to (null: none).</summary>
+    /// <summary>Breaks the walk to a chest or shrine and the wait for its drop off when her life falls fast or a danger comes near (null: never).</summary>
+    public PerilWatch? Peril { get; init; }
+
     public GoldHunt? Hunt { get; init; }
 
     /// <summary>
@@ -177,10 +180,32 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // That one object (not the nearest of its class), clicked until the game has it open: a click alone was taken for an
         // opened chest, and the drop of one that opened late, or not at all, was never seen (2026-12-14: 169 of 245 chests
         // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
+        // (2026-12-16: opening chests, monsters took her dangerously low: from the click until the drop is in, a peril breaks
+        // it off, and the fight or the flight comes first.)
+        using (var peril = Peril?.Begin($"opening the {target.Class}", () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8), cancellationToken))
+        {
+            try
+            {
+                if (!await OpenAsync(target, peril?.Token ?? cancellationToken).ConfigureAwait(false))
+                    return;
+            }
+            catch (OperationCanceledException) when (peril?.Tripped is { } why && !cancellationToken.IsCancellationRequested)
+            {
+                Log($"Opening the {target.Class} broken off: {why}.");
+                return;
+            }
+        }
+
+        await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // Clicks the object until the game has it open, and waits for a chest's drop; false when it did not open.
+    private async Task<bool> OpenAsync(GameObject target, CancellationToken cancellationToken)
+    {
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         bool Used() => _reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id) is not { IsSelectable: true };
         if (!await _objects.UseObjectAsync(target.Class, until: Used, only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
-            return;
+            return false;
         if (target.IsChest || target.IsSuperChest)
         {
             Hunt?.Opened();
@@ -200,6 +225,6 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
                 : $"The {target.Class} dropped {string.Join(", ", dropped.Select(i => i.Class))}, all there {(last!.Value - open).TotalMilliseconds:F0} ms after it opened.");
         }
 
-        await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return true;
     }
 }

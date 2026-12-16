@@ -51,9 +51,6 @@ public sealed class BladeWarpMobility : CastBlinkMobility
         _weaponCasts = weaponCasts ?? (_ => true);
     }
 
-    /// <summary>The skill's cooldown: skills.txt's localdelay of 20 frames, at 25 frames a second.</summary>
-    public static readonly TimeSpan SkillCooldown = TimeSpan.FromMilliseconds(20 * 40);
-
     /// <inheritdoc/>
     public override SkillId Skill => SkillId.BladeWarp;
 
@@ -65,9 +62,6 @@ public sealed class BladeWarpMobility : CastBlinkMobility
 
     /// <inheritdoc/>
     protected override string Moved => "Warped";
-
-    /// <inheritdoc/>
-    public override TimeSpan Cooldown => SkillCooldown;
 
     /// <summary>False: whether the blade flies over a wall the map holds closed is unproven (Teleport's to cross).</summary>
     public override bool CanCrossHiddenWalls => false;

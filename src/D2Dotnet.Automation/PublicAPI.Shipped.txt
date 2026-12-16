@@ -3921,7 +3921,6 @@ override D2Dotnet.Automation.Items.RunewordPlan.GetHashCode() -> int
 override D2Dotnet.Automation.Items.RunewordPlan.ToString() -> string!
 override D2Dotnet.Automation.Movement.BladeWarpMobility.CanCrossHiddenWalls.get -> bool
 override D2Dotnet.Automation.Movement.BladeWarpMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
-override D2Dotnet.Automation.Movement.BladeWarpMobility.Cooldown.get -> System.TimeSpan
 override D2Dotnet.Automation.Movement.BladeWarpMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 override D2Dotnet.Automation.Movement.BladeWarpMobility.Score(D2Dotnet.Automation.Movement.MoveContext context, D2Dotnet.Point to) -> double
 override D2Dotnet.Automation.Movement.BladeWarpMobility.Skill.get -> D2Dotnet.SkillId
@@ -4137,7 +4136,6 @@ static D2Dotnet.Automation.Combat.ProfileBuffs.AuraDue(D2Dotnet.Automation.Chara
 static D2Dotnet.Automation.Combat.ProfileBuffs.Due(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Func<D2Dotnet.SkillId, bool>! canCast) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Characters.BuffSpec!>!
 static D2Dotnet.Automation.Combat.ProfileSummons.Due(D2Dotnet.Automation.Characters.CharacterProfile! profile, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>! monsters, bool enemyNear, D2Dotnet.Automation.Combat.BuffMoment moment, System.Func<D2Dotnet.SkillId, bool>! canCast) -> System.Collections.Generic.IReadOnlyList<(D2Dotnet.Automation.Characters.SummonSpec! Spec, int Missing)>!
 static D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(D2Dotnet.Game.CharacterClass characterClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
-static D2Dotnet.Automation.Combat.SkillTableAttack.CooldownOf(D2Dotnet.SkillId skill) -> System.TimeSpan
 static D2Dotnet.Automation.Combat.SkillTableAttack.HurtsWeakOnes(int resistance) -> bool
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Automation.Characters.CharacterProfile! profile, System.Collections.Generic.IEnumerable<D2Dotnet.SkillId>! mobilitySkills) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
 static D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.Game.CharacterClass characterClass) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
@@ -4419,7 +4417,6 @@ static readonly D2Dotnet.Automation.Combat.ProfileBuffs.RetryAfter -> System.Tim
 static readonly D2Dotnet.Automation.Combat.ProfileBuffs.TakeHold -> System.TimeSpan
 static readonly D2Dotnet.Automation.Combat.SkillCast.ClickSettle -> System.TimeSpan
 static readonly D2Dotnet.Automation.Items.QuestWeapons.SlotRects -> System.Collections.Frozen.FrozenDictionary<D2Dotnet.Automation.Items.GearSlot, (int X, int Y, int Width, int Height)>!
-static readonly D2Dotnet.Automation.Movement.BladeWarpMobility.SkillCooldown -> System.TimeSpan
 static readonly D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Seals -> System.Collections.Generic.IReadOnlyList<D2Dotnet.ObjectId>!
 static readonly D2Dotnet.Automation.Quests.Act5.RiteOfPassage.Ancients -> System.Collections.Generic.IReadOnlyList<D2Dotnet.MonsterId>!
 static readonly D2Dotnet.Automation.World.CurseMarks.Holds -> System.TimeSpan
@@ -4431,7 +4428,6 @@ virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.EqualityContract
 virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.Equals(D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry? other) -> bool
 virtual D2Dotnet.Automation.Diagnostics.Recording.RecordedEntry.PrintMembers(System.Text.StringBuilder! builder) -> bool
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.CanUse(D2Dotnet.Automation.Movement.MoveContext context) -> bool
-virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Cooldown.get -> System.TimeSpan
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.Has(D2Dotnet.Game.MainPlayer! player) -> bool
 virtual D2Dotnet.Automation.Movement.CastBlinkMobility.MoveWait(bool quick) -> System.TimeSpan
 virtual D2Dotnet.Automation.Quests.QuestActivity.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool

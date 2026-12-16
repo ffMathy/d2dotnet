@@ -106,7 +106,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         ILogger? logger = null, ICharacterProfileProvider? profiles = null, MeleeSwing? melee = null, WeaponSkills? weapons = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
-        Casts = new SkillCooldowns(clock.Time);
+        Casts = new SkillCooldowns(clock.Time, () => reader!.Database.SkillTraits);
         _melee = melee;
         _weapons = weapons;
         ArgumentNullException.ThrowIfNull(reader);
@@ -235,17 +235,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss,
     ]).ToFrozenSet();
 
-    // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) Skills the game will not cast again for a while after a
-    // cast (skills.txt's localdelay, in frames of 40 ms): cast once, not in a burst (the clicks after the first do nothing
-    // until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast.
-    private static readonly FrozenDictionary<SkillId, TimeSpan> Cooldowns = new Dictionary<SkillId, TimeSpan>()
-    {
-        [SkillId.Abyss] = TimeSpan.FromMilliseconds(30 * 40),
-        // (The Sorceress's: clicked on in bursts of 0.9 s, every cast of a burst after the first was refused.)
-        [SkillId.Meteor] = TimeSpan.FromMilliseconds(30 * 40),
-        [SkillId.Blizzard] = TimeSpan.FromMilliseconds(45 * 40),
-        [SkillId.FrozenOrb] = TimeSpan.FromMilliseconds(25 * 40),
-    }.ToFrozenDictionary();
+    // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) A skill the game will not cast again for a while after a
+    // cast (its cooldown, read from skills.txt: SkillTrait.Cooldown) is cast once, not in a burst (the clicks after the first
+    // do nothing until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast.
 
     // When each skill with a cooldown was last cast (by the tactics that cast one of their own too, when shared with them).
     /// <summary>When each skill the game makes her wait for was cast last; given, shared with the tactics that cast one of their own.</summary>
@@ -257,8 +249,6 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>Her shots on their way: no more are sent at a target than it needs (null: a burst goes on until it is dead).</summary>
     public ShotsInFlight? Shots { get; init; }
 
-    /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (none for most).</summary>
-    public static TimeSpan CooldownOf(SkillId skill) => Cooldowns.TryGetValue(skill, out var cooldown) ? cooldown : TimeSpan.Zero;
 
     // True while the skill's cooldown since its last cast is not over.
     private bool Cooling(SkillId skill) => Casts.Cooling(skill);
@@ -371,7 +361,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
                 var me = _player.Player();
-                if (Cooldowns.ContainsKey(chosen))
+                if (Casts.CooldownOf(chosen) > TimeSpan.Zero)
                 {
                     // (Clicked on until her mana says it went: one click alone, during the cast before, was lost.)
                     // (Against the most she had since: what she regained meanwhile hid the cost of a cast that had gone.)

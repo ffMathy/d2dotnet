@@ -36,7 +36,7 @@ public static partial class AutomationServiceCollectionExtensions
         // Teleport: the cast, each hop of a trip timed.
         services.TryAddSingleton(sp => new TeleportMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Log<TeleportMobility>()) { ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
+            sp.Log<TeleportMobility>()) { Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
@@ -55,7 +55,7 @@ public static partial class AutomationServiceCollectionExtensions
         // skill.
         services.TryAddSingleton(sp => new BladeWarpMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<CastTiming>(),
-            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
+            sp.Get<WeaponSkills>().CanCast, sp.Log<BladeWarpMobility>()) { Cooldowns = sp.Get<SkillCooldowns>().CooldownOf, ClearLanding = ClearOfFire(sp), Landings = sp.Get<BlinkLandings>(), BeforeHop = BlastAhead(sp) });
         // Her ways of moving (stage 41: the one list the movement, the hidden wall's handler and the keys bound read):
         // Teleport and the walk; since stage 46 Leap too (a Barbarian's: none can use it without the skill, and a skill she
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).
@@ -163,13 +163,13 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),
             sp.Get<IWalkState>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Late<IRoomMaker>(), sp.Get<IWalker>(), sp.Get<GameReader>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>() });
+            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Peril = sp.Get<PerilWatch>() });
         services.TryAddRole<INearbyLoot, LootCollector>();
         services.TryAddRole<IQuestLoot, LootCollector>();
         services.TryAddRole<IPickupReach, LootCollector>();
         // The chests and shrines near her.
         services.TryAddSingleton(sp => new ShrineUser(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IActMap>(), sp.Get<IObjectUse>(),
-            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>() });
+            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>(), Peril = sp.Get<PerilWatch>() });
         services.TryAddRole<INearbyObjects, ShrineUser>();
         services.TryAddRole<IObjectReach, ShrineUser>();
         return services;

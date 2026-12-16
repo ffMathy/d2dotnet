@@ -87,16 +87,17 @@ public sealed class AbyssWarlockProfileTests
         Assert.True(ranged.AppliesTo(abyss));
     }
 
-    [Fact]
-    public void Abyss_and_Meteor_cool_down_for_1_2_seconds_Blizzard_for_1_8_Frozen_Orb_for_1_and_no_other_attack_of_a_build_does()
+    [GoldenFact]
+    public void The_cooldowns_are_skills_txt_s_Abyss_and_Meteor_1_2_seconds_Blizzard_1_8_Frozen_Orb_1_Blade_Warp_0_8()
     {
         // (skills.txt's localdelay: 30, 30, 45 and 25 frames.)
-        Assert.Equal(TimeSpan.FromMilliseconds(1200), SkillTableAttack.CooldownOf(SkillId.Abyss));
-        Assert.Equal(TimeSpan.FromMilliseconds(1200), SkillTableAttack.CooldownOf(SkillId.Meteor));
-        Assert.Equal(TimeSpan.FromMilliseconds(1800), SkillTableAttack.CooldownOf(SkillId.Blizzard));
-        Assert.Equal(TimeSpan.FromMilliseconds(1000), SkillTableAttack.CooldownOf(SkillId.FrozenOrb));
-        foreach (var skill in Profiles.Builtin.Values.SelectMany(p => p.Skills.Attacks.Concat(p.Phases.SelectMany(f => f.Skills.Attacks))).Distinct())
-            Assert.True(skill is SkillId.Abyss or SkillId.Meteor or SkillId.Blizzard or SkillId.FrozenOrb || SkillTableAttack.CooldownOf(skill) == TimeSpan.Zero, $"{skill} has a cooldown.");
+        var traits = GoldenGame.Install!.Data.SkillTraits;
+        Assert.Equal(TimeSpan.FromMilliseconds(1200), (traits.Find(SkillId.Abyss)?.Cooldown ?? TimeSpan.Zero));
+        Assert.Equal(TimeSpan.FromMilliseconds(1200), (traits.Find(SkillId.Meteor)?.Cooldown ?? TimeSpan.Zero));
+        Assert.Equal(TimeSpan.FromMilliseconds(1800), (traits.Find(SkillId.Blizzard)?.Cooldown ?? TimeSpan.Zero));
+        Assert.Equal(TimeSpan.FromMilliseconds(1000), (traits.Find(SkillId.FrozenOrb)?.Cooldown ?? TimeSpan.Zero));
+        Assert.Equal(TimeSpan.FromMilliseconds(800), traits.Find(SkillId.BladeWarp)?.Cooldown);
+        Assert.Equal(TimeSpan.Zero, traits.Find(SkillId.Teleport)?.Cooldown);
     }
 
     [Fact]

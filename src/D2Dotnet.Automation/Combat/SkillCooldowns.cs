@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// When each skill the game makes her wait for (<see cref="SkillTableAttack.CooldownOf"/>) was cast last, whoever of her
+/// When each skill the game makes her wait for (<see cref="CooldownOf"/>) was cast last, whoever of her
 /// tactics cast it: a cast before the wait is over does nothing.
 /// </summary>
 public sealed class SkillCooldowns
@@ -76,5 +76,8 @@ public sealed class SkillCooldowns
 
     /// <summary>True while the game would not cast the skill again.</summary>
     public bool Cooling(SkillId skill) =>
-        _castAt.TryGetValue(skill, out var at) && _time.GetUtcNow() < at + SkillTableAttack.CooldownOf(skill);
+        _castAt.TryGetValue(skill, out var at) && _time.GetUtcNow() < at + CooldownOf(skill);
+
+    /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (<see cref="SkillTrait.Cooldown"/>); none without the tables.</summary>
+    public TimeSpan CooldownOf(SkillId skill) => _traits?.Invoke().Find(skill)?.Cooldown ?? TimeSpan.Zero;
 }

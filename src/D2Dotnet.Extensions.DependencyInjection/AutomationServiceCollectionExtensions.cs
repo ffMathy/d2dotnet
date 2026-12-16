@@ -140,6 +140,9 @@ public static partial class AutomationServiceCollectionExtensions
 
         // Her life seen at the last survival checks (stage 69, step 7: was Bot.Vitals): one a process, as the bot's was.
         services.TryAddSingleton<VitalsHistory>();
+        // The chores (pick-ups, chests) broken off when her life falls fast or a danger comes near.
+        services.TryAddSingleton(new PerilOptions());
+        services.TryAddSingleton(sp => new PerilWatch(sp.Get<VitalsHistory>(), sp.Get<PerilOptions>()));
 
         // Town portals (stage 27): the arrival's rules (today's ambush rule on the way back, and the step clear of the
         // portal).

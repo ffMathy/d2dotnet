@@ -42,7 +42,7 @@ public sealed class SkillOnTarget
     private readonly Dictionary<SkillId, ShareOfLife?> _shares = [];
     private readonly Dictionary<Difficulty, int> _floors = [];
 
-    private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Cooldown, int Radius);
+    private sealed record Cells(bool ByWeapon, int WeaponShare, int ToHit, int ToHitPerLevel, int Radius);
 
     /// <summary>The damage by <paramref name="data"/>'s tables.</summary>
     /// <param name="data">The skills and the monsters.</param>
@@ -208,8 +208,8 @@ public sealed class SkillOnTarget
     /// <summary>How far from where it lands the skill hits others too, in subtiles; 0 for one that hits its target alone.</summary>
     public int RadiusOf(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) ? cells.Radius : 0;
 
-    /// <summary>The game's wait after a cast before the skill can be cast again (skills.txt's <c>localdelay</c>).</summary>
-    public TimeSpan CooldownOf(SkillId skill) => _cells.Value.TryGetValue(skill, out var cells) ? TimeSpan.FromSeconds(cells.Cooldown / 25.0) : TimeSpan.Zero;
+    /// <summary>The game's wait after a cast before the skill can be cast again (<see cref="SkillTrait.Cooldown"/>).</summary>
+    public TimeSpan CooldownOf(SkillId skill) => _data.SkillTraits.Find(skill)?.Cooldown ?? TimeSpan.Zero;
 
     private Dictionary<SkillId, Cells> ReadCells()
     {
@@ -222,7 +222,7 @@ public sealed class SkillOnTarget
                 continue;
             int Cell(string name) => table.GetColumnIndex(name) is var c and >= 0 ? table.GetInt32(row, c) : 0;
             var traits = _data.SkillTraits.Find((SkillId)skill);
-            cells.TryAdd((SkillId)skill, new Cells(Cell("SrcDam") > 0, Cell("SrcDam"), Cell("ToHit"), Cell("LevToHit"), Cell("localdelay"),
+            cells.TryAdd((SkillId)skill, new Cells(Cell("SrcDam") > 0, Cell("SrcDam"), Cell("ToHit"), Cell("LevToHit"),
                 // (The blast's radius is a Fire Ball's, a Meteor's and a Blizzard's first parameter: 4, 6 and 7.)
                 traits is { Area: true } ? Math.Clamp(Cell("Param1"), 0, 12) : 0));
         }

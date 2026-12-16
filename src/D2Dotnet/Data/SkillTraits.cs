@@ -69,6 +69,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     /// </summary>
     public bool NeedsLine { get; init; }
 
+    /// <summary>
+    /// The game's wait after a cast before the skill can be cast again (skills.txt's <c>localdelay</c>, else the older
+    /// <c>delay</c>, in frames of 40 ms: a Meteor's 1.2 s, a Blizzard's 1.8, a Frozen Orb's 1); zero for most skills.
+    /// </summary>
+    public TimeSpan Cooldown { get; init; }
+
     /// <summary>The resistance that stops it (the stat of <see cref="Element"/>), or null when it has no element.</summary>
     public StatId? Resistance => Element switch
     {
@@ -125,6 +131,7 @@ public sealed partial class SkillTraits
         var name = skills.GetRequiredColumnIndex("skill");
         var element = skills.GetColumnIndex("EType");
         var line = skills.GetColumnIndex("LineOfSight");
+        var delay = skills.FindColumn("localdelay", "delay");
         var missileColumns = SkillMissileColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergyColumns = SynergyColumns.Select(skills.GetColumnIndex).Where(c => c >= 0).ToArray();
         var synergies = new List<(SkillId Skill, string[] Names)>();
@@ -143,6 +150,7 @@ public sealed partial class SkillTraits
             {
                 AtItsSpot = TimeSpan.FromMilliseconds(40 * rows.Where(m => m.Velocity == 0 && m.SubMissiles.Count > 0 && m.Range >= 10).Select(m => m.Range).DefaultIfEmpty(0).Max()),
                 NeedsLine = line >= 0 && skills.GetInt32(row, line) > 0,
+                Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
             });

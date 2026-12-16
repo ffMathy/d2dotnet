@@ -96,8 +96,11 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <summary>What she did, for the trip's line ("Teleported").</summary>
     protected abstract string Moved { get; }
 
-    /// <summary>The game's wait between two casts of the skill (none for Teleport).</summary>
-    public virtual TimeSpan Cooldown => TimeSpan.Zero;
+    /// <summary>The game's wait between two casts of the skill, from skills.txt (<see cref="D2Dotnet.Data.SkillTrait.Cooldown"/>: none for Teleport, 0.8 s for Blade Warp).</summary>
+    public TimeSpan Cooldown => Cooldowns?.Invoke(Skill) ?? TimeSpan.Zero;
+
+    /// <summary>Each skill's cooldown, from the game's tables (<see cref="D2Dotnet.Data.SkillTrait.Cooldown"/>); null: none known.</summary>
+    public Func<SkillId, TimeSpan>? Cooldowns { get; init; }
 
     // Her mode standing still, out of town; and how soon a cast that was taken shows in it.
     private const string Standing = "1";

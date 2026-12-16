@@ -104,6 +104,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <summary>The hunt for gold its time is told to (null: none).</summary>
     public GoldHunt? Hunt { get; init; }
 
+    /// <summary>Breaks a pick-up off when her life falls fast or monsters that are a danger come near (null: never).</summary>
+    public PerilWatch? Peril { get; init; }
+
     // Too much to stand at: monsters she could fight about the spot, that are a danger for the moment it takes.
     private bool Beset(MainPlayer player, Point spot) =>
         _monsters.Enemies(spot, Engagement is null ? 10 : 14).Concat(_monsters.ComingToBurst(spot)).DistinctBy(m => m.Id).Where(m => !_monsters.IsImmune(player, m) || Engagement is not null).ToList() is { Count: > 0 } near
@@ -255,65 +258,88 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 return;
 
             var step = _reporter.Step;
-            if (player.Position.DistanceTo(item.Position) > 3)
-                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
-            _reporter.Step = $"{step} (picking up {item.Class}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")})";
-            if (QuestItems.Contains(item.Class) || item.IsQuestItem)
-                await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
-            if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
-                && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
-                return;
-
-            // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
-            // The item clicked through the game's memory (see ClickTargets).
-            var clicked = await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
-
-            // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
-            if (!clicked && item.Class == ItemId.Gold)
+            // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
+            // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.)
+            var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
+            using var peril = Peril?.Begin($"picking up the {item.Class}", quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position), cancellationToken);
+            try
             {
-                _aim.Aim(Player().Position, item.Position, 5);
-                _input.LeftClick();
-                clicked = true;
-            }
-
-            // (A click lost, and 2 s waited before the next: 14 times in run 2658 to 2665, nearly all on an item she had just
-            // teleported onto. She stands idle and the item lies there still: clicked again at once.)
-            var (deadline, presses) = (Now().AddSeconds(2), 1);
-            DateTime? idleSince = null;
-            while (clicked && Now() < deadline && Lies(item))
-            {
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
-                var mode = Player();
-                idleSince = mode.IsIdle ? idleSince ?? Now() : null;
-                if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
-                    continue;
-                (presses, idleSince) = (presses + 1, null);
-                Log($"The click on the {item.Class} did nothing, she stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
-                await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
-            }
-
-            _reporter.Step = step;
-            if (!clicked || Lies(item))
-            {
-                // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
-                _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
-                if (clicked && _pickTries[item.Id] < 3)
-                    continue;
-                // (A quest item is tried again on the next pick up, never given up on.)
-                if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
-                    _unreachableItems.Add(item.Id);
-                else
-                {
-                    _pickTries.Remove(item.Id);
-                    _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                if (!await PickUpAsync(item, step, peril?.Token ?? cancellationToken).ConfigureAwait(false))
                     return;
-                }
-                _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
             }
-            else
-                Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted ? item.Quality + " " : "")}{item.Class}.");
+            catch (OperationCanceledException) when (peril?.Tripped is { } why && !cancellationToken.IsCancellationRequested)
+            {
+                _reporter.Step = step;
+                Log($"Picking up the {item.Class} broken off: {why}.");
+                return;
+            }
         }
+    }
+
+    // Walks to the item and picks it up; false when the pick-up is over for now (no room for a quest item, given up on).
+    private async Task<bool> PickUpAsync(Item item, string step, CancellationToken cancellationToken)
+    {
+        var player = Player();
+        if (player.Position.DistanceTo(item.Position) > 3)
+            await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+        _reporter.Step = $"{step} (picking up {item.Class}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")})";
+        if (QuestItems.Contains(item.Class) || item.IsQuestItem)
+            await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
+        if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
+            && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
+            return false;
+
+        // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
+        // The item clicked through the game's memory (see ClickTargets).
+        var clicked = await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
+
+        // Gold is small and not always reported under the cursor: a plain low click on it (a miss only walks a step).
+        if (!clicked && item.Class == ItemId.Gold)
+        {
+            _aim.Aim(Player().Position, item.Position, 5);
+            _input.LeftClick();
+            clicked = true;
+        }
+
+        // (A click lost, and 2 s waited before the next: 14 times in run 2658 to 2665, nearly all on an item she had just
+        // teleported onto. She stands idle and the item lies there still: clicked again at once.)
+        var (deadline, presses) = (Now().AddSeconds(2), 1);
+        DateTime? idleSince = null;
+        while (clicked && Now() < deadline && Lies(item))
+        {
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
+            var mode = Player();
+            idleSince = mode.IsIdle ? idleSince ?? Now() : null;
+            if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
+                continue;
+            (presses, idleSince) = (presses + 1, null);
+            Log($"The click on the {item.Class} did nothing, she stands {mode.Position.DistanceTo(item.Position):F1} from it (mode {mode.Mode}): clicked again.");
+            await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
+        }
+
+        _reporter.Step = step;
+        if (!clicked || Lies(item))
+        {
+            // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
+            _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
+            if (clicked && _pickTries[item.Id] < 3)
+                return true;
+            // (A quest item is tried again on the next pick up, never given up on.)
+            if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
+                _unreachableItems.Add(item.Id);
+            else
+            {
+                _pickTries.Remove(item.Id);
+                _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
+                return false;
+            }
+            _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
+        }
+        else
+            Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted ? item.Quality + " " : "")}{item.Class}.");
+
+        return true;
     }
 
     // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken
