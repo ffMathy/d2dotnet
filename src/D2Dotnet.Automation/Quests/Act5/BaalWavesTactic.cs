@@ -233,7 +233,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
                          .ThenBy(m => bot.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
             {
-                Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position}; up to it.");
+                // (Why the fight passed it by, told: a Doom Knight stood on her for 8 s, never fought, run2875, 07:13:36.)
+                var me = bot.Player();
+                Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position} ({me.Position.DistanceTo(untouched.Position):F0} from her, "
+                    + $"{(InTheRoom(untouched) ? "in" : "out of")} the throne room, {(_services.Acts.Monsters.IsImmune(me, untouched) ? "immune to her skills" : "not immune")}, life {untouched.LifePercent}%); up to it.");
                 await bot.WalkToAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await _services.FightNearbyAsync(20, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
