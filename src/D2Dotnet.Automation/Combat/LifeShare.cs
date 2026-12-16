@@ -86,6 +86,23 @@ public sealed class LifeShare
         (_options, _logger) = (options ?? new LifeShareOptions(), logger ?? NullLogger.Instance);
     }
 
+    /// <summary>
+    /// How near <paramref name="target"/> she has to be for a cast to take a share of its life, when one would (she has the skill on
+    /// a key, the mana, and it is above the difficulty's floor and does not resist it); null when none would.
+    /// </summary>
+    /// <param name="player">Her, as just read.</param>
+    /// <param name="target">The one to take it from (a boss nothing else of hers hurts).</param>
+    public int? ReachFor(MainPlayer player, Monster target)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(target);
+        if (_profiles.For(player).LifeShare is not { } skill || !player.Skills.TryGetValue(skill, out var points) || points.Level == 0
+            || _time.GetUtcNow() < _letBeUntil || !_cast.CanSelect(player, skill) || !_mana.CanCast(player, skill, false) || KindOf(skill) is not { } kind)
+            return null;
+        var least = FloorOf(_acts.KnownAct?.Difficulty ?? Difficulty.Normal) + _options.OverFloor;
+        return target.LifePercent > least && _monsters.Resistance(player, target, ResistanceTo(kind.Element)) < 95 ? kind.ReachAt(points.Level) : null;
+    }
+
     /// <summary>Those about her a cast now is worth it for; empty when none is, or she cannot cast it.</summary>
     public IReadOnlyList<Monster> Worth(MainPlayer player)
     {

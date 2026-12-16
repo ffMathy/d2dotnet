@@ -2130,3 +2130,4 @@ D2Dotnet.Automation.Navigation.LevelExplorer.ForgetGame() -> void
 D2Dotnet.Automation.Activities.IDeferrableActivity
 D2Dotnet.Automation.Activities.IDeferrableActivity.PutOff(string! why) -> void
 D2Dotnet.Automation.Farming.BossRun.PutOff(string! why) -> void
+D2Dotnet.Automation.Combat.LifeShare.ReachFor(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! target) -> int?

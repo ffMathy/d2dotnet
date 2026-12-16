@@ -160,6 +160,20 @@ public sealed class MercenaryBossFight
                     continue;
                 }
 
+                // Up to him for a share of his life, while it takes one (in Hell down to half of it): the guides' way with a Countess
+                // none of a fire and cold Sorceress's skills hurts, her mercenary's work halved. Its reach at a point or two is
+                // well inside where she keeps from him, so she steps in for the cast, and off again below. (16 December 2026: six
+                // Countess fights of 38 s and more without one cast.)
+                if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnHer(me, about, KeptOff))
+                {
+                    _reporter.Step = $"up to {name} for a share of its life ({boss.LifePercent}% left), her mercenary at it";
+                    await _walker.WalkToAsync(_grid.GridHere(), boss.Position, arriveWithin: Math.Max(1, reach - 1), fight: false,
+                        until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1
+                            || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    stepped = Now();
+                    continue;
+                }
+
                 if (Share is not null && await Share.CastAsync(me, cancellationToken).ConfigureAwait(false))
                     continue;
 
