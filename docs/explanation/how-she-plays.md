@@ -1,0 +1,55 @@
+# How she plays
+
+What the library's defaults do in the game, and why. Every rule here is a role with a default you can replace (see
+[The layers](layers.md)); the numbers are options records, learned in play and from the guides named beside them in the
+code.
+
+## Where she goes
+
+- **The quests**, every one of the five acts, side quests included, in each difficulty in turn.
+- **Levelling** where a minute gives her the most experience of the places safe for her: each area ranked by what its
+  kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give her
+  nothing she passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are her
+  levelling, with her area skill laid where each wave comes out. Where she levels in a boss's lair, the boss is killed
+  too: in the Tower Cellar the Countess, for her runes.
+- **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
+  champions, uniques and chests only.
+- **Runs** for a runeword's runes (the Countess), put off while she is short of the level they ask.
+
+## How she judges danger
+
+Every monster, pack and area is judged against her own stats by the game's tables: harmless, a nuisance, a danger or
+deadly. Packs are measured as she fights them (what they took, how often each kind strikes), and what was said of a place
+is held against what it really took on her last tries there. A place is shut only after several tries prove it too much.
+Monsters immune to all her skills are left to her mercenary, while she keeps clear of them; when he does not get
+them within seconds they are left behind for a minute, not waited for again.
+
+## How she fights
+
+- The skill that does the most to this target: its resistances (with its champion or unique mods), her masteries and her
+  gear counted. An area skill goes where a pack will be when it lands, shots are led by the missiles' speed, and no more
+  shots are sent than a target needs.
+- **Cooldowns and casts come from the game**: a skill's cooldown is skills.txt's, a cast lasts her faster cast rate's
+  frames, and a click on a warp, an item or a chest waits until her cast is over.
+- Raisers and summoners first; a boss's guards fought until they stop coming; one that blows up shot on its way to her.
+
+## How she stays alive
+
+- Her life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what she loses
+  a second against what each potion gives, a rejuvenation in a burst, and town or a new game when nothing else saves her.
+- **A chore breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
+  a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over.
+- **A new game only when still needed**: with the game's menu open (the game stands still), her life is looked at once
+  more before Save and Exit; when her potions have brought it back since, the menu closes and she plays on.
+- Fire, poison and storms on the ground are walked round, never into.
+
+## What she wears and keeps
+
+- **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, her charms
+  counted) for her and her mercenary; what she keeps, sells, buys, gambles and crafts all asks it.
+- Runewords from the runes she has, with bases bought or hunted; crafts and rejuvenations made in the Horadric Cube;
+  rings, amulets and circlets gambled once gold dwarfs her needs.
+- **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
+  what she carries (charms too) is parked in the stash for the swap and carried again once what came off is stored.
+- Stat points: Strength and Dexterity only for what her gear needs, her gear's own Strength counted; the rest Vitality,
+  as the guides have it.

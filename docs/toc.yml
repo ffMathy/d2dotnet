@@ -67,6 +67,12 @@
   description: Why the automation is built as it is.
   part: How it works
   items:
+    - name: How she plays
+      href: explanation/how-she-plays.md
+      description: Where she goes, how she judges danger, fights, stays alive and chooses her gear.
+      related: explanation/layers.md, explanation/safe-points-and-interrupts.md, ../src/SampleBot/README.md
+      types: PerilWatch, SkillCooldowns, PointSpender
+      keywords: behaviour levelling baal waves gold threat danger immune cooldown potion peril gear outfit runeword cube gamble strength
     - name: The layers
       href: explanation/layers.md
       description: Five of them, and the roles you can replace.

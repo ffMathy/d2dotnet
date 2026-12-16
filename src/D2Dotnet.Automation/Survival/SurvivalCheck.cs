@@ -268,6 +268,22 @@ public sealed partial class SurvivalCheck
         return true;
     }
 
+    /// <summary>
+    /// Asked with the game's menu open, before Save and Exit for her life (the menu stops a single-player game, so her life
+    /// stands still): true while the policy still says out of the game. False when the potions have brought her life back
+    /// since: the flight is called off, and the next beat may decide again at once.
+    /// </summary>
+    /// <param name="player">Her, read with the menu open.</param>
+    public bool StillLeaving(MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var decision = _policy.Evaluate(ContextOf(player));
+        if (decision.Action == SurvivalAction.LeaveGame)
+            return true;
+        _underWayUntil = default;
+        return false;
+    }
+
     // To town or out of the game: thrown, whatever is under way.
     private void Flee(SurvivalDecision decision, SurvivalContext c)
     {

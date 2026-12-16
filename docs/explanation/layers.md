@@ -59,7 +59,7 @@ flowchart TB
             CMB["Combat<br/>FightEngine, IFightTactic, IAttackStrategy,<br/>ITargetSelector, IPositioning, BossFighter,<br/>IBuffStrategy, ISummonStrategy"]
             MOV["Movement: IMobility<br/>WalkMobility, TeleportMobility,<br/>BladeWarpMobility, LeapMobility"]
             NAV["Navigation<br/>ITraveler, IWalker, IInterjection,<br/>IStuckHandler, WarpTraveler"]
-            SUR["Survival<br/>ISurvivalPolicy, PotionDrinker,<br/>Retreat, DeathRecovery"]
+            SUR["Survival<br/>ISurvivalPolicy, PotionDrinker,<br/>PerilWatch, Retreat, DeathRecovery"]
             TWN["Town and Items<br/>ShopService, StashService, MercenaryService,<br/>HoradricCube, IItemEvaluator, RunewordPlanner"]
             SES["Session, Build, Interaction<br/>GameSessionManager, PointSpender,<br/>NpcInteractor, LootCollector"]
             CMB ~~~ SUR

@@ -75,7 +75,11 @@ public sealed partial class StashService
     public HashSet<UnitId> ToSell { get; } = [];
 
     /// <summary>A new game: its unit ids are other items, none of them to be sold.</summary>
-    public void ForgetGame() => ToSell.Clear();
+    public void ForgetGame()
+    {
+        ToSell.Clear();
+        _parked.Clear();
+    }
 
     /// <summary>
     /// The stashed unique and set items, and what she wore before, that are now of use (she or the mercenary would wear them; the best one for
@@ -99,7 +103,16 @@ public sealed partial class StashService
         // (With the whole outfits weighed, what the best one has of it: a shield with its sword, a helm of a set.)
         var best = Outfits?.Best();
         var forHer = stashed.Where(i => best?.Holds(i.Id) ?? _items.IsUpgrade(i, player, equipped))
-            .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!);
+            .GroupBy(_items.SlotOf).Select(g => g.MaxBy(i => _items.Score(i, player.Class) ?? 0)!).ToList();
+        // (An outfit's pieces are better together: taken all at once or none. 2026-12-16: the Stealth armour, the Magefist
+        // and Tearhaunch were the best outfit; the bag had no room for the armour, the gauntlets came alone, were worth
+        // nothing without it, and went back to the stash after a walk round the town.)
+        // With too little room, what the bag carries is parked in the stash for a while (ParkForAsync).
+        if (best is not null && forHer.Count > 1 && !await ParkForAsync(forHer, new HashSet<UnitId>(), cancellationToken).ConfigureAwait(false))
+        {
+            Log(_logger, $"No room in the bag for all of the outfit's {Named(forHer)} from the stash: none taken, as one alone is not the outfit.");
+            forHer = [];
+        }
         var forMercenary = mercenary is null
             ? []
             : stashed.Where(i => _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears))

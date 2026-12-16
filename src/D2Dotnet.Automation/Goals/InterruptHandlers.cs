@@ -40,16 +40,19 @@ public sealed class DangerInterruptHandler : IInterruptHandler
         ArgumentNullException.ThrowIfNull(context);
         // Too much for now: out of the game, and the quest again in a new one. Beaten by the act boss: the level
         // to reach before it goes up by one every second time, from the level it was first tried at.
-        _levels.Record(context.Activity, TryOutcome.DrivenOut);
         try
         {
-            await _preparation.ExitAndRetryAsync(interrupt.Message, cancellationToken).ConfigureAwait(false);
+            // (For her life: called off when her life came back before Save and Exit, and the same activity goes on.)
+            if (!await _preparation.LeaveForAsync(interrupt, cancellationToken).ConfigureAwait(false))
+                return new InterruptResolution(InterruptResolutionKind.Resume);
         }
         catch (CharacterDiedException exitDeath)
         {
+            _levels.Record(context.Activity, TryOutcome.DrivenOut);
             return new InterruptResolution(InterruptResolutionKind.NewGame, exitDeath);
         }
 
+        _levels.Record(context.Activity, TryOutcome.DrivenOut);
         return new InterruptResolution(InterruptResolutionKind.NewGame);
     }
 }
@@ -104,11 +107,12 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         }
         catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
         {
-            // Hurt too much on the way to town: out of the game.
-            _levels.Record(context.Activity, TryOutcome.DrivenOut);
+            // Hurt too much on the way to town: out of the game (called off when her life came back before Save and Exit).
             try
             {
-                await _preparation.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
+                if (!await _preparation.LeaveForAsync(danger, cancellationToken).ConfigureAwait(false))
+                    return new InterruptResolution(InterruptResolutionKind.Resume);
+                _levels.Record(context.Activity, TryOutcome.DrivenOut);
             }
             catch (CharacterDiedException exitDeath)
             {

@@ -91,6 +91,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
             {
                 Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
+                LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(),
                 EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
@@ -149,6 +150,7 @@ public static partial class AutomationServiceCollectionExtensions
             }, RunActivities(sp), sp.Log<ActivityPreparation>());
         });
         services.TryAddRole<IActivityPreparation, ActivityPreparation>();
+        services.TryAddRole<ILifeExit, ActivityPreparation>();
 
         // The goal: every quest of each difficulty in turn, with the host's placed activities in their places, unless the host
         // registered another; the goal runner, with its interrupt handlers (the run's and the agent's), and the run.

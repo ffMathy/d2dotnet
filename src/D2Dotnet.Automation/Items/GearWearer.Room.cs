@@ -36,17 +36,7 @@ public sealed partial class GearWearer
     public static bool HasRoom(IEnumerable<Item> carried, IEnumerable<Item> incoming)
     {
         ArgumentNullException.ThrowIfNull(carried);
-        ArgumentNullException.ThrowIfNull(incoming);
-        var bag = ItemGrid.Inventory(carried);
-        foreach (var item in incoming)
-        {
-            var (width, height) = ItemGrid.SizeOf(item);
-            if (bag.FreePlace(width, height) is not { } place)
-                return false;
-            bag = bag.Occupy(place.X, place.Y, width, height);
-        }
-
-        return true;
+        return InventoryRoom.FitsAll([.. carried], incoming);
     }
 
     // The same, with the bag laid out anew for one thing when that gives it a place.
@@ -73,16 +63,12 @@ public sealed partial class GearWearer
         return true;
     }
 
-    // What was put in the stash to make room for a swap and belongs in the bag (a runeword's base): taken back after it.
-    private readonly HashSet<UnitId> _putAway = [];
-
     // The set's pieces being worn one by one: none of them is put away for another.
     private HashSet<UnitId> _group = [];
 
     /// <summary>A new game: its unit ids are other items.</summary>
     public void ForgetGame()
     {
-        _putAway.Clear();
         _group.Clear();
     }
 
@@ -100,12 +86,9 @@ public sealed partial class GearWearer
         await _stash.StoreAsync(keep, also: null, cancellationToken).ConfigureAwait(false);
         if (!room() && SellLoot is { } sell)
             await sell(ui, cancellationToken).ConfigureAwait(false);
+        // (Still too little: what else she carries parked in the stash for the swap, carried again after it.)
         if (!room())
-        {
-            var before = Carried();
-            await _stash.StoreAsync(keep, also: i => _rules.SlotOf(i) != GearSlot.None && !i.IsQuestItem, cancellationToken).ConfigureAwait(false);
-            _putAway.UnionWith(before.Select(i => i.Id).Except(Carried().Select(i => i.Id)));
-        }
+            await _stash.ParkForAsync(off.Count == 0 ? swap : off, keep, cancellationToken).ConfigureAwait(false);
 
         if (room())
             return true;
@@ -113,12 +96,5 @@ public sealed partial class GearWearer
         return false;
     }
 
-    private async Task TakeBackAsync(CancellationToken cancellationToken)
-    {
-        if (_putAway.Count == 0)
-            return;
-        var back = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && _putAway.Contains(i.Id) && _rules.IsBase(i)).ToList();
-        _putAway.Clear();
-        await _stash.TakeAsync(back, "put away for the swap", cancellationToken).ConfigureAwait(false);
-    }
+    private Task TakeBackAsync(CancellationToken cancellationToken) => _stash.ReturnParkedAsync(cancellationToken);
 }

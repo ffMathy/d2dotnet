@@ -2163,3 +2163,22 @@ override D2Dotnet.Automation.Survival.PerilOptions.GetHashCode() -> int
 override D2Dotnet.Automation.Survival.PerilOptions.ToString() -> string!
 static D2Dotnet.Automation.Survival.PerilOptions.operator !=(D2Dotnet.Automation.Survival.PerilOptions? left, D2Dotnet.Automation.Survival.PerilOptions? right) -> bool
 static D2Dotnet.Automation.Survival.PerilOptions.operator ==(D2Dotnet.Automation.Survival.PerilOptions? left, D2Dotnet.Automation.Survival.PerilOptions? right) -> bool
+static D2Dotnet.Automation.Items.InventoryRoom.FitsAll(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> bool
+D2Dotnet.Automation.Goals.ILifeExit
+D2Dotnet.Automation.Goals.ILifeExit.ExitForLifeAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Goals.ActivityPreparation.ExitForLifeAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Session.GameSessionManager.ExitForLifeAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Session.GameSessionManager.StillLeavingForLife.get -> System.Func<bool>?
+D2Dotnet.Automation.Session.GameSessionManager.StillLeavingForLife.init -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.StillLeaving(D2Dotnet.Game.MainPlayer! player) -> bool
+D2Dotnet.Automation.Goals.DangerExits
+static D2Dotnet.Automation.Goals.DangerExits.LeaveForAsync(this D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.World.AutomationInterruptedException! danger, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.StashService.ParkForAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! incoming, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! keep, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Town.StashService.ReturnParkedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.StashService.ToPark(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! bag, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! incoming, System.Func<D2Dotnet.Game.Item!, bool>! mayGo) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>?
+D2Dotnet.Automation.Activities.LevellingRoles.LairBosses.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Farming.BossRunPreset!>!
+D2Dotnet.Automation.Activities.LevellingRoles.LairBosses.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.Bosses.get -> D2Dotnet.Automation.Combat.IBossFight?
+D2Dotnet.Automation.Activities.LevellingRoles.Bosses.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.Loot.get -> D2Dotnet.Automation.Interaction.IQuestLoot?
+D2Dotnet.Automation.Activities.LevellingRoles.Loot.init -> void

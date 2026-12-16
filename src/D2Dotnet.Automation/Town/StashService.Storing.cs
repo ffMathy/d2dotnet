@@ -19,7 +19,12 @@ public sealed partial class StashService
     /// (not worn by her or the mercenary, not a charm, which works carried), and the runes and gems, put in the stash instead
     /// of being sold or dropped.
     /// </summary>
-    public Task StoreTreasuresAsync(CancellationToken cancellationToken = default) => StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken);
+    public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
+    {
+        await StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
+        // (What was parked for a swap is carried again once what came off is stored.)
+        await ReturnParkedAsync(cancellationToken).ConfigureAwait(false);
+    }
 
     // The same, but the items of `but` (a swap's) left carried, and what `also` says put away too; for those nothing in the stash
     // makes way.
@@ -137,6 +142,14 @@ public sealed partial class StashService
             room = freed;
         }
 
+        var why = Wishes?.For(item) is { Kind: not WishKind.Treasure } wish ? wish.Reason : "of no use now";
+        return await PlaceAsync(item, room, shown, why, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The item put in the stash at the room found for it; the page shown after it.
+    private async Task<int> PlaceAsync(Item item, (int Page, IReadOnlyList<ItemMove> Moves, (int X, int Y) Place) room, int shown, string why,
+        CancellationToken cancellationToken)
+    {
         if (shown != room.Page)
             await ShowPageAsync(room.Page, cancellationToken).ConfigureAwait(false);
         shown = room.Page;
@@ -159,7 +172,7 @@ public sealed partial class StashService
 
         _ui.ClickLeftPanel(_panel.CentreOfCells(room.Place, width, height));
         if (await WaitAsync(() => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash), 2, cancellationToken).ConfigureAwait(false))
-            Log(_logger, $"Stashed the {item.Quality} {item.Class}{(room.Page > 0 ? $" on page {room.Page} of the shared tab" : "")}: {(Wishes?.For(item) is { Kind: not WishKind.Treasure } wish ? wish.Reason : "of no use now")}.");
+            Log(_logger, $"Stashed the {item.Quality} {item.Class}{(room.Page > 0 ? $" on page {room.Page} of the shared tab" : "")}: {why}.");
         else
         {
             _roles.Proof.Failure($"Could not stash the {item.Quality} {item.Class}; putting it back.");

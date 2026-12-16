@@ -69,7 +69,7 @@ public sealed class GoalRunnerTests
     }
 
     // (Stage 69, step 20: was the ILegacyGoalRunner seam's fake; the role that replaced it.)
-    private sealed class FakePreparation(List<string> log) : IActivityPreparation
+    private sealed class FakePreparation(List<string> log) : IActivityPreparation, ILifeExit
     {
         public int LevelNow { get; set; } = 10;
 
@@ -125,6 +125,21 @@ public sealed class GoalRunnerTests
         public void Starting(IActivity activity) => log.Add($"start {activity.Title}");
 
         public void Completed(IActivity activity) => log.Add($"done {activity.Title}");
+
+        /// <summary>False: a leaving for her life is called off at the menu (her life came back).</summary>
+        public bool LifeExitLeaves { get; set; } = true;
+
+        public Task<bool> ExitForLifeAsync(string reason, CancellationToken cancellationToken = default)
+        {
+            if (!LifeExitLeaves)
+            {
+                log.Add($"called off: {reason}");
+                return Task.FromResult(false);
+            }
+
+            ExitAndRetry(reason);
+            return Task.FromResult(true);
+        }
 
         public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default)
         {
@@ -314,6 +329,20 @@ public sealed class GoalRunnerTests
         Assert.Contains("exit: Life is at 10%.", rig.Log);
     }
 
+    [Fact]
+    public async Task A_leaving_for_her_life_called_off_at_the_menu_is_not_counted_and_the_activity_goes_on()
+    {
+        var rig = new Rig();
+        rig.Preparation.LifeExitLeaves = false;
+        var a = rig.Activity("Andariel");
+        a.Runs.Enqueue(() => new LowLifeException("Life is at 12%."));
+        a.Runs.Enqueue(() => null);
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
+        Assert.Contains("called off: Life is at 12%.", rig.Log);
+        Assert.DoesNotContain("DrivenOut Andariel", rig.Log);
+        Assert.Equal("done Andariel", rig.Log[^1]);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -324,9 +353,10 @@ public sealed class GoalRunnerTests
         a.Runs.Enqueue(() => danger ? new TooDangerousException("Too dangerous here.") : new LowLifeException("Life is at 12%."));
         a.Runs.Enqueue(() => null);
         await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
-        var index = rig.Log.IndexOf("DrivenOut Andariel");
+        // (Counted once she has left: a leaving for her life may be called off at the menu.)
+        var index = rig.Log.IndexOf(danger ? "exit: Too dangerous here." : "exit: Life is at 12%.");
         Assert.True(index >= 0);
-        Assert.Equal(danger ? "exit: Too dangerous here." : "exit: Life is at 12%.", rig.Log[index + 1]);
+        Assert.Equal("DrivenOut Andariel", rig.Log[index + 1]);
         Assert.Equal("done Andariel", rig.Log[^1]);
     }
 

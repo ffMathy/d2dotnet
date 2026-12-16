@@ -126,6 +126,29 @@ public sealed class StashPackingTests
         Assert.Equal(clicks, bank.Clicks);
     }
 
+    [GoldenFact]
+    public async Task With_the_bag_full_of_charms_they_are_parked_for_an_armour_from_the_stash_and_carried_again_after()
+    {
+        // (2026-12-16: the bag full of grand charms, no room for the best outfit's armour: the gauntlets came out alone.)
+        var charms = Enumerable.Range(0, 10).Select(i => Of("cm3", 300 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 0) })
+            .Concat(Enumerable.Range(0, 10).Select(i => Of("cm1", 400 + (uint)i) with { Quality = ItemQuality.Magic, Location = ItemLocation.Inventory, Position = new Point(i, 3) }))
+            .ToList();
+        var armour = Unique("plt", 7, 0, 0, ItemLocation.Stash);
+        var bank = new Bank([.. charms, armour]);
+        var stash = bank.Get<StashService>();
+
+        Assert.True(await stash.ParkForAsync([armour], new HashSet<UnitId>()));
+        Assert.True(await stash.TakeAsync([bank.Game.Inventory.Items.Single(i => i.Id == Find)], "to wear"));
+        Assert.Equal(ItemLocation.Inventory, bank.Where(Find));
+        var parked = charms.Where(c => bank.Where(c.Id) == ItemLocation.Stash).ToList();
+        Assert.NotEmpty(parked);
+
+        // The armour put back (worn, in the game): the charms are carried again.
+        bank.Game.Inventory = bank.Game.Inventory with { Items = [.. bank.Game.Inventory.Items.Where(i => i.Id != Find)] };
+        await stash.ReturnParkedAsync();
+        Assert.All(charms, c => Assert.Equal(ItemLocation.Inventory, bank.Where(c.Id)));
+    }
+
     private static Item Of(string code, uint id, params Stat[] stats)
     {
         var info = Data.FindItem(code)!;

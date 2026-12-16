@@ -136,7 +136,7 @@ public sealed class ActivityPreparationRoles
 /// What comes before each try of an activity, and the ways out of it: the first look at the game, the town chores, the
 /// rewards and books, the proofs, the new game, the retreat and the way back to life.
 /// </summary>
-public sealed partial class ActivityPreparation : IActivityPreparation
+public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExit
 {
     private readonly ActivityPreparationRoles _roles;
     private readonly IReadOnlyList<IActivity> _activities;
@@ -351,6 +351,9 @@ public sealed partial class ActivityPreparation : IActivityPreparation
 
     /// <inheritdoc />
     public Task ExitAndRetryAsync(string reason, CancellationToken cancellationToken = default) => _roles.Session.ExitAndRetryAsync(reason, cancellationToken: cancellationToken);
+
+    /// <inheritdoc />
+    public Task<bool> ExitForLifeAsync(string reason, CancellationToken cancellationToken = default) => _roles.Session.ExitForLifeAsync(reason, cancellationToken: cancellationToken);
 
     /// <inheritdoc />
     public Task RetreatAsync(string reason, CancellationToken cancellationToken = default) => _roles.Retreat.ToTownAsync(reason, cancellationToken: cancellationToken);

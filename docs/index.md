@@ -17,6 +17,7 @@ background, while you keep your mouse and keyboard.
 <div class="tasks">
 
 - <span>[Make a bot that plays](getting-started.md) Getting started</span>
+- <span>[See what she does](explanation/how-she-plays.md) How she plays</span>
 - <span>[Change how she fights](how-to/attack-strategy.md) Inject an attack strategy</span>
 - <span>[Play another class](how-to/class-profile.md) Add a class profile</span>
 - <span>[Read the running game](memory.md) Player, monsters, items, stash</span>

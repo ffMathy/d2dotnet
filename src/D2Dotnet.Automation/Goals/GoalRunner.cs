@@ -195,8 +195,9 @@ public sealed partial class GoalRunner
                 }
                 catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
                 {
-                    // Hurt again after coming back: out of the game; the corpse waits in town.
-                    await _preparation.ExitAndRetryAsync(danger.Message, cancellationToken).ConfigureAwait(false);
+                    // Hurt again after coming back: out of the game; the corpse waits in town (unless her life came back
+                    // before Save and Exit).
+                    await _preparation.LeaveForAsync(danger, cancellationToken).ConfigureAwait(false);
                 }
             }
         }

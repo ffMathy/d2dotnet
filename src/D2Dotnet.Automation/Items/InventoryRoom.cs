@@ -31,6 +31,21 @@ public static class InventoryRoom
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
 
+    /// <summary>True when all of <paramref name="items"/> fit in the bag beside <paramref name="carried"/> at once (the largest placed first).</summary>
+    public static bool FitsAll(IReadOnlyList<Item> carried, IEnumerable<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(items);
+        var grid = ItemGrid.Inventory(carried);
+        foreach (var (width, height) in items.Select(ItemGrid.SizeOf).OrderByDescending(s => s.Width * s.Height))
+        {
+            if (grid.FreePlace(width, height) is not { } place)
+                return false;
+            grid = grid.Occupy(place.X, place.Y, width, height);
+        }
+
+        return true;
+    }
+
     /// <summary>True when the potion goes in a column of <paramref name="type"/> (a rejuvenation has a column of its own).</summary>
     public static bool FitsColumn(Item potion, PotionType type)
     {

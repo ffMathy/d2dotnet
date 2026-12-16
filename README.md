@@ -20,6 +20,23 @@ quest of the five acts, in the background, while you keep your mouse and keyboar
 <sub>The [SampleBot](src/SampleBot/README.md) playing a level 65 Sorceress in Nightmare, with the game's window in the
 background. A click on a clip opens it as video.</sub>
 
+## What she does
+
+- **Plays** every quest of the five acts in each difficulty, and levels where a minute gives the most experience of the
+  places safe for her (Baal's waves, once she reaches them; the Countess too, for her runes, where she levels in the
+  Tower Cellar).
+- **Judges** every monster, pack and area against her own stats by the game's tables, learns from what packs really took,
+  and leaves the monsters immune to her to her mercenary.
+- **Fights** with the skill that does most to each target, area skills where a pack will be, cooldowns and cast times read
+  from the game.
+- **Stays alive**: her life looked at every 50 ms in every wait, potions by what she loses a second, and any pick-up or
+  chest broken off the moment her life falls fast or a danger comes near; a flight out of the game called off at the
+  menu when her life has come back.
+- **Gears up**: one outfit planner for her and her mercenary, outfits taken from the stash whole (the stash lent as a
+  buffer for the room), runewords, cube crafts, gambling, and stat points only where her gear needs them.
+
+More in [How she plays](docs/explanation/how-she-plays.md).
+
 ## The panel says why
 
 ![In Lut Gholein: the map, her quest and step, her skills and her items over the game](docs/images/town.webp)
@@ -77,7 +94,8 @@ dotnet run --project src/SampleBot -- --plan        # only lists the quests and 
 | What she is after | a `QuestActivity` | [Write a quest](docs/how-to/quest.md) |
 
 There are over a hundred such [roles](docs/explanation/layers.md#roles), each with a default. All eight classes have a
-profile; the Fire Sorceress is the one proven in play, the other seven are previews.
+profile; the Sorceress is the one proven in play (Fire through Nightmare, Frozen Orb and Fire Ball in Hell, level 79),
+the other seven are previews.
 
 ## The whole system
 
@@ -116,7 +134,7 @@ flowchart TB
             CMB["Combat<br/>FightEngine, IFightTactic, IAttackStrategy,<br/>ITargetSelector, IPositioning, BossFighter,<br/>IBuffStrategy, ISummonStrategy"]
             MOV["Movement: IMobility<br/>WalkMobility, TeleportMobility,<br/>BladeWarpMobility, LeapMobility"]
             NAV["Navigation<br/>ITraveler, IWalker, IInterjection,<br/>IStuckHandler, WarpTraveler"]
-            SUR["Survival<br/>ISurvivalPolicy, PotionDrinker,<br/>Retreat, DeathRecovery"]
+            SUR["Survival<br/>ISurvivalPolicy, PotionDrinker,<br/>PerilWatch, Retreat, DeathRecovery"]
             TWN["Town and Items<br/>ShopService, StashService, MercenaryService,<br/>HoradricCube, IItemEvaluator, RunewordPlanner"]
             SES["Session, Build, Interaction<br/>GameSessionManager, PointSpender,<br/>NpcInteractor, LootCollector"]
             CMB ~~~ SUR
@@ -184,6 +202,7 @@ flowchart TB
 pages here:
 
 [Getting started](docs/getting-started.md) ·
+[How she plays](docs/explanation/how-she-plays.md) ·
 [The layers](docs/explanation/layers.md) ·
 [Safe points](docs/explanation/safe-points-and-interrupts.md) ·
 [State](docs/explanation/scopes-and-state.md) ·

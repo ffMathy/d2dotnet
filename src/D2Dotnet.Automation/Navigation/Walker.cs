@@ -579,6 +579,9 @@ public sealed partial class Walker : IWalker
                     // (On her way to something: only until those left there are no danger any more.)
                     await _fight.Value.FightNearbyAsync(sight, PassingBy ? _ => PackAt(reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
+                    // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
+                    if (PackAt(reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)
+                        Log($"Still {still} at the landing after the fight: {string.Join(", ", Enemies(Player().Position, sight).Where(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))).Select(m => $"{m.Class} {m.Id.Value} ({Player().Position.DistanceTo(m.Position):0} off, life {m.LifePercent}%{(_blacklist.Hopeless(Player(), m) ? ", hopeless" : "")}{(InTheWall(m) ? ", in the wall" : "")})"))}.");
                     continue;
                 }
 

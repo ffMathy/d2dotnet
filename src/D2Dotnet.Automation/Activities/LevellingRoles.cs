@@ -93,4 +93,16 @@ public sealed class LevellingRoles
 
     /// <summary>Baal's waves fought where she levels in the Throne of Destruction; null: it is explored as any area.</summary>
     public IWaveLevelling? Waves { get; init; }
+
+    /// <summary>
+    /// The bosses with a lair of their own (the Countess in the Tower Cellar's fifth level): where she levels in one, its boss is
+    /// found and killed too, for her drop, as Baal's waves are in the Throne. Empty: the lair is explored as any area.
+    /// </summary>
+    public IReadOnlyList<Farming.BossRunPreset> LairBosses { get; init; } = [];
+
+    /// <summary>The fight with a lair's boss (<see cref="LairBosses"/>); null: none is fought for itself.</summary>
+    public IBossFight? Bosses { get; init; }
+
+    /// <summary>Her drop picked up after a lair's boss is dead; null: the walk's own pick-up only.</summary>
+    public Interaction.IQuestLoot? Loot { get; init; }
 }

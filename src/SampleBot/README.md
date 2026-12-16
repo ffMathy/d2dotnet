@@ -1,7 +1,8 @@
 # SampleBot
 
 The repository's own bot: it plays every quest of the five acts, side quests included, in each difficulty in turn. It
-farms gold when it is broke, and the Countess for a runeword's runes.
+levels where a minute gives the most experience (Baal's waves once it reaches them), farms gold when it is broke or saving
+for her mercenary, and the Countess for a runeword's runes. What it does and why: [How she plays](../../docs/explanation/how-she-plays.md).
 
 > [!CAUTION]
 > Do not use this online. On Battle.net it will most likely get your account banned at once. Use it only offline, in single player, where no other player can be hurt or cheated.
@@ -18,8 +19,12 @@ dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
   --screenshot     saves a picture of the game window, and stops
   --quest-log      pictures the quest log, and stops
   --record         writes down what it reads and sends, for replaying in tests
+  --hell-respec    the Sorceress resets once, for good, to Frozen Orb and Fire Ball at Hell's Den of Evil
   --help           this text
 ```
+
+Two settings come from the environment: `D2_RUN`, a script or a command of `d2dotnet run` to play instead of the quests
+(`act 2`, `quest X`), and `D2_HANG`, seconds to stand sending nothing before playing.
 
 The game's folder is `C:\Program Files (x86)\Diablo II Resurrected` when none is named. The pictures are kept under
 `%LOCALAPPDATA%\D2Dotnet\screenshots`.

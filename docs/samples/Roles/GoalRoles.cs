@@ -176,3 +176,33 @@ public sealed class NoGrinding : IRequiredLevelPolicy
     public static void Register(IServiceCollection services) => services.AddSingleton<IRequiredLevelPolicy, NoGrinding>();
 }
 #endregion
+
+#region IWaveLevelling
+// Levels on Baal's waves until she reaches level 90.
+public static class LevelTo90
+{
+    public static Task RunAsync(IWaveLevelling waves, Func<int> level, CancellationToken cancellationToken) =>
+        waves.LevelOnWavesAsync(() => level() >= 90, cancellationToken);
+}
+#endregion
+
+#region IDeferrableActivity
+// Puts off every farm run that may be put off, before the selector looks.
+public static class PutOffTheRuns
+{
+    public static void Now(IEnumerable<IActivity> activities)
+    {
+        foreach (var run in activities.OfType<IDeferrableActivity>())
+            run.PutOff("the quests come first today");
+    }
+}
+#endregion
+
+#region ILifeExit
+// Out of the game for her life, unless it came back before the menu's Save and Exit.
+public static class LeaveForLife
+{
+    public static async Task<bool> RunAsync(ILifeExit exit, CancellationToken cancellationToken) =>
+        await exit.ExitForLifeAsync("Life is at 20%.", cancellationToken);
+}
+#endregion

@@ -82,7 +82,7 @@ public sealed class AreaClearer : INearbyFight
         if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
             return;
         List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
-            .Where(m => _monsters.IsImmune(_player.Player(), m) && worth?.Invoke(m) != false).ToList();
+            .Where(m => _monsters.IsImmune(_player.Player(), m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false).ToList();
         var left = Left();
         if (left.Count == 0)
             return;
@@ -116,6 +116,11 @@ public sealed class AreaClearer : INearbyFight
             life = now;
         }
 
+        // Not got: given up on for a while, not waited for again at the next look. (run2941 18:55:58-18:56:31, the Tower
+        // Cellar: one Devilkin immune to her by the next landing, her mercenary far behind; four waits of 8 s for it in a row,
+        // each from "fighting them from here first".)
+        foreach (var stalled in left)
+            _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
             ? $"Her mercenary killed the monsters immune to her skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
             : $"Her mercenary did not get them: {left.Count} immune to her skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s.");

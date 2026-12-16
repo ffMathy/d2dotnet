@@ -114,7 +114,10 @@ public static partial class AutomationServiceCollectionExtensions
             var proof = sp.Get<ProofTrail>();
             return new GameSessionManager(sp.Get<GameEntry>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(),
                 sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<ITownHealer>(),
-                moment => proof.Proof(moment), sp.Log<GameSessionManager>());
+                moment => proof.Proof(moment), sp.Log<GameSessionManager>())
+            {
+                StillLeavingForLife = () => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<SurvivalCheck>().StillLeaving(her),
+            };
         });
         services.TryAddRole<INewGames, GameSessionManager>();
         return services;

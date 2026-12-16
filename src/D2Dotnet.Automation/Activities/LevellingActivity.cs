@@ -196,6 +196,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                     await waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken).ConfigureAwait(false);
                 else
                     await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
+                if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
+                    await KillLairBossAsync(lairBoss, cancellationToken).ConfigureAwait(false);
             }
             catch (TooDangerousException danger)
             {
@@ -222,6 +225,25 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
+    private async Task KillLairBossAsync(Farming.BossRunPreset boss, CancellationToken cancellationToken)
+    {
+        if (_roles.Bosses is not { } fight)
+            return;
+        var why = $"{boss.Name} lives here: killed too, for her drop";
+        Log(_logger, $"Levelling in {boss.Lair}: {why}.");
+        using var told = _roles.Reporter?.Because(why);
+        await _roles.Explorer.ExploreAsync(until: () => _roles.Reader.ReadMonsters().Any(boss.IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!_roles.Reader.ReadMonsters().Any(boss.IsBoss))
+        {
+            Log(_logger, $"{boss.Name} not found in {boss.Lair}: dead already in this game, or out of sight.");
+            return;
+        }
+
+        if (await fight.FightAsync(boss.IsBoss, boss.Name, cancellationToken).ConfigureAwait(false) && _roles.Loot is { } loot)
+            await loot.PickUpNearbyAsync(30, cancellationToken).ConfigureAwait(false);
     }
 
     // Where every ordinary monster is too low to give her experience they are passed by, unless they are a danger to her or in

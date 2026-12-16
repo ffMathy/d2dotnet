@@ -93,7 +93,11 @@ public sealed partial class GameSessionManager : INewGames
     /// Saves and exits, then starts a new game with the same character: on <paramref name="difficulty"/> when given, else
     /// on the difficulty of the game left. The handlers run before leaving and after entering.
     /// </summary>
-    public async Task NewGameAsync(Difficulty? difficulty = null, CancellationToken cancellationToken = default)
+    public async Task NewGameAsync(Difficulty? difficulty = null, CancellationToken cancellationToken = default) =>
+        await StartNewGameAsync(difficulty, stillLeaving: null, cancellationToken).ConfigureAwait(false);
+
+    // A new game; false when stillLeaving, asked with the menu open, called the leaving off.
+    private async Task<bool> StartNewGameAsync(Difficulty? difficulty, Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
         var playOn = difficulty ?? _reader.ReadMapContext()?.Difficulty ?? _entry.HighestOpen();
         var context = new GameLifecycleContext(GameEntryKind.NewGame, playOn);
@@ -103,7 +107,8 @@ public sealed partial class GameSessionManager : INewGames
 
         Log(_logger, difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
         var phases = new PhaseTimes(_clock.Time);
-        await SaveAndExitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!await LeaveGameAsync(stillLeaving, cancellationToken).ConfigureAwait(false))
+            return false;
         phases.Ended("leaving");
         await _entry.PlayAsync(playOn, cancellationToken: cancellationToken).ConfigureAwait(false);
         phases.Ended("the menus");
@@ -119,6 +124,7 @@ public sealed partial class GameSessionManager : INewGames
             await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
         phases.Ended("settling in");
         Log(_logger, $"The new game took: {phases}.");
+        return true;
     }
 
     /// <summary>
@@ -136,6 +142,30 @@ public sealed partial class GameSessionManager : INewGames
         _panels.ClosePanels();
         await NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Asked with the game's menu open before Save and Exit for her life: true while she must still leave (null: always).
+    /// </summary>
+    public Func<bool>? StillLeavingForLife { get; init; }
+
+    /// <summary>
+    /// <see cref="ExitAndRetryAsync"/> for her life: with the menu open (the game stopped), her life is looked at once more,
+    /// and the leaving is called off when the potions have brought it back since (<see cref="StillLeavingForLife"/>).
+    /// </summary>
+    /// <param name="reason">Why, logged first.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    /// <returns>True when she left and is in a new game; false when the leaving was called off, the menu closed.</returns>
+    // (2026-12-16: she left the game for her life, while the potions drunk before it had brought it back up already.)
+    public async Task<bool> ExitForLifeAsync(string reason, CancellationToken cancellationToken = default)
+    {
+        Log(_logger, $"{reason} Leaving the game to try again.");
+        _proof("leaving the game");
+        _panels.ClosePanels();
+        if (!await StartNewGameAsync(null, StillLeavingForLife, cancellationToken).ConfigureAwait(false))
+            return false;
+        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>A new game on <paramref name="difficulty"/>; true once in it.</summary>
@@ -181,7 +211,11 @@ public sealed partial class GameSessionManager : INewGames
     }
 
     /// <summary>Save and Exit Game from the pause menu, until at the character selection.</summary>
-    public async Task SaveAndExitAsync(CancellationToken cancellationToken = default)
+    public async Task SaveAndExitAsync(CancellationToken cancellationToken = default) =>
+        await LeaveGameAsync(stillLeaving: null, cancellationToken).ConfigureAwait(false);
+
+    // Save and Exit; false when stillLeaving, asked with the menu open, called it off (the menu closed again).
+    private async Task<bool> LeaveGameAsync(Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
         // Tries for up to 45 s: dead as it leaves (a boss's last blow), Escape first brings her back in town; the menu's
         // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
@@ -208,6 +242,14 @@ public sealed partial class GameSessionManager : INewGames
             if (!await _entry.WaitUntilAsync(() => _reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
             Took("menu open");
+            if (stillLeaving is not null && !stillLeaving())
+            {
+                Log(_logger, "Her life came back before the menu's Save and Exit: the leaving called off, on with the game.");
+                _input.PressKey(VirtualKeys.Escape);
+                await _entry.WaitUntilAsync(() => !_reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return false;
+            }
+
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             _entry.Click(x: 0, y: -130, anchorY: 0.5);
             if (await _entry.WaitUntilAsync(() => !_reader.IsInGame(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -223,6 +265,7 @@ public sealed partial class GameSessionManager : INewGames
         Log(_logger, $"Save and Exit, ms from its start: {string.Join(", ", steps)}.");
         // (What clicks there is tried again until it takes: no long wait first.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
+        return true;
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
