@@ -145,6 +145,9 @@ public sealed class ActQuestRoles
     /// <summary>Her belt refilled from her bag while she stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 
+    /// <summary>What the panel says she is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
+    public D2Dotnet.Automation.Diagnostics.IActivityReporter? Reporter { get; init; }
+
     /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
     public DataFolder? Folder { get; init; }
 

@@ -179,6 +179,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             if (!_services.Enemies(bot.Player().Position, 30).Any())
             {
+                // (Said, not left to the last walk: the panel read "walking to a Super Mana Potion on the ground" as she
+                // stood waiting, run2873, 16 December 2026.)
+                _services.Acts.Reporter?.Step = wavesBegun ? "waiting for Baal's next wave" : "waiting for Baal's first wave";
                 // Her belt refilled from her bag between waves: standing on her spot no walk refills it. (Run2862, 05:37, 16
                 // December 2026: 0 healing in the belt and 4 Greater Healing potions in the bag, her mercenary left at 15% to
                 // the Venom Lords and dead.)

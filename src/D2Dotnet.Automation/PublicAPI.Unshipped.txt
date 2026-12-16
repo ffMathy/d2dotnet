@@ -1129,6 +1129,8 @@ D2Dotnet.Automation.Quests.ActQuestRoles.Owed.get -> D2Dotnet.Automation.Quests.
 D2Dotnet.Automation.Quests.ActQuestRoles.Owed.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Belt.get -> D2Dotnet.Automation.Survival.IBeltRefill?
 D2Dotnet.Automation.Quests.ActQuestRoles.Belt.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Quests.ActQuestRoles.Reporter.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Precast.get -> D2Dotnet.Automation.Combat.AreaPrecast?
 D2Dotnet.Automation.Quests.ActQuestRoles.Precast.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Room.get -> D2Dotnet.Automation.Items.IRoomMaker?
