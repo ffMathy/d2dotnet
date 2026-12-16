@@ -2263,3 +2263,8 @@ D2Dotnet.Automation.Survival.MercenaryGuard.Check(D2Dotnet.Automation.World.Hear
 D2Dotnet.Automation.Survival.MercenaryGuard.MercenaryGuard(System.Lazy<D2Dotnet.Automation.Survival.MercenaryTender!>! tender, System.TimeProvider! clock, System.Func<bool>? busy = null) -> void
 D2Dotnet.Automation.Survival.MercenaryGuard.Order.get -> int
 D2Dotnet.Automation.Survival.MercenaryTender.LastTended.get -> System.DateTime
+D2Dotnet.Automation.Items.SellPolicy.IsKeptCharm(D2Dotnet.Game.Item! item, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! carried) -> bool
+const D2Dotnet.Automation.Items.GearEvaluator.GuidePick = 40 -> double
+D2Dotnet.Automation.Items.GearEvaluator.IsGuidePick(D2Dotnet.Game.Item! item, D2Dotnet.Game.GearNeeds! needs) -> bool
+D2Dotnet.Automation.Characters.CharacterProfile.GuideRunewords.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Characters.CharacterProfile.GuideRunewords.init -> void

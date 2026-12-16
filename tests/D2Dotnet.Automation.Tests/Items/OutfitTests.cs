@@ -46,6 +46,46 @@ public sealed class OutfitTests
         Assert.Equal((20, 20, 37), (Breakpoints.Reached(RateKind.Cast, her.Class, 20), Breakpoints.Reached(RateKind.Cast, her.Class, 36), Breakpoints.Reached(RateKind.Cast, her.Class, 37)));
     }
 
+    [Fact]
+    public void A_cast_step_is_worth_the_casts_it_adds_and_every_percent_never_less_for_every_class()
+    {
+        foreach (var characterClass in Enum.GetValues<CharacterClass>())
+        {
+            var needs = new GearNeeds { Class = characterClass, Caster = true };
+            for (var percent = 0; percent <= 250; percent++)
+            {
+                var totals = new GearTotals(0, 0, 0, 0, percent, 0, 0, 0);
+                Assert.True(GearValue.Smooth(totals, needs) >= GearValue.Whole(totals, needs) - 1e-9, $"{characterClass} at {percent}%");
+            }
+        }
+
+        // A Sorceress's 20% takes her cast from 13 frames to 11: 18% more casts, 2.1 a percent.
+        var her = new GearNeeds { Class = CharacterClass.Sorceress, Caster = true };
+        Assert.Equal(2.1 * 100 * (13.0 / 11 - 1), GearValue.Whole(new GearTotals(0, 0, 0, 0, 25, 0, 0, 0), her), 6);
+    }
+
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress, "Stealth", true)]
+    [InlineData(CharacterClass.Sorceress, "Peace", false)]
+    [InlineData(CharacterClass.Amazon, "Stealth", true)]
+    [InlineData(CharacterClass.Warlock, "Smoke", false)]
+    [InlineData(CharacterClass.Necromancer, "Stealth", true)]
+    public void The_guides_picks_for_her_build_are_told_from_the_others(CharacterClass characterClass, string runeword, bool picked)
+    {
+        var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
+        var armour = Made(runeword, "brs", 1, Data.Runewords.First(r => r.Name == runeword).Runes.Count, GemSlot.Helm);
+        Assert.Equal(picked, gear.IsGuidePick(armour, gear.NeedsOf(characterClass)));
+        Assert.False(gear.IsGuidePick(armour, gear.MercenaryNeeds()));
+    }
+
+    [GoldenFact]
+    public void A_Sorceress_wears_the_guides_Stealth_not_Peace()
+    {
+        var her = Her(CharacterClass.Sorceress, 65, 85);
+        var (stealth, peace) = (Made("Stealth", "brs", 1, 2, GemSlot.Helm), Made("Peace", "brs", 2, 3, GemSlot.Helm));
+        Assert.Contains(Outfits(her).Best(her, [stealth, peace]).Pieces, p => p.Id == stealth.Id);
+    }
+
     [Theory]
     [InlineData(RateKind.Cast, CharacterClass.Sorceress, new[] { 9, 20, 37, 63, 105, 200 })]
     [InlineData(RateKind.Cast, CharacterClass.Paladin, new[] { 9, 18, 30, 48, 75, 125 })]

@@ -104,6 +104,10 @@ public static partial class Profiles
         // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // His own runewords, from the guides (read 2026-12-16): Maxroll's Druid leveling guide (Leaf, Lore, Stealth, Spirit,
+        // Ancients' Pledge; Ground and Temper against lightning or fire). Picked before what the scoring alone likes
+        // (GearEvaluator.GuidePick).
+        GuideRunewords = ["Leaf", "Lore", "Stealth", "Spirit", "Ancients' Pledge", "Ground", "Temper"],
         // (GearEvaluator.NeedsOf's numbers for a Druid: 3 life a point of Vitality, 2 mana a point of Energy.)
         LifePerVitality = 3,
         ManaPerEnergy = 2,

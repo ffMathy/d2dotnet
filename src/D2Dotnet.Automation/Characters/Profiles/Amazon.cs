@@ -106,6 +106,10 @@ public static partial class Profiles
         // Every attack of hers costs mana: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // Her own runewords, from the guides (read 2026-12-16): Maxroll's Amazon leveling guide (Stealth, Lore, Rhyme; Peace
+        // "for boss fights"; Ancients' Pledge, Hustle, Temper and Ground as options); itemd2r.com's Javazon guide (Spirit on a
+        // shield or sword). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
+        GuideRunewords = ["Stealth", "Lore", "Rhyme", "Peace", "Ancients' Pledge", "Hustle", "Spirit", "Temper", "Ground"],
         // (GearEvaluator.NeedsOf's numbers for an Amazon: 2 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 1.5,

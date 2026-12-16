@@ -112,6 +112,10 @@ public static partial class Profiles
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // Her own runewords, from the guides (read 2026-12-16; no Maxroll Warlock levelling guide yet): MMOGAH's Abyss Warlock
+        // levelling guide (Stealth early), Icy Veins' and MTMMO's Warlock levelling pages (Leaf, Spirit). Picked before what the
+        // scoring alone likes (GearEvaluator.GuidePick).
+        GuideRunewords = ["Leaf", "Stealth", "Spirit"],
         // (Since patch 3.2 a grimoire only beside a two-handed weapon, no shield.)
         Hands = new HandRules { TwoHandersInOneHand = ["weap"], TwoHandersBy = SkillId.Levitate, BesideTwoHanders = ["grim"] },
         // (GearEvaluator.NeedsOf's numbers for a Warlock: 2 life a point of Vitality, 1.5 mana a point of Energy.)

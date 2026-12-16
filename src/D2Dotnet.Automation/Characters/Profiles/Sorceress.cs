@@ -74,6 +74,11 @@ public static partial class Profiles
         // Healing in the first two columns, mana in the last two (a caster lives on it).
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // Her own runewords, from the guides (read 2026-12-16): Maxroll's Sorceress leveling guide (Stealth, Lore, Spirit,
+        // Ancients' Pledge; Ground and Temper against lightning or fire); GamerGuides' beginner Sorceress (Leaf, Lore, Stealth,
+        // Spirit). Not Peace: its +2 are the Amazon's, and it costs her Stealth's cast rate (she wore it from 17:35 on
+        // 16 December). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
+        GuideRunewords = ["Stealth", "Lore", "Spirit", "Ancients' Pledge", "Leaf", "Ground", "Temper"],
         // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 2,

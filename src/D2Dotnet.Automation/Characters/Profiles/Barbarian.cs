@@ -106,6 +106,9 @@ public static partial class Profiles
         // Today's belt for a Barbarian: three columns of healing, one of mana.
         Belt = new BeltLayout(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
         UsesMana = false,
+        // His own runewords, from the guides (read 2026-12-16): Maxroll's Barbarian leveling guide (Nadir, Malice, Stealth,
+        // Spirit, Lore, Black, Rhyme). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
+        GuideRunewords = ["Nadir", "Malice", "Stealth", "Spirit", "Lore", "Black", "Rhyme"],
         // (Two weapons of melee, a two-handed sword in either hand.)
         Hands = new HandRules { SecondWeapons = ["mele"], TwoHandersInOneHand = ["swor"] },
         // (GearEvaluator.NeedsOf's numbers for a Barbarian: 3 life a point of Vitality, 1.5 mana a point of Energy.)

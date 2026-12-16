@@ -90,6 +90,10 @@ public static partial class Profiles
         Mercenary = new MercenaryPlan(MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, MercenaryKind.Act2Offensive, AreaId.LutGholein),
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // His own runewords, from the guides (read 2026-12-16): Maxroll's Paladin leveling guide (Steel, Stealth, Lore, Spirit
+        // on a shield or a sword; Ground or Temper); GamerGuides' beginner Paladin (Steel, Leaf, Stealth). Picked before what
+        // the scoring alone likes (GearEvaluator.GuidePick).
+        GuideRunewords = ["Steel", "Leaf", "Stealth", "Lore", "Spirit", "Ground", "Temper"],
         // (GearEvaluator.NeedsOf's numbers for a Paladin: 3 life a point of Vitality, 1.5 mana a point of Energy.)
         LifePerVitality = 3,
         ManaPerEnergy = 1.5,

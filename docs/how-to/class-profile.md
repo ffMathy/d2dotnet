@@ -14,6 +14,8 @@ belt. The default roles read it, so most builds need no code.
   level. `Respec` and `AfterRespec` describe a reset. Without a plan the points are left unspent.
 - **`Belt`** is the columns of the belt, and the spare potions carried beside it.
 - **`Immunity`** is what she does with a monster none of her attacks hurt; left out, it is left alone.
+- **`GuideRunewords`** are the runewords the build's guides give her (runes.txt names): she makes and wears them before
+  another runeword her gear's scoring alone would like as much. Left out, the scoring alone decides.
 
 The [reference](xref:D2Dotnet.Automation.Characters.CharacterProfile) lists the rest: summons, auras, traps, phases (a build that changes as it
 levels), the mana a teleport leaves for the fight.

@@ -46,7 +46,8 @@ public sealed class SellPolicy : IGameLifecycleHandler
                // Act 3 none is sold at Ormus, so she went on without, the locked chests passed by). Extra stacks: clutter.
                && item.Class != ItemId.Key
                && (item.IsIdentified || item.Quality is not (ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted))
-               && !IsGoodCharm(item, player)
+               // (With the wish list, it judges the charms too, beside the others she carries: one past the free 4x4 block goes.)
+               && (Wishes is not null || !IsGoodCharm(item, player))
                && !_gear.IsBase(item)
                // (Stage 47: what her build keeps carried, a spare quiver for her bow, a wand for her weapon swap.)
                && Keeps?.Invoke(item) != true
@@ -120,5 +121,18 @@ public sealed class SellPolicy : IGameLifecycleHandler
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(item);
         return CharmRules.IsGood(_data, _gear, item, player.Class);
+    }
+
+    /// <summary>
+    /// True for a good charm she keeps beside the others she carries: the best of them by score, as many as still leave a
+    /// 4 by 4 block of the bag free (the user's rule); a weaker one is sold, or left lying.
+    /// </summary>
+    /// <param name="item">The charm, carried or not.</param>
+    /// <param name="player">Her (whose class weighs the charms).</param>
+    /// <param name="carried">What she carries.</param>
+    public bool IsKeptCharm(Item item, MainPlayer player, IEnumerable<Item> carried)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        return CharmRules.IsKept(_data, _gear, item, carried, player.Class);
     }
 }

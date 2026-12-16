@@ -35,22 +35,25 @@ public sealed partial class OutfitPlanner
         var hands = _profiles.For(player).Hands;
         var charms = items.Where(i => i.Location == ItemLocation.Inventory && i.IsIdentified && i.TypeCode is { } type && _data.IsItemType(type, "char")).ToList();
         int Own(StatId stat) => (player.BaseStats.GetValue(stat) ?? 0) + charms.Sum(c => c.GetStat(stat) ?? 0);
-        return new Wearer(Her, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), _gear.Needs(player),
+        var needs = _gear.Needs(player);
+        return new Wearer(Her, player.Name ?? "", player.Level + levelsAhead, Own(StatId.Strength), Own(StatId.Dexterity), needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube
                 || (i.Location == ItemLocation.Equipped && !WeaponSkills.IsOnSwap(i)))])
         {
-            Points = toSpend, SlotOf = _gear.SlotOf, More = _gear.Extra, Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
+            Points = toSpend, SlotOf = _gear.SlotOf, More = i => _gear.Extra(i, needs), Allowed = i => _gear.IsForClass(i, player.Class), Hands = hands, Charms = charms,
             WeaponsWanted = _gear.WeaponsWanted(player),
             TwoHandersInOneHand = hands.TwoHandersBy is not { } skill || (player.Skills.TryGetValue(skill, out var points) && points.Level > 0),
         };
     }
 
-    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items) =>
+    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items) => His(mercenary, player, items, _gear.MercenaryNeeds(mercenary));
+
+    private Wearer His(Monster mercenary, MainPlayer player, IReadOnlyList<Item> items, GearNeeds needs) =>
         new(Him(mercenary), player.Name ?? "", mercenary.GetStat(StatId.Level) ?? int.MaxValue, mercenary.GetStat(StatId.Strength) ?? int.MaxValue,
-            mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, _gear.MercenaryNeeds(mercenary),
+            mercenary.GetStat(StatId.Dexterity) ?? int.MaxValue, needs,
             [.. items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Mercenary)])
         {
-            SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i) + GearEvaluator.AurasWorth(i), Allowed = _ => true,
+            SlotOf = i => _gear.MercenarySlotOf(i, mercenary.Class), More = i => _gear.Extra(i, needs) + GearEvaluator.AurasWorth(i), Allowed = _ => true,
         };
 
     private const string Her = "her";
