@@ -145,7 +145,7 @@ public sealed class VitalController
 
             (work, workAt) = (work.After((reading.At - workAt).TotalSeconds), reading.At);
             if (next > 0)
-                work = AsForecast(work, reading, drinks[next - 1].Shows);
+                work = AsForecast(work, reading, drinks[next - 1].Shows, drinks[next - 1].Effect);
 
             var measured = Math.Min(reading.Points, reading.Max);
             // A leap up that no potion over time makes: a rejuvenation, a healer. No slope comes of it. (Back to where it was
@@ -203,7 +203,20 @@ public sealed class VitalController
     // The game's own forecast of where the potions take her tells what they have left: it shows a potion that gives double.
     // (Only of a potion known to be drunk: the mana potion's state stays on long after, and with it no mana potion was drunk at
     // 1% before the High Council.)
-    private static PotionsAtWork AsForecast(PotionsAtWork work, VitalReading reading, DateTime lastShows)
+    // The most a potion is seen to give over what the tables say: the game's forecast showed one giving double.
+    private const double ForecastAtMost = 3;
+
+    private static PotionsAtWork AsForecast(PotionsAtWork work, VitalReading reading, DateTime lastShows, PotionEffect last)
+    {
+        var forecast = AsForecastUncapped(work, reading, lastShows);
+        // (Crammed into the potion's last moments, 260 left in 0.08 s read as 3306 a second of healing, and the loss, healing
+        // less the slope, as 3306 a second: she left the game at 78 % life with a Venom Lord about, run2879 09:01:42; 7 of 24
+        // leaves of runs 2860-2889 said a thousand a second or more. What is left beyond that pace takes longer.)
+        var most = ForecastAtMost * (last.Seconds > 0 ? last.Amount / last.Seconds : 0);
+        return most > 0 && forecast.Rate > most ? new PotionsAtWork(forecast.Amount, forecast.Amount / most) : forecast;
+    }
+
+    private static PotionsAtWork AsForecastUncapped(PotionsAtWork work, VitalReading reading, DateTime lastShows)
     {
         if (work.Seconds <= 0)
             return work;
