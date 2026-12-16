@@ -245,6 +245,9 @@ public sealed class LevelExplorer : ILevelExplorer
     // Every monster seen alive while a whole level is cleared, by where it was last seen: one gone out of sight was not
     // seen to die. (Hell's Den of Evil, run2910 13:36: explored, nothing in sight at the end, the quest not done.)
     private readonly Dictionary<UnitId, (MonsterId Class, Point At)> _seenAlive = [];
+
+    /// <summary>Forgets the monsters seen alive: a unit id of the old game is another unit in the new one.</summary>
+    public void ForgetGame() => _seenAlive.Clear();
     private const int MostGoneBackTo = 12;
 
     private void Remember(Point here)
