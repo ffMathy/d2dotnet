@@ -204,6 +204,15 @@ public sealed class QuestServices
         Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
 
     /// <summary>
+    /// Clicks the nearest object of <paramref name="objectClass"/> once and waits for <paramref name="until"/>: for one that
+    /// answers only in its turn (<see cref="IObjectTouch"/>; used as usual when the object use has no such touch).
+    /// </summary>
+    public Task<bool> TouchObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default) =>
+        Objects is IObjectTouch touch
+            ? touch.TouchObjectAsync(objectClass, until, cancellationToken)
+            : Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
+
+    /// <summary>
     /// Strikes the nearest object of <paramref name="objectClass"/> with the weapon in hand, blow after blow, until
     /// <paramref name="done"/> holds; false when it never did.
     /// </summary>

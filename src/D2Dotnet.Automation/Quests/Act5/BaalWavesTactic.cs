@@ -139,6 +139,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // sight from her spot, so he was taken for gone through his portal the moment the first wave came out: she left
         // before it reached her, 22:54, 15 December 2026.)
         var leadersBefore = _leaders.Count;
+        // Where the last walk to her waiting spot ended short of it.
+        Point? endedShort = null;
         // (Levelling too, his portal open: the waves were beaten before she came, in the same game kept over a restart.)
         bool Over() => PortalOpen() || levelling is not null
             && _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
@@ -154,14 +156,27 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // where the waves come out, with nothing between. 17 east, 20 south was among the pillars: she stuck behind one
             // as wave 2 came on and died, 23:06, 15 December 2026.) Only gone to while none is near: walking back to it with
             // the wave on her, she never fought.
+            // (Not again from where the last walk there ended short of it: that walk would end there again, and every
+            // 200 ms loop would start it anew, the stop-and-start the AsideWithin above was for.)
             if (throne is { } at && _services.NearestWalkable(new Point(at.X + 4, at.Y + 27), 10) is { } aside
-                && bot.Player().Position.DistanceTo(aside) > AsideWithin && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
+                && bot.Player().Position.DistanceTo(aside) > AsideWithin && !(endedShort is { } end && bot.Player().Position.DistanceTo(end) <= 2)
+                && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
                 // (Nor while they stand between her and it, or on it: got clear of the Doom Knights 20 off, she teleported
                 // straight back through them to the spot and left the game at 45 %, run2881 09:18:28.)
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => InTheRoom(m) && (m.Position.DistanceTo(aside) <= 15
                     || Between(bot.Player().Position, aside, m.Position))))
+            {
+                var from = bot.Player().Position;
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: AsideWithin, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Told when it ends short: where, how far off, and from where, to find what holds her there.)
+                if (bot.Player().Position is var stood && stood.DistanceTo(aside) > AsideWithin && !PortalOpen())
+                {
+                    endedShort = stood;
+                    Log($"Eve of Destruction: the walk to her waiting spot at {aside} ended {stood.DistanceTo(aside):F0} off it, at {stood} (from {from}); "
+                        + "waiting here, not walked again from here.");
+                }
+            }
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
             // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
             if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60) is { } leader)

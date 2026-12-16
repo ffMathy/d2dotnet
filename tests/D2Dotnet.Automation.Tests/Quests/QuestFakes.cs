@@ -204,10 +204,14 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         Put("MainPlayer", Her with { Area = area });
     }
 
+    /// <summary>Walks that end where they began (held at a ledge, a pillar).</summary>
+    public bool WalksGoNowhere { get; set; }
+
     public void WalkTo(Point target, int arriveWithin, Func<bool>? until = null)
     {
         Calls.Add($"WalkTo ({target.X}, {target.Y}) within {arriveWithin}");
-        Put("MainPlayer", Her with { Position = target });
+        if (!WalksGoNowhere)
+            Put("MainPlayer", Her with { Position = target });
     }
 
     public void GoTo(Point target, int arriveWithin, Func<bool>? until = null)

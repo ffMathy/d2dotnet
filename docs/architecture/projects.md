@@ -33,7 +33,7 @@ D2Dotnet.Automation
 │                        IStraightWalk, TeleportPlanner, CastTiming
 ├── Navigation       L3  ITraveler (Traveler + ITravelLeg), IWalker (Walker + WalkSession), IInterjection, IStuckHandler,
 │                        WarpTraveler + IWarpObstacleHandler, WaypointTraveler, SeamCrosser, DoorService, LevelExplorer
-├── Interaction      L3  ObjectInteractor (IObjectUse), NpcInteractor (INpcTalk), LootCollector + IPickupPolicy,
+├── Interaction      L3  ObjectInteractor (IObjectUse + IObjectTouch), NpcInteractor (INpcTalk), LootCollector + IPickupPolicy,
 │                        ShrineUser, Cinematics
 ├── Combat           L3  FightEngine + IFightTactic (files in Tactics/), IAttackStrategy, ITargetSelector, IPositioning,
 │                        IImmunityPolicy, IBuffStrategy, ISummonStrategy, HazardService (its costs in every path), BossFighter + IBossTactic,

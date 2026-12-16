@@ -158,7 +158,21 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Her", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
-        Assert.Equal(["SearchForCainQuest.OpenThePortal"], bot.Clock.Waits.Distinct());
+        Assert.All(bot.Clock.Waits, w => Assert.Equal("SearchForCainQuest.OpenThePortal", w));
+    }
+
+    [Fact]
+    public async Task Search_for_Cain_touches_each_dark_stone_once_a_round_while_they_light_in_their_order()
+    {
+        var (bot, services, log) = World();
+        CairnWorld(bot, order: [ObjectId.CairnStoneTheta, ObjectId.CairnStoneLambda, ObjectId.CairnStoneDelta, ObjectId.CairnStoneGamma, ObjectId.CairnStoneBeta, ObjectId.CairnStoneAlpha]);
+        bot.Carry(ItemId.KeyToTheCairnStones);
+
+        await new SearchForCain(services, new MemoryQuestProgress()).RunAsync(Context);
+
+        // In reverse order, one stone lights a round: 6 + 5 + 4 + 3 + 2 + 1 touches, the portal up after the sixth round.
+        Assert.Equal(21, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
+        Assert.Contains("Entering the portal to Tristram.", log.Lines);
     }
 
     [Fact]
@@ -177,6 +191,9 @@ public sealed class Act1QuestsTests
         Assert.Contains("Touched the Cairn Stones, but no portal opened. The scroll, then.", log.Lines);
         Assert.Contains("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.", log.Lines);
         Assert.Equal(2, bot.Calls.Count(c => c == "UseObject InifussTree"));
+        // Shut, the stones get one round, none lit in it and no second; with the key, one round of six.
+        Assert.DoesNotContain(log.Lines, l => l.Contains("Cairn Stones, round 2", StringComparison.Ordinal));
+        Assert.Equal(12, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Contains("NewGame", bot.Calls);
         Assert.Contains("TalkTo Akara 4", bot.Calls);
         Assert.True(bot.HasItem(ItemId.KeyToTheCairnStones));
@@ -479,7 +496,8 @@ public sealed class Act1QuestsTests
 
     // The Cairn Stones by the Stony Field's preset, lit by a touch while the key is carried (or always); the red portal once
     // all are lit, to Tristram; Cain's cage there, the quest moved on by its click; Akara reading the scroll into the key.
-    private static void CairnWorld(FakeQuestBot bot, bool openWithoutKey = false)
+    // (In order: a stone lights only when the ones before it in the order are lit, as in the game.)
+    private static void CairnWorld(FakeQuestBot bot, bool openWithoutKey = false, ObjectId[]? order = null)
     {
         ObjectId[] stones =
         [
@@ -495,7 +513,8 @@ public sealed class Act1QuestsTests
         {
             if (stones.Contains(used))
             {
-                if (openWithoutKey || bot.HasItem(ItemId.KeyToTheCairnStones))
+                if ((openWithoutKey || bot.HasItem(ItemId.KeyToTheCairnStones))
+                    && (order is null || order.TakeWhile(o => o != used).All(lit.Contains)))
                     lit.Add(used);
                 // (The fake's click opens whatever it clicks: the stones stay dark unless lit.)
                 bot.Put("Objects", bot.ReadObjects().Select(o => stones.Contains(o.Class) ? o with { Mode = lit.Contains(o.Class) ? 2u : 0u } : o).ToList());

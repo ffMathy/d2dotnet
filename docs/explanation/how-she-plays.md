@@ -6,7 +6,9 @@ code.
 
 ## Where she goes
 
-- **The quests**, every one of the five acts, side quests included, in each difficulty in turn.
+- **The quests**, every one of the five acts, side quests included, in each difficulty in turn. At the Cairn Stones each
+  dark stone is touched once a round, as they light only in the order on the Scroll of Inifuss; a round that lights none
+  means the stones are shut, and she goes for the scroll.
 - **Levelling** where a minute gives her the most experience of the places safe for her: each area ranked by what its
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give her
   nothing she passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are her
