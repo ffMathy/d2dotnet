@@ -229,6 +229,9 @@ public sealed class PortalFirstBossTactic : IBossTactic
 // opening where the boss is first seen.
 internal sealed class BossRounds
 {
+    // How near a guard left unhurt has to come to be fought again: at her side, where the walls no longer stand between.
+    private const int UnhurtCloseIn = 10;
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -264,13 +267,18 @@ internal sealed class BossRounds
     {
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
+        // Guards a fight left unhurt (no shot: a Ghost in the wall, one round a corner): not chosen again while they keep
+        // off her. (Run 2915, the Countess: the same Ghost fought seven times, "round the wall" and "no shot" each time,
+        // 0.3 to 3.5 s a go, and 86 s before the Countess herself.)
+        var unhurt = new HashSet<UnitId>();
         bool IsBoss(Monster m) => context.IsBoss(m);
         // (None for one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them. Nor
         // does the walk up to him stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
         IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
             var me = _player.Player();
-            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8, within);
+            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8
+                || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }
         Point? lastSeen = null;
@@ -298,7 +306,12 @@ internal sealed class BossRounds
                     if (guardFights.Count == 0)
                         Log($"{name} has guards about him: those first.");
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
+                    var lifeBefore = guard.LifePercent;
                     await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == guard.Id) is { IsEnemy: true } after && after.LifePercent >= lifeBefore)
+                        unhurt.Add(guard.Id);
+                    else
+                        unhurt.Remove(guard.Id);
                     round = Math.Max(0, round - 1); // (not one of the boss's rounds)
                     continue;
                 }
