@@ -46,6 +46,28 @@ public static class InventoryRoom
         return true;
     }
 
+    /// <summary>
+    /// True when all of <paramref name="items"/> fit in the bag beside <paramref name="carried"/>, taken one after the other
+    /// with the bag laid out anew for each where that is what it takes (as the stash's take-out does with a mover).
+    /// </summary>
+    public static bool FitsLaidOut(IReadOnlyList<Item> carried, IEnumerable<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(carried);
+        ArgumentNullException.ThrowIfNull(items);
+        var bag = carried.ToList();
+        foreach (var item in items)
+        {
+            var (width, height) = ItemGrid.SizeOf(item);
+            if (Packing.ItemPacking.RoomInBag(bag, width, height) is not { } room)
+                return false;
+            foreach (var move in room.Moves)
+                bag[bag.FindIndex(i => i.Id == move.Item.Id)] = move.Item with { Position = new Point(move.To.X, move.To.Y) };
+            bag.Add(item with { Location = ItemLocation.Inventory, Position = new Point(room.Place.X, room.Place.Y) });
+        }
+
+        return true;
+    }
+
     /// <summary>True when the potion goes in a column of <paramref name="type"/> (a rejuvenation has a column of its own).</summary>
     public static bool FitsColumn(Item potion, PotionType type)
     {

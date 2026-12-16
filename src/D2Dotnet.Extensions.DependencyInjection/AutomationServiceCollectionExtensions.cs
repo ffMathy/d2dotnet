@@ -125,6 +125,7 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new StrikeShares(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp),
             kind => sp.GetRequiredService<MonsterStrength>().Of(kind, Difficulty.Normal, 0, MonsterType.Normal)?.Reach == MonsterStrength.ShotReach));
+        services.TryAddSingleton(sp => new PlayingCharacter(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<CachedGameState>()));
         services.TryAddSingleton(sp => new FoughtPlaces(sp.GetRequiredService<DataFolder>(), () => WhoPlays(sp)));
 
         // The goal's next activity, the first not done with an open request for gold put first, and what every activity of a
@@ -270,8 +271,7 @@ public static partial class AutomationServiceCollectionExtensions
     /// </summary>
     // (Null while no character is in a game.)
     private static (string Character, Difficulty Difficulty)? WhoPlays(IServiceProvider services) =>
-        services.GetRequiredService<GameReader>() is var reader && reader.ReadMainPlayer() is { Name.Length: > 0 } her && reader.ReadMapContext() is { } map
-            ? (her.Name, map.Difficulty) : null;
+        services.GetRequiredService<PlayingCharacter>().Now();
 
     private static ActMapCache WhenGenerated(this ActMapCache acts, IServiceProvider services)
     {

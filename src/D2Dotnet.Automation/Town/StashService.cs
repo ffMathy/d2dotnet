@@ -78,7 +78,7 @@ public sealed partial class StashService
     public void ForgetGame()
     {
         ToSell.Clear();
-        _parked.Clear();
+        // (_parked is kept: matched by what each is in the new game.)
     }
 
     /// <summary>

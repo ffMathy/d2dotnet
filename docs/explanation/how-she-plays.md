@@ -50,6 +50,7 @@ them within seconds they are left behind for a minute, not waited for again.
 - Runewords from the runes she has, with bases bought or hunted; crafts and rejuvenations made in the Horadric Cube;
   rings, amulets and circlets gambled once gold dwarfs her needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
-  what she carries (charms too) is parked in the stash for the swap and carried again once what came off is stored.
+  what she carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,
+  the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game.
 - Stat points: Strength and Dexterity only for what her gear needs, her gear's own Strength counted; the rest Vitality,
   as the guides have it.

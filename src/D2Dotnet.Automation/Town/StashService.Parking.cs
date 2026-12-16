@@ -10,8 +10,11 @@ namespace D2Dotnet.Automation.Town;
 
 public sealed partial class StashService
 {
-    // What is parked in the stash for a while, to be carried again (unit ids: one game's).
-    private readonly HashSet<UnitId> _parked = [];
+    // What is parked in the stash for a while, to be carried again: known by its unit id in this game, and by what it is
+    // (kind, quality, stats) after a new game, whose ids are others. (run2941 19:20: three Grand Charms had no room yet.)
+    private readonly List<Item> _parked = [];
+
+    private static bool Same(Item a, Item b) => a.Id == b.Id || a.Class == b.Class && a.Quality == b.Quality && a.Stats.Equals(b.Stats);
 
     /// <summary>
     /// Room in the bag for all of <paramref name="incoming"/> at once: when it has too little, carried items other than
@@ -26,9 +29,9 @@ public sealed partial class StashService
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(keep);
         var bag = Bag();
-        if (InventoryRoom.FitsAll(bag, incoming))
+        if (Fits(bag, incoming))
             return true;
-        if (ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i)) is not { } park)
+        if (ToPark(bag, incoming, i => !keep.Contains(i.Id) && MayPark(i), Fits) is not { } park)
         {
             Log(_logger, $"No room in the bag for the {Named(incoming)}, even with all that may go out of it parked in the stash.");
             return false;
@@ -48,12 +51,12 @@ public sealed partial class StashService
 
             shown = await PlaceAsync(item, room, shown, "parked for a while", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
-                _parked.Add(item.Id);
+                _parked.Add(item);
         }
 
         _roles.Panels.ClosePanels();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        return InventoryRoom.FitsAll(Bag(), incoming);
+        return Fits(Bag(), incoming);
     }
 
     /// <summary>
@@ -66,11 +69,20 @@ public sealed partial class StashService
         if (_parked.Count == 0)
             return;
         var bag = Bag();
-        var parked = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && _parked.Contains(i.Id))
-            .OrderByDescending(Cells).ToList();
-        _parked.IntersectWith(parked.Select(i => i.Id));
+        // Each parked one matched to one in the stash (two alike are two).
+        var stashed = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash).ToList();
+        var parked = new List<Item>();
+        foreach (var was in _parked.ToList())
+        {
+            if (stashed.FirstOrDefault(i => Same(i, was) && !parked.Contains(i)) is { } now)
+                parked.Add(now);
+            else
+                _parked.Remove(was); // (gone: taken out by something else)
+        }
+
+        parked = [.. parked.OrderByDescending(Cells)];
         var back = new List<Item>();
-        foreach (var item in parked.Where(item => InventoryRoom.FitsAll(bag, [.. back, item])))
+        foreach (var item in parked.Where(item => Fits(bag, [.. back, item])))
             back.Add(item);
         if (back.Count == 0)
         {
@@ -80,7 +92,8 @@ public sealed partial class StashService
         }
 
         await TakeAsync(back, "parked for a while, carried again", cancellationToken).ConfigureAwait(false);
-        _parked.ExceptWith(back.Select(i => i.Id));
+        var carried = Bag();
+        _parked.RemoveAll(p => back.Any(b => Same(b, p)) && carried.Any(c => Same(c, p)));
     }
 
     /// <summary>
@@ -90,8 +103,11 @@ public sealed partial class StashService
     /// <param name="bag">What she carries.</param>
     /// <param name="incoming">What is to come in, together.</param>
     /// <param name="mayGo">What may be parked.</param>
-    public static IReadOnlyList<Item>? ToPark(IReadOnlyList<Item> bag, IReadOnlyList<Item> incoming, Func<Item, bool> mayGo)
+    /// <param name="fits">Whether the incoming fit beside what is left (null: <see cref="InventoryRoom.FitsAll"/>).</param>
+    public static IReadOnlyList<Item>? ToPark(IReadOnlyList<Item> bag, IReadOnlyList<Item> incoming, Func<Item, bool> mayGo,
+        Func<IReadOnlyList<Item>, IReadOnlyList<Item>, bool>? fits = null)
     {
+        fits ??= (left, items) => InventoryRoom.FitsAll(left, items);
         ArgumentNullException.ThrowIfNull(bag);
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(mayGo);
@@ -99,18 +115,22 @@ public sealed partial class StashService
         var park = new List<Item>();
         foreach (var item in bag.Where(mayGo).OrderByDescending(Cells))
         {
-            if (InventoryRoom.FitsAll(left, incoming))
+            if (fits(left, incoming))
                 break;
             left.Remove(item);
             park.Add(item);
         }
 
-        return InventoryRoom.FitsAll(left, incoming) ? park : null;
+        return fits(left, incoming) ? park : null;
     }
 
     // Not her tomes, her cube or a quest item: she needs them out of town, and they are not hers to lose in the stash.
     private static bool MayPark(Item item) =>
         !item.IsQuestItem && item.Class is not (ItemId.TomeOfTownPortal or ItemId.TomeOfIdentify or ItemId.HoradricCube);
+
+    // Room for all of them, the bag laid out anew where a mover can (TakeAsync does so).
+    private bool Fits(IReadOnlyList<Item> bag, IReadOnlyList<Item> incoming) =>
+        Mover is null ? InventoryRoom.FitsAll(bag, incoming) : InventoryRoom.FitsLaidOut(bag, incoming);
 
     private List<Item> Bag() => [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)];
 

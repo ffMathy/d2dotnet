@@ -45,23 +45,8 @@ public sealed partial class GearWearer
             && Packing.ItemPacking.RoomInBag(carried, width, height) is not null;
 
     // The same for several taken one after the other, the bag laid out anew for each as the stash service does.
-    private bool FitAll(IReadOnlyList<Item> carried, IReadOnlyList<Item> incoming)
-    {
-        if (Mover is null)
-            return HasRoom(carried, incoming);
-        var bag = carried.ToList();
-        foreach (var item in incoming)
-        {
-            var (width, height) = ItemGrid.SizeOf(item);
-            if (Packing.ItemPacking.RoomInBag(bag, width, height) is not { } room)
-                return false;
-            foreach (var move in room.Moves)
-                bag[bag.FindIndex(i => i.Id == move.Item.Id)] = move.Item with { Position = new Point(move.To.X, move.To.Y) };
-            bag.Add(item with { Location = ItemLocation.Inventory, Position = new Point(room.Place.X, room.Place.Y) });
-        }
-
-        return true;
-    }
+    private bool FitAll(IReadOnlyList<Item> carried, IReadOnlyList<Item> incoming) =>
+        Mover is null ? HasRoom(carried, incoming) : InventoryRoom.FitsLaidOut(carried, incoming);
 
     // The set's pieces being worn one by one: none of them is put away for another.
     private HashSet<UnitId> _group = [];
