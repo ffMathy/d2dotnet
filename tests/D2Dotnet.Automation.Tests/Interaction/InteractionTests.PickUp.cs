@@ -7,21 +7,8 @@ namespace D2Dotnet.Automation.Tests.Interaction;
 // and each left her standing 2 s.
 public sealed partial class InteractionTests
 {
-    [Fact]
-    public async Task An_item_is_clicked_only_once_her_teleport_s_cast_is_over()
-    {
-        var f = PickUp(out var over, casting: 300);
-        f.Navigation.OnClick = _ =>
-        {
-            // (As the game: a click while she casts is lost.)
-            if (f.Clock.Time.GetUtcNow() >= over)
-                f.Scene.Inventory = new Inventory();
-            return true;
-        };
-        await f.Loot.PickUpNearbyAsync();
-        Assert.Single(f.Navigation.Calls);
-        Assert.True(f.Clock.Time.GetUtcNow() <= over.AddMilliseconds(50));
-    }
+    // (Clicked only once her cast is over: the click through memory waits it out now, MemoryUnitTargeter.CastUnderWay,
+    // tested in UnitTargetingTests.)
 
     [Fact]
     public async Task A_click_that_did_nothing_is_made_again_at_once_as_she_stands_idle()

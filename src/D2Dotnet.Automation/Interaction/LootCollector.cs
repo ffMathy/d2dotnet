@@ -265,9 +265,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
                 return;
 
-            // Not while she still casts (the teleport onto it): the game takes no click then.
-            for (var castUntil = Now() + CastLasts; Player().Mode == Casting && Now() < castUntil;)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "PickUpNearby.Cast", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
             // The item clicked through the game's memory (see ClickTargets).
             var clicked = await ClickItemAsync(item, cancellationToken).ConfigureAwait(false);
 
@@ -320,8 +318,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken
     // for lost (the click itself has given the game 200 ms by then).
-    private const uint Casting = 10;
-    private static readonly TimeSpan CastLasts = TimeSpan.FromMilliseconds(400), ClickLost = TimeSpan.FromMilliseconds(100);
+    private static readonly TimeSpan ClickLost = TimeSpan.FromMilliseconds(100);
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);
 

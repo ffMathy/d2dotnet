@@ -52,6 +52,15 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         return unchecked(reader.Process.ModuleBaseAddress + reader.Offsets.Hover);
     }
 
+    /// <summary>
+    /// While she casts (a Teleport's landing still under way), how long her cast lasts by her faster cast rate (her
+    /// breakpoint's frames, <see cref="D2Dotnet.Automation.Movement.CastTiming"/>); null when she is not casting. The game takes no click while
+    /// she casts, so a click waits until she is out of the cast's mode, for at most that long. Null: not looked at.
+    /// </summary>
+    // (83 first clicks at the Forgotten Tower's door took her nowhere, made just after the Teleport there with her still in
+    // the cast's mode (10), about 2 s lost at each Countess run, runs 2929 to 2939.)
+    public Func<TimeSpan?>? CastUnderWay { get; init; }
+
     /// <summary>The hover held for bursts of casts (made on first use; it runs a writer thread).</summary>
     public HoveredUnitOverride Override => _override.Value;
 
@@ -60,6 +69,9 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
     public async Task<bool> InteractAsync(UnitRef unit, MouseButton button = MouseButton.Left, (int X, int Y)? aim = null,
         CancellationToken cancellationToken = default)
     {
+        if (CastUnderWay?.Invoke() is { } lasts)
+            for (var castUntil = _clock.Time.GetUtcNow() + lasts; CastUnderWay() is not null && _clock.Time.GetUtcNow() < castUntil;)
+                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "ClickTargets.Cast", cancellationToken).ConfigureAwait(false);
         var record = new byte[12];
         BitConverter.TryWriteBytes(record.AsSpan(0), (ushort)1);
         BitConverter.TryWriteBytes(record.AsSpan(4), (uint)unit.Type);

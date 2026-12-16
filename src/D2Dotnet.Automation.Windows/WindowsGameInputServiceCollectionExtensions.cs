@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
@@ -57,7 +58,12 @@ public static class WindowsGameInputServiceCollectionExtensions
             services.AddSingleton(memory);
             services.AddSingleton(sp => new MemoryUnitTargeter(sp.GetRequiredService<IGameInput>(), memory,
                 MemoryUnitTargeter.HoverAddress(sp.GetRequiredService<GameReader>()), sp.GetRequiredService<GameWindow>(),
-                position(sp), sp.GetRequiredService<IGameClock>()));
+                position(sp), sp.GetRequiredService<IGameClock>())
+            {
+                // Mode 10: casting (the game's player modes); how long, by her faster cast rate.
+                CastUnderWay = () => sp.GetRequiredService<GameReader>().ReadMainPlayer() is { Mode: 10 } her
+                    ? (sp.GetService<CastTiming>() ?? new CastTiming()).For(her) : null,
+            });
             services.AddSingleton<IUnitTargeter>(sp => sp.GetRequiredService<MemoryUnitTargeter>());
         }
         else

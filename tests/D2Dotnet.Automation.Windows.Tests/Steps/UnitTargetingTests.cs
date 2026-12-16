@@ -98,6 +98,31 @@ public sealed class UnitTargetingTests
     }
 
     // A slow computer: the portal takes none of the first clicks, then one does it. (Counted, not timed: the test machine is slow too.)
+    // (83 first clicks at the Forgotten Tower's door took her nowhere, made with her still in the Teleport's cast; before, the
+    // pick-up alone waited it out: 14 lost clicks on items in runs 2658 to 2665.)
+    [Fact]
+    public async Task A_click_waits_until_her_cast_is_over_and_no_longer_than_it_lasts()
+    {
+        var input = new FakeInput();
+        var clock = new GameClock();
+        var over = clock.Time.GetUtcNow().AddMilliseconds(150);
+        using var targeter = new MemoryUnitTargeter(input, new FakeHook(), 0, Window.Value, () => new Point(50, 50), clock)
+        {
+            CastUnderWay = () => clock.Time.GetUtcNow() < over ? TimeSpan.FromMilliseconds(350) : null,
+        };
+        await targeter.InteractAsync(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
+        Assert.True(clock.Time.GetUtcNow() >= over);
+
+        // A cast that never ends (a mode read wrongly): no longer than the cast lasts by her frames.
+        var started = clock.Time.GetUtcNow();
+        using var stuck = new MemoryUnitTargeter(input, new FakeHook(), 0, Window.Value, () => new Point(50, 50), clock)
+        {
+            CastUnderWay = () => TimeSpan.FromMilliseconds(200),
+        };
+        await stuck.InteractAsync(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
+        Assert.True(clock.Time.GetUtcNow() - started < TimeSpan.FromMilliseconds(600));
+    }
+
     [Fact]
     public async Task A_run_of_clicks_goes_on_until_one_is_taken_and_stops_at_once()
     {
