@@ -41,6 +41,10 @@ public sealed partial class HazardService
 
     private DateTime _lastLightningDodge = DateTime.MinValue;
 
+    // Within this of the last dodge, another only with her life below AgainBelowLife percent.
+    private static readonly TimeSpan AgainWithin = TimeSpan.FromSeconds(2.5);
+    private const int AgainBelowLife = 60;
+
     /// <summary>Hazards read through <paramref name="reader"/>, stepped out of through <paramref name="movement"/>.</summary>
     /// <param name="reader">The missiles near her.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
@@ -263,6 +267,11 @@ public sealed partial class HazardService
     {
         ArgumentNullException.ThrowIfNull(player);
         if (Now() - _lastLightningDodge < TimeSpan.FromMilliseconds(600))
+            return false;
+        // Dodged a moment ago with her life still good: a shot first. (Tal Rasha's Tomb, run2879 07:48:58-07:49:00: the Steel
+        // Weevils' lightning dodged every 0.6 s, five teleports and no attack, the champion she fought left at 42 %.)
+        // (Not off a boss's line: his beam hits too hard to stand in for a shot.)
+        if (from is null && Now() - _lastLightningDodge < AgainWithin && player.LifePercent >= AgainBelowLife)
             return false;
         var bolts = new List<Missile>();
         foreach (var missile in _reader.ReadMissiles())
