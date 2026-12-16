@@ -158,10 +158,8 @@ public sealed partial class HopRest : IHopRest
                 Log(_logger, $"Mana {me.ManaPercent}%: drinking from belt column {potion.Position.X + 1} before the next hop, nothing near.");
             }
 
-            // (Until a monster comes near or the rest is not needed any more; 100 ms paces the drinking between.)
-            var was = me;
-            await _clock.UntilAsync(() => _player() is var p && (p.Area != was.Area || Near(p) || !ToWaitFor(p, hop)), TimeSpan.FromMilliseconds(100), "HopRest",
-                cancellationToken).ConfigureAwait(false);
+            // (Kept: the pace of the rest's looks and drinks; the loop's own test is what ends it, on her life, mana and what is near.)
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
             var last = me;
             me = _player();
             came = me.Area != last.Area || Near(me);

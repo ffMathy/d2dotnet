@@ -141,16 +141,18 @@ public sealed partial class Act4QuestsTests
             else
                 mode ??= bot.ReadObjects().Single(o => o.Class == ObjectId.HellForge).Mode;
         };
+        // (Opened 200 ms after it began to: the wait is on its mode, and ends then.)
+        var since = bot.Clock.Time.GetUtcNow();
         bot.Clock.OnWait = () =>
         {
-            if (bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens") == 4)
+            if (bot.Clock.Waits.Contains("HellForgeQuest.Opens") && bot.Clock.Time.GetUtcNow() - since >= TimeSpan.FromMilliseconds(200))
                 bot.Put("Objects", bot.ReadObjects().Select(o => o with { Mode = 2 }).ToList());
         };
 
         await new HellsForge(services).RunAsync(Context);
 
         Assert.Equal(2u, mode);
-        Assert.Equal(4, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens"));
+        Assert.Equal(1, bot.Clock.Waits.Count(w => w == "HellForgeQuest.Opens"));
     }
 
     [Fact]

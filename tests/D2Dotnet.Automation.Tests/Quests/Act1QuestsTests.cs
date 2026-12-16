@@ -158,7 +158,8 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Her", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
-        Assert.Equal(["SearchForCainQuest.OpenThePortal"], bot.Clock.Waits.Distinct());
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.Empty(bot.Clock.Waits);
     }
 
     [Fact]
@@ -387,7 +388,8 @@ public sealed class Act1QuestsTests
             "ProofQuestLog Act1ToolsOfTheTrade reward",
         ], bot.Calls);
         Assert.Equal("Act1's rewards waiting: Act1SistersBurialGrounds, Act1ToolsOfTheTrade.", log.Lines[0]);
-        Assert.Contains("RewardsQuest.Talk", bot.Clock.Waits);
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.DoesNotContain("RewardsQuest.Talk", bot.Clock.Waits);
         Assert.True(rewards.IsDone(Context));
     }
 

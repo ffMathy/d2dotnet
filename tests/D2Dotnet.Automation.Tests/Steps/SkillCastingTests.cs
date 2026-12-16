@@ -169,8 +169,18 @@ public sealed class SkillCastingTests
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(done());
+        public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default)
+        {
+            // (Looked at every 25 ms as the game clock does, the time moved on until met or the cap is gone.)
+            for (var waited = TimeSpan.Zero; !done(); waited += TimeSpan.FromMilliseconds(25))
+            {
+                if (waited >= timeout)
+                    return ValueTask.FromResult(false);
+                _time.Advance(TimeSpan.FromMilliseconds(Math.Min(25, (timeout - waited).TotalMilliseconds)));
+            }
+
+            return ValueTask.FromResult(true);
+        }
 
         public ClockWait? WaitOn(int managedThreadId) => null;
         public IDisposable BeatOn(IHeartbeat heartbeat) => new NoBeat();

@@ -154,7 +154,8 @@ public sealed partial class PanelsTests
     {
         var input = new PanelInput();
         var clock = new WaitLog();
-        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets));
+        // (An empty game: the dialogs' waits read its widgets and the cursor, and find nothing there.)
+        var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, area, () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, store, message => throw new InvalidOperationException(message), HdLayout.Default);
         return (ui, input, clock);
@@ -215,7 +216,15 @@ public sealed partial class PanelsTests
         public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default)
         {
             Waits.Add((why, (int)timeout.TotalMilliseconds));
-            return ValueTask.FromResult(done());
+            // (Looked at every 25 ms as the game clock does, the time moved on until met or the cap is gone.)
+            for (var waited = TimeSpan.Zero; !done(); waited += TimeSpan.FromMilliseconds(25))
+            {
+                if (waited >= timeout)
+                    return ValueTask.FromResult(false);
+                _time.Advance(TimeSpan.FromMilliseconds(Math.Min(25, (timeout - waited).TotalMilliseconds)));
+            }
+
+            return ValueTask.FromResult(true);
         }
 
         public ClockWait? WaitOn(int managedThreadId) => null;

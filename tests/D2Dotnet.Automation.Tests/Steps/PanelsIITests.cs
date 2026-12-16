@@ -95,14 +95,15 @@ public sealed partial class PanelsTests
                 ("LeftClick", Left((152 + 300, 264 + 123 * 4 + 123 / 2))),
             },
             input.Clicks);
-        Assert.Equal(new[] { ("UseWaypoint", 400), ("UseWaypoint", 300) }, clock.Waits);
+        // (The tab and the row: the frames a click takes, no panel flag telling either.)
+        Assert.Equal(new[] { ("UseWaypoint", 80), ("UseWaypoint", 80) }, clock.Waits);
     }
 
     [Fact]
     public async Task The_orifice_s_panel_picks_up_drops_and_accepts_as_PlaceStaff_did()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
-        var reader = new D2Dotnet.Memory.GameReader(new D2Dotnet.Memory.GameProcess(new NoMemory()), new D2Dotnet.Data.GameDatabase(new NoFiles()), default);
+        var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var imbue = new ImbuePanel(ui, reader, clock, HdLayout.Default);
         var staff = new Item { Class = ItemId.HoradricStaff, Position = new Point(5, 0), Location = ItemLocation.Inventory };
         await imbue.PickUpAsync(staff, "SevenTombsQuest.PlaceStaff");

@@ -188,7 +188,8 @@ public sealed class StuckDoorsWarpsTests
         await f.Doors.OpenBetweenAsync(door, "Zombie", AreaId.BloodMoor, grid);
         Assert.Equal([$"A closed DoorCathedralLeft at {door.Position} is between her and Zombie: opening it.",
             $"The DoorCathedralLeft at {door.Position}: not clicked, mode now 0."], f.DoorLines.Lines);
-        Assert.Contains("Fight", f.Clock.Waits);
+        // (Not clicked: nothing opens, and nothing is waited for.)
+        Assert.DoesNotContain("Fight", f.Clock.Waits);
         Assert.False(grid.IsWalkable(door.Position));
         Assert.False(f.Doors.CanTry(AreaId.BloodMoor, door));
     }
@@ -223,7 +224,8 @@ public sealed class StuckDoorsWarpsTests
         Assert.True(lever.Applies(context));
         Assert.Equal(WarpObstacleOutcome.Cleared, await lever.ClearAsync(context));
         Assert.Equal(["use Act3SewerStairsToLevel3 11"], f.Navigation.Calls);
-        Assert.Equal(["EnterWarp"], f.Clock.Waits);
+        // (The stairs open already: the wait on their mode ends at once.)
+        Assert.Empty(f.Clock.Waits);
     }
 
     [Fact]
