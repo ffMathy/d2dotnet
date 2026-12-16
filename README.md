@@ -43,6 +43,10 @@ More in [How she plays](docs/explanation/how-she-plays.md).
 
 ![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
 
+Over the game itself: a line from her to each target she aims at, one for her bolts, one for her blows and one for her
+area skills, with the skill's own icon from the game at its end; her way and her teleports; and her last events, kills,
+loot and potions, each told whole.
+
 ## The maps, from the seed alone
 
 ![The Jail, Dry Hills, Lut Gholein and the Arcane Sanctuary, drawn from a map seed, with the way through and the waypoints](docs/images/maps.webp)

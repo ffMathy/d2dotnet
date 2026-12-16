@@ -52,6 +52,9 @@ public sealed class OverlayScene
     /// <summary>The teleport path she follows now: where she stands, then each landing.</summary>
     public IReadOnlyList<(int X, int Y)> Teleports { get; set; } = [];
 
+    /// <summary>Where she aims her attacks now, one of each kind (a line from her to each, its skill's icon at its end).</summary>
+    public IReadOnlyList<OverlayTarget> Targets { get; set; } = [];
+
     /// <summary>The act she is in and its quests in order, done or not (the strip along the top).</summary>
     public ActQuestStrip? ActQuests { get; set; }
 
@@ -67,7 +70,7 @@ public sealed class OverlayScene
         other is not null
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
-        && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Vitals == other.Vitals && Me == other.Me
+        && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();
 
     // (The old overlay's signature: the strip, the newest event and the count, and the oldest event's age in seconds.)
@@ -97,3 +100,11 @@ public sealed record ActQuestStrip(string Act, IReadOnlyList<bool> Done)
 /// <param name="Text">What happened, in a few words.</param>
 /// <param name="Color">Its kind's colour (kills red, loot gold, travel teal...).</param>
 public sealed record OverlayEvent(DateTime At, string Text, System.Drawing.Color Color);
+
+/// <summary>Where she aims an attack: a line from her to it, the skill's icon at its end.</summary>
+/// <param name="Kind">How the attack reaches: a bolt, a blow, a blast all round where it lands.</param>
+/// <param name="Skill">The skill; <see cref="SkillId.None"/> for her weapon's plain attack.</param>
+/// <param name="From">Where she stands, in the overlay's pixels.</param>
+/// <param name="To">Where it is aimed, in the overlay's pixels.</param>
+/// <param name="Icon">The skill's icon from the game's files, or null without.</param>
+public sealed record OverlayTarget(Automation.Diagnostics.AttackKind Kind, SkillId Skill, (int X, int Y) From, (int X, int Y) To, Data.ItemPicture? Icon);

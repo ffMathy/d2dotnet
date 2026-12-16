@@ -142,3 +142,33 @@ D2Dotnet.Overlay.ItemIcon.Socketed.get -> System.Collections.Generic.IReadOnlyLi
 D2Dotnet.Overlay.ItemIcon.Socketed.init -> void
 D2Dotnet.Overlay.Supply.Supply(string! Name, int Count, D2Dotnet.Data.ItemTone Tone = D2Dotnet.Data.ItemTone.Plain) -> void
 D2Dotnet.Overlay.Supply.Deconstruct(out string! Name, out int Count, out D2Dotnet.Data.ItemTone Tone) -> void
+D2Dotnet.Overlay.Contributors.TargetLines
+D2Dotnet.Overlay.Contributors.TargetLines.Contribute(D2Dotnet.Overlay.OverlayContext! context) -> void
+D2Dotnet.Overlay.Contributors.TargetLines.Current(System.DateTime now) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Diagnostics.AttackAimed!>!
+D2Dotnet.Overlay.Contributors.TargetLines.Dispose() -> void
+D2Dotnet.Overlay.Contributors.TargetLines.Take(D2Dotnet.Automation.Diagnostics.AttackAimed! aim) -> void
+D2Dotnet.Overlay.Contributors.TargetLines.TargetLines(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Overlay.IOverlayProjection! projection, D2Dotnet.Data.SkillArt? art = null, System.TimeProvider? time = null) -> void
+D2Dotnet.Overlay.OverlayScene.Targets.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Overlay.OverlayTarget!>!
+D2Dotnet.Overlay.OverlayScene.Targets.set -> void
+D2Dotnet.Overlay.OverlayTarget
+D2Dotnet.Overlay.OverlayTarget.<Clone>$() -> D2Dotnet.Overlay.OverlayTarget!
+D2Dotnet.Overlay.OverlayTarget.Deconstruct(out D2Dotnet.Automation.Diagnostics.AttackKind Kind, out D2Dotnet.SkillId Skill, out (int X, int Y) From, out (int X, int Y) To, out D2Dotnet.Data.ItemPicture? Icon) -> void
+D2Dotnet.Overlay.OverlayTarget.Equals(D2Dotnet.Overlay.OverlayTarget? other) -> bool
+D2Dotnet.Overlay.OverlayTarget.From.get -> (int X, int Y)
+D2Dotnet.Overlay.OverlayTarget.From.init -> void
+D2Dotnet.Overlay.OverlayTarget.Icon.get -> D2Dotnet.Data.ItemPicture?
+D2Dotnet.Overlay.OverlayTarget.Icon.init -> void
+D2Dotnet.Overlay.OverlayTarget.Kind.get -> D2Dotnet.Automation.Diagnostics.AttackKind
+D2Dotnet.Overlay.OverlayTarget.Kind.init -> void
+D2Dotnet.Overlay.OverlayTarget.OverlayTarget(D2Dotnet.Automation.Diagnostics.AttackKind Kind, D2Dotnet.SkillId Skill, (int X, int Y) From, (int X, int Y) To, D2Dotnet.Data.ItemPicture? Icon) -> void
+D2Dotnet.Overlay.OverlayTarget.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Overlay.OverlayTarget.Skill.init -> void
+D2Dotnet.Overlay.OverlayTarget.To.get -> (int X, int Y)
+D2Dotnet.Overlay.OverlayTarget.To.init -> void
+override D2Dotnet.Overlay.OverlayTarget.Equals(object? obj) -> bool
+override D2Dotnet.Overlay.OverlayTarget.GetHashCode() -> int
+override D2Dotnet.Overlay.OverlayTarget.ToString() -> string!
+static D2Dotnet.Overlay.OverlayRenderer.TargetColour(D2Dotnet.Automation.Diagnostics.AttackKind kind) -> System.Drawing.Color
+static D2Dotnet.Overlay.OverlayTarget.operator !=(D2Dotnet.Overlay.OverlayTarget? left, D2Dotnet.Overlay.OverlayTarget? right) -> bool
+static D2Dotnet.Overlay.OverlayTarget.operator ==(D2Dotnet.Overlay.OverlayTarget? left, D2Dotnet.Overlay.OverlayTarget? right) -> bool
+static readonly D2Dotnet.Overlay.Contributors.TargetLines.Shown -> System.TimeSpan
