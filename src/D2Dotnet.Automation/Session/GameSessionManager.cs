@@ -187,6 +187,9 @@ public sealed partial class GameSessionManager : INewGames
         // button is clicked only once the menu is open. (Into town after a death is a loading screen of 10 s and more,
         // which takes no Escape: three quick tries all went into it, and the bot stopped, twice.)
         var until = Now().AddSeconds(45);
+        var began = Now();
+        var steps = new List<string>();
+        void Took(string what) => steps.Add(FormattableString.Invariant($"{what} {(Now() - began).TotalMilliseconds:F0}"));
         while (Now() < until)
         {
             await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -198,10 +201,13 @@ public sealed partial class GameSessionManager : INewGames
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
+            Took("dialog closed");
             await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            Took("no loading");
             _input.PressKey(VirtualKeys.Escape);
             if (!await _entry.WaitUntilAsync(() => _reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
+            Took("menu open");
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             _entry.Click(x: 0, y: -130, anchorY: 0.5);
             if (await _entry.WaitUntilAsync(() => !_reader.IsInGame(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -210,7 +216,11 @@ public sealed partial class GameSessionManager : INewGames
 
         if (_reader.IsInGame())
             throw new AutomationStoppedException("Save and Exit did not leave the game.");
+        Took("out of the game");
         await _entry.WaitUntilAsync(() => _reader.IsInCharacterSelection(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
+        Took("character selection");
+        // (Where the seconds of leaving go: 300 ms to 8.1 s, run2871 to run2873, 16 December 2026.)
+        Log(_logger, $"Save and Exit, ms from its start: {string.Join(", ", steps)}.");
         // (What clicks there is tried again until it takes: no long wait first.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
