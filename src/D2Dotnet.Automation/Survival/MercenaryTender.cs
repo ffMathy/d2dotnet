@@ -94,6 +94,9 @@ public sealed partial class MercenaryTender
             + (Now() - _mercenaryFedAt < TimeSpan.FromMinutes(1) ? FormattableString.Invariant($"his last potion {(Now() - _mercenaryFedAt).TotalSeconds:F1} s before") : "no potion in the last minute");
     }
 
+    /// <summary>When he was last looked at (the clock's time): the heartbeat's <see cref="MercenaryGuard"/> looks only when nobody did lately.</summary>
+    public DateTime LastTended { get; private set; } = DateTime.MinValue;
+
     /// <summary>
     /// The mercenary kept alive: below three quarters of his life, a healing potion from her belt (Shift and the belt key
     /// give it to him), one after another as each has worked; below half one every 2.5 s, and a rejuvenation when a pack is
@@ -105,6 +108,7 @@ public sealed partial class MercenaryTender
     public void TendMercenary(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
+        LastTended = Now();
         var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);
         var life = mercenary?.LifePercent ?? 0;
         if (life > 0)

@@ -2258,3 +2258,8 @@ override sealed D2Dotnet.Automation.Diagnostics.AttackAimed.Equals(D2Dotnet.Auto
 static D2Dotnet.Automation.Combat.AttackAims.KindOf(D2Dotnet.Data.SkillTrait? trait, bool blow) -> D2Dotnet.Automation.Diagnostics.AttackKind?
 static D2Dotnet.Automation.Diagnostics.AttackAimed.operator !=(D2Dotnet.Automation.Diagnostics.AttackAimed? left, D2Dotnet.Automation.Diagnostics.AttackAimed? right) -> bool
 static D2Dotnet.Automation.Diagnostics.AttackAimed.operator ==(D2Dotnet.Automation.Diagnostics.AttackAimed? left, D2Dotnet.Automation.Diagnostics.AttackAimed? right) -> bool
+D2Dotnet.Automation.Survival.MercenaryGuard
+D2Dotnet.Automation.Survival.MercenaryGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
+D2Dotnet.Automation.Survival.MercenaryGuard.MercenaryGuard(System.Lazy<D2Dotnet.Automation.Survival.MercenaryTender!>! tender, System.TimeProvider! clock, System.Func<bool>? busy = null) -> void
+D2Dotnet.Automation.Survival.MercenaryGuard.Order.get -> int
+D2Dotnet.Automation.Survival.MercenaryTender.LastTended.get -> System.DateTime

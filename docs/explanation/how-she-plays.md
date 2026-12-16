@@ -27,7 +27,8 @@ Monsters immune to all her skills get a Lower Resist first where her build carri
 level 30, from a wand on her weapon swap: it breaks an immunity just over 100), then are left to her mercenary: she comes up near enough for him to fight them (he
 follows her) and keeps clear of their reach. Only those she could reach count: one round a wall, which he would not go
 to either, is not waited for, nor held as a pack to fight where her next hop lands. When he does not get them within
-seconds they are left behind for a minute, not waited for again.
+seconds they are left behind for a minute, not waited for again. Whatever she waits for, him included, she keeps giving
+him potions from her belt when his life falls: he is looked after at every wait, not only while she fights or walks.
 
 ## How she fights
 
