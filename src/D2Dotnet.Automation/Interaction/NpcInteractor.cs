@@ -162,28 +162,47 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
             // is under the cursor (a click on the ground beside them walks instead).
+            // The click once she stands: the walk up ends with her still in her stride and its last move key on its way, and
+            // a click then was not taken (run2943: 6 of some 55 first clicks after a walk-up, Lysander, Fara, Drognan, Elzix,
+            // Greiz, each with her standing 2 away afterwards in her town stance, not walked up, no menu; the next click, from
+            // where she stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
+            // before). She stands a frame or two after the walk; StopCap caps it.
+            var walkedUp = Player().Mode;
+            await _clock.PollAsync(() => Player().IsIdle, StopCap, "OpenDialog.Stop", cancellationToken).ConfigureAwait(false);
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
+            var before = Player();
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Monster, who.Id, npcNow.Position, $"Npc:{(int)npc}", null, (0, -50)), cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 var clickedAt = Now();
                 var deadline = clickedAt.AddSeconds(4);
+                var moved = false;
                 spoke = false;
                 while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
                 {
-                    // Standing beside the NPC with no menu after a second: the click began their speech (or missed);
-                    // clicked again at once rather than after 4 s and a walk to another side (24 s at Cain).
-                    if (Now() - clickedAt > TimeSpan.FromSeconds(1.2) && Player() is { Mode: 1 or 5 } still
-                        && still.Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
+                    // Standing beside the NPC with no menu: the click was not taken (or began their speech); clicked again
+                    // at once rather than after 4 s and a walk to another side (24 s at Cain). The game shows a click not
+                    // taken at once: one on an NPC either walks her up to them or, in reach, opens the menu within a few
+                    // frames. So: she never left the spot the click found her on, standing, for NotTakenAfter. A speech
+                    // begun cannot be told from that in the game's memory, so a talk that may end on the speech
+                    // (speechIsEnough), and a walk up that ended without a menu, still give it SpeechAfter. (Was 1.2 s for
+                    // every click: 1.2 s standing at each one not taken, run2943.)
+                    var me = Player();
+                    moved |= me.Position != before.Position || !me.IsIdle;
+                    if (me.IsIdle && Now() - clickedAt > (moved || speechIsEnough ? SpeechAfter : NotTakenAfter)
+                        && me.Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position) <= 4)
                     {
                         spoke = true;
                         break;
                     }
 
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _clock.DelayAsync(GameFrame, "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
                 if (_reader.ReadMenus().NpcInteract)
                 {
+                    // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
+                    if (Now() - clickedAt > NotTakenAfter)
+                        Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}).");
                     _reporter.Step = outer;
                     return true;
                 }
@@ -196,7 +215,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
-                Log($"{npc}: clicked, but no dialog in 4 s; menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "she walked up and stood" : "the click not taken: she never moved" : "gave up")}); "
+                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}, menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }
             else
@@ -206,6 +226,22 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         _proof.Failure($"Could not open {npc}'s dialog.");
         return false;
     }
+
+    // One of the game's frames (25 a second): how often the game can show what a click did.
+    private static readonly TimeSpan GameFrame = TimeSpan.FromSeconds(1.0 / 25);
+
+    // A click on an NPC not taken: she has neither moved nor got the menu after this. In reach the menu comes a server
+    // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of
+    // reach she starts walking the frame after; 8 frames is twice the slowest of those with room for a busy frame.
+    private static readonly TimeSpan NotTakenAfter = 8 * GameFrame;
+
+    // A click that may have begun the NPC's quest speech: the memory shows no sign of one, so it is given this before the
+    // next click (the old wait for every click, kept for these).
+    private static readonly TimeSpan SpeechAfter = TimeSpan.FromSeconds(1.2);
+
+    // Caps the wait for her to stand after the walk up: she stands a frame or two after the walk's last step; the cap
+    // only keeps a stance the reads miss from holding the click.
+    private static readonly TimeSpan StopCap = 10 * GameFrame;
 
     // (The opener's: the NPC menu's and the new-game path's open, without the speech's leave.)
     Task<bool> INpcDialogOpener.OpenDialogAsync(MonsterId npc, CancellationToken cancellationToken) =>
