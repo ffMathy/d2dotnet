@@ -49,7 +49,10 @@ public sealed class RespecActivity : QuestActivity
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Used() || Services.Player() is not { } player
-        || !Wanted(Services.Profile, player, Services.Difficulty, reward => Services.QuestState(reward).IsCompleted());
+        || !Wanted(Services.Profile, player, Services.Difficulty, reward => Services.QuestState(reward) is var state
+            // (Its reward granted counts: Hell's Den of Evil read "RewardGranted, Unknown2" after Akara's talk, never "completed"
+            // in that game, and the reset was passed by for the Countess, run2912 16 December 2026.)
+            && (state.IsCompleted() || (state & QuestStatus.RewardGranted) != 0));
 
     /// <summary>
     /// True when her build asks for the reset now: its trigger is the Den of Evil's reward, its rules hold on
