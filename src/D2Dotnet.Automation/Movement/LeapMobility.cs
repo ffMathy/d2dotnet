@@ -189,16 +189,12 @@ public sealed partial class LeapMobility : IMobility
         var start = player.Position;
         _aim.Aim(start, landing, aimHeight: 0);
         _input.RightClick();
-        // (A leap's flight is over in well under a second; slowed, longer.)
-        var deadline = Now().AddMilliseconds(1000);
-        while (Now() < deadline)
+        // (A leap's flight is over in well under a second; slowed, longer: the second caps it. Until she moved, looked at as
+        // the clock polls: every 60 ms before.)
+        if (await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(start) >= 2, TimeSpan.FromSeconds(1), "LeapTo", cancellationToken).ConfigureAwait(false))
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(60), "LeapTo", cancellationToken).ConfigureAwait(false);
-            if (_player.Player().Position.DistanceTo(start) >= 2)
-            {
-                Landings?.Landed(_player.Player().Position);
-                return true;
-            }
+            Landings?.Landed(_player.Player().Position);
+            return true;
         }
 
         Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_player.Player().Position}).");
@@ -206,8 +202,6 @@ public sealed partial class LeapMobility : IMobility
     }
 
     private static int Points(MainPlayer player) => player.Skills.TryGetValue(SkillId.Leap, out var points) ? points.Level : 0;
-
-    private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

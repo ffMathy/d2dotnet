@@ -55,7 +55,9 @@ public sealed partial class GameWindow : D2Dotnet.Automation.Steps.IClientArea
         {
             LogRestoring(_logger);
             Interop.ShowWindow(Handle, Interop.SwShowNoActivate);
-            _clock.Sleep(TimeSpan.FromMilliseconds(1000), "GameWindow.ClientArea");
+            // (Until it is restored; a second, the fixed wait it was, caps it.)
+            for (var since = _clock.Time.GetTimestamp(); Interop.IsIconic(Handle) && _clock.Time.GetElapsedTime(since) < TimeSpan.FromSeconds(1);)
+                _clock.Sleep(GameFrames.One, "GameWindow.ClientArea");
         }
 
         Interop.GetClientRect(Handle, out var rect);

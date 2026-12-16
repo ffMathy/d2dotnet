@@ -193,7 +193,9 @@ public sealed class PotionDrinker
             return false;
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _ui.ClickRightPanel(_inventory.CentreOf(potion), right: true);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until it is drunk, gone from her items; 250 ms, the fixed wait it was, caps a click the game did not take.)
+        await _clock.UntilAsync(() => _reader.ReadInventory().Items.All(i => i.Id != potion.Id), TimeSpan.FromMilliseconds(250), "InventoryPanel.Drink",
+            cancellationToken).ConfigureAwait(false);
         await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }

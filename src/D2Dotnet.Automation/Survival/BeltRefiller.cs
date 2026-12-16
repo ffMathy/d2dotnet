@@ -138,8 +138,8 @@ public sealed partial class BeltRefiller : IBeltRefill
                     // Until the potion has left the belt, at most 400 ms (a fixed 400 ms after each, 1.2 s idle in town for three).
                     var held = _reader.ReadInventory().Belt.Items.Count;
                     _input.Press(_keys().UseBelt[column.Key]);
-                    for (var drunkBy = Now().AddMilliseconds(400); Now() < drunkBy && _reader.ReadInventory().Belt.Items.Count >= held;)
-                        await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
+                    await _clock.UntilAsync(() => _reader.ReadInventory().Belt.Items.Count < held, TimeSpan.FromMilliseconds(400), "InventoryPanel.RefillBelt",
+                        cancellationToken).ConfigureAwait(false);
                 }
             }
 
@@ -165,9 +165,8 @@ public sealed partial class BeltRefiller : IBeltRefill
             var belt = _reader.ReadInventory().Belt;
             var before = belt.Items.Count;
             ui.ClickRightPanel(_panel.CentreOf(potion), shift: true);
-            var deadline = Now().AddSeconds(1);
-            while (_reader.ReadInventory().Belt.Items.Count == before && Now() < deadline)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => _reader.ReadInventory().Belt.Items.Count != before, TimeSpan.FromSeconds(1), "InventoryPanel.RefillBelt", cancellationToken)
+                .ConfigureAwait(false);
             if (_reader.ReadInventory().Belt.Items.Count == before)
             {
                 var now = _reader.ReadInventory();

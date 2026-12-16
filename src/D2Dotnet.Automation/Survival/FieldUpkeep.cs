@@ -134,7 +134,8 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
                 return false;
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TopUpMana", cancellationToken).ConfigureAwait(false);
+            // (A look every 300 ms, ended the moment her mana is up.)
+            await _clock.UntilAsync(() => (_player().ManaPercent ?? 100) >= percent, TimeSpan.FromMilliseconds(300), "TopUpMana", cancellationToken).ConfigureAwait(false);
         }
 
         return (_player().ManaPercent ?? 100) >= percent;

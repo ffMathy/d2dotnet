@@ -75,7 +75,8 @@ public sealed class Approach : IFightTactic
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
             {
                 _reporter.Step = $"letting {name} {id.Value} come into range";
-                await Clock.DelayAsync(TimeSpan.FromMilliseconds(40), "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
+                // (A frame of the game, and the fight looks again.)
+                await Clock.DelayAsync(GameFrames.One, "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
                 return TacticResult.Handled;
             }
 

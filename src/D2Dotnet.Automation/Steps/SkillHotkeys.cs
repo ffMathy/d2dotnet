@@ -125,8 +125,9 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
             BitConverter.TryWriteBytes(entry.AsSpan(0), (int)skill);
             BitConverter.TryWriteBytes(entry.AsSpan(8), 0);
             memory.Write(address, entry);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "SkillBinder.Bind", cancellationToken).ConfigureAwait(false);
-            if (_reader.ReadKeyBindings().Skills[slot].Skill == skill)
+            // (Until the table reads it back; 50 ms, the fixed wait it was, caps a write the game undid.)
+            if (await _clock.UntilAsync(() => _reader.ReadKeyBindings().Skills[slot].Skill == skill, TimeSpan.FromMilliseconds(50), "SkillBinder.Bind",
+                    cancellationToken).ConfigureAwait(false))
             {
                 LogBound(_logger, skill, slot + 1);
                 bound++;

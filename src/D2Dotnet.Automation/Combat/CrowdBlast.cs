@@ -369,7 +369,8 @@ public sealed class CrowdBlast : IAttackTactics
         {
             _aim.Aim(_player.Player().Position, at, 0);
             _input.RightClickStandingStill();
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "CrowdBlast", cancellationToken).ConfigureAwait(false);
+            // (A frame of the game between clicks: a click during a cast is ignored.)
+            await _clock.DelayAsync(GameFrames.One, "CrowdBlast", cancellationToken).ConfigureAwait(false);
             var her = _player.Player();
             var mana = her.GetStat(StatId.Mana) ?? 0;
             before = Math.Max(before, mana);

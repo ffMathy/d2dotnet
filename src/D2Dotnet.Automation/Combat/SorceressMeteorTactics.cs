@@ -69,8 +69,6 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         _logger = logger ?? NullLogger.Instance;
     }
 
-    private DateTime Now() => _time.GetUtcNow().UtcDateTime;
-
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private void Observe(IEnumerable<Monster> monsters) => _motion.Observe(monsters);
@@ -159,8 +157,6 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
         _aim.Aim(player.Position, at, 0);
         _input.RightClickStandingStill();
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.
-        var castBy = Now().AddMilliseconds(400);
-        while (Now() < castBy && _player.Player().IsIdle)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
+        await _clock.UntilAsync(() => !_player.Player().IsIdle, TimeSpan.FromMilliseconds(400), "ClassCombat.CastMeteor", cancellationToken).ConfigureAwait(false);
     }
 }

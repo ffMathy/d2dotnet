@@ -329,7 +329,7 @@ internal sealed class BossRounds
                         var nearest = Nearest();
                         for (var i = 1; i <= 40 && Guards(found).Count == 0; i++)
                         {
-                            await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossRounds.LetThemCome", cancellationToken).ConfigureAwait(false);
+                            await _clock.UntilAsync(() => Guards(found).Count > 0, TimeSpan.FromMilliseconds(50), "BossRounds.LetThemCome", cancellationToken).ConfigureAwait(false);
                             if (i % 10 != 0)
                                 continue;
                             var now = Nearest();

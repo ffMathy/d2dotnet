@@ -261,7 +261,8 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
+            // (The key's pace, 120 ms, ended the moment she is there.)
+            await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(point) <= 3, TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;

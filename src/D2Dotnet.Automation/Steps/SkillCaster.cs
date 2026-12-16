@@ -139,7 +139,8 @@ public sealed class SkillCaster(IGameInput input, Func<KeyBindings> keys, Func<M
 
         aim();
         input.RightClick();
-        await clock.DelayAsync(TimeSpan.FromMilliseconds(40), why, cancellationToken).ConfigureAwait(false);
+        // (A frame of the game before the caller looks again: a click during a cast is ignored, so none is wasted.)
+        await clock.DelayAsync(GameFrames.One, why, cancellationToken).ConfigureAwait(false);
         return true;
     }
 

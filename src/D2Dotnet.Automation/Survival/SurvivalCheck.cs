@@ -333,11 +333,10 @@ public sealed partial class SurvivalCheck
     {
         // Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
         // in this wait 24 s among them, 55% to dead, no potion drunk.
-        var deadline = Now().AddSeconds(25);
         LogWaitForMana(_logger, decision.Reason ?? $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.");
-        while (Now() < deadline && _player() is var now && (now.ManaPercent ?? 100) < 50
-               && (now.LifePercent ?? 100) >= c.Life && !Threats.Disturbed(_monsters, now, 20))
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "DrinkIfNeeded", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until her mana is back, or she is hurt or disturbed; 25 s caps it.)
+        await _clock.UntilAsync(() => _player() is var now && ((now.ManaPercent ?? 100) >= 50 || (now.LifePercent ?? 100) < c.Life || Threats.Disturbed(_monsters, now, 20)),
+            TimeSpan.FromSeconds(25), "DrinkIfNeeded", cancellationToken).ConfigureAwait(false);
         _drinker.Drank(Now());
     }
 

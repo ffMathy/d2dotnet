@@ -197,6 +197,7 @@ public sealed class MercenaryBossFight
                     await _walker.WalkToAsync(_grid.GridHere(), aside, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
+                // (Kept: the pace of her looks while he fights; what ends the wait, the boss dead, is the loop's own test.)
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MercenaryBossFight.StayNear", cancellationToken).ConfigureAwait(false);
             }
         }
