@@ -63,7 +63,8 @@ public sealed class AncientsTactic : IBossTactic
             while (!Awake() && clock.Time.GetUtcNow() < until)
             {
                 await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (A second between the speech's closings, ended the moment they are awake.)
+                await clock.UntilAsync(Awake, TimeSpan.FromSeconds(1), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -83,6 +84,7 @@ public sealed class AncientsTactic : IBossTactic
             else
             {
                 await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Kept: the pace between tries while they cannot be fought yet; nothing the reader has says when they can.)
                 await clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }

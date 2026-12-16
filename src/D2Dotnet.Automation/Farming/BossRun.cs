@@ -167,7 +167,10 @@ public sealed partial class BossRun : IDeferrableActivity
         await _roles.Traveler.TravelToAsync(_preset.Lair, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Explorer.ExploreAsync(until: () => _roles.Reader.ReadMonsters().Any(_preset.IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _bosses.FightAsync(_preset.IsBoss, _preset.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (What she drops lies once her body is down: until none of hers is still dying, 800 ms, the fixed wait it was,
+        // capping it.)
+        await _clock.UntilAsync(() => !_roles.Reader.ReadMonsters().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
+            TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken).ConfigureAwait(false);
         await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (--_state.RunsLeft <= 0)
         {

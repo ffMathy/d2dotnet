@@ -50,8 +50,10 @@ public sealed class PrisonOfIce : QuestActivity
                 // Anya seen first: until then Malah has no potion to give.
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
                 await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var seen = bot.QuestState(Quest);
                 await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
+                await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
                 await bot.TalkToAsync(MonsterId.Malah, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!bot.HasItem(ItemId.MalahsPotion))
@@ -61,7 +63,8 @@ public sealed class PrisonOfIce : QuestActivity
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
             await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
-            await clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "PrisonOfIceQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
+            await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
             await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
         }

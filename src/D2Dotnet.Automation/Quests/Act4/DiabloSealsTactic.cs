@@ -126,7 +126,8 @@ public sealed class DiabloSealsTactic : IBossTactic
             while (!DiabloNear() && clock.Time.GetUtcNow() < waitUntil)
             {
                 await bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Half a second between fights, ended the moment he is near: before, the half second ran out first.)
+                await clock.UntilAsync(DiabloNear, TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo", cancellationToken).ConfigureAwait(false);
             }
 
             return DiabloNear();
@@ -321,7 +322,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                 }
 
                 await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (A look between fights, ended the moment a seal boss is loaded.)
+                await clock.UntilAsync(() => SealBossLoaded() is not null, TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken).ConfigureAwait(false);
             }
 
             if (boss is null)

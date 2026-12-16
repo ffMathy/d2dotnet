@@ -327,7 +327,8 @@ public sealed partial class QuestSteps
             var quiet = 0;
             while (!_bot.HasItem(item) && _clock.Time.GetUtcNow() < until && quiet < 3)
             {
-                await _clock.DelayAsync(CalledWait, "QuestSteps.FetchFrom", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (The pace of the rounds, ended the moment the item is carried.)
+                await _clock.UntilAsync(() => _bot.HasItem(item), CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
                 var here = _bot.Player().Position;
                 var near = _bot.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
                 quiet = near == 0 ? quiet + 1 : 0;
@@ -337,6 +338,7 @@ public sealed partial class QuestSteps
         }
         else
         {
+            // (Kept: the item falls out of the container, and an item falling is told from one lying by nothing the reader has.)
             await _clock.DelayAsync(DropWait, "QuestSteps.FetchFrom", cancellationToken: cancellationToken).ConfigureAwait(false);
             await _bot.FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _bot.PickUpNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);

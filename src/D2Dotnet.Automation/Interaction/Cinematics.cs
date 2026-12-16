@@ -51,7 +51,8 @@ public sealed class Cinematics : ICinematics
                 nextSkip = Now().AddSeconds(3);
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "WaitThroughCinematic", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Looked at once a frame of the game: it was every 200 ms, as much later on arrival.)
+            await _clock.DelayAsync(GameFrames.One, "WaitThroughCinematic", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         return _reader.ReadMainPlayer()?.Area == area;
@@ -65,6 +66,8 @@ public sealed class Cinematics : ICinematics
     {
         // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
         // game Space only closes panels).
+        // (Kept: nothing the reader has was found to tell a cinematic playing from her standing in town; the 14 s are the
+        // longest of them. A thing to find in memory, then wait for.)
         for (var i = 0; i < 7; i++)
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -81,11 +84,13 @@ public sealed class Cinematics : ICinematics
     {
         // The end cinematic: Esc skips it (only out of the game: in it, Esc opens the menu). The portal leads to
         // Harrogath (measured: in town 4 s after the click), or to the character selection.
+        bool Over() => _reader.IsInCharacterSelection() || (_reader.IsInGame() && _reader.ReadMainPlayer() is { Area: AreaId.Harrogath });
         var deadline = Now().Add(limit);
-        while (Now() < deadline && !_reader.IsInCharacterSelection()
-               && !(_reader.IsInGame() && _reader.ReadMainPlayer() is { Area: AreaId.Harrogath }))
+        while (Now() < deadline && !Over())
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(3000), "TheEnd.Enter", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until it is over, an Esc every 3 s meanwhile: before, the 3 s were waited out even when it ended at once.)
+            if (await _clock.UntilAsync(Over, TimeSpan.FromSeconds(3), "TheEnd.Enter", cancellationToken).ConfigureAwait(false))
+                break;
             if (!_reader.IsInGame())
                 _input.PressKey(VirtualKeys.Escape);
         }

@@ -171,7 +171,9 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         Log($"Reading the {book.Class}.");
         await _roles.Inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Ui.ClickRightPanel(_roles.Inventory.CentreOf(book), right: true);
-        await _roles.Clock.DelayAsync(TimeSpan.FromMilliseconds(800), "QuestRunner.ReadBooks", cancellationToken).ConfigureAwait(false);
+        // (Until the book is gone, read; 800 ms, the fixed wait it was, caps a click the game did not take.)
+        await _roles.Clock.UntilAsync(() => _roles.Reader.ReadInventory().Items.All(i => i.Id != book.Id), TimeSpan.FromMilliseconds(800),
+            "QuestRunner.ReadBooks", cancellationToken).ConfigureAwait(false);
         await _roles.Inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 

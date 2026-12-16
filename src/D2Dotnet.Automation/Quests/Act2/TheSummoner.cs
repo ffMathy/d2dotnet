@@ -49,7 +49,8 @@ public static class ArcaneSanctuary
 
         await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.UseObjectAsync(ObjectId.YetAnotherTome, until: () => bot.ReadObjects().Any(o => o.IsRedPortal), cancellationToken: cancellationToken).ConfigureAwait(false);
-        await services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "Act2.ToCanyon", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until the portal has risen, its mode 2; 1.5 s, the fixed wait it was, caps it.)
+        await services.Clock.OpenedAsync(bot.ReadObjects, o => o.IsRedPortal, TimeSpan.FromMilliseconds(1500), "Act2.ToCanyon", cancellationToken).ConfigureAwait(false);
         if (!await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.CanyonOfTheMagi, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("Could not take the journal's portal to the Canyon of the Magi.");
         await bot.WaitForAreaAsync(AreaId.CanyonOfTheMagi, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);

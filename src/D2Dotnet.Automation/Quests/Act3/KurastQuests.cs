@@ -194,7 +194,9 @@ public sealed class GoldenBird : QuestActivity
         {
             await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             Services.RightClickInInventory(potion);
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(600), "GoldenBirdQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until it is drunk, gone from her items; 600 ms, the fixed wait it was, caps a click the game did not take.)
+            await Services.Clock.UntilAsync(() => bot.ReadItems().All(i => i.Id != potion.Id), TimeSpan.FromMilliseconds(600), "GoldenBirdQuest.Run",
+                cancellationToken).ConfigureAwait(false);
             Services.ClosePanels();
             q.Log("Drank the Potion of Life.");
         }

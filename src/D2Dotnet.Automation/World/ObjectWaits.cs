@@ -1,5 +1,4 @@
 using D2Dotnet.Game;
-using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.World;
 
@@ -12,11 +11,11 @@ internal static class ObjectWaits
     public const uint Opened = 2;
 
     /// <summary>
-    /// Until an object that <paramref name="matches"/> is opened (or none is left in sight); false when
+    /// Until each of <paramref name="objects"/> that <paramref name="matches"/> is opened (or none is left in sight); false when
     /// <paramref name="cap"/> passed first.
     /// </summary>
-    public static async Task<bool> OpenedAsync(this IGameClock clock, GameReader reader, Func<GameObject, bool> matches, TimeSpan cap,
+    public static async Task<bool> OpenedAsync(this IGameClock clock, Func<IEnumerable<GameObject>> objects, Func<GameObject, bool> matches, TimeSpan cap,
         string why, CancellationToken cancellationToken) =>
-        await clock.UntilAsync(() => reader.ReadObjects().Where(matches).All(o => o.Mode >= Opened), cap, why, cancellationToken)
+        await clock.UntilAsync(() => objects().Where(matches).All(o => o.Mode >= Opened), cap, why, cancellationToken)
             .ConfigureAwait(false);
 }

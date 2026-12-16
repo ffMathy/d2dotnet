@@ -259,7 +259,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 lastFight = Now();
             }
 
-            await clock.DelayAsync(TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (A look between rounds, ended the moment the waves are over.)
+            await clock.UntilAsync(Over, TimeSpan.FromMilliseconds(200), "EveOfDestructionQuest.Run", cancellationToken).ConfigureAwait(false);
         }
 
         // Levelling: the waves beaten (or the level reached), the loot picked up; his portal is not for her. A new game brings

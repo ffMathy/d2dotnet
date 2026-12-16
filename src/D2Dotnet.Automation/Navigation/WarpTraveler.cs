@@ -403,7 +403,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandler
         if (!await _objects.Value.UseObjectAsync(lever.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         // (Until the stairs it opens are open, their mode 2; 1.5 s, the fixed wait it was, caps it.)
-        await _clock.OpenedAsync(_reader, o => o.OpensWarp, TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false);
+        await _clock.OpenedAsync(_reader.ReadObjects, o => o.OpensWarp, TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         return WarpObstacleOutcome.Cleared;
     }
 }
@@ -500,7 +500,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandler
             if (!await _objects.Value.UseObjectAsync(cover.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it.)
-            await _clock.OpenedAsync(_reader, o => o.Id == cover.Id, TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
+            await _clock.OpenedAsync(_reader.ReadObjects, o => o.Id == cover.Id, TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
         }
 
         // Off it first when she opened it from closer than 4, as with a bare warp (see EnterWarpAsync). (The sewers' trap door:

@@ -120,6 +120,7 @@ public sealed class SearchForCain : QuestActivity
             await FetchTheScrollAsync(retried: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
+        // (Kept: the scroll falls from the tree, and an item falling is told from one lying by nothing the reader has.)
         await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "SearchForCainQuest.FetchTheScroll", cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.PickUpNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.ScrollOfInifuss))
@@ -160,11 +161,13 @@ public sealed class SearchForCain : QuestActivity
             Log($"Cairn Stones, round {round + 1}: {string.Join(", ", modes.Select(m => $"{m.Key} {m.Value?.ToString() ?? "unseen"}"))}.");
             foreach (var stone in Stones.Where(c => modes[c] is null or 0))
             {
+                // (No pause after it: the use waits for the stone to light. It was 300 ms more.)
                 await bot.UseObjectAsync(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until the red portal stands; 1.5 s, the fixed wait it was, caps a round that did not open it.)
+            await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.IsRedPortal), TimeSpan.FromMilliseconds(1500),
+                "SearchForCainQuest.OpenThePortal", cancellationToken).ConfigureAwait(false);
         }
 
         if (!bot.ReadObjects().Any(o => o.IsRedPortal))

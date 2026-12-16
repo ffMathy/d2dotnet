@@ -558,12 +558,8 @@ public abstract class QuestActivity : IQuestActivity
     }
 
     /// <summary>Waits until the quest log counts what was just done (<see cref="IsDone"/>), up to 3 s.</summary>
-    protected async Task WaitUntilCountedAsync(ActivityContext context, CancellationToken cancellationToken = default)
-    {
-        var since = Services.Clock.Time.GetUtcNow();
-        while (!IsDone(context) && Services.Clock.Time.GetUtcNow() - since < TimeSpan.FromSeconds(3))
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Quest.Counted", cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
+    protected async Task WaitUntilCountedAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
+        await Services.Clock.UntilAsync(() => IsDone(context), TimeSpan.FromSeconds(3), "Quest.Counted", cancellationToken).ConfigureAwait(false);
 
     /// <summary>The quest's own steps. May throw an <see cref="AutomationInterruptedException"/>.</summary>
     protected abstract Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken);

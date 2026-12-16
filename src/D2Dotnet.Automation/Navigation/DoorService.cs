@@ -143,7 +143,7 @@ public sealed class DoorService
             var opened = await _objects.Value.UseObjectAsync(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it. Not clicked: nothing to wait for.)
             if (opened)
-                await _clock.OpenedAsync(_reader, o => o.Id == closedDoor.Id, TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);
+                await _clock.OpenedAsync(_reader.ReadObjects, o => o.Id == closedDoor.Id, TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);
             var after = _reader.ReadObjects().FirstOrDefault(o => o.Id == closedDoor.Id);
             Log($"The {closedDoor.Class} at {closedDoor.Position}: {(opened ? "clicked" : "not clicked")}, mode now {after?.Mode.ToString() ?? "gone"}.");
             if (!opened)
