@@ -128,7 +128,7 @@ public sealed partial class OverlayRenderer
                 using var edge = new Pen(Lines);
                 g.FillRectangle(ground, view.Stash);
                 g.DrawRectangle(edge, view.Stash.X, view.Stash.Y, view.Stash.Width, view.Stash.Height);
-                Write(g, $"Stash: {items!.Stash.Sum(s => s.Count)}", gold, view.Stash.X + 6, view.Stash.Y + (view.Stash.Height - view.Row) / 2, view.Zoom);
+                Write(g, $"Stash: {items!.Stash.Sum(s => s.Count)} items", gold, view.Stash.X + 6, view.Stash.Y + (view.Stash.Height - view.Row) / 2, view.Zoom);
             }
         }
         else

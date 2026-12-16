@@ -105,9 +105,15 @@ public sealed class ProfileRestockPlan : IRestockPlan
     // 2 drunk by her. Every class with a mercenary shares the belt with him the same way.)
     public const int MercenarySpareHealing = 4;
 
-    // Her profile's spares, and his share while a mercenary is with her.
+    // Her profile's spares, and his share while she has a mercenary, dead ones too (his gear still reads as his).
+    // (Alive only, it sold his share while he lay dead: run2859 (2026-12-16) sold 5 Greater Healing potions in Harrogath at
+    // 06:39 while she farmed the gold to bring him back, and on Baal's waves before it he had died twice with "0 healing
+    // and 0 rejuvenations in her belt" to give him.)
     private int SpareHealingNow() =>
-        Profile().Belt.SpareHealing + (_reader.ReadMonsters().Any(m => m.IsMercenary) ? MercenarySpareHealing : 0);
+        Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0);
+
+    private bool HasMercenary() =>
+        _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
     int IRestockPlan.SpareMana => Profile().Belt.SpareMana;
 
