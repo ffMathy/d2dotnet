@@ -120,6 +120,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone), cancellationToken: cancellationToken).ConfigureAwait(false);
         // Only the monsters of the throne room, where the waves come out: the rest of the level is not worth the time (the
         // user, 15 December 2026).
+        static bool Between(Point from, Point to, Point m) =>
+            m.DistanceTo(from) + m.DistanceTo(to) <= from.DistanceTo(to) + 10;
         bool InTheRoom(Monster m) => m.Class != MonsterId.BaalThrone && (throne is not { } room || m.Position.DistanceTo(room) <= ThroneRoom);
         // The waves come out before the throne: fought there until Baal has gone through his portal.
         var until = Now().AddMinutes(12);
@@ -146,7 +148,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // as wave 2 came on and died, 23:06, 15 December 2026.) Only gone to while none is near: walking back to it with
             // the wave on her, she never fought.
             if (throne is { } at && _services.NearestWalkable(new Point(at.X + 4, at.Y + 27), 10) is { } aside
-                && bot.Player().Position.DistanceTo(aside) > 6 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom))
+                && bot.Player().Position.DistanceTo(aside) > 6 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
+                // (Nor while they stand between her and it, or on it: got clear of the Doom Knights 20 off, she teleported
+                // straight back through them to the spot and left the game at 45 %, run2881 09:18:28.)
+                && !_services.Enemies(bot.Player().Position, 80).Any(m => InTheRoom(m) && (m.Position.DistanceTo(aside) <= 15
+                    || Between(bot.Player().Position, aside, m.Position))))
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
                 await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
