@@ -382,6 +382,20 @@ public sealed class Act5QuestsTests
     }
 
     [Fact]
+    public async Task A_walk_to_her_waiting_spot_that_ends_short_is_told_and_not_started_again_from_there()
+    {
+        var (bot, services, log) = World(AreaId.ThroneOfDestruction);
+        ThroneWorld(bot, leader: false, baalLeaves: false);
+        bot.WalksGoNowhere = true;
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () => await new BaalWavesTactic(services).FightAsync(EveOfDestruction.Baal(bot.Player())));
+
+        // (Every 200 ms loop of twelve minutes walked to it again before.)
+        Assert.Single(bot.Calls, c => c == "WalkTo (1504, 1027) within 10");
+        Assert.Single(log.Lines, l => l.StartsWith("Eve of Destruction: the walk to her waiting spot", StringComparison.Ordinal) && l.Contains("not walked again from here", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void The_waves_tactic_fits_the_throne_and_the_chamber()
     {
         var (bot, services, _) = World(AreaId.ThroneOfDestruction);
