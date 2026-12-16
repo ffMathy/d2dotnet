@@ -26,6 +26,10 @@ public sealed class SearchForCain : QuestActivity
     // (Bot.FightRange: monsters nearer than this are fought.)
     private const int FightRange = 18;
 
+    // A cap on the wait for the red portal after the stones' rounds: it rises as the last stone's light ends, and the game
+    // gives no sign of that ahead (1.5 s a round was waited before, and was enough).
+    private static readonly TimeSpan PortalRises = TimeSpan.FromSeconds(3);
+
     private readonly IQuestProgressStore _progress;
 
     /// <summary>The quest through <paramref name="services"/>, the stones' opening kept in <paramref name="progress"/>.</summary>
@@ -151,21 +155,33 @@ public sealed class SearchForCain : QuestActivity
         await bot.WalkToAsync(stones, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
 
-        // Touch every stone, in rounds, until the red portal stands among them.
-        for (var round = 0; round < 3 && !bot.ReadObjects().Any(o => o.IsRedPortal); round++)
+        // Touch every stone, in rounds, until the red portal stands among them. The stones light one by one in the order on
+        // the Scroll of Inifuss, and one touched out of its turn does nothing, with no reset (diablo.fandom.com/wiki/
+        // Search_for_Cain; gamerant.com/diablo-2-resurrected-activate-cairn-stones): each dark stone is touched once a
+        // round, and the rounds go on while one lights. (Each was clicked ten times, and three rounds were gone through
+        // when none would light: with the key 2 minutes for five stones, run2942 19:29-19:31; without it, the stones shut,
+        // 4 minutes of clicks that lit nothing before the scroll was fetched, run2933 17:36-17:40 and run2942 19:23-19:27.)
+        var lit = true;
+        for (var round = 0; round < Stones.Length && lit && !bot.ReadObjects().Any(o => o.IsRedPortal); round++)
         {
             // (Only the stones not lit yet: in Nightmare three stayed dark through three rounds of every stone, a lit
             // one touched again perhaps going dark.)
             var modes = Stones.ToDictionary(c => c, c => bot.ReadObjects().FirstOrDefault(o => o.Class == c)?.Mode);
             Log($"Cairn Stones, round {round + 1}: {string.Join(", ", modes.Select(m => $"{m.Key} {m.Value?.ToString() ?? "unseen"}"))}.");
+            lit = false;
             foreach (var stone in Stones.Where(c => modes[c] is null or 0))
             {
-                await bot.UseObjectAsync(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(300), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (bot.ReadObjects().Any(o => o.IsRedPortal))
+                    break;
+                lit |= await bot.TouchObjectAsync(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
-
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
+
+        // The portal rises after the last stone lights: waited for, not a time. (Capped: when it never rises the stones
+        // stayed dark, and the lines below say so.)
+        var risesBy = Services.Clock.Time.GetUtcNow() + PortalRises;
+        while (!bot.ReadObjects().Any(o => o.IsRedPortal) && Services.Clock.Time.GetUtcNow() < risesBy)
+            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(25), "SearchForCainQuest.OpenThePortal", cancellationToken: cancellationToken).ConfigureAwait(false);
 
         if (!bot.ReadObjects().Any(o => o.IsRedPortal))
         {

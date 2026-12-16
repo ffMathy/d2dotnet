@@ -30,7 +30,7 @@ internal static partial class InteractionLog
 }
 
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
-public sealed class ObjectInteractor : IObjectUse
+public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
@@ -92,9 +92,27 @@ public sealed class ObjectInteractor : IObjectUse
     /// the cursor; then waits up to 3 seconds for <paramref name="until"/>. False when there is no such object or it
     /// could not be clicked.
     /// </summary>
-    public async Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default)
+    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default) =>
+        UseAsync(objectClass, until, only, Sides, ClicksFromOneSide, cancellationToken);
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// One click: at the Cairn Stones each stone out of its turn took ten (five sides, two clicks each), some 12 s a stone
+    /// and two minutes a round, with nothing to bring (run2942, 19:29-19:31, 16 December 2026).
+    /// </remarks>
+    public Task<bool> TouchObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default)
     {
-        for (var attempt = 0; attempt < 5; attempt++)
+        ArgumentNullException.ThrowIfNull(until);
+        return UseAsync(objectClass, until, only: null, sides: 1, clicksFromOneSide: 1, cancellationToken);
+    }
+
+    // The sides she comes at an object from before giving up on it.
+    private const int Sides = 5;
+
+    private async Task<bool> UseAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
+    {
+        var walked = false;
+        for (var attempt = 0; attempt < sides; attempt++)
         {
             var player = Player();
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
@@ -102,10 +120,12 @@ public sealed class ObjectInteractor : IObjectUse
             if (_reader.ReadObjects().Where(o => o.Class == objectClass && (only is null || o.Id == only)).MinBy(o => player.Position.DistanceTo(o.Position)) is not { } target)
             {
                 // Not in sight yet: walk to where the level places it, then look again.
-                if (attempt == 0 && PresetPosition(objectClass) is { } preset)
+                // (The walk is not one of the sides: looked again from the same first side.)
+                if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
                     await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_walk.Retreating,
                         until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    (walked, attempt) = (true, -1);
                     continue;
                 }
 
@@ -122,7 +142,7 @@ public sealed class ObjectInteractor : IObjectUse
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
-            for (var click = 0; click < ClicksFromOneSide; click++)
+            for (var click = 0; click < clicksFromOneSide; click++)
             {
                 await StandAsync(cancellationToken).ConfigureAwait(false);
                 var (began, before) = (Now(), Player());

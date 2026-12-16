@@ -44,6 +44,17 @@ internal static class InteractionRoles
         objects.UseObjectAsync(ObjectId.HoradricCubeChest, until: () => state.Inventory.Find(ItemId.HoradricCube) is not null, cancellationToken: cancellationToken);
     #endregion
 
+    #region IObjectTouch
+    // A stone that lights only in its turn: touched once, and asked again next round rather than clicked on now.
+    public static Task<bool> TouchAStoneAsync(IObjectUse objects, IGameState state, CancellationToken cancellationToken)
+    {
+        bool Lit() => state.Objects.FirstOrDefault(o => o.Class == ObjectId.CairnStoneAlpha) is { Mode: not 0 };
+        return objects is IObjectTouch touch
+            ? touch.TouchObjectAsync(ObjectId.CairnStoneAlpha, Lit, cancellationToken)
+            : objects.UseObjectAsync(ObjectId.CairnStoneAlpha, Lit, cancellationToken: cancellationToken);
+    }
+    #endregion
+
     #region IPickupReach
     public static void PickUpOnlyWhatIsClose(IPickupReach reach) => reach.PickupReach = 6;
     #endregion
