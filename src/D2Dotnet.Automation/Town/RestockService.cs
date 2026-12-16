@@ -153,8 +153,8 @@ public sealed partial class RestockService
             // Act 4 for an hour, Jamella's menu having no Talk row). The row beside it.
             if (!goods.Any(g => g.IsPotion))
             {
+                // (No pause after it: the close waits for the menu's and the shop's flags to go down.)
                 await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.BuyPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
                     await _shops.On(ui).ShownAsync("Shop.BuyPotions", cancellationToken).ConfigureAwait(false);

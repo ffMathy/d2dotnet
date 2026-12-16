@@ -160,7 +160,8 @@ public sealed partial class GoldService
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The stash's flag is seen up; its tabs take a click once drawn.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.StashGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The game opens the stash on the tab last shown: the gold is on the personal one.)
         if (into is null or 0)
             await _stash.ShowTabAsync(LibraryStashPanel.PersonalTab, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -208,7 +209,8 @@ public sealed partial class GoldService
             return;
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.GatherGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The stash's flag is seen up; its tabs take a click once drawn.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.GatherGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         var taken = await TakeOutAsync(amount, sharedOnly: true, "TownChores.GatherGold", cancellationToken).ConfigureAwait(false);
         if (taken > 0)
         {
@@ -237,7 +239,8 @@ public sealed partial class GoldService
     {
         if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The stash's flag is seen up; its tabs take a click once drawn.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
         var taken = await TakeOutAsync(amount, sharedOnly, "TownChores.WithdrawGold", cancellationToken).ConfigureAwait(false);
         if (taken > 0)
             Log(_logger, $"Took {taken} gold out of the stash{(amount is { } asked ? $" (asked for {asked})" : "")}.");
@@ -333,7 +336,8 @@ public sealed partial class GoldService
             return;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The stash's flag is seen up; its tabs take a click once drawn.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.WithdrawForPotions", cancellationToken: cancellationToken).ConfigureAwait(false);
         var taken = await TakeOutAsync(needed - WithinReach(inventory), sharedOnly: true, "TownChores.WithdrawForPotions", cancellationToken).ConfigureAwait(false);
         if (taken > 0)
             Log(_logger, $"Took {taken} gold out of the stash for potions.");

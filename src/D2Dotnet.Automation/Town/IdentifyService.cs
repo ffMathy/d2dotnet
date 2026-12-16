@@ -129,7 +129,9 @@ public sealed partial class IdentifyService
             }
 
             ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The identify cursor is in no flag the reader has: the frames a click takes. A click too soon picks the item
+            // up, which the lines below put back.)
+            await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
             ui.ClickRightPanel(_inventory.CentreOf(item));
             if (await WaitAsync(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2, cancellationToken).ConfigureAwait(false))
             {

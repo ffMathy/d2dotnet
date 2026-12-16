@@ -219,8 +219,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 // No key for the tome (or a loose scroll only, or the key's cast lost): a right click on it in the inventory.
                 book = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) ?? book;
                 await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                var charges = ChargesOf(book);
                 _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownPortalHome", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Until the tome has a charge fewer, or the scroll is gone; 300 ms caps a click the game did not take.)
+                await _clock.UntilAsync(() => ChargesOf(book) < charges, TimeSpan.FromMilliseconds(300), "TownPortalHome", cancellationToken).ConfigureAwait(false);
                 await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _roles.Panels.ClosePanels();
             }
@@ -479,6 +481,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
     private DateTime _bringNotBefore;
 
+    // The town portals the tome still holds (1 for a scroll), 0 once it is gone.
+    private int ChargesOf(Item book) =>
+        _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id) is { } now ? now.GetStat(StatId.Quantity) ?? 1 : 0;
+
     private async Task<bool> OpenHereAsync(MainPlayer player, TimeSpan wait, CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
@@ -489,15 +495,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (!await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            var charges = ChargesOf(book);
             _ui.ClickRightPanel(_inventory.CentreOf(book), right: true);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until the tome has a charge fewer, or the scroll is gone; 300 ms caps a click the game did not take.)
+            await _clock.UntilAsync(() => ChargesOf(book) < charges, TimeSpan.FromMilliseconds(300), "OpenPortalHere", cancellationToken).ConfigureAwait(false);
             await _inventory.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _roles.Panels.ClosePanels();
         }
 
-        var deadline = Now() + wait;
-        while (Now() < deadline && OwnPortalHere(Player(), 12) is null)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "OpenPortalHere", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _clock.UntilAsync(() => OwnPortalHere(Player(), 12) is not null, wait, "OpenPortalHere", cancellationToken).ConfigureAwait(false);
         var portal = OwnPortalHere(Player(), 12);
         var opened = portal is not null;
         if (portal is not null)
@@ -571,7 +577,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         if (book.Class != ItemId.TomeOfTownPortal || _caster.KeyFor(SkillId.TomeOfTownPortal) is not { } key)
             return false;
         _roles.Panels.ClosePanels();
-        int Charges() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == book.Id)?.GetStat(StatId.Quantity) ?? 0;
+        int Charges() => ChargesOf(book);
         var before = Charges();
         var cast = false;
         var started = Now();

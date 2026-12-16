@@ -259,8 +259,9 @@ public sealed partial class GearWearer
             return false;
         }
 
-        // What came off is on the cursor: back into the inventory, where the upgrade was.
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Wear", cancellationToken).ConfigureAwait(false);
+        // What came off is on the cursor: back into the inventory, where the upgrade was. (Until it is there; 200 ms caps a
+        // slot that held nothing, the fixed wait it was.)
+        await _clock.UntilAsync(() => OnCursor() is not null, TimeSpan.FromMilliseconds(200), "TownChores.Wear", cancellationToken).ConfigureAwait(false);
         if (into is null)
             Former?.Replaced(equipped.Where(e => !WeaponSkills.IsOnSwap(e) && Equipped().All(now => now.Id != e.Id)), upgrade);
         if (OnCursor() is { } off)
@@ -297,6 +298,9 @@ public sealed partial class GearWearer
                 continue;
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.Press(_keys.Keys.SwapWeapons);
+            // (Kept, both: which weapon set is in hand is in no flag the reader has, and the wand worn in the wrong set
+            // is worse than 300 ms. The skills a weapon gives are the signal WeaponSwapCast waits on; a wand still to
+            // be worn gives none yet.)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.WearOnSwap", cancellationToken).ConfigureAwait(false);
             var worn = await WearAsync(ui, wand, GearSlot.Weapon, cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.Press(_keys.Keys.SwapWeapons);
