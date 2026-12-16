@@ -271,6 +271,11 @@ internal sealed class BossRounds
         // off her. (Run 2915, the Countess: the same Ghost fought seven times, "round the wall" and "no shot" each time,
         // 0.3 to 3.5 s a go, and 86 s before the Countess herself.)
         var unhurt = new HashSet<UnitId>();
+        // When the guards were begun on, and the fights that left one unhurt: told once they are done, so a slow start on
+        // a boss shows whether it was guards she could not shoot. (Since 61b4c2d no Countess guard was fought unhurt twice,
+        // but her guards still took 9 to 61 s a run, 32 s of it in 21 fights with no shot, run2943 19:43-20:19.)
+        DateTimeOffset? guardsBegan = null;
+        var (unhurtFights, unhurtTime) = (0, TimeSpan.Zero);
         bool IsBoss(Monster m) => context.IsBoss(m);
         // (None for one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them. Nor
         // does the walk up to him stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
@@ -304,16 +309,32 @@ internal sealed class BossRounds
                 if (Guards(found) is { Count: > 0 } guards && _selector.Next(_player.Player(), _grid.GridHere(), guards) is { } guard)
                 {
                     if (guardFights.Count == 0)
+                    {
                         Log($"{name} has guards about him: those first.");
+                        guardsBegan = _clock.Time.GetUtcNow();
+                    }
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
                     var lifeBefore = guard.LifePercent;
+                    var fightBegan = _clock.Time.GetUtcNow();
                     await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
                     if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == guard.Id) is { IsEnemy: true } after && after.LifePercent >= lifeBefore)
+                    {
                         unhurt.Add(guard.Id);
+                        (unhurtFights, unhurtTime) = (unhurtFights + 1, unhurtTime + (_clock.Time.GetUtcNow() - fightBegan));
+                    }
                     else
+                    {
                         unhurt.Remove(guard.Id);
+                    }
                     round = Math.Max(0, round - 1); // (not one of the boss's rounds)
                     continue;
+                }
+
+                if (guardsBegan is { } began)
+                {
+                    Log($"{name}'s guards done in {(_clock.Time.GetUtcNow() - began).TotalSeconds:F0} s: {guardFights.Count} fought, {guardFights.Values.Sum()} fights, "
+                        + $"{unhurtFights} of them leaving one unhurt ({unhurtTime.TotalSeconds:F1} s); {name} next.");
+                    guardsBegan = null;
                 }
 
                 if (_player.Player().Position.DistanceTo(found.Position) > 25)
