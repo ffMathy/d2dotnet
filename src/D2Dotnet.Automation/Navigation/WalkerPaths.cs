@@ -1,0 +1,76 @@
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Navigation;
+
+/// <summary>The walker's path helpers that need no walk: back onto a path, round monsters on it, what nearness to them costs.</summary>
+public sealed partial class Walker
+{
+    /// <summary>
+    /// The walk from <paramref name="at"/> back onto <paramref name="path"/> where it passes nearest, and on along it; null
+    /// when it passes nowhere near, or there is no short walk to it.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="at">Where she is.</param>
+    /// <param name="path">The path found before.</param>
+    public static IReadOnlyList<Point>? BackOnto(MapGrid grid, Point at, IReadOnlyList<Point> path)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(path);
+        if (path.Count == 0)
+            return null;
+        var nearest = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(at));
+        return path[nearest].DistanceTo(at) <= 20 && grid.FindPathTo(at, p => p == path[nearest], maxLength: 40) is { } link
+            ? [.. link, .. path.Skip(nearest + 1)]
+            : null;
+    }
+
+    /// <summary>
+    /// The monsters (at <paramref name="monsters"/>) standing on the next 25 steps of <paramref name="path"/> (within 2
+    /// of it), and a way round them from <paramref name="me"/> when one exists that is at most 40 steps longer and keeps
+    /// off them; null when none is on the way.
+    /// </summary>
+    public static (int Count, IReadOnlyList<Point>? Around)? MonstersOnWay(MapGrid grid, Point me, IReadOnlyList<Point> monsters,
+        IReadOnlyList<Point> path, Point target)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(path);
+        if (monsters.Count == 0)
+            return null;
+        static bool On(Point p, IReadOnlyList<Point> at)
+        {
+            foreach (var m in at)
+            {
+                if (p.DistanceTo(m) < 2)
+                    return true;
+            }
+
+            return false;
+        }
+
+        var ahead = path.Take(25).ToList();
+        var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
+        if (blocking.Count == 0)
+            return null;
+        // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
+        // them, the whole Chaos Sanctuary was searched, 0.9 s.)
+        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
+        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
+        return (blocking.Count, clear ? around : null);
+    }
+
+    /// <summary>How much a subtile near <paramref name="monsters"/> costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.</summary>
+    public static float Danger(Point p, IReadOnlyList<Point> monsters)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        var cost = 0f;
+        foreach (var m in monsters)
+        {
+            var d = (float)p.DistanceTo(m);
+            if (d < 15)
+                cost += (15 - d) * 4;
+        }
+
+        return cost;
+    }
+}

@@ -41,7 +41,7 @@ namespace D2Dotnet.Automation.Navigation;
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
 /// the interjections at each step when fighting, and getting round what blocks her.
 /// </summary>
-public sealed class Walker : IWalker
+public sealed partial class Walker : IWalker
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
@@ -329,25 +329,6 @@ public sealed class Walker : IWalker
     }
 
     /// <summary>
-    /// The walk from <paramref name="at"/> back onto <paramref name="path"/> where it passes nearest, and on along it; null
-    /// when it passes nowhere near, or there is no short walk to it.
-    /// </summary>
-    /// <param name="grid">The level's grid.</param>
-    /// <param name="at">Where she is.</param>
-    /// <param name="path">The path found before.</param>
-    public static IReadOnlyList<Point>? BackOnto(MapGrid grid, Point at, IReadOnlyList<Point> path)
-    {
-        ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(path);
-        if (path.Count == 0)
-            return null;
-        var nearest = Enumerable.Range(0, path.Count).MinBy(i => path[i].DistanceTo(at));
-        return path[nearest].DistanceTo(at) <= 20 && grid.FindPathTo(at, p => p == path[nearest], maxLength: 40) is { } link
-            ? [.. link, .. path.Skip(nearest + 1)]
-            : null;
-    }
-
-    /// <summary>
     /// The next landing when she can hop on at once from the one she stands on: on the teleport path she follows, no pack
     /// about it, not where the trip ends, her life looked at and the mana for it there; null when the walk's whole round is
     /// to be made first.
@@ -485,6 +466,25 @@ public sealed class Walker : IWalker
                 }
                 hopper?.NotePart("the path followed");
                 session.Path = found;
+                // No walk from where she stands, but she teleports: a landing she reached by a hop over a wall, on floor
+                // no walk leads out of, is left the same way. (Run 2928-2931: the Tower Cellar's first level, a hop round
+                // a Devilkin pack onto a ledge 40 from the stairs; "no path", home by portal and back, ten times a run,
+                // until the bot stopped, run after run.)
+                if (found is null && TeleportTravel(Player()) && Hopper() is { CanCrossHiddenWalls: true } over
+                    && NextTeleport(grid, session) is { } off)
+                {
+                    hopper = over;
+                    if (await over.TimedHopAsync(off, teleportMs, raw: true, cancellationToken).ConfigureAwait(false))
+                    {
+                        Log($"No walk from {at} to {target}: on by teleport, to {off}.");
+                        session.Failures = 0;
+                        EndToAndFro(session, ++hops, refusal);
+                        continue;
+                    }
+
+                    _planner.RejectLanding(Player().Area, off);
+                }
+
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");
                 // On foot, round what burns on the way where that is worth it (the teleport path weighs its landings itself).
                 if (!TeleportTravel(Player()))
@@ -746,55 +746,5 @@ public sealed class Walker : IWalker
         var me = Player().Position;
         var monsters = Enemies(me, 30).Select(m => m.Position).ToList();
         return MonstersOnWay(grid, me, monsters, path, target);
-    }
-
-    /// <summary>
-    /// The monsters (at <paramref name="monsters"/>) standing on the next 25 steps of <paramref name="path"/> (within 2
-    /// of it), and a way round them from <paramref name="me"/> when one exists that is at most 40 steps longer and keeps
-    /// off them; null when none is on the way.
-    /// </summary>
-    public static (int Count, IReadOnlyList<Point>? Around)? MonstersOnWay(MapGrid grid, Point me, IReadOnlyList<Point> monsters,
-        IReadOnlyList<Point> path, Point target)
-    {
-        ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(path);
-        if (monsters.Count == 0)
-            return null;
-        static bool On(Point p, IReadOnlyList<Point> at)
-        {
-            foreach (var m in at)
-            {
-                if (p.DistanceTo(m) < 2)
-                    return true;
-            }
-
-            return false;
-        }
-
-        var ahead = path.Take(25).ToList();
-        var blocking = monsters.Where(m => ahead.Any(p => p.DistanceTo(m) < 2)).ToList();
-        if (blocking.Count == 0)
-            return null;
-        // (A way dearer than one 40 steps longer, all of them diagonal, is of no use: not searched for. With none round
-        // them, the whole Chaos Sanctuary was searched, 0.9 s.)
-        var around = grid.FindPath(me, target, p => On(p, monsters) ? 1000f : 0f, (path.Count + 40) * 1.4143f + (grid.Costs?.Sum(path) ?? 0));
-        var clear = around is not null && around.Count <= path.Count + 40 && !around.Take(25).Any(p => On(p, monsters));
-        return (blocking.Count, clear ? around : null);
-    }
-
-    /// <summary>How much a subtile near <paramref name="monsters"/> costs on a retreat: up to 60 for one next to a monster, nothing from 15 away.</summary>
-    public static float Danger(Point p, IReadOnlyList<Point> monsters)
-    {
-        ArgumentNullException.ThrowIfNull(monsters);
-        var cost = 0f;
-        foreach (var m in monsters)
-        {
-            var d = (float)p.DistanceTo(m);
-            if (d < 15)
-                cost += (15 - d) * 4;
-        }
-
-        return cost;
     }
 }
