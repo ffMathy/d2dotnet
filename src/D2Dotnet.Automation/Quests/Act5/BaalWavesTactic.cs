@@ -107,8 +107,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 
             // (Or, never seen, where the map puts the throne, from within 20: there he is always in sight. After a
             // restart with his waves beaten she cleared the empty room beside it, the portal taken for shut.)
+            // (30 from the map's spot too: her waiting spot before the throne is 25 off it, and in a game whose waves were
+            // beaten before a restart she waited there 5 minutes at a time for a first wave that never came, run2902-2905.)
             return throneSeen is { } seen && bot.Player().Position.DistanceTo(seen) <= 30
-                   || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && bot.Player().Position.DistanceTo(preset) <= 20;
+                   || bot.PresetMonster(MonsterId.BaalThrone) is { } preset && bot.Player().Position.DistanceTo(preset) <= 30;
         }
 
         // (Baal on his throne is out of sight from the level's entrance: where the map places him, else there was
@@ -133,8 +135,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // sight from her spot, so he was taken for gone through his portal the moment the first wave came out: she left
         // before it reached her, 22:54, 15 December 2026.)
         var leadersBefore = _leaders.Count;
-        bool Over() => levelling is null ? PortalOpen()
-            : _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
+        // (Levelling too, his portal open: the waves were beaten before she came, in the same game kept over a restart.)
+        bool Over() => PortalOpen() || levelling is not null
+            && _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
             throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
@@ -261,6 +264,16 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         {
             Log(Over() ? "Eve of Destruction: the waves beaten, for the experience." : "Eve of Destruction: levelled on the waves.");
             await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // The waves beaten, Baal himself tried: past them she is ready for him whatever the place's forecast said
+            // (the user, 16 December 2026; she levelled on the waves an hour with his portal open and never went in).
+            if (!PortalOpen())
+                return;
+            Log("Eve of Destruction: the waves beaten; through his portal, to try Baal.");
+            if (!await bot.UseObjectAsync(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber, cancellationToken: cancellationToken).ConfigureAwait(false))
+                return;
+            bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.BaalCrab);
+            await bot.ExploreLevelAsync(until: BaalNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
 
