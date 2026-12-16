@@ -232,7 +232,8 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
                 lastFight = Now();
             }
             else if (Now() - lastFight > TimeSpan.FromSeconds(8)
-                     && _services.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone)
+                     // (Not one she cannot hurt: walking up to it put her among Doom Knights, run2879 08:58; the clearer gets her clear of those.)
+                     && _services.Enemies(bot.Player().Position, 30).Where(m => m.Class != MonsterId.BaalThrone && !_services.Acts.Monsters.IsImmune(bot.Player(), m))
                          .OrderBy(m => m.Type == MonsterType.SuperUnique ? 0 : 1)
                          .ThenBy(m => bot.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } untouched)
             {

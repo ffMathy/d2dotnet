@@ -60,6 +60,35 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>Her mercenary's state, told when she has to leave a monster none of her skills hurt while he is dead; null: not told.</summary>
     public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
 
+    /// <summary>
+    /// How she gets clear of monsters none of her skills hurt when nothing else is left to fight (null: she stays where she is).
+    /// </summary>
+    // (Run2879, 08:58:14 to 08:58:32, the Throne of Destruction: Doom Knights immune to her stood on her, no fight was picked
+    // with them, and she stood among them 18 s with no input, 85% to 37% life, until she left the game.)
+    public D2Dotnet.Automation.Movement.IMovement? Movement { get; init; }
+
+    /// <summary>Where the line of getting clear goes.</summary>
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
+
+    // Close enough to hit her: a melee monster's reach and a step more (the pack's own measure).
+    private const int ImmuneClose = OutOfThePack.Close;
+
+    private async Task<bool> GetClearOfImmunesAsync(MainPlayer player, Func<Monster, bool>? worth, CancellationToken cancellationToken)
+    {
+        if (Movement is not { } movement || player.Area.IsTown()
+            || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m)))
+            return false;
+        var near = _monsters.Enemies(player.Position, 45).Select(m => m.Position).ToList();
+        var grid = _grid.GridHere();
+        if ((OutOfThePack.Landing(grid, player.Position, near, reach: RangedPositioning.CastRange)
+             ?? OutOfThePack.Landing(grid, player.Position, near, clear: ImmuneClose)) is not { } to)
+            return false;
+        Step = "getting clear of monsters her skills cannot hurt";
+        await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to her skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.DistanceTo(to)):0} from the nearest.");
+        return true;
+    }
+
     // One her own hits make deadly: the lightning-enchanted whose bolts would kill her before it is dead.
     // (A level told it before, 13: a Barbarian of 12 with a full life fled what a Sorceress of 13 died of.)
     private bool TooDeadly(MainPlayer her, Monster monster) =>
@@ -120,6 +149,9 @@ public sealed class AreaClearer : INearbyFight
                 if (Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } his
                     && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
                     his.NeededAgainstImmunes = true;
+
+                // And not stood among them: they hit her while nothing of hers hurts them.
+                await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false);
 
                 Step = outer; // (else each call nests one more "(looking for a fight)")
                 return;

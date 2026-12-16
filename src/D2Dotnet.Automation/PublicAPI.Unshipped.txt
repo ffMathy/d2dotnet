@@ -2112,3 +2112,7 @@ D2Dotnet.Automation.Combat.AreaClearer.Mercenary.get -> D2Dotnet.Automation.Town
 D2Dotnet.Automation.Combat.AreaClearer.Mercenary.init -> void
 D2Dotnet.Automation.Town.MercenaryState.NeededAgainstImmunes.get -> bool
 D2Dotnet.Automation.Town.MercenaryState.NeededAgainstImmunes.set -> void
+D2Dotnet.Automation.Combat.AreaClearer.Movement.get -> D2Dotnet.Automation.Movement.IMovement?
+D2Dotnet.Automation.Combat.AreaClearer.Movement.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+D2Dotnet.Automation.Combat.AreaClearer.Logger.init -> void
