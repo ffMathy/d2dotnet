@@ -166,8 +166,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             await _services.FightNearbyAsync(40, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
+            // (From beyond those 30 only: from beyond 20 it took her off her waiting spot, 27 from the throne, and back,
+            // 4 times a second and 1.2 s idle each, while her mercenary died alone, run2862, 05:37, 16 December 2026.)
             var spot = throne ?? throneSeen;
-            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 20
+            if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 30
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
                 && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
             {

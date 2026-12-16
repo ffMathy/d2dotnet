@@ -319,14 +319,14 @@ public sealed class Act5QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo ThroneOfDestruction", "WalkTo (1504, 1027) within 10", "FightNearbyWorth 40", "WalkTo (1500, 1000) within 15",
+            "TravelTo ThroneOfDestruction", "WalkTo (1504, 1027) within 10", "FightNearbyWorth 40",
             "Proof the waves beaten", "PickUpNearby 40", "UseObject BaalsPortal", "WaitForArea WorldstoneChamber 20", "ExploreLevel",
             "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30",
         ], bot.Calls);
         Assert.Equal(
         [
             "Eve of Destruction: to Baal's throne.", $"Eve of Destruction: Baal's throne at {Throne}.",
-            $"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {Throne}.", "Baal killed.", "Looted Baal: nothing lay there.",
+"Baal killed.", "Looted Baal: nothing lay there.",
             "Act5EveOfDestruction: the goal is met.",
         ], log.Lines);
         Assert.Equal(["EveOfDestructionQuest.Run", "Quest.Counted"], bot.Clock.Waits);
