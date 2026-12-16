@@ -130,8 +130,13 @@ public sealed partial class PointSpender : IPointSpender
             var (stat, upTo) = build.Stats[i];
             if (i < build.StatsFromLevel.Count && player.Level < build.StatsFromLevel[i])
                 continue;
-            var target = stat == StatId.Strength ? Math.Max(upTo, StrengthFor(build.GearStrengthCap)) : upTo;
-            if ((player.BaseStats.GetValue(stat) ?? 0) < target)
+            if ((player.BaseStats.GetValue(stat) ?? 0) < upTo)
+                return stat;
+            // (The game checks an item's Strength against her whole Strength, gear counted: points of her own only for what
+            // the gear does not give. Before, the worn items' needs were held against her own Strength alone: 142 of her
+            // own and 24 from gear at level 79, 166, ten past even a Spirit Monarch's 156. The guides: Gamer Guides' "Stat
+            // Points" and Spirit pages, icy-veins' Sorceress gear pages, read 2026-12-16: 156 for the Monarch, gear counted.)
+            if (stat == StatId.Strength && (player.GetStat(StatId.Strength) ?? 0) < StrengthFor(build.GearStrengthCap))
                 return stat;
         }
 
