@@ -109,6 +109,7 @@ public sealed class LevelExplorer : ILevelExplorer
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
     {
         ClearingAll = until is null;
+        _seenAlive.Clear();
         // (Looked through for something, a boss or a quest's object, not for its monsters: those are passed by unless they are
         // a danger. Levelling and a hunt for gold say so themselves.)
         var searches = until is not null && Field is { Clearing: false, OnlyWorth: null, Searching: false };
@@ -168,6 +169,8 @@ public sealed class LevelExplorer : ILevelExplorer
             if (roomDone is { } done && (Now() - done).TotalMilliseconds > 100)
                 Log($"Slow: {(Now() - done).TotalMilliseconds:F0} ms between two rooms.");
             var here = Player().Position;
+            if (ClearingAll)
+                Remember(here);
             // A room is not for walking into: it is a place monsters may be, and the game holds the monsters of the rooms
             // round her (read up to 70 off). Every room she passed within 35 of the middle of (on the way to another, or
             // arrived at) is looked at: what was in it was seen, and gone after (the walk to the nearest seen monster
@@ -235,6 +238,51 @@ public sealed class LevelExplorer : ILevelExplorer
         _passed = null;
         if (until?.Invoke() != true)
             await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (ClearingAll && until is null)
+            await BackToTheUnseenAsync(grid, level.Id, cancellationToken).ConfigureAwait(false);
+    }
+
+    // Every monster seen alive while a whole level is cleared, by where it was last seen: one gone out of sight was not
+    // seen to die. (Hell's Den of Evil, run2910 13:36: explored, nothing in sight at the end, the quest not done.)
+    private readonly Dictionary<UnitId, (MonsterId Class, Point At)> _seenAlive = [];
+    private const int MostGoneBackTo = 12;
+
+    private void Remember(Point here)
+    {
+        foreach (var m in Enemies(here, 200))
+            _seenAlive[m.Id] = (m.Class, m.Position);
+    }
+
+    // Back to where each monster seen alive was last seen, while it is not seen there or dead: the level is cleared only so.
+    private async Task BackToTheUnseenAsync(MapGrid grid, AreaId area, CancellationToken cancellationToken)
+    {
+        for (var tries = 0; tries < MostGoneBackTo; tries++)
+        {
+            var here = Player().Position;
+            Remember(here);
+            var inSight = Enemies(here, 200).Select(m => m.Id).ToHashSet();
+            // (Out of sight now and so not seen dead; those in sight the fight just passed by.)
+            var lost = _seenAlive.Where(e => !inSight.Contains(e.Key) && here.DistanceTo(e.Value.At) > 30).ToList();
+            if (tries == 0)
+                Log($"{area}: explored; {lost.Count} monsters seen alive went out of sight unseen dying"
+                    + (lost.Count > 0 ? $": {string.Join(", ", lost.Take(8).Select(e => $"{e.Value.Class} at {e.Value.At}"))}." : "."));
+            if (lost.Count == 0)
+                break;
+            var (id, (kind, at)) = lost.MinBy(e => here.DistanceTo(e.Value.At));
+            _seenAlive.Remove(id);
+            Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
+            try
+            {
+                await _walker.WalkToAsync(grid, at, arriveWithin: 8, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+            catch (NavigationStuckException stuck)
+            {
+                Log($"{stuck.Message} Skipping the {kind}.");
+            }
+        }
+
+        _seenAlive.Clear();
     }
 
     // The nearest she came for in sight that she has not gone to twice already (one that cannot be fought from there either).

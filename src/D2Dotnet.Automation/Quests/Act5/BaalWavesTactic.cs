@@ -28,6 +28,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     // hour: the same game's waves.)
     private DateTimeOffset _wavesBegunAt = DateTimeOffset.MinValue;
 
+    // Near enough to her waiting spot, both for going there and for being there. (Gone to beyond 6 but arrived within 10, she
+    // walked to it again every 200 ms loop, standing 7 to 10 off, 1.2 s idle each time: runs 2902-2905, 16 December 2026.)
+    private const int AsideWithin = 10;
+
     // Where the waves come out (where a wave's leader was first seen, alive), the leaders seen, and the last area skill
     // laid there. (One game's: unit ids and the throne's place.)
     private Point? _comeOut;
@@ -151,13 +155,13 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             // as wave 2 came on and died, 23:06, 15 December 2026.) Only gone to while none is near: walking back to it with
             // the wave on her, she never fought.
             if (throne is { } at && _services.NearestWalkable(new Point(at.X + 4, at.Y + 27), 10) is { } aside
-                && bot.Player().Position.DistanceTo(aside) > 6 && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
+                && bot.Player().Position.DistanceTo(aside) > AsideWithin && !_services.Enemies(bot.Player().Position, 20).Any(InTheRoom)
                 // (Nor while they stand between her and it, or on it: got clear of the Doom Knights 20 off, she teleported
                 // straight back through them to the spot and left the game at 45 %, run2881 09:18:28.)
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => InTheRoom(m) && (m.Position.DistanceTo(aside) <= 15
                     || Between(bot.Player().Position, aside, m.Position))))
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
-                await bot.WalkToAsync(aside, arriveWithin: 10, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await bot.WalkToAsync(aside, arriveWithin: AsideWithin, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
             // A wave's leader (Baal Subject 1 to 5, super uniques) seen: the waves have begun.
             // (Their bodies too: Baal Subject 4 was fought and killed on the walk back from town, never seen alive here.)
             if (bot.ReadMonsters().FirstOrDefault(m => m.Type == MonsterType.SuperUnique && bot.Player().Position.DistanceTo(m.Position) <= 60) is { } leader)
