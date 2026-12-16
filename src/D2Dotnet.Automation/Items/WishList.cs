@@ -228,7 +228,8 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
             return @base;
         if (now.ForCharsi.Value == item.Id || _of.Imbue.Best([item]) is not null)
             return new Wish(WishKind.Imbue, "for Charsi to imbue");
-        if (CharmRules.IsGood(_of.Data, _of.Gear, item, now.Her.Class) && item.IsIdentified)
+        // (Only as many as leave a 4x4 block of the bag free, the best first: a bag full of charms had no room for loot.)
+        if (item.IsIdentified && CharmRules.IsKept(_of.Data, _of.Gear, item, now.Carried, now.Her.Class))
             return new Wish(WishKind.Charm, "its magic helps her while she carries it");
         if (GivenUp?.Invoke(item) == true)
             return null;

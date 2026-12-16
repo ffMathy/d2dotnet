@@ -224,6 +224,30 @@ public sealed class ItemsTests
         Assert.False(sell.IsCharm(Of("cap")));
     }
 
+    [GoldenTheory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Barbarian)]
+    public void Charms_leave_a_4x4_block_of_the_bag_free_the_weakest_going(CharacterClass characterClass)
+    {
+        var sell = new SellPolicy(Data, Gear());
+        var her = Her(characterClass, level: 60, strength: 100);
+        Item Charm(string code, int id, int resist) => Of(code) with
+        {
+            Id = new UnitId((uint)id), Location = ItemLocation.Inventory, Quality = ItemQuality.Magic, IsIdentified = true,
+            Stats = new StatList([new Stat(StatId.FireResist, resist), new Stat(StatId.ColdResist, resist), new Stat(StatId.LightningResist, resist)]),
+        };
+        // Seven grand charms, one cell wide and three high: six fill six columns and leave four free, the seventh would not.
+        var grand = Enumerable.Range(1, 7).Select(n => Charm("cm3", 100 + n, 5 + n)).ToList();
+        var carried = grand.Select((c, n) => c with { Position = new Point(n, 0) }).ToList();
+        Assert.False(sell.IsKeptCharm(carried[0], her, carried));
+        Assert.All(carried.Skip(1), c => Assert.True(sell.IsKeptCharm(c, her, carried)));
+        // A small one fits under a grand one: still kept, whatever its rank.
+        var small = Charm("cm1", 200, 5);
+        Assert.True(sell.IsKeptCharm(small, her, carried));
+        Assert.True(CharmRules.LeavesFree(carried.Skip(1)));
+        Assert.False(CharmRules.LeavesFree(carried));
+    }
+
     [GoldenFact]
     public async Task The_carried_gear_is_explained_once_a_game()
     {

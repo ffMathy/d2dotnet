@@ -115,7 +115,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         var equipped = inventory.Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
         var grid = ItemGrid.Inventory(inventory.Items);
         // (A spare potion, wanted as it is, gives way to anything but another potion: a shop sells it again.)
-        bool Droppable(Item i) => (_guard.Wishes.For(i) is null || (i.IsPotion && !held.IsPotion)) && !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsGoodCharm(i, player);
+        bool Droppable(Item i) => (_guard.Wishes.For(i) is null || (i.IsPotion && !held.IsPotion)) && !KeepPolicy.IsKept(i) && !(KeepPolicy.IsSupply(i) && !i.IsPotion) && !_selling.IsKeptCharm(i, player, inventory.Items);
         ((int X, int Y) Cell, Item Out)? best = null;
         foreach (var (x, y) in grid.Positions(width, height))
         {
@@ -192,7 +192,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
             : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
             : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
             : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
-            : _selling.IsGoodCharm(i, player) ? 25
+            : _selling.IsKeptCharm(i, player, carried) ? 25
             : KeepPolicy.IsKept(i) ? 30
             : _selling.IsToSell(i, player, equipped) ? 1
             : keepPotions && i.IsPotion ? null
