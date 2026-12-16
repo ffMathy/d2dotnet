@@ -153,7 +153,10 @@ public sealed class LevelExplorer : ILevelExplorer
         var hunting = Engagement is { Purpose: FieldPurpose.Prizes };
         var seenWithin = hunting ? RoomSeenHunting : RoomSeenWithin;
         var goneTo = new Dictionary<UnitId, int>();
-        while ((visited.Count < rooms.Count || hunting && Wanted(Player().Position, goneTo) is not null) && until?.Invoke() != true)
+        // (A whole level cleared goes after the monsters still in sight too, once every room is seen: Hell's Den of Evil
+        // ended "towards Fallen, 43 away" at its last room, the quest never done, eight passes, run2907/2908 16 December 2026.)
+        var chasing = hunting || ClearingAll && Engagement is not null;
+        while ((visited.Count < rooms.Count || chasing && Wanted(Player().Position, goneTo) is not null) && until?.Invoke() != true)
         {
             // While levelling, 15 rooms in a row without a monster in sight: this game's monsters here are dead.
             if (until is not null && !hunting && quietRooms >= 15)
@@ -173,7 +176,7 @@ public sealed class LevelExplorer : ILevelExplorer
             var passedBy = Enumerable.Range(0, rooms.Count).Where(i => !visited.Contains(i) && _passed.Any(p => p.DistanceTo(rooms[i]) <= seenWithin)).ToList();
             visited.UnionWith(passedBy);
             _passed.Clear();
-            if (visited.Count >= rooms.Count && !hunting)
+            if (visited.Count >= rooms.Count && !chasing)
                 break;
             // Monsters in sight beyond the fight's reach (the game holds those within a few rooms of her): the room by the
             // nearest of them next, not the nearest room (every room of Tal Rasha's tomb was walked while farming). The
@@ -181,7 +184,7 @@ public sealed class LevelExplorer : ILevelExplorer
             // (After champions and chests: to the leader itself, where she can shoot at it. The room nearest to it, of those not
             // looked at yet, was gone to before: in the Ruined Fane one 18 off behind a wall led her to a room 39 off from it, and
             // she left the level without it.)
-            var leader = hunting ? Wanted(here, goneTo) : null;
+            var leader = hunting || chasing && visited.Count >= rooms.Count ? Wanted(here, goneTo) : null;
             var spot = leader is not null ? SpotToFightFrom(grid, here, leader.Position) : null;
             if (leader is not null)
                 goneTo[leader.Id] = goneTo.GetValueOrDefault(leader.Id) + 1;
