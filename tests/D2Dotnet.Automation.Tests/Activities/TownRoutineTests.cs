@@ -100,6 +100,21 @@ public sealed class TownRoutineTests
     }
 
     [Fact]
+    public async Task The_visit_as_a_chore_stops_between_two_tasks_and_still_ends_the_visit()
+    {
+        var h = new Harness("A", "B", "C");
+        var profile = new TownVisitProfile("test", [new("A", "first"), new("B"), new("C")]);
+        var context = new TownContext(profile, new TownVisitState());
+
+        var ran = await new D2Dotnet.Automation.Steps.Chores.ChoreRunner().RunAsync(h.Routine().Visit(context), () => h.Log.Count >= 2 ? "a higher wish" : null);
+
+        Assert.True(ran.BrokenOff);
+        Assert.Equal(["A [first]", "B"], h.Log);
+        Assert.Empty(h.Reporter.Reasons);
+        Assert.Equal(1, h.Town.Ended);
+    }
+
+    [Fact]
     public async Task The_panel_says_what_she_does_at_each_step_and_then_what_she_did_before()
     {
         var h = Harness.ForDefaults();

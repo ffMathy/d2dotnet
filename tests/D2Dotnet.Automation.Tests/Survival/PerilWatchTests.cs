@@ -16,27 +16,22 @@ public sealed class PerilWatchTests
     {
         var vitals = new VitalsHistory();
         var watch = new PerilWatch(vitals);
-        using var scope = watch.Begin("picking up the Gold", null, CancellationToken.None);
         vitals.Add(Start, 1000);
-        watch.Beat(Her(950), Start.AddMilliseconds(500));
-        Assert.False(scope.Token.IsCancellationRequested);
-        watch.Beat(Her(880), Start.AddMilliseconds(800));
-        Assert.True(scope.Token.IsCancellationRequested);
-        Assert.Contains("fell by 120", scope.Tripped);
+        Assert.Null(watch.Why(Her(950), Start.AddMilliseconds(500), null));
+        Assert.Contains("fell by 120", watch.Why(Her(880), Start.AddMilliseconds(800), null));
     }
 
     [Fact]
-    public void A_chore_is_broken_off_when_its_threat_comes_near_and_one_ended_is_no_longer_watched()
+    public void A_chore_is_broken_off_when_its_threat_comes_near_and_it_stays_broken_off()
     {
         var watch = new PerilWatch(new VitalsHistory());
-        var near = false;
-        var ended = watch.Begin("opening the chest", () => true, CancellationToken.None);
-        ended.Dispose();
-        using var scope = watch.Begin("opening the chest", () => near, CancellationToken.None);
-        watch.Beat(Her(1000), Start);
-        Assert.False(scope.Token.IsCancellationRequested);
-        near = true;
-        watch.Beat(Her(1000), Start.AddMilliseconds(50));
-        Assert.Equal("monsters that are a danger came near", scope.Tripped);
+        var (near, now) = (false, Start);
+        var breakOff = watch.BreakOff(() => Her(1000), () => now, () => near);
+        Assert.Null(breakOff());
+        (near, now) = (true, Start.AddMilliseconds(50));
+        Assert.Equal("monsters that are a danger came near", breakOff());
+        // (The walk ended on it: the chore still stops at its next mark, though the monster stepped back.)
+        near = false;
+        Assert.Equal("monsters that are a danger came near", breakOff());
     }
 }

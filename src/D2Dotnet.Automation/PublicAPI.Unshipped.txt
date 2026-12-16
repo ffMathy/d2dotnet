@@ -2139,17 +2139,10 @@ D2Dotnet.Automation.Survival.PerilOptions.Fall.init -> void
 D2Dotnet.Automation.Survival.PerilOptions.PerilOptions() -> void
 D2Dotnet.Automation.Survival.PerilOptions.Window.get -> System.TimeSpan
 D2Dotnet.Automation.Survival.PerilOptions.Window.init -> void
-D2Dotnet.Automation.Survival.PerilScope
-D2Dotnet.Automation.Survival.PerilScope.Chore.get -> string!
-D2Dotnet.Automation.Survival.PerilScope.Dispose() -> void
-D2Dotnet.Automation.Survival.PerilScope.Token.get -> System.Threading.CancellationToken
-D2Dotnet.Automation.Survival.PerilScope.Tripped.get -> string?
 D2Dotnet.Automation.Survival.PerilWatch
-D2Dotnet.Automation.Survival.PerilWatch.Beat(D2Dotnet.Game.MainPlayer! player, System.DateTime now) -> void
-D2Dotnet.Automation.Survival.PerilWatch.Begin(string! chore, System.Func<bool>? threat, System.Threading.CancellationToken outer) -> D2Dotnet.Automation.Survival.PerilScope!
+D2Dotnet.Automation.Survival.PerilWatch.BreakOff(System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<System.DateTime>! now, System.Func<bool>? threat) -> System.Func<string?>!
+D2Dotnet.Automation.Survival.PerilWatch.Why(D2Dotnet.Game.MainPlayer! player, System.DateTime now, System.Func<bool>? threat) -> string?
 D2Dotnet.Automation.Survival.PerilWatch.PerilWatch(D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Survival.PerilOptions? options = null) -> void
-D2Dotnet.Automation.Survival.SurvivalCheck.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?
-D2Dotnet.Automation.Survival.SurvivalCheck.Peril.init -> void
 D2Dotnet.Automation.Interaction.LootCollector.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?
 D2Dotnet.Automation.Interaction.LootCollector.Peril.init -> void
 D2Dotnet.Automation.Interaction.ShrineUser.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?
@@ -2225,8 +2218,13 @@ static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator !=(D2Dotnet.Automat
 static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator ==(D2Dotnet.Automation.Steps.Chores.ChoreResult? left, D2Dotnet.Automation.Steps.Chores.ChoreResult? right) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.ToString() -> string
+<<<<<<< HEAD
 static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostOfIt(System.Collections.Generic.IReadOnlyDictionary<string!, double>! stepTimes, int steps) -> string!
 D2Dotnet.Automation.Interaction.IObjectTouch
 D2Dotnet.Automation.Interaction.IObjectTouch.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.ObjectInteractor.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.QuestServices.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+=======
+D2Dotnet.Automation.Activities.TownRoutine.Visit(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Steps.Chores.Chore!
+D2Dotnet.Automation.Activities.LevellingActivity.Rounds(int level) -> D2Dotnet.Automation.Steps.Chores.Chore!
+>>>>>>> refs/heads/worktree-agent-ae09fba02f8acac8a

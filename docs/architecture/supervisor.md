@@ -86,3 +86,12 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   off is for what the chore's caller decides to do instead, not for what ends the activity.
 - **Migration**: the pick-up and the chests first (replacing `PerilScope`'s token), then the town visit's tasks, the
   levelling round, the walker's hops.
+- **Moved so far**: the pick-up of one item (`LootCollector`) and the opening of a chest or shrine (`ShrineUser`) are
+  chores run by a `ChoreRunner`, the break-off `PerilWatch.BreakOff` (her life falling fast, or the chore's threat
+  near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet chores: the
+  walk to the item (`IWalker`'s `until`) and the wait for the lid (`IObjectUse`'s `until`). `PerilScope` and the
+  heartbeat's `PerilWatch.Beat` are gone: nothing is cancelled mid-click any more.
+  The town visit is one too: `TownRoutine.Visit(context)` marks each task before it runs (its `Doing`, else its name),
+  and ends the visit (the dialog, the panels, the cursor) however it stops; `RunAsync` runs it to its end.
+  So is the levelling: `LevellingActivity.Rounds(level)` marks the start of each round (the errands, the choice of an
+  area, the trip, the points spent). Left to move: the walker's hops, and the long steps inside a round.
