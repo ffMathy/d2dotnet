@@ -222,9 +222,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // Not with monsters close (they stand over the items, and pick ups neither fight nor drink): the fight first,
             // the items after it.
             await _upkeep.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-            if (!_walk.Retreating && Beset(player, player.Position))
-                return;
+            // A quest's item is fetched all the same (as below). (Hell's Dark Wood: three Brutes came up as the Tree of
+            // Inifuss dropped its scroll, the pick-up took nothing, and the quest stopped with the scroll at her feet, run 2933.)
+            var beset = !_walk.Retreating && Beset(player, player.Position);
             var inventory = _reader.ReadInventory();
+            if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && (QuestItems.Contains(i.Class) || i.IsQuestItem)
+                    && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= Math.Max(range, QuestItemReach)))
+                return;
             // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
             // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what she has had
             // changed, 150 to 370 ms each time at the council's drops.)
@@ -237,7 +241,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
                 // shot at a pack in the Chaos Sanctuary so as not to walk into it, then went for the potion under it: 50% life
                 // and home by portal.) A quest's item is fetched all the same.
-                if ((QuestItems.Contains(i.Class) || await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false))
+                if ((QuestItems.Contains(i.Class) || (beset ? i.IsQuestItem : await IsWantedAsync(i, player, inventory, cancellationToken).ConfigureAwait(false)))
                     && (_walk.Retreating || QuestItems.Contains(i.Class) || i.IsQuestItem || !Beset(player, i.Position)))
                 {
                     item = i;
