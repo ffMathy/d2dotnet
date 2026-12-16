@@ -166,8 +166,8 @@ public sealed class NewRolesTests
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
         Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
-        // Bound after her attacks, before Teleport and the tome.
-        Assert.Equal([SkillId.FrozenArmor, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(4));
+        // Bound after her attacks, before Teleport and the tome (and her wand's Lower Resist, since 2026-12-16, after it).
+        Assert.Equal([SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(5));
     }
 
     // ---- ProfileSummons ----
@@ -202,7 +202,8 @@ public sealed class NewRolesTests
         foreach (var characterClass in Enum.GetValues<CharacterClass>().Where(c => !D2Dotnet.Automation.Tests.Characters.NewBuilds.Has(c)))
         {
             var policy = new ProfileImmunityPolicy();
-            // (The Sorceress's since 2026-12-14: the Grand Vizier of Chaos is immune to fire in every game of Nightmare.)
+            // (The Sorceress's since 2026-12-14: the Grand Vizier of Chaos is immune to fire in every game of Nightmare. Her
+            // Lower Resist since 2026-12-16 is a wand's on the swap, which this policy is not told of: the mercenary.)
             Assert.Equal(characterClass == CharacterClass.Sorceress ? ImmunityPlan.Mercenary : ImmunityPlan.Skip, policy.Plan(Context(Player(characterClass, Her, level: 30)), Foe(1, new Point(105, 100))));
         }
     }

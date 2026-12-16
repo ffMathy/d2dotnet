@@ -77,8 +77,13 @@ public static partial class Profiles
         // (GearEvaluator.NeedsOf's numbers for a Sorceress: 2 life a point of Vitality, 2 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 2,
-        // A fire immune (the Grand Vizier of Chaos from Nightmare on, whom Diablo waits for): the mercenary's.
-        Immunity = new ImmunityFallback(Mercenary: true),
+        // A fire immune (the Grand Vizier of Chaos from Nightmare on, whom Diablo waits for): a Lower Resist from a wand on
+        // the weapon swap first (SwapCurses: bought in Nightmare from level 30), then the mercenary's. Maxroll's Meteor
+        // Sorceress guide (read 2026-12-16): "purchase a Lower Resist Charge Wand from Nightmare Drognan ... great for breaking
+        // some Immune and highly Resistant monsters"; gamerguides' "How to deal with monster immunities" the same, at a fifth
+        // of its strength on an immune one (CurseMarks.Cursed): it breaks those just over 100, such as Hell's fire immunes
+        // with 100 to 110, not the Countess (fire 108 with her fire enchantment, cold 130: monstats' corruptrogue3).
+        Immunity = new ImmunityFallback(Curses: [SkillId.LowerResist], Mercenary: true),
         LifeShare = SkillId.StaticField,
         // A Teleport leaves the mana for one Fire Ball and one Meteor (those she has): hops spent her mana, and she met
         // Diablo at 2%.
