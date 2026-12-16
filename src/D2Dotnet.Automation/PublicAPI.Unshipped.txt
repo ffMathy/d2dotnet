@@ -2108,3 +2108,7 @@ virtual D2Dotnet.Automation.Quests.QuestActivity.TriesLevelHer.get -> bool
 ~override D2Dotnet.Automation.Survival.PotionsAtWork.ToString() -> string
 ~override D2Dotnet.Automation.Survival.VitalReading.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Survival.VitalReading.ToString() -> string
+D2Dotnet.Automation.Combat.AreaClearer.Mercenary.get -> D2Dotnet.Automation.Town.MercenaryState?
+D2Dotnet.Automation.Combat.AreaClearer.Mercenary.init -> void
+D2Dotnet.Automation.Town.MercenaryState.NeededAgainstImmunes.get -> bool
+D2Dotnet.Automation.Town.MercenaryState.NeededAgainstImmunes.set -> void

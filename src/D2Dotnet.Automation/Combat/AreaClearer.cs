@@ -57,6 +57,9 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
+    /// <summary>Her mercenary's state, told when she has to leave a monster none of her skills hurt while he is dead; null: not told.</summary>
+    public D2Dotnet.Automation.Town.MercenaryState? Mercenary { get; init; }
+
     // One her own hits make deadly: the lightning-enchanted whose bolts would kill her before it is dead.
     // (A level told it before, 13: a Barbarian of 12 with a full life fled what a Sorceress of 13 died of.)
     private bool TooDeadly(MainPlayer her, Monster monster) =>
@@ -113,6 +116,11 @@ public sealed class AreaClearer : INearbyFight
             var target = _selector.Next(player, grid, enemies);
             if (target is null)
             {
+                // Left alone, one none of her skills hurt, with nobody to kill it: her mercenary is needed back.
+                if (Mercenary is { MercenaryDead: true, NeededAgainstImmunes: false } his
+                    && _monsters.Enemies(player.Position, range).Any(m => _monsters.IsImmune(player, m) && worth?.Invoke(m) != false))
+                    his.NeededAgainstImmunes = true;
+
                 Step = outer; // (else each call nests one more "(looking for a fight)")
                 return;
             }

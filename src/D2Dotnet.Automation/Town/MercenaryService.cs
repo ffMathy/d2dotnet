@@ -63,6 +63,12 @@ public class MercenaryState
 
     /// <summary>When he died in the field (null: not seen).</summary>
     public DateTime? MercenaryDiedAt { get; set; }
+
+    /// <summary>
+    /// Whether, with him dead, she has had to leave a monster that none of her skills hurt: he is worth bringing back however
+    /// short his last life was. Cleared once he is back.
+    /// </summary>
+    public bool NeededAgainstImmunes { get; set; }
 }
 
 /// <summary>
@@ -609,8 +615,12 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// as much again (and what is kept for her weapon) stays with her; an hour after that death he is tried again.
     /// </summary>
     /// <param name="gold">Her gold, carried and stashed.</param>
+    // (His need first: with him dead after a life of under ten minutes, Baal's waves in Nightmare had Doom Knights immune to
+    // her fire stand on her until she left the game, round after round, her experience a minute down from 307,000 to 120,000,
+    // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
-        Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
+        State.NeededAgainstImmunes
+        || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
 
     private bool Hired() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
