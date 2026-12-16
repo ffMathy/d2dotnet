@@ -42,3 +42,25 @@ public sealed record ActivityStarted(string Title) : AutomationEvent;
 /// <summary>Which quest rewards she has not collected yet, told before each activity: the overlay's panel names them.</summary>
 /// <param name="Rewards">The rewards as a player says them ("Charsi's imbue"); empty: none waits.</param>
 public sealed record RewardsWaiting(IReadOnlyList<string> Rewards) : AutomationEvent;
+
+/// <summary>
+/// She aimed an attack: at a monster, or at the ground where a pack is or will be. The overlay draws a line from her to it
+/// with the skill's icon, one for each kind of attack.
+/// </summary>
+/// <param name="Kind">How the attack reaches: a missile that flies there, a blow, or a blast all round where it lands.</param>
+/// <param name="Skill">The skill cast; <see cref="SkillId.None"/> for her weapon's plain attack.</param>
+/// <param name="Target">Where it goes, in subtiles of her area.</param>
+public sealed record AttackAimed(AttackKind Kind, SkillId Skill, Point Target) : AutomationEvent;
+
+/// <summary>How an attack reaches its target.</summary>
+public enum AttackKind
+{
+    /// <summary>A missile that flies to it (a Fire Bolt, a Bone Spear, an arrow).</summary>
+    Bolt,
+
+    /// <summary>A blow of her weapon, or a skill that strikes with it.</summary>
+    Melee,
+
+    /// <summary>A blast that hits all round where it lands (a Meteor, a Frozen Orb, a Fire Ball).</summary>
+    Area,
+}

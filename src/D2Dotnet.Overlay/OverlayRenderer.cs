@@ -76,6 +76,7 @@ public sealed partial class OverlayRenderer : IDisposable
         DrawRoute(g, scene, world);
         DrawTeleports(g, scene, world);
         DrawEnemies(g, scene, world);
+        DrawTargets(g, scene, world);
         var layout = OverlayLayout.Of(size, scene.Menus, scene.Me is { } me ? new Point(me.X, me.Y) : null);
         DrawHalo(g, scene, (float)layout.Scale);
         var state = g.Save();

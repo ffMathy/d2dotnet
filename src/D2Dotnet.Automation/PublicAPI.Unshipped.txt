@@ -2225,3 +2225,36 @@ static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator !=(D2Dotnet.Automat
 static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator ==(D2Dotnet.Automation.Steps.Chores.ChoreResult? left, D2Dotnet.Automation.Steps.Chores.ChoreResult? right) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.ToString() -> string
+D2Dotnet.Automation.Combat.AttackAims
+D2Dotnet.Automation.Combat.AttackAims.Aimed(D2Dotnet.SkillId skill, D2Dotnet.Point target, bool blow = false) -> void
+D2Dotnet.Automation.Combat.AttackAims.AttackAims(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.Func<D2Dotnet.Data.SkillTraits?>! traits) -> void
+D2Dotnet.Automation.Combat.CrowdBlast.Aims.get -> D2Dotnet.Automation.Combat.AttackAims?
+D2Dotnet.Automation.Combat.CrowdBlast.Aims.init -> void
+D2Dotnet.Automation.Combat.SkillCast.Aims.get -> D2Dotnet.Automation.Combat.AttackAims?
+D2Dotnet.Automation.Combat.SkillCast.Aims.init -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.Aims.get -> D2Dotnet.Automation.Combat.AttackAims?
+D2Dotnet.Automation.Combat.SkillTableAttack.Aims.init -> void
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Aims.get -> D2Dotnet.Automation.Combat.AttackAims?
+D2Dotnet.Automation.Combat.SorceressMeteorTactics.Aims.init -> void
+D2Dotnet.Automation.Diagnostics.AttackAimed
+D2Dotnet.Automation.Diagnostics.AttackAimed.AttackAimed(D2Dotnet.Automation.Diagnostics.AttackKind Kind, D2Dotnet.SkillId Skill, D2Dotnet.Point Target) -> void
+D2Dotnet.Automation.Diagnostics.AttackAimed.Deconstruct(out D2Dotnet.Automation.Diagnostics.AttackKind Kind, out D2Dotnet.SkillId Skill, out D2Dotnet.Point Target) -> void
+D2Dotnet.Automation.Diagnostics.AttackAimed.Equals(D2Dotnet.Automation.Diagnostics.AttackAimed? other) -> bool
+D2Dotnet.Automation.Diagnostics.AttackAimed.Kind.get -> D2Dotnet.Automation.Diagnostics.AttackKind
+D2Dotnet.Automation.Diagnostics.AttackAimed.Kind.init -> void
+D2Dotnet.Automation.Diagnostics.AttackAimed.Skill.get -> D2Dotnet.SkillId
+D2Dotnet.Automation.Diagnostics.AttackAimed.Skill.init -> void
+D2Dotnet.Automation.Diagnostics.AttackAimed.Target.get -> D2Dotnet.Point
+D2Dotnet.Automation.Diagnostics.AttackAimed.Target.init -> void
+D2Dotnet.Automation.Diagnostics.AttackKind
+D2Dotnet.Automation.Diagnostics.AttackKind.Area = 2 -> D2Dotnet.Automation.Diagnostics.AttackKind
+D2Dotnet.Automation.Diagnostics.AttackKind.Bolt = 0 -> D2Dotnet.Automation.Diagnostics.AttackKind
+D2Dotnet.Automation.Diagnostics.AttackKind.Melee = 1 -> D2Dotnet.Automation.Diagnostics.AttackKind
+override D2Dotnet.Automation.Diagnostics.AttackAimed.<Clone>$() -> D2Dotnet.Automation.Diagnostics.AttackAimed!
+override D2Dotnet.Automation.Diagnostics.AttackAimed.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.AttackAimed.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.AttackAimed.ToString() -> string!
+override sealed D2Dotnet.Automation.Diagnostics.AttackAimed.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+static D2Dotnet.Automation.Combat.AttackAims.KindOf(D2Dotnet.Data.SkillTrait? trait, bool blow) -> D2Dotnet.Automation.Diagnostics.AttackKind?
+static D2Dotnet.Automation.Diagnostics.AttackAimed.operator !=(D2Dotnet.Automation.Diagnostics.AttackAimed? left, D2Dotnet.Automation.Diagnostics.AttackAimed? right) -> bool
+static D2Dotnet.Automation.Diagnostics.AttackAimed.operator ==(D2Dotnet.Automation.Diagnostics.AttackAimed? left, D2Dotnet.Automation.Diagnostics.AttackAimed? right) -> bool

@@ -42,6 +42,9 @@ public sealed class SkillCast
         (_caster, _aim, _targeter, _keys, _input, _clock) = (caster, aim, targeter, keys, input, clock);
     }
 
+    /// <summary>Where a cast at a unit is aimed is told through it, when it is an attack (the overlay's lines to her targets); none: not told.</summary>
+    public AttackAims? Aims { get; init; }
+
     /// <summary>The wait after the click: a click during a cast is ignored (the attack's burst's 40 ms plus 50 ms settle).</summary>
     public static readonly TimeSpan ClickSettle = TimeSpan.FromMilliseconds(90);
 
@@ -79,6 +82,7 @@ public sealed class SkillCast
         if (!await SelectAsync(player, skill, cancellationToken).ConfigureAwait(false))
             return false;
         var height = _aim.AimHeightFor(target);
+        Aims?.Aimed(skill, target.Position);
         using (SkillTableAttack.Hold(_targeter, target))
         {
             _aim.Aim(player.Position, target.Position, height);

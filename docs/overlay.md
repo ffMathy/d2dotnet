@@ -24,7 +24,7 @@ adds a ring on every chest near her, and her gold to the step:
 
 ## Show it
 
-`AddOverlay` registers the overlay with its own six contributors. Register yours after it, so that it adds to what they
+`AddOverlay` registers the overlay with its own eight contributors. Register yours after it, so that it adds to what they
 filled in:
 
 [!code-csharp[](samples/HowTo/Overlays.cs#Register)]
@@ -42,7 +42,9 @@ Without fonts given, it uses one of the system's; the SampleBot gives it the gam
 | `Quest`, `Step`, `Why`, `Rewards`, `Vitals`, `Character` | [`CharacterPanel`](xref:D2Dotnet.Overlay.Contributors.CharacterPanel) |
 | `Items` | [`Possessions`](xref:D2Dotnet.Overlay.Contributors.Possessions) |
 | `Me`, `Enemies` | [`WorldMarkers`](xref:D2Dotnet.Overlay.Contributors.WorldMarkers) |
+| `Wishes` | [`Wishes`](xref:D2Dotnet.Overlay.Contributors.Wishes) |
 | `Route`, `Teleports` | [`MovementTrace`](xref:D2Dotnet.Overlay.Contributors.MovementTrace) |
+| `Targets` | [`TargetLines`](xref:D2Dotnet.Overlay.Contributors.TargetLines): where she aimed her last bolt, blow and area skill, from the [`AttackAimed`](xref:D2Dotnet.Automation.Diagnostics.AttackAimed) events, each drawn as a line from her with the skill's icon from the game ([`SkillArt`](xref:D2Dotnet.Data.SkillArt)) |
 | `ActQuests` | [`ActQuests`](xref:D2Dotnet.Overlay.Contributors.ActQuests) |
 | `Events` | [`EventFeed`](xref:D2Dotnet.Overlay.Contributors.EventFeed): the last events, each drawn whole, wrapped over as many lines as it needs, with no time |
 

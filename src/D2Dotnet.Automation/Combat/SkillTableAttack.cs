@@ -249,6 +249,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// <summary>Her shots on their way: no more are sent at a target than it needs (null: a burst goes on until it is dead).</summary>
     public ShotsInFlight? Shots { get; init; }
 
+    /// <summary>Where each attack is aimed is told through it (the overlay's lines to her targets); none: not told.</summary>
+    public AttackAims? Aims { get; init; }
+
 
     // True while the skill's cooldown since its last cast is not over.
     private bool Cooling(SkillId skill) => Casts.Cooling(skill);
@@ -307,12 +310,16 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
         {
             _selected = skill;
+            Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
             await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (skill is null)
+        {
+            Aims?.Aimed(SkillId.None, target.Position, blow: true);
             _aim.Aim(player.Position, target.Position, height);
+        }
         else if (skill is { } chosen)
         {
             await SelectAsync(_caster, _keys, player, chosen, cancellationToken).ConfigureAwait(false);
@@ -341,6 +348,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 }
 
                 _aim.Aim(from.Position, lead?.At ?? aim.Position, lead is null ? height : 0);
+                Aims?.Aimed(chosen, lead?.At ?? aim.Position);
             }
 
             using var release = new Released(() => held?.Dispose());

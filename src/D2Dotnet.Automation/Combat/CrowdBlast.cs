@@ -134,6 +134,9 @@ public sealed class CrowdBlast : IAttackTactics
     /// <summary>Where the game casts a blast at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
+    /// <summary>Where each cast is aimed is told through it (the overlay's lines to her targets); none: not told.</summary>
+    public AttackAims? Aims { get; init; }
+
     /// <summary>Her level's walls, for the doorways a blast is cast on (null: none is looked for).</summary>
     public IPlayerGrid? Grid { get; init; }
 
@@ -358,6 +361,7 @@ public sealed class CrowdBlast : IAttackTactics
     {
         ArgumentNullException.ThrowIfNull(player);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, skill, cancellationToken).ConfigureAwait(false);
+        Aims?.Aimed(skill, at);
         // (Against the most mana she had meanwhile, not what she had as the round began: what she regains, the mercenary's
         // Meditation with it, hid the cost.)
         // Clicked on until her mana says it went (a click during the cast before is lost), half a second at the most.

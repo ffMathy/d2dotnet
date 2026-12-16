@@ -41,6 +41,9 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     /// <summary>Where the game casts a Meteor at all (null: anywhere).</summary>
     public SpotLine? Line { get; init; }
 
+    /// <summary>Where each cast is aimed is told through it (the overlay's lines to her targets); none: not told.</summary>
+    public AttackAims? Aims { get; init; }
+
     /// <summary>The Meteor's rules.</summary>
     /// <param name="monsters">The monsters near her and their fire resistance.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
@@ -156,6 +159,7 @@ public sealed class SorceressMeteorTactics : IAttackTactics, IAttackPreference, 
     {
         Cooldowns?.Cast(SkillId.Meteor, at);
         await SkillTableAttack.SelectAsync(_caster, _keys, player, SkillId.Meteor, cancellationToken).ConfigureAwait(false);
+        Aims?.Aimed(SkillId.Meteor, at);
         _aim.Aim(player.Position, at, 0);
         _input.RightClickStandingStill();
         // Until the cast is under way (at most 400 ms), so the next skill's key does not cut it short.

@@ -86,7 +86,9 @@ public static partial class AutomationServiceCollectionExtensions
         // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
         // weapon swap's charges (stage 47: the Amazon's Wand of Lower Resistance).
         services.TryAddSingleton(sp => new SkillCast(sp.Get<ISkillCaster>(), sp.Get<IScreenAim>(), sp.Get<IUnitTargeter>(), sp.Get<SkillKeyBinder>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>()));
+            sp.Get<IGameClock>()) { Aims = sp.Get<AttackAims>() });
+        // Where each attack is aimed, told for the overlay's lines to her targets.
+        services.TryAddSingleton(sp => new AttackAims(sp.Get<IAutomationEvents>(), () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton(sp => new WeaponSwapCast(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameInput>(), sp.Get<ISkillHotkeys>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(), sp.Log<WeaponSwapCast>()));
 
@@ -104,7 +106,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
-            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>() });
+            sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
         services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
         services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()));
@@ -113,7 +115,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
             sp.Log<CrowdBlast>())
         {
-            Line = sp.Get<SpotLine>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
+            Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())), Profiles = sp.Get<ICharacterProfileProvider>(),
         });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
@@ -135,6 +137,7 @@ public static partial class AutomationServiceCollectionExtensions
             Casts = sp.Get<SkillCooldowns>(),
             Economy = sp.Get<SkillEconomy>(),
             Shots = sp.Get<ShotsInFlight>(),
+            Aims = sp.Get<AttackAims>(),
             Lead = new ShotLead(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<MonsterMotionTracker>(), sp.Get<GameReader>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>().Time, sp.Log<ShotLead>()),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())),
         });
