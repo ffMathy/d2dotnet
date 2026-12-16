@@ -135,8 +135,11 @@ public sealed partial class BeltRefiller : IBeltRefill
                 Log(_logger, $"Drinking the {column.First().Class} in belt column {column.Key + 1} (more of its kind than the layout plans, or none planned): room for the potions waiting.");
                 foreach (var _ in column)
                 {
+                    // Until the potion has left the belt, at most 400 ms (a fixed 400 ms after each, 1.2 s idle in town for three).
+                    var held = _reader.ReadInventory().Belt.Items.Count;
                     _input.Press(_keys().UseBelt[column.Key]);
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
+                    for (var drunkBy = Now().AddMilliseconds(400); Now() < drunkBy && _reader.ReadInventory().Belt.Items.Count >= held;)
+                        await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "InventoryPanel.RefillBelt", cancellationToken).ConfigureAwait(false);
                 }
             }
 
