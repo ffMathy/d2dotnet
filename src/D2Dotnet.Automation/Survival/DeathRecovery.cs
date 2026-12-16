@@ -100,7 +100,9 @@ public sealed partial class DeathRecovery
             while (Now() < deadline && _reader.ReadMainPlayer() is { } p && (p.GetStat(StatId.Life) ?? 0) == 0)
             {
                 _input.PressKey(VirtualKeys.Escape);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "ComeBackFromDeath", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Until she is alive; 1.5 s caps an Escape the game did not take, and the next one goes.)
+                await _clock.UntilAsync(() => _reader.ReadMainPlayer() is not { } q || (q.GetStat(StatId.Life) ?? 0) > 0, TimeSpan.FromMilliseconds(1500),
+                    "ComeBackFromDeath", cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -171,9 +173,7 @@ public sealed partial class DeathRecovery
     {
         // A game still loading first (started during a new game's load, the old game's corpse still read: "could
         // not be picked up", and the bot stopped).
-        var loading = Now().AddSeconds(120);
-        while (_reader.ReadMenus().LoadingScreen && Now() < loading)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "CorpseGuard.Recover", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _clock.UntilAsync(() => !_reader.ReadMenus().LoadingScreen, TimeSpan.FromSeconds(120), "CorpseGuard.Recover", cancellationToken).ConfigureAwait(false);
         if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Log(_logger, "Dead at the start: back to life first.");

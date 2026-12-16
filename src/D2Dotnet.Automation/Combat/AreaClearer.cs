@@ -122,6 +122,7 @@ public sealed class AreaClearer : INearbyFight
             }
             else
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
+            // (Kept: the pace at which her mercenary's progress is looked at; his blows show in no flag of hers to wait on.)
             await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
             left = Left();
             var now = left.Sum(m => m.LifePercent);

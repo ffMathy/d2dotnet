@@ -156,10 +156,8 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             _panels.ClosePanels();
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             var rect = SlotRects[slot];
-            _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
-            _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            await ClickItemAsync(() => _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
             _panels.ClosePanels();
             item = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == worn.Id && i.Location == ItemLocation.Inventory);
             Log(_logger, item is null ? $"Could not take off the {worn.Class} for {what}." : $"Took off the {worn.Quality} {worn.Class} for {what}.");
@@ -179,12 +177,11 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             return false;
         }
 
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+        // (The anvil's flag is seen up; its region takes a click once drawn.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         var now = _reader.ReadInventory().Items.FirstOrDefault(i => i.Id == item.Id) ?? item;
-        _ui.ClickRightPanel(_inventory.CentreOf(now));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
-        _ui.ClickLeftPanel(DropRegion);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOf(now)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickLeftPanel(DropRegion), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         _proof.Proof($"{what}: the {item.Class}");
         // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
         // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
@@ -192,13 +189,16 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
         {
             _ui.ClickLeftPanel(button);
-            var deadline = DateTime.UtcNow.AddSeconds(4);
-            while (DateTime.UtcNow < deadline && Waiting(quest))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            // (Until the reward no longer waits; 4 s caps a button that missed. It went by the system's clock before.)
+            await _clock.UntilAsync(() => !Waiting(quest), TimeSpan.FromSeconds(4), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
             if (!Waiting(quest) || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+
+        // (The item handed over is gone from her items once the giver has it: the imbued one comes back as a new unit.
+        // 500 ms caps it, the fixed wait it was.)
+        await _clock.UntilAsync(() => !_reader.ReadInventory().Items.Any(i => i.Id == item.Id), TimeSpan.FromMilliseconds(500),
+            "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (quest != QuestId.Act1ToolsOfTheTrade)
@@ -242,19 +242,16 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 
         _panels.ClosePanels();
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _ui.ClickRightPanel(_inventory.CentreOf(weapon));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOf(weapon)), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
         var rect = SlotRects[GearSlot.Weapon];
-        _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2)), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } will)
         {
             int width = will.Info?.InventoryWidth ?? 2, height = will.Info?.InventoryHeight ?? 3;
             var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
             if (InventoryPanel.FreePlace(carried, width, height) is { } place)
             {
-                _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height));
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
+                await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height)), "Act3.WearOldWeapon", cancellationToken).ConfigureAwait(false);
             }
         }
 
@@ -278,6 +275,15 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         var worn = _reader.ReadInventory().Items.Any(i => i.Id == weapon.Id && i.Location == ItemLocation.Equipped);
         Log(_logger, worn ? $"Wearing her {weapon.Class} again instead of {inHand}." : $"Could not wear her {weapon.Class} again.");
         return worn;
+    }
+
+    // A click on an item (picked up, put down, worn, swapped), then until the cursor holds something else; 500 ms caps a
+    // click the game did not take (the fixed 400 and 500 ms waits it was).
+    private async Task ClickItemAsync(Action click, string why, CancellationToken cancellationToken)
+    {
+        var held = CursorItem.Held(_reader);
+        click();
+        await CursorItem.ChangedAsync(_clock, _reader, held, TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
     }
 
     private bool Met(QuestId quest) =>
@@ -316,18 +322,15 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             ?? throw new NavigationStuckException($"{item} is not in the inventory.");
         _panels.ClosePanels();
         await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _ui.ClickRightPanel(_inventory.CentreOf(will));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOf(will)), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
         var rect = SlotRects[GearSlot.Weapon];
-        _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
+        await ClickItemAsync(() => _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2)), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
         // What came off (the old weapon) back where the will was; remembered, to be worn again after the orb.
         UnitId? tookOff = null;
         if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } old)
         {
             tookOff = old.Id;
-            _ui.ClickRightPanel(_inventory.CentreOf(will));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
+            await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOf(will)), "Act3.WearInHand", cancellationToken).ConfigureAwait(false);
         }
 
         _panels.ClosePanels();

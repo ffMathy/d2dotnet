@@ -178,8 +178,27 @@ internal sealed class FakeClock : IGameClock
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default) =>
-        ValueTask.FromResult(done());
+    // (As the game clock: looked at every 25 ms until met or the cap is gone, the time moved on as it goes, and the wait
+    // listed once under its name when it was not met at once. Returning at once with the time standing still, a loop on the
+    // clock never ended.)
+    public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default)
+    {
+        if (done())
+            return ValueTask.FromResult(true);
+        Waits.Add(why);
+        for (var waited = TimeSpan.Zero; !done(); waited += Poll)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (waited >= timeout)
+                return ValueTask.FromResult(false);
+            Fake.Advance(Poll < timeout - waited ? Poll : timeout - waited);
+            OnWait?.Invoke();
+        }
+
+        return ValueTask.FromResult(true);
+    }
+
+    private static readonly TimeSpan Poll = TimeSpan.FromMilliseconds(25);
 
     public ClockWait? WaitOn(int managedThreadId) => null;
 

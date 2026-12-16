@@ -277,7 +277,8 @@ public sealed class CorpseAndDeathTests
         game.ReadMenus = () => new OpenMenus { LoadingScreen = seen && reads++ < 2 };
         var start = clock.Time.GetUtcNow();
         await new GameEntry(game.Reader, new KeptInput(), new Area(), clock, new Difficulties()).WaitForLoadAsync("test");
-        Assert.Equal(settle + (seen ? 500 : 0), (clock.Time.GetUtcNow() - start).TotalMilliseconds);
+        // (One poll of 25 ms with the loading screen up: it was a 250 ms tick.)
+        Assert.Equal(settle + (seen ? 25 : 0), (clock.Time.GetUtcNow() - start).TotalMilliseconds);
     }
 
     private sealed class Area : IClientArea

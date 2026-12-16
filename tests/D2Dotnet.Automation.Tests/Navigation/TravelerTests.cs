@@ -446,7 +446,8 @@ public sealed class TravelerTests
         await f.Waypoints.ActivateWaypointHereAsync();
         Assert.Equal(["use Act1WildernessWaypoint"], f.Navigation.Calls);
         Assert.Equal(["remember ColdPlains"], f.Registry.Calls);
-        Assert.Contains("ActivateWaypointHereOnce", f.Clock.Waits);
+        // (Activated once its menu is up, closed at once: no wait after it.)
+        Assert.DoesNotContain("ActivateWaypointHereOnce", f.Clock.Waits);
 
         // (On record now, in town, on a retreat: left alone.)
         f.Navigation.Calls.Clear();

@@ -165,14 +165,17 @@ public sealed partial class RepairService : IRepairBudget
             var whole = false;
             for (var up = 0; up < 2 && !whole; up++)
             {
+                // (The repair cursor is in no flag: the frames a click takes. The question is a dialog shown by no menu
+                // flag either: until a widget not shown before is, 250 ms capping it, the fixed wait it was.)
                 ui.ClickLeftPanel(RepairOneButton);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                var shown = ui.ShownWidgets();
                 ui.ClickRightPanel(_inventory.CentreOf(item));
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                await ui.WidgetShownAsync(shown, TimeSpan.FromMilliseconds(250), "TownChores.Repair", cancellationToken).ConfigureAwait(false);
                 if (up > 0)
                 {
                     _input.PressKey(VkUp);
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
                 _roles.Proof.Proof("the smith's question about a carried item");
@@ -198,10 +201,10 @@ public sealed partial class RepairService : IRepairBudget
     // The smith's shop open: what she wears repaired, all at once.
     private async Task RepairWornAsync(GameUi ui, MonsterId smith, double lowest, CancellationToken cancellationToken)
     {
+        // (No fixed wait after the click: the wait is for her gear's durability to go up.)
         ui.ClickLeftPanel(RepairButton);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
-        _roles.Proof.Proof("after the repair click");
         var repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
+        _roles.Proof.Proof("after the repair click");
         // Short of gold with the smith's shop open: the loot sold to him here (every smith buys) and the repair tried
         // again in the same shop. The repairs come before the visit's sale, which is where her gold comes from (run2611:
         // "Could not repair at Charsi (gold 1,809)", the game's "You do not have enough gold for that", then 15,115 gold
@@ -212,7 +215,6 @@ public sealed partial class RepairService : IRepairBudget
         if (!repaired && await _sale.SellLootToSmithAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
         {
             ui.ClickLeftPanel(RepairButton);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "TownChores.Repair", cancellationToken: cancellationToken).ConfigureAwait(false);
             repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         }
 

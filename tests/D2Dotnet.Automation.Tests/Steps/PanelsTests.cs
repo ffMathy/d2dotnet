@@ -99,12 +99,12 @@ public sealed partial class PanelsTests
         Assert.Equal(Enumerable.Repeat(VirtualKeys.Back, 8).Append(VirtualKeys.Return).Append(VirtualKeys.Return), input.Keys);
         Assert.Equal("12345", Assert.Single(input.Typed));
         Assert.Equal(
-            new[] { ("TownChores.StashGold", 500), ("TownChores.StashGold", 200), ("TownChores.WithdrawGold", 500) },
+            new[] { ("TownChores.StashGold", 500), ("TownChores.StashGold", 80), ("TownChores.WithdrawGold", 500) },
             clock.Waits);
     }
 
     [Fact]
-    public async Task A_stash_tab_is_clicked_at_its_centre_and_given_400_ms()
+    public async Task A_stash_tab_is_clicked_at_its_centre_and_given_the_frames_a_click_takes()
     {
         var (ui, input, clock) = Ui(new Area(0, 0, 3840, 2160), new NoCalibration());
         var stash = new StashPanel(ui, clock, StashLayout.Empty, HdLayout.Default);
@@ -112,7 +112,7 @@ public sealed partial class PanelsTests
         await stash.ShowPersonalTabOnceOpenAsync();
         var y = (int)Math.Round(2160 * 0.397) - 651 + 146 + 36;
         Assert.Equal(new[] { ("LeftClick", (236 + 82 + 97 + 2 * 195, y)), ("LeftClick", (236 + 82 + 97, y)) }, input.Clicks);
-        Assert.Equal(new[] { ("StashPanel.ShowTab", 400), ("StashPanel.Open", 400), ("StashPanel.Open", 300) }, clock.Waits);
+        Assert.Equal(new[] { ("StashPanel.ShowTab", 80), ("StashPanel.Open", 80), ("StashPanel.Open", 80) }, clock.Waits);
         Assert.NotNull(stash.FreePlace([], 1, 1));
     }
 
@@ -154,7 +154,8 @@ public sealed partial class PanelsTests
     {
         var input = new PanelInput();
         var clock = new WaitLog();
-        var reader = new GameReader(new GameProcess(new NoMemory()), new GameDatabase(new NoFiles()), default(GameOffsets));
+        // (An empty game: the dialogs' waits read its widgets and the cursor, and find nothing there.)
+        var reader = new D2Dotnet.Automation.Tests.Session.FakeGame().Reader;
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, area, () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, store, message => throw new InvalidOperationException(message), HdLayout.Default);
         return (ui, input, clock);
@@ -211,8 +212,20 @@ public sealed partial class PanelsTests
             return ValueTask.CompletedTask;
         }
 
-        public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default) =>
-            ValueTask.FromResult(done());
+        // (A wait on the game, logged with its cap.)
+        public ValueTask<bool> UntilAsync(Func<bool> done, TimeSpan timeout, string why, CancellationToken cancellationToken = default)
+        {
+            Waits.Add((why, (int)timeout.TotalMilliseconds));
+            // (Looked at every 25 ms as the game clock does, the time moved on until met or the cap is gone.)
+            for (var waited = TimeSpan.Zero; !done(); waited += TimeSpan.FromMilliseconds(25))
+            {
+                if (waited >= timeout)
+                    return ValueTask.FromResult(false);
+                _time.Advance(TimeSpan.FromMilliseconds(Math.Min(25, (timeout - waited).TotalMilliseconds)));
+            }
+
+            return ValueTask.FromResult(true);
+        }
 
         public ClockWait? WaitOn(int managedThreadId) => null;
         public IDisposable BeatOn(IHeartbeat heartbeat) => new NoBeat();

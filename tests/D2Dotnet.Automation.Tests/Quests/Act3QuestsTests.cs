@@ -364,8 +364,8 @@ public sealed class Act3QuestsTests
 
         Assert.Equal("Mephisto is not in sight from the moat.", stuck.Message);
         Assert.Contains($"MoveTo ({Bait.X}, {Bait.Y})", bot.Calls);
-        // (Waited for: twenty looks a quarter of a second apart.)
-        Assert.Equal(21, bot.Clock.Waits.Count(w => w == "MephistoQuest.Run"));
+        // (Waited for in one wait on him, its cap the 5.35 s of the twenty looks a quarter of a second apart it was.)
+        Assert.Equal(1, bot.Clock.Waits.Count(w => w == "MephistoQuest.Run"));
     }
 
     [Fact]
@@ -522,7 +522,8 @@ public sealed class Act3QuestsTests
             "The Golden Bird: hunting unique monsters for the Jade Figurine in SpiderForest.",
             "The Golden Bird: hunting unique monsters for the Jade Figurine in GreatMarsh.", "Drank the Potion of Life.",
         ], log.Lines);
-        Assert.Equal(["GoldenBirdQuest.Run"], bot.Clock.Waits);
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
 

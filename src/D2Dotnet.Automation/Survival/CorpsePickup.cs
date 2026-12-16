@@ -101,7 +101,9 @@ public sealed partial class CorpsePickup : ICorpsePickup
                 {
                     Log(_logger, $"Standing on her corpse: stepping off to {off}.");
                     await _walking.MoveToAsync(off, cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "PickUpCorpse", cancellationToken).ConfigureAwait(false);
+                    // (Until she is off it; 600 ms, the fixed wait it was, caps the step.)
+                    await _clock.UntilAsync(() => _player().Position.DistanceTo(corpse.Position) >= 3, TimeSpan.FromMilliseconds(600), "PickUpCorpse",
+                        cancellationToken).ConfigureAwait(false);
                 }
             }
 
@@ -111,7 +113,8 @@ public sealed partial class CorpsePickup : ICorpsePickup
             if (attempt == 0)
                 Log(_logger, $"Corpse: players {string.Join("; ", _reader.ReadPlayers().Select(p => $"{p.Name} {p.Id} at {p.Position} corpse {p.IsCorpse} mode {p.Mode}"))}; she wears {_reader.ReadInventory().Items.Count(i => i.Location == ItemLocation.Equipped)} items.");
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Player, corpse.Id, corpse.Position, "Corpse", null, (0, -15)), onScreen: attempt == 4, cancellationToken: cancellationToken).ConfigureAwait(false))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "PickUpCorpse", cancellationToken).ConfigureAwait(false);
+                // (Until the corpse is gone, picked up; a second, the fixed wait it was, caps a click that did not take.)
+                await _clock.UntilAsync(() => !_reader.ReadPlayers().Any(p => p.IsCorpse), TimeSpan.FromSeconds(1), "PickUpCorpse", cancellationToken).ConfigureAwait(false);
         }
 
         if (_reader.ReadPlayers().Any(p => p.IsCorpse))

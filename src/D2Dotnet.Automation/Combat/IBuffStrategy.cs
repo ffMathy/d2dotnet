@@ -152,9 +152,8 @@ public sealed class ProfileBuffs : IBuffStrategy
             var me = _player.Player();
             if (!await _cast.AtSelfAsync(me, buff.Skill, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false))
                 continue;
-            var deadline = _time.GetUtcNow() + TakeHold;
-            while (!(me = _player.Player()).HasState(buff.State) && _time.GetUtcNow() < deadline)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => _player.Player().HasState(buff.State), TakeHold, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
+            me = _player.Player();
             if (me.HasState(buff.State))
             {
                 CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");

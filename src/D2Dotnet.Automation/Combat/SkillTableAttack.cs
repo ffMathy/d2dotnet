@@ -364,7 +364,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
                 _input.RightClickStandingStill();
                 if (lead is not null)
                     Lead?.Shot(aim, chosen, lead);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(CastClickMs), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(CastClick, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
                 Lead?.Look();
                 // (Stage 50: a skill with a cooldown (Abyss) is cast once: the burst ends, and the next chooses another
                 // until it is over; the cast's animation is under way meanwhile, the next burst's first clicks wait it out.)
@@ -407,7 +407,12 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         }
 
         _input.LeftClick();
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+        // (Until the blow has begun and is over, her mode back to standing; 250 ms, the fixed wait it was, caps it all: a
+        // click that walks her up to it first, or one the game did not take.)
+        var clicked = _clock.Time.GetTimestamp();
+        await _clock.UntilAsync(() => !_player.Player().IsIdle, GameFrames.ClickTaken, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
+        if (TimeSpan.FromMilliseconds(250) - _clock.Time.GetElapsedTime(clicked) is var left && left > TimeSpan.Zero)
+            await _clock.UntilAsync(() => _player.Player().IsIdle, left, "ClassCombat.Attack", cancellationToken).ConfigureAwait(false);
     }
 
     // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
@@ -429,8 +434,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         public void Dispose() => release();
     }
 
-    // How often a burst clicks to cast.
-    private const int CastClickMs = 40;
+    // How often a burst clicks to cast: once a frame of the game (a click during a cast is ignored, none is wasted).
+    private static readonly TimeSpan CastClick = GameFrames.One;
 
     /// <summary>
     /// The attack skill to use now: of the class's skills that can be cast and selected (the right skill already, or

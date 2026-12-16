@@ -89,7 +89,8 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default));
         try
         {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
+            // (A frame of the game for it to read the unit as hovered before the click.)
+            await _clock.DelayAsync(GameFrames.One, "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
             _input.AimAt(_window.ToScreen(_playerPosition(), unit.Position, aim ?? (0, -20)));
             if (button == MouseButton.Right)
                 _input.RightClick();
@@ -110,7 +111,7 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
         return true;
     }
 
-    private static readonly TimeSpan HeldAfterClick = TimeSpan.FromMilliseconds(80);
+    private static readonly TimeSpan HeldAfterClick = GameFrames.Of(2);
 
     // Between two clicks of a run of them: two frames of the game, so each is seen.
     private static readonly TimeSpan BetweenClicks = TimeSpan.FromMilliseconds(30);

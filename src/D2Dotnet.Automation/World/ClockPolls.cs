@@ -19,4 +19,21 @@ internal static class ClockPolls
 
         return true;
     }
+
+    /// <summary>
+    /// <see cref="PollAsync"/> for the synchronous code (the panels' closer, the quest log's picture): until
+    /// <paramref name="done"/>, looked at once a frame of the game, at most <paramref name="limit"/>; true when it came.
+    /// </summary>
+    public static bool Poll(this IGameClock clock, Func<bool> done, TimeSpan limit, string why, CancellationToken cancellationToken = default)
+    {
+        var start = clock.Time.GetTimestamp();
+        while (!done())
+        {
+            if (clock.Time.GetElapsedTime(start) >= limit)
+                return false;
+            clock.Sleep(GameFrames.One, why, cancellationToken);
+        }
+
+        return true;
+    }
 }

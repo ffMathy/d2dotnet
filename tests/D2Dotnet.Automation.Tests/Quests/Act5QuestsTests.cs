@@ -137,7 +137,8 @@ public sealed class Act5QuestsTests
             "Prison of Ice: Anya thawed with Malah's potion.", $"Prison of Ice: Anya is placed at {Anya}.",
             "Malah gave ScrollOfResistance.",
         ], log.Lines);
-        Assert.Equal(["PrisonOfIceQuest.Run", "PrisonOfIceQuest.Run"], bot.Clock.Waits);
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.Equal(["PrisonOfIceQuest.Run"], bot.Clock.Waits);
         // (Not done while Malah's scroll is carried: the town's routine reads it.)
         Assert.False(quest.IsDone(Context));
         bot.SetItemsTo(bot.ReadItems().Where(i => i.Class != ItemId.ScrollOfResistance).ToList());
@@ -329,7 +330,8 @@ public sealed class Act5QuestsTests
 "Baal killed.", "Looted Baal: nothing lay there.",
             "Act5EveOfDestruction: the goal is met.",
         ], log.Lines);
-        Assert.Equal(["EveOfDestructionQuest.Run", "Quest.Counted"], bot.Clock.Waits);
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.Equal(["Quest.Counted"], bot.Clock.Waits);
     }
 
     [Fact]

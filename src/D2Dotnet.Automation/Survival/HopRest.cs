@@ -158,6 +158,7 @@ public sealed partial class HopRest : IHopRest
                 Log(_logger, $"Mana {me.ManaPercent}%: drinking from belt column {potion.Position.X + 1} before the next hop, nothing near.");
             }
 
+            // (Kept: the pace of the rest's looks and drinks; the loop's own test is what ends it, on her life, mana and what is near.)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HopRest", cancellationToken).ConfigureAwait(false);
             var last = me;
             me = _player();

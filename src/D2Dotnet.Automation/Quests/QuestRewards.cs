@@ -46,9 +46,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
         await services.TalkToAsync(giver, speech, cancellationToken).ConfigureAwait(false);
-        var since = services.Clock.Time.GetUtcNow();
-        while (Came().Count < handed.Count && services.Clock.Time.GetUtcNow() - since < Comes)
-            await services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "QuestRewards.Comes", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await services.Clock.UntilAsync(() => Came().Count >= handed.Count, Comes, "QuestRewards.Comes", cancellationToken).ConfigureAwait(false);
         if (Came().Any(i => i.Location == ItemLocation.Ground))
             await services.PickUpNearbyAsync(10, cancellationToken).ConfigureAwait(false);
         var came = Came();

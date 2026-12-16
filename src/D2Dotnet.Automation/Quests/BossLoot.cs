@@ -54,7 +54,7 @@ public sealed class BossLoot(QuestServices services)
     private const int FightWithin = 20, PickUpWithin = 30, MaxReturns = 2, Rounds = 3;
 
     // The modes of a monster dying and dead (monmode.txt: DT 0, DD 12).
-    private const uint Dying = 0, Dead = 12;
+    internal const uint Dying = 0, Dead = 12;
 
     // (The longest deaths, Diablo's and Baal's, take some seconds; what they drop lies once the body is down.)
     private static readonly TimeSpan DownWithin = TimeSpan.FromSeconds(10);

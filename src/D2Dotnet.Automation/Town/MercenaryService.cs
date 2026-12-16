@@ -473,7 +473,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 for (var i = 0; i < entry; i++)
                 {
                     _input.PressKey(VirtualKeys.Down);
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownChores.HireMercenary", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // (The entry lit is in no flag the reader has: the frames the game takes a key in.)
+                    await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.HireMercenary", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
                 await ConfirmAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -576,13 +577,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     private async Task<bool> HiredSettledAsync(CancellationToken cancellationToken = default)
     {
         // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for his own gold.)
-        var until = UtcNow.AddSeconds(State.MercenaryDead == true ? 0 : 5);
-        while (!Hired())
-        {
-            if (UtcNow >= until)
-                return false;
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "TownChores.HiredSettled", cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
+        if (!await _clock.UntilAsync(Hired, TimeSpan.FromSeconds(State.MercenaryDead == true ? 0 : 5), "TownChores.HiredSettled", cancellationToken).ConfigureAwait(false))
+            return false;
 
         State.MercenaryDead = false;
         return true;
@@ -651,7 +647,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (!await WaitAsync(New, 1.5, cancellationToken).ConfigureAwait(false))
         {
             _input.PressKey(VkUp);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.Confirm", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Yes lit is in no flag either: the frames a key takes.)
+            await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Confirm", cancellationToken: cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Return);
             await WaitAsync(New, 3, cancellationToken).ConfigureAwait(false);
         }
@@ -738,7 +735,8 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                 return;
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (What came off is on the cursor: until it is; 200 ms caps a slot that held nothing, the fixed wait it was.)
+            await _clock.UntilAsync(() => OnCursor() is not null, TimeSpan.FromMilliseconds(200), "TownChores.GearMercenary", cancellationToken).ConfigureAwait(false);
             if (OnCursor() is { } off)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(upgrade));

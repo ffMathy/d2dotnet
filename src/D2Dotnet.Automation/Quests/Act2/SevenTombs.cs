@@ -105,7 +105,8 @@ public sealed class SevenTombs : QuestActivity
         await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: Services.ImbuePanelOpen, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("The orifice's panel did not open.");
-        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(400), "SevenTombsQuest.PlaceStaff", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The panel is seen shown; it takes a click once drawn.)
+        await Services.Clock.DelayAsync(GameFrames.ClickTaken, "SevenTombsQuest.PlaceStaff", cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var staff = bot.ReadItems().FirstOrDefault(i => i.Location == ItemLocation.Inventory && i.Class == ItemId.HoradricStaff)
             ?? throw new NavigationStuckException("No Horadric Staff in the inventory.");
@@ -134,9 +135,9 @@ public sealed class SevenTombs : QuestActivity
             await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var deadline = Services.Clock.Time.GetUtcNow().AddSeconds(15);
-        while (Services.Clock.Time.GetUtcNow() < deadline && !bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal))
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(500), "SevenTombsQuest.EnterLair", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until the way down is there; looked at every 500 ms before.)
+        await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal), TimeSpan.FromSeconds(15),
+            "SevenTombsQuest.EnterLair", cancellationToken).ConfigureAwait(false);
         if (!await bot.UseObjectAsync(ObjectId.DurielsLairPortal, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("Could not go down to Duriel.");
         await bot.WaitForAreaAsync(AreaId.DurielsLair, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);

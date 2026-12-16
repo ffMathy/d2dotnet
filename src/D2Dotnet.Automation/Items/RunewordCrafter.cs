@@ -188,10 +188,12 @@ public sealed partial class RunewordCrafter
 
             _roles.Panels.ClosePanels();
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until the rune is on the cursor, then until it left it for the socket; 400 and 600 ms, the fixed waits they
+            // were, cap a click the game did not take.)
             _ui.ClickRightPanel(_inventory.CentreOf(stone));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => CursorItem.Held(_reader) == stone.Id, TimeSpan.FromMilliseconds(400), "Runewords.Make", cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_inventory.CentreOf(@base));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Runewords.Make", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => CursorItem.Held(_reader) != stone.Id, TimeSpan.FromMilliseconds(600), "Runewords.Make", cancellationToken).ConfigureAwait(false);
             await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_reader.ReadInventory().Items.Any(i => i.Id == stone.Id && i.Location == ItemLocation.Socket))
                 Log(_logger, $"Runeword: {rune} is in the {@base.Class}.");

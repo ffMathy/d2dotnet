@@ -75,7 +75,8 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         if (InventoryPanel.FreePlace(_reader.ReadInventory().Items, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1) is { } place)
         {
             _ui.ClickRightPanel(_panel.CentreOfCells(place, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            // (Until it left the cursor; 300 ms caps a click the game did not take.)
+            await CursorItem.ChangedAsync(_clock, _reader, held.Id, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
         }
 
         // No room for a quest item: swapped in for one droppable item (a place it covers that only item), which then
@@ -83,8 +84,10 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         if (_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Cursor) && (held.IsQuestItem || KeepPolicy.IsTreasure(held) || _guard.Wishes.For(held) is not null)
             && SwapPlace(held) is { } swap)
         {
+            var holding = CursorItem.Held(_reader);
             _ui.ClickRightPanel(_panel.CentreOfCells(swap.Cell, held.Info?.InventoryWidth ?? 1, held.Info?.InventoryHeight ?? 1));
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            // (Until the cursor holds the item swapped out; 400 ms caps a click the game did not take.)
+            await CursorItem.ChangedAsync(_clock, _reader, holding, TimeSpan.FromMilliseconds(400), "ClearCursor", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"No room for {held.Class}: swapped it in for {swap.Out.Class}.");
             if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor) is { } now)
             {
@@ -98,7 +101,8 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         {
             // No room: drop it at the player's feet.
             _guard.DropHeld(held, _player().Position);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
+            // (Until the cursor is empty; 300 ms caps a drop the game did not take.)
+            await _clock.UntilAsync(() => CursorItem.Held(_reader) is null, TimeSpan.FromMilliseconds(300), "ClearCursor", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"No room for {held.Class}: dropped it.");
         }
     }
@@ -152,12 +156,12 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
                 return;
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_panel.CentreOf(drop));
-            var deadline = Now().AddSeconds(2);
-            while (Now() < deadline && !_reader.ReadInventory().Items.Any(i => i.Id == drop.Id && i.Location == ItemLocation.Cursor))
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
+            // (Until it is on the cursor, 2 s capping a click the game did not take; then until it left it, 400 ms
+            // capping a drop it did not take.)
+            await _clock.UntilAsync(() => CursorItem.Held(_reader) == drop.Id, TimeSpan.FromSeconds(2), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
             await _panel.CloseAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _guard.DropHeld(drop, _player().Position);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => CursorItem.Held(_reader) != drop.Id, TimeSpan.FromMilliseconds(400), "MakeRoomFor", cancellationToken).ConfigureAwait(false);
             _loot.Value.Ignore(drop.Id);
             Log(_logger, $"Dropped {drop.Class} to make room for a {width}x{height} item.");
         }
@@ -243,8 +247,6 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
     /// <returns>How many town portals.</returns>
     // (Counted by D2Dotnet.Game.InventoryExtensions.TownPortalCharges, stage 11.)
     public int TownPortals() => _reader.ReadInventory().TownPortalCharges();
-
-    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);

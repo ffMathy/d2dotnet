@@ -84,12 +84,16 @@ public sealed partial class GameEntry
         while (Now() < titleDeadline && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection())
         {
             _input.PressKey(Space);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "Main", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Until past it; a second caps a key the title did not take yet, and the next one goes.)
+            await _clock.UntilAsync(() => _reader.ReadMapContext() is not null || _reader.IsInCharacterSelection(), TimeSpan.FromSeconds(1), "Main",
+                cancellationToken).ConfigureAwait(false);
         }
 
         if (!_reader.IsInCharacterSelection())
             return false;
         Log(_logger, "Past the title screen: at the character selection.");
+        // (Kept: the screen just past the title takes no clicks for a while, and nothing the reader has says when it
+        // does; the clicks after it are tried again, but the tab's are not.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(4000), "Main", cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
@@ -113,14 +117,16 @@ public sealed partial class GameEntry
         foreach (var y in new[] { 104, 90, 118 })
         {
             ClickFromRight(x: -234, y);
+            // (Kept: the tab's list of characters is in nothing the reader has, only the one selected; a list not shown
+            // yet costs a second a click below.)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(700), "GameSession.SelectOfflineCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
             for (var item = 0; item < 8; item++)
             {
                 ClickFromRight(x: -418, y: 232 + 184 * item);
                 if (await WaitUntilAsync(Wanted, seconds: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
+                    // (No pause after it: Play is clicked until the difficulty's choice shows.)
                     Log(_logger, $"Selected \"{_reader.ReadCharacterSelectionName()}\" in the Offline tab (item {item + 1} of its list).");
-                    await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "GameSession.SelectOfflineCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
                     return true;
                 }
             }
@@ -208,8 +214,9 @@ public sealed partial class GameEntry
         await WaitUntilAsync(() => !Loading() && _reader.ReadMainPlayer() is { Area: not AreaId.None }, seconds: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (loadingSeen)
             return;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), why, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen, seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until it shows, 1.5 s capping one that never comes; then until it is gone.)
+        if (await _clock.UntilAsync(() => _reader.ReadMenus().LoadingScreen, TimeSpan.FromMilliseconds(1500), why, cancellationToken).ConfigureAwait(false))
+            await WaitUntilAsync(() => !_reader.ReadMenus().LoadingScreen, seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>A click at the window's horizontal centre plus x, and anchorY of its height plus y (reference pixels).</summary>
@@ -230,19 +237,13 @@ public sealed partial class GameEntry
         _input.LeftClick();
     }
 
-    /// <summary>Checks <paramref name="condition"/> every 250 ms for <paramref name="seconds"/>; true once it holds.</summary>
+    /// <summary>Checks <paramref name="condition"/> as the clock polls, for <paramref name="seconds"/> at most; true once it holds.</summary>
+    // (Every 250 ms before: up to a quarter of a second lost on each screen of the way in.)
     public async Task<bool> WaitUntilAsync(Func<bool> condition, int seconds, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(condition);
-        var deadline = Now().AddSeconds(seconds);
-        while (Now() < deadline)
-        {
-            if (condition())
-                return true;
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(250), "GameSession.WaitUntil", cancellationToken: cancellationToken).ConfigureAwait(false);
-        }
-
-        return condition();
+        return await _clock.UntilAsync(condition, TimeSpan.FromSeconds(seconds), "GameSession.WaitUntil", cancellationToken).ConfigureAwait(false)
+               || condition();
     }
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;

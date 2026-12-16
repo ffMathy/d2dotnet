@@ -95,12 +95,19 @@ public sealed partial class CorpseRecovery
     {
         if (!Pending)
             return;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "CorpseGuard.PickedUp", cancellationToken: cancellationToken).ConfigureAwait(false);
         var before = _store.PendingLines().Skip(1).Where(l => l.Length > 0).ToList();
+        List<string> Missing(List<string> worn)
+        {
+            var left = before.ToList();
+            foreach (var item in worn)
+                left.Remove(item);
+            return left;
+        }
+
+        // (Until all she wore is worn again; a second, the fixed wait it was, caps it: what is still missing then is told.)
+        await _clock.UntilAsync(() => Missing(Gear()).Count == 0, TimeSpan.FromSeconds(1), "CorpseGuard.PickedUp", cancellationToken).ConfigureAwait(false);
         var now = Gear();
-        var missing = before.ToList();
-        foreach (var item in now)
-            missing.Remove(item);
+        var missing = Missing(now);
         if (missing.Count > 0)
             _proof.Failure($"The corpse is picked up, but she does not wear {string.Join(", ", missing)} again (worn now: {string.Join(", ", now)}).");
         else

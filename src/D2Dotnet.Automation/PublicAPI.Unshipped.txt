@@ -2268,3 +2268,8 @@ const D2Dotnet.Automation.Items.GearEvaluator.GuidePick = 40 -> double
 D2Dotnet.Automation.Items.GearEvaluator.IsGuidePick(D2Dotnet.Game.Item! item, D2Dotnet.Game.GearNeeds! needs) -> bool
 D2Dotnet.Automation.Characters.CharacterProfile.GuideRunewords.get -> System.Collections.Generic.IReadOnlyList<string!>!
 D2Dotnet.Automation.Characters.CharacterProfile.GuideRunewords.init -> void
+D2Dotnet.Automation.World.GameFrames
+const D2Dotnet.Automation.World.GameFrames.PerSecond = 25 -> int
+static D2Dotnet.Automation.World.GameFrames.ClickTaken.get -> System.TimeSpan
+static D2Dotnet.Automation.World.GameFrames.Of(double frames) -> System.TimeSpan
+static D2Dotnet.Automation.World.GameFrames.One.get -> System.TimeSpan

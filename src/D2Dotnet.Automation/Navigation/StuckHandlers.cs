@@ -252,16 +252,17 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         var ahead = path[Math.Min(3, path.Count - 1)];
         // Her own mercenary in the way (in a doorway: he does not step aside): back the way she came, so he
         // follows her out of it into the open, where she goes round him. Anything else: blocked on the map.
-        var mercenaryInWay = _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(here) <= 4
-            && m.Position.DistanceTo(ahead) < here.DistanceTo(ahead));
-        if (!mercenaryInWay)
+        bool MercenaryInWay(Point at) => _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(at) <= 4
+            && m.Position.DistanceTo(ahead) < at.DistanceTo(ahead));
+        if (!MercenaryInWay(here))
             return StuckResolution.NotMine;
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
             NavigationLog.Line(_logger, "Her mercenary is in the way: backing off for him to follow.");
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken).ConfigureAwait(false);
+            // (Until he is out of her way; 800 ms, the fixed wait it was, caps a mercenary who stays.)
+            await _clock.UntilAsync(() => !MercenaryInWay(_player.Player().Position), TimeSpan.FromMilliseconds(800), "WalkToCore", cancellationToken).ConfigureAwait(false);
         }
 
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");

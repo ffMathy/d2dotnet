@@ -309,8 +309,8 @@ public sealed class Act2QuestsTests
         placed.PortalsTo.Remove(ObjectId.DurielsLairPortal);
         var down = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new SevenTombs(placedServices).RunAsync(Context));
         Assert.Equal("Could not go down to Duriel.", down.Message);
-        // (Fifteen seconds of looking for the way down, half a second at a time.)
-        Assert.Equal(30, placed.Clock.Waits.Count(w => w == "SevenTombsQuest.EnterLair"));
+        // (Fifteen seconds of looking for the way down, in one wait on the portal.)
+        Assert.Equal(1, placed.Clock.Waits.Count(w => w == "SevenTombsQuest.EnterLair"));
     }
 
     [Theory]

@@ -158,6 +158,7 @@ public sealed class Act1QuestsTests
         Assert.True(progress.CairnStonesOpened("Her", Difficulty.Normal));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
         Assert.True(quest.IsDone(Context));
+<<<<<<< HEAD
         Assert.All(bot.Clock.Waits, w => Assert.Equal("SearchForCainQuest.OpenThePortal", w));
     }
 
@@ -173,6 +174,10 @@ public sealed class Act1QuestsTests
         // In reverse order, one stone lights a round: 6 + 5 + 4 + 3 + 2 + 1 touches, the portal up after the sixth round.
         Assert.Equal(21, bot.Calls.Count(c => c.StartsWith("UseObject CairnStone", StringComparison.Ordinal)));
         Assert.Contains("Entering the portal to Tristram.", log.Lines);
+=======
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.Empty(bot.Clock.Waits);
+>>>>>>> refs/heads/worktree-agent-a66f93342c606b738
     }
 
     [Fact]
@@ -404,7 +409,8 @@ public sealed class Act1QuestsTests
             "ProofQuestLog Act1ToolsOfTheTrade reward",
         ], bot.Calls);
         Assert.Equal("Act1's rewards waiting: Act1SistersBurialGrounds, Act1ToolsOfTheTrade.", log.Lines[0]);
-        Assert.Contains("RewardsQuest.Talk", bot.Clock.Waits);
+        // (What the game shows at once is not waited for: the waits end on it, no fixed time after.)
+        Assert.DoesNotContain("RewardsQuest.Talk", bot.Clock.Waits);
         Assert.True(rewards.IsDone(Context));
     }
 

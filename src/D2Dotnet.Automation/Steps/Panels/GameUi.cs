@@ -77,6 +77,19 @@ public sealed partial class GameUi
     /// <summary>Where the panels and their buttons are.</summary>
     public HdLayout Layout => _layout;
 
+    // (The reader the panels' waits look at: the dialogs that open on a click.)
+    internal GameReader Reader => _reader;
+
+    // A dialog that opens on a click (the gold's amount, the smith's "Repair ...? Yes, No") has no menu flag: it is a widget
+    // of the panel manager that was not shown before the click. The names of the widgets shown now, to wait on one more.
+    internal HashSet<string> ShownWidgets() => [.. _reader.ReadWidgets().Where(w => w.Value.IsShown).Select(w => w.Key)];
+
+    // Until a widget not in before is shown; false when the cap passed first. (Its name was never read: a "gave up" line in
+    // the log, after the cap that was the fixed wait before, says the game shows that dialog some other way.)
+    internal async Task<bool> WidgetShownAsync(HashSet<string> before, TimeSpan cap, string why, CancellationToken cancellationToken) =>
+        await _clock.UntilAsync(() => _reader.ReadWidgets().Any(w => w.Value.IsShown && !before.Contains(w.Key)), cap, why,
+            cancellationToken).ConfigureAwait(false);
+
     // The calibration of a window size, kept between runs: "scale index;inside x;inside y" in ui-<width>x<height>.txt
     // (IUiCalibrationStore).
     private (int Width, int Height) WindowSize()
@@ -122,8 +135,8 @@ public sealed partial class GameUi
         var before = _player().BaseStats.GetValue(stat) ?? 0;
         var done = await ClickUntilAsync(_layout.LeftAnchor, _layout.LeftPanel, (_layout.StatButtonX, _layout.StatButtonY[index]),
             () => (_player().BaseStats.GetValue(stat) ?? 0) > before, cancellationToken).ConfigureAwait(false);
+        // (No settle after it: the point is seen spent in memory, and a click the game missed right after is tried again.)
         if (done) LogStatSpent(_logger, stat, before + 1); else _failed($"Could not spend a stat point on {stat}.");
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "GameUi.SpendStatPoint", cancellationToken).ConfigureAwait(false);
         return done;
     }
 
@@ -150,7 +163,8 @@ public sealed partial class GameUi
         var tab = 3 - description.Page;
         ClickAt(_layout.RightAnchor, _layout.RightPanel,
             (_layout.SkillTabX[tab] + _layout.SkillTabWidth / 2, _layout.SkillTabY + _layout.SkillTabHeight / 2), inside: (0, 0));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
+        // (The tab shown is in no flag the reader has: the frames the game takes a click in.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
 
         var before = LevelOf(skill);
         var others = _player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
@@ -161,7 +175,6 @@ public sealed partial class GameUi
         if (hit.Count > 0)
             throw new AutomationStoppedException($"A click meant for {skill} spent a point on {string.Join(", ", hit)}: the skill tree positions are off.");
         if (done) LogSkillSpent(_logger, skill, before + 1); else _failed($"Could not spend a skill point on {skill}.");
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
         return done;
     }
 
@@ -234,7 +247,9 @@ public sealed partial class GameUi
         if (menus.Character || menus.SkillTree || menus.Inventory)
         {
             _input.PressKey(VirtualKeys.Escape);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameUi.ClosePanels", cancellationToken).ConfigureAwait(false);
+            // (Until the panels are shut in memory; the second caps a game that missed the key, for the caller to see.)
+            await _clock.UntilAsync(() => _reader.ReadMenus() is { Character: false, SkillTree: false, Inventory: false },
+                TimeSpan.FromSeconds(1), "GameUi.ClosePanels", cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -245,10 +260,8 @@ public sealed partial class GameUi
         if (isOpen())
             return;
         _input.Press(key);
-        var deadline = Now().AddSeconds(2);
-        while (!isOpen() && Now() < deadline)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
-        if (!isOpen())
+        // (Until the panel's flag is up; the 2 s cap a game that missed the key.)
+        if (!await _clock.UntilAsync(isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))
         {
             // (What else was open and what she was doing, for its cause: run 2835 stopped so at 19:41 after the Ancients,
             // with nothing to tell why.)
@@ -256,7 +269,9 @@ public sealed partial class GameUi
             PanelNotOpen(_logger, key.ToString(), _reader.ReadMenus().ToString(), me.Mode.ToString(), me.Area.ToString());
             throw new AutomationStoppedException("A panel did not open.");
         }
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
+
+        // (Its flag is up a frame before its buttons take a click.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false);
     }
 
     // Clicks a button and waits for done(); the first time, tries the scales and the points inside the button.
@@ -271,21 +286,16 @@ public sealed partial class GameUi
         foreach (var (index, scale, inside) in tries)
         {
             ClickAt(anchor, panel, button, inside, scale());
-            var deadline = Now().AddMilliseconds(700);
-            while (Now() < deadline)
+            // (Until the point is seen spent; 700 ms caps a click that missed the button, to try the next point.)
+            if (await _clock.UntilAsync(done, TimeSpan.FromMilliseconds(700), "GameUi.ClickUntil", cancellationToken).ConfigureAwait(false))
             {
-                if (done())
+                if (_calibration is null)
                 {
-                    if (_calibration is null)
-                    {
-                        _calibration = (scale, inside);
-                        SaveCalibration(index, inside);
-                    }
-
-                    return true;
+                    _calibration = (scale, inside);
+                    SaveCalibration(index, inside);
                 }
 
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "GameUi.ClickUntil", cancellationToken).ConfigureAwait(false);
+                return true;
             }
         }
 
@@ -308,8 +318,6 @@ public sealed partial class GameUi
         () => _window.ClientArea().Height / _layout.ReferenceHeight,
         () => Math.Min(_window.ClientArea().Width / _layout.ReferenceWidth, _window.ClientArea().Height / _layout.ReferenceHeight),
     ];
-
-    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 
     [LoggerMessage(Level = LogLevel.Information, Message = "A panel did not open with {Key}: open {Menus}; her mode {Mode}, in {Area}.")]
     private static partial void PanelNotOpen(ILogger logger, string key, string menus, string mode, string area);

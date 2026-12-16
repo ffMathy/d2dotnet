@@ -118,10 +118,11 @@ public sealed class CubePanel
     }
 
     // (Fixed waits before: 400 ms an item, 1,200 ms the transmute; 4 s of standing for each rejuvenation potion made.)
+    // (A second caps a click the game did not take.)
     private async Task CursorChangedAsync(UnitId? before, string why, CancellationToken cancellationToken) =>
-        await _clock.PollAsync(() => Held() != before, TimeSpan.FromSeconds(1), why, cancellationToken).ConfigureAwait(false);
+        await CursorItem.ChangedAsync(_clock, _reader, before, TimeSpan.FromSeconds(1), why, cancellationToken).ConfigureAwait(false);
 
-    private UnitId? Held() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor)?.Id;
+    private UnitId? Held() => CursorItem.Held(_reader);
 
     private HashSet<UnitId> InCube() => [.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Cube).Select(i => i.Id)];
 }

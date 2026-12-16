@@ -75,9 +75,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
             .Do(async _ =>
             {
                 // (The forge takes blows only once the stone is set: opened, not while it opens. Then three, as the orb takes two.)
-                var set = Services.Clock.Time.GetUtcNow();
-                while (bot.ReadObjects().Any(o => o.Class == ObjectId.HellForge && o.Mode != Opened) && Services.Clock.Time.GetUtcNow() - set < Opens)
-                    await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "HellForgeQuest.Opens", cancellationToken).ConfigureAwait(false);
+                await Services.Clock.OpenedAsync(bot.ReadObjects, o => o.Class == ObjectId.HellForge, Opens, "HellForgeQuest.Opens", cancellationToken).ConfigureAwait(false);
                 await ReadyForTheRewardAsync(cancellationToken).ConfigureAwait(false);
                 lying = RunesLying(forge);
                 try
@@ -109,7 +107,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         {
             if (Services.Enemies(bot.Player().Position, Clear).Any())
                 await bot.FightNearbyAsync(Clear, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(50), "HellForgeQuest.Reward", cancellationToken).ConfigureAwait(false);
+            // (A look between fights, ended the moment the reward lies.)
+            await Services.Clock.UntilAsync(RewardLies, TimeSpan.FromMilliseconds(50), "HellForgeQuest.Reward", cancellationToken).ConfigureAwait(false);
         }
 
         if (RewardLies())

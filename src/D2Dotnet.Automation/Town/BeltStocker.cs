@@ -90,9 +90,9 @@ public sealed partial class BeltStocker
                 Log(_logger, $"Belt column {column + 1} holds {belt.Items.First(i => i.Position.X % 4 == column).Class}, more columns of it than wanted: drinking it empty for another kind.");
             told = column;
             _input.Press(_keys.Keys.UseBelt[column]);
-            // (The next as soon as this one is gone from the belt.)
-            for (var waited = 0; waited < 700 && _reader.ReadInventory().Belt.Items.Count >= belt.Items.Count; waited += 20)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(20), "TownChores.FreeBeltForHealing", cancellationToken).ConfigureAwait(false);
+            // (The next as soon as this one is gone from the belt; 700 ms caps a key the game did not take.)
+            await _clock.UntilAsync(() => _reader.ReadInventory().Belt.Items.Count < belt.Items.Count, TimeSpan.FromMilliseconds(700),
+                "TownChores.FreeBeltForHealing", cancellationToken).ConfigureAwait(false);
         }
     }
 

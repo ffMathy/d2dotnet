@@ -53,10 +53,9 @@ public sealed class InventoryPanel
         if (_reader.ReadMenus().Inventory)
             return;
         _input.Press(_keys().Inventory);
-        var deadline = Now().AddSeconds(2);
-        while (!_reader.ReadMenus().Inventory && Now() < deadline)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false);
+        // (Until its flag is up, 2 s capping a key the game missed; then the frames before its grid takes a click.)
+        if (await _clock.UntilAsync(() => _reader.ReadMenus().Inventory, TimeSpan.FromSeconds(2), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false))
+            await _clock.DelayAsync(GameFrames.ClickTaken, "InventoryPanel.Open", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Closes the inventory with its key (nothing when it is closed).</summary>
@@ -65,8 +64,7 @@ public sealed class InventoryPanel
         if (!_reader.ReadMenus().Inventory)
             return;
         _input.Press(_keys().Inventory);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "InventoryPanel.Close", cancellationToken).ConfigureAwait(false);
+        // (Until its flag is down; 1 s caps a key the game missed.)
+        await _clock.UntilAsync(() => !_reader.ReadMenus().Inventory, TimeSpan.FromSeconds(1), "InventoryPanel.Close", cancellationToken).ConfigureAwait(false);
     }
-
-    private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 }

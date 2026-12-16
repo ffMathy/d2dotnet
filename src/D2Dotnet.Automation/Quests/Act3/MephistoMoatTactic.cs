@@ -109,16 +109,15 @@ public sealed class MephistoMoatTactic : IBossTactic
             if (round > 0)
                 await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
             await MoveToAsync(Bait, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await clock.DelayAsync(TimeSpan.FromMilliseconds(350), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-            for (var wait = 0; wait < 20 && Mephisto() is null; wait++)
-                await clock.DelayAsync(TimeSpan.FromMilliseconds(250), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (Mephisto() is null)
+            // (Until he is in sight: 350 ms and twenty looks 250 ms apart before, the same 5.35 s as its cap.)
+            if (!await clock.UntilAsync(() => Mephisto() is not null, TimeSpan.FromMilliseconds(5350), "MephistoQuest.Run", cancellationToken).ConfigureAwait(false))
                 throw new NavigationStuckException("Mephisto is not in sight from the moat.");
             foreach (var (spot, pause) in Round)
             {
                 await MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (spot != Stand)
                 {
+                    // (Kept: the lure's pauses are his walk round the moat, timed against him live, not a wait for a sign.)
                     await clock.DelayAsync(TimeSpan.FromMilliseconds(pause), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
@@ -128,8 +127,9 @@ public sealed class MephistoMoatTactic : IBossTactic
                 var until = clock.Time.GetUtcNow().AddMilliseconds(pause);
                 if (await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
                     Log("A town portal standing at the moat.");
-                while (clock.Time.GetUtcNow() < until && !(Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 27))
-                    await clock.DelayAsync(TimeSpan.FromMilliseconds(100), "MephistoQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (until - clock.Time.GetUtcNow() is var left && left > TimeSpan.Zero)
+                    await clock.UntilAsync(() => Mephisto() is { } m && bot.Player().Position.DistanceTo(m.Position) <= 27, left, "MephistoQuest.Run",
+                        cancellationToken).ConfigureAwait(false);
             }
 
             await bot.FightNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);

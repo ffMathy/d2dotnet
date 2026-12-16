@@ -43,7 +43,8 @@ public sealed class RiteOfPassage : QuestActivity
         q.Log("Rite of Passage: to the Ancients on Arreat Summit.");
         await bot.TravelToAsync(AreaId.ArreatSummit, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _ancients.FightAsync(TheAncients(bot.Player()), cancellationToken).ConfigureAwait(false);
-        await Services.Clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "RiteOfPassageQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until the quest log says it is done; 2 s, the fixed wait it was, caps it.)
+        await Services.Clock.UntilAsync(() => IsDone(q.Context), TimeSpan.FromSeconds(2), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false);
         bot.Proof(IsDone(q.Context) ? "the Ancients beaten" : "the Ancients not beaten");
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
     }
