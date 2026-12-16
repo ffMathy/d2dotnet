@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace D2Dotnet.Game;
 
 /// <summary>
@@ -31,6 +33,12 @@ public sealed record GearNeeds
 
     /// <summary>What a percent of <see cref="SpellElement"/>'s <c>-% enemy fire resistance</c> is worth.</summary>
     public double ElementPiercePercent { get; init; } = 2;
+
+    /// <summary>
+    /// The runewords the guides for the build pick (runes.txt names, as "Ancients' Pledge"): worth more than their stats
+    /// to the gear's weigher. None: the mercenary's, and a build no guide was read for.
+    /// </summary>
+    public IReadOnlyCollection<string> GuideRunewords { get; init; } = [];
 
     /// <summary>True for a caster: cast rate and mana count, weapon damage and attack rating hardly.</summary>
     public bool Caster { get; init; }
@@ -133,7 +141,7 @@ public static class GearValue
     {
         ArgumentNullException.ThrowIfNull(needs);
         return Resistances(totals, needs) + needs.Defense.Of(totals.Defense) + AttackSpeed(totals.Attack, needs) + Rates(new GearTotals(0, 0, 0, 0, Breakpoints.Reached(RateKind.Cast, needs.Class, totals.Cast),
-            Breakpoints.Reached(RateKind.HitRecovery, needs.Class, totals.HitRecovery), Breakpoints.Reached(RateKind.Block, needs.Class, totals.Block), 0), needs);
+            Breakpoints.Reached(RateKind.HitRecovery, needs.Class, totals.HitRecovery), Breakpoints.Reached(RateKind.Block, needs.Class, totals.Block), 0), needs, stepped: true);
     }
 
     /// <summary>As <see cref="Whole"/> with every percent of a rate counted, step or none: never less than it.</summary>
@@ -167,8 +175,32 @@ public static class GearValue
 
     private const double AttackSpeedPoint = 0.8;
 
-    private static double Rates(GearTotals totals, GearNeeds needs) =>
-        totals.Cast * (needs.Caster ? 1.5 : 0.2) + totals.HitRecovery * (needs.Caster ? 0.6 : 0.4) + totals.Block * 0.2;
+    // (Stepped: the totals are the steps reached, and a caster's cast rate is worth the casts a second it gains; else every
+    // percent at the most a percent of it is worth on a step, so Smooth is never below Whole and AtMost bounds it.)
+    private static double Rates(GearTotals totals, GearNeeds needs, bool stepped = false) =>
+        (needs.Caster ? stepped ? CastSpeed(needs.Class, totals.Cast) : totals.Cast * CastSlope(needs.Class) : totals.Cast * 0.2)
+        + totals.HitRecovery * (needs.Caster ? 0.6 : 0.4) + totals.Block * 0.2;
+
+    // What a percent more casts a second is worth to a caster.
+    // A breakpoint is worth the casts it adds, frame by frame (Breakpoints, the same frames as MainPlayer.CastingFrames):
+    // a Sorceress's 20% (13 frames to 11) adds 18% more casts, her 63% (to 9) 44%. 2.1 a percent keeps her
+    // 63%, the guides' aim ("Aim for the 63 or 105% FCR Breakpoint": maxroll.gg's Meteor Sorceress; "Prioritize reaching the
+    // Breakpoints at 37% and 63%": its levelling guide), at what it was worth before (1.5 a percent of the rate), and makes
+    // the first steps, which a lone runeword or a pair of gloves gives, worth more than their percent: one lost for 45
+    // resistance points (a Peace for her Stealth, live run of 16 December, 17:35, "the outfit +11") costs more than before.
+    private const double CastSpeedPercent = 2.1;
+
+    private static double CastSpeed(CharacterClass characterClass, int percent) =>
+        CastSpeedPercent * 100 * ((double)Breakpoints.Frames(RateKind.Cast, characterClass, 0) / Breakpoints.Frames(RateKind.Cast, characterClass, percent) - 1);
+
+    // The most a percent of cast rate is worth on any step of the class's: Smooth's and AtMost's rate.
+    private static double CastSlope(CharacterClass characterClass) => CastSlopes[Math.Clamp((int)characterClass, 0, CastSlopes.Length - 1)];
+
+    private static readonly ImmutableArray<double> CastSlopes =
+    [
+        .. Enumerable.Range(0, Enum.GetValues<CharacterClass>().Max(c => (int)c) + 1)
+            .Select(c => Breakpoints.Steps(RateKind.Cast, (CharacterClass)c).Select(step => CastSpeed((CharacterClass)c, step) / step).DefaultIfEmpty(0).Max()),
+    ];
 
     /// <summary>
     /// What wearing <paramref name="item"/> instead of <paramref name="replaced"/> (none: into an empty slot) adds to the

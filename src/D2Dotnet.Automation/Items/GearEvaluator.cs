@@ -251,6 +251,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
             // (Stage 42: her profile's; were the class tables, which Profiles.Generic keeps.)
             LifePerVitality = profile.LifePerVitality,
             ManaPerEnergy = profile.ManaPerEnergy,
+            GuideRunewords = profile.GuideRunewords,
         };
     }
 
@@ -371,19 +372,28 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // Broken (no durability left: the stat is gone): worth nothing worn, so anything for the slot replaces it.
         if (KeepPolicy.IsBroken(item))
             return 0;
-        return GearValue.Alone(item, needs) + Extra(item);
+        return GearValue.Alone(item, needs) + Extra(item, needs);
     }
 
     /// <summary>What a belt's row of four potions is worth, in points of life.</summary>
     public const int BeltRow = 35;
 
-    // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read).
-    internal double Extra(Item item)
+    /// <summary>
+    /// What a runeword the guides for her build pick (<see cref="Characters.CharacterProfile.GuideRunewords"/>) weighs more
+    /// than its stats: about two runewords' worth (<see cref="RunewordPlanner.WorthMaking"/> is 8), so a guide's pick goes
+    /// first and the scoring decides among the rest. (Peace, which no guide gives a Sorceress, beat her Stealth by 11 on
+    /// its resistances at 17:35 on 16 December, her cast rate lost.)
+    /// </summary>
+    public const double GuidePick = 40;
+
+    // What GearValue does not see: a belt's rows of potions, and a runeword (not all its stats are read), more for a
+    // guide's pick for the build whose needs these are.
+    internal double Extra(Item item, GearNeeds needs)
     {
         var extra = 0.0;
         // (Leaf, made, was not taken for an upgrade while its stats went unread; they are read now: a little only.)
         if (item.IsRuneword)
-            extra += 20;
+            extra += 20 + (IsGuidePick(item, needs) ? GuidePick : 0);
         // A belt's rows hold potions (a Sash 2, a Belt 3, a Plated Belt 4): four more at a key's press, each a good part of
         // her life or mana, against an affix's 60 life once. (At 10 a row a Light Belt of 83 life kept off every belt of four
         // rows at level 60, 8 potions at hand and 17 in the pack.)
@@ -391,6 +401,23 @@ public sealed partial class GearEvaluator : IItemEvaluator
             extra += new Belt { Equipped = item.Class }.Rows * BeltRow;
         return extra;
     }
+
+    /// <summary>True for a runeword the guides for the build of <paramref name="needs"/> pick.</summary>
+    public bool IsGuidePick(Item item, GearNeeds needs)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        ArgumentNullException.ThrowIfNull(needs);
+        if (!item.IsRuneword || needs.GuideRunewords.Count == 0)
+            return false;
+        // (Which runeword an item is, worked out once for each read of it: the outfit search asks thousands of times.)
+        var names = _runewordNames.GetValue(item.Stats, _ => _data.ItemNames.Runeword(item) is { } word ? [Plain(word.Name), Plain(_data.ItemNames.RunewordName(word))] : []);
+        return needs.GuideRunewords.Any(g => names.Contains(Plain(g)));
+
+        // ("Ancients' Pledge" in runes.txt, "Ancient's Pledge" in the game's own words: told apart by letters only.)
+        static string Plain(string name) => new([.. name.Where(char.IsLetter).Select(char.ToLowerInvariant)]);
+    }
+
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<StatList, string[]> _runewordNames = new();
 
     /// <summary>
     /// What wearing the item adds to what is worn (negative: worse): the set's value with it, in place of what it
@@ -425,7 +452,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     private double ValueOf(IReadOnlyCollection<Item> worn, GearNeeds needs, Dictionary<Item, double>? known = null)
     {
         var items = worn.Where(e => !KeepPolicy.IsBroken(e)).ToList();
-        var value = items.Sum(Extra);
+        var value = items.Sum(i => Extra(i, needs));
         if (SetBonus(items) is { } bonus)
             items.Add(bonus);
         return GearValue.Of(items, needs, i => known is not null && known.TryGetValue(i, out var own) ? own : GearValue.WithoutTotals(i, needs)) + value;

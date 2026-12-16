@@ -369,6 +369,13 @@ public sealed record CharacterProfile
     /// <summary>Mana a point of Energy gives her, as her gear is weighed.</summary>
     public double ManaPerEnergy { get; init; } = 2;
 
+    /// <summary>
+    /// The runewords current guides for the build have her wear (runes.txt names, as "Ancients' Pledge"; the guides named
+    /// beside them in her profile): each weighs <see cref="D2Dotnet.Automation.Items.GearEvaluator.GuidePick"/> more than
+    /// its stats, so a guide's pick goes before another runeword the scoring alone would like as much. None: the scoring alone.
+    /// </summary>
+    public IReadOnlyList<string> GuideRunewords { get; init; } = [];
+
     /// <summary>The skills whose mana a Teleport leaves for the fight after it (unless fleeing).</summary>
     public IReadOnlyList<SkillId> MobilityManaReserve { get; init; } = [];
 

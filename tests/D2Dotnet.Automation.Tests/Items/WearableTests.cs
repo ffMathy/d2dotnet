@@ -194,7 +194,8 @@ public sealed class WearableTests
             Player = her,
             Inventory = new Inventory
             {
-                Items = [.. Spirit.Concat([ItemId.ShaelRune, ItemId.EthRune]).Select((r, n) => new Item { Id = new UnitId(1000 + (uint)n), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, Location = ItemLocation.Stash }), .. worn],
+                // (A second Tal: Stealth, a guide's pick as Spirit is, outweighs it with one, its cast step counted by the frame.)
+                Items = [.. Spirit.Concat([ItemId.ShaelRune, ItemId.EthRune, ItemId.TalRune]).Select((r, n) => new Item { Id = new UnitId(1000 + (uint)n), Class = r, Info = Data.Items.Find(r), Quality = ItemQuality.Normal, Location = ItemLocation.Stash }), .. worn],
             },
         };
         var gear = Gear();

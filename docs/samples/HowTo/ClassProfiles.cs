@@ -32,6 +32,8 @@ internal static class ClassProfiles
         Buffs = [new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)],
         MobilityManaReserve = [SkillId.Blizzard],
         Immunity = new ImmunityFallback(Mercenary: true),
+        // The runewords the guides give the build: made and worn before others the scoring alone likes as much.
+        GuideRunewords = ["Stealth", "Lore", "Spirit", "Ancients' Pledge"],
     };
     #endregion
 

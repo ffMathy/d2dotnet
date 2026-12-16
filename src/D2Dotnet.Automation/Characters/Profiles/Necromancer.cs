@@ -81,6 +81,10 @@ public static partial class Profiles
         // A caster: healing in the first two columns, mana in the last two.
         Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
         UsesMana = true,
+        // His own runewords, from the guides (read 2026-12-16): Maxroll's Necromancer leveling guide (Stealth, Lore, White,
+        // Ancients' Pledge, then Rhyme; Ground, Temper and Splendor as options). Picked before what the scoring alone likes
+        // (GearEvaluator.GuidePick).
+        GuideRunewords = ["Stealth", "Lore", "White", "Ancients' Pledge", "Rhyme", "Ground", "Temper", "Splendor"],
         // (GearEvaluator.NeedsOf's numbers for a Necromancer: 2 life a point of Vitality, 2 mana a point of Energy.)
         LifePerVitality = 2,
         ManaPerEnergy = 2,

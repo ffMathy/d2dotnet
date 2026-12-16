@@ -33,8 +33,9 @@ background. A click on a clip opens it as video.</sub>
   chest broken off the moment her life falls fast or a danger comes near; a flight out of the game called off at the
   menu when her life has come back.
 - **Gears up**: one outfit planner for her and her mercenary, outfits taken from the stash whole (the stash lent as a
-  buffer for the room), charms only as many as leave a 4x4 block of the bag free, runewords, cube crafts, gambling,
-  and stat points only where her gear needs them.
+  buffer for the room), charms only as many as leave a 4x4 block of the bag free, the runewords the guides pick for
+  her build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where her
+  gear needs them.
 
 More in [How she plays](docs/explanation/how-she-plays.md).
 
