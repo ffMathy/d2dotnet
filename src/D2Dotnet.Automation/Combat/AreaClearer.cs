@@ -73,6 +73,7 @@ public sealed class AreaClearer : INearbyFight
     // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, she went
     // back to Akara and in again eight times. Her mercenary kills them while she stands clear; given up on when none of them
     // loses life for this long, or at all after the longest.)
+    private const int RaiserBeside = 5;
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
 
@@ -94,7 +95,19 @@ public sealed class AreaClearer : INearbyFight
         while (left.Count > 0 && clock.Time.GetUtcNow() - progress < MercenaryStalls && clock.Time.GetUtcNow() - started < MercenaryLongest
                && Mercenary is { MercenaryDead: not true })
         {
-            await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
+            // The one that raises or makes the others first, as in her own fights (KillFirstRank): her mercenary goes for what
+            // is by her, so she stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
+            // Fallen her mercenary had killed, she kept clear of all alike, and the Den was never emptied.)
+            if (left.Where(m => _monsters.KillFirstRank(m) > 0).OrderByDescending(_monsters.KillFirstRank)
+                    .ThenBy(m => _player.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
+                && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
+                && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by)
+            {
+                Step = $"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt";
+                await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
+            }
+            else
+                await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
             left = Left();
             var now = left.Sum(m => m.LifePercent);
