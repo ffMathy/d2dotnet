@@ -66,3 +66,23 @@ Microsoft's DI scopes are flat, so no nested scopes are used. Character state th
 `CharacterMemory` singleton keyed by character name, or in `IPersistentStore` when it must survive a restart.
 Per-call state (`WalkSession`, `FightSession`) is a plain object created by the call, not a DI scope, so a nested
 walk (OpenDoorInWay → UseObject → WalkTo) gets its own session and never overwrites the outer path (map, bot-2).
+
+## 7.4 Chores as sequences
+
+A chore (a pick-up, a chest, a town task, a trip to level, a walk) is written as an `IAsyncEnumerable<ChoreMark>`
+(`Chore`): plain `async` code that `yield return`s a mark at each point where it may be stopped, saying in a player's
+words what she does next. The `ChoreRunner` runs it: at every mark it tells the panel, asks whether the chore must break
+off (her life falls fast, a danger comes near, a higher wish), and if so stops pulling. Disposing the sequence runs its
+`finally` blocks, so a broken-off chore leaves nothing held (the cursor, a panel) without an exception or a cancelled token.
+
+- **Why**: each chore used to decide alone where it could be stopped (`PerilWatch` cancels a linked token mid-click),
+  and composing two meant nesting their loops and their stop rules. With marks, the stop rule is the runner's, written
+  once, and every chore gets it.
+- **Composing**: `first.Then(next)`, `Chores.Each(items, item => ...)`, `chore.Until(done)` make a bigger chore of
+  smaller ones; the marks of the parts come through, so a town visit or a levelling round is itself a chore.
+- **Within a step**: a mark is a safe point between steps. A long step (a walk, a wait) still observes the host's token
+  and its own `IGameClock` waits; it yields marks of its own where it can be stopped cleanly.
+- **Interrupts stay exceptions** (7.2): a death, low life or being stuck still unwinds to the `GoalRunner`. Breaking
+  off is for what the chore's caller decides to do instead, not for what ends the activity.
+- **Migration**: the pick-up and the chests first (replacing `PerilScope`'s token), then the town visit's tasks, the
+  levelling round, the walker's hops.
