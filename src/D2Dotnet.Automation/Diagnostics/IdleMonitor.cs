@@ -28,12 +28,19 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
             var inTown = false;
             var areaAtStart = default(AreaId);
             var steps = new List<string>();
+            // (The time in each step: the line's first and last steps hid where it went, "stopped opening Lysander's
+            // dialog / then walking to Fara" over 8 s that were mostly the trade at Lysander's, run2943.)
+            var stepTimes = new Dictionary<string, double>();
+            var lastTick = DateTime.UtcNow;
             var waits = new List<ClockWait>();
             var inputsAtStart = 0;
             var totals = new IdleTotals();
             while (!stopping.IsCancellationRequested)
             {
                 clock.Sleep(TimeSpan.FromMilliseconds(50), "StartIdleLog");
+                var tick = DateTime.UtcNow;
+                var sinceTick = (tick - lastTick).TotalMilliseconds;
+                lastTick = tick;
                 MainPlayer? player;
                 try
                 {
@@ -51,6 +58,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                     var step = reporter.Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
+                    stepTimes[step] = stepTimes.GetValueOrDefault(step) + sinceTick;
                     if (clock.WaitOn(botThread) is { } wait && !waits.Contains(wait)) // (each wait once: its own instance)
                         waits.Add(wait);
                     continue;
@@ -61,6 +69,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
                     log.Write($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
                         + IdleWaits(waits)
+                        + MostOfIt(stepTimes, steps.Count)
                         + $" [{inputs.Count - inputsAtStart} inputs in it{(inputs.Count > inputsAtStart ? $", the first {(inputs.LastAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
                     totals.Add(player is { } then && then.Area != areaAtStart ? "a load" : MostWaitedFor(waits), DateTime.UtcNow - start, DateTime.UtcNow);
                     if (totals.Line(DateTime.UtcNow) is { } line)
@@ -69,11 +78,26 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
 
                 since = null;
                 steps.Clear();
+                stepTimes.Clear();
                 waits.Clear();
             }
         }) { IsBackground = true, Name = "Idle log" };
         // (Off the flow, stage 60: its waits never take the bot's safe point.)
         DetachedStart.Run(thread.Start);
+    }
+
+    /// <summary>
+    /// The step most of an idle stretch of several steps went in, for its line: " Most of it in: buying at Lysander's (6100
+    /// ms)"; empty for a stretch of one step (its line names it already).
+    /// </summary>
+    /// <param name="stepTimes">The milliseconds seen in each step.</param>
+    /// <param name="steps">How many steps the stretch went through.</param>
+    public static string MostOfIt(IReadOnlyDictionary<string, double> stepTimes, int steps)
+    {
+        ArgumentNullException.ThrowIfNull(stepTimes);
+        return steps > 1 && stepTimes.Count > 0 && stepTimes.MaxBy(t => t.Value) is var most
+            ? FormattableString.Invariant($" Most of it in: {most.Key} ({most.Value:F0} ms).")
+            : "";
     }
 
     /// <summary>The name of the wait seen most in an idle stretch; "no wait seen" when there was none (her own thinking, or the game's).</summary>

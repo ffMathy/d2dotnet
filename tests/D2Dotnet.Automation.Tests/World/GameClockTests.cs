@@ -271,6 +271,15 @@ public sealed class GameClockTests
     }
 
     [Fact]
+    public void The_idle_log_names_the_step_most_of_a_stretch_went_in()
+    {
+        // (run2943: "stopped opening Lysander's dialog / then walking to Fara" over 8 s that were the trade at Lysander's.)
+        var times = new Dictionary<string, double> { ["opening Lysander's dialog, attempt 1"] = 1300, ["buying potions"] = 6150, ["walking to Fara"] = 400 };
+        Assert.Equal(" Most of it in: buying potions (6150 ms).", IdleMonitor.MostOfIt(times, 3));
+        Assert.Equal("", IdleMonitor.MostOfIt(new Dictionary<string, double> { ["buying potions"] = 600 }, 1));
+    }
+
+    [Fact]
     public void AddD2Automation_shares_one_clock()
     {
         using var provider = new ServiceCollection().AddD2Automation().AddCharacterProfiles().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
