@@ -601,7 +601,7 @@ someone needs another value.
 | `IMobility` extra | Teleport | Charge | (Teleport by charges) | none | Leap | none | Burst of Speed buff | **Blade Warp** |
 | `IBuffStrategy` | Frozen Armor | Holy Shield | Bone Armor | none | Battle Orders, Battle Command, Shout | Cyclone Armor | Burst of Speed | none |
 | `ISummonStrategy` | none | none | Clay Golem | none | none | (Grizzly) | none | the best of Goatman, Tainted, Defiler (one: they share a place) |
-| `IImmunityPolicy` | mercenary (and `LifeShare`: Static Field beside him); two elements after Hell's reset, when allowed | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
+| `IImmunityPolicy` | Lower Resist wand, mercenary (and `LifeShare`: Static Field beside him); two elements after Hell's reset, when allowed | mercenary, skip | Corpse Explosion (magic immunes), Amplify | Lower Resist wand, mercenary | Amplify by wand, mercenary | Hurricane (physical immunes) | Death Sentry, Lower Resist | Sigils, skip magic immunes |
 | Survival overrides | defaults | melee | defaults | defaults | melee | defaults | defaults | defaults |
 
 Every class uses `ProfileBuffs`, `ProfileSummons`, `PlanBuild`, `ProfileMercenary`, `GearEvaluator` and

@@ -16,12 +16,13 @@ public sealed class SkillCastingTests
     public void For_the_Sorceress_the_bind_list_is_the_list_bound_before()
     {
         // Bot.BindSkillKeys and the quests' town visit bound this list (Bot.cs:70, Quests.cs:916).
-        // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks; since 2026-12-14 Static Field, cast at last.)
-        var before = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.StaticField).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
+        // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks; since 2026-12-14 Static Field, cast at last;
+        // since 2026-12-16 her wand's Lower Resist, at fire immunes.)
+        var before = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
         Assert.Equal(before.Distinct(), D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress));
         // D2_BIND's list (Program.cs:1746) lacked Teleport alone (and Frozen Armor, new at stage 43).
         var d2Bind = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.TomeOfTownPortal);
-        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.StaticField, SkillId.Teleport }, D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
+        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField, SkillId.Teleport }, D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
     }
 
     [Theory]

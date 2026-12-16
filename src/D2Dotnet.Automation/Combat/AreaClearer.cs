@@ -81,8 +81,12 @@ public sealed class AreaClearer : INearbyFight
     {
         if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
             return;
+        // (Only those within reach as her own fights judge it (ThreatTracker.InReach): her mercenary keeps by her and goes no
+        // further round a wall than she would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
+        // her elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while he never came near her.)
         List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
-            .Where(m => _monsters.IsImmune(_player.Player(), m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false).ToList();
+            .Where(m => _monsters.IsImmune(_player.Player(), m) && !_blacklist.GivenUp(m.Id) && worth?.Invoke(m) != false
+                && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
         var left = Left();
         if (left.Count == 0)
             return;
@@ -106,6 +110,16 @@ public sealed class AreaClearer : INearbyFight
                 Step = $"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt";
                 await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
+            // The others: she comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach
+            // (Close), as her mercenary follows her and fights what is by her, not what she stands 20 off. (Runs 2941 to 2943:
+            // of eight such waits, her mercenary got the immune one once; the other seven were 8 s of "keeping clear" with
+            // him by her side, a Devilkin and the Countess 20 to 40 off.)
+            else if (Movement is { } comeUp && left[0] is var nearest && _player.Player().Position is var at && at.DistanceTo(nearest.Position) > MercenaryBossFight.Far
+                     && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near)
+            {
+                Step = $"bringing her mercenary to the {nearest.Class}, which her skills cannot hurt";
+                await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);
+            }
             else
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
@@ -123,8 +137,15 @@ public sealed class AreaClearer : INearbyFight
             _blacklist.GiveUp(stalled.Id, MercenaryLongest);
         CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
             ? $"Her mercenary killed the monsters immune to her skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
-            : $"Her mercenary did not get them: {left.Count} immune to her skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s.");
+            : $"Her mercenary did not get them: {left.Count} immune to her skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s ({string.Join(", ", left.Select(m => $"{m.Class} {_player.Player().Position.DistanceTo(m.Position):0} from her, life {m.LifePercent}%"))}).");
         Step = outer;
+    }
+
+    // The point <paramref name="off"/> from <paramref name="from"/> on the way to <paramref name="to"/>.
+    private static Point Toward(Point from, Point to, int off)
+    {
+        var length = from.DistanceTo(to);
+        return length <= off ? to : new Point(from.X + (int)Math.Round((to.X - from.X) * off / length), from.Y + (int)Math.Round((to.Y - from.Y) * off / length));
     }
 
     /// <summary>Where the line of getting clear goes.</summary>

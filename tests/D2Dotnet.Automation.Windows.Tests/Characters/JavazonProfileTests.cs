@@ -171,7 +171,9 @@ public sealed class JavazonProfileTests
         // Kept from the sale while she has no Lower Resist of her own.
         Assert.True(SwapCurses.Keeps(Zon, Her(20), most));
         Assert.False(SwapCurses.Keeps(Zon, Her(20), other));
-        Assert.False(SwapCurses.Keeps(Profiles.FireSorceress, Her(20), most));
+        Assert.False(SwapCurses.Keeps(Profiles.WarCryBarb, Her(20), most));
+        // (The Sorceress too since 2026-12-16: a Lower Resist wand is her first answer to a fire immune.)
+        Assert.True(SwapCurses.Keeps(Profiles.FireSorceress, Her(20), most));
     }
 
     [Fact]

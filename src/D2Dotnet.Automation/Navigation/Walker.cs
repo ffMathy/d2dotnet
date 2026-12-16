@@ -182,16 +182,26 @@ public sealed partial class Walker : IWalker
     /// her way to something they are judged by what they can do to her there (passing through, or standing there where the trip
     /// ends), not by their number.
     /// </summary>
-    private int PackAt(IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
+    // Only those the fight from here takes on count as a pack to fight from here: those her skills hurt, not given up, and
+    // in reach from where she stands as the fight itself judges it (ThreatTracker.InReach, AreaClearer's test). (Run2943
+    // 21:17:57, the Tower Cellar: two Ghosts and two Dark Stalkers by the landing, 35 off but 79 steps round a wall; the
+    // fight from here passed them all over as out of reach, they still counted, and she fought "them from here" four times
+    // over with not a cast, then hopped among them all the same.) Those left out are gone round, as the immune ones are.
+    private int PackAt(MapGrid grid, IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
     {
         var me = Player();
-        var there = Enemies(me.Position, sight).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)).ToList();
+        var there = Enemies(me.Position, sight).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)
+            && FightableFromHere(grid, me, m)).ToList();
         if (!PassingBy)
             return there.Count >= most ? there.Count : 0;
         // (Those that cannot be hurt hurt her all the same.)
         return there.Count > 0 && Engagement!.Landing(me, reach, Enemies(me.Position, sight), ends) is { IsDanger: true } threat
             ? Said(threat, there.Count) : 0;
     }
+
+    // Whether the fight from where she stands reaches it: the same test the fight makes before it takes one on.
+    private static bool FightableFromHere(MapGrid grid, MainPlayer me, Monster monster) =>
+        ThreatTracker.InReach(grid, me.Position, monster.Position, RangedPositioning.MissileHalfWidth);
 
     private int Said(ThreatReport threat, int count)
     {
@@ -351,7 +361,7 @@ public sealed partial class Walker : IWalker
         if (fight && PackToPass(me, next, session.Target))
             return null;
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
-        if (fight && PackAt([next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing && !Passing), Clearing ? 2 : 4, ends: false) > 0)
+        if (fight && PackAt(grid, [next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing && !Passing), Clearing ? 2 : 4, ends: false) > 0)
             return null;
         // (After champions and chests each landing is looked round at: what is worth a stop shows there.)
         if (Engagement is { Purpose: FieldPurpose.Prizes })
@@ -550,14 +560,14 @@ public sealed partial class Walker : IWalker
                     // (Where the trip ends she stands among those about it, not hops past them: there the pack counts from
                     // further off, below, and is fought from here.)
                     && (Clearing && !Passing || TripEnds(reach[^1], target, TeleportHop)) is var ends && (ends ? TeleportHop + 20 : TeleportHop + 12) is var sight
-                    && PackAt(reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var waiting and > 0
+                    && PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var waiting and > 0
                     && (packsAhead < 3 || reach[^1] != lastPack.Landing))
                 {
                     // Round them, when there is a way of few more hops with no landing near a monster in sight: a pack is
                     // hopped past, not fought through. (In the Plains of Despair she fought from where she stood, between
                     // three packs, and died there three times in two hours.)
                     // (Clearing too, round those none of her attacks hurts: they count where she lands, and are not fought.)
-                    if ((!ends || Enemies(Player().Position, sight).Any(m => _monsters.IsImmune(Player(), m) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
+                    if ((!ends || Enemies(Player().Position, sight).Any(m => (_monsters.IsImmune(Player(), m) || !FightableFromHere(grid, Player(), m)) && reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends)))) && Hopper().CanCrossHiddenWalls && roundPacks < MostRoundPacks
                         && _planner.RouteRound(grid, target, Enemies(Player().Position, 60).Select(m => m.Position).ToList()))
                     {
                         roundPacks++;
@@ -577,11 +587,11 @@ public sealed partial class Walker : IWalker
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     // (On her way to something: only until those left there are no danger any more.)
-                    await _fight.Value.FightNearbyAsync(sight, PassingBy ? _ => PackAt(reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _fight.Value.FightNearbyAsync(sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
-                    if (PackAt(reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)
-                        Log($"Still {still} at the landing after the fight: {string.Join(", ", Enemies(Player().Position, sight).Where(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))).Select(m => $"{m.Class} {m.Id.Value} ({Player().Position.DistanceTo(m.Position):0} off, life {m.LifePercent}%{(_blacklist.Hopeless(Player(), m) ? ", hopeless" : "")}{(InTheWall(m) ? ", in the wall" : "")})"))}.");
+                    if (PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)
+                        Log($"Still {still} at the landing after the fight: {string.Join(", ", Enemies(Player().Position, sight).Where(m => reach.Any(p => p.DistanceTo(m.Position) <= PackWithin(ends))).Select(m => $"{m.Class} {m.Id.Value} ({Player().Position.DistanceTo(m.Position):0} off, life {m.LifePercent}%{(_blacklist.Hopeless(Player(), m) ? ", hopeless" : "")}{(InTheWall(m) ? ", in the wall" : "")}{(FightableFromHere(grid, Player(), m) ? "" : ", out of reach from here")})"))}.");
                     continue;
                 }
 
