@@ -183,7 +183,10 @@ public sealed partial class GameClock : IGameClock
         }
 
         var took = Time.GetElapsedTime(start);
-        if (!met)
+        // A cap below the slow threshold is a pace (a loop's lap: "let them come", a step's settle), not a stall: its end is
+        // not told. (Run2945, 23:13:15: "waiting for BossRounds.LetThemCome gave up after 68 ms" ten times in a second, once
+        // the fixed laps of 50 ms became waits on the game's signal with their old time as the cap.)
+        if (!met && timeout >= SlowThreshold)
             LogGaveUp(_logger, why, took.TotalMilliseconds);
         else if (took > SlowThreshold)
             LogSlowUntil(_logger, why, took.TotalMilliseconds);

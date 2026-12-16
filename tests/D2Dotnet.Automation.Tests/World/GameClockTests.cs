@@ -229,8 +229,8 @@ public sealed class GameClockTests
         var time = new FakeTimeProvider { AutoAdvanceAmount = TimeSpan.FromMilliseconds(5) };
         var log = new ListLogger();
         var clock = new GameClock(time, log);
-        var until = clock.UntilAsync(() => false, TimeSpan.FromMilliseconds(100), "Akara's menu").AsTask();
-        for (var i = 0; i < 100 && !until.IsCompleted; i++)
+        var until = clock.UntilAsync(() => false, TimeSpan.FromMilliseconds(300), "Akara's menu").AsTask();
+        for (var i = 0; i < 300 && !until.IsCompleted; i++)
         {
             time.Advance(clock.PollInterval);
             await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System);
@@ -238,6 +238,23 @@ public sealed class GameClockTests
 
         Assert.False(await until.WaitAsync(TimeSpan.FromSeconds(60)));
         Assert.Single(log.Lines, l => l.Message.StartsWith("Slow: waiting for Akara's menu gave up after ", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task A_cap_below_the_slow_threshold_is_a_pace_and_its_end_not_told()
+    {
+        var time = new FakeTimeProvider { AutoAdvanceAmount = TimeSpan.FromMilliseconds(5) };
+        var log = new ListLogger();
+        var clock = new GameClock(time, log);
+        var until = clock.UntilAsync(() => false, TimeSpan.FromMilliseconds(50), "BossRounds.LetThemCome").AsTask();
+        for (var i = 0; i < 100 && !until.IsCompleted; i++)
+        {
+            time.Advance(clock.PollInterval);
+            await Task.Delay(TimeSpan.FromMilliseconds(1), TimeProvider.System);
+        }
+
+        Assert.False(await until.WaitAsync(TimeSpan.FromSeconds(60)));
+        Assert.DoesNotContain(log.Lines, l => l.Message.Contains("gave up", StringComparison.Ordinal));
     }
 
     [Fact]
