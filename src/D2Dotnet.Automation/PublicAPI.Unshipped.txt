@@ -2219,3 +2219,4 @@ static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator ==(D2Dotnet.Automat
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.ToString() -> string
 D2Dotnet.Automation.Activities.TownRoutine.Visit(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Steps.Chores.Chore!
+D2Dotnet.Automation.Activities.LevellingActivity.Rounds(int level) -> D2Dotnet.Automation.Steps.Chores.Chore!

@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Chores;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -133,9 +135,26 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     {
         if (_roles.Reporter is { } reporter)
             reporter.Step = "choosing where to level";
+        await Runner.RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // (No panel step of its own: each round's travel and exploring tell theirs, as they always did.)
+    private static readonly ChoreRunner Runner = new();
+
+    /// <summary>
+    /// The levelling until her level is <paramref name="level"/> as a chore (docs/architecture/supervisor.md, 7.4): a mark
+    /// at the start of each round (the errands, the choice of an area, the trip there, the points spent), where it may be
+    /// stopped cleanly.
+    /// </summary>
+    /// <param name="level">The level wanted.</param>
+    public Chore Rounds(int level) => cancellationToken => RoundsAsync(level, cancellationToken);
+
+    private async IAsyncEnumerable<ChoreMark> RoundsAsync(int level, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         IReadOnlyList<AreaId> told = [];
         while (_roles.Player.Player().Level < level)
         {
+            yield return new ChoreMark($"choosing where to level up to {level}");
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
             if (_roles.EmptyTheBag is { } empty)
                 await empty(cancellationToken).ConfigureAwait(false);
@@ -172,52 +191,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 continue;
             }
             var area = Best(fresh);
-            LevellingIn = area;
-            // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
-            var (before, started) = (_roles.Reader.ReadMainPlayer(), Now());
-            _memory.TripBegins(area, started);
-            try
-            {
-                if (area == AreaId.Tristram)
-                    await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
-                else
-                    // (Not fighting on the way to Baal's waves: only they are worth the time there.)
-                    await _roles.Traveler.TravelToAsync(area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null, cancellationToken: cancellationToken).ConfigureAwait(false);
-                // (For the monsters in it: they are fought, not hopped past.)
-                if (_roles.Field is { } field)
-                    field.Clearing = true;
-                // (Not on Baal's waves: a wave is all its monsters, and the next comes only once they are dead. Its ordinary
-                // ones passed by as too low, she stood 4.4 s among wave 5's minions with no input, full life and mana, and
-                // drank four rejuvenation potions in 3 s when they struck: run2871, 06:59:57, 16 December 2026.)
-                var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
-                using var why = onWaves ? null : OnlyThoseWorthIt(area);
-                var gone = why is null ? null : PacksGone(area);
-                if (onWaves && _roles.Waves is { } waves)
-                    await waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken).ConfigureAwait(false);
-                else
-                    await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
-                if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
-                    await KillLairBossAsync(lairBoss, cancellationToken).ConfigureAwait(false);
-            }
-            catch (TooDangerousException danger)
-            {
-                // Out by portal, and the area is done for this game.
-                await _roles.Retreat.ToTownAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
-                _roles.Portals.Forget(); // its portal leads back to the danger
-                _explored.Add(area);
+            if (!await TripAsync(area, level, cancellationToken).ConfigureAwait(false))
                 continue;
-            }
-            finally
-            {
-                if (_roles.Field is { } field)
-                    (field.Clearing, field.OnlyWorth, field.LeavesPlainChests) = (false, null, false);
-                var after = _roles.Reader.ReadMainPlayer();
-                var (experience, share) = GainOf(before, after);
-                _memory.TripEnds(experience, share, Now());
-                if (Gained(before, after) is { } gained)
-                    Log(_logger, $"Levelled in {area} for {(Now() - started).TotalMinutes:F1} min: {gained}{(_memory.RateOf(area) is { } rate ? $"; {rate:#,0} a minute over its trips" : "")}.");
-            }
 
             if (_roles.Player.Player().Level < level)
                 _explored.Add(area);
@@ -225,6 +200,60 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
 
         LevellingIn = null; // levelled: no area to blame any more
+    }
+
+    // One trip of a round: to the area and through it, its experience counted; false when a danger drove her out (out by
+    // portal, and the area is done for this game).
+    private async Task<bool> TripAsync(AreaId area, int level, CancellationToken cancellationToken)
+    {
+        LevellingIn = area;
+        // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
+        var (before, started) = (_roles.Reader.ReadMainPlayer(), Now());
+        _memory.TripBegins(area, started);
+        try
+        {
+            if (area == AreaId.Tristram)
+                await _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken).ConfigureAwait(false); // through the Cairn Stones' portal, not on foot
+            else
+                // (Not fighting on the way to Baal's waves: only they are worth the time there.)
+                await _roles.Traveler.TravelToAsync(area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (For the monsters in it: they are fought, not hopped past.)
+            if (_roles.Field is { } field)
+                field.Clearing = true;
+            // (Not on Baal's waves: a wave is all its monsters, and the next comes only once they are dead. Its ordinary
+            // ones passed by as too low, she stood 4.4 s among wave 5's minions with no input, full life and mana, and
+            // drank four rejuvenation potions in 3 s when they struck: run2871, 06:59:57, 16 December 2026.)
+            var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
+            using var why = onWaves ? null : OnlyThoseWorthIt(area);
+            var gone = why is null ? null : PacksGone(area);
+            if (onWaves && _roles.Waves is { } waves)
+                await waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken).ConfigureAwait(false);
+            else
+                await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
+            if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
+                await KillLairBossAsync(lairBoss, cancellationToken).ConfigureAwait(false);
+        }
+        catch (TooDangerousException danger)
+        {
+            // Out by portal, and the area is done for this game.
+            await _roles.Retreat.ToTownAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
+            _roles.Portals.Forget(); // its portal leads back to the danger
+            _explored.Add(area);
+            return false;
+        }
+        finally
+        {
+            if (_roles.Field is { } field)
+                (field.Clearing, field.OnlyWorth, field.LeavesPlainChests) = (false, null, false);
+            var after = _roles.Reader.ReadMainPlayer();
+            var (experience, share) = GainOf(before, after);
+            _memory.TripEnds(experience, share, Now());
+            if (Gained(before, after) is { } gained)
+                Log(_logger, $"Levelled in {area} for {(Now() - started).TotalMinutes:F1} min: {gained}{(_memory.RateOf(area) is { } rate ? $"; {rate:#,0} a minute over its trips" : "")}.");
+        }
+
+        return true;
     }
 
     // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
