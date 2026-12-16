@@ -83,7 +83,11 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
                 _input.RightClick();
             else
                 _input.LeftClick();
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
+            // Held two of the game's frames (25 a second) after the click, for the game to read it: those who click wait for
+            // what the click does themselves (an item gone, a menu open) and click again if nothing came. (Was 200 ms,
+            // kept from the first bot with no reason given: a fifth of a second idle at every item, chest and door, run2871,
+            // 16 December 2026, 600 to 700 ms each gold pickup with the Teleport to the next.)
+            await _clock.DelayAsync(HeldAfterClick, "ClickTargets.Interact", cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -93,6 +97,8 @@ public sealed class MemoryUnitTargeter : IUnitTargeter, IDisposable
 
         return true;
     }
+
+    private static readonly TimeSpan HeldAfterClick = TimeSpan.FromMilliseconds(80);
 
     // Between two clicks of a run of them: two frames of the game, so each is seen.
     private static readonly TimeSpan BetweenClicks = TimeSpan.FromMilliseconds(30);
