@@ -85,9 +85,10 @@ public sealed class WaypointPanel : IWaypointMenu
         if (PlaceOf(destination) is not { } place)
             return false;
         var (tab, row) = place;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "UseWaypoint", cancellationToken).ConfigureAwait(false);
+        // (Its flag is seen up by the caller; the act's tab shown is in no flag: the frames the game takes a click in.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "UseWaypoint", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(TabCentre(tab));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "UseWaypoint", cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(GameFrames.ClickTaken, "UseWaypoint", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(RowPoint(row));
         return true;
     }
@@ -98,7 +99,8 @@ public sealed class WaypointPanel : IWaypointMenu
         if (_reader.ReadMenus().Waypoint)
         {
             _input.PressKey(VirtualKeys.Escape);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "UseWaypoint", cancellationToken).ConfigureAwait(false);
+            // (Until its flag is down; 1 s caps a key the game missed.)
+            await _clock.UntilAsync(() => !_reader.ReadMenus().Waypoint, TimeSpan.FromSeconds(1), "UseWaypoint", cancellationToken).ConfigureAwait(false);
         }
     }
 }

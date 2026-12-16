@@ -27,16 +27,20 @@ public sealed class PanelCloser
         (_reader, _input, _clock) = (reader, input, clock);
     }
 
+    // (The reader the quest log's picture waits on.)
+    internal GameReader Reader => _reader;
+
     /// <summary>
     /// Closes the open panels (inventory, stash, shop...) with Escape: a panel covers half the screen, where clicks to
-    /// walk would land on it. Up to three Escapes, 250 ms after each, while any panel is open.
+    /// walk would land on it. Up to three Escapes while any panel is open, each followed by a wait until the open panels
+    /// change (250 ms at most: a key the game did not take).
     /// </summary>
     public void ClosePanels()
     {
-        for (var i = 0; i < 3 && _reader.ReadMenus().IsAnyPanelOpen; i++)
+        for (var i = 0; i < 3 && _reader.ReadMenus() is { IsAnyPanelOpen: true } before; i++)
         {
             _input.PressKey(VirtualKeys.Escape);
-            _clock.Sleep(TimeSpan.FromMilliseconds(250), "ClosePanels");
+            _clock.Poll(() => _reader.ReadMenus() != before, TimeSpan.FromMilliseconds(250), "ClosePanels");
         }
     }
 }

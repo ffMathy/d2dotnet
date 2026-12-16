@@ -2225,3 +2225,8 @@ static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator !=(D2Dotnet.Automat
 static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator ==(D2Dotnet.Automation.Steps.Chores.ChoreResult? left, D2Dotnet.Automation.Steps.Chores.ChoreResult? right) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Chores.ChoreMark.ToString() -> string
+D2Dotnet.Automation.World.GameFrames
+const D2Dotnet.Automation.World.GameFrames.PerSecond = 25 -> int
+static D2Dotnet.Automation.World.GameFrames.ClickTaken.get -> System.TimeSpan
+static D2Dotnet.Automation.World.GameFrames.Of(double frames) -> System.TimeSpan
+static D2Dotnet.Automation.World.GameFrames.One.get -> System.TimeSpan

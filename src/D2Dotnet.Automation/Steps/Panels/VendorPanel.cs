@@ -132,7 +132,8 @@ public sealed partial class VendorPanel
     private async Task RightClickGoodsAsync(Item goods, string why, CancellationToken cancellationToken, bool tabShown = false)
     {
         if (!tabShown)
-            await ShowTabAsync(goods.Page, why, TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+            // (The tab shown is in no flag, and its goods stay in memory once shown: the frames a click takes.)
+            await ShowTabAsync(goods.Page, why, GameFrames.ClickTaken, cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(CentreOf(goods), right: true);
     }
 
@@ -148,7 +149,7 @@ public sealed partial class VendorPanel
     public async Task<int?> PriceOfAsync(Item goods, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goods);
-        await ShowTabAsync(goods.Page, "Shop.PriceOf", TimeSpan.FromMilliseconds(250), cancellationToken).ConfigureAwait(false);
+        await ShowTabAsync(goods.Page, "Shop.PriceOf", GameFrames.ClickTaken, cancellationToken).ConfigureAwait(false);
         // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
         // goods that read the same, if it names these.)
         var before = Tooltip();
@@ -179,6 +180,8 @@ public sealed partial class VendorPanel
     public static TimeSpan PauseBeforeNextPurchase(TimeSpan sinceLast) =>
         sinceLast >= BetweenPurchases ? TimeSpan.Zero : BetweenPurchases - sinceLast;
 
+    // (Kept: the game's own refusal of a purchase within about half a second of the last, measured in run2664 above; no
+    // flag tells when it will take the next one.)
     private static readonly TimeSpan BetweenPurchases = TimeSpan.FromMilliseconds(600);
 
     // Waits out the game's half second after the last purchase's click, whatever was bought and through which panel.
@@ -188,13 +191,9 @@ public sealed partial class VendorPanel
             await _clock.DelayAsync(pause, why, cancellationToken).ConfigureAwait(false);
     }
 
-    // Waits up to 1.5 s for the gold to go down from what it was.
-    private async Task WaitForPaymentAsync(int gold, string why, CancellationToken cancellationToken)
-    {
-        var deadline = Now().AddSeconds(1.5);
-        while (Now() < deadline && Purse() == gold)
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(40), why, cancellationToken).ConfigureAwait(false);
-    }
+    // Waits for the gold to go down from what it was; 1.5 s caps a click the game refused (it says so by nothing else).
+    private async Task WaitForPaymentAsync(int gold, string why, CancellationToken cancellationToken) =>
+        await _clock.UntilAsync(() => Purse() != gold, TimeSpan.FromSeconds(1.5), why, cancellationToken).ConfigureAwait(false);
 
     /// <summary>Buys that one item the vendor shows (a right click on it); true when the gold went down.</summary>
     /// <param name="goods">One of the open shop's.</param>
@@ -387,8 +386,8 @@ public sealed partial class VendorPanel
         await ShownAsync("Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
         if ((await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion))
             return true;
+        // (No pause after it: the close waits for the menu's and the shop's flags to go down.)
         await _dialog.CloseAsync(cancellationToken).ConfigureAwait(false);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.OpenPotionShop", cancellationToken).ConfigureAwait(false);
         return await _dialog.ChooseOptionByKeysAsync(vendor, IsOpen, settle: 1.5, option: OtherTradeOption(vendor), cancellationToken).ConfigureAwait(false)
             && (await AllGoodsAsync(cancellationToken).ConfigureAwait(false)).Any(g => g.IsPotion);
     }

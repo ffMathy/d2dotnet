@@ -44,35 +44,37 @@ public sealed class ImbuePanel
     /// <summary>True while the panel is shown.</summary>
     public bool IsOpen() => _reader.IsWidgetShown(WidgetName);
 
-    /// <summary>Picks the item up from the inventory (shown with the panel), then 400 ms.</summary>
+    /// <summary>Picks the item up from the inventory (shown with the panel), then until it is on the cursor (400 ms at most).</summary>
     /// <param name="item">The item, in the inventory.</param>
     /// <param name="why">The wait's name in the idle log.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task PickUpAsync(Item item, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
+        var held = CursorItem.Held(_reader);
         _ui.ClickRightPanel(_layout.InventoryGrid.CentreOf(item));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
+        await CursorItem.ChangedAsync(_clock, _reader, held, TimeSpan.FromMilliseconds(400), why, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>Drops the item on the cursor into the panel's region, then 800 ms.</summary>
+    /// <summary>Drops the item on the cursor into the panel's region, then until the cursor is empty (800 ms at most).</summary>
     /// <param name="why">The wait's name in the idle log.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task DropAsync(string why, CancellationToken cancellationToken = default)
     {
         _ui.ClickLeftPanel(_layout.ImbueDrop);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(800), why, cancellationToken).ConfigureAwait(false);
+        await _clock.UntilAsync(() => CursorItem.Held(_reader) is null, TimeSpan.FromMilliseconds(800), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Presses the panel's button (the item in the region is the object's then: owned by no one, no longer the
-    /// player's), then 1200 ms.
+    /// player's), then until she has one item fewer (1200 ms at most).
     /// </summary>
     /// <param name="why">The wait's name in the idle log.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task AcceptAsync(string why, CancellationToken cancellationToken = default)
     {
+        var had = _reader.ReadInventory().Items.Count;
         _ui.ClickLeftPanel(_layout.ImbueAccept);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1200), why, cancellationToken).ConfigureAwait(false);
+        await _clock.UntilAsync(() => _reader.ReadInventory().Items.Count < had, TimeSpan.FromMilliseconds(1200), why, cancellationToken).ConfigureAwait(false);
     }
 }

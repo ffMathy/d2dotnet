@@ -73,8 +73,11 @@ public sealed partial class SkillSelection : ISkillSelection
         _input.LeftClick();
         var deadline = Now().AddSeconds(2);
         while (Now() < deadline && !_reader.ReadMenus().SkillSelect)
-            _clock.Sleep(TimeSpan.FromMilliseconds(100), "SkillBinder.Open");
-        _clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.Open");
+            _clock.Sleep(GameFrames.One, "SkillBinder.Open");
+        // (Kept: the icons are found in a picture, which needs them drawn, and no flag says when they are; the flag
+        // above is up before that. 300 ms is what the pictures were first seen whole after.)
+        if (_reader.ReadMenus().SkillSelect)
+            _clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.Open");
         return _reader.ReadMenus().SkillSelect;
     }
 
@@ -178,8 +181,11 @@ public sealed partial class SkillSelection : ISkillSelection
             _input.LeftClick();
             var deadline = Now().AddSeconds(2);
             while (Now() < deadline && !_reader.ReadMenus().SkillSelect)
-                _clock.Sleep(TimeSpan.FromMilliseconds(100), "SkillBinder.OpenLeft");
-            _clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.OpenLeft");
+                _clock.Sleep(GameFrames.One, "SkillBinder.OpenLeft");
+            // (Kept: the icons are found in a picture, which needs them drawn, and no flag says when they are; the flag
+            // above is up before that. 300 ms is what the pictures were first seen whole after.)
+            if (_reader.ReadMenus().SkillSelect)
+                _clock.Sleep(TimeSpan.FromMilliseconds(300), "SkillBinder.OpenLeft");
             return _reader.ReadMenus().SkillSelect;
         }
 
@@ -198,9 +204,12 @@ public sealed partial class SkillSelection : ISkillSelection
         {
             if (i > 0 && !_reader.ReadMenus().SkillSelect && !OpenLeft())
                 break;
+            var held = _player().LeftSkill;
             _input.AimAt(icons[i]);
             _input.LeftClick();
-            _clock.Sleep(TimeSpan.FromMilliseconds(400), "SkillBinder.MakeLeftAttack");
+            // (Until the left skill changed; 400 ms caps an icon that is not a skill.)
+            for (var start = Now(); _player().LeftSkill == held && Now() - start < TimeSpan.FromMilliseconds(400);)
+                _clock.Sleep(GameFrames.One, "SkillBinder.MakeLeftAttack");
             if (_player().LeftSkill is SkillId.AttackSkill)
             {
                 _panels.ClosePanels();

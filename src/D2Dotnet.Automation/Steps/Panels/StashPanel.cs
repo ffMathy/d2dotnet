@@ -64,7 +64,8 @@ public sealed class StashPanel
     {
         _page = null;
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(tab));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.ShowTab", cancellationToken).ConfigureAwait(false);
+        // (The tab shown is in no flag the reader has: the frames the game takes a click in.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "StashPanel.ShowTab", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The stash has just been opened: it shows the tab last shown, whichever that was.</summary>
@@ -97,19 +98,20 @@ public sealed class StashPanel
     private async Task TurnAsync((int X, int Y) arrow, CancellationToken cancellationToken)
     {
         _ui.ClickLeftPanel(arrow);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "StashPanel.ShowSharedPage", cancellationToken).ConfigureAwait(false);
+        // (The page shown is in no flag the reader has either.)
+        await _clock.DelayAsync(GameFrames.ClickTaken, "StashPanel.ShowSharedPage", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
-    /// Just after the stash object opened the stash: waits for the panel, then shows the personal tab (the game opens
-    /// the stash on the tab last shown).
+    /// Just after the stash object opened the stash (its flag seen up): the frames before its tabs take a click, then
+    /// shows the personal tab (the game opens the stash on the tab last shown).
     /// </summary>
     public async Task ShowPersonalTabOnceOpenAsync(CancellationToken cancellationToken = default)
     {
         Opened();
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(GameFrames.ClickTaken, "StashPanel.Open", cancellationToken).ConfigureAwait(false);
         _ui.ClickLeftPanel(_layout.StashTabs.CentreOf(PersonalTab));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "StashPanel.Open", cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(GameFrames.ClickTaken, "StashPanel.Open", cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Where an item in the personal tab is centred, in the left panel's reference pixels.</summary>

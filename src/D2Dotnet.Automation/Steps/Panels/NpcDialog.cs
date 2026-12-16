@@ -113,7 +113,8 @@ public sealed partial class NpcDialog
         {
             if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(600), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
+            // (The menu's flag is seen up; its rows take a click once drawn.)
+            await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
                 return false;
             _aim.Aim(_player().Position, who.Position, height);
@@ -129,8 +130,8 @@ public sealed partial class NpcDialog
                 return true;
             }
 
+            // (No pause after it: the close waits for the menu's and the shop's flags to go down.)
             await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), "Shop.ChooseOption", cancellationToken).ConfigureAwait(false);
         }
 
         return false;
@@ -168,35 +169,33 @@ public sealed partial class NpcDialog
         {
             if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
-            var deadline = Now().AddSeconds(2);
-            while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
-            if (!_reader.ReadMenus().NpcInteract)
+            // (Until the menu's flag is up; 2 s caps a speech begun in its place.)
+            if (!await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, TimeSpan.FromSeconds(2), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false))
             {
                 await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
+            // (The row chosen is in no flag the reader has: each key is given the frames the game takes it in.)
+            await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             // The cursor away from the menu (a hovered row would take the selection) while the keys pick.
             var me = _player();
             _aim.Aim(me.Position, me.Position, 0);
             _input.PressKey(VirtualKeys.Home);
             for (var i = 0; i < option; i++)
             {
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
+                await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
                 _input.PressKey(VirtualKeys.Down);
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
+            await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             _input.PressKey(VirtualKeys.Return);
-            deadline = Now().AddSeconds(settle);
+            var deadline = Now().AddSeconds(settle);
             while (Now() < deadline && !await done(cancellationToken).ConfigureAwait(false))
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
             if (await done(cancellationToken).ConfigureAwait(false))
                 return true;
             await _opener.Value.CloseDialogAsync(cancellationToken).ConfigureAwait(false);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "Shop.ChooseOptionByKeys", cancellationToken).ConfigureAwait(false);
         }
 
         LogKeysFailed(_logger, option, npc);

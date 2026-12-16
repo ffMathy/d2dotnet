@@ -42,7 +42,9 @@ public sealed class QuestLogProof : IQuestLogProof
     {
         _panels.ClosePanels();
         _input.Press(_keys.Keys.QuestLog);
-        _clock.Sleep(TimeSpan.FromMilliseconds(700), "ProofQuestLog");
+        // (Until its flag is up, 700 ms capping a key the game missed; then the frames it takes to draw it.)
+        if (_clock.Poll(() => _panels.Reader.ReadMenus().QuestLog, TimeSpan.FromMilliseconds(700), "ProofQuestLog"))
+            _clock.Sleep(GameFrames.ClickTaken, "ProofQuestLog");
         if (_trail.Folder is null)
             _screenshots.Screenshot(moment);
         else

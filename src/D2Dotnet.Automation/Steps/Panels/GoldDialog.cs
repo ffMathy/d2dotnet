@@ -36,31 +36,35 @@ public sealed class GoldDialog
 
     /// <summary>
     /// Opens the dialog that puts carried gold in the stash (the stash and the inventory open): the inventory's gold
-    /// button, then 500 ms for the dialog.
+    /// button, then until the dialog is shown (500 ms at most).
     /// </summary>
     /// <param name="why">The wait's name in the idle log (the method that stashes).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task OpenDepositAsync(string why, CancellationToken cancellationToken = default)
     {
+        var before = _ui.ShownWidgets();
         _ui.ClickRightPanel(_layout.GoldButton);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
+        // (The dialog is in no menu flag: until a widget not shown before is; 500 ms caps a click the game did not take.)
+        await _ui.WidgetShownAsync(before, TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Opens the dialog that takes gold out of the stash (the stash open on its personal tab): the withdraw button, then
-    /// 500 ms for the dialog.
+    /// until the dialog is shown (500 ms at most).
     /// </summary>
     /// <param name="why">The wait's name in the idle log (the method that takes gold out).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task OpenWithdrawAsync(string why, CancellationToken cancellationToken = default)
     {
+        var before = _ui.ShownWidgets();
         _ui.ClickLeftPanel(_layout.WithdrawButton);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
+        // (The dialog is in no menu flag: until a widget not shown before is; 500 ms caps a click the game did not take.)
+        await _ui.WidgetShownAsync(before, TimeSpan.FromMilliseconds(500), why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
     /// Types <paramref name="amount"/> over the amount the dialog offers (all of it): eight backspaces, the digits, then
-    /// 200 ms.
+    /// the frames the game takes keys in (the text typed is in no flag the reader has).
     /// </summary>
     /// <param name="amount">The gold to move.</param>
     /// <param name="why">The wait's name in the idle log.</param>
@@ -70,7 +74,7 @@ public sealed class GoldDialog
         for (var i = 0; i < 8; i++)
             _input.PressKey(VirtualKeys.Back);
         _input.TypeText(amount.ToString(System.Globalization.CultureInfo.CurrentCulture));
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), why, cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(GameFrames.ClickTaken, why, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Confirms the dialog with Enter: the gold moves.</summary>
