@@ -142,6 +142,9 @@ public sealed class ActQuestRoles
     /// <summary>Her area skill laid ahead where monsters will come out; null without one.</summary>
     public D2Dotnet.Automation.Combat.AreaPrecast? Precast { get; init; }
 
+    /// <summary>Her belt refilled from her bag while she stands and waits (where no walk refills it); null without one.</summary>
+    public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
+
     /// <summary>Where what the quests remember across games is kept; null: nothing is.</summary>
     public DataFolder? Folder { get; init; }
 

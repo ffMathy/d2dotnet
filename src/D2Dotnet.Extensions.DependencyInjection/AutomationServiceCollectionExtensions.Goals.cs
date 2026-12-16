@@ -59,7 +59,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
                     sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
                     sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
-                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Room = sp.Get<IRoomMaker>(), Precast = sp.Get<AreaPrecast>(),
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Room = sp.Get<IRoomMaker>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(),
                         Folder = sp.Get<DataFolder>(),
                     },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>());

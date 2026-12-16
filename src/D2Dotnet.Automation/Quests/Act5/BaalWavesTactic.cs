@@ -179,6 +179,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             }
             if (!_services.Enemies(bot.Player().Position, 30).Any())
             {
+                // Her belt refilled from her bag between waves: standing on her spot no walk refills it. (Run2862, 05:37, 16
+                // December 2026: 0 healing in the belt and 4 Greater Healing potions in the bag, her mercenary left at 15% to
+                // the Venom Lords and dead.)
+                if (_services.Acts.Belt is { } belt)
+                    await belt.RefillBeltWhenQuietAsync(cancellationToken).ConfigureAwait(false);
                 // The next wave comes out into her area skill: laid where they come out while none is about.
                 if (throne is { } th && _services.Acts.Precast is { } precast && Now() - _laid > LayEvery
                     && bot.Player() is var her && her.GetStat(StatId.Mana) >= her.GetStat(StatId.MaxMana) / 2)
