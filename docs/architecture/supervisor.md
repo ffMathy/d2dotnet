@@ -91,3 +91,5 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet chores: the
   walk to the item (`IWalker`'s `until`) and the wait for the lid (`IObjectUse`'s `until`). `PerilScope` and the
   heartbeat's `PerilWatch.Beat` are gone: nothing is cancelled mid-click any more.
+  The town visit is one too: `TownRoutine.Visit(context)` marks each task before it runs (its `Doing`, else its name),
+  and ends the visit (the dialog, the panels, the cursor) however it stops; `RunAsync` runs it to its end.
