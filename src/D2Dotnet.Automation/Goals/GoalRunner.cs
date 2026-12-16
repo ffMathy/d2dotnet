@@ -134,6 +134,13 @@ public sealed partial class GoalRunner
                 }
                 // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
                 var wanted = _levels.RequiredLevel(activity, context);
+                if (_preparation.Level() < wanted && activity is IDeferrableActivity deferrable)
+                {
+                    // (Levelling for what the game does without is time taken from what it needs: on with that.)
+                    deferrable.PutOff($"level {_preparation.Level()} is below the {wanted} it asks for");
+                    continue;
+                }
+
                 if (_preparation.Level() < wanted)
                 {
                     using (_reporter.Because(((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first"))

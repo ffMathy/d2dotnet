@@ -2127,3 +2127,6 @@ const D2Dotnet.Automation.Persistence.FoughtPlaces.Tries = 3 -> int
 const D2Dotnet.Automation.Persistence.FoughtPlaces.LeastMeasured = 0.25 -> double
 const D2Dotnet.Automation.Persistence.FoughtPlaces.MostMeasured = 4 -> double
 D2Dotnet.Automation.Navigation.LevelExplorer.ForgetGame() -> void
+D2Dotnet.Automation.Activities.IDeferrableActivity
+D2Dotnet.Automation.Activities.IDeferrableActivity.PutOff(string! why) -> void
+D2Dotnet.Automation.Farming.BossRun.PutOff(string! why) -> void

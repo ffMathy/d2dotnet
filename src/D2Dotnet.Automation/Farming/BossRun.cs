@@ -74,7 +74,7 @@ public sealed class BossRunState
 /// <see cref="BossRunOptions.Between"/> before more. The base is bought by the shop hunt, the runeword made by the town
 /// chores.
 /// </summary>
-public sealed partial class BossRun : IActivity
+public sealed partial class BossRun : IDeferrableActivity
 {
     private readonly FarmRoles _roles;
     private readonly ICarriedItems _carried;
@@ -178,6 +178,15 @@ public sealed partial class BossRun : IActivity
         }
 
         await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public void PutOff(string why)
+    {
+        _state.RunsLeft = _options.RunsInARow;
+        _state.NextRound = Now + _options.Between;
+        _state.TargetAt = DateTimeOffset.MinValue;
+        Log(_logger, $"{Title}: put off for {_options.Between.TotalMinutes:F0} minutes ({why}); on with the game.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
