@@ -186,9 +186,13 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 // (For the monsters in it: they are fought, not hopped past.)
                 if (_roles.Field is { } field)
                     field.Clearing = true;
-                using var why = OnlyThoseWorthIt(area);
+                // (Not on Baal's waves: a wave is all its monsters, and the next comes only once they are dead. Its ordinary
+                // ones passed by as too low, she stood 4.4 s among wave 5's minions with no input, full life and mana, and
+                // drank four rejuvenation potions in 3 s when they struck: run2871, 06:59:57, 16 December 2026.)
+                var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
+                using var why = onWaves ? null : OnlyThoseWorthIt(area);
                 var gone = why is null ? null : PacksGone(area);
-                if (area == AreaId.ThroneOfDestruction && _roles.Waves is { } waves)
+                if (onWaves && _roles.Waves is { } waves)
                     await waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken).ConfigureAwait(false);
                 else
                     await _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken).ConfigureAwait(false);
