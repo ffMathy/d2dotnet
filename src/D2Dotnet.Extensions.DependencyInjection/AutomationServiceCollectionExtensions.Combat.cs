@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
@@ -65,7 +66,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<GoldHuntOptions>();
         services.TryAddSingleton(sp => new GoldHunt(sp.Get<IGameClock>(), sp.Get<GoldHuntOptions>()));
         services.TryAddSingleton<IThreatAssessment>(sp => new ThreatAssessment(sp.Get<GameDatabase>(), sp.Get<MonsterStrength>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>(),
-            sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>()));
+            sp.Get<ICharacterProfileProvider>(), HealingOf(sp), sp.Get<ThreatOptions>())
+            { Measured = sp.Get<FoughtPlaces>().Measured, StrikeShare = sp.Get<StrikeShares>().Of });
         services.TryAddSingleton(sp => new Engagement(sp.Get<IThreatAssessment>(), sp.Get<MonsterQueries>(), sp.Get<FieldMode>(), sp.Get<IWalkState>()));
         // The fire on the ground and the lightning; where she stands for a clear shot.
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),

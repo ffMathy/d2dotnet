@@ -50,6 +50,29 @@ public sealed class FoughtPlaces(DataFolder folder, Func<(string Character, Diff
             return Read() && _places.TryGetValue(place, out var known) && known.Packs >= Enough && known.Took <= known.Said;
     }
 
+    /// <summary>How many packs of a place have to be fought before what they took is held against what is said of its next ones.</summary>
+    public const int Tries = 3;
+
+    /// <summary>
+    /// The least and the most what is said of a place's packs is scaled by: one place of harmless packs still has a deadly one
+    /// in it now and then, and a place where they took four times what was said is a place to fight in with care.
+    /// </summary>
+    public const double LeastMeasured = 0.25, MostMeasured = 4;
+
+    /// <summary>
+    /// What the packs of <paramref name="place"/> took of her beside what was said of them, once <see cref="Tries"/> were fought
+    /// there; null before. (The Tower Cellar, 16 December 2026: packs said to take 62% of her life where a hop landed were fought
+    /// from afar for 24 s of each Countess run, and took none of it; one said to take 1271% took 0.)
+    /// </summary>
+    /// <param name="place">The level.</param>
+    public double? Measured(AreaId place)
+    {
+        lock (_gate)
+            return Read() && _places.TryGetValue(place, out var known) && known.Packs >= Tries && known.Said > 0
+                ? Math.Clamp(known.Took / known.Said, LeastMeasured, MostMeasured)
+                : null;
+    }
+
     private string Path() => folder.PathOf(StoreKey.ForCharacterDifficulty("fought-places", _whose!.Value.Character, _whose.Value.Difficulty), ".txt");
 
     private bool Read()

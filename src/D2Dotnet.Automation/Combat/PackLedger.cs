@@ -139,7 +139,8 @@ public sealed class PackLedger(Lazy<IThreatAssessment> threats, ILogger<PackLedg
             // (What it was said of, for the fights that tell something: the assessment can be asked again of the very same.)
             // (One broken off was said of whole and took a part: it counts when it took more than that, or lasted half the time it was
             // said to. What is said counts up to her life: one wild guess does not make good for many too low.)
-            var said = Math.Min(pack.Said.Value.Report.LifeShare, 1) * pack.Said.Value.Life;
+            // (What the tables said, not what was scaled by the tries before: else each try's measure would be of the last.)
+            var said = Math.Min(pack.Said.Value.Report.LifeShare / pack.Said.Value.Report.Measured, 1) * pack.Said.Value.Life;
             if ((pack.Killed && how is ("over" or "she died")) || pack.Lost > said || (pack.Killed && pack.Seconds >= pack.Said.Value.Report.Seconds / 2))
                 Fought?.Invoke(pack.Area, said, pack.Lost);
             // (Each kind's time near her and striking; she fled when she left it hurt.)

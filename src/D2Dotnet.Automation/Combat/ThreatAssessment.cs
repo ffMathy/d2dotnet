@@ -138,6 +138,12 @@ public sealed partial class ThreatAssessment : IThreatAssessment
     /// </summary>
     public Func<MonsterId, double>? StrikeShare { get; init; }
 
+    /// <summary>
+    /// What the packs of a level took of her beside what was said of them, over her tries there (null, or null for a level: the
+    /// tables alone). It scales what is said of every pack there, a hop's landing as much as a fight.
+    /// </summary>
+    public Func<AreaId, double?>? Measured { get; init; }
+
     /// <summary>The threat by the tables of <paramref name="data"/>.</summary>
     /// <param name="data">The game's tables.</param>
     /// <param name="strength">What each monster does and stands.</param>
@@ -207,6 +213,10 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             (healed, lost) = (lost - eased, eased);
         }
 
+        // Held against what her fights here took: worked out from the tables alone it is a guess, and the tries tell how good.
+        var measured = Measured?.Invoke(her.Area) ?? 1;
+        lost *= measured;
+
         // (No potion eases what bursts: it is all of it there in one moment. 14 December 2026, 23:54:40: two dolls said to cost
         // 62, their 127 eased by 81, took 300 in one blow.)
         lost += blasts;
@@ -231,9 +241,11 @@ public sealed partial class ThreatAssessment : IThreatAssessment
             + (worst is null ? "" : $", most of it from {worst.Monster.Class}{(worst.Monster.Type is MonsterType.Normal or MonsterType.Minion ? "" : $", a {worst.Monster.Type.ToString().ToLowerInvariant()}")}")
             + (held > 0.2 ? ", their blows holding her there" : "") + (drained ? ", her mana burned" : "")
             + (target.Cursed ? ", cursed" : "")
+            + (measured == 1 ? "" : $", {measured * 100:F0}% of what the tables say, by what packs here took")
             + string.Concat(mods.Where(m => m.Factor > 1.2).Select(m => $", {m.Mod}")))
         {
-            MetAtOnce = near.Sum(f => f.PerSecond * seconds + f.Blast) / life,
+            MetAtOnce = near.Sum(f => (f.PerSecond * seconds * measured) + f.Blast) / life,
+            Measured = measured,
             OneBlowKills = most >= life,
             Parts = new ThreatParts(near.Count, near.Sum(f => f.Hits), stay == ThreatStay.Fighting ? foes.Sum(f => f.KillSeconds) : 0, held, share, blasts, healed,
                 near.SelectMany(f => f.Made).Concat(shocks > 0 ? [(Of: nameof(Element.Lightning), PerSecond: shocks)] : []).GroupBy(m => m.Of).ToDictionary(g => g.Key, g => g.Sum(m => m.PerSecond))),

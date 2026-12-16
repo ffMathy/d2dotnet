@@ -51,6 +51,11 @@ public sealed record ThreatReport(ThreatGrade Grade, double LifeShare, double Li
     /// </summary>
     public double MetAtOnce { get; init; }
 
+    /// <summary>
+    /// What the tables' answer was scaled by, by what packs where she is took of her on her tries there (1: the tables alone).
+    /// </summary>
+    public double Measured { get; init; } = 1;
+
     /// <summary>One blow, or a burst of them together, takes all her life: deadly whatever <see cref="LifeShare"/> says.</summary>
     public bool OneBlowKills { get; init; }
 

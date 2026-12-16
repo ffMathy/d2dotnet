@@ -2118,3 +2118,12 @@ D2Dotnet.Automation.Combat.AreaClearer.Logger.get -> Microsoft.Extensions.Loggin
 D2Dotnet.Automation.Combat.AreaClearer.Logger.init -> void
 D2Dotnet.Automation.Combat.AreaClearer.Clock.get -> D2Dotnet.Automation.World.IGameClock?
 D2Dotnet.Automation.Combat.AreaClearer.Clock.init -> void
+D2Dotnet.Automation.Combat.ThreatAssessment.Measured.get -> System.Func<D2Dotnet.AreaId, double?>?
+D2Dotnet.Automation.Combat.ThreatAssessment.Measured.init -> void
+D2Dotnet.Automation.World.ThreatReport.Measured.get -> double
+D2Dotnet.Automation.World.ThreatReport.Measured.init -> void
+D2Dotnet.Automation.Persistence.FoughtPlaces.Measured(D2Dotnet.AreaId place) -> double?
+const D2Dotnet.Automation.Persistence.FoughtPlaces.Tries = 3 -> int
+const D2Dotnet.Automation.Persistence.FoughtPlaces.LeastMeasured = 0.25 -> double
+const D2Dotnet.Automation.Persistence.FoughtPlaces.MostMeasured = 4 -> double
+D2Dotnet.Automation.Navigation.LevelExplorer.ForgetGame() -> void
