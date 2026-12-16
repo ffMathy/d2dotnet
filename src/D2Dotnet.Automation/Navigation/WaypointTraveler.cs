@@ -127,7 +127,7 @@ public sealed class WaypointTraveler : IWaypointActivation
             if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _objects.Value.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 Remember(player.Area);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypoint", cancellationToken).ConfigureAwait(false);
+                // (Activated the moment its menu is up, which was waited for: closed at once; it was 400 ms more.)
                 _panels.ClosePanels();
                 return true;
             }
@@ -151,7 +151,6 @@ public sealed class WaypointTraveler : IWaypointActivation
             && await _objects.Value.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             Remember(player.Area);
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(400), "ActivateWaypointHereOnce", cancellationToken).ConfigureAwait(false);
             _panels.ClosePanels();
         }
         else

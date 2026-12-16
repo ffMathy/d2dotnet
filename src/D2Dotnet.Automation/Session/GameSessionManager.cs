@@ -202,9 +202,12 @@ public sealed partial class GameSessionManager : INewGames
     {
         await SaveAndExitAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _entry.ClickFromRight(x: -566, y: 104);
+        // (Kept: the tab's list is in nothing the reader has. A test's step, never in play.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.LeaveForOnlineSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
         _entry.ClickFromRight(x: -418, y: 232);
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(1000), "GameSession.LeaveForOnlineSelection", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Until an online character is selected; a second caps a click that missed.)
+        await _clock.UntilAsync(() => !SavedCharacters.IsOffline(_reader.ReadCharacterSelectionName()), TimeSpan.FromSeconds(1),
+            "GameSession.LeaveForOnlineSelection", cancellationToken).ConfigureAwait(false);
         var selected = _reader.ReadCharacterSelectionName();
         Log(_logger, $"Test: the Online tab, its first character selected: \"{selected}\" (online flag {_reader.IsOnline()}).");
         return !SavedCharacters.IsOffline(selected);
@@ -232,7 +235,9 @@ public sealed partial class GameSessionManager : INewGames
                 // (One Esc and an 8-second wait left her dead three times over, and the bot stopped.)
                 Log(_logger, "Dead while leaving the game: back in town first.");
                 await _death.ComeBackAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
+                // (Until she stands alive in town; 1.5 s, the fixed wait it was, caps it: the loading is waited out next.)
+                await _clock.UntilAsync(() => _reader.ReadMainPlayer() is { } back && (back.GetStat(StatId.Life) ?? 0) > 0,
+                    TimeSpan.FromMilliseconds(1500), "GameSession.SaveAndExit", cancellationToken).ConfigureAwait(false);
             }
 
             Took("dialog closed");
@@ -250,7 +255,8 @@ public sealed partial class GameSessionManager : INewGames
                 return false;
             }
 
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(300), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The menu's flag is seen up; its buttons take a click once drawn, and the click is tried again below.)
+            await _clock.DelayAsync(GameFrames.ClickTaken, "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
             _entry.Click(x: 0, y: -130, anchorY: 0.5);
             if (await _entry.WaitUntilAsync(() => !_reader.IsInGame(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false))
                 break;
@@ -263,8 +269,7 @@ public sealed partial class GameSessionManager : INewGames
         Took("character selection");
         // (Where the seconds of leaving go: 300 ms to 8.1 s, run2871 to run2873, 16 December 2026.)
         Log(_logger, $"Save and Exit, ms from its start: {string.Join(", ", steps)}.");
-        // (What clicks there is tried again until it takes: no long wait first.)
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(200), "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (What clicks there is tried again until it takes: no wait first; it was 200 ms.)
         return true;
     }
 
