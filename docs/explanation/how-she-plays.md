@@ -38,7 +38,9 @@ them within seconds they are left behind for a minute, not waited for again.
 - Her life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what she loses
   a second against what each potion gives, a rejuvenation in a burst, and town or a new game when nothing else saves her.
 - **A chore breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
-  a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over.
+  a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. She stops at
+  the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
+  chest's lid and its drop; a click already sent is let finish.
 - **A new game only when still needed**: with the game's menu open (the game stands still), her life is looked at once
   more before Save and Exit; when her potions have brought it back since, the menu closes and she plays on.
 - Fire, poison and storms on the ground are walked round, never into.

@@ -2139,17 +2139,10 @@ D2Dotnet.Automation.Survival.PerilOptions.Fall.init -> void
 D2Dotnet.Automation.Survival.PerilOptions.PerilOptions() -> void
 D2Dotnet.Automation.Survival.PerilOptions.Window.get -> System.TimeSpan
 D2Dotnet.Automation.Survival.PerilOptions.Window.init -> void
-D2Dotnet.Automation.Survival.PerilScope
-D2Dotnet.Automation.Survival.PerilScope.Chore.get -> string!
-D2Dotnet.Automation.Survival.PerilScope.Dispose() -> void
-D2Dotnet.Automation.Survival.PerilScope.Token.get -> System.Threading.CancellationToken
-D2Dotnet.Automation.Survival.PerilScope.Tripped.get -> string?
 D2Dotnet.Automation.Survival.PerilWatch
-D2Dotnet.Automation.Survival.PerilWatch.Beat(D2Dotnet.Game.MainPlayer! player, System.DateTime now) -> void
-D2Dotnet.Automation.Survival.PerilWatch.Begin(string! chore, System.Func<bool>? threat, System.Threading.CancellationToken outer) -> D2Dotnet.Automation.Survival.PerilScope!
+D2Dotnet.Automation.Survival.PerilWatch.BreakOff(System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<System.DateTime>! now, System.Func<bool>? threat) -> System.Func<string?>!
+D2Dotnet.Automation.Survival.PerilWatch.Why(D2Dotnet.Game.MainPlayer! player, System.DateTime now, System.Func<bool>? threat) -> string?
 D2Dotnet.Automation.Survival.PerilWatch.PerilWatch(D2Dotnet.Automation.Survival.VitalsHistory! vitals, D2Dotnet.Automation.Survival.PerilOptions? options = null) -> void
-D2Dotnet.Automation.Survival.SurvivalCheck.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?
-D2Dotnet.Automation.Survival.SurvivalCheck.Peril.init -> void
 D2Dotnet.Automation.Interaction.LootCollector.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?
 D2Dotnet.Automation.Interaction.LootCollector.Peril.init -> void
 D2Dotnet.Automation.Interaction.ShrineUser.Peril.get -> D2Dotnet.Automation.Survival.PerilWatch?

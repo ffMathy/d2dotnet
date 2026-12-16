@@ -47,9 +47,6 @@ public sealed partial class SurvivalCheck
     /// <summary>What the monsters near are to her (null: any near ends a wait for mana).</summary>
     public IThreatAssessment? Threats { get; init; }
 
-    /// <summary>The chores broken off at a beat when her life falls fast or a danger comes near (null: none are).</summary>
-    public PerilWatch? Peril { get; init; }
-
     /// <summary>The blink of a hop away (null: none, and a hop away is a way out of the game instead).</summary>
     public Lazy<IMovement>? Movement { get; init; }
 
@@ -149,7 +146,6 @@ public sealed partial class SurvivalCheck
             _vitals.Add(ReadingOf(context), context.Area);
             LogBigBlow(player, context);
             var now = context.Now;
-            Peril?.Beat(player, now);
             var full = context with
             {
                 LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],

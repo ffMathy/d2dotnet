@@ -1,4 +1,5 @@
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Steps.Chores;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -7,6 +8,7 @@ using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
+using System.Runtime.CompilerServices;
 
 namespace D2Dotnet.Automation.Interaction;
 
@@ -72,10 +74,13 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     /// </summary>
     public Engagement? Engagement { get; init; }
 
-    /// <summary>The hunt for gold its chests are told to (null: none).</summary>
-    /// <summary>Breaks the walk to a chest or shrine and the wait for its drop off when her life falls fast or a danger comes near (null: never).</summary>
+    /// <summary>
+    /// Breaks the opening of a chest or shrine off (the wait for its lid, and for its drop) when her life falls fast or a
+    /// danger comes near (null: never).
+    /// </summary>
     public PerilWatch? Peril { get; init; }
 
+    /// <summary>The hunt for gold its chests are told to (null: none).</summary>
     public GoldHunt? Hunt { get; init; }
 
     /// <summary>
@@ -182,30 +187,40 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
         // (2026-12-16: opening chests, monsters took her dangerously low: from the click until the drop is in, a peril breaks
         // it off, and the fight or the flight comes first.)
-        using (var peril = Peril?.Begin($"opening the {target.Class}", () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8), cancellationToken))
+        // The opening is a chore (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
+        // wait for the lid, and the opening stops at the next mark once it has said why.
+        var breakOff = Peril?.BreakOff(_player.Player, Now, () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8));
+        var opened = new StrongBox<bool>(true);
+        var done = await Runner.RunAsync(ct => OpenAsync(target, breakOff, opened, ct), breakOff, cancellationToken).ConfigureAwait(false);
+        if (done.BrokenOff)
         {
-            try
-            {
-                if (!await OpenAsync(target, peril?.Token ?? cancellationToken).ConfigureAwait(false))
-                    return;
-            }
-            catch (OperationCanceledException) when (peril?.Tripped is { } why && !cancellationToken.IsCancellationRequested)
-            {
-                Log($"Opening the {target.Class} broken off: {why}.");
-                return;
-            }
+            Log($"Opening the {target.Class} broken off: {done.Why}.");
+            return;
         }
+
+        if (!opened.Value)
+            return;
 
         await _loot.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
-    // Clicks the object until the game has it open, and waits for a chest's drop; false when it did not open.
-    private async Task<bool> OpenAsync(GameObject target, CancellationToken cancellationToken)
+    // Clicks the object until the game has it open, and waits for a chest's drop, a mark at each point where a peril may
+    // break it off; opened false when it did not open.
+    private async IAsyncEnumerable<ChoreMark> OpenAsync(GameObject target, Func<string?>? breakOff, StrongBox<bool> opened,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        var opening = $"opening the {target.Class}";
+        yield return new ChoreMark(opening);
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         bool Used() => _reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id) is not { IsSelectable: true };
-        if (!await _objects.UseObjectAsync(target.Class, until: Used, only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
-            return false;
+        // (The wait for the lid ends on a peril too: the mark after it stops the opening.)
+        if (!await _objects.UseObjectAsync(target.Class, until: breakOff is null ? Used : () => breakOff() is not null || Used(), only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            opened.Value = false;
+            yield break;
+        }
+
+        yield return new ChoreMark(opening);
         if (target.IsChest || target.IsSuperChest)
         {
             Hunt?.Opened();
@@ -214,6 +229,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             while (last is { } since ? Now() - since < DropOver : Now() - open < (IsHidden(target.Class) ? HiddenDropBegins : DropBegins))
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
+                yield return new ChoreMark(opening);
                 var more = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(target.Position) <= 8 && groundBefore.Add(i.Id)).ToList();
                 if (more.Count == 0)
                     continue;
@@ -224,7 +240,8 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             Log(dropped.Count == 0 ? $"The {target.Class} held nothing."
                 : $"The {target.Class} dropped {string.Join(", ", dropped.Select(i => i.Class))}, all there {(last!.Value - open).TotalMilliseconds:F0} ms after it opened.");
         }
-
-        return true;
     }
+
+    // The runner of the opening: no panel step of its own (the walk's interjection tells it).
+    private static readonly ChoreRunner Runner = new();
 }
