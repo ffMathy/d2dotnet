@@ -78,8 +78,8 @@ public sealed class SorceressProfileTests
         Assert.Equal(OldAttackSkills, Sorceress.Skills.Attacks);
         Assert.Equal(OldAttackSkills, SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress));
         // (Stage 43's behaviour: commit: Frozen Armor, her buff, bound after the attacks.)
-        // (And Static Field, cast since 2026-12-14.)
-        Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor).Append(SkillId.StaticField), Sorceress.SkillsToBind());
+        // (And Static Field, cast since 2026-12-14; Lower Resist from her weapon swap's wand, for fire immunes, since 2026-12-16.)
+        Assert.Equal(OldAttackSkills.Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField), Sorceress.SkillsToBind());
     }
 
     [Fact]

@@ -103,7 +103,8 @@ public sealed class StashAndSaleTests
     public async Task The_staff_she_has_just_replaced_is_stashed_not_sold_and_comes_back_when_better()
     {
         var hisHelm = Worn("crn") with { Id = new UnitId(10), Location = ItemLocation.Mercenary };
-        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        var (staff, dagger) = (Staff(), Dagger(skills: 6));
         var bank = new Bank(staff, dagger, hisHelm) { WithMercenary = true };
         bank.Get<FormerGear>().Replaced([staff], dagger);
         await bank.Get<TownSeller>().SellAsync(bank.Get<GameUi>());
@@ -121,7 +122,8 @@ public sealed class StashAndSaleTests
     [GoldenFact]
     public async Task What_she_wore_before_is_sold_two_levels_later_or_when_the_stash_has_no_room()
     {
-        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        var (staff, dagger) = (Staff(), Dagger(skills: 6));
         var bank = new Bank(staff with { Location = ItemLocation.Stash }, dagger);
         bank.Get<FormerGear>().Replaced([staff], dagger);
         bank.Level(59);
@@ -143,7 +145,8 @@ public sealed class StashAndSaleTests
     [GoldenFact]
     public void Only_one_former_weapon_is_kept_the_better()
     {
-        var (staff, dagger) = (Staff(), Dagger(skills: 4));
+        // (+6 skills: the Leaf staff is one of her guides' runewords, 40 more since 2026-12-16, above a +4 dagger.)
+        var (staff, dagger) = (Staff(), Dagger(skills: 6));
         var former = new Bank(staff, dagger).Get<FormerGear>();
         var wand = Of("wnd", 30, new Stat(StatId.AllSkills, 1)) with { Quality = ItemQuality.Magic };
         former.Replaced([wand], dagger);

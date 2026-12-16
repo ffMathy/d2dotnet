@@ -64,7 +64,8 @@ public sealed class SynergyWeightTests
             Class = CharacterClass.Sorceress, Stats = new StatList([new Stat(StatId.Level, 59)]),
             BaseStats = new StatList([new Stat(StatId.Level, 59), new Stat(StatId.Strength, 55), new Stat(StatId.Dexterity, 25)]),
         };
-        Assert.InRange(gear.Score(leaf, CharacterClass.Sorceress)!.Value, 200, 260);
+        // (Leaf is one of the runewords her guides name: 40 more since 2026-12-16, GearEvaluator.GuidePick.)
+        Assert.InRange(gear.Score(leaf, CharacterClass.Sorceress)!.Value, 240, 300);
         // (Its 30% faster casts reach the step at 20, its 55% recovery the one at 42: what is past a step is worth nothing.)
         Assert.True(gear.Gain(spirit, her, [leaf with { Location = ItemLocation.Equipped, Position = new Point(4, 0) }]) > 60);
     }
