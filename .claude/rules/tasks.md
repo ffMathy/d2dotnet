@@ -13,3 +13,10 @@ asked at once:
   left open once done.
 - Before ending a turn, go through the user's messages and the list: each instruction is done, still open on the list, or
   the user has been told why it is not being done.
+
+## Never idle while a change is tested live
+
+- While a change waits for its check in the game (the next Countess run, the next trip to a level), start the next task
+  at once: one task is always in progress. The waiting one says on the list what it waits for, and a background waiter
+  on the bot's log brings its moment back; it is checked then, between steps of the other work.
+- Ending a turn only to wait for the bot is idling. Work goes on in this session, one task at a time, with no subagents.
