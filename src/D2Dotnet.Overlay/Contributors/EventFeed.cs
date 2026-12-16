@@ -9,7 +9,7 @@ namespace D2Dotnet.Overlay.Contributors;
 
 /// <summary>
 /// The last events worth a glance (kills, loot, potions, travel, trouble), from the lines logged: at most five, newest
-/// last, each with its kind's colour, shown for two minutes at the bottom left.
+/// last, each with its kind's colour, shown whole (wrapped, never cut) for two minutes at the bottom left.
 /// </summary>
 public sealed class EventFeed : IOverlayContributor, IDisposable
 {
@@ -79,7 +79,7 @@ public sealed class EventFeed : IOverlayContributor, IDisposable
         if (line.StartsWith("Teleported "))
             return (line.IndexOf(" on the way", StringComparison.Ordinal) is > 0 and var end ? line[..end] : line, Color.FromArgb(127, 209, 193));
         if (line.StartsWith("Died") || line.Contains("Leaving the game") || line.StartsWith("Unexpected"))
-            return (line.Length > 60 ? line[..60] + "…" : line, Color.White);
+            return (line, Color.White);
         if (line.StartsWith("Bound ") || line.StartsWith("Identified ") || line.StartsWith("Stashed "))
             return (line.TrimEnd('.'), Color.FromArgb(160, 180, 230));
         return null;

@@ -341,34 +341,42 @@ public sealed partial class OverlayRenderer : IDisposable
             g.DrawEllipse(mark, x - 7 * scale, y - 4 * scale, 14 * scale, 8 * scale);
     }
 
-    // The last few events, newest at the bottom, each with its kind's dot and how long ago.
+    // The last few events, newest at the bottom, each with its kind's dot, whole: a long one wraps onto as many lines as it
+    // needs, never cut short, and no time is shown (the user's ask of 2026-12-15: "Make it support longer lines ... Don't
+    // show the timestamps ... allow text wrapping to multiple lines"). The newest are kept when they do not all fit.
     private void DrawEvents(Graphics g, OverlayLayout layout, OverlayScene scene)
     {
         var events = scene.Events.Where(e => scene.Now - e.At < TimeSpan.FromMinutes(2)).ToArray();
-        const int width = OverlayLayout.CardWidth, row = 18, pad = 8;
-        // (The room of all of them is kept, so the items do not move as events come and go.)
-        if (layout.Place(OverlaySide.Left, Contributors.EventFeed.Most * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
+        const int width = OverlayLayout.CardWidth, row = 18, pad = 8, gap = 3;
+        // (The room of two lines each is kept, so the items do not move as events come and go.)
+        if (layout.Place(OverlaySide.Left, EventRows * row + 2 * pad, 2 * pad + row, fromBottom: true) is not { } room || events.Length == 0)
             return;
-        events = events[^Math.Min(events.Length, (room.Height - 2 * pad) / row)..];
-        var height = events.Length * row + 2 * pad;
+        var textWidth = width - 2 * pad - 14;
+        using var wrap = new StringFormat { Trimming = StringTrimming.None };
+        var heights = events.Select(e => Math.Max(row, (int)Math.Ceiling(g.MeasureString(OverlayText.Words(e.Text), _small, textWidth, wrap).Height))).ToArray();
+        var (first, used) = (events.Length, 0);
+        while (first > 0 && used + heights[first - 1] + (used > 0 ? gap : 0) <= room.Height - 2 * pad)
+            used += heights[--first] + (used > 0 ? gap : 0);
+        if (first == events.Length)
+            return;
+        var height = used + 2 * pad;
         var box = room with { Y = room.Bottom - height, Height = height };
-        var (left, top) = (box.X, box.Y);
         using var back = new SolidBrush(Color.FromArgb(95, 12, 10, 8));
         g.FillRectangle(back, box);
-        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-        using var ago = new SolidBrush(Color.FromArgb(150, 145, 130));
-        for (var i = 0; i < events.Length; i++)
+        var y = (float)box.Y + pad;
+        for (var i = first; i < events.Length; i++)
         {
-            var (at, text, color) = events[i];
-            var y = top + pad + i * row;
+            var (_, text, color) = events[i];
             using var dot = new SolidBrush(color);
-            g.FillEllipse(dot, left + pad, y + 5, 8, 8);
+            g.FillEllipse(dot, box.X + pad, y + 5, 8, 8);
             using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(left + pad + 14, y, width - 70, row), format);
-            var seconds = (int)(scene.Now - at).TotalSeconds;
-            g.DrawString(seconds < 60 ? $"{seconds}s" : $"{seconds / 60}m", _small, ago, left + width - 34, y);
+            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
+            y += heights[i] + gap;
         }
     }
+
+    // The rows of the small font the events' card keeps room for: two for each event.
+    private const int EventRows = 2 * Contributors.EventFeed.Most;
 
     // A bar filled to the percent, its label and percent on it.
     private void Bar(Graphics g, int x, int y, int width, int height, int percent, Color fill, string label)

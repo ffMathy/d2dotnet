@@ -44,6 +44,6 @@ Without fonts given, it uses one of the system's; the SampleBot gives it the gam
 | `Me`, `Enemies` | [`WorldMarkers`](xref:D2Dotnet.Overlay.Contributors.WorldMarkers) |
 | `Route`, `Teleports` | [`MovementTrace`](xref:D2Dotnet.Overlay.Contributors.MovementTrace) |
 | `ActQuests` | [`ActQuests`](xref:D2Dotnet.Overlay.Contributors.ActQuests) |
-| `Events` | [`EventFeed`](xref:D2Dotnet.Overlay.Contributors.EventFeed) |
+| `Events` | [`EventFeed`](xref:D2Dotnet.Overlay.Contributors.EventFeed): the last events, each drawn whole, wrapped over as many lines as it needs, with no time |
 
 The [renderer](xref:D2Dotnet.Overlay.OverlayRenderer) draws these parts and no others.
