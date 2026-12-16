@@ -232,30 +232,67 @@ public sealed partial class GameReader
     /// </summary>
     // (Found 2026-12-14 from the text itself: the grid of the panel VendorPanelLayout holds it at +0x558, its length at
     // +0x568; a widget's children are at +0x58, their count at +0x60, as the panel manager's are.)
-    public string? ReadShopTooltip()
+    public string? ReadShopTooltip() => ShopTooltip(out _);
+
+    /// <summary>
+    /// Where the shop's text over its goods was looked for, and what was found: the vendor panel (or the names of the
+    /// panels there were), its grid (or its children's names), the text's length. For a price that could not be read.
+    /// </summary>
+    public string DescribeShopTooltip()
     {
+        if (Source is not null)
+            return "a recorded game";
+        var text = ShopTooltip(out var found);
+        return text is null ? found : $"{found}; the text: \"{text.ReplaceLineEndings(" | ")}\"";
+    }
+
+    private string? ShopTooltip(out string found)
+    {
+        found = "";
         if (Source is not null)
             return null;
         unchecked
         {
+            List<string> names = [];
             nuint Child(nuint widget, Func<string, bool> named)
             {
+                names.Clear();
                 var (list, count) = (Process.ReadPointer(widget + 0x58), Process.ReadUInt32(widget + 0x60));
                 for (var i = 0u; i < count && count <= MaxListLength; i++)
                 {
                     var child = Process.ReadPointer(list + (i * 8));
-                    if (child != 0 && ReadWidgetContainer(child, full: false) is { } w && named(w.Widget.Name))
-                        return child;
+                    if (child != 0 && ReadWidgetContainer(child, full: false) is { } w)
+                    {
+                        if (named(w.Widget.Name))
+                            return child;
+                        names.Add(w.Widget.Name);
+                    }
                 }
 
                 return 0;
             }
 
             var manager = Process.ReadPointer(Module(Offsets.PanelManager));
-            if (manager == 0 || Child(manager, n => n.StartsWith("VendorPanelLayout", StringComparison.Ordinal)) is not (var panel and not 0)
-                || Child(panel, n => n == "grid") is not (var grid and not 0))
+            if (manager == 0)
+            {
+                found = "no panel manager";
                 return null;
+            }
+
+            if (Child(manager, n => n.StartsWith("VendorPanelLayout", StringComparison.Ordinal)) is not (var panel and not 0))
+            {
+                found = $"no VendorPanelLayout among the panels ({string.Join(", ", names)})";
+                return null;
+            }
+
+            if (Child(panel, n => n == "grid") is not (var grid and not 0))
+            {
+                found = $"no grid in the VendorPanelLayout ({string.Join(", ", names)})";
+                return null;
+            }
+
             var (text, length) = (Process.ReadPointer(grid + 0x558), Process.ReadUInt32(grid + 0x568));
+            found = $"the VendorPanelLayout's grid, its text at 0x{text:X} of length {length}";
             return text == 0 || length is 0 or > 2000 ? null : Process.ReadString(text, (int)length);
         }
     }

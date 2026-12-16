@@ -211,7 +211,7 @@ public sealed partial class VendorPanel
             price = await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false);
             if (price is null || price > most)
             {
-                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : $"shows no price (the tooltip: \"{_lastTooltip?.ReplaceLineEndings(" | ")}\")", most);
+                LogNotBought(_logger, goods.Quality, goods.Info?.Name ?? goods.Class.ToString(), price is { } asked ? $"costs {asked:N0}" : $"shows no price ({NoPriceSeen(goods)})", most);
                 return false;
             }
         }
@@ -276,6 +276,13 @@ public sealed partial class VendorPanel
             LogBought(_logger, bought, item, (Now() - started).TotalSeconds, string.Join(", ", paid));
         return bought;
     }
+
+    // What was seen where the price should have been (the shop's text and where it was looked for, the hover, the panel
+    // open), for goods that showed none: Larzuk's Chaos Armor read no text at all at two visits (run2893, run2900), the
+    // same reads as Anya's gambles, which have shown their prices since 141246e.
+    private string NoPriceSeen(Item goods) =>
+        $"{(ReadTooltip is null ? _reader.DescribeShopTooltip() : $"the tooltip: \"{_lastTooltip?.ReplaceLineEndings(" | ")}\"")}; hovered at {CentreOf(goods)} on tab {goods.Page}, "
+        + $"its cells {goods.Position.X},{goods.Position.Y} ({goods.Info?.InventoryWidth ?? 1}x{goods.Info?.InventoryHeight ?? 1}); the shop's panel {(_reader.ReadMenus().NpcShop ? "open" : "not open")}";
 
     // How many of it she carries: loose in the bag and the belt, and in its tome for a scroll.
     private int Carried(ItemId item)
