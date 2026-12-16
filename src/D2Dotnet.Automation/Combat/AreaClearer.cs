@@ -67,6 +67,48 @@ public sealed class AreaClearer : INearbyFight
     // with them, and she stood among them 18 s with no input, 85% to 37% life, until she left the game.)
     public D2Dotnet.Automation.Movement.IMovement? Movement { get; init; }
 
+    /// <summary>The clock she waits on while her mercenary kills what she cannot hurt (null: she does not wait for him).</summary>
+    public IGameClock? Clock { get; init; }
+
+    // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, she went
+    // back to Akara and in again eight times. Her mercenary kills them while she stands clear; given up on when none of them
+    // loses life for this long, or at all after the longest.)
+    private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
+    private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
+
+    private async Task LeaveImmunesToHerMercenaryAsync(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
+    {
+        if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
+            return;
+        List<Monster> Left() => _monsters.Enemies(_player.Player().Position, range + ImmuneClose)
+            .Where(m => _monsters.IsImmune(_player.Player(), m) && worth?.Invoke(m) != false).ToList();
+        var left = Left();
+        if (left.Count == 0)
+            return;
+        var outer = Step;
+        Step = "keeping clear while her mercenary kills the monsters her skills cannot hurt";
+        var started = clock.Time.GetUtcNow();
+        var progress = started;
+        var life = left.Sum(m => m.LifePercent);
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Left {left.Count} monsters immune to her skills ({string.Join(", ", left.Select(m => m.Class).Distinct())}) to her mercenary.");
+        while (left.Count > 0 && clock.Time.GetUtcNow() - progress < MercenaryStalls && clock.Time.GetUtcNow() - started < MercenaryLongest
+               && Mercenary is { MercenaryDead: not true })
+        {
+            await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
+            await clock.DelayAsync(TimeSpan.FromMilliseconds(150), "AreaClearer.Mercenary", cancellationToken).ConfigureAwait(false);
+            left = Left();
+            var now = left.Sum(m => m.LifePercent);
+            if (now < life)
+                progress = clock.Time.GetUtcNow();
+            life = now;
+        }
+
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, left.Count == 0
+            ? $"Her mercenary killed the monsters immune to her skills in {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s."
+            : $"Her mercenary did not get them: {left.Count} immune to her skills left after {(clock.Time.GetUtcNow() - started).TotalSeconds:0.0} s.");
+        Step = outer;
+    }
+
     /// <summary>Where the line of getting clear goes.</summary>
     public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
 
@@ -152,6 +194,8 @@ public sealed class AreaClearer : INearbyFight
 
                 // And not stood among them: they hit her while nothing of hers hurts them.
                 await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false);
+                // And left to her mercenary to kill, not walked away from (a level to clear is never cleared so).
+                await LeaveImmunesToHerMercenaryAsync(range, worth, cancellationToken).ConfigureAwait(false);
 
                 Step = outer; // (else each call nests one more "(looking for a fight)")
                 return;

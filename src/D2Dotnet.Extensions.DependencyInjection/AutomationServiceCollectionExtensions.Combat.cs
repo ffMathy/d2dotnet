@@ -78,7 +78,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The clear of the enemies near her, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>() });
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
