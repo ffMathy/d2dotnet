@@ -266,6 +266,9 @@ public sealed class WarpTraveler
             // took her nowhere, 3 s each: the aim is the game's hovered unit, not the spot. At the stairs to the Sewers'
             // third level, 5 from them, she stood in an archer's fire through them: 100% to 25% in 12 s.)
             var before = Player().Position;
+            // (Her mode at the click, for the clicks that take her nowhere: 83 first clicks at the Forgotten Tower's door,
+            // each from 8 off just after a teleport, runs 2929 to 2934.)
+            var modeAtClick = Player().Mode;
             var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (clicked)
             {
@@ -278,7 +281,7 @@ public sealed class WarpTraveler
                     return;
                 }
 
-                Log($"  No way in: she stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode}; "
+                Log($"  No way in: she stood {before.DistanceTo(warp.Position):F0} from the warp, now {Player().Position.DistanceTo(warp.Position):F0}, mode {Player().Mode} (at the click {modeAtClick}); "
                     + $"the warp {(_reader.ReadWarps().Any(w => w.Id == warp.Id) ? "still read" : "no longer read")}.");
             }
             else
