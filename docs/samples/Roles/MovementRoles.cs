@@ -110,6 +110,22 @@ public sealed class WaitForMercenary(IGameState state, IGameClock clock) : IInte
 }
 #endregion
 
+#region IStuckHandlerSteps
+// The same hop as a routine: "hopping out of a stall" shows under the walk while it is tried.
+public sealed class BlinkStuckSteps(IMovement movement) : IStuckHandlerSteps
+{
+    public int Order => 50;
+
+    public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution) => !movement.Can(MobilityKind.Blink)
+        ? _ => AsyncEnumerable.Empty<RoutineMark>()
+        : Routines.Do("hopping out of a stall", async cancellationToken =>
+            resolution.Value = await movement.EscapeAsync(context.Target, cancellationToken) ? StuckResolution.Handled : StuckResolution.NotMine);
+
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        StuckHandlerSteps.RunAsync(this, context, cancellationToken);
+}
+#endregion
+
 #region IStuckHandler
 // A hop out of the stall, when she can.
 public sealed class BlinkStuckHandler(IMovement movement) : IStuckHandler

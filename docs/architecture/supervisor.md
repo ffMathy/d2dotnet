@@ -135,7 +135,9 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   task with the walk and its errands under it). A routine catches with `Routines.Catching` (C# allows no `yield` in a
   `try` with a `catch`). The use of an object is one too (`IObjectUseSteps.Use` beside the shipped `IObjectUse`, nested
   through `ObjectUses.Use`): the doors (`DoorService.OpenInWay`, `OpenBlocking`, `OpenBetween`), the waypoint and the
-  portals of the legs nest it under "opening the door in her way", "opening the waypoint". Next: the rest of Navigation ( the stops on the way, the stuck handlers),
+  portals of the legs nest it under "opening the door in her way", "opening the waypoint". The ways out of a stall too
+  (`IStuckHandlerSteps` beside the shipped `IStuckHandler`, `StuckChain.Resolve` nested in the walk's rounds: "over a
+  wall the map does not show", "backing off for her mercenary to follow"). Next: the rest of Navigation ( the stops on the way, the stuck handlers),
   then Combat, Town, Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

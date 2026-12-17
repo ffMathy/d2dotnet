@@ -1,6 +1,8 @@
+using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
@@ -80,6 +82,36 @@ public interface IStuckHandler
     Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default);
 }
 
+/// <summary>An <see cref="IStuckHandler"/> as a routine: a mark before what it does about the stall (docs/architecture/supervisor.md 7.4).</summary>
+/// <remarks>
+/// <see cref="IStuckHandler"/> shipped, so its routine is this interface's. The <see cref="StuckChain"/> nests
+/// <see cref="Try"/> into the walk's rounds, so the panel's tree shows "opening the door that blocks her" under the walk.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IStuckHandlerSteps"/></example>
+public interface IStuckHandlerSteps : IStuckHandler
+{
+    /// <summary>What it does about the stall, as a routine; <paramref name="resolution"/> says at its end whether it was this handler's.</summary>
+    /// <param name="context">The stall.</param>
+    /// <param name="resolution">Set at the end: <see cref="StuckResolution.NotMine"/> when the stall is not of its kind.</param>
+    Routine Try(StuckContext context, StrongBox<StuckResolution> resolution);
+}
+
+/// <summary>Runs an <see cref="IStuckHandlerSteps"/>' routine to its end, for its <see cref="IStuckHandler.TryAsync"/>.</summary>
+public static class StuckHandlerSteps
+{
+    /// <summary>Runs <paramref name="handler"/>'s <see cref="IStuckHandlerSteps.Try"/> to its end and gives what it came to.</summary>
+    /// <param name="handler">The handler.</param>
+    /// <param name="context">The stall.</param>
+    /// <param name="cancellationToken">Ends the waits early.</param>
+    public static async Task<StuckResolution> RunAsync(IStuckHandlerSteps handler, StuckContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(handler);
+        var resolution = new StrongBox<StuckResolution>(StuckResolution.NotMine);
+        await new RoutineRunner().RunAsync(handler.Try(context, resolution), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return resolution.Value;
+    }
+}
+
 /// <summary>The stuck handlers, tried in their order until one takes the stall.</summary>
 public sealed class StuckChain
 {
@@ -98,19 +130,48 @@ public sealed class StuckChain
     /// <summary>Tries each handler in turn; the first that takes it ends the chain.</summary>
     public async Task<StuckResolution> ResolveAsync(StuckContext context, CancellationToken cancellationToken = default)
     {
+        var resolution = new StrongBox<StuckResolution>(StuckResolution.NotMine);
+        await new RoutineRunner().RunAsync(Resolve(context, resolution), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return resolution.Value;
+    }
+
+    /// <summary>
+    /// <see cref="ResolveAsync"/> as a routine: each handler's marks (an <see cref="IStuckHandlerSteps"/>' own, a mark with
+    /// no words before any other's) until one takes the stall, which <paramref name="resolution"/> then says.
+    /// </summary>
+    /// <param name="context">The stall.</param>
+    /// <param name="resolution">Set at the end: what the handler that took it did, else <see cref="StuckResolution.NotMine"/>.</param>
+    public Routine Resolve(StuckContext context, StrongBox<StuckResolution> resolution)
+    {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(resolution);
+        return cancellationToken => ResolveCore(context, resolution, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> ResolveCore(StuckContext context, StrongBox<StuckResolution> resolution, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         foreach (var handler in _handlers)
         {
-            if (await handler.TryAsync(context, cancellationToken).ConfigureAwait(false) is var resolution and not StuckResolution.NotMine)
-                return resolution;
-        }
+            resolution.Value = StuckResolution.NotMine;
+            if (handler is IStuckHandlerSteps steps)
+            {
+                await foreach (var mark in steps.Try(context, resolution)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
+            else
+            {
+                yield return new RoutineMark("");
+                resolution.Value = await handler.TryAsync(context, cancellationToken).ConfigureAwait(false);
+            }
 
-        return StuckResolution.NotMine;
+            if (resolution.Value != StuckResolution.NotMine)
+                yield break;
+        }
     }
 }
 
 /// <summary>A closed door near her (within 6) is what is in the way: opened (every third failed step).</summary>
-public sealed class DoorStuckHandler : IStuckHandler
+public sealed class DoorStuckHandler : IStuckHandlerSteps
 {
     private readonly DoorService _doors;
     private readonly HeartbeatPlayer _player;
@@ -132,18 +193,29 @@ public sealed class DoorStuckHandler : IStuckHandler
 
     /// <inheritdoc />
     // (Stage 63: the door's opening awaited.)
-    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        StuckHandlerSteps.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(resolution);
+        return cancellationToken => TryCore(context, resolution, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(StuckContext context, StrongBox<StuckResolution> resolution, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var player = _player.Player();
         if (context.Failures % 3 != 0 || _doors.Opening
             || _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && player.Position.DistanceTo(o.Position) <= 6)
                 .MinBy(o => player.Position.DistanceTo(o.Position)) is not { } door)
-            return StuckResolution.NotMine;
+            yield break;
         // A closed door is what is in the way.
         NavigationLog.Line(_logger, $"Blocked by a {door.Class}: opening it.");
-        await _doors.OpenBlockingAsync(door, cancellationToken).ConfigureAwait(false);
-        return StuckResolution.Handled;
+        await foreach (var mark in _doors.OpenBlocking(door)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        resolution.Value = StuckResolution.Handled;
     }
 }
 
@@ -152,7 +224,7 @@ public sealed class DoorStuckHandler : IStuckHandler
 /// hidden walls, Teleport, and the mana for it);
 /// back at the same one, blocked on the map and another way looked for; a third time, the Stuck.
 /// </summary>
-public sealed class HiddenWallStuckHandler : IStuckHandler
+public sealed class HiddenWallStuckHandler : IStuckHandlerSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly IScreenshots _screenshots;
@@ -179,17 +251,29 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <inheritdoc />
-    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        StuckHandlerSteps.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(resolution);
+        return cancellationToken => TryCore(context, resolution, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(StuckContext context, StrongBox<StuckResolution> resolution, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (grid, session, path) = (context.Grid, context.Session, context.Path);
         // (Stage 41: a mobility that crosses hidden walls and can be used, as Teleport with the mana for it was asked; its
         // move a plain one, not quick, not fleeing, as TeleportTo(beyond) was.)
         if (!(context.Failures % 3 == 0 && new MoveContext(_player.Player()) is var move
               && _mobilities.FirstOrDefault(m => m.CanUse(move)) is { } over
-              && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default
-              && await over.MoveToAsync(move, beyond, cancellationToken).ConfigureAwait(false)))
-            return StuckResolution.NotMine;
+              && path.Skip(6).Take(20).Where(grid.IsWalkable).LastOrDefault() is { } beyond && beyond != default))
+            yield break;
+        yield return new RoutineMark("over a wall the map does not show");
+        if (!await over.MoveToAsync(move, beyond, cancellationToken).ConfigureAwait(false))
+            yield break;
         // A wall the map does not show (the Durance of Hate's first level: a row the map has open, which she
         // walked into for five minutes): teleported over it, along the path.
         session.Failures = 0;
@@ -210,7 +294,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
             Log($"Back at the same hidden wall: blocking it on the map, looking for another way to {context.Target}.");
         }
 
-        return StuckResolution.Handled;
+        resolution.Value = StuckResolution.Handled;
     }
 }
 
@@ -218,7 +302,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
 /// Her own mercenary in the way (in a doorway: he does not step aside): back the way she came (every third failed step),
 /// so he follows her out of it into the open, where she goes round him; 800 ms for him to follow, on purpose.
 /// </summary>
-public sealed class MercenaryInWayStuckHandler : IStuckHandler
+public sealed class MercenaryInWayStuckHandler : IStuckHandlerSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly GameReader _reader;
@@ -242,11 +326,21 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
     public int Order => 300;
 
     /// <inheritdoc />
-    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        StuckHandlerSteps.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(resolution);
+        return cancellationToken => TryCore(context, resolution, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(StuckContext context, StrongBox<StuckResolution> resolution, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         if (context.Failures % 3 != 0)
-            return StuckResolution.NotMine;
+            yield break;
         var (grid, path) = (context.Grid, context.Path);
         var here = _player.Player().Position;
         var ahead = path[Math.Min(3, path.Count - 1)];
@@ -255,10 +349,11 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         bool MercenaryInWay(Point at) => _reader.ReadMonsters().Any(m => m.IsMercenary && m.Position.DistanceTo(at) <= 4
             && m.Position.DistanceTo(ahead) < at.DistanceTo(ahead));
         if (!MercenaryInWay(here))
-            return StuckResolution.NotMine;
+            yield break;
         var back = BackOff(grid, here, ahead);
         if (back != default)
         {
+            yield return new RoutineMark("backing off for her mercenary to follow");
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
             NavigationLog.Line(_logger, "Her mercenary is in the way: backing off for him to follow.");
             // (Until he is out of her way; 800 ms, the fixed wait it was, caps a mercenary who stays.)
@@ -266,7 +361,7 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
         }
 
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
-        return StuckResolution.Handled;
+        resolution.Value = StuckResolution.Handled;
     }
 
     /// <summary>
@@ -293,7 +388,7 @@ public sealed class MercenaryInWayStuckHandler : IStuckHandler
 /// Something the map does not show is in the way (a unit, a barrel): the spot ahead blocked on the map, a step back a
 /// little in a free direction (every third failed step), and the walk goes round it.
 /// </summary>
-public sealed class SidestepStuckHandler : IStuckHandler
+public sealed class SidestepStuckHandler : IStuckHandlerSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly IStraightWalk _walk;
@@ -317,11 +412,21 @@ public sealed class SidestepStuckHandler : IStuckHandler
     public int Order => 400;
 
     /// <inheritdoc />
-    public async Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default)
+    public Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default) =>
+        StuckHandlerSteps.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc />
+    public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution)
     {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(resolution);
+        return cancellationToken => TryCore(context, resolution, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(StuckContext context, StrongBox<StuckResolution> resolution, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         if (context.Failures % 3 != 0)
-            return StuckResolution.NotMine;
+            yield break;
         var (grid, path) = (context.Grid, context.Path);
         // Something the map does not show is in the way (a unit, a barrel): step back a little in a free
         // direction, and go round the spot.
@@ -334,9 +439,13 @@ public sealed class SidestepStuckHandler : IStuckHandler
             .OrderBy(_ => _random.Next())
             .FirstOrDefault();
         if (back != default)
+        {
+            yield return new RoutineMark("stepping round what is in her way");
             await _walk.MoveToAsync(back, cancellationToken).ConfigureAwait(false);
+        }
+
         NavigationLog.Line(_logger, $"Blocked at {here}: going round.");
-        return StuckResolution.Handled;
+        resolution.Value = StuckResolution.Handled;
     }
 }
 

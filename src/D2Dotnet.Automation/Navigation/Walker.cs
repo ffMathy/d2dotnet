@@ -617,7 +617,9 @@ public sealed partial class Walker : IWalkerSteps
                     // (Stage 31: a closed door, a hidden wall, the mercenary, a side step, and at the tenth failed step
                     // giving up: the StuckChain's handlers, as the else-ifs here were.)
                     ++session.Failures;
-                    await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
+                    await foreach (var mark in _stuck.Resolve(new StuckContext(grid, session, path), new StrongBox<StuckResolution>())(cancellationToken)
+                                       .WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
                     hopper?.NotePart("a step that failed");
                 }
             }
