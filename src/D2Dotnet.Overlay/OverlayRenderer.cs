@@ -336,7 +336,9 @@ public sealed partial class OverlayRenderer : IDisposable
             var text = isStep ? step : tasks[i] is { } task ? OverlayText.Task(task) : "…";
             var indent = Math.Min(i, MostLevels - 1) * LevelIndent;
             var (font, line) = isStep ? (_font, StepLine) : (_small, TaskLine);
-            var lines = Math.Clamp((int)Math.Ceiling(g.MeasureString(text, font, inner - indent).Height / font.GetHeight(g) - 0.1), 1, MostLinesEach);
+            // (Measured without GDI+'s padding: with it a single line measured over one and counted as two, and every row of
+            // the tree stood a whole line apart from the next, 17 December 2026.)
+            var lines = Math.Clamp((int)Math.Ceiling(g.MeasureString(text, font, inner - indent, StringFormat.GenericTypographic).Height / font.GetHeight(g) - 0.25), 1, MostLinesEach);
             rows.Add(new TreeRow(text, indent, line + (lines - 1) * (int)Math.Ceiling(font.GetHeight(g)), line, isStep));
         }
 
