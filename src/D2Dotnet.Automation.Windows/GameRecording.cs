@@ -17,7 +17,7 @@ public sealed class GameRecordingOptions
 }
 
 /// <summary>
-/// The game window's last <see cref="GameRecordingOptions.Seconds"/>, overlay and all, kept as frames at half size, as fast as
+/// The game window's last <see cref="GameRecordingOptions.Seconds"/>, overlay and all, kept as frames at a quarter of its size, as fast as
 /// the window gives them (a capture waits for its next frame, some 250 ms: about 4 a second). Written out
 /// (<see cref="Dump"/>) into <c>screenshots\recordings\&lt;time&gt;-&lt;reason&gt;</c>: a second after every death, whenever
 /// the file <see cref="RequestFile"/> appears (its text the reason; a watch writes it), and when code asks.
@@ -123,7 +123,9 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
             var started = _clock.Time.GetTimestamp();
             try
             {
-                var shot = _capture().Half();
+                // (A quarter of the window's width and height: halved once, a 4500 by 3000 window gave frames of 470 KB that took
+                // some 600 ms each to make, 16 in 10 s, 17 December 2026; 1125 by 750 still shows her, the monsters and the panel.)
+                var shot = _capture().Half().Half();
                 using var jpeg = new MemoryStream();
                 shot.WriteJpeg(jpeg, Quality);
                 var now = _clock.Time.GetUtcNow().UtcDateTime;

@@ -30,7 +30,7 @@ Two settings come from the environment: `D2_RUN`, a script or a command of `d2do
 The game's folder is `C:\Program Files (x86)\Diablo II Resurrected` when none is named. The pictures are kept under
 `%LOCALAPPDATA%\D2Dotnet\screenshots`.
 
-With `--trail` the bot also keeps the game window's last ten seconds in memory, about four frames a second, and writes
+With `--trail` the bot also keeps the game window's last ten seconds in memory, several frames a second, at a quarter of its size, and writes
 them out under `screenshots\recordings\<time>-<reason>`: a second after each death, and whenever the file
 `%LOCALAPPDATA%\D2Dotnet\dump-recording` appears (its text is the reason; the bot deletes it). A watch on the log writes
 that file to keep the seconds before the line it waited for.
