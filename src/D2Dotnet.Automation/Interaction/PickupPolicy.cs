@@ -93,6 +93,9 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
     /// <summary>What she wants now: picked up whatever it sells for, and worth a trip to make room for. Null: the gear rules alone.</summary>
     public IWishList? Wishes { get; init; }
 
+    /// <summary>What each potion gives, to leave one far weaker than those of its kind she carries.</summary>
+    public PotionEffects Potions { get; init; } = PotionEffects.BuiltIn;
+
     /// <summary>The hunt for gold (null: none): late in one, or with the bag nearly full, magic items to sell are left lying.</summary>
     public GoldHunt? Hunt { get; init; }
 
@@ -184,6 +187,14 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             var ofKind = columns.Where(column => column.Count > 0 && InventoryRoom.FitsColumn(column[0], kind)).ToList();
             var roomInKind = ofKind.Any(column => column.Count < belt.Rows);
             var emptyColumn = columns.Any(column => column.Count == 0);
+            // (Not one that gives less than half of the strongest of its kind she carries: a Healing Potion picked up in Hell
+            // went into a column above the Super ones she buys, and with the Supers given to the mercenary, the best she could
+            // drink gave 15 a second when she needed 112; she died, run2946 00:42:55.)
+            if (!item.IsRejuvenationPotion && Potions.AmountOf(item.Class) is { } gives
+                && belt.Items.Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory))
+                    .Where(i => i.IsPotion && !i.IsRejuvenationPotion && i.IsManaPotion == item.IsManaPotion)
+                    .Select(i => Potions.AmountOf(i.Class) ?? 0).DefaultIfEmpty(0).Max() is var strongest && gives < strongest / 2)
+                return PickupDecision.Of(false);
             if (!item.IsRejuvenationPotion)
                 return PickupDecision.Of(roomInKind || (emptyColumn && ofKind.Count < _restock.BeltLayout().Count(t => t == kind)));
             // A rejuvenation (no vendor sells it) also waits in the inventory, up to the number carried, for a place in the

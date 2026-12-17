@@ -157,6 +157,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IPickupPolicy>(sp => new DefaultPickupPolicy(sp.Get<IItemEvaluator>(), sp.Get<IRestockPlan>(), sp.Get<FieldMode>())
         {
             Wishes = sp.Get<IWishList>(),
+            Potions = new PotionEffects(sp.Get<GameDatabase>()),
             Hunt = sp.Get<GoldHunt>(),
             Logger = sp.Log<DefaultPickupPolicy>(),
             GoldWanted = () => sp.Get<IFundsRequests>() is FundsRequests funds ? (int)Math.Min(int.MaxValue, funds.TimesMissing * funds.Target) : sp.Get<IFundsRequests>().Target,

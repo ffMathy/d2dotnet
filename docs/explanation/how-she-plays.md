@@ -43,6 +43,10 @@ him potions from her belt when his life falls: he is looked after at every wait,
 
 - Her life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what she loses
   a second against what each potion gives, a rejuvenation in a burst, and town or a new game when nothing else saves her.
+- **A teleport away first**, to a spot clear of the monsters with her potions drunk there, but only while she would
+  still live to leave the game from where she lands: lower than that, she leaves the game at once.
+- **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind she carries (a Healing
+  Potion beside Super ones) is left on the ground.
 - **A chore breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. She stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a

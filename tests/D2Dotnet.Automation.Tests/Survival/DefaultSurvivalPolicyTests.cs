@@ -270,6 +270,18 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
     }
 
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Necromancer)]
+    public void A_hop_she_could_not_leave_the_game_after_is_not_taken(CharacterClass who)
+    {
+        // (run2946 00:42:54: hopped at 41 % losing 327 a second and died at the landing; leaving at 32 % came through.)
+        var safe = new Point(Here.X - 30, Here.Y);
+        var low = InNightmare(Context(life: 41, belt: BeltOf(Greater), enemies: [Foe(8, MonsterType.Unique)], @class: who)) with { SafeLanding = () => safe, TownPortals = 5 };
+        var falling = Policy.Evaluate(Falling(low, 36));
+        Assert.Equal(SurvivalAction.LeaveGame, falling.Action);
+    }
+
     [Fact]
     public void A_dangerous_curse_in_a_crowd_or_by_a_champion_keeps_more_life_back()
     {

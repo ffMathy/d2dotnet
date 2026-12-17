@@ -173,6 +173,20 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
+    public void A_potion_far_weaker_than_those_of_its_kind_she_carries_is_left()
+    {
+        // (run2946 00:42:55: a Healing Potion picked up in Hell sat above the Supers; she died drinking it.)
+        var policy = new Rules().Policy();
+        var belt = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.SuperManaPotion, ItemTypeCode.ManaPotion, 2)] };
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.HealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
+        Assert.Equal(PickupVerdict.Leave, policy.Decide(Ground(ItemId.ManaPotion, ItemTypeCode.ManaPotion, 1, 1), Context([], belt)).Verdict);
+        // A Greater one gives more than half a Super's: taken; and any healing one while she carries none stronger.
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], belt)).Verdict);
+        var weak = new Belt { Equipped = ItemId.Sash, Items = [InBelt(ItemId.MinorHealingPotion, ItemTypeCode.HealingPotion, 0)] };
+        Assert.Equal(PickupVerdict.Take, policy.Decide(Ground(ItemId.HealingPotion, ItemTypeCode.HealingPotion, 1, 1), Context([], weak)).Verdict);
+    }
+
+    [Fact]
     public void A_rejuvenation_waits_in_the_inventory_for_a_place_in_the_belt_up_to_three()
     {
         var policy = new Rules().Policy();

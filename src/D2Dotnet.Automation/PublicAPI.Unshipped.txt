@@ -632,6 +632,8 @@ D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Logger.get -> Microsoft.Exte
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Logger.init -> void
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Wishes.get -> D2Dotnet.Automation.Items.IWishList?
 D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Wishes.init -> void
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Potions.get -> D2Dotnet.Automation.Survival.PotionEffects!
+D2Dotnet.Automation.Interaction.DefaultPickupPolicy.Potions.init -> void
 D2Dotnet.Automation.Interaction.IObjectUse.StrikeObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! done, int maxStrikes = 8, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.LootCollector.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
 D2Dotnet.Automation.Interaction.LootCollector.Engagement.init -> void
@@ -1356,6 +1358,7 @@ D2Dotnet.Automation.Survival.PotionEffect.Seconds.get -> double
 D2Dotnet.Automation.Survival.PotionEffect.Seconds.init -> void
 D2Dotnet.Automation.Survival.PotionEffects
 D2Dotnet.Automation.Survival.PotionEffects.FastestFor(D2Dotnet.Game.PotionType kind, D2Dotnet.Game.CharacterClass class) -> double
+D2Dotnet.Automation.Survival.PotionEffects.AmountOf(D2Dotnet.ItemId potion) -> double?
 D2Dotnet.Automation.Survival.PotionEffects.KindOf(D2Dotnet.ItemId potion) -> D2Dotnet.Game.PotionType?
 D2Dotnet.Automation.Survival.PotionEffects.Of(D2Dotnet.ItemId potion, D2Dotnet.Game.CharacterClass class) -> D2Dotnet.Automation.Survival.PotionEffect?
 D2Dotnet.Automation.Survival.PotionEffects.PotionEffects(D2Dotnet.Data.GameDatabase! data) -> void

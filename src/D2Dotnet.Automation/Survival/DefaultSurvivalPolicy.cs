@@ -179,9 +179,13 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // (The user, 15 December 2026: "Teleporting away should be faster than town portaling. So that should always be the first
         // choice when there are potions left, and there is a spot that is far away from monsters to teleport to in one or two
         // hops." Runs 2777 and 2778: 20 game leaves and 9 town trips at 30-50 %, cursed among Oblivion Knights, her belt full.)
+        // (Only while she outlives the hop and the way out of the game after it, should the landing not be clear of what hits
+        // her: a hop that left her only just alive died at the landing, run2946 00:42:54, at 41 % losing 327 a second to a
+        // lightning-enchanted Misshapen whose bolts reach past any landing; leaving the game at 32 % losing 419 a second came
+        // through, 01:20:10.)
         SurvivalDecision? HopAway(string why) =>
             (InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any())
-            && LifeAfter(v, Seconds(_options.HopAwayTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
+            && LifeAfter(v, Seconds(_options.HopAwayTakes + _options.QuitTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
                 ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them, her potions drunk there.") { Landing = to }
                 : null;
 

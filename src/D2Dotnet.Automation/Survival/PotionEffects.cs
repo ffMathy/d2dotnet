@@ -92,6 +92,9 @@ public sealed class PotionEffects
             ? new PotionEffect(p.Amount * ShareOf(p.Kind, @class) / 100.0, p.Seconds, p.PercentAtOnce)
             : null;
 
+    /// <summary>What <paramref name="potion"/> gives by the tables, before a class's share; null for an item that is no such potion.</summary>
+    public double? AmountOf(ItemId potion) => _tables.Value.Potions.GetValueOrDefault(potion)?.Amount;
+
     /// <summary>The kind of <paramref name="potion"/>; null for an item that is no such potion.</summary>
     public PotionType? KindOf(ItemId potion) => _tables.Value.Potions.GetValueOrDefault(potion)?.Kind;
 
