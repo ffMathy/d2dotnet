@@ -368,6 +368,10 @@ public sealed partial class Walker : IWalker
         // (A pack there, in sight from here as the round looks: the round goes round it or fights it from here.)
         if (fight && PackAt(grid, [next], TeleportHop + (Clearing ? 20 : 12), PackWithin(Clearing && !Passing), Clearing ? 2 : 4, ends: false) > 0)
             return null;
+        // (What the check saw, for a hop that lands among them all the same: the Ruined Temple, 17 December 2026, 16:49:57,
+        // the second hop onto eight round a vampire's meteor, no pack found before it.)
+        if (fight)
+            Log($"Hopping on to {next}: {Enemies(me.Position, TeleportHop + (Clearing ? 20 : 12)).Count()} enemies known in sight of her, {Enemies(next, PackWithin(Clearing && !Passing)).Count()} within {PackWithin(Clearing && !Passing)} of the landing, {Enemies(next, 12).Count()} within 12.");
         // (After champions and chests each landing is looked round at: what is worth a stop shows there.)
         if (Engagement is { Purpose: FieldPurpose.Prizes })
             return null;
