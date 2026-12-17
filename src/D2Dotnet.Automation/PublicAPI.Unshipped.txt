@@ -2561,3 +2561,15 @@ D2Dotnet.Automation.Combat.ToTheRaiser.Runner.init -> void
 D2Dotnet.Automation.Combat.ToTheRaiser.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Combat.TacticTries.RunAsync(D2Dotnet.Automation.Combat.IFightTacticSteps! tactic, D2Dotnet.Automation.Combat.FightContext! context, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 static D2Dotnet.Automation.Combat.TacticTries.Tried(D2Dotnet.Automation.Combat.IFightTactic! tactic, D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.ITownPortalTripsSteps
+D2Dotnet.Automation.Town.ITownPortalTripsSteps.Back(D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.ITownPortalTripsSteps.Home(string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.PortalTrips
+D2Dotnet.Automation.Town.TownPortalService.Back(D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.TownPortalService.Home(string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.TownPortalService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Town.TownPortalService.Runner.init -> void
+D2Dotnet.Automation.Town.TownTripCheck.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Town.TownTripCheck.Runner.init -> void
+static D2Dotnet.Automation.Town.PortalTrips.Back(D2Dotnet.Automation.Town.ITownPortalTrips! trips, D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Town.PortalTrips.Home(D2Dotnet.Automation.Town.ITownPortalTrips! trips, string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!

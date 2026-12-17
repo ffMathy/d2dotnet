@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -28,6 +30,11 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 public sealed partial class TownTripCheck
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its trips when they are not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
     private readonly IWalkState _walk;
@@ -167,26 +174,47 @@ public sealed partial class TownTripCheck
     // were left lying after it).
     private async Task<bool> SellingTripAsync(string why, Item? find, CancellationToken cancellationToken)
     {
+        var done = new StrongBox<bool>();
+        await Runner.RunAsync(SellingTrip(why, find, done), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return done.Value;
+    }
+
+    // The trip as a routine (docs/architecture/supervisor.md 7.4): home by a portal, the sale, room for the find, and back,
+    // each nested, so the panel tells each and the trip ends between them when asked.
+    private Routine SellingTrip(string why, Item? find, StrongBox<bool> done) => cancellationToken => SellingTripCore(why, find, done, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> SellingTripCore(string why, Item? find, StrongBox<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
         using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town to sell");
-        if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
-            return false;
+        if (area == Town)
+            yield break;
+        var home = new StrongBox<bool>();
+        await foreach (var mark in PortalTrips.Home(_portals, $"{why}: to sell", home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!home.Value)
+            yield break;
+        yield return new RoutineMark("selling in town");
         await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
+            yield return new RoutineMark("making room for what she came to town for");
             await room.Value.MakeRoomForAsync(width, height, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
                 Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
         }
 
         _keptAtLastTrip = CarriedIds();
-        if (!await _portals.TakePortalBackAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var back = new StrongBox<bool>();
+        await foreach (var mark in PortalTrips.Back(_portals, area, back)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!back.Value)
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
-        return true;
+        done.Value = true;
     }
 
     /// <summary>

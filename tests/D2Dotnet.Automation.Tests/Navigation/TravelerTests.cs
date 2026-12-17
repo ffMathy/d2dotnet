@@ -235,7 +235,7 @@ public sealed class TravelerTests
         f.Portals.Scrolls = scrolls;
         var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, f.PortalLines);
         Assert.Equal(taken, await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
-        Assert.Equal(taken ? new[] { $"home: to town from {here}: a portal is quicker than the walk" } : [], f.Portals.Calls);
+        Assert.Equal(taken ? new[] { $"home: to town from {here} for {AreaId.RogueEncampment}: a portal is quicker than the walk" } : [], f.Portals.Calls);
         Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
     }
 
@@ -324,7 +324,7 @@ public sealed class TravelerTests
         f.Portals.Scrolls = scrolls;
         Assert.Equal(taken, await new NoRoutePortalHomeLeg(f.Portals, lines).TryTravelAsync(f.State(area)));
         Assert.Equal(taken ? new[] { $"No way from {here} to {area} on foot: to town by town portal first." } : [], lines.Lines);
-        Assert.Equal(taken ? new[] { $"home: no way from {here} to {area} on foot: to the waypoints in town" } : [], f.Portals.Calls);
+        Assert.Equal(taken ? new[] { $"home: no way on foot from {here} to {area}: a town portal to the waypoints" } : [], f.Portals.Calls);
     }
 
     [Fact]

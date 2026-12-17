@@ -160,7 +160,11 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   the steps left) is `Where`, never the panel's step. The fight's tactics of steps are `IFightTacticSteps` (`Try(context, result)`; the shipped
   `IFightTactic` stays for a tactic of one action), nested in the round by `FightEngine.Tick`: 15 tactics that told the
   panel and `DoorOnLine` (which nests the door's own routine), with `ForCombatKinds` passing its inner one through. Their
-  steps say what the tactic does inside the task "fighting the Flayer" ("stepping back from the Flayer"), never a unit's id. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  steps say what the tactic does inside the task "fighting the Flayer" ("stepping back from the Flayer"), never a unit's id. In Town the
+  portal trips (`ITownPortalTripsSteps.Home(why, home)`, the task `why` with "into her standing town portal", "opening
+  a town portal", "through the town portal"; `Back(destination, back)`, nesting the walk to where she came out and the
+  click on the portal) are nested by the travel legs through `PortalTrips`, and the selling trip (home, the sale, room for
+  the find, back) is one routine of them. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

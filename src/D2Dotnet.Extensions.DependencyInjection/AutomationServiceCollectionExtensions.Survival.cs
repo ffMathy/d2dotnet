@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
@@ -76,7 +77,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The trips to town a find or her gear starts (to sell, for repairs).
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(), sp.Late<ITownVisits>(),
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
-        {
+        { Runner = sp.Get<RoutineRunner>(),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Room = sp.Late<IRoomMaker>(),
             Selling = sp.Get<SellPolicy>(),
@@ -91,7 +92,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
-            sp.Log<TownPortalService>()));
+            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 

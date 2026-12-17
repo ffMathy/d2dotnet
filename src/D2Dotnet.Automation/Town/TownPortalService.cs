@@ -1,3 +1,6 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
@@ -33,8 +36,13 @@ namespace D2Dotnet.Automation.Town;
 /// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
 /// by, clear of what waits at it.
 /// </summary>
-public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHere
+public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPortalHere
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its trips when they are not nested in a journey: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IAreaTransitionWaiter _transitions;
@@ -131,8 +139,19 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// </summary>
     public async Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
+        var back = new StrongBox<bool>();
+        await Runner.RunAsync(Back(destination, back), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return back.Value;
+    }
+
+    /// <inheritdoc/>
+    public Routine Back(AreaId destination, StrongBox<bool> back) => cancellationToken => BackCore(destination, back, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> BackCore(AreaId destination, StrongBox<bool> back, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(back);
         if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
-            return false;
+            { back.Value = false; yield break; }
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
@@ -142,7 +161,8 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
         {
             Log(_logger, $"Her town portal is out of sight: back to where she came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
-            await walker.Value.WalkToAsync(_roles.Grid.GridHere(), cameOut, arriveWithin: 6, fight: false, until: Standing, what: "her town portal", cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Walks.To(walker.Value, _roles.Grid.GridHere(), cameOut, arriveWithin: 6, fight: false, until: Standing, what: "her town portal")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
@@ -151,24 +171,31 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
                 + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
-            return false;
+            { back.Value = false; yield break; }
         }
 
         Log(_logger, $"Back to {there} through the town portal.");
         _tracker.Forget();
-        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.TownPortal, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used = new StrongBox<bool>();
+        await foreach (var mark in Routines.Under("back through her town portal",
+                           ObjectUses.Use(_roles.Objects.Value, ObjectId.TownPortal, used, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there))(cancellationToken)
+                           .WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used.Value)
         {
             _roles.Proof.Failure("Could not take the town portal back.");
-            return false;
+            { back.Value = false; yield break; }
         }
 
+        yield return new RoutineMark("");
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        yield return new RoutineMark("clear of what waits by the portal");
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
         await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        { back.Value = true; yield break; }
     }
 
     /// <summary>
@@ -177,8 +204,22 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// </summary>
     public async Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
     {
+        var home = new StrongBox<bool>();
+        await Runner.RunAsync(Home(why, home), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return home.Value;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The trip is the task <paramref name="why"/> of the panel's tree: into her standing portal, or one opened and gone through.</remarks>
+    public Routine Home(string why, StrongBox<bool> home)
+    {
         ArgumentNullException.ThrowIfNull(why);
-        using var reason = _reporter.Because(why);
+        ArgumentNullException.ThrowIfNull(home);
+        return Routines.Under(why, cancellationToken => HomeCore(home, cancellationToken));
+    }
+
+    private async IAsyncEnumerable<RoutineMark> HomeCore(StrongBox<bool> home, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
             ?? items.FirstOrDefault(i => i.Class == ItemId.ScrollOfTownPortal);
@@ -188,7 +229,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
         if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing)
         {
-            _reporter.Step = "into her standing town portal";
+            yield return new RoutineMark("into her standing town portal");
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -196,16 +237,16 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, cancellationToken).ConfigureAwait(false))
             {
                 Leave(here.Area, besetThere, null);
-                return true;
+                { home.Value = true; yield break; }
             }
 
             Log(_logger, "Her standing town portal did not take her: opening another.");
         }
 
         if (book is null)
-            return false;
+            { home.Value = false; yield break; }
 
-        _reporter.Step = "opening a town portal";
+        yield return new RoutineMark("opening a town portal");
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
@@ -245,19 +286,20 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         }
 
         if (!opened)
-            return false;
+            { home.Value = false; yield break; }
 
         var beset = BesetAt(Player().Position);
+        yield return new RoutineMark("through the town portal");
         if (!await EnterTownPortalAsync(from, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
-            return false;
+            { home.Value = false; yield break; }
         }
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
             Leave(from, beset, Player().Position);
-        return Player().Area == Town;
+        home.Value = Player().Area == Town;
     }
 
     // The portal remembered for the way back; not one a pack stands round in a level she clears from its entrance on: by the

@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Town;
@@ -52,6 +53,23 @@ internal static class TownRoles
     #region ITownPortalTrips
     public static async Task<bool> HomeByPortalAsync(ITownPortalTrips portals, CancellationToken cancellationToken) =>
         portals.ScrollsCarried() > 0 && await portals.TownPortalHomeAsync("no room for more loot", cancellationToken);
+    #endregion
+
+    #region ITownPortalTripsSteps
+    // A trip to sell as one routine: home by a portal (its steps under "no room for more loot"), and back by it, each nested.
+    public static async IAsyncEnumerable<RoutineMark> SellAndBack(ITownPortalTrips portals, ITownVisits visits, AreaId here,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    {
+        var home = new System.Runtime.CompilerServices.StrongBox<bool>();
+        await foreach (var mark in PortalTrips.Home(portals, "no room for more loot", home)(cancellationToken))
+            yield return mark;
+        if (!home.Value)
+            yield break;
+        yield return new RoutineMark("selling in town");
+        await visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
+        await foreach (var mark in PortalTrips.Back(portals, here, new System.Runtime.CompilerServices.StrongBox<bool>())(cancellationToken))
+            yield return mark;
+    }
     #endregion
 
     #region ITownVisits

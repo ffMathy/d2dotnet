@@ -255,8 +255,8 @@ public sealed class TownPortalHomeLeg : ITravelLegSteps
         if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
             yield break;
         NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
-        yield return new RoutineMark($"a town portal to {state.NameOf(area)}: quicker than the walk");
-        took.Value = await _portals.TownPortalHomeAsync($"to town from {here}: a portal is quicker than the walk", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in PortalTrips.Home(_portals, $"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk", took)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 
@@ -292,8 +292,8 @@ public sealed class PortalBackLeg : ITravelLegSteps
     private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // (A mark with no words: whether a portal back leads there is the trip's to know, and it tells the panel itself.)
-        yield return new RoutineMark("");
-        took.Value = await _portals.TakePortalBackAsync(state.Area, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in PortalTrips.Back(_portals, state.Area, took)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 
@@ -432,11 +432,14 @@ public sealed class RouteLeg : ITravelLegSteps
             // another way round next time (by the Great Marsh).
             else
                 _memory.FailedSeams.Add((_act.Act.Seed, here, step.To.Id));
-            yield return new RoutineMark($"a town portal to town: no way on foot into {state.NameOf(step.To.Id)}");
             _portalAfterStuck = true;
             try
             {
-                if (!await _portals.TownPortalHomeAsync($"stuck on the way from {here}: to town, to go round another way", cancellationToken: cancellationToken).ConfigureAwait(false))
+                var home = new StrongBox<bool>();
+                await foreach (var mark in PortalTrips.Home(_portals, $"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way", home)(cancellationToken)
+                                   .WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                if (!home.Value)
                     ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
                 // into the Durance, and the same no-path ended the game).
@@ -551,8 +554,8 @@ public sealed class NoRoutePortalHomeLeg : ITravelLegSteps
         if (here == state.Town || area == state.Town || _portals.ScrollsCarried() <= 0)
             yield break;
         NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
-        yield return new RoutineMark($"a town portal to town: no way on foot to {state.NameOf(area)}");
-        took.Value = await _portals.TownPortalHomeAsync($"no way from {here} to {area} on foot: to the waypoints in town", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in PortalTrips.Home(_portals, $"no way on foot from {state.NameOf(here)} to {state.NameOf(area)}: a town portal to the waypoints", took)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 
