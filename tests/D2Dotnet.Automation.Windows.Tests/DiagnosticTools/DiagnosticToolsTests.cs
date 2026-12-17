@@ -226,7 +226,7 @@ public sealed class DiagnosticToolsTests
     {
         // (Stage 67 added the `re` and `run` groups: GameCommandsTests.)
         var all = DiagnosticCommands.All().Where(c => c.Name.Split(' ')[0] is "data" or "map" or "probe").ToList();
-        Assert.Equal(21, all.Count); // (probe shop and probe life: 90f32b6)
+        Assert.Equal(22, all.Count); // (probe shop and probe life: 90f32b6; data strings: 8131515)
         Assert.Equal(all.Count, all.Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(all, c => Assert.False(c.SendsInput));
         Assert.All(all, c => Assert.False(string.IsNullOrWhiteSpace(c.Usage)));
