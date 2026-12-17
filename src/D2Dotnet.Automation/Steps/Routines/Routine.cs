@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 namespace D2Dotnet.Automation.Steps.Routines;
 
 // docs/architecture/supervisor.md, 7.4: routines as sequences. The user, 16 December 2026: "Perhaps we can have more
@@ -127,6 +128,47 @@ public static class Routines
         {
             await foreach (var mark in each(item)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
+        }
+    }
+
+    /// <summary>
+    /// <paramref name="routine"/>, ended where it throws a <typeparamref name="TException"/> that <paramref name="when"/>
+    /// accepts: the exception is put in <paramref name="caught"/> for what follows to answer, and the routine ends there.
+    /// </summary>
+    /// <remarks>C# allows no <c>yield</c> in a <c>try</c> with a <c>catch</c>: this is where a routine catches, instead.</remarks>
+    /// <param name="routine">The routine.</param>
+    /// <param name="caught">Where the exception goes; left as it was when none is thrown.</param>
+    /// <param name="when">Which ones are caught (null: all of that type); the others go on up.</param>
+    public static Routine Catching<TException>(this Routine routine, StrongBox<TException?> caught, Func<TException, bool>? when = null)
+        where TException : Exception
+    {
+        ArgumentNullException.ThrowIfNull(routine);
+        ArgumentNullException.ThrowIfNull(caught);
+        return cancellationToken => CatchingCore(routine, caught, when, cancellationToken);
+    }
+
+    private static async IAsyncEnumerable<RoutineMark> CatchingCore<TException>(Routine routine, StrongBox<TException?> caught, Func<TException, bool>? when,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        where TException : Exception
+    {
+        var marks = routine(cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await using (marks.ConfigureAwait(false))
+        {
+            while (true)
+            {
+                try
+                {
+                    if (!await marks.MoveNextAsync().ConfigureAwait(false))
+                        yield break;
+                }
+                catch (TException e) when (when?.Invoke(e) != false)
+                {
+                    caught.Value = e;
+                    yield break;
+                }
+
+                yield return marks.Current;
+            }
         }
     }
 

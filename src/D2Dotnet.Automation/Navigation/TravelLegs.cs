@@ -155,8 +155,9 @@ public sealed class ArcaneSanctuaryLeg : ITravelLegSteps
         // (Bot.PresetPosition: where the level places the object.)
         if (_act.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
         {
-            yield return new RoutineMark("walking to the portal to the Arcane Sanctuary");
-            await _walker.WalkToAsync(_grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Routines.Under("walking to the portal to the Arcane Sanctuary",
+                               Walks.To(_walker, _grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         yield return new RoutineMark("taking the portal to the Arcane Sanctuary");
@@ -407,29 +408,12 @@ public sealed class RouteLeg : ITravelLegSteps
         // The warp's own routine (its marks the journey's), or the walk over the seam as one step.
         var crossing = step.Exits[0].Kind == ExitKind.Warp
             ? _warps.Take(step, fight, entry)
-            : Routines.Do($"walking into {state.NameOf(step.To.Id)}", ct => _seams.CrossAsync(step, fight, ct));
-        // (A mark cannot be yielded inside a try with a catch: each is fetched inside it and yielded after.)
-        NavigationStuckException? stuck = null;
-        var marks = crossing(cancellationToken).GetAsyncEnumerator(cancellationToken);
-        await using (marks.ConfigureAwait(false))
-        {
-            while (true)
-            {
-                try
-                {
-                    if (!await marks.MoveNextAsync().ConfigureAwait(false))
-                        break;
-                }
-                catch (NavigationStuckException e) when (here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)
-                {
-                    stuck = e;
-                    break;
-                }
-
-                yield return marks.Current;
-            }
-        }
-
+            : Routines.Under($"walking into {state.NameOf(step.To.Id)}", _seams.Cross(step, fight));
+        var caught = new StrongBox<NavigationStuckException?>();
+        await foreach (var mark in crossing.Catching(caught, _ => here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)(cancellationToken)
+                           .WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        var stuck = caught.Value;
         if (stuck is not null)
         {
             // No way to the next level on foot (the Durance of Hate's first level: the map puts its stairs back to

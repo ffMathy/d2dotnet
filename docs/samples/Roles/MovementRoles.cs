@@ -46,6 +46,13 @@ internal static class MovementRoles
         walker.WalkToAsync(grid.GridHere(), spot, arriveWithin: 3, fight: true, what: "the chest", cancellationToken: cancellationToken);
     #endregion
 
+    #region IWalkerSteps
+    // The walk up to a chest and the click, as one routine: the walk's marks come through, so the panel shows each round.
+    public static Routine WalkUpAndOpen(IWalker walker, IPlayerGrid grid, IObjectUse objects, Point spot) =>
+        Walks.To(walker, grid.GridHere(), spot, arriveWithin: 3, fight: true, what: "the chest")
+            .Then(Routines.Do("opening the chest", cancellationToken => objects.UseObjectAsync(ObjectId.LargeChestRight, cancellationToken: cancellationToken)));
+    #endregion
+
     #region IWaypointActivation
     public static Task TakeWaypointAsync(IWaypointActivation waypoints, CancellationToken cancellationToken) =>
         waypoints.ActivateWaypointHereAsync(cancellationToken);

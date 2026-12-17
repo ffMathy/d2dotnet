@@ -130,7 +130,10 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   marks are the journey's), and the explorer (`LevelExplorer.Explore`: the task "exploring the Halls of Pain", a mark before
   each room or monster gone to and each place a monster was last seen), and the walk's errands (`IInterjectionSteps` beside the shipped `IInterjection`:
   "picking up on the way", "chests and shrines on the way", the belt, the buffs, the fight on the way, nested by the
-  `InterjectionRunner` into the walk's own rounds). Next: the rest of Navigation (doors, the stops on the way, the stuck handlers),
+  `InterjectionRunner` into the walk's own rounds), and the walk itself (`IWalkerSteps.Walk` beside the shipped `IWalker`;
+  `Walks.To` nests any walker's walk, and the seam crossing, the explorer's rooms and the legs nest theirs, so a room is a
+  task with the walk and its errands under it). A routine catches with `Routines.Catching` (C# allows no `yield` in a
+  `try` with a `catch`). Next: the rest of Navigation (doors, the stops on the way, the stuck handlers),
   then Combat, Town, Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

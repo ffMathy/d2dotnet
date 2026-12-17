@@ -225,24 +225,18 @@ public sealed class LevelExplorer : ILevelExplorer
             Log(spot is not null ? $"{level.Id}: to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away."
                 : $"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : leader is not null ? $" (no way to the {leader.Class}, {here.DistanceTo(leader.Position):F0} away)" : "")}.");
             _mercenary.Value.CheckMercenaryKind();
-            yield return new RoutineMark(spot is not null ? $"to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away"
-                : seen is not null ? $"looking through the room towards the {seen.Class}" : $"looking through room {visited.Count + 1} of {rooms.Count}");
-            try
-            {
-                if (next is { } room)
-                {
-                    await _walker.WalkToAsync(grid, rooms[room], arriveWithin: 8, fight: true, until: until, cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-                else
-                {
-                    await _walker.WalkToAsync(grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
-                    await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
-                }
-            }
-            catch (NavigationStuckException stuck)
-            {
-                Log($"{stuck.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
-            }
+            var doing = spot is not null ? $"to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away"
+                : seen is not null ? $"looking through the room towards the {seen.Class}" : $"looking through room {visited.Count + 1} of {rooms.Count}";
+            var stuck = new StrongBox<NavigationStuckException?>();
+            var there = next is { } room
+                ? Walks.To(_walker, grid, rooms[room], arriveWithin: 8, fight: true, until: until)
+                : Walks.To(_walker, grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString())
+                    .Then(Routines.Do($"fighting the {leader.Class}", ct => _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: ct)));
+            // (The room as a task of the tree, the walk there and its errands under it.)
+            await foreach (var mark in Routines.Under(doing, there).Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (stuck.Value is { } stall)
+                Log($"{stall.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
 
             roomDone = Now();
 
@@ -307,16 +301,13 @@ public sealed class LevelExplorer : ILevelExplorer
             var (id, (kind, at)) = lost.MinBy(e => here.DistanceTo(e.Value.At));
             _seenAlive.Remove(id);
             Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
-            yield return new RoutineMark($"back to where a {kind} was last seen");
-            try
-            {
-                await _walker.WalkToAsync(grid, at, arriveWithin: 8, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: cancellationToken).ConfigureAwait(false);
-            }
-            catch (NavigationStuckException stuck)
-            {
-                Log($"{stuck.Message} Skipping the {kind}.");
-            }
+            var stuck = new StrongBox<NavigationStuckException?>();
+            var back = Routines.Under($"back to where a {kind} was last seen", Walks.To(_walker, grid, at, arriveWithin: 8, fight: true)
+                .Then(Routines.Do("fighting what is there", ct => _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: ct))));
+            await foreach (var mark in back.Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (stuck.Value is { } stall)
+                Log($"{stall.Message} Skipping the {kind}.");
         }
 
         _seenAlive.Clear();

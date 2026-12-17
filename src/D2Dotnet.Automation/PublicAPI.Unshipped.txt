@@ -2410,3 +2410,10 @@ D2Dotnet.Automation.Navigation.InterjectionRunner.Run(D2Dotnet.Automation.Naviga
 D2Dotnet.Automation.Navigation.LootInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.IWalkerSteps
+D2Dotnet.Automation.Navigation.IWalkerSteps.Walk(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.SeamCrosser.Cross(D2Dotnet.Maps.RouteStep step, bool fight) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.Walker.Walk(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.Walks
+static D2Dotnet.Automation.Navigation.Walks.To(D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Steps.Routines.Routines.Catching<TException>(this D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Runtime.CompilerServices.StrongBox<TException?>! caught, System.Func<TException!, bool>? when = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
