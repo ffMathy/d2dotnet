@@ -49,7 +49,10 @@ public static partial class AutomationServiceCollectionExtensions
 
         // What she carries and the room for more.
         services.TryAddSingleton(sp => new InventoryKeeper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
-            sp.Get<GameUi>(), sp.ReadHer(), sp.Late<LootCollector>(), sp.Get<SellPolicy>(), sp.Get<WantedGuard>(), sp.Log<InventoryKeeper>()));
+            sp.Get<GameUi>(), sp.ReadHer(), sp.Late<LootCollector>(), sp.Get<SellPolicy>(), sp.Get<WantedGuard>(), sp.Log<InventoryKeeper>())
+        {
+            Reporter = sp.Get<IActivityReporter>(),
+        });
         services.TryAddRole<ICarriedItems, InventoryKeeper>();
         services.TryAddRole<ICursorClearer, InventoryKeeper>();
         services.TryAddRole<IRoomMaker, InventoryKeeper>();

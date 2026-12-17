@@ -269,7 +269,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var goOn = new StrongBox<bool>(true);
-            var done = await _chores.RunAsync(ct => PickUpAsync(item, step, breakOff, goOn, ct), breakOff, cancellationToken).ConfigureAwait(false);
+            var done = await _chores.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, step, breakOff, goOn, ct)),
+                breakOff, cancellationToken).ConfigureAwait(false);
             if (done.BrokenOff)
             {
                 _reporter.Step = step;

@@ -121,7 +121,9 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   `NpcInteractor.OpenDialog` (the same for a talk, run as the task "talking to Akara" of the panel's tree), and the
   `Cinematics` (`WaitThroughCinematic`, `SkipArrival`, `SkipEnd`: a mark at each look and each key that skips one), and
   `Traveler.Travel` (the task "going to the Catacombs Level 2" of the panel's tree, a mark at each hop; a journey a leg
-  takes first, to the town say, a task under it). Next: the legs, Combat, Town, Items, Session and the quests, layer by
+  takes first, to the town say, a task under it), a pick-up (the task "picking up the Grand Charm", a mark at the walk,
+  the room made and the click) and `InventoryKeeper.MakeRoomFor` (the task "making room for a 2x2 find", a mark before
+  each item dropped). Next: the legs, Combat, Town, Items, Session and the quests, layer by
   layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

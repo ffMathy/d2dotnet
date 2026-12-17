@@ -2363,3 +2363,6 @@ D2Dotnet.Automation.Quests.QuestServices.MustTalkToAsync(D2Dotnet.MonsterId npc,
 D2Dotnet.Automation.Quests.QuestServices.ShowLogLine(D2Dotnet.QuestId quest, int line) -> System.IDisposable!
 D2Dotnet.Automation.Quests.QuestActivity.LogLine(int line) -> System.IDisposable!
 virtual D2Dotnet.Automation.Quests.QuestActivity.LogLineShown.get -> int
+D2Dotnet.Automation.Items.InventoryKeeper.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Items.InventoryKeeper.Reporter.init -> void
+D2Dotnet.Automation.Items.InventoryKeeper.MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false) -> D2Dotnet.Automation.Steps.Routines.Routine!

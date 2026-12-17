@@ -1,6 +1,8 @@
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Panels;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -146,14 +148,37 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
     /// <param name="cancellationToken">Stops the waits.</param>
     public async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
     {
+        if (InventoryRoom.Fits(_reader.ReadInventory().Items, width, height))
+            return;
+        await new RoutineRunner(Reporter).RunAsync(MakeRoomFor(width, height, dropKept, keepPotions), cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>What the panel says she is doing (the tree's task "making room"); null, nothing is said.</summary>
+    public IActivityReporter? Reporter { get; init; }
+
+    /// <summary>
+    /// <see cref="MakeRoomForAsync"/> as a routine: the task "making room for a find", a step for each item dropped.
+    /// </summary>
+    /// <param name="width">The item's width, in cells.</param>
+    /// <param name="height">The item's height, in cells.</param>
+    /// <param name="dropKept">Kept items may go too (for a quest item).</param>
+    /// <param name="keepPotions">No potion goes.</param>
+    /// <returns>The routine.</returns>
+    public Routine MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false) =>
+        Routines.Under($"making room for a {width}x{height} find", cancellationToken => MakingRoom(width, height, dropKept, keepPotions, cancellationToken));
+
+    private async IAsyncEnumerable<RoutineMark> MakingRoom(int width, int height, bool dropKept, bool keepPotions,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         for (var dropped = 0; dropped < 8; dropped++)
         {
             var inventory = _reader.ReadInventory();
             if (InventoryRoom.Fits(inventory.Items, width, height))
-                return;
+                yield break;
             var drop = GivenUpFor(width, height, dropKept, keepPotions);
             if (drop is null || !_guard.MayDrop(drop, dropKept))
-                return;
+                yield break;
+            yield return new RoutineMark($"dropping the {WantedGuard.NameOf(drop)}");
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_panel.CentreOf(drop));
             // (Until it is on the cursor, 2 s capping a click the game did not take; then until it left it, 400 ms
