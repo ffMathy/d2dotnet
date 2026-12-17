@@ -11,6 +11,9 @@ public sealed class MonsterMotionTracker
 {
     private readonly TimeProvider _time;
 
+    // (The survival watch reads the monsters on its own thread too, while the bot's thread may be at a fight's reads.)
+    private readonly Lock _gate = new();
+
     // Where each monster was seen lately (the last two seconds), for telling which stand still.
     private readonly Dictionary<UnitId, List<(DateTime At, Point Position)>> _seen = [];
 
@@ -20,9 +23,12 @@ public sealed class MonsterMotionTracker
     /// <summary>A new game: its unit ids are other monsters.</summary>
     public void ForgetGame()
     {
-        _seen.Clear();
-        _since.Clear();
-        _moments.Clear();
+        lock (_gate)
+        {
+            _seen.Clear();
+            _since.Clear();
+            _moments.Clear();
+        }
     }
 
     // Where each monster stands, since when, and when it was last read there.
@@ -39,38 +45,47 @@ public sealed class MonsterMotionTracker
     /// <summary>Notes where every one of <paramref name="monsters"/> stands at each read of them, for <see cref="StillFor"/>.</summary>
     public void Read(IEnumerable<Monster> monsters)
     {
-        ArgumentNullException.ThrowIfNull(monsters);
-        var now = Now();
-        foreach (var monster in monsters)
+        lock (_gate)
         {
-            if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Newer.Read > Unseen)
-                _moments[monster.Id] = ((monster.Position, now), (monster.Position, now));
-            else if (now - moments.Newer.Read >= Moment)
-                _moments[monster.Id] = (moments.Newer, (monster.Position, now));
-            _since[monster.Id] = (monster.Position, _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && now - was.Read <= Unseen ? was.Since : now, now);
-        }
+            ArgumentNullException.ThrowIfNull(monsters);
+            var now = Now();
+            foreach (var monster in monsters)
+            {
+                if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Newer.Read > Unseen)
+                    _moments[monster.Id] = ((monster.Position, now), (monster.Position, now));
+                else if (now - moments.Newer.Read >= Moment)
+                    _moments[monster.Id] = (moments.Newer, (monster.Position, now));
+                _since[monster.Id] = (monster.Position, _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && now - was.Read <= Unseen ? was.Since : now, now);
+            }
 
-        if (_since.Count <= 500)
-            return;
-        foreach (var gone in _since.Where(kv => now - kv.Value.Read > Unseen).Select(kv => kv.Key).ToList())
-        {
-            _since.Remove(gone);
-            _moments.Remove(gone);
+            if (_since.Count <= 500)
+                return;
+            foreach (var gone in _since.Where(kv => now - kv.Value.Read > Unseen).Select(kv => kv.Key).ToList())
+            {
+                _since.Remove(gone);
+                _moments.Remove(gone);
+            }
         }
     }
 
     /// <summary>True when the monster is nearer to <paramref name="to"/> than where it was half a second to a second ago.</summary>
     public bool ComesCloser(Monster monster, Point to)
     {
-        ArgumentNullException.ThrowIfNull(monster);
-        return _moments.TryGetValue(monster.Id, out var moments) && moments.Older.At.DistanceTo(to) - monster.Position.DistanceTo(to) >= 1;
+        lock (_gate)
+        {
+            ArgumentNullException.ThrowIfNull(monster);
+            return _moments.TryGetValue(monster.Id, out var moments) && moments.Older.At.DistanceTo(to) - monster.Position.DistanceTo(to) >= 1;
+        }
     }
 
     /// <summary>How long the monster has stood on the very spot it is on, as far as it was read; zero for one not read there.</summary>
     public TimeSpan StillFor(Monster monster)
     {
-        ArgumentNullException.ThrowIfNull(monster);
-        return _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && Now() - was.Read <= Unseen ? Now() - was.Since : TimeSpan.Zero;
+        lock (_gate)
+        {
+            ArgumentNullException.ThrowIfNull(monster);
+            return _since.TryGetValue(monster.Id, out var was) && was.At == monster.Position && Now() - was.Read <= Unseen ? Now() - was.Since : TimeSpan.Zero;
+        }
     }
 
     /// <summary>
@@ -79,14 +94,17 @@ public sealed class MonsterMotionTracker
     /// </summary>
     public (double X, double Y)? VelocityOf(Monster monster)
     {
-        ArgumentNullException.ThrowIfNull(monster);
-        var now = Now();
-        if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Older.Read < Moment || now - moments.Older.Read > Unseen)
-            return null;
-        if (StillFor(monster) >= Moment || moments.Older.At == monster.Position)
-            return (0, 0);
-        var seconds = (now - moments.Older.Read).TotalSeconds;
-        return ((monster.Position.X - moments.Older.At.X) / seconds, (monster.Position.Y - moments.Older.At.Y) / seconds);
+        lock (_gate)
+        {
+            ArgumentNullException.ThrowIfNull(monster);
+            var now = Now();
+            if (!_moments.TryGetValue(monster.Id, out var moments) || now - moments.Older.Read < Moment || now - moments.Older.Read > Unseen)
+                return null;
+            if (StillFor(monster) >= Moment || moments.Older.At == monster.Position)
+                return (0, 0);
+            var seconds = (now - moments.Older.Read).TotalSeconds;
+            return ((monster.Position.X - moments.Older.At.X) / seconds, (monster.Position.Y - moments.Older.At.Y) / seconds);
+        }
     }
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
@@ -94,20 +112,23 @@ public sealed class MonsterMotionTracker
     /// <summary>Notes where each of <paramref name="monsters"/> is now.</summary>
     public void Observe(IEnumerable<Monster> monsters)
     {
-        ArgumentNullException.ThrowIfNull(monsters);
-        var now = Now();
-        foreach (var monster in monsters)
+        lock (_gate)
         {
-            if (!_seen.TryGetValue(monster.Id, out var track))
-                _seen[monster.Id] = track = [];
-            track.Add((now, monster.Position));
-            track.RemoveAll(t => now - t.At > TimeSpan.FromSeconds(2));
-        }
+            ArgumentNullException.ThrowIfNull(monsters);
+            var now = Now();
+            foreach (var monster in monsters)
+            {
+                if (!_seen.TryGetValue(monster.Id, out var track))
+                    _seen[monster.Id] = track = [];
+                track.Add((now, monster.Position));
+                track.RemoveAll(t => now - t.At > TimeSpan.FromSeconds(2));
+            }
 
-        if (_seen.Count > 500)
-        {
-            foreach (var gone in _seen.Where(kv => kv.Value.Count == 0 || now - kv.Value[^1].At > TimeSpan.FromSeconds(5)).Select(kv => kv.Key).ToList())
-                _seen.Remove(gone);
+            if (_seen.Count > 500)
+            {
+                foreach (var gone in _seen.Where(kv => kv.Value.Count == 0 || now - kv.Value[^1].At > TimeSpan.FromSeconds(5)).Select(kv => kv.Key).ToList())
+                    _seen.Remove(gone);
+            }
         }
     }
 
@@ -117,9 +138,12 @@ public sealed class MonsterMotionTracker
     /// </summary>
     public bool StandsStill(Monster monster)
     {
-        ArgumentNullException.ThrowIfNull(monster);
-        return _seen.TryGetValue(monster.Id, out var track)
-               && track.Where(t => Now() - t.At >= TimeSpan.FromMilliseconds(400)).ToList() is { Count: > 0 } older
-               && older.All(t => t.Position.DistanceTo(monster.Position) <= 2);
+        lock (_gate)
+        {
+            ArgumentNullException.ThrowIfNull(monster);
+            return _seen.TryGetValue(monster.Id, out var track)
+                   && track.Where(t => Now() - t.At >= TimeSpan.FromMilliseconds(400)).ToList() is { Count: > 0 } older
+                   && older.All(t => t.Position.DistanceTo(monster.Position) <= 2);
+        }
     }
 }

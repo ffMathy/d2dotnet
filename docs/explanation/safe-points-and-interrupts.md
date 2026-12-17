@@ -59,8 +59,11 @@ A quest is tried up to 300 times: each try is experience. Thirty deaths end the 
 Cancellation is something else: a cancelled `CancellationToken` means nobody wants the run any more. It ends in an
 `OperationCanceledException`, which no handler recovers from.
 
-## Why not a second thread
+## The one thread beside the flow that acts
 
-A watcher thread that drinks at once sounds safer. But it would be a second sender of input: its key would fall between the
-aim and the click of the first. The watchers that do run beside the bot ([`Watchdog`](xref:D2Dotnet.Automation.Diagnostics.Watchdog), [`HangProbe`](xref:D2Dotnet.Automation.Diagnostics.HangProbe), [`IdleMonitor`](xref:D2Dotnet.Automation.Diagnostics.IdleMonitor)) only look
+The flow's heartbeat beats only at its waits and reads, so a stretch of pure work (a path searched) left her life unseen
+for up to a second. The [`SurvivalWatch`](xref:D2Dotnet.Automation.Survival.SurvivalWatch) looks every 50 ms whenever the
+flow has not beaten for 100 ms: it drinks from the belt, or for a flight out of the game opens the game's menu (the game
+stands still) and leaves the flight to the flow's next beat. Its keys cannot fall between an aim and its click: sends go
+one at a time under a lock, and an aimed click's hover is a clock wait, which beats, so the watch stands aside then. The watchers that do run beside the bot ([`Watchdog`](xref:D2Dotnet.Automation.Diagnostics.Watchdog), [`HangProbe`](xref:D2Dotnet.Automation.Diagnostics.HangProbe), [`IdleMonitor`](xref:D2Dotnet.Automation.Diagnostics.IdleMonitor)) only look
 and log; they show when a safe point was too long in coming.

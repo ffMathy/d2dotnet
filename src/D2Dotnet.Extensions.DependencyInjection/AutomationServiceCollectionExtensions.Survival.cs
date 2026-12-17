@@ -38,6 +38,11 @@ public static partial class AutomationServiceCollectionExtensions
             { HeldUp = sp.Get<HeldUpWatch>(), SafeLanding = SafeLandingOf(sp) });
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
+        // Her life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the
+        // other watchers (docs/architecture/supervisor.md 7.2).
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, SurvivalWatch>(sp => new SurvivalWatch(new Lazy<SurvivalCheck>(sp.Get<SurvivalCheck>),
+            sp.Get<Heartbeat>(), sp.Get<GameReader>(), new Lazy<InstrumentedGameInput?>(() => sp.GetService<IGameInput>() as InstrumentedGameInput), sp.Get<IGameClock>(),
+            sp.Log<SurvivalWatch>())));
 
         // The upkeep at each step (the repairs, the mercenary kept alive with her belt's potions, the survival check) and the
         // mana top-up.

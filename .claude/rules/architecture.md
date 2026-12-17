@@ -56,8 +56,9 @@ weaken the test to get code in.
   points.
 - Every wait goes through `IGameClock` (`OneWaitPrimitiveTests`), which measures it. Async all the way: no blocking on a
   task. Wait for the thing itself ("until the panel is open"), not for a time.
-- One writer of input: the bot's own flow. No second thread sends input, not for a potion either. Units are targeted
-  through memory.
+- One writer of input at a time: the bot's own flow, and beside it only the survival watch (a belt key, the game's menu for
+  a flight) while the flow has not beaten for 100 ms. Every send goes whole through `InstrumentedGameInput`'s lock; no other
+  thread sends. Units are targeted through memory.
 - Interrupts (`LowLife`, `NeedTown`, `Died`, `Stuck`...) are exceptions of the `AutomationInterruptedException` family. Only
   an `IInterruptHandler` catches them; a broad catch carries `when (e is not AutomationInterruptedException)`.
 - No mutable static (`NoMutableStaticsTests`). Each piece of state is the process's, the character's (persisted through a

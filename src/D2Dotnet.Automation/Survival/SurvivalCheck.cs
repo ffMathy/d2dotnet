@@ -141,6 +141,7 @@ public sealed partial class SurvivalCheck
         _checking = true;
         try
         {
+            using var held = _gate.EnterScope();
             Checks++;
             var context = _reader.Read(player);
             _vitals.Add(ReadingOf(context), context.Area);
@@ -190,22 +191,32 @@ public sealed partial class SurvivalCheck
 
     private async Task DecideAndActAsync(MainPlayer player, CancellationToken cancellationToken)
     {
-        var context = _reader.Read(player);
-        _vitals.Add(ReadingOf(context), context.Area);
-        LogBigBlow(player, context);
+        SurvivalContext context;
+        lock (_gate)
+        {
+            context = _reader.Read(player);
+            _vitals.Add(ReadingOf(context), context.Area);
+            LogBigBlow(player, context);
+        }
 
         // (Three tries at most: a potion read and gone before the drink, then the next one.)
         for (var attempt = 0; attempt < 3; attempt++)
         {
             // (Her life seen with this reading in it: added above.)
             var now = context.Now;
-            var full = context with
+            SurvivalContext full;
+            SurvivalDecision decision;
+            lock (_gate)
             {
-                LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
-                Timers = _drinker.Timers,
-                Drunk = [.. _drinker.Drunk],
-            };
-            var decision = _policy.Evaluate(full);
+                full = context with
+                {
+                    LifeSeen = [.. _vitals.Seen.Where(l => now - l.At <= VitalsHistory.Kept)],
+                    Timers = _drinker.Timers,
+                    Drunk = [.. _drinker.Drunk],
+                };
+                decision = _policy.Evaluate(full);
+            }
+
             if (attempt == 0 && PastThePotionGate(decision, full))
                 LogStates(player, full);
             if (await ActAsync(decision, full, cancellationToken).ConfigureAwait(false))
@@ -303,6 +314,7 @@ public sealed partial class SurvivalCheck
     // The belt's key, and what is remembered of it.
     private void Drink(SurvivalDecision decision, SurvivalContext c, Item potion)
     {
+        using var held = _gate.EnterScope();
         var (now, life, mana) = (c.Now, c.Life, c.Mana);
         AskedFor(decision, c);
         _drinker.DrinkFromBelt(potion);

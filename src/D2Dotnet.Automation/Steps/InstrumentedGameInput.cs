@@ -12,6 +12,39 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 {
     private int _underWay;
 
+    // One send at a time: the bot's flow sends, and the survival watch a belt key or the game's menu while the flow is busy
+    // elsewhere (docs/architecture/supervisor.md 7.2). A send is whole under it: a Shift held for it is let go of before the next.
+    private readonly Lock _gate = new();
+
+    // Until when the flow's sends are held back (the game's menu opened by the watch for a flight: a click would land on it).
+    private long _heldUntilTicks;
+
+    /// <summary>
+    /// Sends <paramref name="send"/> (through this input) and holds back every other send of clicks, keys and text that comes
+    /// for up to <paramref name="hold"/>, or until <see cref="Release"/>: the game's menu opened for a flight stays open for the
+    /// flow to leave through it, and no click of a step the flow was in lands on its buttons.
+    /// </summary>
+    /// <param name="send">What to send first, with this input.</param>
+    /// <param name="hold">How long at most the sends after it are held back.</param>
+    public void SendThenHold(Action<IGameInput> send, TimeSpan hold)
+    {
+        ArgumentNullException.ThrowIfNull(send);
+        using var held = _gate.EnterScope();
+        send(this);
+        Interlocked.Exchange(ref _heldUntilTicks, DateTime.UtcNow.Add(hold).Ticks);
+    }
+
+    /// <summary>Ends a hold of <see cref="SendThenHold"/>: the flow sends again.</summary>
+    public void Release() => Interlocked.Exchange(ref _heldUntilTicks, 0);
+
+    /// <summary>True while the flow's sends are held back.</summary>
+    public bool Held => DateTime.UtcNow.Ticks < Interlocked.Read(ref _heldUntilTicks);
+
+    /// <summary>The sends held back so far.</summary>
+    public int HeldBack => Volatile.Read(ref _heldBack);
+
+    private int _heldBack;
+
     /// <summary>
     /// True while one of its actions is being sent: between a button's press and its release, or with Shift held for it. Nothing
     /// else is sent meanwhile (a belt's key with Shift held gives the potion to the mercenary).
@@ -38,6 +71,7 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {
+        using var held = _gate.EnterScope();
         Interlocked.Increment(ref _underWay);
         try
         {
@@ -52,6 +86,13 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 
     private void Sent(Action send)
     {
+        using var held = _gate.EnterScope();
+        if (Held)
+        {
+            Interlocked.Increment(ref _heldBack);
+            return;
+        }
+
         Interlocked.Increment(ref _underWay);
         try
         {

@@ -139,7 +139,8 @@ public sealed partial class GameSessionManager : INewGames
         Log(_logger, $"{reason} Leaving the game to try again.");
         _proof("leaving the game");
         // (The portal of this game is forgotten by the new game itself: the PortalTracker, a lifecycle handler.)
-        _panels.ClosePanels();
+        if (!_reader.ReadMenus().QuitMenu)
+            _panels.ClosePanels();
         await NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
@@ -161,7 +162,9 @@ public sealed partial class GameSessionManager : INewGames
     {
         Log(_logger, $"{reason} Leaving the game to try again.");
         _proof("leaving the game");
-        _panels.ClosePanels();
+        // (The game's menu up already, opened by the survival watch: the game stands still, and is left through it.)
+        if (!_reader.ReadMenus().QuitMenu)
+            _panels.ClosePanels();
         if (!await StartNewGameAsync(null, StillLeavingForLife, cancellationToken).ConfigureAwait(false))
             return false;
         await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -243,7 +246,9 @@ public sealed partial class GameSessionManager : INewGames
             Took("dialog closed");
             await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             Took("no loading");
-            _input.PressKey(VirtualKeys.Escape);
+            // (Not when the menu is up already: the survival watch opens it for a flight, and a second Escape would close it.)
+            if (!_reader.ReadMenus().QuitMenu)
+                _input.PressKey(VirtualKeys.Escape);
             if (!await _entry.WaitUntilAsync(() => _reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
             Took("menu open");

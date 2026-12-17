@@ -105,6 +105,51 @@ public sealed class SurvivalGuardTests
         Assert.NotEmpty(f.Input.Keys);
     });
 
+    // The bot's flow busy without a wait or a read (a path searched): no beat, so only the survival watch looks.
+    // (run2948 01:31:57; runs 2948-2950: up to 924 ms between two looks at her life while the bot searched a path.)
+    private static void BusyWithoutABeat(TimeSpan over)
+    {
+        var begun = Stopwatch.StartNew();
+        while (begun.Elapsed < over)
+            Thread.SpinWait(1000);
+    }
+
+    private static SurvivalWatch Watch(Fixture f) => new(new Lazy<SurvivalCheck>(f.Services.GetRequiredService<SurvivalCheck>), f.Services.GetRequiredService<Heartbeat>(),
+        f.Game.Reader, new Lazy<InstrumentedGameInput?>(() => f.Services.GetRequiredService<IGameInput>() as InstrumentedGameInput), f.Services.GetRequiredService<IGameClock>());
+
+    [Fact]
+    public Task While_the_bot_is_busy_without_a_beat_the_watch_drinks_for_her_within_300_ms() => Task.Run(() =>
+    {
+        using var f = new Fixture();
+        using var watch = Watch(f);
+        watch.Start();
+        f.Life(40);
+        BusyWithoutABeat(TimeSpan.FromSeconds(1));
+        Assert.NotEmpty(f.Input.Keys);
+        Assert.True(f.Input.Keys.First().At - f.FellAt <= AtMost, $"first drunk {f.Input.Keys.First().At - f.FellAt} after it fell");
+    });
+
+    [Fact]
+    public Task A_flight_the_watch_decides_stops_the_game_holds_the_bots_clicks_and_is_thrown_at_the_next_beat() => Task.Run(async () =>
+    {
+        using var f = new Fixture();
+        using var watch = Watch(f);
+        var clock = f.Services.GetRequiredService<GameClock>();
+        using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
+        var input = (InstrumentedGameInput)f.Services.GetRequiredService<IGameInput>();
+        watch.Start();
+        f.Policy.Says = new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 10%.");
+        BusyWithoutABeat(TimeSpan.FromMilliseconds(600));
+        Assert.Contains(f.Input.Keys, k => k.Key == VirtualKeys.Escape);
+        Assert.True(input.Held);
+        var clicks = 0;
+        f.Input.OnClick = () => clicks++;
+        input.LeftClick();
+        Assert.Equal(0, clicks);
+        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test"));
+        Assert.False(input.Held);
+    });
+
     private sealed class Fixture : IDisposable
     {
         public Fixture()

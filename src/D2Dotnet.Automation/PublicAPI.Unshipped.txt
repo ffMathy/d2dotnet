@@ -1409,7 +1409,6 @@ D2Dotnet.Automation.Survival.SurvivalDecision.Landing.init -> void
 D2Dotnet.Automation.Survival.SurvivalGuard
 D2Dotnet.Automation.Survival.SurvivalGuard.Check(D2Dotnet.Automation.World.HeartbeatContext! context) -> void
 D2Dotnet.Automation.Survival.SurvivalGuard.Order.get -> int
-D2Dotnet.Automation.Survival.SurvivalGuard.SurvivalGuard(System.Lazy<D2Dotnet.Automation.Survival.SurvivalCheck!>! check, System.Func<bool>? busy = null) -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.ActBossLoss.get -> int
 D2Dotnet.Automation.Survival.SurvivalOptions.ActBossLoss.init -> void
 D2Dotnet.Automation.Survival.SurvivalOptions.BlowBesideOwnPortal.get -> int
@@ -2276,3 +2275,19 @@ const D2Dotnet.Automation.World.GameFrames.PerSecond = 25 -> int
 static D2Dotnet.Automation.World.GameFrames.ClickTaken.get -> System.TimeSpan
 static D2Dotnet.Automation.World.GameFrames.Of(double frames) -> System.TimeSpan
 static D2Dotnet.Automation.World.GameFrames.One.get -> System.TimeSpan
+D2Dotnet.Automation.Steps.InstrumentedGameInput.Held.get -> bool
+D2Dotnet.Automation.Steps.InstrumentedGameInput.HeldBack.get -> int
+D2Dotnet.Automation.Steps.InstrumentedGameInput.Release() -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.SendThenHold(System.Action<D2Dotnet.Automation.Steps.IGameInput!>! send, System.TimeSpan hold) -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.CheckOffThread(D2Dotnet.Game.MainPlayer! player) -> D2Dotnet.Automation.Survival.SurvivalDecision?
+D2Dotnet.Automation.Survival.SurvivalCheck.FlightPending.get -> bool
+D2Dotnet.Automation.Survival.SurvivalCheck.ForgetPendingFlight() -> void
+D2Dotnet.Automation.Survival.SurvivalCheck.TakePendingFlight() -> void
+D2Dotnet.Automation.Survival.SurvivalGuard.SurvivalGuard(System.Lazy<D2Dotnet.Automation.Survival.SurvivalCheck!>! check, System.Func<bool>? busy = null, System.Action? release = null) -> void
+D2Dotnet.Automation.Survival.SurvivalWatch
+D2Dotnet.Automation.Survival.SurvivalWatch.Counts.get -> (int Looks, int Acts)
+D2Dotnet.Automation.Survival.SurvivalWatch.Look() -> void
+D2Dotnet.Automation.Survival.SurvivalWatch.SurvivalWatch(System.Lazy<D2Dotnet.Automation.Survival.SurvivalCheck!>! check, D2Dotnet.Automation.World.Heartbeat! heartbeat, D2Dotnet.Memory.GameReader! reader, System.Lazy<D2Dotnet.Automation.Steps.InstrumentedGameInput?>! input, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.SurvivalWatch!>? logger = null) -> void
+override D2Dotnet.Automation.Survival.SurvivalWatch.Start() -> void
+static readonly D2Dotnet.Automation.Survival.SurvivalWatch.HoldAtMost -> System.TimeSpan
+static readonly D2Dotnet.Automation.Survival.SurvivalWatch.Stale -> System.TimeSpan

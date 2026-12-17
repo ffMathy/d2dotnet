@@ -37,9 +37,19 @@ none of its own: an interrupt ends an activity, and a new game is one of the thi
   or `Stop(exitCode)`. Exit codes stay 0 (done), 1 (stopped), 2 (error) for `supervise.sh`.
 - `agent.RunAsync(activity, ct)` gives a script outside the goal runner the same handler chain.
 
-Not chosen: a parallel 100 ms reflex thread. It would add a second input writer, which would interleave belt keys
-inside the hover hold window (40 ms before and 200 ms after an `Interact` click) and inside the hook's Shift state.
-The live proofs never validated that.
+The survival watch (`SurvivalWatch`) is the one thread beside the flow that acts. The heartbeat beats only at the flow's
+waits and reads, and a stretch with neither (a path searched, a level's map made) left her life unseen for up to 924 ms
+(runs 2948 to 2950; at the Countess in run 2948 she went from full life to dead in 4.3 s). So the watch looks every
+50 ms, but only once the flow has not beaten for 100 ms: while the flow beats, the heartbeat's own check looks and the
+watch does nothing. It drinks from the belt at once. For a flight out of the game it opens the game's menu, which stops
+a single-player game at once, and the flow takes the flight at its next beat (`SurvivalGuard`). For a flight to town it
+only keeps the decision for the flow.
+
+Two senders of input, one send at a time: `InstrumentedGameInput` sends under a lock, each send whole (a Shift held
+for it is let go of before the next), so a belt key never falls inside the hook's Shift state. It cannot fall inside
+an `Interact` click's hover window either: that window is a clock wait of the flow, which beats, so the watch stands
+aside. Once the watch has opened the menu, the flow's clicks and keys are held back (`SendThenHold`) until the flow takes
+the flight, so none lands on the menu's buttons.
 
 ## 7.3 Scopes and when the class is known
 
