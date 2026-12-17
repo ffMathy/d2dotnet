@@ -54,7 +54,8 @@ public sealed class QuestLogProof : IQuestLogProof
         // (Any text under a widget named for the quests, and any that holds a line's first words: none matched a line whole at
         // 14:50, formatting or line breaks in it perhaps.)
         var starts = lines.Select(l => l.Length > 24 ? l[..24] : l).ToList();
-        var found = _panels.Reader.FindWidgetTexts((path, t) => path.Contains("quest", StringComparison.OrdinalIgnoreCase) && t.Any(char.IsLetter)
+        // (A text widget's own text is at +0x88, 14:55: "Quest Log" in the Title, "I" to "V" in the act tabs.)
+        var found = _panels.Reader.FindWidgetTexts((path, offset, t) => offset == 0x88 && path.Contains("QuestLog", StringComparison.Ordinal)
             || starts.Exists(s => t.Contains(s, StringComparison.Ordinal)));
         var shown = _panels.Reader.ReadWidgets().Where(w => w.Value.IsShown).Select(w => w.Key);
         Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(logger, "Quest log lines in the interface: {Found}. Panels shown: {Shown}.",

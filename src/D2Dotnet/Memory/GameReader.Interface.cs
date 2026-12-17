@@ -302,9 +302,9 @@ public sealed partial class GameReader
     /// from the panel manager, the offset in the widget of the text's pointer (its length 0x10 after it, as the shop's
     /// tooltip has them), and the text. To find where a panel keeps a text (the quest log's line of a quest).
     /// </summary>
-    /// <param name="wanted">Whether a text (the second) under a widget path (the first) is one looked for.</param>
+    /// <param name="wanted">Whether a text (the third) at an offset (the second) of a widget (its path, the first) is one looked for.</param>
     /// <param name="depth">How deep under the panel manager to look.</param>
-    public IReadOnlyList<(string Path, int Offset, string Text)> FindWidgetTexts(Func<string, string, bool> wanted, int depth = 10)
+    public IReadOnlyList<(string Path, int Offset, string Text)> FindWidgetTexts(Func<string, int, string, bool> wanted, int depth = 10)
     {
         ArgumentNullException.ThrowIfNull(wanted);
         var found = new List<(string, int, string)>();
@@ -316,7 +316,7 @@ public sealed partial class GameReader
         var seen = new HashSet<nuint>();
         void Walk(nuint widget, string path, int left)
         {
-            if (widget == 0 || !seen.Add(widget) || found.Count > 80)
+            if (widget == 0 || !seen.Add(widget) || found.Count > 200)
                 return;
             unchecked
             {
@@ -326,7 +326,7 @@ public sealed partial class GameReader
                     if (text == 0 || length is < 8 or > 600)
                         continue;
                     var read = Process.ReadString(text, (int)length);
-                    if (read.Length > 0 && wanted(path, read))
+                    if (read.Length > 0 && wanted(path, offset, read))
                         found.Add((path, offset, read));
                 }
 

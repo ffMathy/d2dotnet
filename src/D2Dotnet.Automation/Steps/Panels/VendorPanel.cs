@@ -166,7 +166,7 @@ public sealed partial class VendorPanel
 
         // (Which text the game showed instead, for the price not read: 1.3 s spent at Fara's for none, 14:15:23.)
         LogNoPrice(_logger, goods.Info?.Name ?? goods.Class.ToString(), goods.Page, goods.Position.X, goods.Position.Y,
-            _lastTooltip?.ReplaceLineEndings(" ") ?? "none", _lastTooltip == before);
+            _lastTooltip?.ReplaceLineEndings(" ") ?? "none", _lastTooltip == before, NoPriceSeen(goods));
         return null;
     }
 
@@ -341,7 +341,11 @@ public sealed partial class VendorPanel
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 }
 
-                // (No price read before: what she carries more, else the price read now, else the fill it should have bought.)
+                // (No price read before: what she carries more, else the price read now, else the fill it should have bought.
+                // The goods come a moment after the gold goes: waited for, 300 ms at most, before a price is looked for, whose
+                // tooltip read empty and cost a second twice in an hour, 14:29 and 14:46.)
+                if (price == 0 && gold != Purse())
+                    await _clock.UntilAsync(() => Carried(item) > carried, TimeSpan.FromMilliseconds(300), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 if (price == 0)
                     price = Carried(item) - carried is > 0 and var more ? (gold - Purse()) / more
                         : gold == Purse() ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? 0;
@@ -397,8 +401,8 @@ public sealed partial class VendorPanel
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}).")]
-    private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same);
+    [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}); {Where}.")]
+    private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same, string where);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
