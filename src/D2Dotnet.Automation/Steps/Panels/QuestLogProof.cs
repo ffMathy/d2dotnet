@@ -36,6 +36,26 @@ public sealed class QuestLogProof : IQuestLogProof
         (_panels, _input, _keys, _clock, _screenshots, _trail) = (panels, input, keys, clock, screenshots, trail);
     }
 
+    /// <summary>
+    /// The quest log's own lines (every act's, as quests.json words them), looked for in the interface while the log is open,
+    /// with what is found logged: where the game keeps a quest's current line. Null: not looked for.
+    /// </summary>
+    public IReadOnlySet<string>? Lines { get; init; }
+
+    /// <summary>Where the found lines are logged.</summary>
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
+
+    // (The tries at a quest kept by the line its log shows, read from the game: the user, 17 December 2026. Where the game
+    // keeps that line is not known yet: this finds it.)
+    private void ProbeLines()
+    {
+        if (Lines is not { Count: > 0 } lines || Logger is not { } logger)
+            return;
+        var found = _panels.Reader.FindWidgetTexts(t => lines.Contains(t.Trim()));
+        Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(logger, "Quest log lines in the interface: {Found}.",
+            found.Count == 0 ? "none" : string.Join("; ", found.Select(f => $"{f.Path} +0x{f.Offset:X}: \"{f.Text}\"")));
+    }
+
     /// <summary>Opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a quest's state.</summary>
     /// <param name="moment">The moment in a few words (the picture is named after it).</param>
     public void Take(string moment)
@@ -45,6 +65,7 @@ public sealed class QuestLogProof : IQuestLogProof
         // (Until its flag is up, 700 ms capping a key the game missed; then the frames it takes to draw it.)
         if (_clock.Poll(() => _panels.Reader.ReadMenus().QuestLog, TimeSpan.FromMilliseconds(700), "ProofQuestLog"))
             _clock.Sleep(GameFrames.ClickTaken, "ProofQuestLog");
+        ProbeLines();
         if (_trail.Folder is null)
             _screenshots.Screenshot(moment);
         else

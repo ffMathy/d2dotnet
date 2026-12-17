@@ -297,6 +297,55 @@ public sealed partial class GameReader
         }
     }
 
+    /// <summary>
+    /// The texts the game's interface holds that <paramref name="wanted"/> accepts, where they are: the path of widget names
+    /// from the panel manager, the offset in the widget of the text's pointer (its length 0x10 after it, as the shop's
+    /// tooltip has them), and the text. To find where a panel keeps a text (the quest log's line of a quest).
+    /// </summary>
+    /// <param name="wanted">Whether a text is one looked for.</param>
+    /// <param name="depth">How deep under the panel manager to look.</param>
+    public IReadOnlyList<(string Path, int Offset, string Text)> FindWidgetTexts(Func<string, bool> wanted, int depth = 7)
+    {
+        ArgumentNullException.ThrowIfNull(wanted);
+        var found = new List<(string, int, string)>();
+        if (Source is not null)
+            return found;
+        var manager = Process.ReadPointer(Module(Offsets.PanelManager));
+        if (manager == 0)
+            return found;
+        var seen = new HashSet<nuint>();
+        void Walk(nuint widget, string path, int left)
+        {
+            if (widget == 0 || !seen.Add(widget) || found.Count > 50)
+                return;
+            unchecked
+            {
+                for (var offset = 0; offset < 0x800; offset += 8)
+                {
+                    var (text, length) = (Process.ReadPointer(widget + (nuint)offset), Process.ReadUInt32(widget + (nuint)offset + 0x10));
+                    if (text == 0 || length is < 8 or > 600)
+                        continue;
+                    var read = Process.ReadString(text, (int)length);
+                    if (read.Length > 0 && wanted(read))
+                        found.Add((path, offset, read));
+                }
+
+                if (left == 0)
+                    return;
+                var (list, count) = (Process.ReadPointer(widget + 0x58), Process.ReadUInt32(widget + 0x60));
+                for (var i = 0u; i < count && count <= MaxListLength; i++)
+                {
+                    var child = Process.ReadPointer(list + (i * 8));
+                    if (child != 0 && ReadWidgetContainer(child, full: false) is { } w)
+                        Walk(child, $"{path}/{w.Widget.Name}", left - 1);
+                }
+            }
+        }
+
+        Walk(manager, "", depth);
+        return found;
+    }
+
     /// <summary>The price in a text the shop shows (the number on its "Cost: " line); null when it has none.</summary>
     public static int? PriceIn(string? tooltip)
     {
