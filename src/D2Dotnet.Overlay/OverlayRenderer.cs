@@ -321,7 +321,7 @@ public sealed partial class OverlayRenderer : IDisposable
     /// <summary>The most levels the panel's tree of tasks shows, the step she takes now included.</summary>
     public const int MostLevels = 10;
 
-    private const int TaskLine = 17, StepLine = 22, LevelIndent = 16, Stem = 5, MostLinesEach = 3;
+    private const int TaskLine = 16, StepLine = 19, LevelIndent = 16, Stem = 5, MostLinesEach = 3;
 
     // A row of the tree: its text, how far in, its height (its lines), and its first line's.
     private sealed record TreeRow(string Text, int Indent, int Height, int LineHeight, bool IsStep);

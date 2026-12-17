@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
@@ -149,7 +151,23 @@ public sealed class WarpTraveler
     /// <param name="fight">Whether to fight on the way.</param>
     /// <param name="entry">Where she came into the level (of two warps, the one away from it is taken).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default)
+    public Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default) =>
+        new RoutineRunner(_reporter).RunAsync(Take(step, fight, entry), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// <see cref="TakeAsync"/> as a routine, the task "the way into …" of the panel's tree: a mark before the walk to the
+    /// warp and before going through it.
+    /// </summary>
+    /// <param name="step">The route's step: from, to and the map's exits.</param>
+    /// <param name="fight">Whether to fight on the way.</param>
+    /// <param name="entry">Where she came into the level.</param>
+    public Routine Take(RouteStep step, bool fight, Point? entry = null) =>
+        Routines.Under($"the way into {Name(step.To.Id)}", cancellationToken => TakeCore(step, fight, entry, cancellationToken));
+
+    // What a player calls an area, from the game's strings.
+    private string Name(AreaId area) => _data.Localization[area] is { Length: > 0 } name ? name : area.ToString();
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(RouteStep step, bool fight, Point? entry, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var grid = new MapGrid(step.From);
         // The nearest way in, but not one that would not take her before (Lut Gholein's trap door by a guard: the other
@@ -158,8 +176,10 @@ public sealed class WarpTraveler
         var exit = (exits.Count > 0 ? exits : step.Exits).MinBy(e => Player().Position.DistanceTo(step.From.ToWorld(e.Position)));
         var warp = step.From.ToWorld(exit.Position);
         // Up to the map's spot while the game has not loaded the warp itself (it is read from memory once it has).
+        var tookBeside = false;
         if (!_reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40))
         {
+            yield return new RoutineMark($"walking to the way into {Name(step.To.Id)}");
             try
             {
                 await _walker.WalkToAsync(grid, warp, arriveWithin: 6, fight, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -175,9 +195,13 @@ public sealed class WarpTraveler
                 // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
                 if (Player().Area != step.To.Id)
                     _failedWarps.Add((step.From.Id, beside.Position));
-                return;
+                tookBeside = true;
             }
         }
+
+        if (tookBeside)
+            yield break;
+        yield return new RoutineMark($"going through the way into {Name(step.To.Id)}");
 
         try
         {

@@ -31,7 +31,7 @@ background. A click on a clip opens it as video.</sub>
   from the game.
 - **Stays alive**: her life looked at every 50 ms in every wait, potions by what she loses a second, and any pick-up or
   chest broken off the moment her life falls fast or a danger comes near; a flight out of the game called off at the
-  menu when her life has come back.
+  menu only when her life really is higher than when she chose to leave.
 - **Gears up**: one outfit planner for her and her mercenary, outfits taken from the stash whole (the stash lent as a
   buffer for the room), charms only as many as leave a 4x4 block of the bag free, the runewords the guides pick for
   her build first, cast speed weighed by the frames it saves, cube crafts, gambling, and stat points only where her

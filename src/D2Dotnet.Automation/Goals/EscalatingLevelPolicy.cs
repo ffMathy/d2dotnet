@@ -99,6 +99,17 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     // The tries of the quest that ended in flight: its boss's beatings and its hard tries.
     private int Failed(string key) => _beatenByBoss.GetValueOrDefault(key) + _hardTries.GetValueOrDefault(key);
 
+    /// <summary>
+    /// Whether <paramref name="activity"/> is still within its first <see cref="TriesFirst"/> tries, tried at the level she
+    /// has whatever is foreseen of it (the user, 17 December 2026: a quest is tried five times before she levels for it).
+    /// </summary>
+    public bool StillTrying(IActivity activity)
+    {
+        ArgumentNullException.ThrowIfNull(activity);
+        LoadHardTries(_reader.ReadMainPlayer());
+        return Failed(KeyOf(activity)) < TriesFirst;
+    }
+
     // The levels the boss's beatings ask past the guide's: one at the sixth, one more every second after it.
     private int BeatingLevels(string key) =>
         _beatenByBoss.GetValueOrDefault(key) is var beaten && beaten > TriesFirst ? (beaten - TriesFirst + 1) / 2 : 0;

@@ -2350,3 +2350,7 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.Reporter.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.Names.get -> D2Dotnet.Data.Localization?
 D2Dotnet.Automation.Navigation.WaypointTraveler.Names.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypoint(D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! went) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.WarpTraveler.Take(D2Dotnet.Maps.RouteStep step, bool fight, D2Dotnet.Point? entry = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.EscalatingLevelPolicy.StillTrying(D2Dotnet.Automation.Activities.IActivity! activity) -> bool
+D2Dotnet.Automation.Goals.SafePlacePolicy.StillTrying.get -> System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>?
+D2Dotnet.Automation.Goals.SafePlacePolicy.StillTrying.init -> void

@@ -36,6 +36,12 @@ public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDa
     private readonly Dictionary<IActivity, string> _why = [];
     private string? _said;
 
+    /// <summary>
+    /// Whether a quest is still within its first tries, which are made as she is whatever the place's danger is foreseen to
+    /// be (the forecast holds it back only once they failed); null: the forecast holds it back from the first.
+    /// </summary>
+    public Func<IActivity, bool>? StillTrying { get; init; }
+
     /// <inheritdoc/>
     public int RequiredLevel(IActivity activity, ActivityContext context)
     {
@@ -45,6 +51,14 @@ public sealed partial class SafePlacePolicy(IRequiredLevelPolicy inner, IPlaceDa
         if (activity is not IQuestActivity { IsErrand: false } quest || QuestPlaces.Of(quest.Quest) is not var (place, name) || _her() is not { } player
             || _danger.TooDangerous(player, place, _difficulty()) is not { } verdict)
             return level;
+        if (StillTrying?.Invoke(activity) == true)
+        {
+            var trying = $"{name}: tried as she is although the monsters there are foreseen to take {verdict.LifeShare * 100:F0}% of her life in one fight (its first tries are made whatever is foreseen)";
+            if (_said != trying)
+                Log(_logger, $"{_said = trying} ({verdict.Reason ?? "no more known"}).");
+            return level;
+        }
+
         var why = verdict.Lacking is var (element, has, wanted)
             ? $"{name} waits: {Named(element)} resistance {has}, {wanted} wanted"
             // (Not "99 %" for a fight that takes her life twenty times over: Diablo's did, 15 December 2026.)

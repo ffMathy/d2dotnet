@@ -290,12 +290,22 @@ public sealed partial class SurvivalCheck
     public bool StillLeaving(MainPlayer player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        var decision = _policy.Evaluate(ContextOf(player));
+        var context = ContextOf(player);
+        // Called off only when her life really came back since the leaving was decided: the game stands still behind the menu,
+        // and the policy asked again there may judge otherwise from the same life (17 December 2026: at 51%, losing 229 a
+        // second among ten monsters, the leaving was called off with her life unchanged, the menu closed, and she died).
+        if (_leavingAtLife is { } decided && context.Life <= decided)
+            return true;
+        var decision = _policy.Evaluate(context);
         if (decision.Action == SurvivalAction.LeaveGame)
             return true;
         _underWayUntil = default;
+        _leavingAtLife = null;
         return false;
     }
+
+    // Her life when the game was last left for it; null when no leaving is under way.
+    private int? _leavingAtLife;
 
     // To town or out of the game: thrown, whatever is under way.
     private void Flee(SurvivalDecision decision, SurvivalContext c)
@@ -305,7 +315,10 @@ public sealed partial class SurvivalCheck
         var reason = decision.Reason ?? $"Life is at {c.Life}%.";
         _underWayUntil = Now() + (decision.Action == SurvivalAction.Retreat ? TimeSpan.FromSeconds(3) : TimeSpan.FromSeconds(15));
         if (decision.Action != SurvivalAction.Retreat)
+        {
+            _leavingAtLife = c.Life;
             throw new LowLifeException(reason);
+        }
         if (decision.FleeToTown)
             _drinker.FledToTown(c.Now);
         throw new NeedTownException(reason) { ForHerLife = true };
