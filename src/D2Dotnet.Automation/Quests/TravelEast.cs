@@ -76,7 +76,13 @@ public sealed class TravelEast : QuestActivity
             }
         }
         if (bot.ReadPlayer()?.Area != nextTown && !await ArrivedAsync(cancellationToken).ConfigureAwait(false) && !await Services.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
+        {
+            // The guide would not take her: the quest before it is not over in the game's eyes, whatever its log's goal bit
+            // says (Meshif after Duriel, with Tyrael and Jerhyn not talked to). Taken up again: its try ends with them.
+            Services.Reopened.Add(_after);
+            q.Log($"{guide} would not take her to {nextTown}: {_after} taken up again first.");
             throw new NavigationStuckException($"Could not pick {guide}'s way to {nextTown}.");
+        }
         await Services.WaitThroughCinematicAsync(nextTown, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false);
         await bot.WaitForAreaAsync(nextTown, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof($"in {nextTown}");

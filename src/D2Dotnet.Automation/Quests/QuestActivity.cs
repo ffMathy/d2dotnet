@@ -37,6 +37,13 @@ public sealed class QuestServices
 {
     private readonly GameReader _reader;
 
+    /// <summary>
+    /// The quests taken up again although the quest log counts their goal met: the next act's guide would not take her on
+    /// after it (Duriel killed, the goal's bit set, Tyrael and Jerhyn not talked to: Meshif would not sail, 17 December
+    /// 2026). Not done until a try of theirs ends; then out of this set.
+    /// </summary>
+    public ISet<QuestId> Reopened { get; } = new HashSet<QuestId>();
+
     /// <summary>The quests' services.</summary>
     /// <param name="reader">The game's reads without a safe point (her, the items, the objects, the monsters, the quest log).</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards run).</param>
@@ -555,7 +562,10 @@ public abstract class QuestActivity : IQuestActivity
     public virtual Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
 
     /// <summary>True once the quest log says the goal is met (only the reward, if any, is left).</summary>
-    public virtual bool IsDone(ActivityContext context) => Services.QuestState(Quest).IsGoalMet();
+    public virtual bool IsDone(ActivityContext context) => !IsReopened && Services.QuestState(Quest).IsGoalMet();
+
+    /// <summary>Whether the quest was taken up again (<see cref="QuestServices.Reopened"/>): not done whatever the log says.</summary>
+    protected bool IsReopened => !IsErrand && Services.Reopened.Contains(Quest);
 
     /// <summary>Keeps the quest's items, then runs its steps.</summary>
     public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
@@ -564,6 +574,9 @@ public abstract class QuestActivity : IQuestActivity
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
         await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
+        // (A try of a quest taken up again that ran to its end: what the guide waited for is done now.)
+        if (!IsErrand)
+            Services.Reopened.Remove(Quest);
     }
 
     /// <summary>Waits until the quest log counts what was just done (<see cref="IsDone"/>), up to 3 s.</summary>

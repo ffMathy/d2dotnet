@@ -36,7 +36,7 @@ public sealed class SevenTombs : QuestActivity
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
-        Services.QuestState(QuestId.Act2TheSevenTombs) is var status
+        !IsReopened && Services.QuestState(QuestId.Act2TheSevenTombs) is var status
         // (Duriel dead, Tyrael and Jerhyn talked to: the primary goal is met, 0x2334, and the quest log says to talk to
         // Meshif, which the journey east does.)
         && (status.IsGoalMet()

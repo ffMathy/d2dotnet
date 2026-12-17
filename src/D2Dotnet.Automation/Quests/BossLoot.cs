@@ -128,12 +128,15 @@ public sealed class BossLoot(QuestServices services)
                 break;
         }
 
-        var left = Lying(drop.At).Select(i => i.Id).ToHashSet();
-        var taken = lay.Where(i => !left.Contains(i.Id)).ToList();
+        // Taken: what she carries now (in her bag, belt or cube), not what is no longer seen lying there: after a trip to
+        // town for room, unique Greaves out of sight were counted as taken while they lay on (17 December 2026).
+        var carried = services.ReadItems().Where(i => i.Location != ItemLocation.Ground).Select(i => i.Id).ToHashSet();
+        var taken = lay.Where(i => carried.Contains(i.Id)).ToList();
+        var left = lay.Count - taken.Count;
         var things = taken.Count == 1 ? "1 thing" : $"{taken.Count} things";
         Log($"Looted {drop.From}: " + (lay.Count == 0 ? "nothing lay there."
-            : taken.Count == 0 ? $"nothing worth taking among the {left.Count} lying there."
-            : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left.Count} left."));
+            : taken.Count == 0 ? $"nothing worth taking among the {left} lying there."
+            : $"{things} taken ({string.Join(", ", taken.Select(Named))}), {left} left ({string.Join(", ", lay.Where(i => !carried.Contains(i.Id)).Select(Named))})."));
         Owed.Settle();
     }
 

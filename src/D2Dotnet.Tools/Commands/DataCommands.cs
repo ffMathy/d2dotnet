@@ -121,3 +121,39 @@ public sealed class TypesCommand : OfflineCommand
         return 0;
     }
 }
+
+/// <summary><c>d2dotnet data strings &lt;text&gt;</c>: the game's strings whose key or English text holds the text.</summary>
+public sealed class StringsCommand : OfflineCommand
+{
+    /// <inheritdoc />
+    public override string Name => "data strings";
+
+    /// <inheritdoc />
+    public override string Usage => "<text>: the game's strings (data/local/lng/strings) whose key or English text holds the text";
+
+    /// <inheritdoc />
+    protected override int RequiredArguments => 1;
+
+    /// <inheritdoc />
+    protected override int Run(DiagnosticContext context, DiagnosticArguments arguments)
+    {
+        var game = context.Install;
+        var text = arguments.At(0)!;
+        foreach (var file in game.Files.EnumerateFiles("data/local/lng/strings").Where(f => f.EndsWith(".json", StringComparison.OrdinalIgnoreCase)))
+        {
+            var bytes = game.Files.ReadFile(file)!;
+            // (The files begin with a byte order mark.)
+            var start = bytes.AsSpan().StartsWith("\uFEFF"u8) ? 3 : 0;
+            using var json = System.Text.Json.JsonDocument.Parse(bytes.AsMemory(start), new System.Text.Json.JsonDocumentOptions { AllowTrailingCommas = true, CommentHandling = System.Text.Json.JsonCommentHandling.Skip });
+            foreach (var entry in json.RootElement.EnumerateArray())
+            {
+                var key = entry.TryGetProperty("Key", out var k) ? k.GetString() ?? "" : "";
+                var english = entry.TryGetProperty("enUS", out var e) ? e.GetString() ?? "" : "";
+                if (key.Contains(text, StringComparison.OrdinalIgnoreCase) || english.Contains(text, StringComparison.OrdinalIgnoreCase))
+                    context.Output.WriteLine($"{file}: {key} = {english.ReplaceLineEndings(" | ")}");
+            }
+        }
+
+        return 0;
+    }
+}

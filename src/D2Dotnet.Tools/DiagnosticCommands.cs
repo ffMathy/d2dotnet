@@ -19,6 +19,7 @@ public static class DiagnosticCommands
         // The game's files and tables (was D2_LAYOUT, D2_FILES, D2_COLUMNS, D2_ROWS, D2_TYPES).
         new LayoutCommand(),
         new FilesCommand(),
+        new StringsCommand(),
         new ColumnsCommand(),
         new RowsCommand(),
         new TypesCommand(),

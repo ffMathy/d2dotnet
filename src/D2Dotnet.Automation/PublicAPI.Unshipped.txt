@@ -2357,3 +2357,5 @@ D2Dotnet.Automation.Goals.SafePlacePolicy.StillTrying.init -> void
 static D2Dotnet.Automation.Items.InventoryRoom.FitsFind(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.Item! item, bool valuable) -> bool
 D2Dotnet.Automation.Town.TownTripCheck.Room.get -> System.Lazy<D2Dotnet.Automation.Items.IRoomMaker!>?
 D2Dotnet.Automation.Town.TownTripCheck.Room.init -> void
+D2Dotnet.Automation.Quests.QuestServices.Reopened.get -> System.Collections.Generic.ISet<D2Dotnet.QuestId>!
+D2Dotnet.Automation.Quests.QuestActivity.IsReopened.get -> bool

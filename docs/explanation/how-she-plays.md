@@ -16,7 +16,10 @@ code.
   too: in the Tower Cellar the Countess, for her runes.
 - **A quest is tried before she levels for it**: she tries each quest as she is, even an act boss below the levelling
   guides' level, and only after more than five tries that end in flight or death does she level for it: to the guides'
-  level before an act boss, then a level more for every third flight or second beating by the boss after that. What the
+  level before an act boss, then a level more for every third flight or second beating by the boss after that.
+- **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif, Tyrael) will not take her, the act's
+  last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
+  yet), and played to its end before the journey is tried again. What the
   monsters of a quest's place are foreseen to do to her holds it back only once those first tries have failed.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only.
