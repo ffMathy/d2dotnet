@@ -2354,3 +2354,6 @@ D2Dotnet.Automation.Navigation.WarpTraveler.Take(D2Dotnet.Maps.RouteStep step, b
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.StillTrying(D2Dotnet.Automation.Activities.IActivity! activity) -> bool
 D2Dotnet.Automation.Goals.SafePlacePolicy.StillTrying.get -> System.Func<D2Dotnet.Automation.Activities.IActivity!, bool>?
 D2Dotnet.Automation.Goals.SafePlacePolicy.StillTrying.init -> void
+static D2Dotnet.Automation.Items.InventoryRoom.FitsFind(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.Item! item, bool valuable) -> bool
+D2Dotnet.Automation.Town.TownTripCheck.Room.get -> System.Lazy<D2Dotnet.Automation.Items.IRoomMaker!>?
+D2Dotnet.Automation.Town.TownTripCheck.Room.init -> void

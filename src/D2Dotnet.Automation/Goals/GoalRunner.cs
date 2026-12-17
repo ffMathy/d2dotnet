@@ -71,6 +71,28 @@ public sealed partial class GoalRunner
         return _selector.Next(goal.Candidates(context).ToList(), context);
     }
 
+    // The quests of the goal before the one chosen that were passed over, and why: done, or not ready and the reason (17
+    // December 2026: Duriel killed but Tyrael not talked to, the Seven Tombs were passed over for Meshif's way east, which
+    // will not sail before, and nothing said why).
+    private static string PassedOver(IGoal goal, ActivityContext context, IActivity chosen)
+    {
+        var passed = new List<string>();
+        foreach (var candidate in goal.Candidates(context))
+        {
+            if (ReferenceEquals(candidate, chosen))
+                break;
+            if (candidate is not IQuestActivity { IsErrand: false })
+                continue;
+            if (candidate.IsDone(context))
+                passed.Add($"{candidate.Title} (done)");
+            else if (candidate.Readiness(context) is { IsReady: false } readiness)
+                passed.Add($"{candidate.Title} ({readiness.Kind}: {readiness.Reason})");
+        }
+
+        // (Only those of the act she is in, the last few: the earlier acts' are done.)
+        return passed.Count == 0 ? "" : $"; passed over: {string.Join(", ", passed.TakeLast(4))}";
+    }
+
     // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
     // first (the quest checks read the player).
     private async Task<ActivityChoice?> NextAliveAsync(IGoal goal, ActivityContext context, CancellationToken cancellationToken)
@@ -116,7 +138,7 @@ public sealed partial class GoalRunner
             last = activity;
             if (tries > 300)
                 throw new AutomationStoppedException($"{activity.LogName} is still not done after {tries - 1} tries.");
-            Log(_logger, $"{activity.Title}: try {tries} at level {_preparation.ReadLevel()}."); // (a death shows in the try below)
+            Log(_logger, $"{activity.Title}: try {tries} at level {_preparation.ReadLevel()}{PassedOver(goal, context, activity)}."); // (a death shows in the try below)
             _preparation.Trying(activity);
 
             try

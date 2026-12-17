@@ -89,6 +89,12 @@ public sealed partial class TownTripCheck
     /// <summary>What the loot she carries would bring; null: each trip is taken to pay.</summary>
     public SellPolicy? Selling { get; init; }
 
+    /// <summary>
+    /// What makes room in her bag (<see cref="Items.IRoomMaker"/>): on a selling trip for a find, in town after the sale, until
+    /// the find fits; null: the sale alone has to make it.
+    /// </summary>
+    public Lazy<Items.IRoomMaker>? Room { get; init; }
+
     /// <summary>What she wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
     public IWishList? Wishes { get; init; }
 
@@ -141,9 +147,8 @@ public sealed partial class TownTripCheck
             // To town to sell and straight back through the portal, picking up on where she was (the old way, a town
             // errand, began the quest over: the waypoint, the level explored again from its first room).
             // (Stage 64: awaited; the pick-up's choice of item, which asks this, is a loop now, not a LINQ filter.)
-            if (await SellingTripAsync($"No room for the {item.Quality} {item.Class}", cancellationToken).ConfigureAwait(false))
-                return InventoryRoom.FitsKeepingReserve(_reader.ReadInventory().Items, width, height)
-                       || (width * height <= 2 && InventoryRoom.Fits(_reader.ReadInventory().Items, width, height));
+            if (await SellingTripAsync($"No room for the {item.Quality} {item.Class}", item, cancellationToken).ConfigureAwait(false))
+                return InventoryRoom.FitsFind(_reader.ReadInventory().Items, item, valuable: true);
             throw new NeedTownException($"No room for the {item.Quality} {item.Class}: to town to sell.");
         }
 
@@ -155,7 +160,12 @@ public sealed partial class TownTripCheck
     /// True when she is back where she was; false when she did not get to town (nothing changed). Stuck in town (the portal
     /// back failed): a town errand, so the quest goes on from town.
     /// </summary>
-    public async Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default)
+    public Task<bool> SellingTripAsync(string why, CancellationToken cancellationToken = default) => SellingTripAsync(why, null, cancellationToken);
+
+    // The trip, and for a find (valuable: the trip is made for nothing else): room made for it in town after the sale, until
+    // it fits as the pick-up takes it (the sale alone sold one ring, 17 December 2026, and the unique Greaves it was made for
+    // were left lying after it).
+    private async Task<bool> SellingTripAsync(string why, Item? find, CancellationToken cancellationToken)
     {
         var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
@@ -163,6 +173,15 @@ public sealed partial class TownTripCheck
         if (area == Town || !await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken: cancellationToken).ConfigureAwait(false))
             return false;
         await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
+        {
+            int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
+            Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
+            await room.Value.MakeRoomForAsync(width, height, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
+                Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
+        }
+
         _keptAtLastTrip = CarriedIds();
         if (!await _portals.TakePortalBackAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");

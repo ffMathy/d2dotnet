@@ -78,6 +78,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         {
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
+            Room = sp.Late<IRoomMaker>(),
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
         });

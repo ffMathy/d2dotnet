@@ -165,15 +165,10 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
             return PickupDecision.Take;
         if (KeepPolicy.IsLooseScroll(item, inventory.Items.Where(i => i.Location == ItemLocation.Inventory), full: true))
             return PickupDecision.Leave;
-        // Always a free 2 by 4 block left for a really big item; only such an item (2 by 3 or more) may take it (the
-        // next town visit makes it again, see InventoryPacker.KeepReserveAsync).
-        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
-        // (A small one, 2 cells or fewer, such as a charm: also when the block is already gone; it would not have been
-        // free for the next big item anyway. A small charm with 8 cells free sent her to town mid-Countess.)
-        var fits = InventoryRoom.FitsKeepingReserve(inventory.Items, width, height)
-                   || (width * height >= 6 && InventoryRoom.Fits(inventory.Items, width, height))
-                   || (width * height <= 2 && !InventoryRoom.HasReserve(inventory.Items)
-                       && InventoryRoom.Fits(inventory.Items, width, height));
+        // Always a free 2 by 4 block left for a really big item or a treasure (InventoryRoom.FitsFind; the next town visit
+        // makes it again, see InventoryPacker.KeepReserveAsync). (A small one, 2 cells or fewer, such as a charm: also when the
+        // block is already gone. A small charm with 8 cells free sent her to town mid-Countess.)
+        var fits = InventoryRoom.FitsFind(inventory.Items, item, valuable: false);
         if (item.IsPotion)
         {
             // Healing and mana potions for the belt only (the user's rule: she relies on the belt, which every town visit
@@ -209,7 +204,7 @@ public sealed class DefaultPickupPolicy : IPickupPolicy
         var valuable = item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted || _items.IsBase(item)
             // (A quest item, a rune, gear for the mercenary: not left for want of room either. Keys, scrolls and the low gems are.)
             || (!WantedGuard.GivesWay(item) && Wishes?.For(item) is not null);
-        if (!fits && valuable && InventoryRoom.Fits(inventory.Items, width, height))
+        if (!fits && valuable && InventoryRoom.FitsFind(inventory.Items, item, valuable))
             return PickupDecision.Take;
 
         // A valuable item with no room for it: to town to sell (by town portal), once in a while (the TownTripCheck's).

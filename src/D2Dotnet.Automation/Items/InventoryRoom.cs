@@ -28,6 +28,24 @@ public static class InventoryRoom
     public static bool FitsKeepingReserve(IReadOnlyList<Item> carried, int width, int height) =>
         ItemGrid.Inventory(carried).FitsKeeping(width, height, ReserveWidth, ReserveHeight);
 
+    /// <summary>
+    /// Whether a find fits in her bag as the pick-up takes it, the one rule the pick-up and a trip to make room for a find ask:
+    /// beside the free block kept for a big item; or in that block when it is such an item (2 by 3 or more) or
+    /// <paramref name="valuable"/> (the next town visit makes the block again); or a small one (2 cells or fewer) when the
+    /// block is gone already.
+    /// </summary>
+    /// <param name="carried">What she carries.</param>
+    /// <param name="item">The find.</param>
+    /// <param name="valuable">Worth the block: magic or better, a runeword's base, a quest item, something wished for.</param>
+    public static bool FitsFind(IReadOnlyList<Item> carried, Item item, bool valuable)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        int width = item.Info?.InventoryWidth ?? 1, height = item.Info?.InventoryHeight ?? 1;
+        return FitsKeepingReserve(carried, width, height)
+               || ((width * height >= 6 || valuable) && Fits(carried, width, height))
+               || (width * height <= 2 && !HasReserve(carried) && Fits(carried, width, height));
+    }
+
     /// <summary>True when an item of the size fits somewhere among the carried items.</summary>
     public static bool Fits(IReadOnlyList<Item> carried, int width, int height) => ItemGrid.Inventory(carried).Fits(width, height);
 
