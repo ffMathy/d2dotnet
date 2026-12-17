@@ -206,8 +206,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 var deadline = clickedAt.AddSeconds(4);
                 var moved = false;
                 spoke = false;
+                // (Which panel flags came on after the click, to find the speech's: it shows no menu, and the memory
+                // was not known to tell it; 17 December 2026, Cain's "Excellent! You have a Horadric Staff" taken as a
+                // click missed.)
+                var flagsBefore = _reader.ReadPanelFlagsSet().ToHashSet();
+                var flagsCame = new SortedSet<int>();
                 while (Now() < deadline && !_reader.ReadMenus().NpcInteract)
                 {
+                    flagsCame.UnionWith(_reader.ReadPanelFlagsSet().Where(f => !flagsBefore.Contains(f)));
                     // Standing beside the NPC with no menu: the click was not taken (or began their speech); clicked again
                     // at once rather than after 4 s and a walk to another side (24 s at Cain). The game shows a click not
                     // taken at once: one on an NPC either walks her up to them or, in reach, opens the menu within a few
@@ -231,7 +237,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 {
                     // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
                     if (Now() - clickedAt > NotTakenAfter)
-                        Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}).");
+                        Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}){Came(flagsCame)}.");
                     _reporter.Step = outer;
                     opened.Value = true;
                     yield break;
@@ -239,7 +245,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
                 if (spoke && speechIsEnough)
                 {
-                    Log($"{npc}: the click began their speech; it is let run, not clicked through.");
+                    Log($"{npc}: the click began their speech; it is let run, not clicked through{Came(flagsCame)}.");
                     _reporter.Step = $"listening to {npc}";
                     opened.Value = true;
                     yield break;
@@ -247,7 +253,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
                 Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "she walked up and stood" : "the click not taken: she never moved" : "gave up")}); "
-                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}, menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }
             else
@@ -256,6 +262,10 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
         _proof.Failure($"Could not open {npc}'s dialog.");
     }
+
+    // The panel flags that came on after a click, for the log.
+    private static string Came(IReadOnlyCollection<int> flags) =>
+        flags.Count == 0 ? "" : $"; panel flags that came on: {string.Join(", ", flags.Select(f => $"0x{f:X2}"))}";
 
     // One of the game's frames (25 a second): how often the game can show what a click did.
     private static readonly TimeSpan GameFrame = TimeSpan.FromSeconds(1.0 / 25);

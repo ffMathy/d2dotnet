@@ -157,6 +157,18 @@ public sealed partial class GameReader
     }
 
     /// <summary>The open panels.</summary>
+    /// <summary>
+    /// The indices of the game's panel flags set now (the first 0x20 bytes of the row <see cref="ReadMenus"/> reads), for
+    /// finding a panel's flag not named yet (an NPC's quest speech: 17 December 2026). Empty when replaying a recording.
+    /// </summary>
+    public IReadOnlyList<int> ReadPanelFlagsSet()
+    {
+        if (Source is not null)
+            return [];
+        var buffer = Process.ReadBytes(unchecked(Module(Offsets.UI) - UIFlagsBefore), 0x20);
+        return [.. Enumerable.Range(0, buffer.Length).Where(i => buffer[i] != 0)];
+    }
+
     public OpenMenus ReadMenus()
     {
         if (Source is { } source)
