@@ -72,8 +72,10 @@ public sealed class ShotLead
             return null;
         Point[] fronts = [player.Position, .. _reader.ReadMonsters().Where(m => m.IsMercenary && m.GetStat(StatId.Life) > 0).Select(m => m.Position)];
         var release = Clicks + player.CastingFrames / 2.0 / 25;
-        if (_forecast.PositionIn(target, TimeSpan.FromSeconds(release), fronts) is not { } leaves || leaves == target.Position)
-            return null;
+        if (_forecast.PositionIn(target, TimeSpan.FromSeconds(release), fronts) is not { } leaves)
+            return Unled("its way not known yet");
+        if (leaves == target.Position)
+            return Unled("standing or stopping in front");
         // Where it will be when a missile sent there arrives there: found by going over it a few times.
         var (at, flight) = (leaves, 0.0);
         for (var round = 0; round < 4; round++)
@@ -83,10 +85,36 @@ public sealed class ShotLead
         }
 
         var beside = Beside(player.Position, leaves, at);
-        if (beside <= HitsAnyway || player.Position.DistanceTo(at) > RangedPositioning.CastRange
-            || _grid is not null && !_grid.GridHere().IsLineClear(player.Position, at))
-            return null;
+        if (beside <= HitsAnyway)
+            return Unled("on the line anyway");
+        if (player.Position.DistanceTo(at) > RangedPositioning.CastRange)
+            return Unled("the meeting out of reach");
+        if (_grid is not null && !_grid.GridHere().IsLineClear(player.Position, at))
+            return Unled("the meeting behind a wall");
+        Count("led");
         return new Aim(at, beside, TimeSpan.FromSeconds(flight), TimeSpan.FromSeconds(release));
+    }
+
+    // Why the shots at monsters were led or not, logged every 100 (the user, 17 December 2026: bolts go at where a moving
+    // monster stands, not where it is heading; the log showed a few leads a run).
+    private readonly Dictionary<string, int> _why = [];
+    private int _asked;
+
+    private Aim? Unled(string why)
+    {
+        Count(why);
+        return null;
+    }
+
+    private void Count(string why)
+    {
+        lock (_why)
+        {
+            _why[why] = _why.GetValueOrDefault(why) + 1;
+            if (++_asked % 100 != 0)
+                return;
+            CombatLog.Line(_logger, $"Shots at monsters, the last {_asked}: {string.Join(", ", _why.OrderByDescending(w => w.Value).Select(w => $"{w.Key} {w.Value}"))}.");
+        }
     }
 
     /// <summary>A shot went at <paramref name="aim"/>: whether the target was hit is told once it should have arrived.</summary>
