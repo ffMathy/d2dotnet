@@ -166,7 +166,13 @@ internal sealed class LayeredOverlayWindow : Form
         {
             _frameCopied = now;
             var data = _surface!.LockBits(new Rectangle(0, 0, size.Width, size.Height), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
-            var copy = new byte[size.Width * size.Height * 4];
+            // Two arrays in turn, kept while the size holds: one a screenshot may still be reading, the other written. (A new
+            // 54 MB array twice a second was garbage for the collector to clear, at a time when two of the runtime's threads took
+            // half a core between them, 17 December 2026.)
+            _copyTurn ^= 1;
+            ref var copy = ref _copies[_copyTurn];
+            if (copy is null || copy.Length != size.Width * size.Height * 4)
+                copy = new byte[size.Width * size.Height * 4];
             Marshal.Copy(data.Scan0, copy, 0, copy.Length);
             _surface.UnlockBits(data);
             _images.Latest = new OverlayImage(size.Width, size.Height, copy);
@@ -188,6 +194,8 @@ internal sealed class LayeredOverlayWindow : Form
     }
 
     private DateTime _frameCopied;
+    private readonly byte[]?[] _copies = new byte[]?[2];
+    private int _copyTurn;
     private nint _dib, _memory, _oldObject;
     private Size _dibSize;
     private Bitmap? _surface;
