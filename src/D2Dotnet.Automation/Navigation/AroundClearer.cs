@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
@@ -50,14 +52,36 @@ public sealed class AroundClearer
     // of her life by the assessment's own word, and she died between the click and the stairs.)
     public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default)
     {
+        var left = new StrongBox<ThreatReport>(ThreatReport.None);
+        await new RoutineRunner().RunAsync(ClearWayIn(spot, left), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return left.Value ?? ThreatReport.None;
+    }
+
+    /// <summary>
+    /// <see cref="ClearWayInAsync"/> as a routine (docs/architecture/supervisor.md 7.4): a mark before each fight with what
+    /// guards the way in; <paramref name="left"/> says at its end what is left of it.
+    /// </summary>
+    /// <param name="spot">Where the way in is.</param>
+    /// <param name="left">Set at the end: what is left round it.</param>
+    public Routine ClearWayIn(Point spot, StrongBox<ThreatReport> left)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        return cancellationToken => ClearWayInCore(spot, left, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> ClearWayInCore(Point spot, StrongBox<ThreatReport> left, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        left.Value = ThreatReport.None;
         if (Engagement is not { } engagement || _walk.Retreating)
-            return ThreatReport.None;
+            yield break;
         for (var fights = 0; ; fights++)
         {
             var me = _player.Player();
             var there = engagement.At(me, spot, RoundWayIn, ThreatStay.Passing);
+            left.Value = there;
             if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
-                return there;
+                yield break;
+            yield return new RoutineMark("fighting what guards the way in");
             await _fight.Value.FightNearbyAsync(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
@@ -69,13 +93,24 @@ public sealed class AroundClearer
     /// <param name="cancellationToken">Ends the waits early.</param>
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
     // is too much), and the monsters close by fought.
-    public async Task ClearAroundAsync(CancellationToken cancellationToken = default)
+    public Task ClearAroundAsync(CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(ClearAround(), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="ClearAroundAsync"/> as a routine: a safe point before the potion, a mark before the fight.</summary>
+    public Routine ClearAround() => ClearAroundCore;
+
+    private async IAsyncEnumerable<RoutineMark> ClearAroundCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (_walk.Retreating)
-            return;
+            yield break;
         var me = _player.Player();
+        // (The potion tells the panel itself, if one is drunk.)
+        yield return new RoutineMark("");
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
+        {
+            yield return new RoutineMark("fighting what is close by");
             await _fight.Value.FightNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
     }
 }

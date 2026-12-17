@@ -171,6 +171,22 @@ public sealed class CowLevelSteps(IObjectUse objects, IGameState state) : ITrave
 }
 #endregion
 
+#region IWarpObstacleHandlerSteps
+// The same fight as a routine: "fighting what stands on the stairs" shows under the way into the level.
+public sealed class GuardedWarpSteps(INearbyFight fight) : IWarpObstacleHandlerSteps
+{
+    public int Order => 10;
+
+    public bool Applies(WarpContext context) => context.Attempt > 0;
+
+    public Routine Clear(WarpContext context, StrongBox<WarpObstacleOutcome> outcome) =>
+        Routines.Do("fighting what stands on the stairs", cancellationToken => fight.FightNearbyAsync(10, cancellationToken: cancellationToken));
+
+    public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default) =>
+        WarpObstacleSteps.RunAsync(this, context, cancellationToken);
+}
+#endregion
+
 #region IWarpObstacleHandler
 // Monsters on the stairs: fought before the click.
 public sealed class GuardedWarp(INearbyFight fight) : IWarpObstacleHandler
