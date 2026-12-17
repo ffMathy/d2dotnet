@@ -112,6 +112,21 @@ public sealed partial class TeleportPlanner
         return CanTeleportBy(to.X - from.X, to.Y - from.Y, 360.0 * width / Math.Max(1, height));
     }
 
+    /// <summary>The paths repaired from where she stood off them instead of searched again.</summary>
+    public int Repairs { get; private set; }
+
+    // The furthest landing of the path a hop from here surely reaches, nearer the target than she is (null: none; never one
+    // behind her, which would send her back and forth).
+    private int? FurthestReached(Point at, IReadOnlyList<Point> plan, Point target)
+    {
+        var (_, _, width, height) = _window.ClientArea();
+        var halfWidth = 360.0 * width / Math.Max(1, height);
+        for (var i = plan.Count - 1; i >= 0; i--)
+            if (plan[i].DistanceTo(target) < at.DistanceTo(target) && CanTeleportBySurely(plan[i].X - at.X, plan[i].Y - at.Y, halfWidth))
+                return i;
+        return null;
+    }
+
     /// <summary>
     /// The next landing on the teleport path to <paramref name="target"/> (worked out again when she is not at one of
     /// its landings, or the target or level changed); null when there is none or it is close enough to walk.
@@ -140,6 +155,16 @@ public sealed partial class TeleportPlanner
             // panel, 1.9 s.)
             if (next >= 0 && next < plan.Count && !Reaches(at, plan[next]))
                 next = -1;
+            // Off the path (knocked aside, out of a fire, a step to a clear shot): repaired, not searched again, from the
+            // furthest of its landings ahead that a hop from here surely reaches. (The user, 2026-12-17: "Perhaps existing
+            // paths can be repaired with less compute"; run2950 searched to one spot up to 36 times.)
+            if (next < 0 && FurthestReached(at, plan, target) is { } repaired)
+            {
+                next = repaired;
+                Repairs++;
+                Log(_logger, $"Teleport path to {target} repaired from {at}: on from its landing {repaired + 1} of {plan.Count}, no new search.");
+            }
+
             // (A fire fell on a landing ahead since: worked out again, once for each that did.)
             if (next >= 0 && Burning(grid, plan.Skip(next)) is var burns)
                 (next, _weighed) = (burns > _weighed + 1 ? -1 : next, Math.Min(_weighed, burns));
