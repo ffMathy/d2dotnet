@@ -352,39 +352,21 @@ public sealed partial class VendorPanel
     }
 
     /// <summary>
-    /// Every tab of the open shop shown (a tab's goods are in memory only once it is shown); the goods of them all.
+    /// The goods of every tab of the open shop. The game holds them all once the shop is open: no tab is shown for them.
     /// </summary>
+    // (Measured 17 December 2026, four shops: every tab's goods were read before any tab was shown, the same after each
+    // tab; showing the four tabs one by one cost a second a shop, 21 times a run. Until the first goods are read, up to
+    // 300 ms: the shop's goods come a moment after it opens.)
     public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
     {
-        var seen = new Dictionary<UnitId, Item>();
-        // (What was read before any tab was shown, and each tab's goods and time: 1.1 s a shop, 17 December 2026.)
-        var timings = new List<string> { $"before: {PagesRead()}" };
-        string PagesRead() => string.Join("/", _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor)
-            .GroupBy(i => i.Page).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
-        for (var tab = 0; tab < 4; tab++)
+        var deadline = Now().AddMilliseconds(300);
+        while (true)
         {
-            var tabStarted = Now();
-            await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
-            // Until the tab's goods are read, as many twice running; 350 ms for a tab without any. (350 ms for each tab
-            // of each shop before: 1.4 s a vendor, ten of them in a hunt for bases.)
-            var (count, deadline) = (-1, Now().AddMilliseconds(300));
-            while (true)
-            {
-                var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
-                foreach (var item in goods)
-                    seen[item.Id] = item;
-                var shown = goods.Count(i => i.Page == tab);
-                if (Now() >= deadline || shown > 0 && shown == count)
-                    break;
-                count = shown;
-                await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
-            }
-
-            timings.Add($"tab {tab} {(Now() - tabStarted).TotalMilliseconds:F0} ms, then {PagesRead()}");
+            var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            if (goods.Count > 0 || Now() >= deadline)
+                return goods;
+            await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
         }
-
-        LogAllGoods(_logger, string.Join("; ", timings));
-        return [.. seen.Values];
     }
 
     /// <summary>
@@ -411,9 +393,6 @@ public sealed partial class VendorPanel
     internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "The shop's goods read: {Timings}.")]
-    private static partial void LogAllGoods(ILogger logger, string timings);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);

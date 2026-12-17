@@ -133,22 +133,9 @@ public sealed partial class RestockService
 
         try
         {
-            List<Item> Goods() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
-            var goods = Goods();
-            // The goods of a tab are in memory only once it is shown: the other tabs opened, Misc last.
-            async Task<List<Item>> AllTabsAsync()
-            {
-                var seen = Goods();
-                for (var tab = 3; tab >= 1 && !seen.Any(g => g.IsPotion); tab--)
-                {
-                    await _shops.On(ui).ShowTabAsync(tab, "Shop.AllTabs", TimeSpan.FromMilliseconds(400), cancellationToken: cancellationToken).ConfigureAwait(false);
-                    seen = Goods();
-                }
-
-                return seen;
-            }
-
-            goods = await AllTabsAsync().ConfigureAwait(false);
+            // (Every tab's goods are in memory once the shop is open: VendorPanel.AllGoodsAsync. Three tabs were shown here at
+            // 400 ms each when no potions were read, a gamble menu taken for trade.)
+            var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
             // No potions at all: the row picked as Trade was Gamble, whose goods are never potions (nothing was bought in
             // Act 4 for an hour, Jamella's menu having no Talk row). The row beside it.
             if (!goods.Any(g => g.IsPotion))
@@ -158,7 +145,7 @@ public sealed partial class RestockService
                 if (await _shops.ChooseOptionByKeysAsync(vendor, _shops.IsOpen, settle: 1.5, option: VendorPanel.OtherTradeOption(vendor), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
                     await _shops.On(ui).ShownAsync("Shop.BuyPotions", cancellationToken).ConfigureAwait(false);
-                    goods = await AllTabsAsync().ConfigureAwait(false);
+                    goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
                     Log(_logger, goods.Any(g => g.IsPotion) ? $"{vendor}'s Trade is the menu's row {VendorPanel.OtherTradeOption(vendor) + 1}." : $"{vendor}'s row {VendorPanel.OtherTradeOption(vendor) + 1} shows no potions either.");
                 }
             }
