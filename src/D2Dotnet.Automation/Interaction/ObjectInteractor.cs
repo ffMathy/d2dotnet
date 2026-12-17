@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
@@ -95,6 +97,27 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default) =>
         UseAsync(objectClass, until, only, Sides, ClicksFromOneSide, cancellationToken);
 
+    /// <summary>
+    /// <see cref="UseObjectAsync"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark before the walk to where the
+    /// level places it, before each side she comes at it from and before each click; <paramref name="used"/> says at its end
+    /// whether it did what <paramref name="until"/> waits for.
+    /// </summary>
+    /// <param name="objectClass">The kind of object.</param>
+    /// <param name="used">Set at the end: true when it was used.</param>
+    /// <param name="until">What using it brings about; null: the click is enough.</param>
+    /// <param name="only">That one object of the kind, when given.</param>
+    public Routine Use(ObjectId objectClass, StrongBox<bool> used, Func<bool>? until = null, UnitId? only = null)
+    {
+        ArgumentNullException.ThrowIfNull(used);
+        return cancellationToken => UseCore(objectClass, until, only, Sides, ClicksFromOneSide, used, cancellationToken);
+    }
+
+    // (Run to its end: the marks tell nobody, as the walk and the clicks tell the panel their own steps.)
+    private static readonly RoutineRunner Runner = new();
+
+    // What a player calls it ("the Waypoint", "the Chest"), from the game's strings; its kind's name without them.
+    private string NameOf(ObjectId objectClass) => _data.Localization[objectClass] is { Length: > 0 } name ? name : objectClass.ToString();
+
     /// <inheritdoc/>
     /// <remarks>
     /// One click: at the Cairn Stones each stone out of its turn took ten (five sides, two clicks each), some 12 s a stone
@@ -111,6 +134,15 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 
     private async Task<bool> UseAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
+        var used = new StrongBox<bool>();
+        await Runner.RunAsync(ct => UseCore(objectClass, until, only, sides, clicksFromOneSide, used, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return used.Value;
+    }
+
+    private async IAsyncEnumerable<RoutineMark> UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, StrongBox<bool> used,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var name = NameOf(objectClass);
         var walked = false;
         for (var attempt = 0; attempt < sides; attempt++)
         {
@@ -123,6 +155,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 // (The walk is not one of the sides: looked again from the same first side.)
                 if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
+                    yield return new RoutineMark($"walking to where the {name} stands");
                     await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_walk.Retreating,
                         until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
                     (walked, attempt) = (true, -1);
@@ -130,20 +163,23 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 }
 
                 _proof.Failure($"No {objectClass} in sight.");
-                return false;
+                yield break;
             }
             if (attempt > 0)
             {
+                yield return new RoutineMark($"coming at the {name} from another side");
                 // Something (an NPC, a monster) stood in front of it: come at it from another side.
                 await ToAnotherSideAsync(target, attempt - 1, cancellationToken).ConfigureAwait(false);
             }
             else
             {
+                yield return new RoutineMark($"going up to the {name}");
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
             for (var click = 0; click < clicksFromOneSide; click++)
             {
+                yield return new RoutineMark($"clicking the {name}");
                 await StandAsync(cancellationToken).ConfigureAwait(false);
                 var (began, before) = (Now(), Player());
                 if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
@@ -153,7 +189,10 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                 }
 
                 if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
-                    return true;
+                {
+                    used.Value = true;
+                    yield break;
+                }
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
                 Log($"The click on the {target.Class} did nothing ({nothing}, {(Now() - began).TotalMilliseconds:0} ms): her mode {before.Mode} at the click and {after.Mode} now, "
@@ -161,8 +200,6 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
                     + $"{(menus.IsAnyPanelOpen ? "a panel open" : "no panel open")}, the {target.Class}'s mode {target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}.");
             }
         }
-
-        return false;
     }
 
     // Until she stands, the steps of the walk here over: clicked while she still ran, Lut Gholein's waypoint was only run

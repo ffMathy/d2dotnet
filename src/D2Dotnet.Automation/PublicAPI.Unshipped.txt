@@ -2312,3 +2312,4 @@ static D2Dotnet.Automation.Combat.DeathNovaDodge.ReachOf(D2Dotnet.Game.MissileIn
 D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.get -> System.Collections.Generic.IReadOnlyList<string!>!
 D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.init -> void
 static D2Dotnet.Automation.Steps.Routines.Routines.Under(string! task, D2Dotnet.Automation.Steps.Routines.Routine! routine) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Interaction.ObjectInteractor.Use(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
