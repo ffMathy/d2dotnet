@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
 using Microsoft.Extensions.Logging;
@@ -15,7 +16,7 @@ namespace D2Dotnet.Automation.Navigation;
 // AreaClearer, through Lazy: it walks): the same calls in the same order.
 
 /// <summary>The fight on the way: what comes at her along the way ahead first, then what is near.</summary>
-public sealed class OncomingThreatInterjection : IInterjection
+public sealed class OncomingThreatInterjection : IInterjectionSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
@@ -67,9 +68,19 @@ public sealed class OncomingThreatInterjection : IInterjection
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the fights awaited.)</remarks>
-    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return Routines.Do("", cancellationToken => RunCoreAsync(context, cancellationToken));
+    }
+
+    private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
+    {
         var walker = context.Walker;
         var session = context.Session;
         // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is

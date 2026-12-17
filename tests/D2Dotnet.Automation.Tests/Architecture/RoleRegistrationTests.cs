@@ -43,6 +43,7 @@ public sealed class RoleRegistrationTests
         [typeof(IStuckHandler)] = "the ways out of a stall, the fixed StuckChain of the Walker's registration",
         [typeof(ITravelLeg)] = "the legs of a journey, a fixed list of the Traveler's registration",
         [typeof(ITravelLegSteps)] = "the same legs as routines (ITravelLeg's, which shipped): the Traveler's fixed list, as ITravelLeg",
+        [typeof(IInterjectionSteps)] = "the same errands as routines (IInterjection's, which shipped): the Walker's fixed list, as IInterjection",
         [typeof(IWarpObstacleHandler)] = "what is in the way of a warp, a fixed list of the WarpTraveler's registration",
         [typeof(IBossTactic)] = "the boss tactics, a fixed list of the BossFighter's registration (an act's own are its quests')",
         [typeof(IFightTactic)] = "the tactics of a fight, a fixed list of the FightEngine's registration",

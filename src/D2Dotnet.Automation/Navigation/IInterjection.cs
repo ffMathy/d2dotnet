@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 30 of docs/architecture.md, section 5.5: the chores WalkToCore ran inline at each step (the fight on the way,
@@ -22,4 +24,18 @@ public interface IInterjection
 
     /// <summary>Does the errand.</summary>
     Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>An <see cref="IInterjection"/> as a routine: a mark before each of its steps (docs/architecture/supervisor.md 7.4).</summary>
+/// <remarks>
+/// <see cref="IInterjection"/> shipped, so its routine is this interface's. The <see cref="InterjectionRunner"/> nests
+/// <see cref="Run"/> into the walk's own routine, so the panel's tree shows the errand under the walk ("picking up on the way")
+/// and the walk can be ended between two of its steps; <see cref="IInterjection.RunAsync"/> runs it to its end.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IInterjectionSteps"/></example>
+public interface IInterjectionSteps : IInterjection
+{
+    /// <summary>The errand, a mark before each of its steps.</summary>
+    /// <param name="context">The walk it runs in.</param>
+    Routine Run(InterjectionContext context);
 }

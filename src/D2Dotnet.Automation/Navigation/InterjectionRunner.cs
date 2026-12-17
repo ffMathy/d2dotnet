@@ -1,3 +1,6 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
+
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 30 of docs/architecture.md (sections 5.5 and 7.1): runs the interjections at a walk's step. "Never nested"
@@ -27,9 +30,22 @@ public sealed class InterjectionRunner
     public bool IsRunning(IInterjection interjection) => _running.Contains(interjection);
 
     /// <summary>Runs each interjection that is not running already and wants to, in order.</summary>
-    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// <see cref="RunAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each wanted interjection's marks, an
+    /// <see cref="IInterjectionSteps"/>'s own, or one mark with no words before any other's.
+    /// </summary>
+    /// <param name="context">The walk they run in.</param>
+    public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return cancellationToken => RunCore(context, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> RunCore(InterjectionContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         foreach (var interjection in _interjections)
         {
             if (_running.Contains(interjection) || !interjection.Wants(context))
@@ -37,7 +53,16 @@ public sealed class InterjectionRunner
             _running.Add(interjection);
             try
             {
-                await interjection.RunAsync(context, cancellationToken).ConfigureAwait(false);
+                if (interjection is IInterjectionSteps steps)
+                {
+                    await foreach (var mark in steps.Run(context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
+                }
+                else
+                {
+                    yield return new RoutineMark("");
+                    await interjection.RunAsync(context, cancellationToken).ConfigureAwait(false);
+                }
             }
             finally
             {

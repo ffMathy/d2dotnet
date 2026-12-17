@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.World;
@@ -13,7 +14,7 @@ namespace D2Dotnet.Automation.Navigation;
 // through Lazy: it walks to them), the same calls.
 
 /// <summary>Opens the chests and uses the shrines near the way; travelling by teleport, the shrines alone.</summary>
-public sealed class ShrineAndChestInterjection : IInterjection
+public sealed class ShrineAndChestInterjection : IInterjectionSteps
 {
     private readonly Lazy<INearbyObjects> _objects;
     private readonly IActivityReporter _reporter;
@@ -38,9 +39,19 @@ public sealed class ShrineAndChestInterjection : IInterjection
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited.)</remarks>
-    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return Routines.Do(context.TravellingByTeleport ? "shrines on the way" : "chests and shrines on the way", cancellationToken => RunCoreAsync(context, cancellationToken));
+    }
+
+    private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
+    {
         // (Travelling by teleport: no detours to chests and shrines, no belt refills between the hops;
         // levelling still takes them.)
         if (context.TravellingByTeleport)

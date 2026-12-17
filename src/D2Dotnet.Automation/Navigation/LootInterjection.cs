@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.World;
@@ -12,7 +13,7 @@ namespace D2Dotnet.Automation.Navigation;
 // it walks to what it picks up), the same call.
 
 /// <summary>Picks up what is worth it near the way.</summary>
-public sealed class LootInterjection : IInterjection
+public sealed class LootInterjection : IInterjectionSteps
 {
     private readonly Lazy<INearbyLoot> _loot;
     private readonly IActivityReporter _reporter;
@@ -37,9 +38,19 @@ public sealed class LootInterjection : IInterjection
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the pick-up awaited.)</remarks>
-    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return Routines.Do("picking up on the way", cancellationToken => RunCoreAsync(context, cancellationToken));
+    }
+
+    private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
+    {
         _reporter.Step = $"{context.Session.Words} (picking up)";
         using (new SlowTimer(_time, _logger, "picking up on the way"))
             await _loot.Value.PickUpNearbyAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

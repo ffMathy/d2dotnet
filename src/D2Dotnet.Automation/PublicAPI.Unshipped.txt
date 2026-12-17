@@ -2402,3 +2402,11 @@ D2Dotnet.Automation.Navigation.LevelExplorer.Names.get -> D2Dotnet.Data.Localiza
 D2Dotnet.Automation.Navigation.LevelExplorer.Names.init -> void
 D2Dotnet.Automation.Navigation.LevelExplorer.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
 D2Dotnet.Automation.Navigation.LevelExplorer.Reporter.init -> void
+D2Dotnet.Automation.Navigation.BeltRefillInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.BuffInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.IInterjectionSteps
+D2Dotnet.Automation.Navigation.IInterjectionSteps.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.InterjectionRunner.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.LootInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Run(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!

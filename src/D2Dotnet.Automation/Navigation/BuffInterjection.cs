@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
@@ -12,7 +13,7 @@ namespace D2Dotnet.Automation.Navigation;
 // item. A build without buffs or summons (every built-in one before Frozen Armor) is never interrupted.
 
 /// <summary>Puts her buffs back on, and her summons back up, at a step of a walk.</summary>
-public sealed class BuffInterjection : IInterjection
+public sealed class BuffInterjection : IInterjectionSteps
 {
     private readonly IBuffStrategy _buffs;
     private readonly ISummonStrategy? _summons;
@@ -59,9 +60,19 @@ public sealed class BuffInterjection : IInterjection
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the buffs' and the summons' casts awaited.)</remarks>
-    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
+    /// <inheritdoc/>
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return Routines.Do("putting her buffs back on", cancellationToken => RunCoreAsync(context, cancellationToken));
+    }
+
+    private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
+    {
         var moment = Moment;
         _arrived = false;
         using (new SlowTimer(_time, _logger, "putting her buffs back on"))

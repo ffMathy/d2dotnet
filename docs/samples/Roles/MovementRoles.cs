@@ -71,6 +71,24 @@ public sealed class ThriftyTeleport(TeleportMobility teleport) : IMobility
 }
 #endregion
 
+#region IInterjectionSteps
+// The same errand as a routine: the panel shows "waiting for the mercenary" under the walk, and the walk can end at its mark.
+public sealed class WaitForMercenarySteps(IGameState state, IGameClock clock) : IInterjectionSteps
+{
+    public int Priority => 10;
+
+    public bool Wants(InterjectionContext context) =>
+        state.Monsters.FirstOrDefault(m => m.IsMercenary) is { } him && him.Position.DistanceTo(state.Player.Position) > 30;
+
+    public Routine Run(InterjectionContext context) =>
+        Routines.Do("waiting for the mercenary", cancellationToken =>
+            clock.UntilAsync(() => !Wants(context), TimeSpan.FromSeconds(3), "the mercenary to catch up", cancellationToken).AsTask());
+
+    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+}
+#endregion
+
 #region IInterjection
 // Waits for the mercenary when he has fallen behind (one of the Walker's list: register a Walker to add it).
 public sealed class WaitForMercenary(IGameState state, IGameClock clock) : IInterjection
