@@ -16,6 +16,53 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     // elsewhere (docs/architecture/supervisor.md 7.2). A send is whole under it: a Shift held for it is let go of before the next.
     private readonly Lock _gate = new();
 
+    // Who holds the gate and since when, and how many wait for it: for the watchdog's line on a hang (17 December 2026: the
+    // flow twice gave no beat for minutes, in none of the clock's waits, just after a click's settle wait).
+    private volatile string? _holder;
+    private long _heldSinceTicks;
+    private int _waiting;
+
+    /// <summary>Who sends now and for how long, and how many wait to send; empty when nobody sends.</summary>
+    public string Gate
+    {
+        get
+        {
+            var (holder, waiting) = (_holder, Volatile.Read(ref _waiting));
+            var held = holder is null ? "" : $"{holder} sending for {(DateTime.UtcNow - new DateTime(Interlocked.Read(ref _heldSinceTicks), DateTimeKind.Utc)).TotalSeconds:0} s";
+            return waiting > 0 ? $"{held}{(held.Length > 0 ? ", " : "")}{waiting} waiting to send" : held;
+        }
+    }
+
+    // How deep the holder is in the gate (it enters again within a send); only the holder touches it.
+    private int _depth;
+
+    // Enters the gate, noting who waits and then who holds it.
+    private GateScope Enter()
+    {
+        Interlocked.Increment(ref _waiting);
+        _gate.Enter();
+        Interlocked.Decrement(ref _waiting);
+        if (_depth++ == 0)
+        {
+            Interlocked.Exchange(ref _heldSinceTicks, DateTime.UtcNow.Ticks);
+            _holder = Thread.CurrentThread.Name is { Length: > 0 } name ? $"the thread {name}" : $"the thread {Environment.CurrentManagedThreadId}";
+        }
+
+        return new GateScope(this);
+    }
+
+    private void Exit()
+    {
+        if (--_depth == 0)
+            _holder = null;
+        _gate.Exit();
+    }
+
+    private readonly struct GateScope(InstrumentedGameInput input) : IDisposable
+    {
+        public void Dispose() => input.Exit();
+    }
+
     // Until when the flow's sends are held back (the game's menu opened by the watch for a flight: a click would land on it).
     private long _heldUntilTicks;
 
@@ -29,7 +76,7 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     public void SendThenHold(Action<IGameInput> send, TimeSpan hold)
     {
         ArgumentNullException.ThrowIfNull(send);
-        using var held = _gate.EnterScope();
+        using var held = Enter();
         send(this);
         Interlocked.Exchange(ref _heldUntilTicks, DateTime.UtcNow.Add(hold).Ticks);
     }
@@ -71,7 +118,7 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {
-        using var held = _gate.EnterScope();
+        using var held = Enter();
         Interlocked.Increment(ref _underWay);
         try
         {
@@ -86,7 +133,7 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
 
     private void Sent(Action send)
     {
-        using var held = _gate.EnterScope();
+        using var held = Enter();
         if (Held)
         {
             Interlocked.Increment(ref _heldBack);

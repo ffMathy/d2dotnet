@@ -71,7 +71,7 @@ public static class GameServiceCollectionExtensions
         services.TryAddSingleton<GameWatchers>();
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, Watchdog>(sp => new Watchdog(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IActivityReporter>(),
             sp.GetRequiredService<ActivityLog>(), sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<ProofTrail>())
-            { Events = sp.GetService<IAutomationEvents>() }));
+            { Events = sp.GetService<IAutomationEvents>(), Input = sp.GetService<IGameInput>() as InstrumentedGameInput }));
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, HangProbe>());
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, IdleMonitor>());
         return services;

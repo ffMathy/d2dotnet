@@ -2331,3 +2331,6 @@ override D2Dotnet.Automation.Diagnostics.FlowHung.ToString() -> string!
 override sealed D2Dotnet.Automation.Diagnostics.FlowHung.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
 static D2Dotnet.Automation.Diagnostics.FlowHung.operator !=(D2Dotnet.Automation.Diagnostics.FlowHung? left, D2Dotnet.Automation.Diagnostics.FlowHung? right) -> bool
 static D2Dotnet.Automation.Diagnostics.FlowHung.operator ==(D2Dotnet.Automation.Diagnostics.FlowHung? left, D2Dotnet.Automation.Diagnostics.FlowHung? right) -> bool
+D2Dotnet.Automation.Steps.InstrumentedGameInput.Gate.get -> string!
+D2Dotnet.Automation.Diagnostics.Watchdog.Input.get -> D2Dotnet.Automation.Steps.InstrumentedGameInput?
+D2Dotnet.Automation.Diagnostics.Watchdog.Input.init -> void

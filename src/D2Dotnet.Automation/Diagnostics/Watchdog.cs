@@ -30,6 +30,9 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
     /// <summary>Where <see cref="FlowHung"/> is published; null: nowhere (the line is logged all the same).</summary>
     public IAutomationEvents? Events { get; init; }
 
+    /// <summary>The input whose sender the line names (who holds its gate, who waits); null: not named.</summary>
+    public Steps.InstrumentedGameInput? Input { get; init; }
+
     private Timer? _watchdog;
 
     /// <inheritdoc />
@@ -73,7 +76,8 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
             // (Where the flow is: in which wait, or awaiting outside the clock; and how long since its last beat.)
             var sinceBeat = DateTimeOffset.UtcNow - heartbeat.LastBeat;
             var flow = clock is GameClock game ? $"; the flow is {game.FlowNow}" : "";
-            var line = $"Watchdog: nothing logged and no move for {seconds} s; the step is: {reporter.Step}; where: {reporter.Where}{flow}; its last beat {sinceBeat.TotalSeconds:0} s ago.";
+            var gate = Input?.Gate is { Length: > 0 } sending ? $"; input: {sending}" : "";
+            var line = $"Watchdog: nothing logged and no move for {seconds} s; the step is: {reporter.Step}; where: {reporter.Where}{flow}{gate}; its last beat {sinceBeat.TotalSeconds:0} s ago.";
             trail.Failure(line);
             if (sinceBeat < HungAfter || _toldHung || Events is not { } events)
                 return;
