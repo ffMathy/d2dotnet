@@ -18,7 +18,8 @@ D2Dotnet.Automation.Windows.GameRecordingOptions.Enabled.set -> void
 D2Dotnet.Automation.Windows.GameRecordingOptions.GameRecordingOptions() -> void
 D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.get -> int
 D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.set -> void
-D2Dotnet.Automation.Windows.GameScreenshots.Capture() -> D2Dotnet.Screen.Screenshot!
+D2Dotnet.Automation.Windows.GameScreenshots.Capture(int halvings = 0) -> D2Dotnet.Screen.Screenshot!
+const D2Dotnet.Automation.Windows.GameRecording.Halvings = 2 -> int
 const D2Dotnet.Automation.Windows.GameRecording.RequestFileName = "dump-recording" -> string!
 override D2Dotnet.Automation.Windows.GameRecording.Start() -> void
 static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddGameRecording(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<D2Dotnet.Automation.Windows.GameRecordingOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

@@ -24,6 +24,13 @@ public sealed class GameRecordingOptions
 /// </summary>
 public sealed partial class GameRecording : GameWatcher, IScreenRecording
 {
+    /// <summary>
+    /// How many times each frame is halved (<see cref="GameScreenshots.Capture"/>): a quarter of the window's width and height.
+    /// Halved once, a 4500 by 3000 window gave frames of 470 KB that took some 600 ms each to make (16 in 10 s, 17 December
+    /// 2026); 1125 by 750 still shows her, the monsters and the panel.
+    /// </summary>
+    public const int Halvings = 2;
+
     /// <summary>The request file's name in the bot's data folder.</summary>
     public const string RequestFileName = "dump-recording";
 
@@ -45,7 +52,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
     private double _msTaken;
 
     /// <summary>A recording of what <paramref name="capture"/> takes.</summary>
-    /// <param name="capture">The game window with the overlay (<see cref="GameScreenshots.Capture"/>).</param>
+    /// <param name="capture">The game window at the size kept, with the overlay (<see cref="GameScreenshots.Capture"/>, halved <see cref="Halvings"/> times).</param>
     /// <param name="screenshots">The screenshots' folder: the dumps go into its <c>recordings</c> folder, within its budget.</param>
     /// <param name="dataFolder">The bot's data folder, where the request file is looked for.</param>
     /// <param name="events">Her deaths.</param>
@@ -123,9 +130,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
             var started = _clock.Time.GetTimestamp();
             try
             {
-                // (A quarter of the window's width and height: halved once, a 4500 by 3000 window gave frames of 470 KB that took
-                // some 600 ms each to make, 16 in 10 s, 17 December 2026; 1125 by 750 still shows her, the monsters and the panel.)
-                var shot = _capture().Half().Half();
+                var shot = _capture();
                 using var jpeg = new MemoryStream();
                 shot.WriteJpeg(jpeg, Quality);
                 var now = _clock.Time.GetUtcNow().UtcDateTime;

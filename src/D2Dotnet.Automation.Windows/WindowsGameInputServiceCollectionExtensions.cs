@@ -139,7 +139,7 @@ public static class WindowsGameInputServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var screenshots = sp.GetRequiredService<GameScreenshots>();
-            return new GameRecording(screenshots.Capture, screenshots.Folder, sp.GetRequiredService<DataFolder>().Path,
+            return new GameRecording(() => screenshots.Capture(GameRecording.Halvings), screenshots.Folder, sp.GetRequiredService<DataFolder>().Path,
                 sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<GameRecordingOptions>(), sp.GetRequiredService<IGameClock>(),
                 sp.GetService<ILogger<GameRecording>>());
         });

@@ -79,13 +79,20 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// <param name="reason">Why, in a few words.</param>
     public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true, wait: true);
 
-    /// <summary>A picture of the game window now, with the overlay laid over it, taken under the same lock as the saved ones.</summary>
+    /// <summary>
+    /// A picture of the game window now, halved <paramref name="halvings"/> times, with the overlay laid over it, taken under
+    /// the same lock as the saved ones.
+    /// </summary>
+    /// <param name="halvings">How many times the picture is halved before the overlay is laid over it (a small picture costs far
+    /// less to lay the overlay over: a 4500 by 3000 window took some 470 ms a frame laid over whole, then halved twice).</param>
     /// <exception cref="IOException">The picture could not be taken (also <see cref="InvalidOperationException"/>, <see cref="System.ComponentModel.Win32Exception"/>).</exception>
-    public Screenshot Capture()
+    public Screenshot Capture(int halvings = 0)
     {
         Screenshot shot;
         lock (_captureLock)
             shot = _capture();
+        for (var i = 0; i < halvings; i++)
+            shot = shot.Half();
         return _layer?.Layer is { } frame ? shot.WithLayer(frame.Width, frame.Height, frame.Pixels) : shot;
     }
 
