@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -33,22 +35,37 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
     /// Talks to <paramref name="giver"/> for a reward: room for it first (Qual-Kehk's three runes, Malah's scroll), and after
     /// it what was handed over looked for, picked up when it lies at her feet, and told.
     /// </summary>
-    public async Task TalkAsync(MonsterId giver, int speech = 5, CancellationToken cancellationToken = default)
+    public Task TalkAsync(MonsterId giver, int speech = 5, CancellationToken cancellationToken = default) =>
+        services.Runner.RunAsync(Talk(giver, speech), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="TalkAsync"/> as a routine: the talk nested (the walk to the giver under it).</summary>
+    /// <param name="giver">Who gives the reward.</param>
+    /// <param name="speech">The speech line to wait for.</param>
+    public Routine Talk(MonsterId giver, int speech = 5) => ct => TalkCore(giver, speech, ct);
+
+    private async IAsyncEnumerable<RoutineMark> TalkCore(MonsterId giver, int speech, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (Handed(giver) is not { } handed)
         {
-            await services.TalkToAsync(giver, speech, cancellationToken).ConfigureAwait(false);
-            return;
+            await foreach (var mark in services.TalkTo(giver, new StrongBox<bool>(), speech)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            yield break;
         }
+
+        yield return new RoutineMark($"room for {NameOf(giver)}'s reward");
 
         if (services.Acts.Room is { } room)
             await room.MakeRoomForAsync(handed.Width, handed.Height, cancellationToken: cancellationToken).ConfigureAwait(false);
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
-        await services.TalkToAsync(giver, speech, cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in services.TalkTo(giver, new StrongBox<bool>(), speech)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await services.Clock.UntilAsync(() => Came().Count >= handed.Count, Comes, "QuestRewards.Comes", cancellationToken).ConfigureAwait(false);
         if (Came().Any(i => i.Location == ItemLocation.Ground))
-            await services.PickUpNearbyAsync(10, cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in services.PickUp(10)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         var came = Came();
         var left = came.Count(i => i.Location == ItemLocation.Ground);
         QuestSteps.Log(services.Logger, came.Count == 0 ? $"{NameOf(giver)} gave nothing."

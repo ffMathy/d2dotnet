@@ -75,8 +75,10 @@ public sealed class SevenTombs : QuestActivity
             await foreach (var mark in bot.Travel(tomb)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (!StaffProgress.StaffPlaced(bot))
-                await PlaceStaffAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            await EnterLairAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in PlaceStaff(cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            await foreach (var mark in EnterLair(cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         // A way out first, opened where she lands (Duriel is a few steps off): a flight is a walk into it then, not a
@@ -110,12 +112,14 @@ public sealed class SevenTombs : QuestActivity
     // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel)
     // with the inventory; the staff picked up there and dropped into the region, then the button. (Stage 22 of
     // docs/architecture.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
-    private async Task PlaceStaffAsync(CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> PlaceStaff([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var bot = Services;
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new NavigationStuckException("This tomb has no orifice.");
-        await bot.WalkToAsync(orifice, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(orifice, arriveWithin: 5)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (!await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: Services.ImbuePanelOpen, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("The orifice's panel did not open.");
         // (The panel is seen shown; it takes a click once drawn.)
@@ -138,14 +142,16 @@ public sealed class SevenTombs : QuestActivity
     }
 
     // Down the way to Duriel that opens by the orifice.
-    private async Task EnterLairAsync(CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> EnterLair([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var bot = Services;
         // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
         if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {
-            await bot.WalkToAsync(orifice, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Walk(orifice, arriveWithin: 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         // (Until the way down is there; looked at every 500 ms before.)

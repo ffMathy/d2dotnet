@@ -57,9 +57,11 @@ public sealed class PrisonOfIce : QuestActivity
             {
                 // Anya seen first: until then Malah has no potion to give.
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
-                await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in GoToAnya(q, cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 var seen = bot.QuestState(Quest);
-                await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.UseObject(ObjectId.FrozenAnya, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
                 await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
                 await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -71,8 +73,10 @@ public sealed class PrisonOfIce : QuestActivity
             }
 
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
-            await GoToAnyaAsync(q, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.UseObjectAsync(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in GoToAnya(q, cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.UseObject(ObjectId.FrozenAnya, new StrongBox<bool>(), until: () => !bot.HasItem(ItemId.MalahsPotion))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
             await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
@@ -85,16 +89,19 @@ public sealed class PrisonOfIce : QuestActivity
         Services.ProofQuestLog($"{Quest} ({q.Status})");
     }
 
-    private async Task GoToAnyaAsync(QuestContext q, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> GoToAnya(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var bot = Services;
-        await bot.TravelToAsync(AreaId.FrozenRiver, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.FrozenRiver)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         // The map places her as Drehya's wilderness start (object 460), not as Frozen Anya (558): by any of them.
         var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? bot.PresetPosition(ObjectId.DrehyaWildernessStartPosition)
             ?? bot.PresetMonster(MonsterId.Drehya2) ?? bot.PresetMonster(MonsterId.Drehya)
             ?? throw new NavigationStuckException("The Frozen River places no Anya.");
         q.Log($"Prison of Ice: Anya is placed at {anya}.");
-        await bot.WalkToAsync(anya, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(anya, arriveWithin: 6, what: "Anya")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        await foreach (var mark in bot.FightNearby(25)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }

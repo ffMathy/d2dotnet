@@ -82,7 +82,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
         if (bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())
-            await bot.UseObjectAsync(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.UseObject(ObjectId.HellForge, new StrongBox<bool>(), until: () => !bot.HasItem(ItemId.MephistosSoulstone))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         var reward = new OwedDrop("the Hellforge", AreaId.RiverOfFlame, forge);
         IReadOnlySet<UnitId> lying = new HashSet<UnitId>();
         await foreach (var mark in (q.Steps

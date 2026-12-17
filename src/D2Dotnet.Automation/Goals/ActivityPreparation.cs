@@ -188,10 +188,13 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     private readonly HashSet<QuestId> _rewardsAsked = [];
 
     /// <inheritdoc />
-    public async Task CollectRewardsAsync(CancellationToken cancellationToken = default)
+    public Task CollectRewardsAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(CollectRewards, cancellationToken: cancellationToken);
+
+    // The rewards waiting asked for, as a routine: each talk nested.
+    private async IAsyncEnumerable<RoutineMark> CollectRewards([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (Player().Area != Town)
-            return;
+            yield break;
         // (Stage 69: the activities that count by a quest, as the old list's quests all did.)
         foreach (var quest in _activities.OfType<IQuestActivity>())
         {
@@ -203,7 +206,10 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
                 continue;
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
-                await _roles.Rewards.TalkAsync(giver, cancellationToken: cancellationToken).ConfigureAwait(false);
+            {
+                await foreach (var mark in _roles.Rewards.Talk(giver)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
             _roles.QuestLog.Take($"{quest.Quest} reward");
         }
     }
@@ -338,7 +344,8 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
-        await CollectRewardsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in CollectRewards(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
@@ -353,8 +360,8 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)
         {
-            yield return new RoutineMark("");
-            await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in loot.GoBack()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
     }
 

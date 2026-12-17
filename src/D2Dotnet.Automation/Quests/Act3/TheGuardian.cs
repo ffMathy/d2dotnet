@@ -132,7 +132,8 @@ public sealed class HellGate : QuestActivity
             await bot.WalkToAsync(gate, arriveWithin: 8,
                 until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!Through())
-            await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         if (!await Services.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException("Could not take the Hell Gate.");
         await bot.WaitForAreaAsync(AreaId.PandemoniumFortress, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);

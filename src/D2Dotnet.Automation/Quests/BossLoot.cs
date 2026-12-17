@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
@@ -103,26 +105,41 @@ public sealed class BossLoot(QuestServices services)
     }
 
     /// <summary>Picks up <paramref name="drop"/>, owed until done; with the body of <paramref name="body"/> waited for first.</summary>
-    public async Task TakeAsync(OwedDrop drop, UnitId? body = null, CancellationToken cancellationToken = default)
+    public Task TakeAsync(OwedDrop drop, UnitId? body = null, CancellationToken cancellationToken = default) =>
+        services.Runner.RunAsync(Take(drop, body), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="TakeAsync"/> as a routine: the walk to the drop, the fights and the pick-ups nested.</summary>
+    /// <param name="drop">What is owed.</param>
+    /// <param name="body">The boss whose body is waited for first, if any.</param>
+    public Routine Take(OwedDrop drop, UnitId? body = null)
     {
         ArgumentNullException.ThrowIfNull(drop);
+        return ct => TakeCore(drop, body, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(OwedDrop drop, UnitId? body, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         Owed.Owe(drop);
         var clock = services.Clock;
         var since = clock.Time.GetUtcNow();
         while (body is { } id && services.ReadMonsters().Any(m => m.Id == id && m.Mode == Dying) && clock.Time.GetUtcNow() - since < DownWithin)
         {
             if (services.Enemies(services.Player().Position, FightWithin).Any())
-                await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in services.FightNearby(FightWithin)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             await clock.DelayAsync(TimeSpan.FromMilliseconds(50), "BossLoot.BodyDown", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (services.Player().Position.DistanceTo(drop.At) > 8)
-            await services.WalkToAsync(drop.At, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in services.Walk(drop.At, arriveWithin: 6, what: $"what {drop.From} dropped")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         var lay = Lying(drop.At);
         for (var round = 0; round < Rounds; round++)
         {
-            await services.FightNearbyAsync(FightWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await services.PickUpNearbyAsync(PickUpWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in services.FightNearby(FightWithin)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in services.PickUp(PickUpWithin)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // (The pick-up leaves off when a monster comes near: that one fought, then the rest.)
             if (!services.Enemies(services.Player().Position, 10).Any())
                 break;
@@ -144,22 +161,36 @@ public sealed class BossLoot(QuestServices services)
     /// With a drop owed in this game: back to it (through her own portal when it leads there, else the way a traveller goes)
     /// and it is picked up. Twice at most; then it is left, with a line.
     /// </summary>
-    public async Task GoBackAsync(CancellationToken cancellationToken = default)
+    public Task GoBackAsync(CancellationToken cancellationToken = default) => services.Runner.RunAsync(GoBack(), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="GoBackAsync"/> as a routine: the way back and the pick-up nested.</summary>
+    public Routine GoBack() => GoBackCore;
+
+    private async IAsyncEnumerable<RoutineMark> GoBackCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (Owed.Drop is not { } drop)
-            return;
+            yield break;
         if (Owed.Returns >= MaxReturns)
         {
             Log($"What {drop.From} dropped is left lying: she went back for it {Owed.Returns} times.");
             Owed.Settle();
-            return;
+            yield break;
         }
 
         Owed.GoingBack();
         Log($"Back for what {drop.From} dropped.");
-        if (services.Player().Area != drop.Area && !await services.ReturnThroughPortalAsync(drop.Area, cancellationToken).ConfigureAwait(false))
-            await services.TravelToAsync(drop.Area, cancellationToken).ConfigureAwait(false);
-        await TakeAsync(drop, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (services.Player().Area != drop.Area)
+        {
+            yield return new RoutineMark($"back through her town portal for what {drop.From} dropped");
+            if (!await services.ReturnThroughPortalAsync(drop.Area, cancellationToken).ConfigureAwait(false))
+            {
+                await foreach (var mark in services.Travel(drop.Area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
+        }
+
+        await foreach (var mark in Take(drop)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 
     /// <summary>A new game: a drop still owed is gone with the old one, and said to be.</summary>
