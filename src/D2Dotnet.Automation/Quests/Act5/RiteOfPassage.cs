@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Game;
 
@@ -39,12 +41,16 @@ public sealed class RiteOfPassage : QuestActivity
         new(m => Ancients.Contains(m.Class), "the Ancients", player);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Rite of Passage: to the Ancients on Arreat Summit.");
-        await bot.TravelToAsync(AreaId.ArreatSummit, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.ArreatSummit)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await _ancients.FightAsync(TheAncients(bot.Player()), cancellationToken).ConfigureAwait(false);
         // (Until the quest log says it is done; 2 s, the fixed wait it was, caps it.)
         await Services.Clock.UntilAsync(() => IsDone(q.Context), TimeSpan.FromSeconds(2), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false);

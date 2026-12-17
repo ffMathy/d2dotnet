@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -47,14 +49,18 @@ public sealed class SevenTombs : QuestActivity
     private void Log(string line) => QuestSteps.Log(Services.Logger, line);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         // (From another act, Lut Gholein first: the tombs are found in the map of the act she is in. After a restart she
         // woke in Act 1 for a reward, the tombs were looked for there, and the bot stopped five times in a row.)
         if (Services.CurrentAct != ActId.Act2)
-            await bot.TravelToAsync(AreaId.LutGholein, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(AreaId.LutGholein)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         var tomb = TrueTomb(Services) ?? throw new AutomationStoppedException("No tomb of the act places the Horadric Orifice.");
         Log($"The Seven Tombs: the true tomb is {tomb}.");
         // Back from town after a flight: through her portal, Duriel as hurt as she left him.
@@ -64,8 +70,10 @@ public sealed class SevenTombs : QuestActivity
         {
             using var finding = LogLine(1);
             if (!Services.HasWaypoint(bot.Player(), AreaId.CanyonOfTheMagi))
-                await ArcaneSanctuary.ToCanyonAsync(Services, LogName, killSummoner: false, cancellationToken).ConfigureAwait(false);
-            await bot.TravelToAsync(tomb, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in ArcaneSanctuary.ToCanyon(Services, LogName, killSummoner: false)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            await foreach (var mark in bot.Travel(tomb)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             if (!StaffProgress.StaffPlaced(bot))
                 await PlaceStaffAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             await EnterLairAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -91,7 +99,8 @@ public sealed class SevenTombs : QuestActivity
                 await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             using var jerhyn = LogLine(4);
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             Services.ProofQuestLog("after Duriel");

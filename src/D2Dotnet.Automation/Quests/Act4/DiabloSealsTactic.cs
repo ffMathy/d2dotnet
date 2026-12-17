@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
@@ -107,7 +109,8 @@ public sealed class DiabloSealsTactic : IBossTactic
             field.Clearing = field.Passing = true;
         try
         {
-            await TakeSidesAsync(cancellationToken).ConfigureAwait(false);
+            // (The seals' sides as a routine: the walks to them and their fights shown under the boss's task.)
+            await _services.Runner.RunAsync(TakeSides, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -155,7 +158,7 @@ public sealed class DiabloSealsTactic : IBossTactic
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
-    private async Task TakeSidesAsync(CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> TakeSides([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var bot = _services;
         foreach (var side in Sides)
@@ -165,12 +168,17 @@ public sealed class DiabloSealsTactic : IBossTactic
             {
                 // (Opened before a trip to town, and its boss not met: he waits there.)
                 if (!Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss))
+                {
+                    yield return new RoutineMark($"hunting {side.Name} by his seals");
                     await HuntAsync(SpotsOf(side), cancellationToken).ConfigureAwait(false);
+                }
+
                 continue;
             }
 
+            yield return new RoutineMark($"getting ready for {side.Name}");
             await ReadyForAsync(side, cancellationToken).ConfigureAwait(false);
-            await new QuestSteps(bot, "Terror's End")
+            await foreach (var mark in (new QuestSteps(bot, "Terror's End")
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
                     Progress.Open.Add(seal);
@@ -186,7 +194,8 @@ public sealed class DiabloSealsTactic : IBossTactic
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
                         HealedFor(side);
                 }, new VisitOptions { CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [] })
-                .RunAsync(cancellationToken).ConfigureAwait(false);
+                .Run())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         for (var hunt = 0; Sides.FirstOrDefault(s => Progress.Alive.Contains(s.Boss)) is { } alive; hunt++)
@@ -194,6 +203,7 @@ public sealed class DiabloSealsTactic : IBossTactic
             if (hunt >= 2)
                 throw new NavigationStuckException($"{Titled(alive.Name)} is still alive: Diablo does not come while he is.");
             Log($"{Titled(alive.Name)} is still alive: back to him before Diablo.");
+            yield return new RoutineMark($"back to {alive.Name} before Diablo");
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
             await HuntAsync(SpotsOf(alive), cancellationToken).ConfigureAwait(false);
         }
@@ -385,12 +395,16 @@ public sealed class TerrorsEnd : QuestActivity
         new(m => m.IsEnemy && m.Class == MonsterId.Diablo, "Diablo", player);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Terror's End: to the Chaos Sanctuary.");
-        await bot.TravelToAsync(AreaId.ChaosSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.ChaosSanctuary)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await _seals.FightAsync(Diablo(bot.Player()), cancellationToken).ConfigureAwait(false);
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         // The quest log moves on only once Tyrael is spoken to in the Pandemonium Fortress (StrategyWiki's and almarsguides'
@@ -398,8 +412,10 @@ public sealed class TerrorsEnd : QuestActivity
         if (!IsDone(q.Context))
         {
             q.Log("Terror's End: Diablo is dead; to Tyrael for the quest.");
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.Tyrael2, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(MonsterId.Tyrael2, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         }
 

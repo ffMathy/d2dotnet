@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -41,7 +43,10 @@ public sealed class PrisonOfIce : QuestActivity
     private bool GoalMet() => Services.QuestState(Quest).IsGoalMet();
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -57,8 +62,10 @@ public sealed class PrisonOfIce : QuestActivity
                 await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
                 await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
-                await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await bot.TalkToAsync(MonsterId.Malah, speech: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                await foreach (var mark in bot.TalkTo(MonsterId.Malah, new StrongBox<bool>(), 5)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 if (!bot.HasItem(ItemId.MalahsPotion))
                     throw new NavigationStuckException("Malah gave no thawing potion.");
             }
@@ -69,7 +76,8 @@ public sealed class PrisonOfIce : QuestActivity
             // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
             await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))

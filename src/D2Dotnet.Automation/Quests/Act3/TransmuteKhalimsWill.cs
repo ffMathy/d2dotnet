@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Data;
 
@@ -22,12 +24,16 @@ public sealed class TransmuteKhalimsWill(QuestServices services) : QuestActivity
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.WillMade(Services);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Khalim's Will: the four parts into the cube.");
-        await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await bot.TransmuteAsync(CubeRecipes.KhalimsWill.Inputs, CubeRecipes.KhalimsWill.Output, cancellationToken: cancellationToken).ConfigureAwait(false);
         q.Log("Khalim's Will is made.");
         bot.Proof("Khalim's Will");

@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Game;
 
@@ -43,11 +45,13 @@ public abstract class FetchQuest : QuestActivity
     public abstract override bool IsDone(ActivityContext context);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await q.Steps.Travel(_area)
-            .FetchFrom(_container, _item, _options)
-            .RunAsync(cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in q.Steps.Travel(_area).FetchFrom(_container, _item, _options).Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }

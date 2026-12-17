@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
@@ -120,17 +122,23 @@ public sealed class BlackenedTemple : QuestActivity
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("The Blackened Temple: the High Council at Travincal.");
-        await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.Travincal)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await _council.FightUntilAsync(() => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.DeckardCain3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");

@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -23,7 +25,10 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Drehya];
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -33,8 +38,10 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
         {
             // No way on foot from Harrogath: the red portal to his temple, which Anya opens by her once she is told
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.Drehya, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(MonsterId.Drehya, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             if (!bot.ReadObjects().Any(o => o.IsRedPortal))
                 throw new NavigationStuckException("Anya opened no red portal to Nihlathak's Temple.");
             q.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
@@ -42,17 +49,21 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
                 throw new NavigationStuckException("The red portal did not take her to Nihlathak's Temple.");
         }
 
-        await bot.TravelToAsync(AreaId.HallsOfVaught, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.HallsOfVaught)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
             await bot.WalkToAsync(spot, arriveWithin: 20,
                 until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
         else
-            await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Explore(() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.Drehya, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(MonsterId.Drehya, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");

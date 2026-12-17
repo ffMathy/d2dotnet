@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
@@ -639,4 +640,20 @@ public abstract class QuestActivity : IQuestActivity
 
     /// <summary>The quest's own steps. May throw an <see cref="AutomationInterruptedException"/>.</summary>
     protected abstract Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// The quest as a routine (docs/architecture/supervisor.md 7.4): its journeys, walks, fights, clicks and talks nested, so
+    /// the panel's tree shows each under the quest. A quest written as one overrides it and runs it from
+    /// <see cref="RunQuestAsync"/> with <see cref="RunStepsAsync"/>; by default, one step that awaits <see cref="RunQuestAsync"/>.
+    /// </summary>
+    /// <param name="q">The quest's context.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    protected virtual IAsyncEnumerable<RoutineMark> Steps(QuestContext q, CancellationToken cancellationToken) =>
+        Routines.Do("", ct => RunQuestAsync(q, ct))(cancellationToken);
+
+    /// <summary>Runs <see cref="Steps"/> on the quests' runner: <see cref="RunQuestAsync"/> of a quest written as a routine.</summary>
+    /// <param name="q">The quest's context.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    protected Task RunStepsAsync(QuestContext q, CancellationToken cancellationToken) =>
+        Services.Runner.RunAsync(ct => Steps(q, ct), cancellationToken: cancellationToken);
 }

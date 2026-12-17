@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Game;
 
@@ -52,7 +54,10 @@ public class ClearAreaQuest : QuestActivity
     private bool Done() => Services.QuestState(_quest).IsGoalMet();
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -63,7 +68,8 @@ public class ClearAreaQuest : QuestActivity
         var giver = _giver;
         var name = boss?.ToString() ?? superUnique;
         q.Log($"{id}: to {area}{(name is not null ? $" for {name}" : "")}.");
-        await bot.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (name is not null)
         {
             // Explore until the boss is in sight, then fight it. A super unique of a common class (the Countess, a Dark
@@ -102,19 +108,23 @@ public class ClearAreaQuest : QuestActivity
                 q.Log($"{name}: no preset places it (super unique presets here: {string.Join(", ", presets.Where(p => p.ClassId >= data.Monsters.Count).Select(p => p.ClassId - data.Monsters.Count))}).");
             }
 
-            await bot.ExploreLevelAsync(until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Explore(() => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await bot.KillBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            await bot.ExploreLevelAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Explore()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         if (!Done())
         {
             q.Log($"{id}: explored {area}; back to {giver} for the quest log.");
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(giver, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(giver, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             bot.Proof($"talked to {giver}");
         }
 

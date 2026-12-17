@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -32,22 +34,29 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.MephistosSoulstone, ItemId.HellforgeHammer];
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         if (!bot.HasItem(ItemId.MephistosSoulstone))
         {
             q.Log("Hell's Forge: Mephisto's Soulstone from Cain.");
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // (None from him: it lies on the forge already, after a trip to town in this game; seen to there.)
-            await bot.TalkToAsync(MonsterId.DeckardCain4, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.TalkTo(MonsterId.DeckardCain4, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         q.Log("Hell's Forge: to the Hellforge in the River of Flame.");
-        await bot.TravelToAsync(AreaId.RiverOfFlame, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.RiverOfFlame)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         var forge = bot.PresetPosition(ObjectId.HellForge) ?? throw new NavigationStuckException("The River of Flame has no Hellforge.");
-        await bot.WalkToAsync(forge, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(forge, arriveWithin: 8)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
 
         bool StoneIsSet() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellForge && o.Mode == Opened);
         if (!bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())
@@ -57,8 +66,10 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
         {
             await bot.FightBossAsync(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.FightNearby(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         if (!bot.HasItem(ItemId.HellforgeHammer))
@@ -66,13 +77,15 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         bot.Proof("got the Hellforge Hammer");
 
         // The stone onto the forge (a click with it carried), then the forge struck with the hammer in hand.
-        await bot.WalkToAsync(forge, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(forge, arriveWithin: 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())
             await bot.UseObjectAsync(ObjectId.HellForge, until: () => !bot.HasItem(ItemId.MephistosSoulstone), cancellationToken: cancellationToken).ConfigureAwait(false);
         var reward = new OwedDrop("the Hellforge", AreaId.RiverOfFlame, forge);
         IReadOnlySet<UnitId> lying = new HashSet<UnitId>();
-        await q.Steps
+        await foreach (var mark in (q.Steps
             // (Act3.WearInHand: the old weapon remembered, here on disk too.)
             .Wield(ItemId.HellforgeHammer)
             .Do(async _ =>
@@ -94,7 +107,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon()
-            .RunAsync(cancellationToken).ConfigureAwait(false);
+            .Run())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
 
         bot.Proof(IsDone(q.Context) ? "the soulstone smashed" : "the soulstone not smashed");
         if (!IsDone(q.Context))
@@ -109,7 +123,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         while (!RewardLies() && Services.Clock.Time.GetUtcNow() - smashed < RewardWait)
         {
             if (Services.Enemies(bot.Player().Position, Clear).Any())
-                await bot.FightNearbyAsync(Clear, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.FightNearby(Clear)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             // (A look between fights, ended the moment the reward lies.)
             await Services.Clock.UntilAsync(RewardLies, TimeSpan.FromMilliseconds(50), "HellForgeQuest.Reward", cancellationToken).ConfigureAwait(false);
         }

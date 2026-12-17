@@ -177,7 +177,9 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   routines run as one (`QuestSteps.Run()`): its journeys, walks, exploring, fights, clicks and talks nest the roles'
   routines through the quests' services (`QuestServices.Travel`, `Walk`, `Explore`, `FightNearby`, `UseObject`, `TalkTo`;
   `ILevelExplorerSteps` beside the shipped `ILevelExplorer`, through `Explorations.Of`), so every quest built from the
-  chain shows its steps, in a player's words, under the quest's task. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  chain shows its steps, in a player's words, under the quest's task. Each quest's own code is a routine too
+  (`QuestActivity.Steps`, run by `RunStepsAsync`): its journeys, talks, walks and chains nested; the way to the Canyon
+  of the Magi (`ArcaneSanctuary.ToCanyon`) and the Chaos Sanctuary's seals likewise. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

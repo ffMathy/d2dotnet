@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Data;
 
@@ -28,9 +30,13 @@ public sealed class HoradricStaff(QuestServices services) : QuestActivity(servic
     public override bool IsDone(ActivityContext context) => StaffProgress.StaffDone(Services);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await q.Steps.Transmute(CubeRecipes.HoradricStaff).RunAsync(cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in q.Steps.Transmute(CubeRecipes.HoradricStaff).Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }

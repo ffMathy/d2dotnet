@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -32,7 +34,10 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
         && (status.IsCompleted() || (status & (QuestStatus.RewardGranted | QuestStatus.RewardPending)) != 0);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var steps = q.Steps.FailingWith(reason => new AutomationStoppedException(reason));
@@ -43,8 +48,8 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
                 .FetchFrom(ObjectId.Malus, ItemId.HoradricMalus); // the Smith guards it
         }
 
-        await steps.Say("Taking the Horadric Malus to Charsi.")
-            .DeliverTo(MonsterId.Charsi, speech: 5)
-            .RunAsync(cancellationToken).ConfigureAwait(false);
+        steps.Say("Taking the Horadric Malus to Charsi.").DeliverTo(MonsterId.Charsi, speech: 5);
+        await foreach (var mark in steps.Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }

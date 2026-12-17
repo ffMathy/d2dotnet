@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
@@ -47,7 +49,10 @@ public sealed class TheGuardian : QuestActivity
         new(m => m.IsEnemy && m.Class == MonsterId.Mephisto, "Mephisto", player);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -55,11 +60,12 @@ public sealed class TheGuardian : QuestActivity
         if (!_moat.CanUse(mephisto))
         {
             await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
-            return;
+            yield break;
         }
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
-        await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         var outcome = MoatOutcome.NotLured;
         await bot.BossLoot.KillAsync(mephisto.IsBoss, mephisto.Name, async alive =>
         {
@@ -69,14 +75,16 @@ public sealed class TheGuardian : QuestActivity
         if (outcome == MoatOutcome.NotLured)
         {
             await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
-            return;
+            yield break;
         }
 
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.DeckardCain3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         q.Log(IsDone(q.Context) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
@@ -108,12 +116,16 @@ public sealed class HellGate : QuestActivity
     public override bool IsDone(ActivityContext context) => Services.HasBeenInAct(ActId.Act4);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
-        await bot.TravelToAsync(AreaId.DuranceOfHateLevel3, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen;
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)

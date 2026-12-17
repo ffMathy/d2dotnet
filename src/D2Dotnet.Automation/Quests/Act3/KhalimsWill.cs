@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -120,12 +122,16 @@ public sealed class KhalimsFlail : QuestActivity
         Services.HasItem(ItemId.KhalimsFlail) || KhalimsWillProgress.WillMade(Services);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Khalim's Will: the flail from the High Council at Travincal.");
-        await bot.TravelToAsync(AreaId.Travincal, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.Travincal)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await _council.FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.KhalimsFlail))
             throw new NavigationStuckException("No Khalim's Flail after the council.");
@@ -159,19 +165,20 @@ public sealed class CompellingOrb : QuestActivity
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.OrbSmashed(Services);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        await q.Steps
+        var chain = q.Steps
             .Say("Khalim's Will: to the Compelling Orb.")
             .Travel(AreaId.Travincal)
-            .Do(async _ =>
-            {
-                var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-                await bot.WalkToAsync(orb, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
-            })
+            .Do(QuestServices.Later(() => bot.Walk(
+                    bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
+                    arriveWithin: 6, what: "the Compelling Orb")
+                .Then(bot.FightNearby(25))))
             // (Act3.WearWill: the old weapon remembered, here on disk too.)
             .Wield(ItemId.KhalimsWill)
             .Do(async _ =>
@@ -186,7 +193,8 @@ public sealed class CompellingOrb : QuestActivity
                 q.Log("The Compelling Orb is smashed.");
             })
             // (Act3.WearOldWeapon.)
-            .PutBackWeapon()
-            .RunAsync(cancellationToken).ConfigureAwait(false);
+            .PutBackWeapon();
+        await foreach (var mark in chain.Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }

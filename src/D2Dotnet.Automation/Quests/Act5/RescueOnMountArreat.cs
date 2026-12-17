@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
@@ -30,11 +32,15 @@ public sealed class RescueOnMountArreat : QuestActivity
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.QualKehk];
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        await bot.TravelToAsync(AreaId.FrigidHighlands, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.FrigidHighlands)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         var cages = Services.PresetPositions(AreaId.FrigidHighlands, ObjectId.CagedWussie).ToList();
         q.Log($"Rescue on Mount Arreat: {cages.Count} cages in the Frigid Highlands.");
         var opened = 0;
@@ -46,7 +52,8 @@ public sealed class RescueOnMountArreat : QuestActivity
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
             await bot.GoToAsync(cage, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Its guards first: a cage opened among them is a fight with her back to the bars.
-            await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             var near = bot.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
             foreach (var each in near)
             {
@@ -57,7 +64,8 @@ public sealed class RescueOnMountArreat : QuestActivity
         }
 
         q.Log($"Rescue on Mount Arreat: {opened} cages opened; to Qual-Kehk.");
-        await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await bot.Rewards.TalkAsync(MonsterId.QualKehk, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({q.Status})");
     }

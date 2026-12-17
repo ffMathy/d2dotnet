@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Persistence;
@@ -69,7 +71,10 @@ public sealed class SearchForCain : QuestActivity
     private void Log(string line) => QuestSteps.Log(Services.Logger, line);
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var bot = Services;
         Log($"{Quest}: status {bot.QuestState(Quest)} ({(ushort)bot.QuestState(Quest):X4}).");
@@ -86,7 +91,7 @@ public sealed class SearchForCain : QuestActivity
                     Log("Neither the scroll nor the key: trying the Cairn Stones without them first.");
                     await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                     await FreeCainAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                    return;
+                    yield break;
                 }
                 catch (AutomationStoppedException shut)
                 {
@@ -98,8 +103,10 @@ public sealed class SearchForCain : QuestActivity
             if (bot.HasItem(ItemId.ScrollOfInifuss))
             {
                 Log("Taking the Scroll of Inifuss to Akara.");
-                await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await bot.TalkToAsync(MonsterId.Akara, speech: 4, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.Travel(AreaId.RogueEncampment)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                await foreach (var mark in bot.TalkTo(MonsterId.Akara, new StrongBox<bool>(), 4)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
 
             await OpenThePortalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
