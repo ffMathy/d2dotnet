@@ -98,7 +98,8 @@ public sealed class Act3QuestsTests
 
         Assert.Equal(
         [
-            "KeepQuestItem KhalimsFlail", "TravelTo Travincal", "WalkTo (1300, 1300) within 10", "OpenPortalHere", "WalkTo (1300, 1300) within 10",
+            // (Stopped at the temple's edge once they are in sight, never walked on in among them: 17 December 2026.)
+            "KeepQuestItem KhalimsFlail", "TravelTo Travincal", "WalkTo (1300, 1300) within 40", "OpenPortalHere",
             "FightNearby 40", "PickUpNearby 30", "PickUpNearby 40", "Proof got Khalim's Flail",
         ], bot.Calls);
         Assert.Equal(
@@ -124,7 +125,7 @@ public sealed class Act3QuestsTests
         // (Not near at first: no portal; six rounds, each after the nearest member.)
         Assert.DoesNotContain("OpenPortalHere", bot.Calls);
         Assert.Equal(6, bot.Calls.Count(c => c == "FightNearby 40"));
-        Assert.Equal(6, bot.Calls.Count(c => c == "WalkTo (1400, 1400) within 10"));
+        Assert.Equal(6, bot.Calls.Count(c => c == "WalkTo (1400, 1400) within 30")); // (into the fight's reach, not up to it)
     }
 
     [Fact]
