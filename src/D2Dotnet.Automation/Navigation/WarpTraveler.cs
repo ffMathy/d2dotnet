@@ -118,7 +118,7 @@ public sealed class WarpTraveler
         Routines.Under($"the way into {Name(step.To.Id)}", cancellationToken => TakeCore(step, fight, entry, cancellationToken));
 
     // What a player calls an area, from the game's strings.
-    private string Name(AreaId area) => _data.Localization[area] is { Length: > 0 } name ? name : area.ToString();
+    private string Name(AreaId area) => _data.Localization.NameOf(area);
 
     private async IAsyncEnumerable<RoutineMark> TakeCore(RouteStep step, bool fight, Point? entry, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

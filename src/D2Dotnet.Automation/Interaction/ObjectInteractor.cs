@@ -124,7 +124,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     // (Run to its end: the marks tell nobody, as the walk and the clicks tell the panel their own steps.)
 
     // What a player calls it ("the Waypoint", "the Chest"), from the game's strings; its kind's name without them.
-    private string NameOf(ObjectId objectClass) => _data.Localization[objectClass] is { Length: > 0 } name ? name : objectClass.ToString();
+    private string NameOf(ObjectId objectClass) => _data.Localization.NameOf(objectClass);
 
     /// <inheritdoc/>
     /// <remarks>

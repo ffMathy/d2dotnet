@@ -95,6 +95,12 @@ public sealed class Localization
     /// <summary>The display name of a base item, or null (see <see cref="GetItemName"/>).</summary>
     public string? this[ItemId id] => GetItemName(id);
 
+    /// <summary>The display name of an object class, else its id's name: what the panel and the log call it.</summary>
+    public string NameOf(ObjectId id) => this[id] is { Length: > 0 } name ? name : id.ToString();
+
+    /// <summary>The display name of a level, else its id's name: what the panel and the log call it.</summary>
+    public string NameOf(AreaId id) => this[id] is { Length: > 0 } name ? name : id.ToString();
+
     /// <summary>
     /// Map a configured language to a D2R field: a D2R field in any letter case (<c>enus</c> is <c>enUS</c>), a classic
     /// code (<c>ENG</c> is <c>enUS</c>), or anything else as given (a mod may add fields).

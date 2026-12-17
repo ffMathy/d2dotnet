@@ -33,7 +33,7 @@ namespace D2Dotnet.Automation.Quests;
 // Stage 69 (step 15): the ILegacyQuestSteps seam is retired; the roles it forwarded to are held here, and each of its
 // members is one line over them, by the same name (the quests' bodies keep their calls, Services.Bot.X became Services.X).
 // Step 16: so is the ILegacyActQuests seam, what the acts' quests borrowed beyond these, over the ActQuestRoles.
-public sealed class QuestServices
+public sealed partial class QuestServices
 {
     private readonly GameReader _reader;
 

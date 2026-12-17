@@ -250,7 +250,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     public Localization? Names { get; init; }
 
     // What a player calls an area, from the game's strings.
-    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+    private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
     /// <summary>
     /// <see cref="UseWaypointAsync"/> as a routine, the task "taking the waypoint to …" of the panel's tree: a mark before the

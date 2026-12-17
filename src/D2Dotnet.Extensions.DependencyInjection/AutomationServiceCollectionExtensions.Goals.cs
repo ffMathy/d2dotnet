@@ -63,7 +63,7 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Room = sp.Get<IRoomMaker>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(),
                     },
-                sp.Get<EquipmentService>(), sp.Log<QuestActivity>());
+                sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Runner = sp.Get<RoutineRunner>(), Names = sp.Get<GameDatabase>().Localization };
         });
         // The catalogue of the quests (shared by the run and the agent).
         services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<IQuestProgressStore>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),

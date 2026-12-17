@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Navigation;
 // and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
-public sealed class LevelExplorer : ILevelExplorer
+public sealed class LevelExplorer : ILevelExplorerSteps
 {
     private RoutineRunner? _runner;
 
@@ -136,7 +136,7 @@ public sealed class LevelExplorer : ILevelExplorer
         Routines.Under($"exploring {Name(Player().Area)}", cancellationToken => ExploreCore(until, cancellationToken));
 
     // What a player calls an area, from the game's strings.
-    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+    private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
     private async IAsyncEnumerable<RoutineMark> ExploreCore(Func<bool>? until, [EnumeratorCancellation] CancellationToken cancellationToken)
     {

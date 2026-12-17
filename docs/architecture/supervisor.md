@@ -173,7 +173,11 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   the task `because`) on the one runner, the step before it put back after, so no class writes the step itself (the steps
   out of fire and lightning, the buffs, the aura, the summons, life share, Corpse Explosion). The talk to an NPC
   (`INpcTalkSteps.TalkTo`, through `NpcTalks.To`), the mercenary's boss fight (`MercenaryBossFight.Fight`) and the boss
-  kite are routines that nest their walks and fights. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  kite are routines that nest their walks and fights. The quests' chain of steps (`QuestSteps`) is a list of
+  routines run as one (`QuestSteps.Run()`): its journeys, walks, exploring, fights, clicks and talks nest the roles'
+  routines through the quests' services (`QuestServices.Travel`, `Walk`, `Explore`, `FightNearby`, `UseObject`, `TalkTo`;
+  `ILevelExplorerSteps` beside the shipped `ILevelExplorer`, through `Explorations.Of`), so every quest built from the
+  chain shows its steps, in a player's words, under the quest's task. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

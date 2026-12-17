@@ -2622,3 +2622,27 @@ D2Dotnet.Automation.Interaction.NpcInteractor.TalkTo(D2Dotnet.MonsterId npc, Sys
 D2Dotnet.Automation.Interaction.NpcTalks
 D2Dotnet.Automation.Steps.Routines.RoutineRunner.StepAsync(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! act, string? because = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Routines.RoutineResult!>!
 static D2Dotnet.Automation.Interaction.NpcTalks.To(D2Dotnet.Automation.Interaction.INpcTalk! talk, D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! talked, int speech = 2) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.Explorations
+D2Dotnet.Automation.Navigation.ILevelExplorerSteps
+D2Dotnet.Automation.Navigation.ILevelExplorerSteps.Explore(System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.Explore(System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.FightNearby(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.GoTo(D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.KillBoss(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.NameOf(D2Dotnet.AreaId area) -> string!
+D2Dotnet.Automation.Quests.QuestServices.NameOf(D2Dotnet.ObjectId objectClass) -> string!
+D2Dotnet.Automation.Quests.QuestServices.PickUp(int range) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Quests.QuestServices.Runner.init -> void
+D2Dotnet.Automation.Quests.QuestServices.TalkTo(D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! talked, int speech = 2) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.Travel(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.UseObject(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.Walk(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestSteps.Do(D2Dotnet.Automation.Steps.Routines.Routine! step) -> D2Dotnet.Automation.Quests.QuestSteps!
+D2Dotnet.Automation.Quests.QuestSteps.Run() -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Navigation.Explorations.Of(D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Quests.QuestServices.Later(System.Func<D2Dotnet.Automation.Steps.Routines.Routine!>! make) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.NameOf(D2Dotnet.ItemId item) -> string!
+D2Dotnet.Automation.Quests.QuestServices.NameOf(D2Dotnet.MonsterId monster) -> string!
+D2Dotnet.Automation.Quests.QuestServices.Names.get -> D2Dotnet.Data.Localization?
+D2Dotnet.Automation.Quests.QuestServices.Names.init -> void

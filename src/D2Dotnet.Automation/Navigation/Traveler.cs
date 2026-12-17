@@ -182,7 +182,7 @@ public sealed class Traveler : ITravelerSteps
     // What a player calls an area ("the Catacombs Level 2"), from the game's strings.
     internal string NameOf(AreaId area) => Name(area);
 
-    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+    private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
     // On the way somewhere (not clearing a level): monsters too low to give good experience are run past.
     /// <summary>True while she travels (only monsters worth their experience are fought on the way).</summary>

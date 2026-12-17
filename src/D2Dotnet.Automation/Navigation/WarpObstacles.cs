@@ -305,7 +305,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
     }
 
     // What a player calls it ("the Trap Door"), from the game's strings.
-    private string Name(ObjectId objectClass) => _data.Localization[objectClass] is { Length: > 0 } name ? name : objectClass.ToString();
+    private string Name(ObjectId objectClass) => _data.Localization.NameOf(objectClass);
 }
 
 /// <summary>

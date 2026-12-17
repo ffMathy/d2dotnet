@@ -55,6 +55,7 @@ public sealed class RoleRegistrationTests
         [typeof(D2Dotnet.Automation.Navigation.ITravelerSteps)] = "the journey as a routine (ITraveler's, which shipped): the Traveler, registered as ITraveler",
         [typeof(D2Dotnet.Automation.Session.INewGamesSteps)] = "the new game as a routine (INewGames', which shipped): the GameSessionManager, registered as INewGames",
         [typeof(D2Dotnet.Automation.Interaction.INpcTalkSteps)] = "the talk as a routine (INpcTalk's, which shipped): the NpcInteractor, registered as INpcTalk",
+        [typeof(D2Dotnet.Automation.Navigation.ILevelExplorerSteps)] = "the exploring as a routine (ILevelExplorer's, which shipped): the LevelExplorer, registered as ILevelExplorer",
         [typeof(INearbyFightSteps)] = "the fight nearby as a routine (INearbyFight's, which shipped): the AreaClearer, registered as INearbyFight",
         [typeof(IWarpObstacleHandler)] = "what is in the way of a warp, a fixed list of the WarpTraveler's registration",
         [typeof(IBossTactic)] = "the boss tactics, a fixed list of the BossFighter's registration (an act's own are its quests')",

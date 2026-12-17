@@ -35,6 +35,12 @@ internal static class MovementRoles
         explorer.ExploreAsync(until: () => state.Monsters.Any(m => m.IsEnemy && m.Type == MonsterType.SuperUnique), cancellationToken);
     #endregion
 
+    #region ILevelExplorerSteps
+    // The level explored until a waypoint is in sight, then a word, as one routine nested in whatever runs it.
+    public static Routine ExploreForTheWaypoint(ILevelExplorer explorer, Func<bool> waypointSeen) =>
+        Explorations.Of(explorer, waypointSeen).Then(Routines.Do("the waypoint is in sight", _ => Task.CompletedTask));
+    #endregion
+
     #region ITraveler
     // By waypoint, portal, warps and seams, as its legs decide; what is in the way is fought.
     public static Task ToTheCountessAsync(ITraveler traveler, CancellationToken cancellationToken) =>
