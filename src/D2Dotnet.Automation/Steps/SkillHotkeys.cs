@@ -69,15 +69,17 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
     }
 
     /// <summary>
-    /// The one list of skills to bind: the skills the class casts (<paramref name="castSkills"/>; the profile's
-    /// <c>SkillsToBind</c>), the skills its ways of moving need (<paramref name="mobilitySkills"/>:
-    /// Teleport), and the Tome of Town Portal, each once, in that order. A skill she does not have is skipped when bound.
+    /// The one list of skills to bind, in the order the free keys go: the skills her ways of moving need
+    /// (<paramref name="mobilitySkills"/>: Teleport), the Tome of Town Portal, then the skills the class casts
+    /// (<paramref name="castSkills"/>; the profile's <c>SkillsToBind</c>), each once. A skill she does not have is skipped
+    /// when bound. (The way round and the way home first: with her keys reset, three skills of one point each took the last
+    /// free keys before Teleport, and she walked Travincal on foot into the High Council, 17 December 2026.)
     /// </summary>
     public static IReadOnlyList<SkillId> BindList(IEnumerable<SkillId> castSkills, IEnumerable<SkillId> mobilitySkills)
     {
         ArgumentNullException.ThrowIfNull(castSkills);
         ArgumentNullException.ThrowIfNull(mobilitySkills);
-        return castSkills.Concat(mobilitySkills).Append(SkillId.TomeOfTownPortal).Distinct().ToList();
+        return mobilitySkills.Append(SkillId.TomeOfTownPortal).Concat(castSkills).Distinct().ToList();
     }
 
     /// <inheritdoc/>
@@ -101,15 +103,20 @@ public sealed partial class SkillHotkeys : ISkillHotkeys
         // Free: a slot with a key and no wanted skill (an earlier probe leaves a stray skill such as Attack in it).
         var free = Enumerable.Range(0, keys.Skills.Count)
             .Where(i => !had.Contains(keys.Skills[i].Skill) && keys.Skills[i].Keys.VirtualKey() is not null).ToList();
-        if (free.Count < 2)
-            return 0;
-        var probeSlot = free[^1];
-        foreach (var skill in had.Where(s => !slotOf.ContainsKey(s)))
+        // (One free slot is kept back for the probes.) With none left, one earlier in the list takes the slot of the last one
+        // later in it that has one: Teleport the key of a skill of one point, never the other way round.
+        foreach (var skill in had.Where(s => !slotOf.ContainsKey(s)).ToList())
         {
-            if (free.Count <= 1)
-                break;
-            slotOf[skill] = free[0];
-            free.RemoveAt(0);
+            if (free.Count > 1)
+            {
+                slotOf[skill] = free[0];
+                free.RemoveAt(0);
+            }
+            else if (had.Skip(had.IndexOf(skill) + 1).LastOrDefault(slotOf.ContainsKey) is { } later && slotOf.ContainsKey(later))
+            {
+                slotOf[skill] = slotOf[later];
+                slotOf.Remove(later);
+            }
         }
 
         // Written into the game's binding table (the skill id, and 0 for bound): the skill selection's way, a key on the

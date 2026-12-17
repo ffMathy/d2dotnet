@@ -18,11 +18,12 @@ public sealed class SkillCastingTests
         // Bot.BindSkillKeys and the quests' town visit bound this list (Bot.cs:70, Quests.cs:916).
         // (Stage 43's behaviour: commit: Frozen Armor, her buff, after the attacks; since 2026-12-14 Static Field, cast at last;
         // since 2026-12-16 her wand's Lower Resist, at fire immunes.)
-        var before = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField).Append(SkillId.Teleport).Append(SkillId.TomeOfTownPortal);
+        // (Since 17 December 2026 Teleport and the tome first: the free keys go in this order.)
+        var before = new[] { SkillId.Teleport, SkillId.TomeOfTownPortal }.Concat(D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress)).Append(SkillId.FrozenArmor).Append(SkillId.LowerResist).Append(SkillId.StaticField);
         Assert.Equal(before.Distinct(), D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress));
         // D2_BIND's list (Program.cs:1746) lacked Teleport alone (and Frozen Armor, new at stage 43).
         var d2Bind = D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(CharacterClass.Sorceress).Append(SkillId.TomeOfTownPortal);
-        Assert.Equal(new[] { SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField, SkillId.Teleport }, D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
+        Assert.Equal(new[] { SkillId.Teleport, SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField }, D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(CharacterClass.Sorceress).Except(d2Bind));
     }
 
     [Theory]
@@ -36,16 +37,15 @@ public sealed class SkillCastingTests
     {
         var list = D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(characterClass);
         Assert.Equal(list.Distinct(), list);
-        Assert.Equal(SkillId.TomeOfTownPortal, list[^1]);
-        Assert.Contains(SkillId.Teleport, list);
+        Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal], list.Take(2));
         Assert.All(D2Dotnet.Automation.Combat.SkillTableAttack.AttackSkillsOf(characterClass), s => Assert.Contains(s, list));
     }
 
     [Fact]
-    public void The_bind_list_keeps_the_order_and_puts_each_skill_once()
+    public void The_bind_list_puts_the_ways_round_and_home_first_and_each_skill_once()
     {
         Assert.Equal(
-            new[] { SkillId.FireBall, SkillId.Meteor, SkillId.Teleport, SkillId.TomeOfTownPortal },
+            new[] { SkillId.Teleport, SkillId.TomeOfTownPortal, SkillId.FireBall, SkillId.Meteor },
             SkillHotkeys.BindList([SkillId.FireBall, SkillId.Meteor, SkillId.FireBall], [SkillId.Teleport, SkillId.TomeOfTownPortal]));
     }
 
