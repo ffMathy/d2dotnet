@@ -14,9 +14,14 @@ asked at once:
 - Before ending a turn, go through the user's messages and the list: each instruction is done, still open on the list, or
   the user has been told why it is not being done.
 
-## Never idle while a change is tested live
+## Never idle, never wait
 
 - While a change waits for its check in the game (the next Countess run, the next trip to a level), start the next task
   at once: one task is always in progress. The waiting one says on the list what it waits for, and a background waiter
   on the bot's log brings its moment back; it is checked then, between steps of the other work.
 - Ending a turn only to wait for the bot is idling. Work goes on in this session, one task at a time, with no subagents.
+- Never wait for anything: a swap building, a run reaching town, a background waiter, a live check. Whatever is waited for,
+  another open task is worked on meanwhile; with none open, find the next defect in the bot's log and screenshots and fix
+  it. A notice that a waiter or a build ended is handled, and the work goes straight on to the next task.
+- Every message to the user ends by saying what is being worked on next (the task, and its first step), also a short
+  status message and the one that closes a turn.
