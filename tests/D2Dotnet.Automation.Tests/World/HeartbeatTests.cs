@@ -87,6 +87,31 @@ public sealed partial class HeartbeatTests
     private static MainPlayer Alive(AreaId area = AreaId.BloodMoor, int x = 100, int y = 100, int life = 50) =>
         new() { Area = area, Position = new Point(x, y), Stats = new StatList([new Stat(StatId.Life, life)]) };
 
+    // (run3084, 18:20:21: leaving the game, the survival guard's hazard read beat again inside the beat; the game was gone by
+    // then, and "Not in a game any more" out of the inner beat stopped the bot.)
+    [Fact]
+    public void A_read_inside_a_beat_takes_its_player_and_beats_no_more()
+    {
+        var (state, source, _) = NewState(Alive());
+        var ran = new List<string>();
+        HeartbeatPlayer? player = null;
+        MainPlayer? inside = null;
+        var heartbeat = new Heartbeat([new Probe(1, ran, _ =>
+        {
+            source.Player = null; // (the game left meanwhile)
+            inside = player!.Player();
+        })], state);
+        player = new HeartbeatPlayer(state, heartbeat);
+        var outside = state.Player;
+
+        // (The wait's beat, as WaitHeartbeat begins it: her player read first.)
+        heartbeat.Beat(heartbeat.NewContext(outside));
+
+        Assert.Equal(["guard 1"], ran);
+        Assert.Same(outside, inside);
+        Assert.Null(Heartbeat.CurrentOnThisThread);
+    }
+
     // (run2953, 08:15:16: the survival watch's safe-landing search read her through a HeartbeatPlayer on its own thread;
     // the survival guard threw a flight there, nothing caught it, and the bot exited.)
     [Fact]

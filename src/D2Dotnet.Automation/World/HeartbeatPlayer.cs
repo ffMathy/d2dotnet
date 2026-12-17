@@ -35,6 +35,9 @@ public sealed class HeartbeatPlayer
     /// <exception cref="AutomationInterruptedException">A guard interrupted (End pressed, she died, she is stuck), or no game runs.</exception>
     public MainPlayer Player()
     {
+        // Inside a beat (a guard reading her): that beat's player, not a beat inside the beat.
+        if (Heartbeat.CurrentOnThisThread is { } current)
+            return current.Player;
         _state.Invalidate();
         var beat = _heartbeat.NewContext();
         _heartbeat.Beat(beat);

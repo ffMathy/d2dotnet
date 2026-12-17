@@ -148,14 +148,9 @@ public static class WindowsGameInputServiceCollectionExtensions
         return services;
     }
 
-    private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) => () =>
-    {
-        var heartbeat = services.GetRequiredService<Heartbeat>();
-        services.GetRequiredService<IGameState>().Invalidate();
-        var beat = heartbeat.NewContext();
-        heartbeat.Beat(beat);
-        return beat.Player;
-    };
+    // (One read for both: the library's HeartbeatPlayer, which takes the player of a beat already under way.)
+    private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) =>
+        new HeartbeatPlayer(services.GetRequiredService<IGameState>(), services.GetRequiredService<Heartbeat>()).Player;
 
     // Where she stands, read the same way (stage 69, step 21: the beat's player, as the SampleBot gave it through Bot.Player()).
     private static Func<Point> HeartbeatPosition(IServiceProvider services)

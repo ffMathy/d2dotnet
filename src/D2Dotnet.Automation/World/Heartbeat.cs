@@ -25,6 +25,15 @@ public sealed class Heartbeat : IHeartbeat
     [ThreadStatic]
     private static bool t_watching;
 
+    // The beat under way on this thread (the state of one call, put back when it ends): a read of her inside a guard takes
+    // its player instead of beating again. (A nested beat read her once more: the game left between the two reads while she
+    // was leaving it, and "Not in a game any more" out of the hazard read stopped the bot, 17 December 2026.)
+    [ThreadStatic]
+    private static HeartbeatContext? t_current;
+
+    /// <summary>The beat under way on this thread, or null outside one.</summary>
+    public static HeartbeatContext? CurrentOnThisThread => t_current;
+
     /// <summary>
     /// Marks the calling thread as a watcher's: a beat on it from now on only reads her, with no guard run and the flow's
     /// last beat left as it was. Called once by a thread beside the flow that reads through the flow's roles.
@@ -70,6 +79,8 @@ public sealed class Heartbeat : IHeartbeat
             return;
         Interlocked.Exchange(ref _lastBeatTicks, context.Now.UtcTicks);
         t_beating++;
+        var outer = t_current;
+        t_current = context;
         try
         {
             foreach (var guard in _guards)
@@ -77,6 +88,7 @@ public sealed class Heartbeat : IHeartbeat
         }
         finally
         {
+            t_current = outer;
             t_beating--;
         }
     }
