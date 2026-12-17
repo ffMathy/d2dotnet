@@ -2296,3 +2296,16 @@ D2Dotnet.Automation.Movement.TeleportPlanner.Repairs.get -> int
 static D2Dotnet.Automation.World.Heartbeat.WatchOnThisThread() -> void
 D2Dotnet.Automation.Movement.WalkMobility.FollowPath(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, int upTo, System.Runtime.CompilerServices.StrongBox<bool>! moved, System.Func<bool>? interrupt = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Movement.DefaultMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Movement.MobilityKind?>! used) -> D2Dotnet.Automation.Steps.Routines.Routine!
+const D2Dotnet.Automation.Goals.EscalatingLevelPolicy.TriesFirst = 5 -> int
+D2Dotnet.Automation.Combat.DeathNovaDodge
+D2Dotnet.Automation.Combat.DeathNovaDodge.AboutToDieAt.get -> int
+D2Dotnet.Automation.Combat.DeathNovaDodge.AboutToDieAt.init -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.DeathNovaDodge(D2Dotnet.Automation.World.MonsterQueries! monsters, System.Collections.Generic.IEnumerable<D2Dotnet.Game.MissileInfo!>! missiles, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Combat.DeathNovaDodge!>? logger = null) -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.Margin.get -> double
+D2Dotnet.Automation.Combat.DeathNovaDodge.Margin.init -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.Order.get -> int
+D2Dotnet.Automation.Combat.DeathNovaDodge.ReachOf(D2Dotnet.Game.MonsterMod mod) -> double?
+D2Dotnet.Automation.Combat.DeathNovaDodge.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.get -> int
+D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.set -> void
+static D2Dotnet.Automation.Combat.DeathNovaDodge.ReachOf(D2Dotnet.Game.MissileInfo! missile) -> double

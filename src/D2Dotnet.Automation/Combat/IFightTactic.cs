@@ -123,6 +123,9 @@ public sealed class FightSession
     /// <summary>Lightning dodged.</summary>
     public int LightningDodges { get; set; }
 
+    /// <summary>The steps out of a dying cold enchanted monster's death nova this fight (<c>DeathNovaDodge</c>).</summary>
+    public int DeathNovaSteps { get; set; }
+
     /// <summary>Steps back from a danger.</summary>
     public int Kites { get; set; }
 

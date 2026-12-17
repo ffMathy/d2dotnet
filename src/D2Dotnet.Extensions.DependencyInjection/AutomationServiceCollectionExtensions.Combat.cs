@@ -195,6 +195,7 @@ public static partial class AutomationServiceCollectionExtensions
         return
         [
             new LightningDodge(hazards),
+            new ForCombatKinds(new DeathNovaDodge(monsters, sp.Get<GameDatabase>().Missiles.Values, movement, reporter, sp.Log<DeathNovaDodge>()), profiles, ForCombatKinds.RangedKinds),
             new FireStep(hazards),
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),

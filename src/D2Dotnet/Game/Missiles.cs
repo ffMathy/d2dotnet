@@ -40,4 +40,7 @@ public sealed record MissileInfo(string Name, int Velocity, string Element)
 {
     /// <summary>True for fire that stays where it is: <see cref="Velocity"/> 0 and <see cref="Element"/> fire.</summary>
     public bool IsGroundFire => Velocity == 0 && Element.Equals("fire", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The <c>Range</c> column: the frames it lives (25 a second), 0 when not given.</summary>
+    public int Frames { get; init; }
 }

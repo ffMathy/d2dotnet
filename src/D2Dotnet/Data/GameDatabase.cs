@@ -241,6 +241,7 @@ public sealed partial class GameDatabase
         var name = table.FindColumn("Missile");
         var velocity = table.FindColumn("Vel");
         var element = table.FindColumn("EType");
+        var range = table.FindColumn("Range");
         var missiles = new Dictionary<int, MissileInfo>();
         for (var row = 0; row < table.RowCount; row++)
         {
@@ -250,7 +251,7 @@ public sealed partial class GameDatabase
             missiles.TryAdd(key, new MissileInfo(
                 table.GetString(row, name),
                 velocity >= 0 ? table.GetInt32(row, velocity) : 0,
-                element >= 0 ? table.GetString(row, element) : ""));
+                element >= 0 ? table.GetString(row, element) : "") { Frames = range >= 0 ? table.GetInt32(row, range) : 0 });
         }
 
         return missiles;

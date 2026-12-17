@@ -89,6 +89,20 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     // The quest's name in the log lines (its id).
     private static string NameOf(IActivity activity) => KeyOf(activity);
 
+    /// <summary>
+    /// The tries of a quest that end in flight (driven out, or a death) before any level is asked of her for it: until then
+    /// she tries it at the level she has. (The user, 17 December 2026: "before determining that leveling is needed, it
+    /// should try doing a quest or action more than 5 times"; at level 86 Tainted Sun waited for the guides' 87 untried.)
+    /// </summary>
+    public const int TriesFirst = 5;
+
+    // The tries of the quest that ended in flight: its boss's beatings and its hard tries.
+    private int Failed(string key) => _beatenByBoss.GetValueOrDefault(key) + _hardTries.GetValueOrDefault(key);
+
+    // The levels the boss's beatings ask past the guide's: one at the sixth, one more every second after it.
+    private int BeatingLevels(string key) =>
+        _beatenByBoss.GetValueOrDefault(key) is var beaten && beaten > TriesFirst ? (beaten - TriesFirst + 1) / 2 : 0;
+
     private int BossLevel(IActivity activity) =>
         activity is IQuestActivity { IsErrand: false } quest ? _plan.BossLevel(_act.Act.Difficulty, quest.Quest) : 0;
 
@@ -97,10 +111,14 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     {
         ArgumentNullException.ThrowIfNull(activity);
         var key = KeyOf(activity);
-        // An act boss only at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
+        LoadHardTries(_reader.ReadMainPlayer());
+        // Tried first at the level she has: only once more than TriesFirst tries failed is any level asked for it.
+        if (Failed(key) <= TriesFirst)
+            return activity.MinimumLevel(context);
+        // An act boss then at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
         var guide = activity is IQuestActivity { WaitsForGuideLevel: true } ? BossLevel(activity) : 0;
         if (guide > 0)
-            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(key)) + _beatenByBoss.GetValueOrDefault(key) / 2;
+            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(key)) + BeatingLevels(key);
         return Math.Max(Math.Max(activity.MinimumLevel(context), guide), activity is Quests.QuestActivity { TriesLevelHer: true } ? 0 : HardTryLevel(key));
     }
 
@@ -141,7 +159,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private int HardTryLevel(string key)
     {
         LoadHardTries(_reader.ReadMainPlayer());
-        return _hardTries.GetValueOrDefault(key) >= 3 ? _hardTriedAt[key] + _hardTries[key] / 3 : 0;
+        // (A level more for every third flight past TriesFirst: the sixth asks for one, the ninth for two.)
+        var tries = _hardTries.GetValueOrDefault(key);
+        return tries > TriesFirst ? _hardTriedAt[key] + (tries - TriesFirst + 2) / 3 : 0;
     }
 
     // Her hard tries on this difficulty as kept, once for each character and difficulty.
@@ -206,8 +226,9 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         var tries = _hardTries[key] = _hardTries.GetValueOrDefault(key) + 1;
         if (_loaded is { } whose)
             _store!.Save(whose.Name, whose.Difficulty, _hardTries.Select(t => new HardTries(t.Key, t.Value, _hardTriedAt[t.Key])));
-        if (tries % 3 == 0)
-            Log(_logger, $"{NameOf(quest)}: driven out {tries} times; levelling to {_hardTriedAt[key] + tries / 3} first.");
+        Log(_logger, tries > TriesFirst
+            ? $"{NameOf(quest)}: driven out {tries} times; levelling to {HardTryLevel(key)} first."
+            : $"{NameOf(quest)}: driven out {tries} times; tried again as she is, up to {TriesFirst} times.");
     }
 
     private void CountBossBeating(IActivity quest, bool died, bool worthIt)
@@ -246,7 +267,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         _lastBeating[key] = Now;
         _bossTriedAt.TryAdd(key, player.Level);
         var beaten = _beatenByBoss[key] = _beatenByBoss.GetValueOrDefault(key) + 1;
-        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten % 2 == 0 ? $"; levelling to {_bossTriedAt[key] + beaten / 2} first" : "")}.");
+        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten > TriesFirst ? $"; levelling to {Math.Max(BossLevel(quest), _bossTriedAt[key]) + BeatingLevels(key)} first" : $"; tried again as she is, up to {TriesFirst} times")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

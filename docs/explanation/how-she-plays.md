@@ -14,6 +14,9 @@ code.
   nothing she passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are her
   levelling, with her area skill laid where each wave comes out. Where she levels in a boss's lair, the boss is killed
   too: in the Tower Cellar the Countess, for her runes.
+- **A quest is tried before she levels for it**: she tries each quest as she is, even an act boss below the levelling
+  guides' level, and only after more than five tries that end in flight or death does she level for it: to the guides'
+  level before an act boss, then a level more for every third flight or second beating by the boss after that.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only.
 - **Runs** for a runeword's runes (the Countess), put off while she is short of the level they ask.
@@ -49,7 +52,10 @@ him potions from her belt when his life falls: he is looked after at every wait,
   still live to leave the game from where she lands: lower than that, she leaves the game at once.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind she carries (a Healing
   Potion beside Super ones) is left on the ground.
-- **A chore breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
+- **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before her last
+  shots at one about to die, she steps beyond the nova's reach (some 16 subtiles, from the game's missile table) and
+  shoots from there.
+- **A routine breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. She stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
   chest's lid and its drop; a click already sent is let finish.

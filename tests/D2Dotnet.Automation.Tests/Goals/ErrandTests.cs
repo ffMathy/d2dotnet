@@ -54,7 +54,11 @@ public sealed class ErrandTests
     public void An_errand_does_not_wait_for_the_level_its_acts_boss_is_fought_at()
     {
         var rig = new Rig();
-        Assert.True(rig.Policy.RequiredLevel(rig.Act4.OfType<TerrorsEnd>().Single(), Context) > 20);
+        var terror = rig.Act4.OfType<TerrorsEnd>().Single();
+        // (Tried as she is first: the level is asked once more than five tries failed.)
+        for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
+            rig.DrivenOut(terror);
+        Assert.True(rig.Policy.RequiredLevel(terror, Context) > 20);
         Assert.All(rig.Act4.Where(a => a.IsErrand), errand => Assert.Equal(1, rig.Policy.RequiredLevel(errand, Context)));
         Assert.Equal(3, rig.Act4.Count(a => a.IsErrand));
     }
