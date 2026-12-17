@@ -2294,3 +2294,5 @@ static readonly D2Dotnet.Automation.Survival.SurvivalWatch.Stale -> System.TimeS
 D2Dotnet.Automation.World.GameClock.FlowWaits.get -> (string? EndedBefore, string? Begun)
 D2Dotnet.Automation.Movement.TeleportPlanner.Repairs.get -> int
 static D2Dotnet.Automation.World.Heartbeat.WatchOnThisThread() -> void
+D2Dotnet.Automation.Movement.WalkMobility.FollowPath(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path, int upTo, System.Runtime.CompilerServices.StrongBox<bool>! moved, System.Func<bool>? interrupt = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Movement.DefaultMovement.Move(D2Dotnet.Automation.Movement.MoveRequest! request, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Movement.MobilityKind?>! used) -> D2Dotnet.Automation.Steps.Routines.Routine!

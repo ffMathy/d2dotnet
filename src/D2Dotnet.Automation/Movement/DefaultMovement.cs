@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -64,6 +66,30 @@ public sealed class DefaultMovement : IMovement
     public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
+        var used = new StrongBox<MobilityKind?>();
+        await Runner.RunAsync(Move(request, used), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return used.Value;
+    }
+
+    // (No panel of its own: the move is a step of what tells it.)
+    private static readonly RoutineRunner Runner = new();
+
+    /// <summary>
+    /// <see cref="MoveAsync"/> as a routine: a mark (with no words of its own) before each way of moving tried;
+    /// <paramref name="used"/> is set to the one that got her there, null when none did.
+    /// </summary>
+    /// <param name="request">Where to, and how.</param>
+    /// <param name="used">Set to the way that got her there; null when none did.</param>
+    public Routine Move(MoveRequest request, StrongBox<MobilityKind?> used)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(used);
+        return cancellationToken => MoveCore(request, used, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> MoveCore(MoveRequest request, StrongBox<MobilityKind?> used,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
         var order = request.OnFootFirst
             ? _mobilities.OrderBy(m => m.Kind == MobilityKind.Walk ? 0 : 1).ThenByDescending(m => m.Score(first, request.TargetFor(m)))
@@ -83,12 +109,14 @@ public sealed class DefaultMovement : IMovement
             if (!mobility.CanUse(context))
                 continue;
             tried = true;
+            yield return default;
             request.Trying?.Invoke(mobility);
             if (await mobility.MoveToAsync(context, request.TargetFor(mobility), cancellationToken).ConfigureAwait(false))
-                return mobility.Kind;
+            {
+                used.Value = mobility.Kind;
+                yield break;
+            }
         }
-
-        return null;
     }
 
     /// <summary>The mobilities that can be used to <paramref name="to"/>, best first.</summary>

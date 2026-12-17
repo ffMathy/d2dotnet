@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
@@ -149,6 +151,32 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
+        var moved = new StrongBox<bool>();
+        await Runner.RunAsync(FollowPath(path, upTo, moved, interrupt), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return moved.Value;
+    }
+
+    // (Run with no panel of its own: the walk that follows a path tells its step.)
+    private static readonly RoutineRunner Runner = new();
+
+    /// <summary>
+    /// <see cref="FollowPathAsync"/> as a routine: a mark (with no words of its own) before each stride, where whoever runs
+    /// it may stop it; <paramref name="moved"/> says at its end whether it got her on.
+    /// </summary>
+    /// <param name="path">The path.</param>
+    /// <param name="upTo">How far along it to go.</param>
+    /// <param name="moved">Set at its end: true when it got her on.</param>
+    /// <param name="interrupt">Ends it early when it holds (a monster to fight), once she moved.</param>
+    public Routine FollowPath(IReadOnlyList<Point> path, int upTo, StrongBox<bool> moved, Func<bool>? interrupt = null)
+    {
+        ArgumentNullException.ThrowIfNull(path);
+        ArgumentNullException.ThrowIfNull(moved);
+        return cancellationToken => FollowPathCore(path, upTo, moved, interrupt, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FollowPathCore(IReadOnlyList<Point> path, int upTo, StrongBox<bool> moved, Func<bool>? interrupt,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
         var goal = path[last];
@@ -165,6 +193,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var reachedWithin = last < path.Count - 1 ? 4 : 2;
         while (Now() < deadline)
         {
+            yield return default;
             var player = _player.Player();
             if (player.Position.DistanceTo(goal) <= reachedWithin)
             {
@@ -178,7 +207,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     _input.Press(_keys().ForceMove);
                 }
 
-                return true;
+                { moved.Value = true; yield break; }
             }
 
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
@@ -190,13 +219,13 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // walked to its end first (a second or two before the first cast).
             _reporter.Where = "walking: looking for a fight";
             if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
-                return true;
+                { moved.Value = true; yield break; }
 
             _reporter.Where = "walking: potions";
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             // (Stepped out of fire meanwhile: the rest of this path may lead back into it. The walk looks again, round it.)
             if (_player.Player().Position.DistanceTo(player.Position) > 4)
-                return true;
+                { moved.Value = true; yield break; }
             _reporter.Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
@@ -227,7 +256,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     // stalled under it three times and the game was left): Space closes every panel, and does nothing
                     // with none open.
                     _input.PressKey(0x20);
-                return false;
+                { moved.Value = false; yield break; }
             }
 
             _aim.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
@@ -235,7 +264,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
         }
 
-        return _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
+        moved.Value = _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
     }
 
     /// <summary>

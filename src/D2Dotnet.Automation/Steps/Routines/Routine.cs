@@ -127,7 +127,8 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
             if (breakOff?.Invoke() is { } why)
                 return new RoutineResult(true, why, marks);
             marks++;
-            if (reporter is not null)
+            // (A mark with no words is a safe point inside a step the panel already tells: a stride of a walk.)
+            if (reporter is not null && !string.IsNullOrEmpty(mark.Doing))
                 reporter.Step = mark.Doing;
         }
 
