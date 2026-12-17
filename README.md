@@ -49,7 +49,8 @@ The panel shows what she is at as a tree of tasks, up to ten levels deep: the qu
 step further in (a trip to level, a fight, a reason to turn back), joined by a line drawn down from each to the next,
 and at the tip the step she takes now. A task shows its headline only ("gold to spare", "Duriel waits"), wrapped rather
 than cut off; the whole reason is in the log. Every picture on
-it is the game's own, read from its files as it runs.
+it is the game's own, read from its files as it runs. Under a quest, the line of the game's own quest log for the step she is on (“Kill Duriel”, “Talk to
+Jerhyn”), so far for The Seven Tombs.
 
 Over the game itself: a line from her to each target she aims at, one for her bolts, one for her blows and one for her
 area skills, with the skill's own icon from the game at its end; her way and her teleports; and her last events, kills,

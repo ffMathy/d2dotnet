@@ -62,6 +62,7 @@ public sealed class SevenTombs : QuestActivity
             await Services.ReturnThroughPortalAsync(AreaId.DurielsLair, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.Player().Area != AreaId.DurielsLair)
         {
+            using var finding = LogLine(1);
             if (!Services.HasWaypoint(bot.Player(), AreaId.CanyonOfTheMagi))
                 await ArcaneSanctuary.ToCanyonAsync(Services, LogName, killSummoner: false, cancellationToken).ConfigureAwait(false);
             await bot.TravelToAsync(tomb, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -76,6 +77,7 @@ public sealed class SevenTombs : QuestActivity
             await Services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Duriel && m.IsEnemy) is { } duriel)
         {
+            using var killing = LogLine(2);
             Log($"Duriel found (life {duriel.LifePercent}%).");
             bot.Proof("Duriel found");
             await Services.KillUnitAsync(duriel, "Duriel", seconds: 180, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -85,8 +87,10 @@ public sealed class SevenTombs : QuestActivity
         if (bot.ReadMonsters().All(m => m.Class != MonsterId.Duriel || !m.IsEnemy))
         {
             // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
-            await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
+            using (LogLine(3))
+                await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
+            using var jerhyn = LogLine(4);
             await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
