@@ -107,13 +107,16 @@ internal sealed class LayeredOverlayWindow : Form
     }
 
     // One with the game in the z-order: topmost while the game has the focus (focused, the game covered its owned
-    // overlay), else just above the game window (under whatever covers the game).
+    // overlay), else just above the game window (under whatever covers the game). Checked against the windows' real order at
+    // every tick, not only when the focus changes: once set topmost the overlay was taken for above the game for good, and
+    // anything that put the game over it (a window raised, the game going back to full screen) left it under the game
+    // until the focus moved.
     private void Layer()
     {
         var focused = GetForegroundWindow() == _game;
         if (focused)
         {
-            if (!_topmost)
+            if (!_topmost || !AboveGame())
             {
                 SetWindowPos(Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
                 _topmost = true;
@@ -132,6 +135,17 @@ internal sealed class LayeredOverlayWindow : Form
         var above = GetWindow(_game, GwHwndPrev);
         if (above != Handle)
             SetWindowPos(Handle, above == 0 ? HwndTop : above, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+    }
+
+    // True when the overlay is anywhere above the game in the z-order. (A thousand windows caps the walk up; a desktop
+    // has a few hundred.)
+    private bool AboveGame()
+    {
+        var window = GetWindow(_game, GwHwndPrev);
+        for (var i = 0; window != 0 && i < 1000; i++, window = GetWindow(window, GwHwndPrev))
+            if (window == Handle)
+                return true;
+        return false;
     }
 
     private bool _topmost;

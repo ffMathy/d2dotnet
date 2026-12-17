@@ -488,7 +488,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             // (Stage 50: a skill whose cooldown since its last cast is not over (Abyss) waits: another is cast meanwhile.)
             // (With no other that hurts this one it is the one clicked on until it goes: a Frozen Orb at a fire immune, whom she
             // would walk up to with her staff for the second it cools down.)
-            if (usable.Exists(s => !Cooling(s.Skill)))
+            // (Another is cast meanwhile only where its cast ends before the cooling one is back: else it holds the better one
+            // up. Her cast from her faster cast rate, the cooldown from the skill's table.)
+            var oneCast = TimeSpan.FromSeconds(player.CastingFrames / 25.0);
+            if (usable.Exists(s => !Cooling(s.Skill)) && usable.Where(s => Cooling(s.Skill)).All(s => Casts.CoolsFor(s.Skill) > oneCast))
                 usable.RemoveAll(s => Cooling(s.Skill));
             // (A build of two elements: the order is what each does to this one, so every rule below picks by it.)
             if (target is not null && _profiles.For(player).Skills.HitsPerCast is { Count: > 0 } hits && Damage?.Value is { } damage)

@@ -138,7 +138,9 @@ public static partial class Profiles
         },
         Phases =
         [
-            new CombatPhase(SkillId.FrozenOrb, FireSorceress.Style, new SkillTable([SkillId.FrozenOrb, SkillId.FireBall, SkillId.FireBolt])
+            // (Ice Bolt last: the cold she has while the Orb cools down at one immune to fire; with the table of three she stood
+            // 0.6 to 1.2 s between Orbs at Travincal's fire immune Zealots, 17 December 2026.)
+            new CombatPhase(SkillId.FrozenOrb, FireSorceress.Style, new SkillTable([SkillId.FrozenOrb, SkillId.FireBall, SkillId.FireBolt, SkillId.IceBolt])
             {
                 // (An Orb throws a bolt a frame all round it: five on one target is what the DPS tables count; to be read
                 // from the life it takes live.)

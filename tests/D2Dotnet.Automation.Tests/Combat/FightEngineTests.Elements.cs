@@ -172,8 +172,12 @@ public sealed partial class FightEngineTests
         attack.Casts.Cast(SkillId.FrozenOrb);
         Assert.Equal(SkillId.FireBall, attack.Choose(f.Roles.Her, Resisting(1, new Point(112, 100), fire: 80, type: MonsterType.Champion)));
         var immune = Resisting(2, new Point(112, 100), fire: 100, type: MonsterType.Champion);
-        Assert.Equal(SkillId.FrozenOrb, attack.Choose(f.Roles.Her, immune));
+        // (At one immune to fire, the cold she has besides: an Ice Bolt while the Orb cools down, never her staff.)
+        Assert.Equal(SkillId.IceBolt, attack.Choose(f.Roles.Her, immune));
         Assert.False(attack.Melees(f.Roles.Her, immune));
+        // (Back in less than a cast: she waits for the Orb.)
+        f.Clock.Fake.Advance(attack.Casts.CooldownOf(SkillId.FrozenOrb) - TimeSpan.FromMilliseconds(40));
+        Assert.Equal(SkillId.FrozenOrb, attack.Choose(f.Roles.Her, immune));
     }
 
     [GoldenFact]

@@ -382,6 +382,7 @@ D2Dotnet.Automation.Combat.ShotsInFlight.ShotsInFlight(D2Dotnet.Automation.Comba
 D2Dotnet.Automation.Combat.SkillCooldowns
 D2Dotnet.Automation.Combat.SkillCooldowns.Cast(D2Dotnet.SkillId skill, D2Dotnet.Point? at = null) -> void
 D2Dotnet.Automation.Combat.SkillCooldowns.Cooling(D2Dotnet.SkillId skill) -> bool
+D2Dotnet.Automation.Combat.SkillCooldowns.CoolsFor(D2Dotnet.SkillId skill) -> System.TimeSpan
 D2Dotnet.Automation.Combat.SkillCooldowns.CoverOf(D2Dotnet.SkillId skill) -> System.TimeSpan
 D2Dotnet.Automation.Combat.SkillCooldowns.Falling(D2Dotnet.Point at, (double X, double Y)? velocity = null) -> System.Collections.Generic.IEnumerable<(D2Dotnet.SkillId Skill, double Left)>!
 D2Dotnet.Automation.Combat.SkillCooldowns.FallingOn(D2Dotnet.SkillId skill, D2Dotnet.Point at, int within) -> bool

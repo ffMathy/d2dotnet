@@ -78,6 +78,10 @@ public sealed class SkillCooldowns
     public bool Cooling(SkillId skill) =>
         _castAt.TryGetValue(skill, out var at) && _time.GetUtcNow() < at + CooldownOf(skill);
 
+    /// <summary>How long until the game would cast the skill again; zero when it would now.</summary>
+    public TimeSpan CoolsFor(SkillId skill) =>
+        _castAt.TryGetValue(skill, out var at) && at + CooldownOf(skill) - _time.GetUtcNow() is var left && left > TimeSpan.Zero ? left : TimeSpan.Zero;
+
     /// <summary>The game's wait after a cast of <paramref name="skill"/> before it can be cast again (<see cref="SkillTrait.Cooldown"/>); none without the tables.</summary>
     public TimeSpan CooldownOf(SkillId skill) => _traits?.Invoke().Find(skill)?.Cooldown ?? TimeSpan.Zero;
 }

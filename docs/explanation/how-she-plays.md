@@ -49,7 +49,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   gear counted. An area skill goes where a pack will be when it lands, shots are led by the missiles' speed, and no more
   shots are sent than a target needs.
 - **Cooldowns and casts come from the game**: a skill's cooldown is skills.txt's, a cast lasts her faster cast rate's
-  frames, and a click on a warp, an item or a chest waits until her cast is over.
+  frames, and a click on a warp, an item or a chest waits until her cast is over. While a skill cools down she casts another
+  that hurts the monster (an Ice Bolt at one immune to fire while her Frozen Orb comes back), unless the first is back before
+  that cast would end.
 - Raisers and summoners first; a boss's guards fought until they stop coming; one that blows up shot on its way to her.
 - **Teleporting round packs**: every landing on her way costs more for each monster she knows of near it, so her
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
