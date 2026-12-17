@@ -155,5 +155,6 @@ public sealed class PurchaseTests
     private static Item Good(uint id, ItemId item, int x) =>
         new() { Id = new UnitId(id), Class = item, Info = Info(item, ""), Location = ItemLocation.Vendor, Position = new Point(x, 0), Page = 3 };
 
-    private static ItemInfo Info(ItemId id, string type) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, 1, 1, 0, 0);
+    // (Their cost in the item table: the shop here sells each at 500.)
+    private static ItemInfo Info(ItemId id, string type) => new(id, ItemKind.Misc, id.ToString(), "", "", "", "", "", type, 1, 1, 0, 0) { Cost = 500 };
 }

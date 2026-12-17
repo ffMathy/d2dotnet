@@ -347,7 +347,14 @@ public sealed partial class VendorPanel
                 // looked for then cost a second each, the tooltip empty.)
                 if (price == 0 && Carried(item) - carried is > 0 and var more)
                     price = (gold - Purse()) / more;
-                got = price > 0 ? (gold - Purse()) / (int)price : gold > Purse() ? fills : 0;
+                // (None seen yet, no price: the gold tells one from a fill. One costs about its cost in the item table, 450 and 900
+                // for Super Healing and Super Mana Potions of costs 500 and 1,000 at Lysander; two at least 1.5 times it. A fill that
+                // brought one was counted as the whole fill, and not made up singly, CI 17 December 2026.)
+                var spent = gold - Purse();
+                got = price > 0 ? spent / (int)price
+                    : spent <= 0 ? 0
+                    : goods.Info is { Cost: > 0 } kind && spent < kind.Cost * 3 / 2 ? 1
+                    : fills;
                 Pace.FillsWork = got != 1;
                 LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
             }
