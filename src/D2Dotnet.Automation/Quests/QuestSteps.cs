@@ -326,8 +326,9 @@ public sealed partial class QuestSteps
             var quiet = 0;
             while (!_bot.HasItem(item) && _clock.Time.GetUtcNow() < until && quiet < 3)
             {
-                // (The pace of the rounds, ended the moment the item is carried.)
-                await _clock.UntilAsync(() => _bot.HasItem(item), CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
+                // (The pace of the rounds, ended the moment the item is about, lying or carried: it is carried only once the
+                // pick-up below took it, so a wait for it carried always ran out, 805 ms at Lam Esen's tome, 17 December 2026.)
+                await _clock.UntilAsync(() => _bot.HasItem(item) || Dropped(), CalledWait, "QuestSteps.FetchFrom", cancellationToken).ConfigureAwait(false);
                 var here = _bot.Player().Position;
                 var near = _bot.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
                 quiet = near == 0 ? quiet + 1 : 0;
