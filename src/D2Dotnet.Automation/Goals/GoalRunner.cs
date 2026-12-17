@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -29,6 +30,11 @@ public sealed partial class GoalRunner
     private readonly IActivityReporter _reporter;
     private readonly IActivityPreparation _preparation;
     private readonly ILogger _logger;
+
+    /// <summary>Runs the activities' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
+    private RoutineRunner? _runner;
 
     /// <summary>A runner picking with <paramref name="selector"/> and handling interrupts with <paramref name="handlers"/>, in order.</summary>
     /// <param name="selector">Picks the next activity.</param>
@@ -173,8 +179,9 @@ public sealed partial class GoalRunner
                 }
 
                 _preparation.Starting(activity);
+                // (Through the runner: an activity that is a routine shows each journey, walk, fight and talk under it.)
                 using (_reporter.Because(choice.Reason))
-                    await activity.RunAsync(context, cancellationToken).ConfigureAwait(false);
+                    await Runner.RunAsync(ActivityRuns.Of(activity, context), cancellationToken: cancellationToken).ConfigureAwait(false);
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
                     _preparation.Completed(activity);

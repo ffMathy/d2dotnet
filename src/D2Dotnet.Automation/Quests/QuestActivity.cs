@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
@@ -557,7 +558,7 @@ public sealed class QuestContext
 /// A quest the goal runner can choose (template method): <see cref="RunAsync"/> keeps the quest's items, then runs
 /// <see cref="RunQuestAsync"/>. A quest says which it is, its items and its steps; the rest has the old IQuest's defaults.
 /// </summary>
-public abstract class QuestActivity : IQuestActivity
+public abstract class QuestActivity : IQuestActivity, IActivitySteps
 {
     /// <summary>A quest whose steps are taken with <paramref name="services"/>.</summary>
     protected QuestActivity(QuestServices services)
@@ -622,13 +623,30 @@ public abstract class QuestActivity : IQuestActivity
     protected bool IsReopened => !IsErrand && Services.Reopened.Contains(Quest);
 
     /// <summary>Keeps the quest's items, then runs its steps.</summary>
-    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
+        Services.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// The quest as a routine (<see cref="IActivitySteps"/>): its items kept, its log line shown, and <see cref="Steps"/>
+    /// nested, so the goal's panel shows each journey, walk, fight and talk under the quest.
+    /// </summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return cancellationToken => RunCore(context, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> RunCore(ActivityContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
         using (LogLine(LogLineShown))
-            await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in Steps(new QuestContext(this, context, Services), cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+
         // (A try of a quest taken up again that ran to its end: what the guide waited for is done now.)
         if (!IsErrand)
             Services.Reopened.Remove(Quest);

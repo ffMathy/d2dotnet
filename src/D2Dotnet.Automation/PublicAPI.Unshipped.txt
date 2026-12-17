@@ -2654,3 +2654,10 @@ D2Dotnet.Automation.Farming.FarmRoles.Runner.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.EmptyTheBag.get -> D2Dotnet.Automation.Steps.Routines.Routine?
 D2Dotnet.Automation.Town.TownTripCheck.EmptyTheBag() -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Activities.LevellingRoles.EmptyTheBag.init -> void
+D2Dotnet.Automation.Activities.ActivityRuns
+D2Dotnet.Automation.Activities.IActivitySteps
+D2Dotnet.Automation.Activities.IActivitySteps.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.GoalRunner.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Goals.GoalRunner.Runner.init -> void
+D2Dotnet.Automation.Quests.QuestActivity.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Activities.ActivityRuns.Of(D2Dotnet.Automation.Activities.IActivity! activity, D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!

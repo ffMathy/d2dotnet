@@ -166,7 +166,7 @@ public static partial class AutomationServiceCollectionExtensions
             return new GoalRunner(sp.Get<IActivitySelector>(),
                 GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>()),
                 new UnexpectedErrorHandler(preparation, logger: sp.Log<UnexpectedErrorHandler>()),
-                levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>());
+                levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>()) { Runner = sp.Get<RoutineRunner>() };
         });
         services.TryAddSingleton(sp => new QuestRunner(sp.Get<GoalRunner>(), sp.Get<IGoal>(), sp.Get<QuestCatalog>(), RunActivities(sp), sp.Get<IActivityPreparation>(),
             sp.Get<ActivityContext>(), sp.Log<QuestRunner>()));

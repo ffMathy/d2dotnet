@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
 using D2Dotnet.Automation.Quests;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -91,6 +92,32 @@ public sealed class ClearColdPlains(QuestServices services) : IActivity
         await services.ExploreLevelAsync(cancellationToken: cancellationToken);
         _done = true;
     }
+}
+#endregion
+
+#region IActivitySteps
+// The Cold Plains cleared as a routine: the journey and the exploring nest, so the panel shows each hop and room under it.
+public sealed class ClearColdPlainsSteps(QuestServices services) : IActivitySteps
+{
+    private bool _done;
+
+    public string Title => "Clearing the Cold Plains";
+    public string LogName => "ColdPlains";
+    public IReadOnlyList<MonsterId> RewardGivers => [];
+
+    public bool IsDone(ActivityContext context) => _done;
+    public Readiness Readiness(ActivityContext context) => Automation.Activities.Readiness.Ready;
+    public int MinimumLevel(ActivityContext context) => 3;
+
+    public Routine Run(ActivityContext context) =>
+        services.Travel(AreaId.ColdPlains).Then(services.Explore()).Then(Routines.Do("", _ =>
+        {
+            _done = true;
+            return Task.CompletedTask;
+        }));
+
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
+        services.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 }
 #endregion
 
