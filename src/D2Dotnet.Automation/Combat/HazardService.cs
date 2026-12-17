@@ -110,6 +110,17 @@ public sealed partial class HazardService
             hazards.Add(hazard);
         }
 
+        foreach (var sentry in _reader.ReadSentries())
+        {
+            var off = sentry.Position.DistanceTo(player.Position);
+            if (off > SeenWithin)
+                break; // (nearest first)
+            var hazard = _hazards.Sentry(sentry, player);
+            if (_fireSeen.Add(hazard.Name))
+                Log($"{hazard.Words.Sentence} where it stands: {sentry.Class} at {sentry.Position} ({off:F0} from her), kept off.");
+            hazards.Add(hazard);
+        }
+
         return hazards;
     }
 

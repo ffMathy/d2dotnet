@@ -100,6 +100,45 @@ public sealed partial class GameReader
         return units;
     }
 
+    // Of those, the ones that harm her where they stand: a monster's hydras (the Council's, Baal's priests') and the traps.
+    internal static readonly FrozenSet<MonsterId> SentryMonsters = new[]
+    {
+        MonsterId.Hydra, MonsterId.Hydra2, MonsterId.Hydra3, MonsterId.FireboltTrap, MonsterId.HorzMissileTrap, MonsterId.VertMissileTrap,
+        MonsterId.PoisonCloudTrap, MonsterId.LightningTrap,
+    }.ToFrozenSet();
+
+    /// <summary>
+    /// The units that harm her where they stand and are never fought: the hydras a monster raises, and the traps; left out of
+    /// <see cref="ReadMonsters"/>. Nearest to the player first. None from a recorded source (it keeps none).
+    /// </summary>
+    // (The user, 17 December 2026: "It's standing directly in them", the Council's hydras in Travincal, which nothing read.)
+    public IReadOnlyList<Monster> ReadSentries()
+    {
+        if (Source is not null)
+            return [];
+        var origin = PlayerPosition();
+        var found = new List<Monster>();
+        foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
+        {
+            unchecked
+            {
+                var monsterClass = (MonsterId)Process.ReadUInt32(unit + 0x04);
+                if (!SentryMonsters.Contains(monsterClass) || Process.ReadUInt32(unit + 0x0C) is MonsterModeDeath or MonsterModeDead)
+                    continue;
+                var path = Process.ReadPointer(unit + 0x38);
+                found.Add(new Monster
+                {
+                    Id = new UnitId(Process.ReadUInt32(unit + 0x08)),
+                    Class = monsterClass,
+                    Position = new Point(Process.ReadUInt16(path + 0x02), Process.ReadUInt16(path + 0x06)),
+                    Mode = Process.ReadUInt32(unit + 0x0C),
+                });
+            }
+        }
+
+        return NearestFirst(found, m => m.Position, origin);
+    }
+
     /// <summary>The dead monsters of the monster unit table, nearest to the player first, with the same exclusions as <see cref="ReadMonsters"/>.</summary>
     public IReadOnlyList<Monster> ReadCorpses() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Corpses") : Observed("Corpses", ReadMonsterTable(PlayerPosition(), ReadHover()).Dead);
 

@@ -86,6 +86,32 @@ internal sealed class HazardReader
             ? new Hazard(name, missile.Position, hazard.Reach, HazardWords.Of(hazard.Element, hazard.Kind)) { PerStep = _price.PerStep(hazard, player) } : null;
     }
 
+    // How far round a hydra or a trap she keeps off: its bolts come at her from wherever she stands in its sight, so this does not
+    // take her out of them; it keeps her from standing on it, in the thick of every one it shoots.
+    private const int SentryReach = 5;
+
+    /// <summary>
+    /// The patch round a hydra or a trap (<see cref="GameReader.ReadSentries"/>): kept off like fire on the ground, priced by its
+    /// missile where the tables know it, else as a fire they say nothing of. A hydra of her own is kept off too: no profile
+    /// raises any, and she would not stand on one anyway.
+    /// </summary>
+    public Hazard Sentry(Monster sentry, MainPlayer player)
+    {
+        ArgumentNullException.ThrowIfNull(sentry);
+        ArgumentNullException.ThrowIfNull(player);
+        var (missile, element) = sentry.Class switch
+        {
+            MonsterId.Hydra or MonsterId.Hydra2 or MonsterId.Hydra3 => ("hydra", Element.Fire),
+            MonsterId.FireboltTrap => ("trapfirebolt", Element.Fire),
+            MonsterId.PoisonCloudTrap => ("trappoisonjavcloud", Element.Poison),
+            MonsterId.LightningTrap => ("chainlightning", Element.Lightning),
+            _ => ("", (Element?)null),
+        };
+        var words = sentry.Class is MonsterId.Hydra or MonsterId.Hydra2 or MonsterId.Hydra3 ? new HazardWords("the hydra", "A hydra") : new HazardWords("the trap", "A trap");
+        var priced = Table.Find(missile) is { } hazard ? _price.PerStep(hazard with { Reach = SentryReach }, player) : Unknown;
+        return new Hazard(sentry.Class.ToString(), sentry.Position, SentryReach, words) { PerStep = Math.Max(Unknown, priced) };
+    }
+
     /// <summary>
     /// True for lightning on its way to her: a bolt, a beam, a nova. Not the spark that stands where one struck (speed 0 in
     /// missiles.txt: a sentry's, a Charged Bolt's on a wall), which goes nowhere.

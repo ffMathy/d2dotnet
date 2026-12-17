@@ -2,3 +2,4 @@ D2Dotnet.Game.Item.IsDropping.get -> bool
 D2Dotnet.Game.Item.IsDropping.init -> void
 D2Dotnet.Memory.GameReader.FindWidgetTexts(System.Func<string!, int, string!, bool>! wanted, int depth = 10) -> System.Collections.Generic.IReadOnlyList<(string! Path, int Offset, string! Text)>!
 D2Dotnet.Maps.MapGrid.FindTeleportPath(D2Dotnet.Point from, D2Dotnet.Point to, float maxHop, System.Func<int, int, bool>? canHop, System.Func<D2Dotnet.Point, bool>? canLand, System.Func<D2Dotnet.Point, float>? landingCost, int spacing = 3) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
+D2Dotnet.Memory.GameReader.ReadSentries() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
