@@ -48,6 +48,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Cooldowns and casts come from the game**: a skill's cooldown is skills.txt's, a cast lasts her faster cast rate's
   frames, and a click on a warp, an item or a chest waits until her cast is over.
 - Raisers and summoners first; a boss's guards fought until they stop coming; one that blows up shot on its way to her.
+- **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
+  seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
+  counted as life she still has, so a full belt keeps her fighting where an empty one takes her out.
 
 ## How she stays alive
 

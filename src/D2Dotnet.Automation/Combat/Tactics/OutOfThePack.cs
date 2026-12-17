@@ -139,9 +139,19 @@ public sealed class OutOfThePack : IFightTactic
     internal static bool Outpaced(double lifePerSecond, double healing, int life) =>
         lifePerSecond - healing is var net && net > 0 && life / net < OutpacedWithin.TotalSeconds;
 
+    /// <summary>
+    /// The life the potions she drinks at once give back (her belt's rejuvenation potions), counted with the life she has when
+    /// a crowd is weighed against her potions (null: none counted).
+    /// </summary>
+    // (The Ruined Temple, 17 December 2026, 15:41: five hops in 12 s at full life, "her potions outpaced" by a Super Healing
+    // Potion's 31 a second, while the rejuvenation potions she drank took her from 61% to 100% at once; each hop ended the fight,
+    // and 30 monsters met, none killed, in six tries.)
+    public Func<MainPlayer, double>? Reserve { get; init; }
+
     private bool Outpaced(MainPlayer player, IReadOnlyCollection<Monster> close) =>
         Threats is { } threats && Healing is { } healing && close.Count > 0
-        && Outpaced(threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond, healing(player), player.GetStat(StatId.Life) ?? 0);
+        && Outpaced(threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond, healing(player),
+            (int)((player.GetStat(StatId.Life) ?? 0) + (Reserve?.Invoke(player) ?? 0)));
 
     /// <inheritdoc/>
     public int Order => 550;

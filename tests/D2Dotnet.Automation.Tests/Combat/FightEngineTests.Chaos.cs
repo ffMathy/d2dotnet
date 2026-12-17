@@ -49,6 +49,10 @@ public sealed partial class FightEngineTests
     // A pack her potions keep up with, or one that takes long enough to be fought.
     [InlineData(40, 40, 400, false)]
     [InlineData(60, 23, 825, false)]
+    // The Ruined Temple, 15:41: 334 a second against a Super Healing Potion's 31, her 867 at full life and four rejuvenation
+    // potions in the belt (35% each, 303): with them counted she fights on; without, she hopped five times in 12 s.
+    [InlineData(334, 31, 867, true)]
+    [InlineData(334, 31, 867 + 4 * 303, false)]
     public void A_crowd_that_outpaces_her_potions_is_left_before_she_has_to_leave_the_game(double lost, double healed, int life, bool leaves) =>
         Assert.Equal(leaves, OutOfThePack.Outpaced(lost, healed, life));
 

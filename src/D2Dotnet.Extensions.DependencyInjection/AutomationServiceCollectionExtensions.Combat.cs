@@ -23,6 +23,25 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 public static partial class AutomationServiceCollectionExtensions
 {
     // What the best healing potion in her belt gives her a second.
+    // The life her belt's rejuvenation potions give back at once (their share of her most life, by the tables), read once a
+    // second at most, as HealingOf.
+    private static Func<MainPlayer, double> RejuvenationReserveOf(IServiceProvider sp)
+    {
+        var (reader, effects, time) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()), sp.Get<IGameClock>().Time);
+        Tuple<DateTimeOffset, double>? known = null;
+        return her =>
+        {
+            var now = time.GetUtcNow();
+            if (Volatile.Read(ref known) is { } before && (now - before.Item1).Duration() < TimeSpan.FromSeconds(1))
+                return before.Item2;
+            var most = her.GetStat(StatId.MaxLife) ?? 0;
+            var reserve = reader.ReadInventory().Belt.Items.Where(i => i.IsRejuvenationPotion)
+                .Sum(i => (effects.Of(i.Class, her.Class)?.AtOnce ?? 0) * most / 100.0);
+            Volatile.Write(ref known, Tuple.Create(now, reserve));
+            return reserve;
+        };
+    }
+
     private static Func<MainPlayer, double> HealingOf(IServiceProvider sp)
     {
         var (reader, effects) = (sp.Get<GameReader>(), new PotionEffects(sp.Get<GameDatabase>()));
@@ -203,7 +222,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>() },
-            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Strength = sp.Get<MonsterStrength>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp) }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Strength = sp.Get<MonsterStrength>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()),
