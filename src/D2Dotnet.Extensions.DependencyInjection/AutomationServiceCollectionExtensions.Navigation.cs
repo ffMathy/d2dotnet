@@ -119,7 +119,7 @@ public static partial class AutomationServiceCollectionExtensions
             new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Log<NoRoutePortalHomeLeg>()),
             new WaypointHomeLeg(sp.Get<WaypointTraveler>()),
             new NewGameLeg(sp.Get<NewGameFallbackBudget>(), sp.Get<INewGames>(), sp.Log<NewGameLeg>()),
-        ], sp.Late<IWalker>(), sp.Get<IPlayerGrid>()));
+        ], sp.Late<IWalker>(), sp.Get<IPlayerGrid>()) { Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
         services.TryAddRole<ITraveler, Traveler>();
 
         // Before each attempt at a warp: a potion when needed, and the monsters close by fought.

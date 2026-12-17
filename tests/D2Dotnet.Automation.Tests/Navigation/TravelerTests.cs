@@ -140,6 +140,32 @@ public sealed class TravelerTests
     }
 
     [Fact]
+    public async Task A_journey_is_a_task_of_the_panel_s_tree_and_one_inside_it_a_task_under_it()
+    {
+        // (The user, 17 December 2026: "a dynamic tree of tasks ... nested tasks in the UI".)
+        var movement = new MoveWorld { Area = AreaId.ColdPlains };
+        var reporter = new ActivityReporter();
+        var seen = new List<string>();
+        var traveler = new Traveler(movement.Heart, new FakeNavigation { Act = Act() }, [new AsyncLeg(10, async s =>
+        {
+            seen.Add(string.Join(" > ", reporter.Reasons));
+            if (s.Area == AreaId.CatacombsLevel1 && s.Here != s.Town)
+            {
+                await s.TravelFirstToAsync(s.Town);
+                return true;
+            }
+
+            movement.Area = s.Area;
+            return true;
+        })]) { Reporter = reporter };
+
+        await traveler.TravelToAsync(AreaId.CatacombsLevel1);
+
+        Assert.Equal(["going to CatacombsLevel1", "going to CatacombsLevel1 > going to RogueEncampment", "going to CatacombsLevel1"], seen);
+        Assert.Empty(reporter.Reasons);
+    }
+
+    [Fact]
     public async Task A_leg_can_go_somewhere_else_first_inside_the_journey()
     {
         var movement = new MoveWorld { Area = AreaId.ColdPlains };

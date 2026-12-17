@@ -1,3 +1,7 @@
+using D2Dotnet.Data;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.Diagnostics;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -111,6 +115,15 @@ public sealed class Traveler : ITraveler
     /// <summary>The legs in the order they are tried.</summary>
     public IReadOnlyList<ITravelLeg> Legs => _legs;
 
+    /// <summary>Where a journey is a task of the panel's tree ("going to the Catacombs"); null: no task shown.</summary>
+    public IActivityReporter? Reporter { get; init; }
+
+    /// <summary>The game's names of the areas, for the panel; null: the area's kind is shown.</summary>
+    public Localization? Names { get; init; }
+
+    // What a player calls an area ("the Catacombs Level 2"), from the game's strings.
+    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+
     // On the way somewhere (not clearing a level): monsters too low to give good experience are run past.
     /// <summary>True while she travels (only monsters worth their experience are fought on the way).</summary>
     public bool Travelling { get; private set; }
@@ -154,14 +167,29 @@ public sealed class Traveler : ITraveler
             await TravelAsync(area, fight, cancellationToken).ConfigureAwait(false);
     }
 
-    // The journey itself (the flag already set): a leg's journey to another level first comes back here.
-    internal async Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
+    // The journey itself (the flag already set): a leg's journey to another level first comes back here, as a task under
+    // the outer one.
+    internal Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
+        new RoutineRunner(Reporter).RunAsync(Travel(area, fight), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// The journey to <paramref name="area"/> as a routine, the task "going to …" of the panel's tree: a mark at each hop,
+    /// the legs' own steps under it. (Without the travel flag: <see cref="TravelToAsync"/> sets it.)
+    /// </summary>
+    /// <param name="area">Where to.</param>
+    /// <param name="fight">Whether what comes near on the way is fought.</param>
+    public Routine Travel(AreaId area, bool fight = true) =>
+        Routines.Under($"going to {Name(area)}", cancellationToken => TravelCore(area, fight, cancellationToken));
+
+    private async IAsyncEnumerable<RoutineMark> TravelCore(AreaId area, bool fight, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var hops = 0;
         while (_player.Player().Area != area)
         {
             if (++hops > MaxHops)
                 throw new AutomationStoppedException($"Travelling to {area} takes too many steps.");
+            // (A hop is a safe point: the journey can be ended between two.)
+            yield return new RoutineMark("");
             var here = _player.Player().Area;
             var entry = _player.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
