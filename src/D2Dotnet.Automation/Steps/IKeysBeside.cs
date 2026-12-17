@@ -6,9 +6,12 @@ namespace D2Dotnet.Automation.Steps;
 /// writer at a time; an input that does not sends them as any other key.
 /// </summary>
 /// <remarks>
-/// (09:51, 17 December 2026, the Hell Stony Tomb: the survival watch's potions waited behind a cast's send that never
-/// ended, the bot's own input lock, and she died at full belts.)
+/// The default is the attached game's input, <c>WindowMessageInput</c>, passed on by <see cref="InstrumentedGameInput"/>; the
+/// <c>PotionDrinker</c> asks it of the registered <see cref="IGameInput"/>. (09:51, 17 December 2026, the Hell
+/// Stony Tomb: the survival watch's potions waited behind a cast's send that never ended, the bot's own input lock, and she
+/// died at full belts.)
 /// </remarks>
+/// <example><code source="../../../docs/samples/Roles/StepRoles.cs" region="IKeysBeside"/></example>
 public interface IKeysBeside
 {
     /// <summary>

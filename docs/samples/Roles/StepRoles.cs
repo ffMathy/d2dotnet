@@ -36,6 +36,17 @@ internal static class StepRoles
     }
     #endregion
 
+    #region IKeysBeside
+    // A belt's first column drunk now, beside a cast under way where the input allows it; as any key where it does not.
+    public static void DrinkFirstColumn(IGameInput input)
+    {
+        if (input is IKeysBeside beside)
+            beside.PressBeside('1');
+        else
+            input.PressKey('1');
+    }
+    #endregion
+
     #region IInputHook
     // How often the game tried to take the player's mouse or the focus, and was refused.
     public static string Refused(IInputHook hook) =>

@@ -1,3 +1,4 @@
+using System.Collections.Frozen;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -23,10 +24,10 @@ namespace D2Dotnet.Automation.Combat;
 public sealed class DeathNovaDodge : IFightTactic
 {
     // The mods whose monsters cast a missile where they die, and that missile (missiles.txt's Missile column).
-    private static readonly IReadOnlyDictionary<MonsterMod, string> DeathMissiles = new Dictionary<MonsterMod, string>
+    private static readonly FrozenDictionary<MonsterMod, string> DeathMissiles = new Dictionary<MonsterMod, string>
     {
         [MonsterMod.ColdEnchanted] = "coldunique",
-    };
+    }.ToFrozenDictionary();
 
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
