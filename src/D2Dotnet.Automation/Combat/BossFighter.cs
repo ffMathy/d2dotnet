@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Town;
@@ -66,7 +68,7 @@ public interface IBossTactic
 }
 
 /// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
-public sealed class BossFighter : IBossFight
+public sealed class BossFighter : IBossFightSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly IBuffStrategy? _buffs;
@@ -99,13 +101,37 @@ public sealed class BossFighter : IBossFight
     /// </summary>
     public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default)
     {
+        var killed = new StrongBox<bool>();
+        await Runner.RunAsync(Fight(isBoss, name, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    /// <summary>Runs the fights' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
+    private RoutineRunner? _runner;
+
+    /// <summary><see cref="FightAsync"/> as a routine: her buffs first, then the tactic's fight nested.</summary>
+    /// <param name="isBoss">Which monster is the boss.</param>
+    /// <param name="name">His name, as a player says it.</param>
+    /// <param name="killed">Set true once he is dead.</param>
+    public Routine Fight(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) => ct => FightCore(isBoss, name, killed, ct);
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
+        yield return new RoutineMark($"ready for {name}");
         if (_buffs is not null)
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         if (_summons is not null)
             await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         var context = new BossContext(isBoss, name, _player.Player());
-        return For(context) is { } tactic && await tactic.FightAsync(context, cancellationToken).ConfigureAwait(false);
+        if (For(context) is not { } tactic)
+            yield break;
+        yield return new RoutineMark($"fighting {name}");
+        await foreach (var mark in BossTactics.Fight(tactic, context, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 

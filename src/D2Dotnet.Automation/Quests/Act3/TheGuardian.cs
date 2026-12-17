@@ -59,22 +59,24 @@ public sealed class TheGuardian : QuestActivity
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {
-            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in _plain.Run(q.Context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             yield break;
         }
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
         await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        var outcome = MoatOutcome.NotLured;
-        await bot.BossLoot.KillAsync(mephisto.IsBoss, mephisto.Name, async alive =>
+        var outcome = new StrongBox<MoatOutcome>(MoatOutcome.NotLured);
+        Routine AtTheMoat(Func<Monster, bool> alive, StrongBox<bool> dead) =>
+            _moat.FightAtTheMoat(new BossContext(alive, mephisto.Name, mephisto.Player), outcome)
+                .Then(Routines.Do("", _ => { dead.Value = outcome.Value == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive); return Task.CompletedTask; }));
+        await foreach (var mark in bot.BossLoot.Kill(mephisto.IsBoss, mephisto.Name, AtTheMoat, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (outcome.Value == MoatOutcome.NotLured)
         {
-            outcome = await _moat.FightAtTheMoatAsync(new BossContext(alive, mephisto.Name, mephisto.Player), cancellationToken).ConfigureAwait(false);
-            return outcome == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive);
-        }, cancellationToken).ConfigureAwait(false);
-        if (outcome == MoatOutcome.NotLured)
-        {
-            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in _plain.Run(q.Context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             yield break;
         }
 

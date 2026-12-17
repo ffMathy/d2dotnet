@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -18,7 +20,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// The Ancients on Arreat Summit: the Altar of the Heavens touched, and the three it wakes (Talic, Madawc, Korlic) fought,
 /// the nearest first, until all are dead.
 /// </summary>
-public sealed class AncientsTactic : IBossTactic
+public sealed class AncientsTactic : IBossTacticSteps
 {
     private readonly QuestServices _services;
     /// <summary>The altar and the Ancients through <paramref name="services"/>.</summary>
@@ -44,20 +46,37 @@ public sealed class AncientsTactic : IBossTactic
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
+        var killed = new StrongBox<bool>();
+        await _services.Runner.RunAsync(Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    /// <inheritdoc/>
+    public Routine Fight(BossContext context, StrongBox<bool> killed)
+    {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(killed);
+        return ct => FightCore(context, killed, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var bot = _services;
         var clock = _services.Clock;
         bool Done() => bot.QuestState(QuestId.Act5RiteOfPassage).IsGoalMet();
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new NavigationStuckException("Arreat Summit places no altar.");
-        await bot.WalkToAsync(altar, arriveWithin: 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(altar, arriveWithin: 6, what: "the Ancients' altar")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
         // loop finding none to fight.)
         bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
         if (!Awake())
         {
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
+            yield return new RoutineMark("clearing round the Ancients' altar");
             await bot.ClearBeforeCallingAsync([altar], m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
-            await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.UseObject(ObjectId.AncientsAltar, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // Their speech, then they come down from their pedestals.
             var until = clock.Time.GetUtcNow().AddSeconds(20);
             while (!Awake() && clock.Time.GetUtcNow() < until)
@@ -78,7 +97,11 @@ public sealed class AncientsTactic : IBossTactic
             var started = clock.Time.GetUtcNow();
             if (bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0)
                     .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
-                await bot.FightBossAsync(m => m.Id == ancient.Id, ancient.Class.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            {
+                await foreach (var mark in BossFights.Of(bot.Bosses, m => m.Id == ancient.Id, bot.NameOf(ancient.Class), new StrongBox<bool>())(cancellationToken)
+                                   .WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
             if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(3))
                 idleSince = clock.Time.GetUtcNow();
             else
@@ -89,6 +112,6 @@ public sealed class AncientsTactic : IBossTactic
             }
         }
 
-        return Done();
+        killed.Value = Done();
     }
 }

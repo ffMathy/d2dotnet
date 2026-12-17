@@ -2682,3 +2682,20 @@ static D2Dotnet.Automation.Goals.Preparations.Prepare(D2Dotnet.Automation.Goals.
 D2Dotnet.Automation.Quests.BossLoot.GoBack() -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.BossLoot.Take(D2Dotnet.Automation.Quests.OwedDrop! drop, D2Dotnet.Game.UnitId? body = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestRewards.Talk(D2Dotnet.MonsterId giver, int speech = 5) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.BossFighter.Fight(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.BossFighter.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.BossFighter.Runner.init -> void
+D2Dotnet.Automation.Combat.BossFights
+D2Dotnet.Automation.Combat.BossTactics
+D2Dotnet.Automation.Combat.IBossFightSteps
+D2Dotnet.Automation.Combat.IBossFightSteps.Fight(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.IBossTacticSteps
+D2Dotnet.Automation.Combat.IBossTacticSteps.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.BossLoot.Kill(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Func<System.Func<D2Dotnet.Game.Monster!, bool>!, System.Runtime.CompilerServices.StrongBox<bool>!, D2Dotnet.Automation.Steps.Routines.Routine!>! fight, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Combat.BossFights.Of(D2Dotnet.Automation.Combat.IBossFight! fight, System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Combat.BossTactics.Fight(D2Dotnet.Automation.Combat.IBossTactic! tactic, D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.Act3.CouncilTactic.FightUntil(System.Func<bool>! until) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.FightAtTheMoat(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Quests.Act3.MoatOutcome>! outcome) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.Act5.AncientsTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!

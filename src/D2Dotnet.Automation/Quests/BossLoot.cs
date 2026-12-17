@@ -104,6 +104,64 @@ public sealed class BossLoot(QuestServices services)
         return true;
     }
 
+    /// <summary>
+    /// <see cref="KillAsync"/> as a routine: the boss fought by the routine <paramref name="fight"/> makes (given who to watch
+    /// and where to say he died), then his drop picked up; whether he died put in <paramref name="killed"/>.
+    /// </summary>
+    /// <param name="isBoss">Which monster is the boss.</param>
+    /// <param name="name">His name, as a player says it.</param>
+    /// <param name="fight">The fight, given the boss watched and the box for his death.</param>
+    /// <param name="killed">Set true once he is dead.</param>
+    public Routine Kill(Func<Monster, bool> isBoss, string name, Func<Func<Monster, bool>, StrongBox<bool>, Routine> fight, StrongBox<bool> killed)
+    {
+        ArgumentNullException.ThrowIfNull(isBoss);
+        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(killed);
+        return ct => KillCore(isBoss, name, fight, killed, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> KillCore(Func<Monster, bool> isBoss, string name, Func<Func<Monster, bool>, StrongBox<bool>, Routine> fight,
+        StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var area = services.Player().Area;
+        // (Where he fell: where the fight last saw him alive, as she stands a screen off.)
+        Monster? last = services.ReadMonsters().FirstOrDefault(isBoss);
+        bool Watched(Monster m)
+        {
+            if (!isBoss(m))
+                return false;
+            last = m;
+            return true;
+        }
+
+        var ended = false;
+        var dead = new StrongBox<bool>();
+        try
+        {
+            await foreach (var mark in fight(Watched, dead)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            ended = true;
+        }
+        finally
+        {
+            // (Interrupted at the moment he fell: his drop lies there all the same.)
+            if (!ended && last is { } hurt && Body(hurt.Id) is { } down)
+                Owed.Owe(new OwedDrop(name, area, down.Position));
+        }
+
+        if (!dead.Value)
+            yield break;
+        killed.Value = true;
+        Log($"{char.ToUpperInvariant(name[0])}{name[1..]} killed.");
+        services.Proof($"{name} killed");
+        if (last is { } fell && services.Player().Area == area)
+        {
+            await foreach (var mark in Take(new OwedDrop(name, area, Body(fell.Id)?.Position ?? fell.Position), fell.Id)(cancellationToken)
+                               .WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+    }
+
     /// <summary>Picks up <paramref name="drop"/>, owed until done; with the body of <paramref name="body"/> waited for first.</summary>
     public Task TakeAsync(OwedDrop drop, UnitId? body = null, CancellationToken cancellationToken = default) =>
         services.Runner.RunAsync(Take(drop, body), cancellationToken: cancellationToken);

@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Quests.Act3;
 /// The High Council round the temple at Travincal: a town portal left standing once they are near, then the nearest
 /// member still standing fought next, picking up what they drop.
 /// </summary>
-public sealed class CouncilTactic : IBossTactic
+public sealed class CouncilTactic : IBossTacticSteps
 {
     private readonly QuestServices _services;
     /// <summary>The council fought through <paramref name="services"/>.</summary>
@@ -42,7 +42,21 @@ public sealed class CouncilTactic : IBossTactic
     /// <summary>Fights the boss until it is dead; false when it is still alive (or never seen).</summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
+        var killed = new StrongBox<bool>();
+        await _services.Runner.RunAsync(Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    /// <inheritdoc/>
+    public Routine Fight(BossContext context, StrongBox<bool> killed)
+    {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(killed);
+        return ct => FightCore(context, killed, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var bot = _services;
         var seen = false;
         // Not in sight and never seen, he may stand elsewhere round the temple: fought on, and not taken for killed.
@@ -53,8 +67,9 @@ public sealed class CouncilTactic : IBossTactic
             return seen && !there;
         }
 
-        await FightUntilAsync(Down, cancellationToken).ConfigureAwait(false);
-        return Down();
+        await foreach (var mark in FightUntil(Down)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        killed.Value = Down();
     }
 
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
@@ -67,9 +82,19 @@ public sealed class CouncilTactic : IBossTactic
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
     /// </summary>
-    public async Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default)
+    public Task FightUntilAsync(Func<bool> until, CancellationToken cancellationToken = default) =>
+        _services.Runner.RunAsync(FightUntil(until), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="FightUntilAsync"/> as a routine: the walks up to the council, the fights and the pick-ups nested.</summary>
+    /// <param name="until">When it is over.</param>
+    public Routine FightUntil(Func<bool> until)
     {
         ArgumentNullException.ThrowIfNull(until);
+        return ct => FightUntilCore(until, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FightUntilCore(Func<bool> until, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
         bool CouncilNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.SuperUnique
@@ -79,24 +104,30 @@ public sealed class CouncilTactic : IBossTactic
         // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
         // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed her among sixteen, 100% to
         // 61% in four seconds, and she left the game; six tries so, Travincal, Hell, 17 December 2026.)
-        await bot.WalkToAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Walk(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (!CouncilNear())
-            await bot.WalkToAsync(orb, arriveWithin: 10, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Walk(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         for (var round = 0; round < 6 && !until(); round++)
         {
-            await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.FightNearby(FightReach)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // The council members wander off the temple: the nearest one still standing next.
             if (bot.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
                     .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
                 break;
             // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose.)
-            await bot.WalkToAsync(member.Position, arriveWithin: FightReach - 10, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.Walk(member.Position, arriveWithin: FightReach - 10, what: $"the {bot.NameOf(member.Class)}")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
-        await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 
@@ -132,7 +163,8 @@ public sealed class BlackenedTemple : QuestActivity
         q.Log("The Blackened Temple: the High Council at Travincal.");
         await foreach (var mark in bot.Travel(AreaId.Travincal)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        await _council.FightUntilAsync(() => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in _council.FightUntil(() => IsDone(q.Context))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (!IsDone(q.Context))
         {
             await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))

@@ -202,7 +202,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IWalker>(), sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>()),
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
                 sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>()),
-        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()));
+        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddRole<IBossFight, BossFighter>();
         return services;
     }

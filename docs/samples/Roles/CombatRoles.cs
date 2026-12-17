@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
@@ -16,6 +17,13 @@ internal static class CombatRoles
     // The fight only: she is in the boss's level already. False when the boss still stands.
     public static Task<bool> KillTheCountessAsync(IBossFight bosses, CancellationToken cancellationToken) =>
         bosses.FightAsync(m => m.IsEnemy && m.Type == MonsterType.SuperUnique, "the Countess", cancellationToken);
+    #endregion
+
+    #region IBossFightSteps
+    // The Countess and her drop as one routine: the tactic's walks and rounds show under "fighting the Countess".
+    public static Routine KillTheCountessThenLoot(IBossFight bosses, INearbyLoot loot, StrongBox<bool> killed) =>
+        BossFights.Of(bosses, m => m.IsEnemy && m.Type == MonsterType.SuperUnique, "the Countess", killed)
+            .Then(Routines.Do("picking up her runes", cancellationToken => loot.PickUpNearbyAsync(cancellationToken)));
     #endregion
 
     #region IMonsterFight
@@ -149,6 +157,37 @@ public sealed class AndarielTactic(IMonsterFight fight, IGameState state) : IBos
         while (state.Monsters.FirstOrDefault(m => m.IsEnemy && context.IsBoss(m)) is { } boss)
             await fight.FightAsync(boss.Id, seconds: 60, cancellationToken);
         return true;
+    }
+}
+#endregion
+
+#region IBossTacticSteps
+// Andariel's tactic as a routine: a mark a round, so the panel shows each and she may be broken off between them.
+public sealed class AndarielSteps(IMonsterFight fight, IGameState state) : IBossTacticSteps
+{
+    public int Priority => 20;
+
+    public bool CanUse(BossContext context) => context.Player.Area == AreaId.CatacombsLevel4;
+
+    public Routine Fight(BossContext context, StrongBox<bool> killed) => cancellationToken => Rounds(context, killed, cancellationToken);
+
+    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
+    {
+        var killed = new StrongBox<bool>();
+        await new RoutineRunner().RunAsync(Fight(context, killed), cancellationToken: cancellationToken);
+        return killed.Value;
+    }
+
+    private async IAsyncEnumerable<RoutineMark> Rounds(BossContext context, StrongBox<bool> killed,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        while (state.Monsters.FirstOrDefault(m => m.IsEnemy && context.IsBoss(m)) is { } boss)
+        {
+            await foreach (var mark in Fights.With(fight, boss.Id, seconds: 60)(cancellationToken).WithCancellation(cancellationToken))
+                yield return mark;
+        }
+
+        killed.Value = true;
     }
 }
 #endregion

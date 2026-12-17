@@ -65,15 +65,12 @@ public sealed partial class QuestServices
     /// <param name="range">How far round her.</param>
     public Routine PickUp(int range) => Routines.Do("picking up what lies about", cancellationToken => PickUpNearbyAsync(range, cancellationToken));
 
-    /// <summary><see cref="KillBossAsync"/> as one step: whether he died put in <paramref name="killed"/>.</summary>
+    /// <summary><see cref="KillBossAsync"/> as a routine (the fight and the pick-up of his drop nested): whether he died put in <paramref name="killed"/>.</summary>
     /// <param name="isBoss">Tells the boss.</param>
     /// <param name="name">His name, for the panel.</param>
     /// <param name="killed">Whether he died.</param>
-    public Routine KillBoss(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed)
-    {
-        ArgumentNullException.ThrowIfNull(killed);
-        return Routines.Do($"fighting {name}", async cancellationToken => killed.Value = await KillBossAsync(isBoss, name, cancellationToken).ConfigureAwait(false));
-    }
+    public Routine KillBoss(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) =>
+        BossLoot.Kill(isBoss, name, (watched, dead) => BossFights.Of(Bosses, watched, name, dead), killed);
 
     /// <summary>The game's names, for the panel's words; null: the ids' names (a test without the game's files).</summary>
     public Localization? Names { get; init; }
