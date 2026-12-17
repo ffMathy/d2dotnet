@@ -1,5 +1,6 @@
 using System.Globalization;
 using D2Dotnet.Automation.Characters;
+using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Steps.Panels;
@@ -227,6 +228,8 @@ public sealed partial class BaseHunter
         _seenIn = LookedOverIn;
         foreach (var vendor in vendors)
         {
+            // (Each part timed: a look took 0.8 to 2 s a shop with the waits explaining under half, 17 December 2026.)
+            var phases = new PhaseTimes(_clock.Time);
             var open = vendor == ShopService.PotionVendor(_roles.Town) ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken: cancellationToken).ConfigureAwait(false) : await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!open)
                 continue;
@@ -234,6 +237,7 @@ public sealed partial class BaseHunter
             {
                 await _shops.On(ui).ShownAsync("TownChores.InspectShops", cancellationToken).ConfigureAwait(false);
                 var goods = await _shops.AllGoodsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                phases.Ended("open and read");
                 var player = _roles.Player.Player();
                 var equipped = Equipped();
                 var mercenary = _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
@@ -270,7 +274,9 @@ public sealed partial class BaseHunter
 
                 foreach (var magic in goods.Where(g => g.Quality == ItemQuality.Magic && _rules.SlotOf(g) is not GearSlot.None))
                     _seen.SawMagic(vendor, _rules.Difficulty, magic);
+                phases.Ended("judged for her, him and runewords");
                 _seen.Save();
+                phases.Ended("what was seen saved");
                 bought |= await BuyBaseAsync(ui, vendor, planned.Where(p => p.Gain >= ShopGain && p.Gain > carriedPlan + 1 && (Wishes is null || Wishes.For(p.Base) is not null)), cancellationToken).ConfigureAwait(false);
                 if (forBasesOnly)
                     continue;
@@ -294,7 +300,9 @@ public sealed partial class BaseHunter
                 }
 
                 bought |= await BuySwapCurseAsync(ui, vendor, goods, player, cancellationToken: cancellationToken).ConfigureAwait(false);
+                phases.Ended("bases, imbue, craft, swap curse");
                 bought |= await BuyOutfitAsync(ui, vendor, goods, MayCost, cancellationToken).ConfigureAwait(false);
+                phases.Ended("outfits");
                 var filled = new HashSet<(bool Hers, GearSlot? Slot)>();
                 foreach (var item in forHer.Concat(forMercenary).DistinctBy(i => i.Id))
                 {
@@ -317,6 +325,8 @@ public sealed partial class BaseHunter
             finally
             {
                 await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                phases.Ended("closed");
+                Log(_logger, $"{vendor}'s shop looked over: {phases}.");
             }
         }
 
