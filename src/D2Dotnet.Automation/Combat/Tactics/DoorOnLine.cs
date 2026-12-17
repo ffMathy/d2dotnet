@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Game;
 using D2Dotnet.Memory;
@@ -10,8 +12,9 @@ namespace D2Dotnet.Automation.Combat;
 // LineOfSight: a door that could not be tried blocks the line there, as the old loop's local did.
 
 /// <summary>A closed door on the line to the target, or beside her while her moves get no shot: opened first.</summary>
-public sealed class DoorOnLine : IFightTactic
+public sealed class DoorOnLine : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
     private readonly GameReader _reader;
     private readonly DoorService _doors;
 
@@ -27,6 +30,9 @@ public sealed class DoorOnLine : IFightTactic
 
     /// <inheritdoc/>
     public int Order => 1000;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one of its own.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
 
     /// <summary>
     /// The closed door between her and the target this tick (on the line, or beside her while her moves get no shot),
@@ -51,18 +57,22 @@ public sealed class DoorOnLine : IFightTactic
     }
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
         var closedDoor = Find(context);
-        if (closedDoor is not null && _doors.CanTry(player.Area, closedDoor))
-        {
-            // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's.)
-            await _doors.OpenBetweenAsync(closedDoor, context.Session.Name, player.Area, context.Grid, cancellationToken: cancellationToken).ConfigureAwait(false);
-            return TacticResult.Handled;
-        }
-
-        return TacticResult.Pass;
+        if (closedDoor is null || !_doors.CanTry(player.Area, closedDoor))
+            yield break;
+        // (Stage 31: the opening, its wait and lines, and the door that does not open, are the DoorService's; its steps the fight's.)
+        await foreach (var mark in _doors.OpenBetween(closedDoor, context.Session.Name, player.Area, context.Grid)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        result.Value = TacticResult.Handled;
     }
 }

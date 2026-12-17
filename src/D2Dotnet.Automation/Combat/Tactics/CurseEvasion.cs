@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Survival;
@@ -22,8 +24,13 @@ namespace D2Dotnet.Automation.Combat;
 /// a landing clear of them all. Once a curse; but for that the fight goes on: what cursed her dies by her attacks, not by
 /// waiting.
 /// </summary>
-public sealed class CurseEvasion : IFightTactic
+public sealed class CurseEvasion : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     /// <summary>How many monsters, and how near, she hops away from while cursed.</summary>
     public const int Crowd = 3, Near = 14;
 
@@ -76,7 +83,13 @@ public sealed class CurseEvasion : IFightTactic
     private AreaId Town => _acts.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (session, player) = (context.Session, context.Player);
@@ -84,7 +97,7 @@ public sealed class CurseEvasion : IFightTactic
         if (curses.Count == 0 || player.Area == Town)
         {
             _hopped = false;
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         }
 
         var now = Now();
@@ -93,18 +106,18 @@ public sealed class CurseEvasion : IFightTactic
         _seen = now;
         if (_hopped || _monsters.Enemies(player.Position, Near).Count() is var close && close < Crowd
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         var fire = _hazards.GroundFire();
         var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
                 _walked is null ? null : p => _walked.Since(player.Area, p), reach: RangedPositioning.CastRange) is not { } to)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         _hopped = true;
         session.CurseHops++;
-        _reporter.Step = $"teleporting out of {close} monsters round her while cursed";
+        yield return new RoutineMark($"teleporting out of {close} monsters round her while cursed");
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.DistanceTo(to)):0} from the nearest.");
-        return TacticResult.Handled;
+        { result.Value = TacticResult.Handled; yield break; }
     }
 }

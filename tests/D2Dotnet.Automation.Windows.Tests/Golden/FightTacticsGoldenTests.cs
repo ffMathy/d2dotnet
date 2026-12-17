@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Tests.Diagnostics;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
@@ -49,12 +50,13 @@ public sealed class FightTacticsGoldenTests
                     var engine = kept.Engine(bot, bot.Get<GameReader>());
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
+                    var before = kept.Reporter.Step;
                     var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
                               + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is Rest ? "the rest" : by.GetType().Name)} "
                               + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
                               + (kept.Moves.Count > 0 ? $"; {string.Join(", ", kept.Moves)}" : "")
-                              + (kept.Reporter.Step is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
+                              + (kept.Said(before) is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
                 }
             }
         }
@@ -84,12 +86,13 @@ public sealed class FightTacticsGoldenTests
                     var engine = kept.WholeEngine(bot, bot.Get<GameReader>());
                     var now = kept.Clock.Time.GetUtcNow().UtcDateTime;
                     var session = new FightSession(target.Id, target, target.Class.ToString(), now, now.AddSeconds(12));
+                    var before = kept.Reporter.Step;
                     var (by, result) = await engine.TickAsync(new FightContext(session, player, target, bot.GridHere));
                     lines.Add($"  {target.Type} {target.Class} {target.Id.Value} at {F(target.Position.DistanceTo(player.Position))}, life {target.LifePercent}%, "
                               + $"mods [{string.Join(",", target.Mods)}]: {(by is null ? "none" : by is KeptDoor ? nameof(DoorOnLine) : by is ForCombatKinds gated ? gated.Inner.GetType().Name : by.GetType().Name)} "
                               + $"{result.Verdict}{(result.Outcome is { } outcome ? $" ({outcome})" : "")}"
                               + (kept.Moves.Count > 0 ? $"; {string.Join(", ", kept.Moves)}" : "")
-                              + (kept.Reporter.Step is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
+                              + (kept.Said(before) is { Length: > 0 } step ? $"; step \"{step}\"" : ""));
                 }
             }
         }
@@ -145,7 +148,10 @@ public sealed class FightTacticsGoldenTests
 
         public FakeClock Clock { get; } = new();
 
-        public ActivityReporter Reporter { get; } = new();
+        public TellingReporter Reporter { get; } = new();
+
+        // What the tick said: the last step told in it, not the one from before it that the runner puts back at its end.
+        public string Said(string before) => Reporter.Told.LastOrDefault(s => s != before) ?? "";
 
         public List<string> Moves { get; } = [];
 

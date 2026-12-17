@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -15,8 +17,13 @@ namespace D2Dotnet.Automation.Combat;
 /// One that throws lightning when hit (Lightning Enchanted, a scarab's charged bolts): a few steps off first, to 10 or
 /// more with a clear shot, at most 3 times a fight; not when it cannot be done.
 /// </summary>
-public sealed class AvoidRetaliation : IFightTactic
+public sealed class AvoidRetaliation : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly MonsterQueries _monsters;
     private readonly IStraightWalk _walk;
     private readonly IActivityReporter _reporter;
@@ -42,7 +49,13 @@ public sealed class AvoidRetaliation : IFightTactic
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -70,11 +83,11 @@ public sealed class AvoidRetaliation : IFightTactic
             session.ShockSteps++;
             session.ShockFrom = player.Position;
             Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
-            _reporter.Step = $"fighting {name} {id.Value} (off a lightning thrower)";
+            yield return new RoutineMark($"keeping off the line of the {name}'s lightning");
             await _walk.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
-            return TacticResult.Handled;
+            { result.Value = TacticResult.Handled; yield break; }
         }
 
-        return TacticResult.Pass;
+        { result.Value = TacticResult.Pass; yield break; }
     }
 }

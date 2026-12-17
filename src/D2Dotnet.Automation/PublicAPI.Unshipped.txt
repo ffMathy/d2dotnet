@@ -2506,3 +2506,58 @@ D2Dotnet.Automation.Navigation.WarpTraveler.Runner.get -> D2Dotnet.Automation.St
 D2Dotnet.Automation.Navigation.WarpTraveler.Runner.init -> void
 D2Dotnet.Automation.Navigation.WaypointTraveler.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Navigation.WaypointTraveler.Runner.init -> void
+D2Dotnet.Automation.Combat.Approach.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.Approach.Runner.init -> void
+D2Dotnet.Automation.Combat.Approach.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.AttackTarget.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.AttackTarget.Runner.init -> void
+D2Dotnet.Automation.Combat.AttackTarget.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.AvoidRetaliation.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.AvoidRetaliation.Runner.init -> void
+D2Dotnet.Automation.Combat.AvoidRetaliation.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.ClearLine.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.ClearLine.Runner.init -> void
+D2Dotnet.Automation.Combat.ClearLine.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.CurseEvasion.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.CurseEvasion.Runner.init -> void
+D2Dotnet.Automation.Combat.CurseEvasion.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.DeathNovaDodge.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.DeathNovaDodge.Runner.init -> void
+D2Dotnet.Automation.Combat.DeathNovaDodge.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.DiabloBeamDodge.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.DiabloBeamDodge.Runner.init -> void
+D2Dotnet.Automation.Combat.DiabloBeamDodge.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.DoorOnLine.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.DoorOnLine.Runner.init -> void
+D2Dotnet.Automation.Combat.DoorOnLine.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.FightEngine.Tick(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<(D2Dotnet.Automation.Combat.IFightTactic? By, D2Dotnet.Automation.Combat.TacticResult Result)>! ticked) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.ForCombatKinds.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.IFightTacticSteps
+D2Dotnet.Automation.Combat.IFightTacticSteps.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.Kite.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.Kite.Runner.init -> void
+D2Dotnet.Automation.Combat.Kite.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.LayTraps.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.LayTraps.Runner.init -> void
+D2Dotnet.Automation.Combat.LayTraps.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.LineOfSight.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.LineOfSight.Runner.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.MercenaryRescue.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.MercenaryRescue.Runner.init -> void
+D2Dotnet.Automation.Combat.MercenaryRescue.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.MoveIntoReach.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.MoveIntoReach.Runner.init -> void
+D2Dotnet.Automation.Combat.MoveIntoReach.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.NoDamageReposition.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.NoDamageReposition.Runner.init -> void
+D2Dotnet.Automation.Combat.NoDamageReposition.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.OutOfThePack.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.OutOfThePack.Runner.init -> void
+D2Dotnet.Automation.Combat.OutOfThePack.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.TacticTries
+D2Dotnet.Automation.Combat.ToTheRaiser.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.ToTheRaiser.Runner.init -> void
+D2Dotnet.Automation.Combat.ToTheRaiser.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Combat.TacticTries.RunAsync(D2Dotnet.Automation.Combat.IFightTacticSteps! tactic, D2Dotnet.Automation.Combat.FightContext! context, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+static D2Dotnet.Automation.Combat.TacticTries.Tried(D2Dotnet.Automation.Combat.IFightTactic! tactic, D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!

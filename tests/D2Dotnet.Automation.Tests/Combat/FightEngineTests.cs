@@ -272,7 +272,7 @@ public sealed partial class FightEngineTests
         Assert.False(move.Quick);
         // (Walked: the line said before the walk, and the step.)
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: walking to", StringComparison.Ordinal));
-        Assert.Equal("fighting Zombie 1 (away from the boss)", f.Reporter.Step);
+        Assert.Contains("walking away from the boss, fighting the Zombie", f.Reporter.Told);
         Assert.Equal(1, context.Session.BossKites);
         // A plain monster that close, or forty moves done: not this rule.
         context.Session.BossKites = 40;
@@ -518,7 +518,7 @@ public sealed partial class FightEngineTests
         Assert.True(HazardService.FromRay(diablo.Position, Here, hop.Point) >= 6);
         Assert.InRange(hop.Point.DistanceTo(diablo.Position), 14, 24);
         Assert.Equal(["out of Diablo's lightning"], f.Fight.Proofs);
-        Assert.Equal("fighting Diablo 1 (out of his lightning)", f.Reporter.Step);
+        Assert.Contains("out of Diablo's lightning", f.Reporter.Told);
         // At most once a second.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(1100));
@@ -551,7 +551,7 @@ public sealed partial class FightEngineTests
         var to = Assert.Single(f.Fight.Walks);
         Assert.True(to.DistanceTo(beetle.Position) >= 10);
         Assert.Equal(Here, context.Session.ShockFrom);
-        Assert.Equal("fighting DungSoldier 1 (off a lightning thrower)", f.Reporter.Step);
+        Assert.Contains("keeping off the line of the DungSoldier's lightning", f.Reporter.Told);
         // The step got her nowhere (she still stands where it started): she fights from here, no more steps this fight.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(3, context.Session.ShockSteps);

@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
@@ -13,8 +15,13 @@ namespace D2Dotnet.Automation.Combat;
 // stationary build has played live (stage 44 proves it on the Paladin).
 
 /// <summary>A melee or stationary build out of reach of the target: walks to the spot its positioning gives.</summary>
-public sealed class MoveIntoReach : IFightTactic
+public sealed class MoveIntoReach : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly ICharacterProfileProvider _profiles;
     private readonly MeleePositioning _melee;
     private readonly HammerPositioning _hammers;
@@ -53,31 +60,37 @@ public sealed class MoveIntoReach : IFightTactic
     };
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         if (positioning.SpotToAttackFrom(player, target, context.Grid) is not { } spot || spot == player.Position)
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
-            return TacticResult.End("no shot");
+            { result.Value = TacticResult.End("no shot"); yield break; }
         }
 
-        _reporter.Step = $"walking into reach of the {session.Name}";
+        yield return new RoutineMark($"walking into reach of the {session.Name}");
         var before = player.Position;
         await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
         if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
         {
             CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_player.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
-            return TacticResult.End("no shot");
+            { result.Value = TacticResult.End("no shot"); yield break; }
         }
 
         session.MovesWithoutAttack++;
-        return TacticResult.Handled;
+        { result.Value = TacticResult.Handled; yield break; }
     }
 }

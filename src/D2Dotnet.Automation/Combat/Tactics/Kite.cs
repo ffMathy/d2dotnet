@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -17,8 +19,13 @@ namespace D2Dotnet.Automation.Combat;
 /// A danger at arm's length (a boss, a champion, two or more, or one while her life is low), or a mana drainer close:
 /// a step back to where none is near with a clear shot, a few times a fight.
 /// </summary>
-public sealed class Kite : IFightTactic
+public sealed class Kite : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly MonsterQueries _monsters;
     private readonly HazardService _hazards;
     private readonly FlinchWatch _flinches;
@@ -62,7 +69,13 @@ public sealed class Kite : IFightTactic
     private AreaId Town => _acts.Act.Levels.First(l => l.Id.IsTown()).Id;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -132,7 +145,7 @@ public sealed class Kite : IFightTactic
                 session.Kites++;
             session.LastKite = Now();
             session.KiteFrom = drainerClose ? null : player.Position;
-            _reporter.Step = $"fighting {name} {id.Value} (stepping back)";
+            yield return new RoutineMark($"stepping back from the {name}");
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
             // slow); it lands where the cursor points, within its reach.
             var stepWatch = System.Diagnostics.Stopwatch.StartNew();
@@ -141,10 +154,10 @@ public sealed class Kite : IFightTactic
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
                 { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
             Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
-            return TacticResult.Handled;
+            { result.Value = TacticResult.Handled; yield break; }
         }
 
-        return TacticResult.Pass;
+        { result.Value = TacticResult.Pass; yield break; }
     }
 
     // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana

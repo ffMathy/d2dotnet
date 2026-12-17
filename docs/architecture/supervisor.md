@@ -157,7 +157,10 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   words, the step is written only when it changes, and the step from before is put back when a task, or a whole run,
   ends. The `Step = outer` lines that put it back by hand are gone where the code is a routine; those of the leaves
   (tactics, buffs, the town portal) go when their layer is converted. The hang probe's detail (the spot she walks to,
-  the steps left) is `Where`, never the panel's step. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  the steps left) is `Where`, never the panel's step. The fight's tactics of steps are `IFightTacticSteps` (`Try(context, result)`; the shipped
+  `IFightTactic` stays for a tactic of one action), nested in the round by `FightEngine.Tick`: 15 tactics that told the
+  panel and `DoorOnLine` (which nests the door's own routine), with `ForCombatKinds` passing its inner one through. Their
+  steps say what the tactic does inside the task "fighting the Flayer" ("stepping back from the Flayer"), never a unit's id. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

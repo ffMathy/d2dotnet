@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -11,8 +13,13 @@ namespace D2Dotnet.Automation.Combat;
 /// pack. Only a walk was thought of before, and a walk into a pack is not taken: in Tal Rasha's Tomb six fights with an
 /// Unraveler ended with no shot at it, and it raised its Burning Dead meanwhile.
 /// </summary>
-public sealed class ToTheRaiser : IFightTactic
+public sealed class ToTheRaiser : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly MonsterQueries _monsters;
     private readonly RaiserReach _reach;
     private readonly IAttackStrategy _attack;
@@ -45,20 +52,26 @@ public sealed class ToTheRaiser : IFightTactic
     public int Order => 950;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, raiser, grid, session) = (context.Player, context.Target, context.Grid, context.Session);
         if (session.RaiserHops >= MostHops || !_monsters.IsSummoner(raiser) || _reach.ShotFrom(player, raiser, grid))
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         var inRange = player.Position.DistanceTo(raiser.Position) <= RangedPositioning.CastRange && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         session.RaiserHops++;
-        _reporter.Step = $"hopping to where she can shoot the {session.Name}, which raises the others";
+        yield return new RoutineMark($"hopping to where she can shoot the {session.Name}, which raises the others");
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, which raises the others ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");
-        return TacticResult.Handled;
+        { result.Value = TacticResult.Handled; yield break; }
     }
 }

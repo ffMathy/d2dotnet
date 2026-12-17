@@ -92,7 +92,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await new AttackTarget(attack, f.Reporter, f.Clock).TryAsync(context)));
         Assert.Equal(["attack 2", "attack 1"], attack.Attacks);
         Assert.Equal((1, 1, 0), (context.Session.Attacks, context.Session.CastsWithoutDamage, context.Session.MovesWithoutAttack));
-        Assert.Equal("fighting Zombie 1", f.Reporter.Step);
+        Assert.Contains("attacking the Zombie", f.Reporter.Told);
     }
 
     // ---- DoorOnLine, LineOfSight ----
@@ -150,7 +150,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(1, context.Session.MovesWithoutAttack);
         var move = Assert.Single(f.Movement.Moves);
         Assert.True(move.OnFootFirst && move.Quick == true && move.Straight == true);
-        Assert.Equal("fighting Zombie 1 (to a clear shot)", f.Reporter.Step);
+        Assert.Contains("to a clear shot at the Zombie", f.Reporter.Told);
         // A clear line: not this rule's tick.
         Assert.Equal(TacticResult.Pass, (await new LineOfSight(f.Monsters, Positioning(f), f.Movement, f.Reporter, 18).TryAsync(new Fixture().Context(target))));
         // Past four moves without a cast, round the wall towards it, unless where the way leads is crowded.
@@ -185,7 +185,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var walk = Assert.Single(f.Fight.Walks);
         Assert.InRange(walk.DistanceTo(Here), 4, 6.5);
-        Assert.Equal("fighting Zombie 1 (closer, out of range)", f.Reporter.Step);
+        Assert.Contains("closer to the Zombie, still out of range", f.Reporter.Told);
         // (The fake never moves her.) The second walk that got her nowhere: a teleport towards it, 6 or more from it.
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         var hop = Assert.Single(f.Movement.Blinks);
@@ -249,7 +249,7 @@ public sealed partial class FightEngineTests
         var move = Assert.Single(f.Movement.Moves);
         Assert.True(move.To.DistanceTo(new Point(102, 100)) >= 8 && move.To.DistanceTo(new Point(100, 102)) >= 8);
         Assert.True(move.Quick == true && move.Straight == true && !move.Fleeing);
-        Assert.Equal("fighting Zombie 1 (stepping back)", f.Reporter.Step);
+        Assert.Contains("stepping back from the Zombie", f.Reporter.Told);
         // (The fake moves never move her.) A step back that got her nowhere: no more of them this fight (6 with Teleport
         // and no boss about), she fights from here.
         f.Clock.Fake.Advance(TimeSpan.FromSeconds(2));
@@ -300,7 +300,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.Repositions);
         Assert.Single(f.Fight.Walks);
-        Assert.Equal("fighting Zombie 1 (past one in the way)", f.Reporter.Step);
+        Assert.Contains("past the one in the way to the Zombie", f.Reporter.Told);
         context.Session.Repositions = 4;
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(["attack 2"], attack.Attacks);
@@ -340,7 +340,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(0, context.Session.CastsWithoutDamage);
         Assert.Single(f.Fight.Walks);
-        Assert.Equal("fighting Zombie 1 (casts not hurting)", f.Reporter.Step);
+        Assert.Contains("to another spot: her casts are not hurting the Zombie", f.Reporter.Told);
     }
 
     // ---- CasterMeleeGiveUp ----

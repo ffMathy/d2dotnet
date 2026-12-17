@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -15,8 +17,13 @@ namespace D2Dotnet.Automation.Combat;
 // WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
-public sealed class Approach : IFightTactic
+public sealed class Approach : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
     private readonly IStraightWalk _walk;
@@ -65,7 +72,13 @@ public sealed class Approach : IFightTactic
     private const int CastRange = RangedPositioning.CastRange;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -80,10 +93,10 @@ public sealed class Approach : IFightTactic
             // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
             {
-                _reporter.Step = $"letting {name} {id.Value} come into range";
+                yield return new RoutineMark($"letting the {name} come into range");
                 // (A frame of the game, and the fight looks again.)
                 await Clock.DelayAsync(GameFrames.One, "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
-                return TacticResult.Handled;
+                { result.Value = TacticResult.Handled; yield break; }
             }
 
             // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
@@ -93,13 +106,13 @@ public sealed class Approach : IFightTactic
                     && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
-                return TacticResult.End("another in range");
+                { result.Value = TacticResult.End("another in range"); yield break; }
             }
 
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
-            _reporter.Step = $"fighting {name} {id.Value} (closer, out of range)";
+            yield return new RoutineMark($"closer to the {name}, still out of range");
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.
@@ -113,11 +126,11 @@ public sealed class Approach : IFightTactic
                 {
                     session.SpotTried = true;
                     Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}); to {spot} instead, {spot.DistanceTo(monster.Position):F0} from it and clear of them.");
-                    return TacticResult.Handled;
+                    { result.Value = TacticResult.Handled; yield break; }
                 }
 
                 Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
-                return TacticResult.End("no shot");
+                { result.Value = TacticResult.End("no shot"); yield break; }
             }
 
             await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -131,16 +144,16 @@ public sealed class Approach : IFightTactic
                     && (await _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
                 {
                     Log($"Could not walk closer to {name}: teleported to {hopTo}.");
-                    return TacticResult.Handled;
+                    { result.Value = TacticResult.Handled; yield break; }
                 }
 
                 Log($"Could not get closer to {name} ({_player.Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
-                return TacticResult.End("no shot");
+                { result.Value = TacticResult.End("no shot"); yield break; }
             }
 
-            return TacticResult.Handled;
+            { result.Value = TacticResult.Handled; yield break; }
         }
 
-        return TacticResult.Pass;
+        { result.Value = TacticResult.Pass; yield break; }
     }
 }

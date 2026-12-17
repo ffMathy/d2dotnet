@@ -113,14 +113,44 @@ public sealed class FightEngine : IMonsterFightSteps
     public async Task<(IFightTactic? By, TacticResult Result)> TickAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
+        var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
+        await Runner.RunAsync(Tick(context, ticked), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return ticked.Value;
+    }
+
+    /// <summary>
+    /// <see cref="TickAsync"/> as a routine: each tactic tried in turn (a tactic of steps nested, its steps the fight's), until
+    /// one does not pass; which one, and what it came to, put in <paramref name="ticked"/>.
+    /// </summary>
+    /// <param name="context">The fight's moment.</param>
+    /// <param name="ticked">Where the tactic that acted and its result go.</param>
+    public Routine Tick(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked) =>
+        cancellationToken => TickCore(context, ticked, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TickCore(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(ticked);
         foreach (var tactic in Tactics)
         {
-            var result = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
-            if (result.Verdict != TacticVerdict.Pass)
-                return (tactic, result);
+            var result = new StrongBox<TacticResult>(TacticResult.Pass);
+            if (tactic is IFightTacticSteps)
+            {
+                await foreach (var mark in TacticTries.Tried(tactic, context, result)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
+            else
+                result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
+
+            if (result.Value.Verdict != TacticVerdict.Pass)
+            {
+                ticked.Value = (tactic, result.Value);
+                yield break;
+            }
         }
 
-        return (null, TacticResult.Pass);
+        ticked.Value = (null, TacticResult.Pass);
     }
 
     /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
@@ -255,7 +285,10 @@ public sealed class FightEngine : IMonsterFightSteps
                 _mercenary.Value.CheckMercenaryKind();
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
                 yield return new RoutineMark("");
-                var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere), cancellationToken).ConfigureAwait(false);
+                var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
+                await foreach (var mark in Tick(new FightContext(session, player, monster, _grid.GridHere), ticked)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                var result = ticked.Value.Result;
                 if (result.Verdict == TacticVerdict.End)
                 {
                     outcome.Value = result.Outcome ?? "gave up";

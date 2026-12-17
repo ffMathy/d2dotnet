@@ -87,7 +87,7 @@ public sealed class BossKite : IFightTactic
                     if (m.Kind != MobilityKind.Walk)
                         return;
                     Said(teleported: false);
-                    _reporter.Step = $"fighting {name} {id.Value} (away from the boss)";
+                    _reporter.Step = $"walking away from the boss, fighting the {name}";
                 },
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (moved == MobilityKind.Blink)

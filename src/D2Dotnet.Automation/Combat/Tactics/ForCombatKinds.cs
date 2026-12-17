@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 
 namespace D2Dotnet.Automation.Combat;
@@ -8,7 +10,7 @@ namespace D2Dotnet.Automation.Combat;
 // profile is ranged today, so nothing changes for them.
 
 /// <summary>A tactic asked only for the combat kinds given (her profile's style); for the others it passes.</summary>
-public sealed class ForCombatKinds : IFightTactic
+public sealed class ForCombatKinds : IFightTacticSteps
 {
     private readonly ICharacterProfileProvider _profiles;
     private readonly HashSet<CombatKind> _kinds;
@@ -45,5 +47,13 @@ public sealed class ForCombatKinds : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         return AppliesTo(_profiles.For(context.Player)) ? await Inner.TryAsync(context, cancellationToken).ConfigureAwait(false) : TacticResult.Pass;
+    }
+
+    /// <inheritdoc/>
+    /// <remarks>The inner tactic's own routine (nested in the fight's round), or nothing for the other kinds.</remarks>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return AppliesTo(_profiles.For(context.Player)) ? TacticTries.Tried(Inner, context, result) : Routines.Do("", static _ => Task.CompletedTask);
     }
 }

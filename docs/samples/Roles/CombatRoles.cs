@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
@@ -33,6 +34,34 @@ internal static class CombatRoles
     // What is within 25 subtiles, the elites only.
     public static Task ElitesAsync(INearbyFight fight, CancellationToken cancellationToken) =>
         fight.FightNearbyAsync(25, worth: m => m.IsElite, cancellationToken);
+    #endregion
+
+    #region IFightTacticSteps
+    // A tactic of two steps: away from a monster that is too close, then a breath for her mana. Each step is a mark, so the
+    // panel says what she does and the fight can be ended between the two.
+    public sealed class StepBackThenBreathe(IMovement movement, IGameClock clock) : IFightTacticSteps
+    {
+        public int Order => 1700;
+
+        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+            TacticTries.RunAsync(this, context, new RoutineRunner(), cancellationToken);
+
+        public Routine Try(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result) => cancellationToken => Steps(context, result, cancellationToken);
+
+        private async IAsyncEnumerable<RoutineMark> Steps(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result,
+            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            var (player, target) = (context.Player, context.Target);
+            if (player.Position.DistanceTo(target.Position) > 5)
+                yield break;
+            yield return new RoutineMark($"stepping back from the {context.Session.Name}");
+            var away = new Point(player.Position.X * 2 - target.Position.X, player.Position.Y * 2 - target.Position.Y);
+            await movement.MoveToAsync(away, cancellationToken: cancellationToken);
+            yield return new RoutineMark("a breath for her mana");
+            await clock.DelayAsync(TimeSpan.FromMilliseconds(200), "breath", cancellationToken);
+            result.Value = TacticResult.Handled;
+        }
+    }
     #endregion
 
     #region INearbyFightSteps

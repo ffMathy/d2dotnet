@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 
@@ -209,4 +211,53 @@ public sealed class FightContext
     /// shot), null when none: one it could not try blocks the line for <c>LineOfSight</c> (stage 36: the old loop's local).
     /// </summary>
     public GameObject? ClosedDoor { get; set; }
+}
+
+/// <summary>An <see cref="IFightTactic"/> whose try is a routine: a tactic of more than one step (docs/architecture/supervisor.md 7.4).</summary>
+/// <remarks>
+/// <see cref="IFightTactic"/> shipped, so the routine is this interface's. The <see cref="FightEngine"/> nests it in the
+/// fight's round, so what the tactic does ("stepping back from the Flayer", "opening the door to it") shows under the fight
+/// and the fight can be ended between its steps. A tactic of one action stays an <see cref="IFightTactic"/>.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/CombatRoles.cs" region="IFightTacticSteps"/></example>
+public interface IFightTacticSteps : IFightTactic
+{
+    /// <summary>The tactic's try as a routine; what it came to is put in <paramref name="result"/> (left a pass when it does nothing).</summary>
+    /// <param name="context">The fight's moment.</param>
+    /// <param name="result">Where what it came to goes.</param>
+    Routine Try(FightContext context, StrongBox<TacticResult> result);
+}
+
+/// <summary>Tactics' tries as routines, of any <see cref="IFightTactic"/>.</summary>
+public static class TacticTries
+{
+    /// <summary>
+    /// The try of <paramref name="tactic"/> as a routine: its own when it is an <see cref="IFightTacticSteps"/>, else one
+    /// step that awaits <see cref="IFightTactic.TryAsync"/>.
+    /// </summary>
+    /// <param name="tactic">The tactic.</param>
+    /// <param name="context">The fight's moment.</param>
+    /// <param name="result">Where what it came to goes.</param>
+    public static Routine Tried(IFightTactic tactic, FightContext context, StrongBox<TacticResult> result)
+    {
+        ArgumentNullException.ThrowIfNull(tactic);
+        ArgumentNullException.ThrowIfNull(result);
+        return tactic is IFightTacticSteps steps
+            ? steps.Try(context, result)
+            : Routines.Do("", async cancellationToken => result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false));
+    }
+
+    /// <summary>Runs <paramref name="tactic"/>'s routine on its own (its <see cref="IFightTactic.TryAsync"/>).</summary>
+    /// <param name="tactic">The tactic.</param>
+    /// <param name="context">The fight's moment.</param>
+    /// <param name="runner">The runner (the one from dependency injection, which tells the panel).</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static async ValueTask<TacticResult> RunAsync(IFightTacticSteps tactic, FightContext context, RoutineRunner runner, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(tactic);
+        ArgumentNullException.ThrowIfNull(runner);
+        var result = new StrongBox<TacticResult>(TacticResult.Pass);
+        await runner.RunAsync(tactic.Try(context, result), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return result.Value;
+    }
 }

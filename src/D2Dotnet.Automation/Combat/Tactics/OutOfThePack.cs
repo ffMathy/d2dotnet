@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Data;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
@@ -20,8 +22,13 @@ namespace D2Dotnet.Automation.Combat;
 // among them, she fired one shot in 12 s.)
 // (One that blows up as it dies is out of a pack of its own: in the Durance of Hate four undead Stygian Dolls died beside her
 // and took 58% of her life within a second, 2026-12-14, 10:30:03. She shoots them from where she lands.)
-public sealed class OutOfThePack : IFightTactic
+public sealed class OutOfThePack : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     /// <summary>How near the enemies count, and how many are a pack she gets out of: her life going, no boss about.</summary>
     public const int Close = 8, Pack = 4;
 
@@ -151,7 +158,13 @@ public sealed class OutOfThePack : IFightTactic
     public int Order => 550;
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var player = context.Player;
@@ -161,7 +174,7 @@ public sealed class OutOfThePack : IFightTactic
             && (beside || _monsters.Enemies(player.Position, Reach).Any(m => BlowsUpOnHer(m, m.Position.DistanceTo(player.Position)))) is var blast
             && Deadly(player, close) is var deadly && Outpaced(player, close) is var outpaced && !blast && !deadly && !outpaced && pack < PackByBoss
             || now - _last < (blast || deadly ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         var near = _monsters.Enemies(player.Position, 45).ToList();
         // (Every monster near any landing she could hop to, not only those near her: a pack out of the way, just beyond, is not
         // to be drawn in by landing beside it. The user, 17 December 2026: fleeing, she should not attract even more monsters
@@ -173,7 +186,7 @@ public sealed class OutOfThePack : IFightTactic
         var unhurt = close.Count(m => _monsters.IsImmune(player, m)) >= PackByBoss;
         if (!boss && !blast && !unhurt && !deadly && !outpaced && (player.LifePercent >= 70 || pack < Pack) || player.Area.IsTown() || !_movement.Can(MobilityKind.Blink, new MoveContext(player))
             || Where() is not { } to)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         Point? Where()
         {
             var enemies = round.Select(m => m.Position).ToList();
@@ -187,11 +200,11 @@ public sealed class OutOfThePack : IFightTactic
 
         _last = now;
         context.Session.PackHops++;
-        _reporter.Step = $"hopping {(blast ? "clear of one that blows up as it dies" : outpaced ? $"out of {pack} monsters that hurt her faster than her potions heal" : $"out of {pack} monsters round her")}";
+        yield return new RoutineMark($"hopping {(blast ? "clear of one that blows up as it dies" : outpaced ? $"out of {pack} monsters that hurt her faster than her potions heal" : $"out of {pack} monsters round her")}");
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            return TacticResult.Pass;
+            { result.Value = TacticResult.Pass; yield break; }
         CombatLog.Line(_logger, $"Hopped out of the pack round her (life {player.LifePercent}%, {near.Count} about{(outpaced ? ", her potions outpaced" : "")}): to {to}, {near.Min(m => m.Position.DistanceTo(to)):0} from the nearest{(_walked is null ? "" : _walked.Knows(player.Area, to) ? ", the way she came" : ", new ground")}.");
-        return TacticResult.End("out of the pack");
+        { result.Value = TacticResult.End("out of the pack"); yield break; }
     }
 
     /// <summary>
