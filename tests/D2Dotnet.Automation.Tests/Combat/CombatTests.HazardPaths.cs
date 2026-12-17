@@ -83,6 +83,20 @@ public sealed partial class CombatTests(ITestOutputHelper output)
         Assert.Equal(plain[^1], grid.With(GroundCosts.Of([new DearPatch("the fire", new Point(180, 100), 5, 60)])).FindTeleportPath(Here, new Point(180, 100), maxHop: 25)![^1]);
     }
 
+    // (The user, 17 December 2026: the teleport path should heavily penalize monsters and packs. The Ruined Temple: fourteen at
+    // her second landing.) A pack round the plain path's first landing: the weighed path lands clear of it, a hop or two longer.
+    [Fact]
+    public void A_teleport_path_lands_clear_of_a_pack()
+    {
+        var grid = Open();
+        var plain = grid.FindTeleportPath(Here, new Point(180, 100), maxHop: 25)!;
+        IReadOnlyList<Point> pack = [.. Enumerable.Range(0, 8).Select(i => new Point(plain[0].X + i % 3 - 1, plain[0].Y + i / 3 - 1))];
+        float Cost(Point p) => Math.Min(8, pack.Sum(m => m.DistanceTo(p) <= 6 ? 1f : m.DistanceTo(p) <= 12 ? 0.4f : 0));
+        var weighed = grid.FindTeleportPath(Here, new Point(180, 100), 25, null, null, Cost)!;
+        Assert.All(weighed.SkipLast(1), p => Assert.True(pack.All(m => m.DistanceTo(p) > 6), $"{p} lands in the pack"));
+        Assert.InRange(weighed.Count, plain.Count, plain.Count + 2);
+    }
+
     // The same wall of a Fire Wall's flames, to two who take it differently: by their life and what their resistance stops.
     [GoldenFact]
     public void What_it_costs_is_what_it_takes_of_her_whoever_she_is()

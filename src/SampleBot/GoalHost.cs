@@ -165,6 +165,8 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         {
             screenshots.Screenshot("stopped");
             Console.WriteLine($"Stopped: {stopped.Message}");
+            // (Where it came from: three stops on "Not in a game any more." while leaving for a new game, 17 December 2026.)
+            log.Activity.Write($"Stopped at: {stopped.StackTrace?.ReplaceLineEndings(" | ")}");
             return 2;
         }
         catch (LowLifeException low)

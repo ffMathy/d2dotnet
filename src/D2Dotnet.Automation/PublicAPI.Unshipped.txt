@@ -2371,3 +2371,5 @@ D2Dotnet.Automation.Combat.FightEngine.Names.init -> void
 D2Dotnet.Automation.Quests.QuestServices.UntilLandedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Combat.OutOfThePack.Reserve.get -> System.Func<D2Dotnet.Game.MainPlayer!, double>?
 D2Dotnet.Automation.Combat.OutOfThePack.Reserve.init -> void
+D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.init -> void

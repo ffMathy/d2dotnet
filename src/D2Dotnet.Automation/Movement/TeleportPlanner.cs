@@ -53,6 +53,34 @@ public sealed partial class TeleportPlanner
     /// <summary>How far one Teleport reaches.</summary>
     public TeleportOptions Options => _options;
 
+    /// <summary>
+    /// Where the enemies known now stand (null: none weighed), read once for each look at the path: each landing on a teleport path costs more for every one near it,
+    /// so the path goes round a pack where the way round is worth it, and it is worked out again when more come into sight
+    /// ahead.
+    /// </summary>
+    // (The user, 17 December 2026: "She seems to also teleport straight into a pack of monsters. The A* pathfinding for teleport
+    // should heavily penalize monsters and monster packs." The Ruined Temple, 16:56:53: the path planned on arriving, its second
+    // landing 0 known within 12; fourteen there when she landed.)
+    public Func<IReadOnlyList<Point>>? Enemies { get; init; }
+
+    // What landing among them costs, in hops: a monster within Close a whole hop, one within Near some of one; a pack at most
+    // MostForMonsters (a few hops round are worth more than a landing in a pack, which costs a fight or a flight).
+    private const int Close = 6, Near = 12;
+    private const float ForNear = 0.4f, MostForMonsters = 8;
+    private float _monstersWeighed;
+    private IReadOnlyList<Point> _known = [];
+
+    private float MonsterCost(Point landing)
+    {
+        var cost = 0f;
+        foreach (var m in _known)
+            if (m.DistanceTo(landing) is var off && off <= Near)
+                cost += off <= Close ? 1 : ForNear;
+        return Math.Min(MostForMonsters, cost);
+    }
+
+    private float MonsterCost(IEnumerable<Point> landings) => Enemies is null ? 0 : landings.SkipLast(1).Sum(MonsterCost);
+
     /// <summary>The teleport path followed now (each landing, not where she stood), or null.</summary>
     public IReadOnlyList<Point>? Path => _teleportPath;
 
@@ -142,6 +170,7 @@ public sealed partial class TeleportPlanner
         var me = _player.Player();
         var at = me.Position;
         var next = -1;
+        _known = Enemies?.Invoke() ?? [];
         if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
         {
             if (at.DistanceTo(_teleportFrom) <= _options.AtLandingWithin)
@@ -168,6 +197,9 @@ public sealed partial class TeleportPlanner
             // (A fire fell on a landing ahead since: worked out again, once for each that did.)
             if (next >= 0 && Burning(grid, plan.Skip(next)) is var burns)
                 (next, _weighed) = (burns > _weighed + 1 ? -1 : next, Math.Min(_weighed, burns));
+            // (Monsters came into sight at a landing ahead since: worked out again, as for a fire.)
+            if (next >= 0 && MonsterCost(plan.Skip(next)) is var crowded)
+                (next, _monstersWeighed) = (crowded > _monstersWeighed + 1 ? -1 : next, Math.Min(_monstersWeighed, crowded));
         }
 
         if (next < 0)
@@ -181,7 +213,8 @@ public sealed partial class TeleportPlanner
             IReadOnlyList<Point>? found;
             var watch = _clock.Time.GetTimestamp();
             // (Bot's Timed block: logged when it took over 100 ms, where the character idles.)
-            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)));
+            found = grid.FindTeleportPath(at, target, _options.Reach, (dx, dy) => CanTeleportBySurely(dx, dy, halfWidth), p => !_badLandings.Contains((area, p)),
+                Enemies is null ? null : MonsterCost);
             var tookMs = _clock.Time.GetElapsedTime(watch).TotalMilliseconds;
             if (tookMs > 100)
                 Log(_logger, $"Slow: finding the teleport path to {target} took {tookMs:F0} ms.");
@@ -194,8 +227,9 @@ public sealed partial class TeleportPlanner
 
             (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom) = (found, target, area, at);
             _weighed = Burning(grid, found);
+            _monstersWeighed = MonsterCost(found);
             Log(_logger, $"Teleport path to {target}: {found.Count} hops ({string.Join(", ", found.Select(p => $"{p.X},{p.Y}"))}), "
-                + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walkSteps} steps; found in {(long)tookMs} ms.");
+                + $"{at.DistanceTo(target):F0} off as the crow flies, the walk {walkSteps} steps{(Enemies is null ? "" : $", {_monstersWeighed:0.#} hops' worth of monsters at its landings")}; found in {(long)tookMs} ms.");
             next = 0;
         }
 

@@ -255,7 +255,11 @@ public static partial class AutomationServiceCollectionExtensions
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
         // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.
         services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
-            sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>()));
+            sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>())
+        {
+            // (The enemies within two screens of her, each landing weighed by those near it.)
+            Enemies = () => [.. sp.GetRequiredService<MonsterQueries>().Enemies(sp.GetRequiredService<HeartbeatPlayer>().Player().Position, 80).Select(m => m.Position)],
+        });
 
         // Every role above these (stage 69, step 21: were built by hand by the SampleBot's Bot), one each, resolved on first
         // use; what Bot passed as a Lazy is a Lazy still, so the graph is built in the same order as Bot built it.

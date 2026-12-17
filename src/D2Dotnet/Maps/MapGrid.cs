@@ -564,7 +564,22 @@ public sealed partial class MapGrid
     /// <param name="canLand">Whether a landing may be used (one that failed left out); every one when null.</param>
     /// <param name="spacing">How far apart the landings looked at are.</param>
     public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop = null,
-        Func<Point, bool>? canLand = null, int spacing = 3)
+        Func<Point, bool>? canLand = null, int spacing = 3) => FindTeleportPath(from, to, maxHop, canHop, canLand, null, spacing);
+
+    /// <summary>
+    /// As <see cref="FindTeleportPath(Point, Point, float, Func{int, int, bool}?, Func{Point, bool}?, int)"/>, each landing on
+    /// the way (not the goal) costing <paramref name="landingCost"/> more, in hops: what stands there (a pack of monsters) is
+    /// gone round when the way round is worth it.
+    /// </summary>
+    /// <param name="from">Where she stands.</param>
+    /// <param name="to">Where she goes.</param>
+    /// <param name="maxHop">How far one hop reaches.</param>
+    /// <param name="canHop">Whether a hop by that offset can be cast (all, when null).</param>
+    /// <param name="canLand">Whether she may land there (all walkable, when null).</param>
+    /// <param name="landingCost">What landing there costs besides the hop, in hops (none, when null).</param>
+    /// <param name="spacing">The lattice the landings are on.</param>
+    public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop,
+        Func<Point, bool>? canLand, Func<Point, float>? landingCost, int spacing = 3)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxHop, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(spacing, 1);
@@ -670,7 +685,7 @@ public sealed partial class MapGrid
 
         void Relax(Point a, Point b, float atA)
         {
-            var c = atA + 1 + PerSubtile * Length(a, b) + (b == goal ? 0 : LandingCost(b));
+            var c = atA + 1 + PerSubtile * Length(a, b) + (b == goal ? 0 : LandingCost(b) + (landingCost?.Invoke(b) ?? 0));
             if (cost.TryGetValue(b, out var known) && known <= c)
                 return;
             cost[b] = c;
