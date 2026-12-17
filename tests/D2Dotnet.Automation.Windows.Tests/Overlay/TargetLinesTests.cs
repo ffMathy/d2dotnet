@@ -33,9 +33,21 @@ public sealed class TargetLinesTests
             Assert.True(icon is not null, $"{skill} has no icon");
             // (Square icons with something drawn on them: one picture of the sheet, not the sheet or an empty cel.)
             Assert.InRange(icon.Width, 24, 128);
-            Assert.Equal(icon.Width, icon.Height);
+            // (Nearly square: a cel of the Sorceress's sheet is 67 by 65, the picture with the gap after it.)
+            Assert.InRange(icon.Width - icon.Height, 0, 4);
             Assert.Contains(Enumerable.Range(0, icon.Width * icon.Height), i => icon.Pixels.Span[i * 4 + 3] > 0);
         }
+
+        // (Each a whole picture of its sheet, its frame's rivets in both top corners, not a cut across two: at 65 of the
+        // Sorceress's 67 each slid into the next.)
+        foreach (var skill in skills)
+        {
+            var icon = art.Of(skill)!;
+            bool Drawn(int x, int y) => icon.Pixels.Span[(y * icon.Width + x) * 4 + 3] > 200;
+            Assert.True(Drawn(3, 3) && Drawn(icon.Width - 4, 3) && Drawn(3, icon.Height - 4) && Drawn(icon.Width - 4, icon.Height - 4), $"{skill}'s icon is cut across two");
+        }
+
+        Assert.Equal(67, art.Of(SkillId.FrozenOrb)!.Width);
 
         // (Two skills, two pictures.)
         Assert.False(art.Of(SkillId.Meteor)!.Pixels.Span.SequenceEqual(art.Of(SkillId.FrozenOrb)!.Pixels.Span));

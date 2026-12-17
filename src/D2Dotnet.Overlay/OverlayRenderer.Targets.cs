@@ -43,7 +43,8 @@ public sealed partial class OverlayRenderer
             if (target.Icon is { } icon)
             {
                 var side = 30 * scale;
-                var box = new RectangleF(to.X + 8 * scale, to.Y - side - 8 * scale, side, side);
+                // (Centred over where the line ends, just above it: beside it, up and right, it read as another target's.)
+                var box = new RectangleF(to.X - side / 2, to.Y - side - 14 * scale, side, side * icon.Height / icon.Width);
                 g.DrawImage(BitmapOf(icon), box, new RectangleF(0, 0, icon.Width, icon.Height), GraphicsUnit.Pixel);
                 using var frame = new Pen(colour, 1.5f * scale);
                 g.DrawRectangle(frame, box.X, box.Y, box.Width, box.Height);
