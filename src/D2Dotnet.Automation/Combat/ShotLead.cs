@@ -31,6 +31,7 @@ public sealed class ShotLead
     private readonly IPlayerGrid? _grid;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
+    private readonly MonsterMotionTracker _motion;
 
     // The last led shot, until it should have hit, and how many did.
     private (UnitId Target, int? Life, DateTimeOffset Arrives)? _flying;
@@ -50,6 +51,7 @@ public sealed class ShotLead
         ArgumentNullException.ThrowIfNull(motion);
         ArgumentNullException.ThrowIfNull(reader);
         (_traits, _forecast, _reader, _grid, _time, _logger) = (traits, new BlastForecast(motion), reader, grid, time ?? TimeProvider.System, logger ?? NullLogger.Instance);
+        _motion = motion;
     }
 
     /// <summary>The aim ahead of a target.</summary>
@@ -75,7 +77,10 @@ public sealed class ShotLead
         if (_forecast.PositionIn(target, TimeSpan.FromSeconds(release), fronts) is not { } leaves)
             return Unled("its way not known yet");
         if (leaves == target.Position)
-            return Unled("standing or stopping in front");
+            // (Which of the two: a monster can keep one subtile some 400 ms between steps, and be taken for standing.)
+            return Unled(_motion.VelocityOf(target) is { } v && (v.X != 0 || v.Y != 0) ? "stopping in front of her or the mercenary"
+                : _motion.StillFor(target) is var still && still >= TimeSpan.FromSeconds(1) ? "standing a second or more"
+                : "standing under a second");
         // Where it will be when a missile sent there arrives there: found by going over it a few times.
         var (at, flight) = (leaves, 0.0);
         for (var round = 0; round < 4; round++)

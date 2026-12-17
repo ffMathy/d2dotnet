@@ -159,6 +159,9 @@ public sealed class FightSession
     /// <summary>Walks closer that did not move her.</summary>
     public int ApproachFailures { get; set; }
 
+    /// <summary>Whether she has gone once to a spot clear of a crowd to shoot it from (<c>Approach</c>).</summary>
+    public bool SpotTried { get; set; }
+
     /// <summary>The target's animation modes seen, in order (a river stalker's, to tell when it hides under water).</summary>
     public List<uint> ModesSeen { get; } = [];
 

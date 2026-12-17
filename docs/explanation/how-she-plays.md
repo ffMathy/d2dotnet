@@ -51,6 +51,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Teleporting round packs**: every landing on her way costs more for each monster she knows of near it, so her
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
   into sight ahead.
+- **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
+  spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
   seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
   counted as life she still has, so a full belt keeps her fighting where an empty one takes her out.

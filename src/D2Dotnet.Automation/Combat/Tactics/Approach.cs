@@ -54,6 +54,12 @@ public sealed class Approach : IFightTactic
     /// <summary>The moment one that comes is waited for (with <see cref="Motion"/>).</summary>
     public IGameClock? Clock { get; init; }
 
+    /// <summary>
+    /// Where she shoots from when the way closer leads into a crowd: a spot in range, clear of the others, gone to (by
+    /// teleport where she can) instead of giving the target up. Null: the target is given up.
+    /// </summary>
+    public IPositioning? Positioning { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private const int CastRange = RangedPositioning.CastRange;
@@ -94,6 +100,17 @@ public sealed class Approach : IFightTactic
             if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
                 || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
             {
+                // A spot in range and clear of them instead, once a target: the High Council stood together behind the
+                // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times
+                // over (Travincal, Hell, 17 December 2026).
+                if (Positioning?.SpotToAttackFrom(player, monster, grid) is { } spot && spot != player.Position && !session.SpotTried
+                    && (await _movement.MoveAsync(new MoveRequest(spot) { Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
+                {
+                    session.SpotTried = true;
+                    Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}); to {spot} instead, {spot.DistanceTo(monster.Position):F0} from it and clear of them.");
+                    return TacticResult.Handled;
+                }
+
                 Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
                 return TacticResult.End("no shot");
             }

@@ -2375,3 +2375,7 @@ D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.get -> System.Func<System.C
 D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.init -> void
 D2Dotnet.Automation.Diagnostics.IScreenRecording
 D2Dotnet.Automation.Diagnostics.IScreenRecording.Dump(string! reason) -> string?
+D2Dotnet.Automation.Combat.FightSession.SpotTried.get -> bool
+D2Dotnet.Automation.Combat.FightSession.SpotTried.set -> void
+D2Dotnet.Automation.Combat.Approach.Positioning.get -> D2Dotnet.Automation.Combat.IPositioning?
+D2Dotnet.Automation.Combat.Approach.Positioning.init -> void

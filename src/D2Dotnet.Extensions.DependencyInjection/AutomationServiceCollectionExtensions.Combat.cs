@@ -232,7 +232,7 @@ public static partial class AutomationServiceCollectionExtensions
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()),
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()), profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Motion = sp.Get<MonsterMotionTracker>(), Clock = clock },
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles),
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()), profiles, ForCombatKinds.RangedKinds),
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),
