@@ -55,10 +55,13 @@ public sealed class DeathNovaDodge : IFightTactic
     }
 
     /// <summary>A monster's life (percent) at which it counts as about to die: her next shots may kill it.</summary>
-    public int AboutToDieAt { get; init; } = 40;
+    // (40 was too late: her orbs and balls on their way kill from more, and the nova hit her too often, 17 December 2026.)
+    public int AboutToDieAt { get; init; } = 60;
 
     /// <summary>The subtiles kept beyond the nova's reach (the monster moves; so does she while it is cast).</summary>
-    public double Margin { get; init; } = 2;
+    // (2 left her 15 away of a 15.7 reach: the monster walks after her and a teleport lands a few subtiles off, and she
+    // stepped six times for one Horror in a second, 17 December 2026.)
+    public double Margin { get; init; } = 6;
 
     /// <summary>How far a missile flies: its speed (subtiles a second) times its life (frames, 25 a second).</summary>
     /// <param name="missile">The missile.</param>
@@ -82,16 +85,19 @@ public sealed class DeathNovaDodge : IFightTactic
         if (_reach.Count == 0)
             return TacticResult.Pass;
         var me = context.Player.Position;
-        // The one about to die nearest her whose nova would reach her (the target or one beside it).
-        var (danger, reach) = _monsters.Enemies(me, 20)
+        // Every one about to die whose nova would reach her (the target or ones beside it), the nearest first: the spot she
+        // steps to is beyond them all.
+        var dying = _monsters.Enemies(me, 30)
             .Where(m => m.LifePercent is { } life && life <= AboutToDieAt)
             .Select(m => (Monster: m, Reach: m.Mods.Select(mod => ReachOf((MonsterMod)mod) ?? 0).DefaultIfEmpty(0).Max()))
-            .Where(d => d.Reach > 0 && me.DistanceTo(d.Monster.Position) <= d.Reach)
+            .Where(d => d.Reach > 0)
+            .ToList();
+        var (danger, reach) = dying.Where(d => me.DistanceTo(d.Monster.Position) <= d.Reach)
             .OrderBy(d => me.DistanceTo(d.Monster.Position))
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
             return TacticResult.Pass;
-        if (Beyond(context, danger.Position, reach + Margin) is not { } spot)
+        if (Beyond(context, danger.Position, reach + Margin, [.. dying.Select(d => (d.Monster.Position, d.Reach))]) is not { } spot)
             return TacticResult.Pass;
         context.Session.DeathNovaSteps++;
         // (The target by the fight's name for it; another by its kind.)
@@ -102,11 +108,12 @@ public sealed class DeathNovaDodge : IFightTactic
     }
 
     // (Six a fight: a pack of them all dying apart would otherwise keep her stepping instead of shooting.)
-    private const int MostSteps = 6;
+    // (Twelve: with the margin she no longer lands inside the reach and steps again for the same one.)
+    private const int MostSteps = 12;
 
     // The walkable spot nearest her at that distance from the monster, round from the way straight away from it; within
     // her shot (RangedPositioning.CastRange) of it, so she shoots on from there.
-    private static Point? Beyond(FightContext context, Point from, double distance)
+    private static Point? Beyond(FightContext context, Point from, double distance, IReadOnlyList<(Point At, double Reach)> others)
     {
         var me = context.Player.Position;
         var away = Math.Atan2(me.Y - from.Y, me.X - from.X);
@@ -117,7 +124,8 @@ public sealed class DeathNovaDodge : IFightTactic
         {
             var angle = away + turn * Math.PI / 180;
             var spot = new Point(from.X + (int)Math.Round(Math.Cos(angle) * distance), from.Y + (int)Math.Round(Math.Sin(angle) * distance));
-            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= RangedPositioning.CastRange)
+            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(RangedPositioning.CastRange, distance)
+                && others.All(o => spot.DistanceTo(o.At) > o.Reach))
                 return spot;
         }
 

@@ -56,8 +56,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind she carries (a Healing
   Potion beside Super ones) is left on the ground.
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before her last
-  shots at one about to die, she steps beyond the nova's reach (some 16 subtiles, from the game's missile table) and
-  shoots from there.
+  shots at one about to die (at 60% of its life or less), she steps well beyond the nova's reach (some 16 subtiles, from
+  the game's missile table, and 6 more for its walk and her landing), to a spot out of reach of every such monster
+  about to die, and shoots from there.
 - **A routine breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. She stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
