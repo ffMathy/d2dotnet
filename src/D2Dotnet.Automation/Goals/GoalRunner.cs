@@ -151,7 +151,7 @@ public sealed partial class GoalRunner
 
             try
             {
-                await _preparation.PrepareAsync(activity, choresDone, cancellationToken).ConfigureAwait(false);
+                await Runner.RunAsync(Preparations.Prepare(_preparation, activity, choresDone), cancellationToken: cancellationToken).ConfigureAwait(false);
                 choresDone = false;
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
@@ -174,7 +174,7 @@ public sealed partial class GoalRunner
                 if (_preparation.Level() < wanted)
                 {
                     using (_reporter.Because(((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first"))
-                        await _preparation.LevelUpAsync(wanted, cancellationToken).ConfigureAwait(false);
+                        await Runner.RunAsync(Preparations.LevelUp(_preparation, wanted), cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 

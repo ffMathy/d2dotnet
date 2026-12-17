@@ -152,7 +152,7 @@ public static partial class AutomationServiceCollectionExtensions
                 QuestLog = sp.Get<IQuestLogProof>(),
                 Screenshots = sp.Get<IScreenshots>(),
                 Events = sp.Get<IAutomationEvents>(),
-            }, RunActivities(sp), sp.Log<ActivityPreparation>());
+            }, RunActivities(sp), sp.Log<ActivityPreparation>()) { Runner = sp.Get<RoutineRunner>() };
         });
         services.TryAddRole<IActivityPreparation, ActivityPreparation>();
         services.TryAddRole<ILifeExit, ActivityPreparation>();

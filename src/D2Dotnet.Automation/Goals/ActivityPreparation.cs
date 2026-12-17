@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Characters;
@@ -136,7 +138,7 @@ public sealed class ActivityPreparationRoles
 /// What comes before each try of an activity, and the ways out of it: the first look at the game, the town chores, the
 /// rewards and books, the proofs, the new game, the retreat and the way back to life.
 /// </summary>
-public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExit
+public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILifeExit
 {
     private readonly ActivityPreparationRoles _roles;
     private readonly IReadOnlyList<IActivity> _activities;
@@ -231,7 +233,21 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     }
 
     /// <inheritdoc />
-    public async Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default)
+    public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default) =>
+        Runner.RunAsync(Prepare(activity, choresDone), cancellationToken: cancellationToken);
+
+    /// <summary>Runs the preparation's routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
+    private RoutineRunner? _runner;
+
+    /// <inheritdoc />
+    public Routine Prepare(IActivity activity, bool choresDone) => cancellationToken => PrepareCore(choresDone, cancellationToken);
+
+    /// <inheritdoc />
+    public Routine LevelUp(int level) => _roles.Levelling.LevelUp(level);
+
+    private async IAsyncEnumerable<RoutineMark> PrepareCore(bool choresDone, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (!_calibrated)
         {
@@ -253,10 +269,18 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         if (!_startChecked)
         {
             var startArea = Player().Area;
-            if (startArea != Town && !await _roles.Portals.TownPortalHomeAsync("started out of town: to town for the chores first", cancellationToken: cancellationToken).ConfigureAwait(false))
+            var home = new StrongBox<bool>();
+            if (startArea != Town)
+            {
+                await foreach (var mark in PortalTrips.Home(_roles.Portals, "started out of town: to town for the chores first", home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
+
+            if (startArea != Town && !home.Value)
             {
                 Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
-                await _roles.Traveler.TravelToAsync(Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Journeys.To(_roles.Traveler, Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
             if (Player().Area != startArea)
                 Log($"Started out of town: in {Player().Area} for the town chores first.");
@@ -318,14 +342,20 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
-            await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in TownVisits.Of(_roles.Visits, _roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)
             await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)
+        {
+            yield return new RoutineMark("");
             await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // Records the town she stands in (a town's waypoint is always active): she has been in its act. (Bot.RememberTown.)
@@ -336,7 +366,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     }
 
     /// <inheritdoc />
-    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) => _roles.Levelling.LevelUpAsync(level, cancellationToken: cancellationToken);
+    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) => Runner.RunAsync(LevelUp(level), cancellationToken: cancellationToken);
 
     /// <inheritdoc />
     public void Starting(IActivity activity)

@@ -2669,3 +2669,13 @@ D2Dotnet.Automation.Farming.GoldFarmRun.Run(D2Dotnet.Automation.Activities.Activ
 D2Dotnet.Automation.Farming.LowerDifficultyBases.Run(D2Dotnet.Automation.Activities.ActivityContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Farming.LowerDifficultyBases.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Farming.LowerDifficultyBases.Runner.init -> void
+D2Dotnet.Automation.Goals.ActivityPreparation.LevelUp(int level) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.ActivityPreparation.Prepare(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.ActivityPreparation.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Goals.ActivityPreparation.Runner.init -> void
+D2Dotnet.Automation.Goals.IActivityPreparationSteps
+D2Dotnet.Automation.Goals.IActivityPreparationSteps.LevelUp(int level) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.IActivityPreparationSteps.Prepare(D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Goals.Preparations
+static D2Dotnet.Automation.Goals.Preparations.LevelUp(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, int level) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Goals.Preparations.Prepare(D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.Activities.IActivity! activity, bool choresDone) -> D2Dotnet.Automation.Steps.Routines.Routine!

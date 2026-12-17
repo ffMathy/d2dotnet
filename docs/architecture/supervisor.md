@@ -185,7 +185,9 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   game (`FarmRoles.Runner`). Nothing in the activities or quests writes the panel's step by hand any more. The goal runs each activity through its runner
   (`ActivityRuns.Of`): one that is an `IActivitySteps` (every quest is) nests its whole run, so the panel's tree goes from
   the goal down to the leaf in one piece; another is run as one step. The levelling, the gold and boss runs, the trip to the shops of the difficulty
-  below, the runeword made and the levelling goal are `IActivitySteps` too. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  below, the runeword made and the levelling goal are `IActivitySteps` too. What comes before a try (the way home from a start out of
+  town, the town visit) and the levelling the goal asks for are routines of `IActivityPreparationSteps`, nested by the
+  goal through `Preparations`. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

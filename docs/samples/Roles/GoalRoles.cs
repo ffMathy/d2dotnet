@@ -70,6 +70,12 @@ internal static class GoalRoles
     public static Task GetReadyAsync(IActivityPreparation preparation, IActivity activity, CancellationToken cancellationToken) =>
         preparation.PrepareAsync(activity, choresDone: false, cancellationToken);
     #endregion
+
+    #region IActivityPreparationSteps
+    // The preparation and the try as one routine: the way to town, the visit and the try's own steps show in one tree.
+    public static Routine GetReadyThenRun(IActivityPreparation preparation, IActivity activity, ActivityContext context) =>
+        Preparations.Prepare(preparation, activity, choresDone: false).Then(ActivityRuns.Of(activity, context));
+    #endregion
 }
 
 #region IActivity

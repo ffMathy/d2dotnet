@@ -52,6 +52,7 @@ public sealed class RoleRegistrationTests
         [typeof(IFightTacticSteps)] = "a tactic as a routine (IFightTactic's, which shipped): the tactics of steps, registered as IFightTactic",
         [typeof(D2Dotnet.Automation.Town.ITownPortalTripsSteps)] = "the portal trips as routines (ITownPortalTrips', which shipped): the TownPortalService, registered as ITownPortalTrips",
         [typeof(D2Dotnet.Automation.Town.ITownVisitsSteps)] = "the town visit as a routine (ITownVisits', which shipped): the TownTasks, registered as ITownVisits",
+        [typeof(D2Dotnet.Automation.Goals.IActivityPreparationSteps)] = "the preparation as routines (IActivityPreparation's, which shipped): the ActivityPreparation, registered as IActivityPreparation",
         [typeof(D2Dotnet.Automation.Activities.IActivitySteps)] = "an activity as a routine (IActivity's, which shipped): each quest, registered as IActivity",
         [typeof(D2Dotnet.Automation.Navigation.ITravelerSteps)] = "the journey as a routine (ITraveler's, which shipped): the Traveler, registered as ITraveler",
         [typeof(D2Dotnet.Automation.Session.INewGamesSteps)] = "the new game as a routine (INewGames', which shipped): the GameSessionManager, registered as INewGames",
