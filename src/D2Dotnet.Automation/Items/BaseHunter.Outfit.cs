@@ -25,15 +25,23 @@ public sealed partial class BaseHunter
                 return bought;
             var (player, items) = (_roles.Player.Player(), _reader.ReadInventory().Items.Where(i => i.Location != ItemLocation.Vendor).ToList());
             var offers = new List<OutfitOffer>();
+            // (Each step timed: 1.7 s of outfits at Fara's, 0.6 s of it the prices, 17 December 2026.)
+            var phases = new D2Dotnet.Automation.Diagnostics.PhaseTimes(_clock.Time);
+            var worthwhile = Worthwhile(outfits, player, items, goods.Where(g => !refused.Contains(g.Id)).ToList());
+            phases.Ended($"{worthwhile.Count} of {goods.Count} worth it");
             // (A price is read by a look at the item: only of those that would be worn.)
-            foreach (var item in Worthwhile(outfits, player, items, goods.Where(g => !refused.Contains(g.Id)).ToList()))
+            foreach (var item in worthwhile)
             {
                 if (!prices.TryGetValue(item.Id, out var price))
                     prices[item.Id] = price = await _shops.On(ui).PriceOfAsync(item, cancellationToken).ConfigureAwait(false) ?? int.MaxValue;
                 offers.Add(new OutfitOffer(item, price));
             }
 
-            if (outfits.BestBuy(offers, gold, player, items) is not { } best || !RoomFor(best.Items))
+            phases.Ended("their prices");
+            var bestBuy = outfits.BestBuy(offers, gold, player, items);
+            phases.Ended("the best buy");
+            Log(_logger, $"Outfits at {vendor}'s: {phases}.");
+            if (bestBuy is not { } best || !RoomFor(best.Items))
                 return bought;
             foreach (var item in best.Items)
             {
