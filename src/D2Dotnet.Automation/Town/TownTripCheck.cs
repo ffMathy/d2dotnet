@@ -224,20 +224,26 @@ public sealed partial class TownTripCheck
     /// </summary>
     // (2026-12-14, 23:22:56: a new round begun with four pieces not even identified; three seconds into her best area there was
     // no room for a rune, back to town, and the area lost. Not at every round: they last 80 s, and this visit 20.)
-    public async Task EmptyTheBagAsync(CancellationToken cancellationToken = default)
+    public Task EmptyTheBagAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(EmptyTheBag(), cancellationToken: cancellationToken);
+
+    /// <summary>The bag emptied before she goes out (<see cref="EmptyTheBagAsync"/>) as a routine, the selling visit nested.</summary>
+    public Routine EmptyTheBag() => EmptyTheBagCore;
+
+    private async IAsyncEnumerable<RoutineMark> EmptyTheBagCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (!_player.Player().Area.IsTown() || Selling is not { } selling)
-            return;
+            yield break;
         var items = _reader.ReadInventory().Items;
         if (InventoryRoom.FitsKeepingReserve(items, 2, 3))
-            return;
+            yield break;
         var loot = items.Where(i => i.Location == ItemLocation.Inventory && !_keptAtLastTrip.Contains(i.Id)).ToList();
         // (Nobody knows what one not identified is worth, to sell or to wear.)
         if (!loot.Exists(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             && selling.WorthSelling(loot, _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]) < WorthATrip)
-            return;
+            yield break;
         Log(_logger, "What she carries sold or stashed before she goes out again.");
-        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in TownVisits.Of(_visits.Value, TownVisitProfile.Selling)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         _keptAtLastTrip = CarriedIds();
     }
 

@@ -164,7 +164,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             yield return new RoutineMark("the errands before levelling");
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
             if (_roles.EmptyTheBag is { } empty)
-                await empty(cancellationToken).ConfigureAwait(false);
+            {
+                await foreach (var mark in empty(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
             yield return new RoutineMark($"choosing where to level up to {level}");
             var characterLevel = _roles.Player.Player().Level;
             _memory.Recall(characterLevel, Now());

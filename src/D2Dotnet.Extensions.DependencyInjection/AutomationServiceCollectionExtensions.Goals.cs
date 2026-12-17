@@ -93,7 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
                 LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(),
-                EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
+                EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBag()(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
             }, sp.Get<ILevellingAreaSelector>(),

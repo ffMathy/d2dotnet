@@ -83,7 +83,7 @@ public sealed class LevellingRoles
     public Func<AreaId, int>? MostLeaderPacks { get; init; }
 
     /// <summary>Her bag emptied of what is to be sold or stashed, when she is in town before a round; null: she goes out as she is.</summary>
-    public Func<CancellationToken, Task>? EmptyTheBag { get; init; }
+    public Steps.Routines.Routine? EmptyTheBag { get; init; }
 
     /// <summary>What she stops for where the ordinary monsters are too low; null: all are fought.</summary>
     public Engagement? Engagement { get; init; }
