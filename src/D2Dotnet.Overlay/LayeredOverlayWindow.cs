@@ -53,6 +53,10 @@ internal sealed class LayeredOverlayWindow : Form
             var p = base.CreateParams;
             // Layered, click-through, never activated, no taskbar button.
             p.ExStyle |= WsExLayered | WsExTransparent | WsExNoActivate | WsExToolWindow;
+            // Owned by the game from its creation, so Windows keeps it above the game. (Windows Forms makes a form kept out of the
+            // taskbar the owned window of a hidden one of its own; the owner set after the handle was made did not hold: the
+            // overlay was found under the game, owned by that hidden window and refused topmost, 17 December 2026.)
+            p.Parent = _game;
             return p;
         }
     }
