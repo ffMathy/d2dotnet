@@ -155,7 +155,10 @@ public sealed class MonsterStrength
     public MonsterMight? Of(MonsterId monster, Difficulty difficulty, int areaLevel, MonsterType type) =>
         _known.GetOrAdd((monster, difficulty, areaLevel, type), static (key, tables) => tables.Value.Work(key.Item1, key.Item2, key.Item3, key.Item4), _tables);
 
-    /// <summary>The kinds of monsters a game draws an area's from (levels.txt: <c>mon1</c> on, <c>nmon1</c> on past Normal); none for a town.</summary>
+    /// <summary>
+    /// The kinds of monsters a game draws an area's from (levels.txt: <c>mon1</c> on, <c>nmon1</c> on past Normal); none for a town,
+    /// nor for a level the game places none in (lvlprest.txt: its preset's Populate 0, Duriel's Lair).
+    /// </summary>
     /// <param name="area">The area.</param>
     /// <param name="difficulty">The difficulty.</param>
     public ImmutableArray<MonsterId> MonstersOf(AreaId area, Difficulty difficulty) => _tables.Value.KindsIn(area, difficulty);
@@ -188,12 +191,26 @@ public sealed class MonsterStrength
         private readonly int[] _constants;
         private readonly (int Unique, int Champion, int SkillLevels)[] _bonuses;
         private readonly Dictionary<MonsterId, int> _rows = [];
+        private readonly HashSet<int> _unpopulated = [];
         private readonly Dictionary<string, int> _skillRows = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, int> _missileRows = new(StringComparer.OrdinalIgnoreCase);
 
         public Tables(GameDatabase data)
         {
             _areas = data.GetRequiredTable("levels");
+            // The levels that are one preset the game places no monsters in (lvlprest.txt: Populate 0 for the preset of the
+            // whole level, LevelId): Duriel's Lair, the Pandemonium Fortress, the Worldstone Chamber. Their own monsters
+            // (Duriel, Baal) are placed by the map; the levels' monster lists are never used. (Duriel was said to wait behind
+            // eight Gorebellies taking 419% of her life, and she met none in all her tries: 17 December 2026.)
+            if (data.GetTable("lvlprest") is { } presets)
+            {
+                for (var row = 0; row < presets.RowCount; row++)
+                {
+                    if (presets.GetInt32(row, "LevelId") is > 0 and var level && presets.GetInt32(row, "Populate") == 0)
+                        _unpopulated.Add(level);
+                }
+            }
+
             _codes = data.Monsters.GroupBy(m => m.Code, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First().Id, StringComparer.OrdinalIgnoreCase);
             (_monsters, _levels, _skills, _missiles) =
                 (data.GetRequiredTable("monstats"), data.GetRequiredTable("monlvl"), data.GetRequiredTable("skills"), data.GetRequiredTable("missiles"));
@@ -215,7 +232,7 @@ public sealed class MonsterStrength
 
         public ImmutableArray<MonsterId> KindsIn(AreaId area, Difficulty difficulty)
         {
-            if (_areas.FindRow("Id", (int)area) is not { } row)
+            if (_unpopulated.Contains((int)area) || _areas.FindRow("Id", (int)area) is not { } row)
                 return [];
             var column = difficulty == Difficulty.Normal ? "mon" : "nmon";
             return [.. Enumerable.Range(1, 25).Select(n => _areas.GetColumnIndex($"{column}{n}")).Where(c => c >= 0)
