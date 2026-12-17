@@ -46,7 +46,9 @@ More in [How she plays](docs/explanation/how-she-plays.md).
 ![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
 
 The panel shows what she is at as a tree of tasks, up to ten levels deep: the quest at the top, each task inside it a
-step further in (a trip to level, a fight, a reason to turn back), and at the tip the step she takes now. Every picture on
+step further in (a trip to level, a fight, a reason to turn back), joined by a line drawn down from each to the next,
+and at the tip the step she takes now. A task shows its headline only ("gold to spare", "Duriel waits"), wrapped rather
+than cut off; the whole reason is in the log. Every picture on
 it is the game's own, read from its files as it runs.
 
 Over the game itself: a line from her to each target she aims at, one for her bolts, one for her blows and one for her

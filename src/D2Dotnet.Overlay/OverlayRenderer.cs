@@ -122,7 +122,8 @@ public sealed partial class OverlayRenderer : IDisposable
         var tasks = Levels(scene.Tasks);
         var character = scene.Character;
         IReadOnlyList<string> facts = character?.Facts ?? [];
-        var height = pad + 24 + TreeHeight(tasks.Count) + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
+        var tree = TreeRows(g, tasks, step, width - 2 * pad);
+        var height = pad + 24 + TreeHeight(tree) + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
                      + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
         // (Whole or not at all; the one card that moves aside for a panel of the game's: it says what she does.)
         if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
@@ -137,20 +138,31 @@ public sealed partial class OverlayRenderer : IDisposable
         y += 24;
         {
             // The tree of tasks: what she is at, outermost first, each a step further in than the one it is part of, and the
-            // step she takes now at its tip. Its room for three levels is always kept (the panel does not jump as a task
-            // ends and the next begins); a deeper tree grows it.
-            using var taskBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
+            // step she takes now at its tip; a task's text wraps (up to three lines) rather than being cut. A line runs down
+            // from each task to the one inside it and turns into it. Its room for three levels is always kept (the panel does
+            // not jump as a task ends and the next begins); a deeper tree grows it.
+            using var taskBrush = new SolidBrush(Color.FromArgb(225, 200, 180, 130));
+            using var branch = new Pen(Color.FromArgb(170, 200, 160, 90), 1.5f);
+            using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
             var treeTop = y;
-            for (var i = 0; i < tasks.Count; i++)
+            for (var i = 0; i < tree.Count; i++)
             {
-                var indent = Math.Min(i, MostLevels - 1) * LevelIndent;
-                var line = tasks[i] is null ? "…" : (i == 0 ? "" : "└ ") + OverlayText.Words(tasks[i]!);
-                g.DrawString(line, _small, taskBrush, new RectangleF(box.X + pad + indent, y, inner - indent, TaskLine), format);
-                y += TaskLine;
+                var row = tree[i];
+                var x = box.X + pad + row.Indent;
+                if (i > 0)
+                {
+                    // Down from the task it is part of, then into this one, at its first line's middle.
+                    var from = box.X + pad + tree[i - 1].Indent + Stem;
+                    var mid = y + row.LineHeight / 2f;
+                    g.DrawLine(branch, from, y - tree[i - 1].Height + tree[i - 1].LineHeight, from, mid);
+                    g.DrawLine(branch, from, mid, x - 3, mid);
+                }
+
+                g.DrawString(row.Text, row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
+                    new RectangleF(x, y, inner - row.Indent, row.Height), wrap);
+                y += row.Height;
             }
-            var stepIndent = Math.Min(tasks.Count, MostLevels - 1) * LevelIndent;
-            g.DrawString((tasks.Count > 0 ? "└ " : "") + step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad + stepIndent, y, inner - stepIndent, 22), format);
-            y = treeTop + TreeHeight(tasks.Count);
+            y = treeTop + TreeHeight(tree);
         }
         if (scene.Vitals is { } v)
         {
@@ -309,10 +321,30 @@ public sealed partial class OverlayRenderer : IDisposable
     /// <summary>The most levels the panel's tree of tasks shows, the step she takes now included.</summary>
     public const int MostLevels = 10;
 
-    private const int TaskLine = 17, LevelIndent = 10;
+    private const int TaskLine = 17, StepLine = 22, LevelIndent = 16, Stem = 5, MostLinesEach = 3;
 
-    // The tasks' room: one line each and the step's, never less than three tasks' (the panel keeps its size while they change).
-    private static int TreeHeight(int tasks) => Math.Max(tasks, 3) * TaskLine + 22;
+    // A row of the tree: its text, how far in, its height (its lines), and its first line's.
+    private sealed record TreeRow(string Text, int Indent, int Height, int LineHeight, bool IsStep);
+
+    // The tree's rows, the step last, each measured at its width and wrapped to at most three lines.
+    private List<TreeRow> TreeRows(Graphics g, IReadOnlyList<string?> tasks, string step, int inner)
+    {
+        var rows = new List<TreeRow>();
+        for (var i = 0; i <= tasks.Count; i++)
+        {
+            var isStep = i == tasks.Count;
+            var text = isStep ? step : tasks[i] is { } task ? OverlayText.Task(task) : "…";
+            var indent = Math.Min(i, MostLevels - 1) * LevelIndent;
+            var (font, line) = isStep ? (_font, StepLine) : (_small, TaskLine);
+            var lines = Math.Clamp((int)Math.Ceiling(g.MeasureString(text, font, inner - indent).Height / font.GetHeight(g) - 0.1), 1, MostLinesEach);
+            rows.Add(new TreeRow(text, indent, line + (lines - 1) * (int)Math.Ceiling(font.GetHeight(g)), line, isStep));
+        }
+
+        return rows;
+    }
+
+    // The tree's room: its rows, never less than three tasks' and the step's (the panel keeps its size while they change).
+    private static int TreeHeight(IReadOnlyList<TreeRow> rows) => Math.Max(rows.Sum(r => r.Height), 3 * TaskLine + StepLine);
 
     // The tasks shown, outermost first: all of them when the tree is at most MostLevels deep with the step; else the outermost
     // (the quest), a null for the ones left out, and the innermost.

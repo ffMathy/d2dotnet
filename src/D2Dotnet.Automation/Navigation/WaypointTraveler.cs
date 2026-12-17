@@ -1,3 +1,6 @@
+using D2Dotnet.Data;
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Panels;
@@ -206,38 +209,73 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
     public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
+        var went = new StrongBox<bool>();
+        await new RoutineRunner(Reporter).RunAsync(UseWaypoint(destination, went), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return went.Value;
+    }
+
+    /// <summary>Where a waypoint taken is a task of the panel's tree ("taking the waypoint to the Catacombs"); null: none.</summary>
+    public IActivityReporter? Reporter { get; init; }
+
+    /// <summary>The game's names of the areas, for the panel; null: the area's kind is shown.</summary>
+    public Localization? Names { get; init; }
+
+    // What a player calls an area, from the game's strings.
+    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+
+    /// <summary>
+    /// <see cref="UseWaypointAsync"/> as a routine, the task "taking the waypoint to …" of the panel's tree: a mark before the
+    /// walk to it, its opening, the choice and the wait to arrive; <paramref name="went"/> is true when she got there.
+    /// </summary>
+    /// <param name="destination">Where to (she must have its waypoint).</param>
+    /// <param name="went">Set when she arrived.</param>
+    public Routine UseWaypoint(AreaId destination, StrongBox<bool> went)
+    {
+        ArgumentNullException.ThrowIfNull(went);
+        return Routines.Under($"taking the waypoint to {Name(destination)}", cancellationToken => UseWaypointCore(destination, went, cancellationToken));
+    }
+
+    private async IAsyncEnumerable<RoutineMark> UseWaypointCore(AreaId destination, StrongBox<bool> went, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         if (!WaypointPanel.HasWaypoint(destination))
-            return false;
+            yield break;
 
         var waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         if (waypoint is null)
         {
             if (PresetWaypoint() is { } spot)
+            {
+                yield return new RoutineMark("walking to the waypoint");
                 await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            }
+
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
+        yield return new RoutineMark("opening the waypoint");
         if (waypoint is null || !await _objects.Value.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             _proof.Failure("Could not open the waypoint.");
-            return false;
+            yield break;
         }
 
+        yield return new RoutineMark($"choosing {Name(destination)} on the waypoint");
         await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
+        yield return new RoutineMark($"on the way to {Name(destination)}");
         if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
         {
             Remember(destination);
-            return true;
+            went.Value = true;
+            yield break;
         }
 
         Log($"The waypoint did not take the player to {destination}.");
         _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
+        yield return new RoutineMark("closing the waypoint");
         await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
-
-        return false;
     }
 
     // She has the waypoint: known from here on, whatever it did before.

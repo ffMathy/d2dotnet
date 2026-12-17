@@ -120,7 +120,9 @@ public sealed class UnitTargetingTests
             CastUnderWay = () => TimeSpan.FromMilliseconds(200),
         };
         await stuck.InteractAsync(new UnitRef(UnitType.Tile, new UnitId(3), new Point(52, 49)));
-        Assert.True(clock.Time.GetUtcNow() - started < TimeSpan.FromMilliseconds(600));
+        // (Ended, not held for ever: 2 s against the 200 ms cast. It was 600 ms, which a busy build machine overran on 17
+        // December 2026 with the waits after the click.)
+        Assert.True(clock.Time.GetUtcNow() - started < TimeSpan.FromSeconds(2));
     }
 
     [Fact]

@@ -175,3 +175,4 @@ static readonly D2Dotnet.Overlay.Contributors.TargetLines.Shown -> System.TimeSp
 const D2Dotnet.Overlay.OverlayRenderer.MostLevels = 10 -> int
 D2Dotnet.Overlay.OverlayScene.Tasks.get -> System.Collections.Generic.IReadOnlyList<string!>!
 D2Dotnet.Overlay.OverlayScene.Tasks.set -> void
+static D2Dotnet.Overlay.OverlayText.Task(string! task) -> string!

@@ -24,4 +24,14 @@ public sealed class TaskTreeTests
         Assert.Null(shown[1]);
         Assert.Equal(["task 6", "task 7", "task 8", "task 9", "task 10", "task 11", "task 12"], shown.Skip(2));
     }
+
+    [Theory]
+    [InlineData("gold to spare: the shops looked over for something better", "gold to spare")]
+    [InlineData("Duriel waits: the monsters there would take more than she has", "Duriel waits")]
+    [InlineData("levelling to 87 in StonyTombLevel1", "levelling to 87 in Stony Tomb Level 1")]
+    public void A_task_shows_its_headline_the_whole_reason_stays_in_the_log(string reason, string shown)
+    {
+        // (The user, 17 December 2026: "The tasks themselves should also have shorter text in general.")
+        Assert.Equal(shown, D2Dotnet.Overlay.OverlayText.Task(reason));
+    }
 }

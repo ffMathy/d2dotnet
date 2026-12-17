@@ -21,6 +21,18 @@ public static class OverlayText
         Pretty(DropNameNumbers(text));
 
     /// <summary>
+    /// A task of the panel's tree in short: its headline, the words before its first colon ("gold to spare: the shops looked
+    /// over for something..." is "gold to spare"); the whole reason stays in the log.
+    /// </summary>
+    /// <param name="task">The task's reason as reported.</param>
+    public static string Task(string task)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        var colon = task.IndexOf(": ", StringComparison.Ordinal);
+        return Words(colon > 0 ? task[..colon] : task);
+    }
+
+    /// <summary>
     /// What is true now, when the game says more than the step does: the game loading, her dead, or a menu open at the end
     /// of a walk whose step still names the walk ("walking to Fara (finding the path)" with her shop open: "trading with Fara").
     /// </summary>

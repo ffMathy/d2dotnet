@@ -79,7 +79,7 @@ internal sealed class OverlayLayout
     }
 
     /// <summary>The width of a card.</summary>
-    public const int CardWidth = 360;
+    public const int CardWidth = 400;
 
     /// <summary>The window's size, in pixels.</summary>
     public Size Window { get; }

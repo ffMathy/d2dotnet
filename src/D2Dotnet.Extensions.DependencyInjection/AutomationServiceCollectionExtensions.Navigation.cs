@@ -102,7 +102,8 @@ public static partial class AutomationServiceCollectionExtensions
         // The waypoints: activated on the way, taken towards where she goes.
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Late<IObjectUse>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<IWalker>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),
-            sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>()));
+            sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>())
+            { Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
         services.TryAddRole<IWaypointActivation, WaypointTraveler>();
 
         // The journeys from level to level and act to act, by the first leg of a hop that takes her on.

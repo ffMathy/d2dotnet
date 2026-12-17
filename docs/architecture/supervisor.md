@@ -129,5 +129,6 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   reporter's reasons open for each, from the task's first mark to its last, closing them all when the routine ends or is
   broken off. The reasons a `Because` scope gives are levels of the same tree, so a routine and plain code nest alike. The
   panel draws the levels indented under the quest, the step at the tip, at most ten (`OverlayRenderer.MostLevels`; a
-  deeper tree keeps the outermost and the innermost). First under it: each levelling trip ("levelling to 87 in the Halls
+  deeper tree keeps the outermost and the innermost), a line down from each task turning into the next; each wraps to at
+  most three lines, and shows only its headline, the words before its first colon (`OverlayText.Task`). First under it: each levelling trip ("levelling to 87 in the Halls
   of Pain").
