@@ -60,6 +60,10 @@ him potions from her belt when his life falls: he is looked after at every wait,
   next landing as she gets there.
 - **What is in range first**: she never walks towards a monster out of range while another she can hurt is in range with a
   clear line: that one is fought first.
+- **A step back before they are on her**: two or more monsters beside her, a boss or a champion, and she steps back to a
+  spot with a clear shot. Monsters still running up count as beside her once they would be by the end of her next two
+  casts, by how fast each kind runs, and she steps back clear of where they will be by her next cast, not only of where
+  they stand. She does not wait for a whole pack to arrive.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
   spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five

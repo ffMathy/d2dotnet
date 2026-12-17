@@ -20,6 +20,8 @@ public sealed class MonsterQueries
     private readonly IActMap _acts;
     private readonly Lazy<IHurtCheck> _hurt;
     private readonly MonsterExperience _experience;
+    private readonly MonsterStrength _strength;
+    private bool _noTables;
 
     /// <summary>Reads through <paramref name="reader"/>, with the tables of <paramref name="data"/>.</summary>
     /// <param name="reader">The monsters in sight.</param>
@@ -34,6 +36,36 @@ public sealed class MonsterQueries
         ArgumentNullException.ThrowIfNull(hurt);
         (_reader, _data, _acts, _hurt) = (reader, data, acts, hurt);
         _experience = new MonsterExperience(data);
+        _strength = new MonsterStrength(data);
+    }
+
+    /// <summary>
+    /// How far <paramref name="monster"/> comes in <paramref name="seconds"/>, in subtiles: its pace as the game has it now
+    /// (<see cref="MonsterMight.PaceOf"/>, what its kind hurries at before it has set out); 0 for a kind the tables lack.
+    /// The one answer to "where can it be by then" for every rule that weighs a monster on its way.
+    /// </summary>
+    public double Comes(Monster monster, double seconds)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        if (_noTables)
+            return 0;
+        try
+        {
+            return _strength.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) is > 0 and var pace ? pace * seconds : 0;
+        }
+        catch (FileNotFoundException)
+        {
+            // (Without the game's files, as on the build server: no pace is known, and none is asked for again.)
+            _noTables = true;
+            return 0;
+        }
+    }
+
+    /// <summary>Whether <paramref name="monster"/> is walking or running now (the game's monster modes 2 and 15).</summary>
+    public static bool OnTheMove(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.Mode is 2 or 15;
     }
 
     /// <summary>The enemies within <paramref name="range"/> of <paramref name="from"/>, nearest first.</summary>

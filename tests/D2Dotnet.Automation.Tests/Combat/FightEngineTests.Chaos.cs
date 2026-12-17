@@ -131,7 +131,7 @@ public sealed partial class FightEngineTests
         input.OnCast = () => f.Roles.Her = Hers((f.Roles.Her.GetStat(StatId.Mana) ?? 0) - 50);
         var landings = new BlinkLandings(f.Clock.Time);
         var blast = new CrowdBlast(f.Reader, f.Monsters, motion, f.Roles.Heart, f.Mana, new AnyKey(), AttackRoles.Keys(), new FakeAim(), input, f.Clock,
-            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings, Strength = new MonsterStrength(f.Data) };
+            new SkillCooldowns(f.Clock.Time, () => f.Data.SkillTraits), logger: f.Lines) { Landings = landings };
         // Two coming at her from the side she hops to, the landing 14 off and they beside it.
         var landing = new Point(114, 100);
         for (var step = 0; step < 2; step++)

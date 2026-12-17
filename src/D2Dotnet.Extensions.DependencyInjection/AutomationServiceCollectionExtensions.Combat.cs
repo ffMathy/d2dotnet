@@ -134,7 +134,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
             sp.Log<CrowdBlast>())
         {
-            Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>(), Shots = sp.Get<ShotsInFlight>(), Strength = sp.Get<MonsterStrength>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
+            Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>(), Shots = sp.Get<ShotsInFlight>(), Landings = sp.Get<BlinkLandings>(), Grid = sp.Get<IPlayerGrid>(),
             Damage = new(() => new SkillDamage(sp.Get<GameDatabase>())), Profiles = sp.Get<ICharacterProfileProvider>(),
         });
         services.TryAddRole<IPackOpener, SorceressMeteorTactics>();
@@ -222,7 +222,7 @@ public static partial class AutomationServiceCollectionExtensions
             new ImmuneTarget(monsters, sp.Get<IImmunityPolicy>(), cast, sp.Log<ImmuneTarget>(), swap, sp.Get<CurseMarks>()),
             new CurseEvasion(monsters, hazards, acts, movement, reporter, clock, sp.Log<CurseEvasion>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()),
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>() },
-            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Strength = sp.Get<MonsterStrength>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp) }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()), profiles, ForCombatKinds.RangedKinds),
             new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()),

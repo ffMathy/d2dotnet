@@ -159,7 +159,11 @@ public sealed partial class Walker : IWalker
     // them: 91% of her life to 19% in 2 s among Doom Knights): is the teleport path laid round those in sight?
     private bool LaidRoundPack(MapGrid grid, WalkSession session) =>
         Passing && TeleportTravel(Player()) && Hopper().CanCrossHiddenWalls && NextTeleport(grid, session) is { } landing && PackToPass(Player(), landing, session.Target)
-        && _planner.RouteRound(grid, session.Target, Enemies(Player().Position, 60).Select(m => m.Position).ToList());
+        && Enemies(Player().Position, 60).ToList() is var pack
+        // (As far round them as PackToPass looks: where they will be as she lands, not where they stand. Laid only 12 round
+        // where they stood, the next landing was still among them, and she hopped in beside a pack of Doom Knights.)
+        && _planner.RouteRound(grid, session.Target, pack.Select(m => m.Position).ToList(),
+            clearance: Math.Max(12, PackWithin(tripEnds: false) + (int)Math.Ceiling(pack.Max(m => Comes(Player(), m)))));
 
     // (Not where the trip ends: there she stands among them all the same, and what she can fight is fought from here.)
     private bool PackToPass(MainPlayer me, Point landing, Point target) =>
@@ -171,17 +175,12 @@ public sealed partial class Walker : IWalker
     /// </summary>
     public Engagement? Engagement { get; init; }
 
-    /// <summary>
-    /// What each monster is, for how fast it comes at her: a pack is looked for where it will be as she lands, not where it
-    /// stood as she cast. Null: where it stands.
-    /// </summary>
-    public MonsterStrength? Strength { get; init; }
 
     // How far a monster comes in the time a hop takes her to land and look round (her cast, from her faster cast rate, and one
     // more): the Zealots and Hierophants of Travincal ran 10 in it at her landing, 17 December 2026, 19:31:40, when none were
     // within 12 of it as she cast, and took her from 100% to 58% in two seconds.
     private double Comes(MainPlayer me, Monster monster) =>
-        Strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) is > 0 and var pace ? pace * 2 * me.CastingFrames / 25.0 : 0;
+        _monsters.Comes(monster, 2 * me.CastingFrames / 25.0);
 
     // On her way to something, or after champions and chests: what is no danger is passed by.
     private bool PassingBy => Engagement is { Purpose: not FieldPurpose.Monsters };

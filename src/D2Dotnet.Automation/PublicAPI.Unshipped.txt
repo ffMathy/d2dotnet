@@ -211,8 +211,6 @@ D2Dotnet.Automation.Combat.CrowdBlast.Profiles.init -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Shots.get -> D2Dotnet.Automation.Combat.ShotsInFlight?
 D2Dotnet.Automation.Combat.CrowdBlast.Shots.init -> void
 D2Dotnet.Automation.Combat.CrowdBlast.Standing(System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! enemies) -> System.Collections.Generic.IEnumerable<D2Dotnet.Game.Monster!>!
-D2Dotnet.Automation.Combat.CrowdBlast.Strength.get -> D2Dotnet.Data.MonsterStrength?
-D2Dotnet.Automation.Combat.CrowdBlast.Strength.init -> void
 D2Dotnet.Automation.Combat.CrowdBlastOptions
 D2Dotnet.Automation.Combat.CrowdBlastOptions.<Clone>$() -> D2Dotnet.Automation.Combat.CrowdBlastOptions!
 D2Dotnet.Automation.Combat.CrowdBlastOptions.AfterHop.get -> System.TimeSpan
@@ -316,8 +314,6 @@ D2Dotnet.Automation.Combat.OutOfThePack.Healing.get -> System.Func<D2Dotnet.Game
 D2Dotnet.Automation.Combat.OutOfThePack.Healing.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Order.get -> int
 D2Dotnet.Automation.Combat.OutOfThePack.OutOfThePack(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null, D2Dotnet.Automation.Movement.TeleportPlanner? casts = null, D2Dotnet.Automation.World.WalkedGround? walked = null) -> void
-D2Dotnet.Automation.Combat.OutOfThePack.Strength.get -> D2Dotnet.Data.MonsterStrength?
-D2Dotnet.Automation.Combat.OutOfThePack.Strength.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.get -> D2Dotnet.Automation.World.IThreatAssessment?
 D2Dotnet.Automation.Combat.OutOfThePack.Threats.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
@@ -1057,8 +1053,6 @@ D2Dotnet.Automation.Navigation.Walker.Costs.get -> System.Func<D2Dotnet.Game.Mai
 D2Dotnet.Automation.Navigation.Walker.Costs.init -> void
 D2Dotnet.Automation.Navigation.Walker.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
 D2Dotnet.Automation.Navigation.Walker.Engagement.init -> void
-D2Dotnet.Automation.Navigation.Walker.Strength.get -> D2Dotnet.Data.MonsterStrength?
-D2Dotnet.Automation.Navigation.Walker.Strength.init -> void
 D2Dotnet.Automation.Navigation.WarpStand
 D2Dotnet.Automation.Persistence.AreaYield
 D2Dotnet.Automation.Persistence.AreaYield.<Clone>$() -> D2Dotnet.Automation.Persistence.AreaYield!
@@ -2383,3 +2377,5 @@ static D2Dotnet.Automation.World.Heartbeat.CurrentOnThisThread.get -> D2Dotnet.A
 D2Dotnet.Automation.World.MonsterQueries.Crowding(D2Dotnet.Point at, D2Dotnet.Game.UnitId? except = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.World.NotInGameException
 D2Dotnet.Automation.World.NotInGameException.NotInGameException() -> void
+D2Dotnet.Automation.World.MonsterQueries.Comes(D2Dotnet.Game.Monster! monster, double seconds) -> double
+static D2Dotnet.Automation.World.MonsterQueries.OnTheMove(D2Dotnet.Game.Monster! monster) -> bool

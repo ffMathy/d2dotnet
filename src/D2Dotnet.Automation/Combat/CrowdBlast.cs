@@ -125,9 +125,6 @@ public sealed class CrowdBlast : IAttackTactics
     /// <inheritdoc/>
     public bool Allows(SkillId skill, Monster? target) => true;
 
-    /// <summary>How fast the tables say each comes: no blast is cast with one about to blow up at her (null: only those near already).</summary>
-    public MonsterStrength? Strength { get; init; }
-
     // What a hop takes after the cast.
     private const double HopTakes = 0.3;
 
@@ -160,7 +157,7 @@ public sealed class CrowdBlast : IAttackTactics
         // (The cast holds her where she stands: one that blows up as it dies is there before she could hop. Durance of Hate 1,
         // 2026-12-14: a Meteor begun with a doll 11 off, which it ran in half a second.)
         if (_monsters.Enemies(player.Position, _options.Reach + _options.NearMercenary)
-            .Any(m => OutOfThePack.BlowsUpOnHer(_monsters, Strength, m, m.Position.DistanceTo(player.Position), player.CastingFrames / 25.0 + HopTakes)))
+            .Any(m => OutOfThePack.BlowsUpOnHer(_monsters, m, m.Position.DistanceTo(player.Position), player.CastingFrames / 25.0 + HopTakes)))
             return false;
         if (await AfterHopAsync(player, skill, near, cancellationToken).ConfigureAwait(false) is { } followed)
             return followed;
@@ -297,7 +294,7 @@ public sealed class CrowdBlast : IAttackTactics
             // (The hop's mana kept: a blast's worth more left after it, a Meteor's 30-odd against a Teleport's 24.)
             || (player.GetStat(StatId.Mana) ?? 0) < 2 * _mana.ManaCostOf(player, skill))
             return false;
-        var arrivals = about.Select(m => Strength?.Of(m.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(m) is > 0 and var pace
+        var arrivals = about.Select(m => _monsters.Comes(m, 1) is > 0 and var pace
             ? Math.Max(0, m.Position.DistanceTo(landing) - _options.Radius) / pace : double.PositiveInfinity);
         if (!BlastBeforeHop(SkillCooldowns.FallOf(skill), _cooldowns.CoverOf(skill), TimeSpan.FromSeconds(player.CastingFrames / 2.0 / 25), arrivals))
             return false;

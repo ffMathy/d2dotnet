@@ -51,17 +51,14 @@ public sealed class OutOfThePack : IFightTactic
     // From one still running up, the landing leaves time for the next shot: never a hop after a hop and no shot between.
     private const int ClearOfARunner = 19;
 
-    // Walking or running, by the game's monster modes.
-    private static bool Comes(Monster monster) => monster.Mode is 2 or 15;
-
-    private bool BlowsUpOnHer(Monster monster, double off) => BlowsUpOnHer(_monsters, Strength, monster, off, ShotTakes);
+    private bool BlowsUpOnHer(Monster monster, double off) => BlowsUpOnHer(_monsters, monster, off, ShotTakes);
 
     /// <summary>
     /// True for one that blows up as it dies, <paramref name="off"/> away, whose blast can reach her within
     /// <paramref name="seconds"/>: what it runs in them counted.
     /// </summary>
-    internal static bool BlowsUpOnHer(MonsterQueries monsters, MonsterStrength? strength, Monster monster, double off, double seconds) => monsters.ExplodesOnDeath(monster)
-        && off <= MonsterStrength.BlastReach + 1 + (Comes(monster) ? (strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) ?? 0) * seconds : 0);
+    internal static bool BlowsUpOnHer(MonsterQueries monsters, Monster monster, double off, double seconds) => monsters.ExplodesOnDeath(monster)
+        && off <= MonsterStrength.BlastReach + 1 + (MonsterQueries.OnTheMove(monster) ? monsters.Comes(monster, seconds) : 0);
 
     // Clear of one that blows up with a shot's time to spare; else out of its blast; else at least farther from it than here.
     // (With nothing 19 clear she stood and shot: a doll 6.7 off, dead at 2.8 from her. Durance of Hate 1, 2026-12-14, 19:20:41.)
@@ -104,9 +101,6 @@ public sealed class OutOfThePack : IFightTactic
         (_monsters, _movement, _reporter, _time) = (monsters, movement, reporter, clock.Time);
         _logger = logger ?? NullLogger.Instance;
     }
-
-    /// <summary>How fast the tables say each comes (null: one that blows up is got away from only when it is near already).</summary>
-    public MonsterStrength? Strength { get; init; }
 
     /// <summary>
     /// What the crowd round her takes a second, from the game's tables (null: only the counts above decide). A crowd that takes

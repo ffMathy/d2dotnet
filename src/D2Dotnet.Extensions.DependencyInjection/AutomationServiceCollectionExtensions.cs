@@ -262,9 +262,8 @@ public static partial class AutomationServiceCollectionExtensions
             Enemies = () =>
             {
                 var her = sp.GetRequiredService<HeartbeatPlayer>().Player();
-                var strength = sp.GetRequiredService<MonsterStrength>();
-                return [.. sp.GetRequiredService<MonsterQueries>().Enemies(her.Position, 80).Select(m =>
-                    (m.Position, strength.Of(m.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(m) is > 0 and var pace ? pace * her.CastingFrames / 25.0 : 0))];
+                var monsters = sp.GetRequiredService<MonsterQueries>();
+                return [.. monsters.Enemies(her.Position, 80).Select(m => (m.Position, monsters.Comes(m, her.CastingFrames / 25.0)))];
             },
         });
 

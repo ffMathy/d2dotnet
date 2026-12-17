@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
+using D2Dotnet.Maps;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -84,6 +85,13 @@ public sealed class Kite : IFightTactic
         // (A boss reaches further and hits far harder: one within 7 counts as at arm's length.)
         var bossNear = _monsters.Enemies(player.Position, 7).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique).ToList();
         var atArm = _monsters.Enemies(player.Position, 4).ToList();
+        // On its way and at arm's length within two of her casts (what it runs in them, by its pace): as good as there. Four
+        // Thrashers walked up from 13 off while she stood and cast at one, and took her from 91% to 57% in a second once all
+        // were beside her (Upper Kurast, 17 December 2026, 20:28:19); a step back while they come keeps them off.
+        var cast = player.CastingFrames / 25.0;
+        var closing = _monsters.Enemies(player.Position, 30)
+            .Where(m => m.Position.DistanceTo(player.Position) > 4 && MonsterQueries.OnTheMove(m) && m.Position.DistanceTo(player.Position) - _monsters.Comes(m, 2 * cast) <= 4)
+            .ToList();
         var strongest = atArm.Concat(bossNear).Append(monster)
             .MaxBy(m => m.Type switch { MonsterType.Unique or MonsterType.SuperUnique => 2, MonsterType.Champion => 1, _ => 0 })!;
         // With Teleport and the mana for it, a hop away is cheap and the pack cannot follow at once (Act 4's Dark
@@ -102,7 +110,7 @@ public sealed class Kite : IFightTactic
         // Only from a danger: a boss, a champion at arm's length, two or more at arm's length, or one while her life
         // is under 70%. One ordinary monster beside her at good health is killed where she stands (the Meteor at her
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
-        var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count >= 2
+        var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
         var rested = bossNear.Count > 0 || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
         // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
@@ -116,8 +124,7 @@ public sealed class Kite : IFightTactic
         if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
             && _monsters.Enemies(player.Position, 30).ToList() is var near
             && context.Grid is var grid
-            && grid.FindPathTo(player.Position, p => near.All(m => p.DistanceTo(m.Position) >= (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8))
-                && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth) && !HazardService.InFire(p, fire), maxLength: bossNear.Count > 0 ? 20 : 14) is { Count: > 1 } away)
+            && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0)) is { } away)
         {
             if (drainerClose)
                 session.DrainerKites++;
@@ -138,5 +145,16 @@ public sealed class Kite : IFightTactic
         }
 
         return TacticResult.Pass;
+    }
+
+    // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana
+    // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (her next cast: clear of them as it goes,
+    // not only of where they stood). Null when there is no such place within reach.
+    private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds)
+    {
+        var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8)
+            + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
+        return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
+            && grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth) && !HazardService.InFire(p, fire), maxLength: boss ? 20 : 14) is { Count: > 1 } away ? away : null;
     }
 }
