@@ -81,13 +81,14 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly Dictionary<string, DateTimeOffset> _lastBeating = [];
     private readonly Dictionary<string, int> _bossLifeSeen = [];
 
-    // The key the counts are kept by: the quest's id (as the old dictionaries were keyed; Khalim's parts count together),
-    // else the activity's log name. (An errand's is its own: a trip for a waypoint of Act 4 that failed counted as a
-    // beating by Diablo.)
-    private static string KeyOf(IActivity activity) => QuestRunner.IdOf(activity);
+    // The key the counts are kept by: the quest's id and the activity's title, each activity its own (an errand's too: a
+    // trip for a waypoint of Act 4 that failed counted as a beating by Diablo). (By the quest alone, Khalim's Eye, Brain,
+    // Heart and Flail shared one count: the Eye's five tries sent her levelling before the Brain was tried once, 12:55,
+    // 17 December 2026. Every activity is tried TriesFirst times as she is before any level is asked for it.)
+    private static string KeyOf(IActivity activity) => $"{QuestRunner.IdOf(activity)}: {activity.Title}";
 
-    // The quest's name in the log lines (its id).
-    private static string NameOf(IActivity activity) => KeyOf(activity);
+    // The activity's name in the log lines.
+    private static string NameOf(IActivity activity) => activity.Title;
 
     /// <summary>
     /// The tries of a quest that end in flight (driven out, or a death) before any level is asked of her for it: until then
