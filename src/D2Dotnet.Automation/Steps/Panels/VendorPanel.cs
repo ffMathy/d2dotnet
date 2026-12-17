@@ -164,6 +164,9 @@ public sealed partial class VendorPanel
                 return price;
         }
 
+        // (Which text the game showed instead, for the price not read: 1.3 s spent at Fara's for none, 14:15:23.)
+        LogNoPrice(_logger, goods.Info?.Name ?? goods.Class.ToString(), goods.Page, goods.Position.X, goods.Position.Y,
+            _lastTooltip?.ReplaceLineEndings(" ") ?? "none", _lastTooltip == before);
         return null;
     }
 
@@ -393,6 +396,9 @@ public sealed partial class VendorPanel
     internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}).")]
+    private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
