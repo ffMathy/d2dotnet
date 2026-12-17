@@ -13,6 +13,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Runs the wanted interjections by priority, none of them inside itself.</summary>
 public sealed class InterjectionRunner
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly IReadOnlyList<IInterjection> _interjections;
     private readonly HashSet<IInterjection> _running = [];
 
@@ -31,7 +40,7 @@ public sealed class InterjectionRunner
 
     /// <summary>Runs each interjection that is not running already and wants to, in order.</summary>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="RunAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each wanted interjection's marks, an

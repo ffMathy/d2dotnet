@@ -14,6 +14,15 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The game's cinematics (an act's close, the end), skipped while she waits to be where they lead.</summary>
 public sealed class Cinematics : ICinematics
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private const int Space = 0x20;
 
     private readonly GameReader _reader;
@@ -47,7 +56,6 @@ public sealed class Cinematics : ICinematics
     }
 
     // (Run to its end: nobody reads the marks of these waits but those who run them as routines.)
-    private static readonly RoutineRunner Runner = new();
 
     /// <summary>
     /// <see cref="WaitThroughCinematicAsync"/> as a routine: a mark at each look (once a frame of the game), with words

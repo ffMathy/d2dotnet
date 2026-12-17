@@ -18,6 +18,15 @@ namespace D2Dotnet.Automation.Activities;
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
 public sealed class TownRoutine
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly Dictionary<string, ITownTask> _tasks;
     private readonly IVisitedTown _town;
     private readonly IActivityReporter _reporter;
@@ -61,7 +70,7 @@ public sealed class TownRoutine
         var context = new TownContext(profile, State);
         // (A task of the panel's tree, "the town chores", its chores under it: the visit ran with no task of its own, and
         // the tree showed the quest's last task over the shops, 17 December 2026.)
-        await new RoutineRunner(_reporter).RunAsync(Routines.Under("the town chores", Visit(context)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(Routines.Under("the town chores", Visit(context)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return context;
     }
 

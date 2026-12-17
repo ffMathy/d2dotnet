@@ -29,6 +29,15 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
     private readonly IPlayerGrid _grid;
@@ -46,7 +55,6 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly IPickupPolicy _policy;
     private readonly TownTripCheck _trips;
     private readonly ILogger _logger;
-    private readonly RoutineRunner _chores;
 
     private readonly HashSet<UnitId> _unreachableItems = [];
     private readonly Dictionary<UnitId, int> _pickTries = [];
@@ -93,7 +101,6 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             (player, walk, clicks, proof, room, walker, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
-        _chores = new RoutineRunner(reporter);
     }
 
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
@@ -269,7 +276,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var goOn = new StrongBox<bool>(true);
-            var done = await _chores.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, step, breakOff, goOn, ct)),
+            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, step, breakOff, goOn, ct)),
                 breakOff, cancellationToken).ConfigureAwait(false);
             if (done.BrokenOff)
             {

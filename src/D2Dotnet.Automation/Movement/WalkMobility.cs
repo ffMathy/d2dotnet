@@ -28,6 +28,15 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed partial class WalkMobility : IMobility, IStraightWalk
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;
 
@@ -157,7 +166,6 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     }
 
     // (Run with no panel of its own: the walk that follows a path tells its step.)
-    private static readonly RoutineRunner Runner = new();
 
     /// <summary>
     /// <see cref="FollowPathAsync"/> as a routine: a mark (with no words of its own) before each stride, where whoever runs

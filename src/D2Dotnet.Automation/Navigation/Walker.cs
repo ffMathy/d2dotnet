@@ -45,12 +45,17 @@ namespace D2Dotnet.Automation.Navigation;
 /// </summary>
 public sealed partial class Walker : IWalkerSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
 
-    // The walk's rounds run as a routine (the panel's step is the walker's own, told at each part of a round), with the panel's
-    // reporter: what is nested in the walk as a task of the tree (a fight on the way, a door) shows only through the runner
-    // that runs the whole (a nested routine's marks reach the panel by the outermost runner alone).
-    private readonly RoutineRunner _chores;
     private readonly MonsterQueries _monsters;
     private readonly PanelCloser _panels;
     private readonly GameReader _reader;
@@ -120,7 +125,6 @@ public sealed partial class Walker : IWalkerSteps
         ArgumentNullException.ThrowIfNull(interjections);
         (_player, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
             (player, reader, clock, reporter, planner, teleport, walk, interjections);
-        _chores = new RoutineRunner(reporter);
         (_monsters, _panels) = (monsters, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
@@ -188,7 +192,7 @@ public sealed partial class Walker : IWalkerSteps
     public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
         CancellationToken cancellationToken = default) =>
         // (The until both inside the rounds, as ever, and as the runner's reason to end at a mark.)
-        _chores.RunAsync(ct => WalkCore(grid ?? throw new ArgumentNullException(nameof(grid)), target, arriveWithin, fight, until, what, ct),
+        Runner.RunAsync(ct => WalkCore(grid ?? throw new ArgumentNullException(nameof(grid)), target, arriveWithin, fight, until, what, ct),
             until is null ? null : () => until() ? "what the walk was for came about" : null, cancellationToken);
 
     /// <inheritdoc/>
@@ -316,7 +320,7 @@ public sealed partial class Walker : IWalkerSteps
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var target = session.Target;
-        Step = session.Words;
+        yield return new RoutineMark(session.Words);
         await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         var near = 0;
@@ -343,7 +347,7 @@ public sealed partial class Walker : IWalkerSteps
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
                 hopper?.NotePart("the round before it over");
-                Step = $"{session.Words} (looking round)";
+                yield return new RoutineMark($"{session.Words} (looking round)");
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
                     _panels.ClosePanels();
@@ -369,7 +373,7 @@ public sealed partial class Walker : IWalkerSteps
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     yield break;
-                Step = $"{session.Words} (finding the path)";
+                yield return new RoutineMark($"{session.Words} (finding the path)");
 
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
                 foreach (var door in _reader.ReadObjects().Where(o => o.IsDoor))
@@ -460,7 +464,7 @@ public sealed partial class Walker : IWalkerSteps
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
-                Step = $"{session.Words} (teleporting)";
+                yield return new RoutineMark($"{session.Words} (teleporting)");
                 // Her life looked at before every hop, as at every step on foot. (The walk on foot and the fights looked, the
                 // hops never: in the Plains of Despair three Burning Souls took her from 100% to nothing in 5 s of hops, with
                 // not a potion drunk and the game not left.)
@@ -534,7 +538,7 @@ public sealed partial class Walker : IWalkerSteps
                 if (fight && path.Count > TeleportHop && TeleportTravel(Player()) && _rest?.Value is { } rest)
                 {
                     hopper?.NotePart("the landing looked at");
-                    Step = $"{session.Words} (filling up before the next hop)";
+                    yield return new RoutineMark($"{session.Words} (filling up before the next hop)");
                     if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
                     {
                         hopper?.NotePart("a rest", stop: true);
@@ -542,7 +546,7 @@ public sealed partial class Walker : IWalkerSteps
                     }
 
                     hopper?.NotePart("whether to rest");
-                    Step = $"{session.Words} (teleporting)";
+                    yield return new RoutineMark($"{session.Words} (teleporting)");
                 }
 
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
@@ -604,7 +608,9 @@ public sealed partial class Walker : IWalkerSteps
                     await foreach (var mark in _doors.OpenInWay(path)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                         yield return mark;
                 hopper?.NotePart("a door on the way");
-                Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
+                // (The panel tells the walk in words; the spot and the steps left are for the hang probe.)
+                yield return new RoutineMark($"{session.Words}{(session.Round is { } round ? $", round {round}" : "")}");
+                _reporter.Where = $"moving to {step}, {path.Count} steps left, at {Player().Position}";
                 refusal = hops > 0 ? WhyOnFoot() : "";
                 // (Its strides come through as safe points: a walk is stopped between two of them, not only between rounds.)
                 var moved = new StrongBox<bool>();

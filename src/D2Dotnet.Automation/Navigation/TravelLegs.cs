@@ -413,7 +413,7 @@ public sealed class RouteLeg : ITravelLegSteps
             ? _warps.Take(step, fight, entry)
             : Routines.Under($"walking into {state.NameOf(step.To.Id)}", _seams.Cross(step, fight));
         var caught = new StrongBox<NavigationStuckException?>();
-        await foreach (var mark in crossing.Catching(caught, _ => here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)(cancellationToken)
+        await foreach (var mark in crossing.Catching<NavigationStuckException>(caught, _ => here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)(cancellationToken)
                            .WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
         var stuck = caught.Value;

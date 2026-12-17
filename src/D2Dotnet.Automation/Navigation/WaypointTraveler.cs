@@ -38,6 +38,15 @@ public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking)
 /// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
 public sealed class WaypointTraveler : IWaypointActivation
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly PanelCloser _panels;
@@ -201,7 +210,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default)
     {
         var went = new StrongBox<bool>();
-        await new RoutineRunner(Reporter).RunAsync(TakeWaypointTowards(area, went), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(TakeWaypointTowards(area, went), cancellationToken: cancellationToken).ConfigureAwait(false);
         return went.Value;
     }
 
@@ -230,7 +239,7 @@ public sealed class WaypointTraveler : IWaypointActivation
     public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default)
     {
         var went = new StrongBox<bool>();
-        await new RoutineRunner(Reporter).RunAsync(UseWaypoint(destination, went), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(UseWaypoint(destination, went), cancellationToken: cancellationToken).ConfigureAwait(false);
         return went.Value;
     }
 

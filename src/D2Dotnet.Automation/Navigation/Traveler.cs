@@ -29,6 +29,9 @@ public sealed class TravelState
 {
     private readonly Traveler _traveler;
 
+    // The journey's runner: a leg run on its own runs on it, so the panel hears its steps as when it is nested in the journey.
+    internal RoutineRunner Runner => _traveler.Runner;
+
     /// <summary>A hop of <paramref name="traveler"/>'s journey to <paramref name="area"/>.</summary>
     /// <param name="traveler">The journey (its town, and the journey to another level first).</param>
     /// <param name="area">Where the journey goes.</param>
@@ -125,7 +128,7 @@ public static class TravelLegSteps
         ArgumentNullException.ThrowIfNull(leg);
         ArgumentNullException.ThrowIfNull(state);
         var took = new StrongBox<bool>();
-        await new RoutineRunner().RunAsync(leg.Take(state, took), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await state.Runner.RunAsync(leg.Take(state, took), cancellationToken: cancellationToken).ConfigureAwait(false);
         return took.Value;
     }
 }
@@ -133,6 +136,15 @@ public static class TravelLegSteps
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
 public sealed class Traveler : ITraveler
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+
     /// <summary>The hops a journey may take before it is given up.</summary>
     public const int MaxHops = 40;
 
@@ -218,7 +230,7 @@ public sealed class Traveler : ITraveler
     // The journey itself (the flag already set): a leg's journey to another level first comes back here, as a task under
     // the outer one.
     internal Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(Reporter).RunAsync(Travel(area, fight), cancellationToken: cancellationToken);
+        Runner.RunAsync(Travel(area, fight), cancellationToken: cancellationToken);
 
     /// <summary>
     /// The journey to <paramref name="area"/> as a routine, the task "going to …" of the panel's tree: a mark at each hop,

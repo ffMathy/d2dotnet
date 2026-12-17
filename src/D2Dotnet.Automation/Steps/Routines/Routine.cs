@@ -135,7 +135,11 @@ public static class Routines
     /// <paramref name="routine"/>, ended where it throws a <typeparamref name="TException"/> that <paramref name="when"/>
     /// accepts: the exception is put in <paramref name="caught"/> for what follows to answer, and the routine ends there.
     /// </summary>
-    /// <remarks>C# allows no <c>yield</c> in a <c>try</c> with a <c>catch</c>: this is where a routine catches, instead.</remarks>
+    /// <remarks>
+    /// C# allows no <c>yield</c> in a <c>try</c> with a <c>catch</c>: this is where a routine catches, instead. Name the type
+    /// at the call (<c>Catching&lt;NavigationStuckException&gt;(stuck)</c>): the rule against swallowed interrupts counts a
+    /// routine's catches by it, as it counts a <c>catch</c>.
+    /// </remarks>
     /// <param name="routine">The routine.</param>
     /// <param name="caught">Where the exception goes; left as it was when none is thrown.</param>
     /// <param name="when">Which ones are caught (null: all of that type); the others go on up.</param>
@@ -202,8 +206,11 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
     {
         ArgumentNullException.ThrowIfNull(routine);
         var marks = 0;
-        // The tasks open now, outermost first, each with its level of the reporter's reasons.
-        var open = new List<(string Task, IDisposable Level)>();
+        // The tasks open now, outermost first, each with its level of the reporter's reasons and the step the panel showed
+        // when it opened (put back when it closes: what she was at before it is what she is at again).
+        var open = new List<(string Task, IDisposable Level, string Before)>();
+        // (And the step shown before the whole run, put back after it, as a routine run from a plain task ends.)
+        var before = reporter?.Step;
         try
         {
             await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -215,7 +222,7 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
                     continue;
                 Open(reporter, open, mark.Within);
                 // (A mark with no words is a safe point inside a step the panel already tells: a stride of a walk.)
-                if (!string.IsNullOrEmpty(mark.Doing))
+                if (!string.IsNullOrEmpty(mark.Doing) && reporter.Step != mark.Doing)
                     reporter.Step = mark.Doing;
             }
 
@@ -223,26 +230,34 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
         }
         finally
         {
-            Close(open, 0);
+            Close(reporter, open, 0);
+            if (reporter is not null && !string.IsNullOrEmpty(before) && reporter.Step != before)
+                reporter.Step = before;
         }
     }
 
     // Leaves open the tasks the mark shares with those open, closes the others (innermost first) and opens the mark's new ones.
-    private static void Open(Diagnostics.IActivityReporter reporter, List<(string Task, IDisposable Level)> open, IReadOnlyList<string> within)
+    // A task opened shows as the step until a step of it has words ("fighting the Flayer" from the first look).
+    private static void Open(Diagnostics.IActivityReporter reporter, List<(string Task, IDisposable Level, string Before)> open, IReadOnlyList<string> within)
     {
         var shared = 0;
         while (shared < open.Count && shared < within.Count && open[shared].Task == within[shared])
             shared++;
-        Close(open, shared);
+        Close(reporter, open, shared);
         for (var i = shared; i < within.Count; i++)
-            open.Add((within[i], reporter.Because(within[i])));
+        {
+            open.Add((within[i], reporter.Because(within[i]), reporter.Step));
+            reporter.Step = within[i];
+        }
     }
 
-    private static void Close(List<(string Task, IDisposable Level)> open, int from)
+    private static void Close(Diagnostics.IActivityReporter? reporter, List<(string Task, IDisposable Level, string Before)> open, int from)
     {
         for (var i = open.Count - 1; i >= from; i--)
         {
             open[i].Level.Dispose();
+            if (reporter is not null && !string.IsNullOrEmpty(open[i].Before) && reporter.Step != open[i].Before)
+                reporter.Step = open[i].Before;
             open.RemoveAt(i);
         }
     }

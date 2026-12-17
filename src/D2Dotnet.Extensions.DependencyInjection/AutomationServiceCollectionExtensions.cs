@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using System.Diagnostics.CodeAnalysis;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
@@ -51,6 +52,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ActivityReporter>();
         services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
+        // The one runner of routines: whoever runs a routine that is not nested in another's runs it here, so the panel's
+        // step and the tree of tasks come from the routines' marks alone, whichever class began it (docs/architecture/supervisor.md 7.4).
+        services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()));
         services.TryAddSingleton<InputStats>();
         services.TryAddSingleton<AutomationEventBus>();
         services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
@@ -250,7 +254,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.GetRequiredService<IWaypointStore>(), player.Player);
         });
         services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
-            sp.GetRequiredService<IGameClock>()));
+            sp.GetRequiredService<IGameClock>()) { Runner = sp.Get<RoutineRunner>() });
 
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
         // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.

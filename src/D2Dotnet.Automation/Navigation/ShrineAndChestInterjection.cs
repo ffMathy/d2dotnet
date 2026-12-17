@@ -16,6 +16,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Opens the chests and uses the shrines near the way; travelling by teleport, the shrines alone.</summary>
 public sealed class ShrineAndChestInterjection : IInterjectionSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly Lazy<INearbyObjects> _objects;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
@@ -41,13 +50,13 @@ public sealed class ShrineAndChestInterjection : IInterjectionSteps
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited.)</remarks>
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(_reporter).RunAsync(Run(context), cancellationToken: cancellationToken);
+        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
     public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do(context.TravellingByTeleport ? "shrines on the way" : "chests and shrines on the way", cancellationToken => RunCoreAsync(context, cancellationToken));
+        return Routines.Do(context.TravellingByTeleport ? $"{context.Session.Words} (shrines)" : $"{context.Session.Words} (chests and shrines)", cancellationToken => RunCoreAsync(context, cancellationToken));
     }
 
     private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
@@ -56,13 +65,11 @@ public sealed class ShrineAndChestInterjection : IInterjectionSteps
         // levelling still takes them.)
         if (context.TravellingByTeleport)
         {
-            _reporter.Step = $"{context.Session.Words} (shrines)";
             using (new SlowTimer(_time, _logger, "shrines on the way"))
                 await _objects.Value.UseNearbyObjectsAsync(shrinesOnly: true, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            _reporter.Step = $"{context.Session.Words} (chests and shrines)";
             using (new SlowTimer(_time, _logger, "chests and shrines on the way"))
                 await _objects.Value.UseNearbyObjectsAsync(shrinesOnly: false, cancellationToken: cancellationToken).ConfigureAwait(false);
         }

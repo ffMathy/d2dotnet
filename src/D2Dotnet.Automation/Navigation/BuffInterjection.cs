@@ -15,6 +15,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Puts her buffs back on, and her summons back up, at a step of a walk.</summary>
 public sealed class BuffInterjection : IInterjectionSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly IBuffStrategy _buffs;
     private readonly ISummonStrategy? _summons;
     private readonly HeartbeatPlayer _player;
@@ -62,7 +71,7 @@ public sealed class BuffInterjection : IInterjectionSteps
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the buffs' and the summons' casts awaited.)</remarks>
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
     public Routine Run(InterjectionContext context)

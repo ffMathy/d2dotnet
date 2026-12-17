@@ -25,6 +25,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The closed doors on her way: opened with a click, or a wall from then on when they do not open.</summary>
 public sealed class DoorService
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly Lazy<IObjectUse> _objects;
@@ -71,7 +80,7 @@ public sealed class DoorService
     // A closed door on the next stretch of the path (the map counts its doorway as open: the Monastery Gate's): opened
     // with a click first.
     public Task OpenInWayAsync(IReadOnlyList<Point> path, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(OpenInWay(path), cancellationToken: cancellationToken);
+        Runner.RunAsync(OpenInWay(path), cancellationToken: cancellationToken);
 
     /// <summary><see cref="OpenInWayAsync"/> as a routine: "opening the door", the walk up to it and the clicks under it.</summary>
     /// <param name="path">The path she is on.</param>
@@ -119,7 +128,7 @@ public sealed class DoorService
     /// <summary>Opens <paramref name="door"/>, which blocks her (the walk up to it opens no door).</summary>
     // (Was WalkToCore's, then Bot.Walker.cs's OpenBlockingDoor.)
     public Task OpenBlockingAsync(GameObject door, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(OpenBlocking(door), cancellationToken: cancellationToken);
+        Runner.RunAsync(OpenBlocking(door), cancellationToken: cancellationToken);
 
     /// <summary><see cref="OpenBlockingAsync"/> as a routine: "opening the door that blocks her", the clicks under it.</summary>
     /// <param name="door">The door.</param>
@@ -160,7 +169,7 @@ public sealed class DoorService
     /// </summary>
     // (Was Bot.Fight's: a closed door on the line, or one beside her while her moves get no shot.)
     public Task OpenBetweenAsync(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(OpenBetween(door, name, area, grid), cancellationToken: cancellationToken);
+        Runner.RunAsync(OpenBetween(door, name, area, grid), cancellationToken: cancellationToken);
 
     /// <summary><see cref="OpenBetweenAsync"/> as a routine: "opening the door between her and …", the clicks under it.</summary>
     /// <param name="door">The door.</param>

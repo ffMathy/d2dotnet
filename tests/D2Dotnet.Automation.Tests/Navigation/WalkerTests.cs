@@ -560,7 +560,7 @@ public sealed class WalkerTests
         new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock),
         new ShrineAndChestInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyObjects>(legacy), reporter, clock),
         new BeltRefillInterjection(legacy, reporter, clock),
-    ]);
+    ]) { Runner = new D2Dotnet.Automation.Steps.Routines.RoutineRunner(reporter) };
 
     // The oncoming threat's errand over the world's monsters (none immune), the library's threats and blacklist, and the
     // errands' fight and travel flag.
@@ -588,6 +588,8 @@ public sealed class WalkerTests
             if (!s.Contains('(', StringComparison.Ordinal))
                 steps.Add(s);
         };
+        // (Where she is going on the walk, for the hang probe, heard as the step it is part of.)
+        reporter.OnWhere = w => everyStep?.Invoke($"{reporter.Step} ({w})");
         var reader = Reads.Reader(movement);
         var input = new MovementTests.Input { OnKey = _ => onKey?.Invoke() };
         var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
@@ -669,7 +671,19 @@ public sealed class WalkerTests
             }
         }
 
-        public string Where { get; set; } = "";
+        private string _where = "";
+
+        public Action<string>? OnWhere { get; set; }
+
+        public string Where
+        {
+            get => _where;
+            set
+            {
+                _where = value;
+                OnWhere?.Invoke(value);
+            }
+        }
 
         public IDisposable Because(string reason) => new Nothing();
 

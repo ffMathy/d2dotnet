@@ -29,6 +29,15 @@ namespace D2Dotnet.Automation.Combat;
 /// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
 public sealed class FightEngine : IMonsterFightSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly MonsterQueries _monsters;
@@ -96,11 +105,6 @@ public sealed class FightEngine : IMonsterFightSteps
 
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
-    private string Step
-    {
-        get => _reporter.Step;
-        set => _reporter.Step = value;
-    }
 
     /// <summary>
     /// Asks the tactics in order, until one handles the tick or ends the fight; the one that did and what it made of
@@ -124,7 +128,7 @@ public sealed class FightEngine : IMonsterFightSteps
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(_reporter).RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
+        Runner.RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="FightAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the task "fighting the Flayer", a mark
@@ -147,7 +151,6 @@ public sealed class FightEngine : IMonsterFightSteps
         {
             Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
         };
-        Step = $"fighting {name} {id.Value}";
         using var reason = _reporter.Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
               + $"{first.Position.DistanceTo(_player.Player().Position):F0} away{(first.Position.DistanceTo(_player.Player().Position) <= 12 ? ", in reach of her" : ", in the way")}");

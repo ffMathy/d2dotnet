@@ -34,6 +34,15 @@ internal static partial class InteractionLog
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
 public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
     private readonly IPlayerGrid _grid;
@@ -113,7 +122,6 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     }
 
     // (Run to its end: the marks tell nobody, as the walk and the clicks tell the panel their own steps.)
-    private static readonly RoutineRunner Runner = new();
 
     // What a player calls it ("the Waypoint", "the Chest"), from the game's strings; its kind's name without them.
     private string NameOf(ObjectId objectClass) => _data.Localization[objectClass] is { Length: > 0 } name ? name : objectClass.ToString();

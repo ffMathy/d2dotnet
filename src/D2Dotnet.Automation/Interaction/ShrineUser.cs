@@ -24,6 +24,15 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The chests and shrines near her: the chests opened when it is quiet, the shrines that help now used.</summary>
 public sealed class ShrineUser : INearbyObjects, IObjectReach
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
     private readonly IWalkState _walk;
@@ -241,7 +250,4 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
                 : $"The {target.Class} dropped {string.Join(", ", dropped.Select(i => i.Class))}, all there {(last!.Value - open).TotalMilliseconds:F0} ms after it opened.");
         }
     }
-
-    // The runner of the opening: no panel step of its own (the walk's interjection tells it).
-    private static readonly RoutineRunner Runner = new();
 }

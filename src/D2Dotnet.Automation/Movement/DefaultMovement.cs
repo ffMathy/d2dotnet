@@ -17,6 +17,15 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed class DefaultMovement : IMovement
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IReadOnlyList<IMobility> _mobilities;
 
@@ -72,7 +81,6 @@ public sealed class DefaultMovement : IMovement
     }
 
     // (No panel of its own: the move is a step of what tells it.)
-    private static readonly RoutineRunner Runner = new();
 
     /// <summary>
     /// <see cref="MoveAsync"/> as a routine: a mark (with no words of its own) before each way of moving tried;

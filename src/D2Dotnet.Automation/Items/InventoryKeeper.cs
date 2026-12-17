@@ -25,6 +25,15 @@ namespace D2Dotnet.Automation.Items;
 /// </summary>
 public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarriedItems
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IGameClock _clock;
@@ -150,7 +159,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
     {
         if (InventoryRoom.Fits(_reader.ReadInventory().Items, width, height))
             return;
-        await new RoutineRunner(Reporter).RunAsync(MakeRoomFor(width, height, dropKept, keepPotions), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(MakeRoomFor(width, height, dropKept, keepPotions), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What the panel says she is doing (the tree's task "making room"); null, nothing is said.</summary>

@@ -52,7 +52,6 @@ public sealed partial class HeldUpLeg : ITravelLegSteps
             yield break;
         var since = _clock.Time.GetUtcNow();
         Log(_logger, $"The computer is too busy: the bot was held up {_watch.Lately.TotalSeconds:F1} s of the last {HeldUpWatch.Within.TotalSeconds:F0}. Waiting in town until it is not.");
-        _reporter.Step = "waiting in town: the computer is too busy to fight safely";
         yield return new RoutineMark("waiting in town: the computer is too busy to fight safely");
         while (_watch.IsHeldUp)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HeldUp", cancellationToken).ConfigureAwait(false);

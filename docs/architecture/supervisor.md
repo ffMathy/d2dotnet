@@ -149,6 +149,16 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
 - **Leaves stay Tasks.** What has no steps of its own (a wait for the game, as the `AreaTransitionWaiter`'s for the
   loading screen; one click, one cast, one potion; a computation beside the flow) is not a routine: the routine that calls it
   yields a mark before it, which says what is waited for.
+- **One runner, and the marks tell the panel** (the user, 17 December 2026: "if everything is yield returned, can't we make
+  the reporting generalized?"). A nested routine reaches the panel only through the outermost runner, so one without the
+  reporter hid everything nested in it (a fight on the way was missing from the tree). Dependency injection registers one
+  `RoutineRunner` with the reporter, and every class that runs routines takes it (`Runner`, set by its registration; left
+  unset, one of its own). The marks are the only writer of the step: a task opened shows its name until a step of it has
+  words, the step is written only when it changes, and the step from before is put back when a task, or a whole run,
+  ends. The `Step = outer` lines that put it back by hand are gone where the code is a routine; those of the leaves
+  (tactics, buffs, the town portal) go when their layer is converted. The hang probe's detail (the spot she walks to,
+  the steps left) is `Where`, never the panel's step. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
   its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the

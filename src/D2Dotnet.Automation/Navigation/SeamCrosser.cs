@@ -17,6 +17,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
     private readonly IWalker _walker;
@@ -84,7 +93,7 @@ public sealed class SeamCrosser
     /// the player is there. Throws the Stuck when no way leads in.
     /// </summary>
     public Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
+        Runner.RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="CrossAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the walk into the next level, its

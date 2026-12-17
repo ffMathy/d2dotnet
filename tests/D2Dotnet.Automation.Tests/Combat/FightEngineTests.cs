@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Tests.Diagnostics;
 using System.Globalization;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -103,7 +104,7 @@ public sealed partial class FightEngineTests
         await f.Engine([new Stub("any", 100, asked, TacticResult.Handled)]).FightAsync(new UnitId(7));
         Assert.Empty(asked);
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("? 7: lost after", StringComparison.Ordinal));
-        Assert.Equal("fighting ? 7", f.Reporter.Step);
+        Assert.Contains("fighting ?", f.Reporter.Told);
     }
 
     [GoldenFact]
@@ -652,7 +653,7 @@ public sealed partial class FightEngineTests
             public (int X, int Y, int Width, int Height) ClientArea() => (0, 0, 1280, 720);
         }
 
-        public ActivityReporter Reporter { get; } = new();
+        public TellingReporter Reporter { get; } = new();
 
         public VitalsHistory Vitals { get; } = new();
 

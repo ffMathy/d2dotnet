@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
@@ -51,6 +52,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new InventoryKeeper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.ReadHer(), sp.Late<LootCollector>(), sp.Get<SellPolicy>(), sp.Get<WantedGuard>(), sp.Log<InventoryKeeper>())
         {
+            Runner = sp.Get<RoutineRunner>(),
             Reporter = sp.Get<IActivityReporter>(),
         });
         services.TryAddRole<ICarriedItems, InventoryKeeper>();

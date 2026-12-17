@@ -16,6 +16,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Before each attempt at a warp: a potion when needed, and the monsters close by fought (nothing on a retreat).</summary>
 public sealed class AroundClearer
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly IWalkState _walk;
     private readonly HeartbeatPlayer _player;
     private readonly Lazy<IFieldUpkeep> _upkeep;
@@ -53,7 +62,7 @@ public sealed class AroundClearer
     public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default)
     {
         var left = new StrongBox<ThreatReport>(ThreatReport.None);
-        await new RoutineRunner().RunAsync(ClearWayIn(spot, left), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(ClearWayIn(spot, left), cancellationToken: cancellationToken).ConfigureAwait(false);
         return left.Value ?? ThreatReport.None;
     }
 
@@ -94,7 +103,7 @@ public sealed class AroundClearer
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
     // is too much), and the monsters close by fought.
     public Task ClearAroundAsync(CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(ClearAround(), cancellationToken: cancellationToken);
+        Runner.RunAsync(ClearAround(), cancellationToken: cancellationToken);
 
     /// <summary><see cref="ClearAroundAsync"/> as a routine: a safe point before the potion, a mark before the fight.</summary>
     public Routine ClearAround() => ClearAroundCore;

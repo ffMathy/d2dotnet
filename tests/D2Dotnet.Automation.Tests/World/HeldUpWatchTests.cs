@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Tests.Diagnostics;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Tests.Movement;
@@ -48,12 +49,12 @@ public sealed class HeldUpWatchTests
         var clock = new FakeClock();
         var watch = new HeldUpWatch(clock.Time);
         watch.Waited(Ms(50), Ms(2050));
-        var reporter = new ActivityReporter();
+        var reporter = new TellingReporter();
         var leg = new HeldUpLeg(watch, clock, reporter);
-        var traveler = new Traveler(new MoveWorld().Heart, new FakeNavigation(), []);
+        var traveler = new Traveler(new MoveWorld().Heart, new FakeNavigation(), []) { Reporter = reporter };
         var since = clock.Time.GetUtcNow();
         Assert.False(await leg.TryTravelAsync(new TravelState(traveler, to, true, here, default, 1)));
         Assert.Equal(waits, clock.Time.GetUtcNow() - since > Ms(3000));
-        Assert.Equal(waits, reporter.Step.Contains("the computer is too busy", StringComparison.Ordinal));
+        Assert.Equal(waits, reporter.Told.Any(s => s.Contains("the computer is too busy", StringComparison.Ordinal)));
     }
 }

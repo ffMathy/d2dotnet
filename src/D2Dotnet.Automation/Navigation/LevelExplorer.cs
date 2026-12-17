@@ -26,6 +26,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
 public sealed class LevelExplorer : ILevelExplorer
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
     private readonly IActMap _act;
@@ -116,7 +125,7 @@ public sealed class LevelExplorer : ILevelExplorer
 
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(Reporter).RunAsync(Explore(until), cancellationToken: cancellationToken);
+        Runner.RunAsync(Explore(until), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="ExploreAsync"/> as a routine, the task "exploring …" of the panel's tree (docs/architecture/supervisor.md 7.4):
@@ -233,7 +242,7 @@ public sealed class LevelExplorer : ILevelExplorer
                 : Walks.To(_walker, grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString())
                     .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange));
             // (The room as a task of the tree, the walk there and its errands under it.)
-            await foreach (var mark in Routines.Under(doing, there).Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            await foreach (var mark in Routines.Under(doing, there).Catching<NavigationStuckException>(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (stuck.Value is { } stall)
                 Log($"{stall.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
@@ -304,7 +313,7 @@ public sealed class LevelExplorer : ILevelExplorer
             var stuck = new StrongBox<NavigationStuckException?>();
             var back = Routines.Under($"back to where a {kind} was last seen", Walks.To(_walker, grid, at, arriveWithin: 8, fight: true)
                 .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange)));
-            await foreach (var mark in back.Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            await foreach (var mark in back.Catching<NavigationStuckException>(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (stuck.Value is { } stall)
                 Log($"{stall.Message} Skipping the {kind}.");

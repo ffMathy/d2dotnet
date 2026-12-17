@@ -33,6 +33,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Takes the level warps (stairs, ladders, cave mouths): walked up to and clicked, past what is in the way.</summary>
 public sealed class WarpTraveler
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly AroundClearer _around;
@@ -96,7 +105,7 @@ public sealed class WarpTraveler
     /// <param name="entry">Where she came into the level (of two warps, the one away from it is taken).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(_reporter).RunAsync(Take(step, fight, entry), cancellationToken: cancellationToken);
+        Runner.RunAsync(Take(step, fight, entry), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="TakeAsync"/> as a routine, the task "the way into …" of the panel's tree: a mark before the walk to the
@@ -126,7 +135,7 @@ public sealed class WarpTraveler
             var stuck = new StrongBox<NavigationStuckException?>();
             LevelWarp? beside = null;
             await foreach (var mark in Routines.Under($"walking to the way into {Name(step.To.Id)}", Walks.To(_walker, grid, warp, arriveWithin: 6, fight))
-                               .Catching(stuck, _ => (beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
+                               .Catching<NavigationStuckException>(stuck, _ => (beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
                                    .MinBy(w => w.Position.DistanceTo(Player().Position))) is not null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (stuck.Value is not null && beside is not null)
@@ -148,7 +157,7 @@ public sealed class WarpTraveler
             yield break;
         yield return new RoutineMark($"going through the way into {Name(step.To.Id)}");
         var failed = new StrongBox<NavigationStuckException?>();
-        await foreach (var mark in EnterWarp(warp, step.To.Id, entry).Catching(failed, _ => step.Exits.Count > 1)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var mark in EnterWarp(warp, step.To.Id, entry).Catching<NavigationStuckException>(failed, _ => step.Exits.Count > 1)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
         if (failed.Value is { } stall)
         {
@@ -164,7 +173,7 @@ public sealed class WarpTraveler
     /// walked up to and clicked at its selection box (lvlwarp.txt).
     /// </summary>
     public Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(_reporter).RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
+        Runner.RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="EnterWarpAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each attempt's fight round her, walk up,
@@ -209,7 +218,6 @@ public sealed class WarpTraveler
             {
                 await foreach (var mark in WayIn(warp.Position, destination, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                     yield return mark;
-                _reporter.Step = $"walking to the way into {destination}";
                 await foreach (var mark in Walks.To(_walker, grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {Name(destination)}")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                     yield return mark;
                 if (Player().Area != start)

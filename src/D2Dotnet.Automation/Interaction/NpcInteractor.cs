@@ -31,6 +31,15 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
 public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly IActMap _act;
@@ -114,7 +123,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     {
         var opened = new StrongBox<bool>();
         // (A task of the panel's tree, "talking to Akara", its way there and its clicks the steps under it.)
-        await new RoutineRunner(_reporter).RunAsync(Routines.Under($"talking to {npc}", OpenDialog(npc, opened, speechIsEnough)), cancellationToken: cancellationToken)
+        await Runner.RunAsync(Routines.Under($"talking to {npc}", OpenDialog(npc, opened, speechIsEnough)), cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         return opened.Value;
     }

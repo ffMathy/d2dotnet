@@ -18,6 +18,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>The fight on the way: what comes at her along the way ahead first, then what is near.</summary>
 public sealed class OncomingThreatInterjection : IInterjectionSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
     private readonly ThreatTracker _threats;
@@ -70,7 +79,7 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the fights awaited.)</remarks>
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
     public Routine Run(InterjectionContext context)

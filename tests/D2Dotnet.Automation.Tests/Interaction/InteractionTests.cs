@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Tests.Diagnostics;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
@@ -660,7 +661,7 @@ public sealed partial class InteractionTests
         f.Movement.Mode = 1;
         Assert.True(await f.Npcs.OpenDialogAsync(MonsterId.Akara, speechIsEnough: true));
         Assert.Contains("Akara: the click began their speech; it is let run, not clicked through.", f.NpcLines.Lines);
-        Assert.Equal("listening to Akara", f.Reporter!.Step);
+        Assert.Contains("listening to Akara", f.Reporter!.Told);
     }
 
     [Fact]
@@ -848,7 +849,7 @@ public sealed partial class InteractionTests
             Scene = new Scene(Movement);
             var reader = Scene.Reader;
             var keys = new KeyBindings { ForceMove = new KeyBinding(new Key(0x46, 0), default) };
-            var reporter = Reporter = new ActivityReporter(Clock.Time);
+            var reporter = Reporter = new TellingReporter(Clock.Time);
             var moves = new MovementTests.Input();
             var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
             var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
@@ -869,7 +870,7 @@ public sealed partial class InteractionTests
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 
-        public ActivityReporter? Reporter { get; }
+        public TellingReporter? Reporter { get; }
 
         public MoveWorld Movement { get; } = new() { Mode = 2 };
 

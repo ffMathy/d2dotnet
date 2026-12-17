@@ -40,6 +40,15 @@ public interface ILevellingProgress
 /// </summary>
 public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_roles.Reporter); init => _runner = value; }
+
     private readonly LevellingRoles _roles;
     private readonly ILevellingAreaSelector _areas;
     private readonly AreaDifficultyMemory _memory;
@@ -136,7 +145,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         if (_roles.Reporter is { } reporter)
             reporter.Step = "choosing where to level";
         // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
-        await new RoutineRunner(_roles.Reporter).RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

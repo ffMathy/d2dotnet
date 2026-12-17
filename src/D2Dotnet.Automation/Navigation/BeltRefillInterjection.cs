@@ -14,6 +14,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Refills the belt from the inventory when no monster is near; not between the hops of a trip by teleport.</summary>
 public sealed class BeltRefillInterjection : IInterjectionSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>
+    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
+    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// its own with the reporter.
+    /// </summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly IBeltRefill _belt;
     private readonly IActivityReporter _reporter;
     private readonly TimeProvider _time;
@@ -45,18 +54,17 @@ public sealed class BeltRefillInterjection : IInterjectionSteps
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; stage 64: the refill, which opens the inventory, awaited.)</remarks>
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner(_reporter).RunAsync(Run(context), cancellationToken: cancellationToken);
+        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
     public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("refilling the belt on the way", cancellationToken => RunCoreAsync(context, cancellationToken));
+        return Routines.Do($"{context.Session.Words} (refilling the belt)", cancellationToken => RunCoreAsync(context, cancellationToken));
     }
 
     private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
     {
-        _reporter.Step = $"{context.Session.Words} (refilling the belt)";
         using (new SlowTimer(_time, _logger, "refilling the belt on the way"))
             await _belt.RefillBeltWhenQuietAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
