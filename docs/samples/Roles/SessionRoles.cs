@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using System.Text.Json.Serialization.Metadata;
 using D2Dotnet.Automation.Build;
 using D2Dotnet.Automation.Diagnostics;
@@ -13,6 +14,12 @@ internal static class SessionRoles
     #region INewGames
     public static Task FreshMapAsync(INewGames games, CancellationToken cancellationToken) =>
         games.NewGameAsync(cancellationToken: cancellationToken);
+    #endregion
+
+    #region INewGamesSteps
+    // A fresh map and a word once in it, as one routine: "a new game" and its phases show under whatever nests it.
+    public static Routine FreshMapThenSay(INewGames games) =>
+        NewGames.Of(games).Then(Routines.Do("in a fresh game", _ => Task.CompletedTask));
     #endregion
 
     #region IPointSpender

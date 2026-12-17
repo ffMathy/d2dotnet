@@ -195,8 +195,8 @@ public sealed partial class TownTripCheck
             yield return mark;
         if (!home.Value)
             yield break;
-        yield return new RoutineMark("selling in town");
-        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in TownVisits.Of(_visits.Value, TownVisitProfile.Selling)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;

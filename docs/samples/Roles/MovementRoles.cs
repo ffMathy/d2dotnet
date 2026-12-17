@@ -41,6 +41,12 @@ internal static class MovementRoles
         traveler.TravelToAsync(AreaId.TowerCellarLevel5, cancellationToken: cancellationToken);
     #endregion
 
+    #region ITravelerSteps
+    // To the Countess and a word on arrival, as one routine: "going to …" and each hop show under whatever nests it.
+    public static Routine ToTheCountessThenSay(ITraveler traveler) =>
+        Journeys.To(traveler, AreaId.TowerCellarLevel5).Then(Routines.Do("at the Countess's floor", _ => Task.CompletedTask));
+    #endregion
+
     #region IWalker
     public static Task WalkUpAsync(IWalker walker, IPlayerGrid grid, Point spot, CancellationToken cancellationToken) =>
         walker.WalkToAsync(grid.GridHere(), spot, arriveWithin: 3, fight: true, what: "the chest", cancellationToken: cancellationToken);

@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Quests.Act3;
 using D2Dotnet.Automation.Steps.Panels;
@@ -124,7 +125,7 @@ internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
 /// visit is made through <see cref="VisitAsync"/>.
 /// </summary>
 // (Stage 69, step 13: the town's ITownVisits, the visit the town trips ask.)
-public sealed class TownTasks : ITownVisits
+public sealed class TownTasks : ITownVisitsSteps
 {
     private readonly Func<GameUi> _newUi;
     private TownVisit? _visit;
@@ -240,6 +241,19 @@ public sealed class TownTasks : ITownVisits
     // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13).
     async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
         await VisitAsync(profile, _newUi(), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    /// <inheritdoc/>
+    /// <remarks>Through a new GameUi, as <see cref="ITownVisits.VisitAsync"/>; the routine's visit is the one under way while it runs.</remarks>
+    public Routine Visit(TownVisitProfile profile) => cancellationToken => VisitCore(profile, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> VisitCore(TownVisitProfile profile, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using (Begin(_newUi()))
+        {
+            await foreach (var mark in Routine.Of(profile, new System.Runtime.CompilerServices.StrongBox<TownContext?>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+    }
 
     /// <summary>A visit under way, clicking through <paramref name="ui"/>, until the scope is disposed; the one before it after that.</summary>
     public IDisposable Begin(GameUi ui)

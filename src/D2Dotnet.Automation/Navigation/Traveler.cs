@@ -134,7 +134,7 @@ public static class TravelLegSteps
 }
 
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
-public sealed class Traveler : ITraveler
+public sealed class Traveler : ITravelerSteps
 {
     private RoutineRunner? _runner;
 
@@ -225,6 +225,18 @@ public sealed class Traveler : ITraveler
     {
         using (AsTraveller())
             await TravelAsync(area, fight, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public Routine TravelTo(AreaId area, bool fight = true) => cancellationToken => TravelToCore(area, fight, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TravelToCore(AreaId area, bool fight, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        using (AsTraveller())
+        {
+            await foreach (var mark in Travel(area, fight)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
     }
 
     // The journey itself (the flag already set): a leg's journey to another level first comes back here, as a task under

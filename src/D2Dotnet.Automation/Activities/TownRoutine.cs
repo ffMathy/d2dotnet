@@ -61,17 +61,37 @@ public sealed class TownRoutine
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
     public async Task<TownContext> RunAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
     {
+        var made = new StrongBox<TownContext?>();
+        await Runner.RunAsync(Of(profile, made), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return made.Value ?? new TownContext(profile, State);
+    }
+
+    /// <summary>
+    /// <see cref="RunAsync"/> as a routine, to be nested in what goes to town for it (a trip to sell): the task "the town
+    /// chores" with the visit's steps under it; the visit as it went put in <paramref name="made"/>.
+    /// </summary>
+    /// <param name="profile">Which steps the visit runs.</param>
+    /// <param name="made">The visit, with its steps as they went.</param>
+    public Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => cancellationToken => OfCore(profile, made, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> OfCore(TownVisitProfile profile, StrongBox<TownContext?> made, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         ArgumentNullException.ThrowIfNull(profile);
+        ArgumentNullException.ThrowIfNull(made);
         if (profile.InTownOnly && !_town.InTown)
-            return new TownContext(profile, State);
+        {
+            made.Value = new TownContext(profile, State);
+            yield break;
+        }
+
         // Back from a hit-and-run fight: the quick visit, unless her corpse lies in town.
         if (profile.WithCorpseInTown is { } instead && _town.CorpseInTown)
             profile = instead;
-        var context = new TownContext(profile, State);
+        var context = made.Value = new TownContext(profile, State);
         // (A task of the panel's tree, "the town chores", its chores under it: the visit ran with no task of its own, and
         // the tree showed the quest's last task over the shops, 17 December 2026.)
-        await Runner.RunAsync(Routines.Under("the town chores", Visit(context)), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return context;
+        await foreach (var mark in Routines.Under("the town chores", Visit(context))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 
     /// <summary>

@@ -70,7 +70,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The retreat to town, and the areas it avoids; the healer talked to in town.
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
-            sp.Late<ITownHealer>(), sp.Log<Retreat>()));
+            sp.Late<ITownHealer>(), sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()));
         services.TryAddRole<ITownHealer, TownHealer>();
 
@@ -105,7 +105,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
             sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Late<ITownHealer>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
-            sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()));
+            sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()) { Runner = sp.Get<RoutineRunner>() });
 
         // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
         // Save and Exit, Play, and around it the handlers below.
@@ -123,6 +123,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<ITownHealer>(),
                 moment => proof.Proof(moment), sp.Log<GameSessionManager>())
             {
+                Runner = sp.Get<RoutineRunner>(),
                 StillLeavingForLife = () => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<SurvivalCheck>().StillLeaving(her),
             };
         });

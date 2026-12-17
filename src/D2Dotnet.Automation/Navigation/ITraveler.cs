@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Navigation;
@@ -32,4 +33,35 @@ public interface ITraveler
     /// </summary>
     // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, which the quests asked through ILegacyQuestSteps.)
     Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
+}
+
+/// <summary>An <see cref="ITraveler"/> whose journey is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <remarks>
+/// <see cref="ITraveler"/> shipped, so the routine is this interface's (the <see cref="Traveler"/> is one). What travels
+/// as part of something larger (a retreat to town) nests it through <see cref="Journeys.To"/>, so "going to …" and each
+/// hop show under it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="ITravelerSteps"/></example>
+public interface ITravelerSteps : ITraveler
+{
+    /// <summary><see cref="ITraveler.TravelToAsync"/> as a routine.</summary>
+    /// <param name="area">Where to.</param>
+    /// <param name="fight">Whether what comes near on the way is fought.</param>
+    Routine TravelTo(AreaId area, bool fight = true);
+}
+
+/// <summary>Journeys as routines, of any <see cref="ITraveler"/>.</summary>
+public static class Journeys
+{
+    /// <summary>The journey to <paramref name="area"/>: <paramref name="traveler"/>'s routine, or one step that awaits its task.</summary>
+    /// <param name="traveler">Who travels.</param>
+    /// <param name="area">Where to.</param>
+    /// <param name="fight">Whether what comes near on the way is fought.</param>
+    public static Routine To(ITraveler traveler, AreaId area, bool fight = true)
+    {
+        ArgumentNullException.ThrowIfNull(traveler);
+        return traveler is ITravelerSteps steps
+            ? steps.TravelTo(area, fight)
+            : Routines.Do($"going to {area}", cancellationToken => traveler.TravelToAsync(area, fight, cancellationToken));
+    }
 }

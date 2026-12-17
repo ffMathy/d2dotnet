@@ -2573,3 +2573,28 @@ D2Dotnet.Automation.Town.TownTripCheck.Runner.get -> D2Dotnet.Automation.Steps.R
 D2Dotnet.Automation.Town.TownTripCheck.Runner.init -> void
 static D2Dotnet.Automation.Town.PortalTrips.Back(D2Dotnet.Automation.Town.ITownPortalTrips! trips, D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Town.PortalTrips.Home(D2Dotnet.Automation.Town.ITownPortalTrips! trips, string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Activities.TownRoutine.Of(D2Dotnet.Automation.Town.TownVisitProfile! profile, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownContext?>! made) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Activities.TownTasks.Visit(D2Dotnet.Automation.Town.TownVisitProfile! profile) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.ITownVisitsSteps
+D2Dotnet.Automation.Town.ITownVisitsSteps.Visit(D2Dotnet.Automation.Town.TownVisitProfile! profile) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.TownVisits
+static D2Dotnet.Automation.Town.TownVisits.Of(D2Dotnet.Automation.Town.ITownVisits! visits, D2Dotnet.Automation.Town.TownVisitProfile! profile) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.ITravelerSteps
+D2Dotnet.Automation.Navigation.ITravelerSteps.TravelTo(D2Dotnet.AreaId area, bool fight = true) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.Journeys
+D2Dotnet.Automation.Navigation.Traveler.TravelTo(D2Dotnet.AreaId area, bool fight = true) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Session.GameSessionManager.NewGame(D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Session.GameSessionManager.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Session.GameSessionManager.Runner.init -> void
+D2Dotnet.Automation.Session.INewGamesSteps
+D2Dotnet.Automation.Session.INewGamesSteps.NewGame(D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Session.NewGames
+D2Dotnet.Automation.Survival.DeathRecovery.RecoverAtStart() -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Survival.DeathRecovery.Respawn(D2Dotnet.Automation.World.CharacterDiedException! death) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Survival.DeathRecovery.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Survival.DeathRecovery.Runner.init -> void
+D2Dotnet.Automation.Survival.Retreat.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Survival.Retreat.Runner.init -> void
+D2Dotnet.Automation.Survival.Retreat.ToTown(string! reason) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Navigation.Journeys.To(D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.AreaId area, bool fight = true) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Session.NewGames.Of(D2Dotnet.Automation.Session.INewGames! games, D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Automation.Steps.Routines.Routine!

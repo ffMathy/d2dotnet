@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -24,6 +26,11 @@ namespace D2Dotnet.Automation.Survival;
 /// </summary>
 public sealed partial class Retreat
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs the retreat when it is not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
     private readonly RetreatOptions _options;
     private readonly IGameClock _clock;
     private readonly Func<MainPlayer> _player;
@@ -72,9 +79,22 @@ public sealed partial class Retreat
     /// To town for <paramref name="reason"/>: by town portal, else on foot (none: <see cref="LowLifeException"/>, out of
     /// the game), then healed.
     /// </summary>
-    public async Task ToTownAsync(string reason, CancellationToken cancellationToken = default)
+    public Task ToTownAsync(string reason, CancellationToken cancellationToken = default) =>
+        Runner.RunAsync(ToTown(reason), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// <see cref="ToTownAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the portal home (its task <paramref name="reason"/>)
+    /// or the journey on foot nested, then the healer.
+    /// </summary>
+    /// <param name="reason">Why she leaves, in a player's words.</param>
+    public Routine ToTown(string reason)
     {
         ArgumentNullException.ThrowIfNull(reason);
+        return cancellationToken => ToTownCore(reason, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> ToTownCore(string reason, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
         // avoided for a while, and its portal not taken back.
         var leaving = _player().Area;
@@ -94,7 +114,14 @@ public sealed partial class Retreat
         try
         {
             Log(_logger, $"{reason} Leaving for town.");
-            if (_player().Area != _traveler.Value.Town && await _portals.Value.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken: cancellationToken).ConfigureAwait(false))
+            var home = new StrongBox<bool>();
+            if (_player().Area != _traveler.Value.Town)
+            {
+                await foreach (var mark in PortalTrips.Home(_portals.Value, reason.TrimEnd('.'), home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
+
+            if (home.Value)
             {
                 Log(_logger, "Back in town through a town portal.");
             }
@@ -104,7 +131,8 @@ public sealed partial class Retreat
                 if (!_traveler.Value.HasRouteToTown(_player().Area))
                     throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_player().Area}.");
                 Log(_logger, $"{reason} Running back to town.");
-                await _traveler.Value.TravelToAsync(_traveler.Value.Town, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Journeys.To(_traveler.Value, _traveler.Value.Town, fight: false)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
         }
         finally
@@ -112,6 +140,7 @@ public sealed partial class Retreat
             Retreating = false;
         }
 
+        yield return new RoutineMark("healed in town");
         await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
