@@ -62,6 +62,9 @@ public sealed class FetchKhalimsEye(QuestServices services) : KhalimsPart(servic
 {
     /// <inheritdoc/>
     public override string Title => "Khalim's Eye";
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 1;
 }
 
 /// <summary>Khalim's Brain from its chest in the Flayer Dungeon's third level.</summary>
@@ -69,6 +72,9 @@ public sealed class FetchKhalimsBrain(QuestServices services) : KhalimsPart(serv
 {
     /// <inheritdoc/>
     public override string Title => "Khalim's Brain";
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 2;
 }
 
 /// <summary>Khalim's Heart from its chest in the Kurast Sewers' second level.</summary>
@@ -76,6 +82,9 @@ public sealed class FetchKhalimsHeart(QuestServices services) : KhalimsPart(serv
 {
     /// <inheritdoc/>
     public override string Title => "Khalim's Heart";
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 4;
 }
 
 /// <summary>
@@ -99,6 +108,9 @@ public sealed class KhalimsFlail : QuestActivity
 
     /// <inheritdoc/>
     public override string Title => "Khalim's Flail";
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 3;
 
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.KhalimsFlail];
@@ -139,6 +151,9 @@ public sealed class CompellingOrb : QuestActivity
 
     /// <inheritdoc/>
     public override string Title => "The Compelling Orb";
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 6;
 
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.OrbSmashed(Services);

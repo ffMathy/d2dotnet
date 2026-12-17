@@ -37,6 +37,9 @@ public sealed class TheGuardian : QuestActivity
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.DeckardCain3];
 
     /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => _plain.IsDone(context);
 
     /// <summary>Mephisto, as the moat trick and the plain fight tell him.</summary>

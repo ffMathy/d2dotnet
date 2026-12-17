@@ -16,6 +16,9 @@ public sealed class TransmuteKhalimsWill(QuestServices services) : QuestActivity
     public override string Title => "Khalim's Will";
 
     /// <inheritdoc/>
+    protected override int LogLineShown => 5;
+
+    /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) => KhalimsWillProgress.WillMade(Services);
 
     /// <inheritdoc/>

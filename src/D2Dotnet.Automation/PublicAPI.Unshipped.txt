@@ -2362,3 +2362,4 @@ D2Dotnet.Automation.Quests.QuestActivity.IsReopened.get -> bool
 D2Dotnet.Automation.Quests.QuestServices.MustTalkToAsync(D2Dotnet.MonsterId npc, int speech, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Quests.QuestServices.ShowLogLine(D2Dotnet.QuestId quest, int line) -> System.IDisposable!
 D2Dotnet.Automation.Quests.QuestActivity.LogLine(int line) -> System.IDisposable!
+virtual D2Dotnet.Automation.Quests.QuestActivity.LogLineShown.get -> int

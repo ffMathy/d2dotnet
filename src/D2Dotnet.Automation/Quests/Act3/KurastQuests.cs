@@ -36,6 +36,9 @@ public sealed class LamEsensTome : QuestActivity
     public override QuestId Quest => QuestId.Act3LamEsensTome;
 
     /// <inheritdoc/>
+    protected override int LogLineShown => 1;
+
+    /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Alkor];
 
     /// <summary>How Act 3's fetches reach their container: within 6, what it calls fought round it (Act3.FetchFrom).</summary>
@@ -76,6 +79,9 @@ public sealed class BladeOfTheOldReligion : QuestActivity
 
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act3BladeOfTheOldReligion;
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 1;
 
     /// <inheritdoc/>
     public override IReadOnlyList<MonsterId> RewardGivers => [MonsterId.Ormus];
@@ -141,6 +147,9 @@ public sealed class GoldenBird : QuestActivity
 
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act3TheGoldenBird;
+
+    /// <inheritdoc/>
+    protected override int LogLineShown => 1;
 
     /// <inheritdoc/>
     protected override IReadOnlyList<ItemId> QuestItems => [ItemId.AJadeFigurine, ItemId.TheGoldenBird, ItemId.PotionOfLife];

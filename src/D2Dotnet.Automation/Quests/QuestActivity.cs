@@ -51,7 +51,7 @@ public sealed class QuestServices
     /// ("Kill Duriel."), under the quest on the panel until disposed; nothing where the game has no such line.
     /// </summary>
     public IDisposable ShowLogLine(QuestId quest, int line) =>
-        (_logLines ??= new QuestLogLines(Data.Localization)).Line(quest, line) is { } text && Acts.Reporter is { } reporter
+        line > 0 && (_logLines ??= new QuestLogLines(Data.Localization)).Line(quest, line) is { } text && Acts.Reporter is { } reporter
             ? reporter.Because($"“{text.TrimEnd('.')}”")
             : NoLine.Instance;
 
@@ -598,6 +598,12 @@ public abstract class QuestActivity : IQuestActivity
     /// <summary>Shows the quest log's line <paramref name="line"/> of this quest on the panel until disposed (<see cref="QuestServices.ShowLogLine"/>).</summary>
     protected IDisposable LogLine(int line) => Services.ShowLogLine(Quest, line);
 
+    /// <summary>
+    /// The quest log's line this part of the quest is about, shown under it on the panel for its whole try (Khalim's Eye:
+    /// line 1, "Search for his Eye in the Spider Cavern"); 0, none. Its steps may show a further line of their own.
+    /// </summary>
+    protected virtual int LogLineShown => 0;
+
     /// <summary>Whether the quest was taken up again (<see cref="QuestServices.Reopened"/>): not done whatever the log says.</summary>
     protected bool IsReopened => !IsErrand && Services.Reopened.Contains(Quest);
 
@@ -607,7 +613,8 @@ public abstract class QuestActivity : IQuestActivity
         ArgumentNullException.ThrowIfNull(context);
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
-        await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
+        using (LogLine(LogLineShown))
+            await RunQuestAsync(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
         // (A try of a quest taken up again that ran to its end: what the guide waited for is done now.)
         if (!IsErrand)
             Services.Reopened.Remove(Quest);
