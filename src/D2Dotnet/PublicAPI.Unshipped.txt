@@ -1,0 +1,2 @@
+D2Dotnet.Game.Item.IsDropping.get -> bool
+D2Dotnet.Game.Item.IsDropping.init -> void

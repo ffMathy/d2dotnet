@@ -67,7 +67,6 @@ public sealed record VisitOptions
 /// </summary>
 public sealed partial class QuestSteps
 {
-    private static readonly TimeSpan DropWait = TimeSpan.FromMilliseconds(500);
     private static readonly TimeSpan CalledWait = TimeSpan.FromMilliseconds(800);
     private static readonly TimeSpan CalledFor = TimeSpan.FromSeconds(60);
 
@@ -338,8 +337,8 @@ public sealed partial class QuestSteps
         }
         else
         {
-            // (Kept: the item falls out of the container, and an item falling is told from one lying by nothing the reader has.)
-            await _clock.DelayAsync(DropWait, "QuestSteps.FetchFrom", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (The item falls out of the container: picked up once it lies. 1.3 s were lost at Khalim's chest, 13:24.)
+            await _bot.UntilLandedAsync(cancellationToken).ConfigureAwait(false);
             await _bot.FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
             await _bot.PickUpNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
         }

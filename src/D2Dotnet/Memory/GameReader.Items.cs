@@ -275,6 +275,7 @@ public sealed partial class GameReader
                     Quality = quality,
                     Position = position,
                     Location = known,
+                    IsDropping = where == 5,
                     Page = page,
                     IsEthereal = (0x00400000 & flags) != 0,
                     IsIdentified = (0x00000010 & flags) != 0,

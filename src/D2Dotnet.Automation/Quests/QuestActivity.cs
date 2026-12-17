@@ -191,6 +191,16 @@ public sealed class QuestServices
     /// <summary>Every item the game knows of (carried, worn, on the cursor and on the ground; no safe point).</summary>
     public IReadOnlyList<Item> ReadItems() => _reader.ReadInventory().Items;
 
+    /// <summary>
+    /// Until the items dropping to the ground (out of a chest, a tree, an altar) lie there, to be picked up: the game's item
+    /// mode (<see cref="Item.IsDropping"/>), a second at most.
+    /// </summary>
+    // (Half a second was waited for each, whether the item had landed or not: "an item falling is told from one lying by
+    // nothing the reader has"; the game's mode 5 tells it. The second caps a drop the game never ends, which it says by
+    // nothing else.)
+    public async Task UntilLandedAsync(CancellationToken cancellationToken = default) =>
+        await Clock.UntilAsync(() => !ReadItems().Any(i => i.IsDropping), TimeSpan.FromSeconds(1), "Quest.UntilLanded", cancellationToken).ConfigureAwait(false);
+
     /// <summary>The objects about her (no safe point).</summary>
     public IReadOnlyList<GameObject> ReadObjects() => _reader.ReadObjects();
 

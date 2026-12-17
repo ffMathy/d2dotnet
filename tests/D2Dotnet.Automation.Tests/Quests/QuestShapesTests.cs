@@ -56,7 +56,8 @@ public sealed class QuestShapesTests
             "Proof got the HoradricCube",
         ], bot.Calls);
         Assert.True(bot.HasItem(ItemId.HoradricCube));
-        Assert.Equal(["QuestSteps.FetchFrom"], bot.Clock.Waits);
+        // (The cube lies at once in the fake: no wait for it to land, and none of a fixed length.)
+        Assert.Empty(bot.Clock.Waits);
         Assert.Contains("Act2TheHoradricStaff: got the HoradricCube.", log.Lines);
     }
 

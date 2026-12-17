@@ -63,7 +63,8 @@ public sealed class Act2QuestsTests
         Assert.Equal(
             ["Act2TheHoradricStaff: the HoradricCube from the HoradricCubeChest in HallsOfTheDeadLevel3.", "Act2TheHoradricStaff: got the HoradricCube."],
             log.Lines);
-        Assert.Equal(["QuestSteps.FetchFrom"], bot.Clock.Waits);
+        // (The cube lies at once in the fake: no wait for it to land, and none of a fixed length.)
+        Assert.Empty(bot.Clock.Waits);
         Assert.True(quest.IsDone(Context));
     }
 

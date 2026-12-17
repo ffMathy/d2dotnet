@@ -134,6 +134,12 @@ public sealed record Item
     public ItemLocation Location { get; init; }
 
     /// <summary>
+    /// Whether the item, on the ground, is still dropping to it (the game's item mode 5, out of a chest or a monster): it
+    /// can be picked up once it lies (mode 3).
+    /// </summary>
+    public bool IsDropping { get; init; }
+
+    /// <summary>
     /// For <see cref="ItemLocation.SharedStash"/> the shared stash tab, 1 to 3; for <see cref="ItemLocation.Stash"/> and
     /// <see cref="ItemLocation.Inventory"/> 0; otherwise the inventory page byte the game stores.
     /// </summary>
