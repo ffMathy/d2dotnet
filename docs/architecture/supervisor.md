@@ -140,8 +140,11 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   wall the map does not show", "backing off for her mercenary to follow"). The way into a level too
   (`WarpTraveler.EnterWarp`: each attempt's fight round her, walk up and click; its obstacles `IWarpObstacleHandlerSteps`
   beside the shipped `IWarpObstacleHandler`, "pulling the lever that opens the way"; the `AroundClearer`'s `ClearAround`
-  and `ClearWayIn`). Next: the rest of Navigation ( the stops on the way, the stuck handlers),
-  then Combat, Town, Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
+  and `ClearWayIn`), and the leg that waits in town while the computer is too busy: Navigation is done. Next: Combat, Town,
+  Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
+- **Leaves stay Tasks.** What has no steps of its own (a wait for the game, as the `AreaTransitionWaiter`'s for the
+  loading screen; one click, one cast, one potion; a computation beside the flow) is not a routine: the routine that calls it
+  yields a mark before it, which says what is waited for.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
   its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the

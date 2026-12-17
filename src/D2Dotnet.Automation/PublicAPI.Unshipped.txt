@@ -2443,3 +2443,4 @@ D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Clear(D2Dotnet.Automation.
 D2Dotnet.Automation.Navigation.WarpObstacleSteps
 D2Dotnet.Automation.Navigation.WarpTraveler.EnterWarp(D2Dotnet.Point around, D2Dotnet.AreaId destination, D2Dotnet.Point? entry = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.WarpObstacleSteps.RunAsync(D2Dotnet.Automation.Navigation.IWarpObstacleHandlerSteps! handler, D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
+D2Dotnet.Automation.Navigation.HeldUpLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
