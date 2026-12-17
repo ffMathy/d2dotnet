@@ -33,6 +33,8 @@ code.
 Every monster, pack and area is judged against her own stats by the game's tables: harmless, a nuisance, a danger or
 deadly. Packs are measured as she fights them (what they took, how often each kind strikes), and what was said of a place
 is held against what it really took on her last tries there. A place is shut only after several tries prove it too much.
+A lightning-enchanted monster judged deadly to fight makes her leave the game only when it is near or on its way to her;
+one further than 10 that keeps its distance is left alone, and she goes on with what she came for.
 Monsters immune to all her skills get a Lower Resist first where her build carries one (a Sorceress, from Nightmare and
 level 30, from a wand on her weapon swap: it breaks an immunity just over 100), then are left to her mercenary: she comes up near enough for him to fight them (he
 follows her) and keeps clear of their reach. Only those she could reach count: one round a wall, which he would not go

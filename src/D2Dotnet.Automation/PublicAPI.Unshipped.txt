@@ -2379,3 +2379,5 @@ D2Dotnet.Automation.Combat.FightSession.SpotTried.get -> bool
 D2Dotnet.Automation.Combat.FightSession.SpotTried.set -> void
 D2Dotnet.Automation.Combat.Approach.Positioning.get -> D2Dotnet.Automation.Combat.IPositioning?
 D2Dotnet.Automation.Combat.Approach.Positioning.init -> void
+D2Dotnet.Automation.Combat.AreaClearer.Motion.get -> D2Dotnet.Automation.Combat.MonsterMotionTracker?
+D2Dotnet.Automation.Combat.AreaClearer.Motion.init -> void
