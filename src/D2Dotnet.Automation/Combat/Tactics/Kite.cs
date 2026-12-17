@@ -140,7 +140,7 @@ public sealed class Kite : IFightTactic
             // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
                 { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
-            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Select(m => m.Class).Distinct()))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
+            Log($"Stepped back from {(drainerClose ? "a mana drainer" : string.Join(", ", atArm.Concat(bossNear).Concat(closing).Select(m => m.Class).Distinct()) + (closing.Count > 0 ? $" ({closing.Count} running up)" : ""))} (life {player.LifePercent}%): {away.Count - 1} steps, {(hopped ? "teleported" : "walked")} in {stepWatch.ElapsedMilliseconds} ms, {(drainerClose ? session.DrainerKites : session.Kites)} this fight.");
             return TacticResult.Handled;
         }
 
