@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Chores;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -44,6 +45,9 @@ namespace D2Dotnet.Automation.Navigation;
 public sealed partial class Walker : IWalker
 {
     private readonly HeartbeatPlayer _player;
+
+    // The walk's rounds run as a chore (the panel's step is the walker's own, told at each part of a round).
+    private readonly ChoreRunner _chores = new();
     private readonly MonsterQueries _monsters;
     private readonly PanelCloser _panels;
     private readonly GameReader _reader;
@@ -294,7 +298,8 @@ public sealed partial class Walker : IWalker
         var step = _reporter.Step;
         try
         {
-            await WalkToCoreAsync(grid, session, arriveWithin, fight, until, cancellationToken).ConfigureAwait(false);
+            await _chores.RunAsync(ct => WalkRounds(grid, session, arriveWithin, fight, until, ct),
+                until is null ? null : () => until() ? "what the walk was for came about" : null, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -383,8 +388,10 @@ public sealed partial class Walker : IWalker
         return next;
     }
 
-    private async Task WalkToCoreAsync(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
-        CancellationToken cancellationToken)
+    // The walk's rounds as a chore (docs/architecture/supervisor.md 7.4): a mark at the head of each, where the ChoreRunner asks
+    // whether the walk ends early (its until). A round is a look round, the path, and a hop or a few steps.
+    private async IAsyncEnumerable<ChoreMark> WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var target = session.Target;
         Step = session.Words;
@@ -407,8 +414,9 @@ public sealed partial class Walker : IWalker
         var hopper = _teleport;
         try
         {
-            while (Player().Position.DistanceTo(target) > arriveWithin && until?.Invoke() != true)
+            while (Player().Position.DistanceTo(target) > arriveWithin)
             {
+                yield return new ChoreMark(session.Words);
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
@@ -420,7 +428,7 @@ public sealed partial class Walker : IWalker
 
                 // MoveTo counts 3 subtiles as there: closer than that, a few tries are enough (else this loops for ever).
                 if (Player().Position.DistanceTo(target) <= 3 && ++near > 3)
-                    return;
+                    yield break;
 
                 // (With the mana to teleport, nothing on the way is fought: she hops past it; only a pack where a hop
                 // lands is, below.)
@@ -436,7 +444,7 @@ public sealed partial class Walker : IWalker
                 hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
-                    return;
+                    yield break;
                 Step = $"{session.Words} (finding the path)";
 
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
@@ -504,7 +512,7 @@ public sealed partial class Walker : IWalker
                 // An unwalkable target (in a wall, past the stairs) gets a path to the nearest walkable subtile: when that
                 // ends where the character stands, it is as close as it gets (else this loops for ever, never "stuck").
                 if (path[^1].DistanceTo(Player().Position) <= 3)
-                    return;
+                    yield break;
                 // Monsters standing on the way ahead: round them when there is a way not much longer; with none (a corridor
                 // or doorway full of them), fighting at once instead of walking into them until the moves fail (seconds).
                 (int Count, IReadOnlyList<Point>? Around)? walled;

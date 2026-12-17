@@ -104,4 +104,8 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   The town visit is one too: `TownRoutine.Visit(context)` marks each task before it runs (its `Doing`, else its name),
   and ends the visit (the dialog, the panels, the cursor) however it stops; `RunAsync` runs it to its end.
   So is the levelling: `LevellingActivity.Rounds(level)` marks the start of each round (the errands, the choice of an
-  area, the trip, the points spent). Left to move: the walker's hops, and the long steps inside a round.
+  area, the trip, the points spent), and its trip marks each long step inside it (the way there, the clearing, a lair's
+  boss); a danger that drives her out ends the trip at the step it struck, and the round goes on to the next area. The
+  walker's walk is one too: a mark at the head of each of its rounds (a look round, the path, a hop or a few steps),
+  where the runner ends the walk once its `until` holds. Every long chore is now a sequence; the hops of one round stay
+  one step (a cast follows the last at once: a mark between them would only cost time).
