@@ -58,6 +58,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   into sight ahead. Each monster is weighed where it can be by the time she lands, by how fast it is: a fast one, such as
   Travincal's Zealots, keeps her landings further off than a slow one, and she does not hop on when they would be at the
   next landing as she gets there.
+- **What is in range first**: she never walks towards a monster out of range while another she can hurt is in range with a
+  clear line: that one is fought first.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
   spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five

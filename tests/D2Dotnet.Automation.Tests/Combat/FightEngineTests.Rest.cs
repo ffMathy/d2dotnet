@@ -201,7 +201,8 @@ public sealed partial class FightEngineTests
         var f = new Fixture();
         var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18);
         f.World.Monsters.Add(Foe(2, new Point(106, 103), type: MonsterType.Champion));
-        Assert.Equal(TacticResult.End("no shot"), (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
+        // (The champion by the way closer is in her range too: fought first, and no step taken at the one out of range.)
+        Assert.Equal(TacticResult.End("another in range"), (await tactic.TryAsync(f.Context(Foe(1, new Point(130, 100))))));
         Assert.Empty(f.Fight.Walks);
     }
 

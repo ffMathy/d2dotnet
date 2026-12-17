@@ -86,6 +86,16 @@ public sealed class Approach : IFightTactic
                 return TacticResult.Handled;
             }
 
+            // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
+            // first, the fight picks again. (Travincal, 17 December 2026, 19:45:42-47: four seconds walking at a Council
+            // member out of range, not a cast, while the Zealots came up, 96% to 51%.)
+            if (_monsters.Enemies(player.Position, CastRange).FirstOrDefault(m => m.Id != id && !_monsters.IsImmune(player, m)
+                    && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) is { } inRange)
+            {
+                Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
+                return TacticResult.End("another in range");
+            }
+
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
