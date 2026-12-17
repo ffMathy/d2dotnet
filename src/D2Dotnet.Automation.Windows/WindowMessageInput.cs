@@ -186,6 +186,8 @@ public sealed partial class WindowMessageInput(
     {
         var step = reporter.Step;
         reporter.Step = $"{step} (input at {aim})";
+        _whereBefore = reporter.Where;
+        Doing("telling the game the aim");
         inputs.Record();
         _acting = aim;
         // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
@@ -207,7 +209,20 @@ public sealed partial class WindowMessageInput(
         {
             _burst = null;
             reporter.Step = step;
+            reporter.Where = _whereBefore ?? reporter.Where;
+            _whereBefore = null;
         }
+    }
+
+    // Where the flow was before the send, and what the send is at now: told in the reporter's Where while it sends, for a
+    // hang's line. (17 December 2026, twice: the flow stood for minutes inside a send, after its settle wait, and nothing
+    // read could tell in which call.)
+    private string? _whereBefore;
+
+    private void Doing(string what)
+    {
+        if (_whereBefore is { } where)
+            reporter.Where = $"{where}; the input {what}";
     }
 
     // Sends what a burst holds back: all but the last without waiting, then the last waited for. They are handled in this
@@ -216,10 +231,12 @@ public sealed partial class WindowMessageInput(
     {
         if (_burst is not { Count: > 0 } burst)
             return;
+        Doing($"sending a burst of {burst.Count} messages");
         foreach (var (message, wParam, lParam) in burst.Take(burst.Count - 1))
             if (!Interop.SendNotify(window.Handle, message, wParam, lParam))
                 LogNotTaken(_logger, message);
         var last = burst[^1];
+        Doing($"waiting for the game to take message 0x{last.Message:X4}, the last of a burst");
         if (!Interop.Send(window.Handle, last.Message, last.WParam, last.LParam))
             LogNotTaken(_logger, last.Message);
         burst.Clear();
@@ -247,7 +264,9 @@ public sealed partial class WindowMessageInput(
             // (A burst too: a press in the same look of the game as the move to a new spot does nothing. Run 2656,
             // 2026-12-14 03:56: the first click of 6 of 16 teleports lost, the second at the same spot taken.)
             Flush();
+            Doing("resting for the hover");
             clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
+            Doing("rested for the hover");
         }
 
         (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
@@ -271,8 +290,10 @@ public sealed partial class WindowMessageInput(
             return;
         }
 
+        Doing($"waiting for the game to take message 0x{message:X4}");
         if (!Interop.Send(window.Handle, message, wParam, lParam))
             LogNotTaken(_logger, message);
+        Doing($"sent message 0x{message:X4}");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The game did not take message 0x{MessageId:X4} within a second.")]
