@@ -38,6 +38,11 @@ internal static class SessionRoles
     public static string? Picture(IScreenshots screenshots) => screenshots.Screenshot("the Countess is dead");
     #endregion
 
+    #region IScreenRecording
+    // The last seconds before a fight was given up, kept to look at later: the folder of frames, or null when not recording.
+    public static string? GaveUp(IScreenRecording recording) => recording.Dump("gave up on the Council");
+    #endregion
+
     #region ISpotDescriber
     // "Akara", "the way into the Tower Cellar": never a coordinate.
     public static string Going(ISpotDescriber spots, Point target) => $"walking to {spots.Describe(target)}";

@@ -116,10 +116,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         if (options.Screenshot)
             return screenshots.Screenshot("requested") is null ? 1 : 0;
         if (options.Plan)
-        {
-            PrintPlan(provider, quests, context);
-            return 0;
-        }
+            return PrintPlan(provider, quests, context);
 
         Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
         var death = provider.GetRequiredService<DeathRecovery>();
@@ -167,8 +164,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         {
             screenshots.Screenshot("stopped");
             Console.WriteLine($"Stopped: {stopped.Message}");
-            // (Where it came from: three stops on "Not in a game any more." while leaving for a new game, 17 December 2026.)
-            log.Activity.Write($"Stopped at: {stopped.StackTrace?.ReplaceLineEndings(" | ")}");
+            log.Activity.Write($"Stopped at: {stopped.StackTrace?.ReplaceLineEndings(" | ")}"); // (three stops on "Not in a game any more.")
             return 2;
         }
         catch (LowLifeException low)
@@ -178,8 +174,8 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         }
     }
 
-    // --plan: who she is, every activity of the run with its state, the quest log, the next pick and where she would level.
-    private static void PrintPlan(IServiceProvider provider, QuestRunner quests, MapContext context)
+    // --plan: who she is, every activity of the run with its state, the quest log, the next pick and where she would level; 0.
+    private static int PrintPlan(IServiceProvider provider, QuestRunner quests, MapContext context)
     {
         var (reader, levels, asked) = (provider.GetRequiredService<GameReader>(), provider.GetRequiredService<D2Dotnet.Data.GameDatabase>().Levels, provider.GetRequiredService<ActivityContext>());
         var player = reader.ReadMainPlayer()!;
@@ -192,5 +188,6 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         Console.WriteLine("  Quest log (every quest with a status): " + string.Join(", ", reader.ReadQuests().Where(q => q.Value != 0).Select(q => $"{q.Key}={q.Value}")));
         Console.WriteLine(quests.Next() is { } next ? $"Next: {QuestRunner.IdOf(next)}." : "Every quest the bot knows is done.");
         Console.WriteLine($"Levelling areas for level {player.Level}: {string.Join(", ", provider.GetRequiredService<ILevellingAreaSelector>().Choose(asked, player.Level).Select(a => $"{a} ({levels.Find(a)?.MonsterLevelIn(context.Difficulty)})"))}.");
+        return 0;
     }
 }
