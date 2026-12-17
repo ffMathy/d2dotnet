@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -105,8 +108,28 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>True while a whole level is explored, nothing looked for in it: to clear it of its monsters.</summary>
     public bool ClearingAll { get; private set; }
 
+    /// <summary>Where an exploration is a task of the panel's tree ("exploring the Halls of Pain"); null: none.</summary>
+    public IActivityReporter? Reporter { get; init; }
+
+    /// <summary>The game's names of the areas, for the panel; null: the area's kind is shown.</summary>
+    public D2Dotnet.Data.Localization? Names { get; init; }
+
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default)
+    public Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        new RoutineRunner(Reporter).RunAsync(Explore(until), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// <see cref="ExploreAsync"/> as a routine, the task "exploring …" of the panel's tree (docs/architecture/supervisor.md 7.4):
+    /// a mark before each room or monster gone to, each place a monster was last seen, and the last look round.
+    /// </summary>
+    /// <param name="until">Ends the exploration once it holds.</param>
+    public Routine Explore(Func<bool>? until = null) =>
+        Routines.Under($"exploring {Name(Player().Area)}", cancellationToken => ExploreCore(until, cancellationToken));
+
+    // What a player calls an area, from the game's strings.
+    private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
+
+    private async IAsyncEnumerable<RoutineMark> ExploreCore(Func<bool>? until, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ClearingAll = until is null;
         _seenAlive.Clear();
@@ -117,7 +140,8 @@ public sealed class LevelExplorer : ILevelExplorer
             Field!.Searching = true;
         try
         {
-            await ExploreRoomsAsync(until, cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in ExploreRooms(until, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
         finally
         {
@@ -127,11 +151,11 @@ public sealed class LevelExplorer : ILevelExplorer
         }
     }
 
-    private async Task ExploreRoomsAsync(Func<bool>? until, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> ExploreRooms(Func<bool>? until, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         // (What is looked for in sight already: nothing to explore, and no search of the level first.)
         if (until?.Invoke() == true)
-            return;
+            yield break;
         var level = _act.Act[Player().Area];
         var grid = new MapGrid(level);
         if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
@@ -201,6 +225,8 @@ public sealed class LevelExplorer : ILevelExplorer
             Log(spot is not null ? $"{level.Id}: to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away."
                 : $"{level.Id}: room {visited.Count + 1} of {rooms.Count}{(seen is not null ? $" (towards {seen.Class}, {here.DistanceTo(seen.Position):F0} away)" : leader is not null ? $" (no way to the {leader.Class}, {here.DistanceTo(leader.Position):F0} away)" : "")}.");
             _mercenary.Value.CheckMercenaryKind();
+            yield return new RoutineMark(spot is not null ? $"to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away"
+                : seen is not null ? $"looking through the room towards the {seen.Class}" : $"looking through room {visited.Count + 1} of {rooms.Count}");
             try
             {
                 if (next is { } room)
@@ -237,9 +263,16 @@ public sealed class LevelExplorer : ILevelExplorer
 
         _passed = null;
         if (until?.Invoke() != true)
+        {
+            yield return new RoutineMark("fighting what is left near her");
             await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
         if (ClearingAll && until is null)
-            await BackToTheUnseenAsync(grid, level.Id, cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in BackToTheUnseen(grid, level.Id, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
     }
 
     // Every monster seen alive while a whole level is cleared, by where it was last seen: one gone out of sight was not
@@ -257,7 +290,7 @@ public sealed class LevelExplorer : ILevelExplorer
     }
 
     // Back to where each monster seen alive was last seen, while it is not seen there or dead: the level is cleared only so.
-    private async Task BackToTheUnseenAsync(MapGrid grid, AreaId area, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> BackToTheUnseen(MapGrid grid, AreaId area, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         for (var tries = 0; tries < MostGoneBackTo; tries++)
         {
@@ -274,6 +307,7 @@ public sealed class LevelExplorer : ILevelExplorer
             var (id, (kind, at)) = lost.MinBy(e => here.DistanceTo(e.Value.At));
             _seenAlive.Remove(id);
             Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
+            yield return new RoutineMark($"back to where a {kind} was last seen");
             try
             {
                 await _walker.WalkToAsync(grid, at, arriveWithin: 8, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);

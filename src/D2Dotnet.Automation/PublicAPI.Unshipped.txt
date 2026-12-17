@@ -2397,3 +2397,8 @@ D2Dotnet.Automation.Navigation.WaypointHomeLeg.Take(D2Dotnet.Automation.Navigati
 D2Dotnet.Automation.Navigation.WaypointShortcutLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.WaypointTraveler.TakeWaypointTowards(D2Dotnet.AreaId area, System.Runtime.CompilerServices.StrongBox<bool>! went) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.TravelLegSteps.RunAsync(D2Dotnet.Automation.Navigation.ITravelLegSteps! leg, D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Navigation.LevelExplorer.Explore(System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.LevelExplorer.Names.get -> D2Dotnet.Data.Localization?
+D2Dotnet.Automation.Navigation.LevelExplorer.Names.init -> void
+D2Dotnet.Automation.Navigation.LevelExplorer.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Navigation.LevelExplorer.Reporter.init -> void

@@ -127,7 +127,8 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   before each round, so a fight stops between two rounds, never inside a cast), and the legs of a journey (`ITravelLegSteps`
   beside the shipped `ITravelLeg`: `Take(state, took)` yields a mark before each step, "taking the red portal out of
   Tristram", a journey or a waypoint taken first nested whole; the `Traveler` takes a leg's routine when it has one, so its
-  marks are the journey's). Next: the rest of Navigation (the explorer, doors, the stops on the way, the stuck handlers),
+  marks are the journey's), and the explorer (`LevelExplorer.Explore`: the task "exploring the Halls of Pain", a mark before
+  each room or monster gone to and each place a monster was last seen). Next: the rest of Navigation (doors, the stops on the way, the stuck handlers),
   then Combat, Town, Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

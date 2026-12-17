@@ -142,6 +142,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Late<TownTripCheck>(), sp.Late<INearbyFight>(), sp.Get<IWalker>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())
         {
             Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp,
+            Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
         });
         services.TryAddRole<ILevelExplorer, LevelExplorer>();
 
