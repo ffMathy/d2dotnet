@@ -1,3 +1,3 @@
 D2Dotnet.Game.Item.IsDropping.get -> bool
 D2Dotnet.Game.Item.IsDropping.init -> void
-D2Dotnet.Memory.GameReader.FindWidgetTexts(System.Func<string!, bool>! wanted, int depth = 7) -> System.Collections.Generic.IReadOnlyList<(string! Path, int Offset, string! Text)>!
+D2Dotnet.Memory.GameReader.FindWidgetTexts(System.Func<string!, string!, bool>! wanted, int depth = 10) -> System.Collections.Generic.IReadOnlyList<(string! Path, int Offset, string! Text)>!

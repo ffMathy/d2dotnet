@@ -51,9 +51,15 @@ public sealed class QuestLogProof : IQuestLogProof
     {
         if (Lines is not { Count: > 0 } lines || Logger is not { } logger)
             return;
-        var found = _panels.Reader.FindWidgetTexts(t => lines.Contains(t.Trim()));
-        Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(logger, "Quest log lines in the interface: {Found}.",
-            found.Count == 0 ? "none" : string.Join("; ", found.Select(f => $"{f.Path} +0x{f.Offset:X}: \"{f.Text}\"")));
+        // (Any text under a widget named for the quests, and any that holds a line's first words: none matched a line whole at
+        // 14:50, formatting or line breaks in it perhaps.)
+        var starts = lines.Select(l => l.Length > 24 ? l[..24] : l).ToList();
+        var found = _panels.Reader.FindWidgetTexts((path, t) => path.Contains("quest", StringComparison.OrdinalIgnoreCase) && t.Any(char.IsLetter)
+            || starts.Exists(s => t.Contains(s, StringComparison.Ordinal)));
+        var shown = _panels.Reader.ReadWidgets().Where(w => w.Value.IsShown).Select(w => w.Key);
+        Microsoft.Extensions.Logging.LoggerExtensions.LogInformation(logger, "Quest log lines in the interface: {Found}. Panels shown: {Shown}.",
+            found.Count == 0 ? "none" : string.Join("; ", found.Select(f => $"{f.Path} +0x{f.Offset:X}: \"{f.Text.ReplaceLineEndings(" | ")}\"")),
+            string.Join(", ", shown));
     }
 
     /// <summary>Opens the quest log, pictures it in the trail (or as a plain screenshot without one), and closes it: proof of a quest's state.</summary>
