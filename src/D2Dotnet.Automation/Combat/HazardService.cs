@@ -175,7 +175,9 @@ public sealed partial class HazardService
         }
 
         var fire = Cover(hazards);
-        if (WayOut(_grid.GridHere(), player.Position, fire, (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList()) is not { } to)
+        var enemies = (Monsters?.Enemies(player.Position, 45) ?? []).Select(m => m.Position).ToList();
+        var grid = _grid.GridHere();
+        if ((OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
         // (The step she was at comes back when she is out: in town the panel still told "stepping out of the fire".)
@@ -249,6 +251,18 @@ public sealed partial class HazardService
         }
 
         return To(Free);
+    }
+
+    // Out of a hydra's or a trap's patch: first beyond the reach of the bolts of every one about (Hazard.Sight), within a hop,
+    // clear of fire and 7 from every monster; none such, WayOut. (Travincal, 17 December 2026, 19:10:15-19:10:24: seven steps
+    // out of the Council's hydras, each 5 to 10 from the last one and in reach of the others, 100% to 48% without a cast.)
+    private static Point? OutOfTheirSight(MapGrid grid, Point at, IReadOnlyList<Point> fire, IReadOnlyList<Point> enemies, IReadOnlyList<Hazard> hazards)
+    {
+        var shooting = hazards.Where(h => h.Sight > 0).ToList();
+        if (shooting.Count == 0)
+            return null;
+        bool Good(Point p) => shooting.All(h => p.DistanceTo(h.At) > h.Sight) && fire.All(f => p.DistanceTo(f) >= 5) && enemies.All(e => p.DistanceTo(e) >= 7);
+        return grid.FindPathTo(at, Good, maxLength: 30) is { Count: > 1 } way ? way[^1] : null;
     }
 
     /// <summary>

@@ -30,6 +30,12 @@ internal sealed record Hazard(string Name, Point At, int Reach, HazardWords Word
     /// <summary>What each step in it is worth, in steps she would rather walk (<see cref="HazardPrice"/>).</summary>
     public float PerStep { get; init; }
 
+    /// <summary>
+    /// How far its bolts reach from it, for a hydra or a trap (its missile's speed over its life, from missiles.txt); 0 for
+    /// ground that hurts only who stands in it.
+    /// </summary>
+    public int Sight { get; init; }
+
     // What InFire counts as in it.
     private const int Flame = 3;
 
@@ -109,7 +115,11 @@ internal sealed class HazardReader
         };
         var words = sentry.Class is MonsterId.Hydra or MonsterId.Hydra2 or MonsterId.Hydra3 ? new HazardWords("the hydra", "A hydra") : new HazardWords("the trap", "A trap");
         var priced = Table.Find(missile) is { } hazard ? _price.PerStep(hazard with { Reach = SentryReach }, player) : Unknown;
-        return new Hazard(sentry.Class.ToString(), sentry.Position, SentryReach, words) { PerStep = Math.Max(Unknown, priced) };
+        // (A hydra's bolt: speed 16 for 30 frames, about 22 from it. The guides kite the Council round the temple, away from its
+        // hydras, which do not move: Maxroll's Travincal farming guide, d2emu's Travincal guide.)
+        var shot = _reader.Database.Missiles.Values.FirstOrDefault(m => m.Name.Equals(missile, StringComparison.OrdinalIgnoreCase));
+        var sight = shot is { Velocity: > 0, Frames: > 0 } ? (int)Math.Round(shot.Velocity * ShotLead.SubtilesPerVelocity * shot.Frames / 25.0) : 0;
+        return new Hazard(sentry.Class.ToString(), sentry.Position, SentryReach, words) { PerStep = Math.Max(Unknown, priced), Sight = sight };
     }
 
     /// <summary>

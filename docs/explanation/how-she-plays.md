@@ -83,7 +83,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **A new game only when still needed**: with the game's menu open (the game stands still), her life is looked at once
   more before Save and Exit; when her potions have brought it back since, the menu closes and she plays on.
 - Fire, poison and storms on the ground are walked round, never into; so are the hydras a monster raises (the Council's in
-  Travincal) and the traps, which are never fought but never stood on either.
+  Travincal) and the traps, which are never fought but never stood on either. Caught by a hydra, she steps out beyond the
+  reach of every hydra's bolts at once, as the guides kite the Council away from theirs, not just a few steps off the one.
 
 ## What she wears and keeps
 
