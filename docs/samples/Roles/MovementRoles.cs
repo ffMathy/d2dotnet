@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Movement;
@@ -106,6 +108,25 @@ public sealed class CowLevelLeg(IObjectUse objects, IGameState state) : ITravelL
         travel is { Here: AreaId.RogueEncampment, Area: AreaId.MooMooFarm }
             ? objects.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => state.Player.Area == AreaId.MooMooFarm, cancellationToken: cancellationToken)
             : Task.FromResult(false);
+}
+#endregion
+
+#region ITravelLegSteps
+// The same leg as a routine: a mark before each step, so the journey can be ended between two and the panel shows it.
+public sealed class CowLevelSteps(IObjectUse objects, IGameState state) : ITravelLegSteps
+{
+    public int Order => 5;
+
+    public Task<bool> TryTravelAsync(TravelState travel, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, travel, cancellationToken);
+
+    public Routine Take(TravelState travel, StrongBox<bool> took) => travel.Area != AreaId.MooMooFarm
+        ? _ => AsyncEnumerable.Empty<RoutineMark>() // not this leg's journey: the next leg is tried
+        : travel.Here != AreaId.RogueEncampment
+            ? travel.TravelFirstTo(AreaId.RogueEncampment).Then(Routines.Do("", _ => Task.FromResult(took.Value = true)))
+            : Routines.Do("taking the portal to the Cow Level", async cancellationToken =>
+                took.Value = await objects.UseObjectAsync(ObjectId.PermanentTownPortal,
+                    until: () => state.Player.Area == AreaId.MooMooFarm, cancellationToken: cancellationToken));
 }
 #endregion
 

@@ -124,8 +124,11 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   takes first, to the town say, a task under it), a pick-up (the task "picking up the Grand Charm", a mark at the walk,
   the room made and the click) and `InventoryKeeper.MakeRoomFor` (the task "making room for a 2x2 find", a mark before
   each item dropped), and the town visit (the task "the town chores", each chore's own words a step under it), and a fight (`FightEngine.FightAsync`: the task "fighting the Flayer", a mark
-  before each round, so a fight stops between two rounds, never inside a cast). Next: the legs, Combat, Town, Items, Session and the quests, layer by
-  layer.
+  before each round, so a fight stops between two rounds, never inside a cast), and the legs of a journey (`ITravelLegSteps`
+  beside the shipped `ITravelLeg`: `Take(state, took)` yields a mark before each step, "taking the red portal out of
+  Tristram", a journey or a waypoint taken first nested whole; the `Traveler` takes a leg's routine when it has one, so its
+  marks are the journey's). Next: the rest of Navigation (the explorer, doors, the stops on the way, the stuck handlers),
+  then Combat, Town, Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
   its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the

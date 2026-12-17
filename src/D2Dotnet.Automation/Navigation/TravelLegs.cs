@@ -1,4 +1,7 @@
+using System.Runtime.CompilerServices;
+using System.Runtime.ExceptionServices;
 using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -19,9 +22,12 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
 // the IWalkState's, the click on the Arcane Sanctuary's portal and on a red portal the ObjectInteractor's (IObjectUse,
 // through Lazy: it walks, and the walk's way out of a stall travels).
+// Every leg a routine (docs/architecture/supervisor.md 7.4, the user, 17 December 2026: "every single action ... is
+// actually yield returned"): ITravelLegSteps.Take yields a mark before each step, a journey or a waypoint taken first
+// nested whole (its marks the journey's); TryTravelAsync runs it to its end. What the leg decides and logs is unchanged.
 
 /// <summary>In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).</summary>
-public sealed class CrossActLeg : ITravelLeg
+public sealed class CrossActLeg : ITravelLegSteps
 {
     private readonly GameDatabase _data;
     private readonly IActMap _act;
@@ -50,33 +56,46 @@ public sealed class CrossActLeg : ITravelLeg
     public int Order => 100;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here) = (state.Area, state.Here);
         // In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).
-        if (_data.Levels.Find(area)?.Act is { } targetAct && targetAct != _act.Act.Act)
+        if (_data.Levels.Find(area)?.Act is not { } targetAct || targetAct == _act.Act.Act)
+            yield break;
+        if (here != state.Town)
         {
-            if (here != state.Town)
-            {
-                await state.TravelFirstToAsync(state.Town, cancellationToken).ConfigureAwait(false);
-                return true;
-            }
-
-            var town = _data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Areas.IsTown);
-            NavigationLog.Line(_logger, $"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
-            if (!await _waypoints.UseWaypointAsync(town, cancellationToken).ConfigureAwait(false))
-                throw new AutomationStoppedException($"The waypoint did not take her to {town}.");
-            await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
-            return true;
+            await foreach (var mark in state.TravelFirstTo(state.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            took.Value = true;
+            yield break;
         }
 
-        return false;
+        var town = _data.Levels.Where(l => l.Act == targetAct).Select(l => l.Id).First(Areas.IsTown);
+        NavigationLog.Line(_logger, $"{here} -> {town} by waypoint (on to {area}, in {targetAct}).");
+        var went = new StrongBox<bool>();
+        await foreach (var mark in _waypoints.UseWaypoint(town, went)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!went.Value)
+            throw new AutomationStoppedException($"The waypoint did not take her to {town}.");
+        yield return new RoutineMark($"on the way to {state.NameOf(town)}");
+        await _transitions.WaitWhileLoadingAsync(cancellationToken).ConfigureAwait(false);
+        took.Value = true;
     }
 }
 
 /// <summary>The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.</summary>
-public sealed class ArcaneSanctuaryLeg : ITravelLeg
+public sealed class ArcaneSanctuaryLeg : ITravelLegSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
@@ -108,34 +127,48 @@ public sealed class ArcaneSanctuaryLeg : ITravelLeg
     public int Order => 200;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here) = (state.Area, state.Here);
         // The Arcane Sanctuary is a portal's, in the Palace Cellar's third level.
         if (area == AreaId.ArcaneSanctuary && here != AreaId.PalaceCellarLevel3 && _act.Act.FindRoute(here, area) is null)
         {
-            await state.TravelFirstToAsync(AreaId.PalaceCellarLevel3, cancellationToken).ConfigureAwait(false);
-            return true;
+            await foreach (var mark in state.TravelFirstTo(AreaId.PalaceCellarLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            took.Value = true;
+            yield break;
         }
 
-        if (area == AreaId.ArcaneSanctuary && here == AreaId.PalaceCellarLevel3)
+        if (area != AreaId.ArcaneSanctuary || here != AreaId.PalaceCellarLevel3)
+            yield break;
+        // (Bot.PresetPosition: where the level places the object.)
+        if (_act.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
         {
-            // (Bot.PresetPosition: where the level places the object.)
-            if (_act.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
-                await _walker.WalkToAsync(_grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (!await _objects.Value.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
-                throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
-            await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
-            return true;
+            yield return new RoutineMark("walking to the portal to the Arcane Sanctuary");
+            await _walker.WalkToAsync(_grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        return false;
+        yield return new RoutineMark("taking the portal to the Arcane Sanctuary");
+        if (!await _objects.Value.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
+            throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
+        await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
+        took.Value = true;
     }
 }
 
 /// <summary>A level with a waypoint the character lacks: that first, before going on (it never ends the hop).</summary>
-public sealed class ActivatePassingWaypointLeg : ITravelLeg
+public sealed class ActivatePassingWaypointLeg : ITravelLegSteps
 {
     private readonly IWaypointActivation _waypoints;
 
@@ -151,15 +184,27 @@ public sealed class ActivatePassingWaypointLeg : ITravelLeg
     public int Order => 300;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
+        ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // (Never ends the hop: took stays false. A mark with no words: the activation tells the panel itself when it walks.)
+        yield return new RoutineMark("");
         await _waypoints.ActivateWaypointHereAsync(cancellationToken).ConfigureAwait(false);
-        return false;
     }
 }
 
 /// <summary>To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).</summary>
-public sealed class TownPortalHomeLeg : ITravelLeg
+public sealed class TownPortalHomeLeg : ITravelLegSteps
 {
     private readonly IActMap _act;
     private readonly IWalkState _walk;
@@ -188,24 +233,31 @@ public sealed class TownPortalHomeLeg : ITravelLeg
 
     /// <inheritdoc/>
     // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here) = (state.Area, state.Here);
         // To town from more than a level away: a town portal is quicker than any walk (a few scrolls kept for flight).
-        if (area == state.Town && !_walk.Retreating && (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) > 1 && _portals.ScrollsCarried() >= KeptForFlight)
-        {
-            NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
-            if (await _portals.TownPortalHomeAsync($"to town from {here}: a portal is quicker than the walk", cancellationToken: cancellationToken).ConfigureAwait(false))
-                return true;
-        }
-
-        return false;
+        if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
+            yield break;
+        NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
+        yield return new RoutineMark($"a town portal to {state.NameOf(area)}: quicker than the walk");
+        took.Value = await _portals.TownPortalHomeAsync($"to town from {here}: a portal is quicker than the walk", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
 /// <summary>From town, back through the town portal she came home by, when it leads there or on the way.</summary>
-public sealed class PortalBackLeg : ITravelLeg
+public sealed class PortalBackLeg : ITravelLegSteps
 {
     private readonly ITownPortalTrips _portals;
 
@@ -222,15 +274,27 @@ public sealed class PortalBackLeg : ITravelLeg
 
     /// <inheritdoc/>
     // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return await _portals.TakePortalBackAsync(state.Area, cancellationToken: cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        // (A mark with no words: whether a portal back leads there is the trip's to know, and it tells the panel itself.)
+        yield return new RoutineMark("");
+        took.Value = await _portals.TakePortalBackAsync(state.Area, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
 /// <summary>A waypoint towards where she goes, when it saves at least two levels.</summary>
-public sealed class WaypointShortcutLeg : ITravelLeg
+public sealed class WaypointShortcutLeg : ITravelLegSteps
 {
     private readonly WaypointTraveler _waypoints;
 
@@ -246,18 +310,24 @@ public sealed class WaypointShortcutLeg : ITravelLeg
     public int Order => 600;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return await _waypoints.TakeWaypointTowardsAsync(state.Area, cancellationToken).ConfigureAwait(false);
+        ArgumentNullException.ThrowIfNull(took);
+        return _waypoints.TakeWaypointTowards(state.Area, took);
     }
+
 }
 
 /// <summary>
 /// The route over the act's exits: the next level's warp taken or its seam crossed; stuck on the way, home by portal to
 /// go round another way. False (on to the fallbacks) when no route leads there.
 /// </summary>
-public sealed class RouteLeg : ITravelLeg
+public sealed class RouteLeg : ITravelLegSteps
 {
     private readonly IActMap _act;
     private readonly SeamCrosser _seams;
@@ -314,24 +384,53 @@ public sealed class RouteLeg : ITravelLeg
     }
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here, fight, entry) = (state.Area, state.Here, state.Fight, state.Entry);
         var route = Route(here, area);
         if (route is null)
-            return false;
+            yield break;
 
         var step = route[0];
         Log($"{here} -> {step.To.Id}{(route.Count > 1 ? $" (then {string.Join(", ", route.Skip(1).Select(s => s.To.Id))})" : "")}.");
-        try
+        // The warp's own routine (its marks the journey's), or the walk over the seam as one step.
+        var crossing = step.Exits[0].Kind == ExitKind.Warp
+            ? _warps.Take(step, fight, entry)
+            : Routines.Do($"walking into {state.NameOf(step.To.Id)}", ct => _seams.CrossAsync(step, fight, ct));
+        // (A mark cannot be yielded inside a try with a catch: each is fetched inside it and yielded after.)
+        NavigationStuckException? stuck = null;
+        var marks = crossing(cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await using (marks.ConfigureAwait(false))
         {
-            if (step.Exits[0].Kind == ExitKind.Warp)
-                await _warps.TakeAsync(step, fight, entry, cancellationToken).ConfigureAwait(false);
-            else
-                await _seams.CrossAsync(step, fight, cancellationToken).ConfigureAwait(false);
+            while (true)
+            {
+                try
+                {
+                    if (!await marks.MoveNextAsync().ConfigureAwait(false))
+                        break;
+                }
+                catch (NavigationStuckException e) when (here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)
+                {
+                    stuck = e;
+                    break;
+                }
+
+                yield return marks.Current;
+            }
         }
-        catch (NavigationStuckException stuck) when (here != state.Town && !_portalAfterStuck && _portals.ScrollsCarried() > 0)
+
+        if (stuck is not null)
         {
             // No way to the next level on foot (the Durance of Hate's first level: the map puts its stairs back to
             // Travincal where no path leads, and a new game followed, again and again): home by portal, and on by
@@ -346,11 +445,12 @@ public sealed class RouteLeg : ITravelLeg
             // another way round next time (by the Great Marsh).
             else
                 _memory.FailedSeams.Add((_act.Act.Seed, here, step.To.Id));
+            yield return new RoutineMark($"a town portal to town: no way on foot into {state.NameOf(step.To.Id)}");
             _portalAfterStuck = true;
             try
             {
                 if (!await _portals.TownPortalHomeAsync($"stuck on the way from {here}: to town, to go round another way", cancellationToken: cancellationToken).ConfigureAwait(false))
-                    throw;
+                    ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
                 // into the Durance, and the same no-path ended the game).
                 _portals.ForgetPortal();
@@ -361,12 +461,12 @@ public sealed class RouteLeg : ITravelLeg
             }
         }
 
-        return true;
+        took.Value = true;
     }
 }
 
 /// <summary>Tristram and other levels a portal leads to have no exits: take the red portal back.</summary>
-public sealed class RedPortalLeg : ITravelLeg
+public sealed class RedPortalLeg : ITravelLegSteps
 {
     private readonly HeartbeatPlayer _player;
     private readonly Lazy<IObjectUse> _objects;
@@ -395,20 +495,28 @@ public sealed class RedPortalLeg : ITravelLeg
     public int Order => 800;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here) = (state.Area, state.Here);
         // Tristram and other levels a portal leads to have no exits: take the red portal back.
-        if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is { } portal)
-        {
-            NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-            await _objects.Value.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-
-        return false;
+        if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is not { } portal)
+            yield break;
+        NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
+        yield return new RoutineMark($"taking the red portal out of {state.NameOf(here)}");
+        await _objects.Value.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
+        took.Value = true;
     }
 }
 
@@ -416,7 +524,7 @@ public sealed class RedPortalLeg : ITravelLeg
 /// No way on foot from here (the Lost City to the Canyon of the Magi, past the Arcane Sanctuary): to town, where the
 /// waypoints are, and on from there.
 /// </summary>
-public sealed class NoRoutePortalHomeLeg : ITravelLeg
+public sealed class NoRoutePortalHomeLeg : ITravelLegSteps
 {
     private readonly ITownPortalTrips _portals;
     private readonly ILogger _logger;
@@ -436,25 +544,32 @@ public sealed class NoRoutePortalHomeLeg : ITravelLeg
 
     /// <inheritdoc/>
     // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var (area, here) = (state.Area, state.Here);
         // No way on foot from here (the Lost City to the Canyon of the Magi, past the Arcane Sanctuary): to town,
         // where the waypoints are, and on from there.
-        if (here != state.Town && area != state.Town && _portals.ScrollsCarried() > 0)
-        {
-            NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
-            if (await _portals.TownPortalHomeAsync($"no way from {here} to {area} on foot: to the waypoints in town", cancellationToken: cancellationToken).ConfigureAwait(false))
-                return true;
-        }
-
-        return false;
+        if (here == state.Town || area == state.Town || _portals.ScrollsCarried() <= 0)
+            yield break;
+        NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
+        yield return new RoutineMark($"a town portal to town: no way on foot to {state.NameOf(area)}");
+        took.Value = await _portals.TownPortalHomeAsync($"no way from {here} to {area} on foot: to the waypoints in town", cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
 /// <summary>No portal either (the Lost City with no scrolls): the waypoint home.</summary>
-public sealed class WaypointHomeLeg : ITravelLeg
+public sealed class WaypointHomeLeg : ITravelLegSteps
 {
     private readonly WaypointTraveler _waypoints;
 
@@ -470,17 +585,23 @@ public sealed class WaypointHomeLeg : ITravelLeg
     public int Order => 820;
 
     /// <inheritdoc/>
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
+        ArgumentNullException.ThrowIfNull(took);
         // No portal either (the Lost City with no scrolls: the bot stopped at each of 23 restarts): the waypoint
         // home, else a new game, which starts in town.
-        return state.Here != state.Town && await _waypoints.TakeWaypointTowardsAsync(state.Town, cancellationToken).ConfigureAwait(false);
+        return state.Here != state.Town ? _waypoints.TakeWaypointTowards(state.Town, took) : _ => AsyncEnumerable.Empty<RoutineMark>();
     }
+
 }
 
 /// <summary>No way, no portal and no waypoint: a new game, which starts in town (once a process).</summary>
-public sealed class NewGameLeg : ITravelLeg
+public sealed class NewGameLeg : ITravelLegSteps
 {
     private readonly NewGameFallbackBudget _budget;
     private readonly INewGames _session;
@@ -503,17 +624,25 @@ public sealed class NewGameLeg : ITravelLeg
 
     /// <inheritdoc/>
     // (Stage 63: the town portal trips and the new game awaited; was the synchronous TryTravel run to a completed task.)
-    public async Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default)
+    public Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default) =>
+        TravelLegSteps.RunAsync(this, state, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Take(TravelState state, StrongBox<bool> took)
     {
         ArgumentNullException.ThrowIfNull(state);
-        var (area, here) = (state.Area, state.Here);
-        if (here != state.Town && _budget.TryTake())
-        {
-            NavigationLog.Line(_logger, $"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
-            await _session.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            return true;
-        }
+        ArgumentNullException.ThrowIfNull(took);
+        return cancellationToken => TakeCore(state, took, cancellationToken);
+    }
 
-        return false;
+    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var (area, here) = (state.Area, state.Here);
+        if (here == state.Town || !_budget.TryTake())
+            yield break;
+        NavigationLog.Line(_logger, $"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
+        yield return new RoutineMark($"a new game: no way to {state.NameOf(area)}, no portal and no waypoint");
+        await _session.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        took.Value = true;
     }
 }

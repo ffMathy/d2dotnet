@@ -2379,3 +2379,21 @@ D2Dotnet.Automation.World.NotInGameException
 D2Dotnet.Automation.World.NotInGameException.NotInGameException() -> void
 D2Dotnet.Automation.World.MonsterQueries.Comes(D2Dotnet.Game.Monster! monster, double seconds) -> double
 static D2Dotnet.Automation.World.MonsterQueries.OnTheMove(D2Dotnet.Game.Monster! monster) -> bool
+D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.CrossActLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.ITravelLegSteps
+D2Dotnet.Automation.Navigation.ITravelLegSteps.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.NewGameLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.PortalBackLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.RedPortalLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.RouteLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.TravelLegSteps
+D2Dotnet.Automation.Navigation.TravelState.NameOf(D2Dotnet.AreaId area) -> string!
+D2Dotnet.Automation.Navigation.TravelState.TravelFirstTo(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.WaypointHomeLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.WaypointShortcutLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.WaypointTraveler.TakeWaypointTowards(D2Dotnet.AreaId area, System.Runtime.CompilerServices.StrongBox<bool>! went) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Navigation.TravelLegSteps.RunAsync(D2Dotnet.Automation.Navigation.ITravelLegSteps! leg, D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

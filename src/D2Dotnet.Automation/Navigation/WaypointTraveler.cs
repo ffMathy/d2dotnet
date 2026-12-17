@@ -200,10 +200,30 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// </summary>
     public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default)
     {
+        var went = new StrongBox<bool>();
+        await new RoutineRunner(Reporter).RunAsync(TakeWaypointTowards(area, went), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return went.Value;
+    }
+
+    /// <summary>
+    /// <see cref="TakeWaypointTowardsAsync"/> as a routine: the waypoint's own task ("taking the waypoint to …") when there is
+    /// one worth taking; <paramref name="went"/> is true when it took her there.
+    /// </summary>
+    /// <param name="area">Where she is going.</param>
+    /// <param name="went">Set when a waypoint took her on.</param>
+    public Routine TakeWaypointTowards(AreaId area, StrongBox<bool> went)
+    {
+        ArgumentNullException.ThrowIfNull(went);
+        return cancellationToken => TakeWaypointTowardsCore(area, went, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TakeWaypointTowardsCore(AreaId area, StrongBox<bool> went, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         if (WaypointTowards(area) is not { } best)
-            return false;
+            yield break;
         Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
-        return await UseWaypointAsync(best.Area, cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in UseWaypoint(best.Area, went)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 
     /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>

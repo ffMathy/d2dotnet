@@ -57,12 +57,23 @@ public sealed class TravelState
     /// <summary>The hop, from 1.</summary>
     public int Hop { get; }
 
+    /// <summary>What a player calls <paramref name="area"/> (the game's name for it), for the panel.</summary>
+    /// <param name="area">The area.</param>
+    public string NameOf(AreaId area) => _traveler.NameOf(area);
+
     /// <summary>The town of the act she is in now.</summary>
     public AreaId Town => _traveler.Town;
 
     /// <summary>Goes to <paramref name="area"/> first (a journey inside this one, fighting as this one does).</summary>
     public Task TravelFirstToAsync(AreaId area, CancellationToken cancellationToken = default) =>
         _traveler.TravelAsync(area, Fight, cancellationToken);
+
+    /// <summary>
+    /// <see cref="TravelFirstToAsync"/> as a routine: the journey to <paramref name="area"/>, a task under this one in the
+    /// panel's tree ("going to the Rogue Encampment"), its hops' marks coming through.
+    /// </summary>
+    /// <param name="area">Where to go first.</param>
+    public Routine TravelFirstTo(AreaId area) => _traveler.Travel(area, Fight);
 }
 
 /// <summary>
@@ -82,6 +93,41 @@ public interface ITravelLeg
 
     /// <summary>Takes this leg when it applies: true when the hop is done (the next one starts), false to try the next leg.</summary>
     Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// A leg of a journey as a routine (<see cref="Routine"/>): a mark before each of its steps, so the journey can be ended
+/// between two and the panel's tree shows what the leg is doing under "going to …".
+/// </summary>
+/// <remarks>
+/// <see cref="ITravelLeg"/> shipped, so a leg made of steps implements this beside it; <see cref="ITravelLeg.TryTravelAsync"/>
+/// then runs <see cref="Take"/> to its end (<see cref="TravelLegSteps.RunAsync"/>). The <see cref="Traveler"/> takes a leg's
+/// routine when it has one, so its marks are the journey's.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="ITravelLegSteps"/></example>
+public interface ITravelLegSteps : ITravelLeg
+{
+    /// <summary>The leg as a routine: <paramref name="took"/> is set when it took her on (the hop is done).</summary>
+    /// <param name="state">The hop.</param>
+    /// <param name="took">Set to true when the leg took her on; left false to try the next leg.</param>
+    Routine Take(TravelState state, StrongBox<bool> took);
+}
+
+/// <summary>Runs a leg's routine for its <see cref="ITravelLeg.TryTravelAsync"/>.</summary>
+public static class TravelLegSteps
+{
+    /// <summary>Runs <paramref name="leg"/>'s routine to its end: true when it took her on.</summary>
+    /// <param name="leg">The leg.</param>
+    /// <param name="state">The hop.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static async Task<bool> RunAsync(ITravelLegSteps leg, TravelState state, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(leg);
+        ArgumentNullException.ThrowIfNull(state);
+        var took = new StrongBox<bool>();
+        await new RoutineRunner().RunAsync(leg.Take(state, took), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return took.Value;
+    }
 }
 
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
@@ -122,6 +168,8 @@ public sealed class Traveler : ITraveler
     public Localization? Names { get; init; }
 
     // What a player calls an area ("the Catacombs Level 2"), from the game's strings.
+    internal string NameOf(AreaId area) => Name(area);
+
     private string Name(AreaId area) => Names?[area] is { Length: > 0 } name ? name : area.ToString();
 
     // On the way somewhere (not clearing a level): monsters too low to give good experience are run past.
@@ -197,11 +245,18 @@ public sealed class Traveler : ITraveler
             var took = false;
             foreach (var leg in _legs)
             {
-                if (await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false))
+                // (A leg made of steps: its marks are the journey's, so it can be ended between two.)
+                if (leg is ITravelLegSteps steps)
                 {
-                    took = true;
-                    break;
+                    var taken = new StrongBox<bool>();
+                    await foreach (var mark in steps.Take(state, taken)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
+                    took = taken.Value;
                 }
+                else
+                    took = await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false);
+                if (took)
+                    break;
             }
 
             if (!took)
