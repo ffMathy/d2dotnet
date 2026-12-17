@@ -103,13 +103,13 @@ public sealed partial class NpcDialog
         if (option > 0 && await ChooseOptionByKeysUntilAsync(npc, done, settle, option - 1, cancellationToken).ConfigureAwait(false))
             return true;
 
-        // The learned height and round it first (the dialog grows with its options: Akara gains "Reset Stat/Skill
-        // Points" after the Den of Evil), then the whole range again.
-        var scan = Enumerable.Range(0, 20).Select(i => 130 + 12 * i);
-        IEnumerable<int> heights = _heights.TryGetTradeHeight(npc, out var known)
-            ? new[] { 0, 8, -8, 16, -16, 24, -24 }.Select(d => known + d).Concat(scan).Distinct()
-            : scan;
-        foreach (var height in heights)
+        // Only the height a click once worked at for this NPC, and round it (the dialog grows with its options: Akara
+        // gains "Reset Stat/Skill Points" after the Den of Evil). No scan of every height: when the keys find no such
+        // row, the menu has none (Meshif before Jerhyn is talked to), and the scan of twenty heights, settle seconds
+        // each, never picked one in the logs, only stood at the NPC for minutes (run2974, 12:15-12:17).
+        if (!_heights.TryGetTradeHeight(npc, out var known))
+            return false;
+        foreach (var height in new[] { 0, 8, -8, 16, -16, 24, -24 }.Select(d => known + d))
         {
             if (!await _opener.Value.OpenDialogAsync(npc, cancellationToken).ConfigureAwait(false))
                 return false;
@@ -126,6 +126,7 @@ public sealed partial class NpcDialog
             {
                 if (!_heights.TryGetTradeHeight(npc, out var before) || before != height)
                     _heights.SetTradeHeight(npc, height);
+                LogPickedByClick(_logger, option, npc, height);
 
                 return true;
             }
@@ -203,6 +204,9 @@ public sealed partial class NpcDialog
     }
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Picked option {Option} of {Npc}'s menu by a click {Height} pixels up.")]
+    private static partial void LogPickedByClick(ILogger logger, int option, MonsterId npc, int height);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Could not pick option {Option} of {Npc}'s menu with the keys; trying clicks.")]
     private static partial void LogKeysFailed(ILogger logger, int option, MonsterId npc);
