@@ -55,7 +55,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
     private volatile bool _stopped;
     private Thread? _thread;
     private long _framesTaken;
-    private double _msTaken;
+    private double _msTaken, _msCapture;
 
     /// <summary>A recording of what <paramref name="capture"/> takes.</summary>
     /// <param name="capture">The game window at the size kept, with the overlay (<see cref="GameScreenshots.Capture"/>, halved <see cref="Halvings"/> times).</param>
@@ -137,6 +137,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
             try
             {
                 var shot = _capture();
+                _msCapture += _clock.Time.GetElapsedTime(started).TotalMilliseconds;
                 using var jpeg = new MemoryStream();
                 shot.WriteJpeg(jpeg, Quality);
                 var now = _clock.Time.GetUtcNow().UtcDateTime;
@@ -160,7 +161,7 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
             if (TimeSpan.FromSeconds(1 / Math.Max(0.1, _options.FramesPerSecond)) - took is var rest && rest > TimeSpan.Zero)
                 _clock.Sleep(rest, "GameRecording.Pace");
             if (++_framesTaken == 40)
-                Log(_logger, $"Recording: a frame every {_msTaken / _framesTaken:F0} ms (the capture, its halving and its JPEG).");
+                Log(_logger, $"Recording: a frame takes {_msTaken / _framesTaken:F0} ms, {_msCapture / _framesTaken:F0} of them the capture with its halving and overlay, the rest its JPEG.");
             Requested();
         }
     }
