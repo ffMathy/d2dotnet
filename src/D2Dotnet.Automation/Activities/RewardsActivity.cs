@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Data;
@@ -64,7 +66,10 @@ public sealed class RewardsActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -72,7 +77,8 @@ public sealed class RewardsActivity : QuestActivity
         q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
         var town = Services.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
             or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
-        await bot.TravelToAsync(town, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         foreach (var quest in pending)
         {
             var forCharsi = quest == QuestId.Act1ToolsOfTheTrade ? Services.Acts.ImbueBases?.ForCharsi()?.Id : null;

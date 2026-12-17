@@ -78,7 +78,7 @@ public sealed class BossRunState
 /// <see cref="BossRunOptions.Between"/> before more. The base is bought by the shop hunt, the runeword made by the town
 /// chores.
 /// </summary>
-public sealed partial class BossRun : IDeferrableActivity
+public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
 {
     private readonly FarmRoles _roles;
     private readonly ICarriedItems _carried;
@@ -154,7 +154,15 @@ public sealed partial class BossRun : IDeferrableActivity
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _roles.Runner.RunAsync(ct => Run(context, ct), cancellationToken: cancellationToken);
+        return _roles.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+    }
+
+    /// <summary>One run (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return ct => Run(context, ct);
     }
 
     // The run as a routine (docs/architecture/supervisor.md 7.4): the journey, the exploring and the new game nested.

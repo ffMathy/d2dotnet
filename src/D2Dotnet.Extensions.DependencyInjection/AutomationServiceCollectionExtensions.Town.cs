@@ -116,7 +116,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ICharacterProfileProvider>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>()) { ImbueBases = sp.Get<IImbueBases>(), Crafts = sp.Get<CraftPlanner>(), Funds = sp.Get<IGoldRequests>(), Wishes = sp.Get<IWishList>(), Outfits = sp.Get<OutfitPlanner>() });
         services.TryAddSingleton(sp => new LowerDifficultyBases(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(),
             sp.Get<RunewordPlanner>(), sp.Get<BaseHunter>(), sp.Get<TownServiceRoles>(), sp.Get<ITraveler>(), sp.Get<IWaypointRegistry>(),
-            sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()));
+            sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()) { Runner = sp.Get<D2Dotnet.Automation.Steps.Routines.RoutineRunner>() });
         services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<StashService>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()) { Cube = sp.Get<ITransmuter>() });
         services.TryAddSingleton(sp => new ItemCrafter(sp.Get<CraftPlanner>(), sp.Get<IWishList>(), sp.Get<IItemTransmuter>(), sp.Get<StashService>(), sp.Get<GameReader>(),

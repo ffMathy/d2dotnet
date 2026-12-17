@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Quests;
 
 namespace D2Dotnet.Automation.Activities;
@@ -45,7 +47,10 @@ public sealed class CollectWaypointsActivity : QuestActivity
         Services.WaypointsOf(_act).Where(w => !Services.HasWaypoint(Services.Player(), w) && !_failed.Contains(w)).ToList();
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var missing = Missing();
@@ -53,7 +58,8 @@ public sealed class CollectWaypointsActivity : QuestActivity
         // The nearest first (in the act's order, which is the way through it).
         foreach (var area in missing)
         {
-            await Services.TravelToAsync(area, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Services.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             if (!await Services.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
                 _failed.Add(area);

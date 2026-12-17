@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Quests;
 using D2Dotnet.Automation.World;
@@ -16,7 +18,7 @@ namespace D2Dotnet.Automation.Activities;
 /// A runeword made in town from the runes she owns (carried or stashed) and a base she carries: one asked for by name, or
 /// the best her runes and bases give.
 /// </summary>
-public sealed class ObtainRunewordActivity : IActivity
+public sealed class ObtainRunewordActivity : IActivitySteps
 {
     private readonly string? _name;
     private readonly bool _forMercenary;
@@ -75,18 +77,29 @@ public sealed class ObtainRunewordActivity : IActivity
     }
 
     /// <summary>To town when she is out, then the runeword made.</summary>
-    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => _bot.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <summary>The runeword made (<see cref="RunAsync"/>) as a routine: the journey to town nested.</summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context) => RunCore;
+
+    private async IAsyncEnumerable<RoutineMark> RunCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (_bot.Player().Area != _bot.Town)
-            await _bot.TravelToAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in _bot.Travel(_bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+
+        yield return new RoutineMark(_name is null ? "making the runewords she can" : $"making {_name}");
         if (_name is null)
         {
             _made = await _crafter.MakeAllAsync(cancellationToken).ConfigureAwait(false);
-            return;
+            yield break;
         }
 
         if (Runeword() is not { } runeword || Base(runeword) is not { } @base)
-            return;
+            yield break;
         var gain = _planner.BestFor(@base) is { } best && best.Runeword == runeword ? best.Gain : 0;
         _made = await _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary), cancellationToken).ConfigureAwait(false);
     }

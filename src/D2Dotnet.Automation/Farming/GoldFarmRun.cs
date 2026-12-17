@@ -97,7 +97,7 @@ public sealed class GoldFarmOptions
 /// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
 /// level alone. A new game between rounds brings the monsters back.
 /// </summary>
-public sealed partial class GoldFarmRun : IFundsActivity
+public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 {
     /// <summary>The hunt, its time and its tally (null: none told).</summary>
     public GoldHunt? Hunt { get; init; }
@@ -192,6 +192,10 @@ public sealed partial class GoldFarmRun : IFundsActivity
     /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
         _roles.Runner.RunAsync(Round, cancellationToken: cancellationToken);
+
+    /// <summary>One round (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context) => Round;
 
     // The round as a routine: the journeys, the exploring, the town visit and the new game nested.
     private async IAsyncEnumerable<RoutineMark> Round([EnumeratorCancellation] CancellationToken cancellationToken)

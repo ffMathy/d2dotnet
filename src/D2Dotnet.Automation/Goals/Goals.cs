@@ -162,7 +162,7 @@ internal sealed class ActivitiesGoal(string name, IReadOnlyList<IActivity> activ
 }
 
 // The levelling to a level as an activity of its own: done once she is at the level.
-internal sealed class ReachLevelActivity(int level, LevellingActivity levelling) : IActivity
+internal sealed class ReachLevelActivity(int level, LevellingActivity levelling) : IActivitySteps
 {
     public string Title => $"Levelling to {level}";
 
@@ -177,4 +177,6 @@ internal sealed class ReachLevelActivity(int level, LevellingActivity levelling)
     public int MinimumLevel(ActivityContext context) => 1;
 
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => levelling.LevelUpAsync(level, cancellationToken);
+
+    public Steps.Routines.Routine Run(ActivityContext context) => levelling.LevelUp(level);
 }

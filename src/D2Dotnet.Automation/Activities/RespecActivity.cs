@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Quests;
@@ -70,13 +72,17 @@ public sealed class RespecActivity : QuestActivity
     }
 
     /// <inheritdoc/>
-    protected override async Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken)
+    protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
+
+    /// <inheritdoc/>
+    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         var time = Services.Clock.Time;
         q.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana)}).");
-        await bot.TravelToAsync(AreaId.RogueEncampment, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Travel(AreaId.RogueEncampment)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         var before = bot.Player().GetStat(StatId.StatPoints) ?? 0;
         var nextEnter = time.GetUtcNow().AddSeconds(1);
         bool Reset()
@@ -101,7 +107,7 @@ public sealed class RespecActivity : QuestActivity
         if (!done)
         {
             Services.Failure("Akara's respec did not reset the points.");
-            return;
+            yield break;
         }
 
         q.Log($"Respec: {bot.Player().GetStat(StatId.StatPoints)} stat and {bot.Player().GetStat(StatId.SkillPoints)} skill points to spend again.");

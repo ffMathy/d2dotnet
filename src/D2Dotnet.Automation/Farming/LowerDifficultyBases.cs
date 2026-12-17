@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Items;
@@ -31,7 +33,7 @@ public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Ge
 /// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
 /// the sockets wanted (see <see cref="Choose"/>).
 /// </summary>
-public sealed partial class LowerDifficultyBases : IActivity
+public sealed partial class LowerDifficultyBases : IActivitySteps
 {
     /// <summary>What the runeword must add to her set for a trip of some minutes.</summary>
     public const double WorthTheTrip = 50;
@@ -195,11 +197,25 @@ public sealed partial class LowerDifficultyBases : IActivity
     }
 
     /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when his reward waits, and a game in this one again.</summary>
-    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <summary>Runs the trip's routine (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
+    private RoutineRunner? _runner;
+
+    /// <summary>The trip (<see cref="RunAsync"/>) as a routine: the new games, the journeys to the shops nested.</summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        return ct => RunCore(context, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> RunCore(ActivityContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         if (_target is not { } target || Here == Difficulty.Normal)
-            return;
+            yield break;
         var (home, lower, gem) = (Here, Here - 1, HasGem(target.Kinds.Keys));
         _targetAt = DateTimeOffset.MinValue;
         Keep(Now + Between, gem);
@@ -208,9 +224,12 @@ public sealed partial class LowerDifficultyBases : IActivity
         using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
         try
         {
-            if (!await _games.NewGameOnAsync(lower, cancellationToken).ConfigureAwait(false))
-                return;
-            await ShopAsync(target, lower, cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in NewGames.Of(_games, lower)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (_reader.ReadMapContext()?.Difficulty != lower)
+                yield break;
+            await foreach (var mark in Shop(target, lower)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
         finally
         {
@@ -219,7 +238,9 @@ public sealed partial class LowerDifficultyBases : IActivity
         }
     }
 
-    private async Task ShopAsync(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
+    private Routine Shop(BaseTripTarget target, Difficulty difficulty) => ct => ShopCore(target, difficulty, ct);
+
+    private async IAsyncEnumerable<RoutineMark> ShopCore(BaseTripTarget target, Difficulty difficulty, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var ways = new SocketWays((_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0, Gems());
         var sockets = target.Runeword.Runes.Count;
@@ -233,9 +254,11 @@ public sealed partial class LowerDifficultyBases : IActivity
         var ui = _ui();
         foreach (var town in towns)
         {
-            await _traveler.TravelToAsync(town.Key.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Journeys.To(_traveler, town.Key.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             foreach (var (_, act, vendor) in town)
             {
+                yield return new RoutineMark($"looking for a base for {target.Runeword.Name} at {_data.Localization[vendor] ?? vendor.ToString()}'s");
                 var open = vendor == ShopService.PotionVendor(town.Key.Town)
                     ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken).ConfigureAwait(false)
                     : await _shops.OpenTradeAsync(vendor, cancellationToken).ConfigureAwait(false);
@@ -269,13 +292,15 @@ public sealed partial class LowerDifficultyBases : IActivity
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forHim)
                 {
-                    await _traveler.TravelToAsync(AreaId.Harrogath, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await foreach (var mark in Journeys.To(_traveler, AreaId.Harrogath)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
+                    yield return new RoutineMark($"Larzuk's sockets in the {forHim.Info?.Name?.Trim()}");
                     var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken).ConfigureAwait(false);
                     Log(_logger, given ? $"Larzuk put sockets in the {forHim.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
                     _roles.Proof.Proof("Larzuk's sockets");
                 }
 
-                return;
+                yield break;
             }
         }
 

@@ -39,7 +39,7 @@ public interface ILevellingProgress
 /// hardest one she is ready for that this game has not explored yet, else the next one up; a new game when all are
 /// explored; points spent as she levels.
 /// </summary>
-public sealed partial class LevellingActivity : IActivity, ILevellingProgress
+public sealed partial class LevellingActivity : IActivity, ILevellingProgress, IActivitySteps
 {
     private RoutineRunner? _runner;
 
@@ -119,12 +119,30 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     public int MinimumLevel(ActivityContext context) => 1;
 
     /// <inheritdoc/>
-    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+
+    /// <summary>The levelling to <see cref="TargetLevel"/> (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
+    /// <param name="context">The run's context.</param>
+    public Routine Run(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        _context = context;
-        await LevelUpAsync(TargetLevel, cancellationToken).ConfigureAwait(false);
+        return cancellationToken =>
+        {
+            _context = context;
+            return LevelUp(TargetLevel)(cancellationToken);
+        };
     }
+
+    /// <summary><see cref="LevelUpAsync"/> as a routine: the rounds nested, the flight out of it the levelling's.</summary>
+    /// <param name="level">The level wanted.</param>
+    public Routine LevelUp(int level) => cancellationToken =>
+    {
+        TargetLevel = level;
+        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
+        // quest loop's catch, which must not count it.)
+        Levelling = true;
+        return Rounds(level)(cancellationToken);
+    };
 
     /// <summary>An activity starts: a flight from now on is its own, not the levelling's.</summary>
     public void ActivityStarting() => Levelling = false;
@@ -132,20 +150,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
     /// <summary>Levels until her level is <paramref name="level"/>.</summary>
-    public async Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
-    {
-        TargetLevel = level;
-        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
-        // quest loop's catch, which must not count it.)
-        Levelling = true;
-        await LevelUpUntilAsync(level, cancellationToken).ConfigureAwait(false);
-    }
-
-    private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
-    {
+    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) =>
         // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
-        await Runner.RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
+        Runner.RunAsync(LevelUp(level), cancellationToken: cancellationToken);
 
     /// <summary>
     /// The levelling until her level is <paramref name="level"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark
