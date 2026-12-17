@@ -107,13 +107,13 @@ public sealed class BoneNecroProfileTests
     public void Every_skill_she_casts_is_bound_her_attacks_bone_armor_the_golem_corpse_explosion_and_amplify_damage()
     {
         Assert.Equal(
-            [SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.AmplifyDamage, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.BoneSpear, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.CorpseExplosion, SkillId.AmplifyDamage],
             SkillTableAttack.SkillsToBind(Necro, []));
         // The Fire Sorceress's and the Hammerdin's lists as before (no corpse skill; the Sorceress's wand's Lower Resist since 2026-12-16).
-        Assert.Equal([.. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal],
+        Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal, .. Profiles.FireSorceress.Skills.Attacks, SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField],
             SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]));
         Assert.Equal(
-            [SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
             SkillTableAttack.SkillsToBind(Profiles.Hammerdin, []));
     }
 

@@ -110,10 +110,10 @@ public sealed class HammerdinProfileTests
     public void Every_skill_she_casts_is_bound_her_attacks_of_both_stages_the_shield_and_the_auras()
     {
         Assert.Equal(
-            [SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.Zeal, SkillId.Sacrifice, SkillId.BlessedHammer, SkillId.HolyShield, SkillId.Concentration, SkillId.HolyFire, SkillId.Might],
             SkillTableAttack.SkillsToBind(Hammerdin, []));
         // The Fire Sorceress's list as before.
-        Assert.Equal(SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]).Take(11), Profiles.FireSorceress.Skills.Attacks);
+        Assert.Equal(SkillTableAttack.SkillsToBind(Profiles.FireSorceress, [SkillId.Teleport]).Skip(2).Take(11), Profiles.FireSorceress.Skills.Attacks);
     }
 
     [Fact]

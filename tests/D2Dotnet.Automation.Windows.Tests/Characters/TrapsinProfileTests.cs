@@ -110,8 +110,8 @@ public sealed class TrapsinProfileTests
     public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_burst_of_speed_and_the_immunity_s()
     {
         Assert.Equal(
-            [SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry, SkillId.BurstOfSpeed,
-                SkillId.DeathSentry, SkillId.LowerResist, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.FireBlast, SkillId.WakeOfFire, SkillId.LightningSentry, SkillId.ChargedBoltSentry,
+                SkillId.BurstOfSpeed, SkillId.DeathSentry, SkillId.LowerResist],
             SkillTableAttack.SkillsToBind(Assassin, []));
     }
 

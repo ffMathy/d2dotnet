@@ -104,8 +104,8 @@ public sealed class AbyssWarlockProfileTests
     public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_and_her_demons()
     {
         Assert.Equal(
-            [SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss, SkillId.SummonDefiler, SkillId.SummonTainted, SkillId.SummonGoatman,
-                SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss, SkillId.SummonDefiler, SkillId.SummonTainted,
+                SkillId.SummonGoatman],
             SkillTableAttack.SkillsToBind(Warlock, []));
         // Blade Warp with her ways of moving.
         Assert.Contains(SkillId.BladeWarp, SkillTableAttack.SkillsToBind(Warlock, [SkillId.Teleport, SkillId.BladeWarp]));

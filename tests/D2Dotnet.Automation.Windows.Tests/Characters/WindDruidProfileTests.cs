@@ -82,7 +82,7 @@ public sealed class WindDruidProfileTests
     public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_cyclone_armor_and_hurricane()
     {
         Assert.Equal(
-            [SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.Firestorm, SkillId.MoltenBoulder, SkillId.Fissure, SkillId.Tornado, SkillId.CycloneArmor, SkillId.Hurricane],
             SkillTableAttack.SkillsToBind(Druid, []));
         // The builds before have no fight buff: their bind lists are as they were.
         foreach (var other in Profiles.Builtin.Values.Where(p => p != Druid))

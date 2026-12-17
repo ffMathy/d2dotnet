@@ -74,7 +74,7 @@ public sealed class JavazonProfileTests
     public void Every_skill_she_casts_is_bound_the_attacks_of_every_phase_and_lower_resist()
     {
         Assert.Equal(
-            [SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow, SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.LowerResist, SkillId.TomeOfTownPortal],
+            [SkillId.TomeOfTownPortal, SkillId.PoisonJavelin, SkillId.FireArrow, SkillId.MagicArrow, SkillId.ExplodingArrow, SkillId.LightningFury, SkillId.LowerResist],
             SkillTableAttack.SkillsToBind(Zon, []));
     }
 
