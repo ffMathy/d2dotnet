@@ -169,6 +169,10 @@ public sealed class OutOfThePack : IFightTactic
             || now - _last < (blast || deadly ? BetweenBlasts : player.LifePercent < Hurt ? BetweenHurt : Between))
             return TacticResult.Pass;
         var near = _monsters.Enemies(player.Position, 45).ToList();
+        // (Every monster near any landing she could hop to, not only those near her: a pack out of the way, just beyond, is not
+        // to be drawn in by landing beside it. The user, 17 December 2026: fleeing, she should not attract even more monsters
+        // from the areas round.)
+        var round = _monsters.Enemies(player.Position, Reach + 45).ToList();
         var boss = near.Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique && m.Position.DistanceTo(player.Position) <= 30);
         // (So many that none of her attacks hurts: they are never thinned out, so out at once, her life full or not. Nightmare's
         // Doom Knights at the Chaos Sanctuary's door, 2026-12-14: 100% life to 59% within 3 s beside them.)
@@ -178,7 +182,7 @@ public sealed class OutOfThePack : IFightTactic
             return TacticResult.Pass;
         Point? Where()
         {
-            var enemies = near.Select(m => m.Position).ToList();
+            var enemies = round.Select(m => m.Position).ToList();
             Func<Point, bool>? reached = _casts is null ? null : p => _casts.Reaches(player.Position, p);
             Func<Point, int?>? known = _walked is null ? null : p => _walked.Since(player.Area, p);
             // (A deadly crowd with no landing 13 clear of all: the clearest there is, on the side they are not on, rather than none.
@@ -227,6 +231,10 @@ public sealed class OutOfThePack : IFightTactic
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
             .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
             .Where(l => l.Off >= clear).ToList();
+        // (Never onto dear ground when there is other: fire, a hydra, a trap (the grid's costs). Travincal, 17 December 2026: hop
+        // after hop out of the Zealots landed in one of the Council's hydras, and the step out of it took her among others.)
+        if (grid.Costs is { } costs && landings.Where(l => costs[l.At] <= 0).ToList() is { Count: > 0 } dry)
+            landings = dry;
         if (reach is { } within && landings.Where(l => l.Off <= within).ToList() is { Count: > 0 } inReach)
             landings = inReach;
         landings = [.. landings.OrderByDescending(l => l.Off)];

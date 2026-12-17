@@ -95,7 +95,7 @@ public sealed class CurseEvasion : IFightTactic
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
             return TacticResult.Pass;
         var fire = _hazards.GroundFire();
-        var ring = _monsters.Enemies(player.Position, 45).Select(m => m.Position).ToList();
+        var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
                 _walked is null ? null : p => _walked.Since(player.Area, p), reach: RangedPositioning.CastRange) is not { } to)
             return TacticResult.Pass;

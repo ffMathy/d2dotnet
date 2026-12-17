@@ -163,7 +163,7 @@ public sealed class AreaClearer : INearbyFight
         if (Movement is not { } movement || player.Area.IsTown()
             || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m)))
             return false;
-        var near = _monsters.Enemies(player.Position, 45).Select(m => m.Position).ToList();
+        var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         var grid = _grid.GridHere();
         if ((OutOfThePack.Landing(grid, player.Position, near, reach: RangedPositioning.CastRange)
              ?? OutOfThePack.Landing(grid, player.Position, near, clear: ImmuneClose)) is not { } to)

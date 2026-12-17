@@ -110,49 +110,18 @@ internal sealed class LayeredOverlayWindow : Form
         Render();
     }
 
-    // One with the game in the z-order: topmost while the game has the focus (focused, the game covered its owned
-    // overlay), else just above the game window (under whatever covers the game). Checked against the windows' real order at
-    // every tick, not only when the focus changes: once set topmost the overlay was taken for above the game for good, and
-    // anything that put the game over it (a window raised, the game going back to full screen) left it under the game
-    // until the focus moved.
+    // Just above the game in the z-order, every tick: under whatever covers the game, over the game itself. Never topmost:
+    // Windows refused topmost for this owned window (SetWindowPos said yes and did nothing; read live, 17 December 2026), so
+    // the overlay set topmost once fell under the game for good whenever the game was raised. A window above the game that
+    // is itself topmost (the taskbar) is not one to go under: then the top of the windows that are not topmost.
     private void Layer()
     {
-        var focused = GetForegroundWindow() == _game;
-        if (focused)
-        {
-            if (!_topmost || !AboveGame())
-            {
-                SetWindowPos(Handle, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
-                _topmost = true;
-            }
-
-            return;
-        }
-
-        if (_topmost)
-        {
-            SetWindowPos(Handle, HwndNoTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
-            _topmost = false;
-        }
-
-        // Just above the game: under the window that is above the game (the topmost of the screen when none is).
         var above = GetWindow(_game, GwHwndPrev);
-        if (above != Handle)
-            SetWindowPos(Handle, above == 0 ? HwndTop : above, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
+        if (above == Handle)
+            return;
+        var insertAfter = above == 0 || (GetWindowLong(above, GwlExStyle) & WsExTopmost) != 0 ? HwndTop : above;
+        SetWindowPos(Handle, insertAfter, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate);
     }
-
-    // True when the overlay is anywhere above the game in the z-order. (A thousand windows caps the walk up; a desktop
-    // has a few hundred.)
-    private bool AboveGame()
-    {
-        var window = GetWindow(_game, GwHwndPrev);
-        for (var i = 0; window != 0 && i < 1000; i++, window = GetWindow(window, GwHwndPrev))
-            if (window == Handle)
-                return true;
-        return false;
-    }
-
-    private bool _topmost;
 
     // The picture with its own alpha (the box partly see-through, the text solid), given to the layered window
     // whole: a colour key only makes pixels fully clear or fully solid.
@@ -307,7 +276,7 @@ internal sealed class LayeredOverlayWindow : Form
     private static extern nint SetWindowLongPtr(nint window, int index, nint value);
 
     [DllImport("user32.dll")]
-    private static extern nint GetForegroundWindow();
+    private static extern int GetWindowLong(nint window, int index);
 
     [DllImport("user32.dll")]
     private static extern nint GetWindow(nint window, uint command);
@@ -316,7 +285,8 @@ internal sealed class LayeredOverlayWindow : Form
     private static extern bool SetWindowPos(nint window, nint insertAfter, int x, int y, int width, int height, uint flags);
 
     private const uint GwHwndPrev = 3, SwpNoSize = 0x1, SwpNoMove = 0x2, SwpNoActivate = 0x10;
-    private static readonly nint HwndTop = 0, HwndTopmost = -1, HwndNoTopmost = -2;
+    private const int GwlExStyle = -20, WsExTopmost = 0x8;
+    private static readonly nint HwndTop = 0;
 
     [DllImport("user32.dll")]
     private static extern bool IsWindow(nint window);
