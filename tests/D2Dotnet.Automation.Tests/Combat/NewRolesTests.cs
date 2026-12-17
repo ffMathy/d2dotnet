@@ -166,8 +166,9 @@ public sealed class NewRolesTests
             Assert.Empty(CharacterProfileProvider.Default.For(characterClass).Buffs);
         Assert.Equal([new BuffSpec(SkillId.HolyShield, StateId.HolyShield, From: 24)], Profiles.Hammerdin.Buffs);
         Assert.Equal([new BuffSpec(SkillId.FrozenArmor, StateId.FrozenArmor)], Profiles.FireSorceress.Buffs);
-        // Bound after her attacks, before Teleport and the tome (and her wand's Lower Resist, since 2026-12-16, after it).
-        Assert.Equal([SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField, SkillId.Teleport, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(5));
+        // Bound after her attacks (and her wand's Lower Resist, since 2026-12-16, after it); Teleport and the tome first of all
+        // since 17 December 2026.
+        Assert.Equal([SkillId.FrozenArmor, SkillId.LowerResist, SkillId.StaticField], SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]).TakeLast(3));
     }
 
     // ---- ProfileSummons ----
@@ -293,7 +294,7 @@ public sealed class NewRolesTests
     // ---- The bind list, the words ----
 
     [Fact]
-    public void The_bind_list_has_the_buffs_and_summons_after_the_attacks_and_the_sorceress_s_attacks_first()
+    public void The_bind_list_has_the_ways_round_and_home_first_then_the_attacks_then_the_buffs_and_summons()
     {
         var withBuff = Profiles.Generic(CharacterClass.Necromancer) with
         {
@@ -301,10 +302,11 @@ public sealed class NewRolesTests
             Buffs = [new BuffSpec(SkillId.BoneArmor, StateId.BoneArmor)],
             Summons = [new SummonSpec(SkillId.ClayGolem) { Units = [MonsterId.ClayGolem] }],
         };
-        Assert.Equal([SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem, SkillId.TomeOfTownPortal], SkillTableAttack.SkillsToBind(withBuff, []));
+        Assert.Equal([SkillId.TomeOfTownPortal, SkillId.Teeth, SkillId.BoneArmor, SkillId.ClayGolem], SkillTableAttack.SkillsToBind(withBuff, []));
         var sorceress = SkillTableAttack.SkillsToBind(CharacterClass.Sorceress, [SkillId.Teleport]);
-        Assert.Equal(Profiles.FireSorceress.Skills.Attacks, sorceress.Take(Profiles.FireSorceress.Skills.Attacks.Count));
-        Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal], sorceress.TakeLast(2));
+        // (The ways round and home first, 17 December 2026: then the attacks.)
+        Assert.Equal([SkillId.Teleport, SkillId.TomeOfTownPortal], sorceress.Take(2));
+        Assert.Equal(Profiles.FireSorceress.Skills.Attacks, sorceress.Skip(2).Take(Profiles.FireSorceress.Skills.Attacks.Count));
     }
 
     [Fact]

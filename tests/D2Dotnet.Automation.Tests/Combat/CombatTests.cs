@@ -273,14 +273,15 @@ public sealed partial class CombatTests
 
     // ---- AreaClearer ----
 
-    [Fact]
-    public async Task A_lightning_enchanted_pack_below_level_thirteen_is_too_dangerous_unless_retreating()
+    [GoldenFact]
+    public async Task A_lightning_enchanted_pack_below_level_thirteen_is_fought_all_the_same()
     {
-        var f = new Fixture();
+        // (Once left the game on the forecast alone; the user, 17 December 2026: "We should never chicken out just based on
+        // predictions." She leaves on what is really taken from her.)
+        var f = new Fixture(GoldenGame.Install!.Data);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), type: MonsterType.Champion, mods: [(int)MonsterMod.LightningEnchanted]));
-        var danger = await Assert.ThrowsAsync<TooDangerousException>(() => f.Clearer(new Nearest()).FightNearbyAsync(20));
-        Assert.Contains("too dangerous below level 13", danger.Message, StringComparison.Ordinal);
-        Assert.Empty(f.Roles.Fights);
+        await f.Clearer(new Nearest()).FightNearbyAsync(20);
+        Assert.NotEmpty(f.Roles.Fights);
     }
 
     [Fact]
