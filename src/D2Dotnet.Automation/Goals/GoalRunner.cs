@@ -138,7 +138,9 @@ public sealed partial class GoalRunner
             last = activity;
             if (tries > 300)
                 throw new AutomationStoppedException($"{activity.LogName} is still not done after {tries - 1} tries.");
-            Log(_logger, $"{activity.Title}: try {tries} at level {_preparation.ReadLevel()}{PassedOver(goal, context, activity)}."); // (a death shows in the try below)
+            Log(_logger, $"{activity.Title}: try {tries} since the bot started, at level {_preparation.ReadLevel()}{PassedOver(goal, context, activity)}.");
+            // ("since the bot started": the count starts again with each start, the tries that ask for levels are the level
+            // policy's, kept across starts: "try 1" read as a first try at Lam Esen's Tome after six, 17 December 2026.) // (a death shows in the try below)
             _preparation.Trying(activity);
 
             try
