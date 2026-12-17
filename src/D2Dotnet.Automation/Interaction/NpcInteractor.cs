@@ -92,11 +92,21 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     {
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
-        if (!await OpenDialogAsync(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
-            return false;
-        await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
-        await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
-        return true;
+        var before = _reporter.Step;
+        try
+        {
+            if (!await OpenDialogAsync(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
+                return false;
+            await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+            return true;
+        }
+        finally
+        {
+            // (The speech's step ends with the talk: "listening to Jerhyn" stood on the panel while she walked to Meshif
+            // and sailed, 17 December 2026.)
+            _reporter.Step = before;
+        }
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
