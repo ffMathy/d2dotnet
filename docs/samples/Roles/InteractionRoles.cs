@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -42,6 +44,13 @@ internal static class InteractionRoles
     #region IObjectUse
     public static Task<bool> OpenTheCubeChestAsync(IObjectUse objects, IGameState state, CancellationToken cancellationToken) =>
         objects.UseObjectAsync(ObjectId.HoradricCubeChest, until: () => state.Inventory.Find(ItemId.HoradricCube) is not null, cancellationToken: cancellationToken);
+    #endregion
+
+    #region IObjectUseSteps
+    // The same as a routine, a task of the panel's tree with the walk up to the chest and the clicks under it.
+    public static Routine OpenTheCubeChest(IObjectUse objects, IGameState state, StrongBox<bool> opened) =>
+        Routines.Under("opening the chest with the Horadric Cube", ObjectUses.Use(objects, ObjectId.HoradricCubeChest, opened,
+            until: () => state.Inventory.Find(ItemId.HoradricCube) is not null));
     #endregion
 
     #region IObjectTouch

@@ -32,7 +32,7 @@ internal static partial class InteractionLog
 }
 
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
-public sealed class ObjectInteractor : IObjectUse, IObjectTouch
+public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
 {
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;

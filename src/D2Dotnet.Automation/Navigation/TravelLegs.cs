@@ -160,8 +160,11 @@ public sealed class ArcaneSanctuaryLeg : ITravelLegSteps
                 yield return mark;
         }
 
-        yield return new RoutineMark("taking the portal to the Arcane Sanctuary");
-        if (!await _objects.Value.UseObjectAsync(ObjectId.ArcaneSanctuaryPortal, until: () => _player.Player().Area == AreaId.ArcaneSanctuary, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used = new StrongBox<bool>();
+        await foreach (var mark in Routines.Under("taking the portal to the Arcane Sanctuary", ObjectUses.Use(_objects.Value, ObjectId.ArcaneSanctuaryPortal, used,
+                           until: () => _player.Player().Area == AreaId.ArcaneSanctuary))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used.Value)
             throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
         await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
         took.Value = true;
@@ -497,8 +500,9 @@ public sealed class RedPortalLeg : ITravelLegSteps
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is not { } portal)
             yield break;
         NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-        yield return new RoutineMark($"taking the red portal out of {state.NameOf(here)}");
-        await _objects.Value.UseObjectAsync(portal.Class, until: () => _player.Player().Area != here, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in Routines.Under($"taking the red portal out of {state.NameOf(here)}", ObjectUses.Use(_objects.Value, portal.Class, new StrongBox<bool>(),
+                           until: () => _player.Player().Area != here))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
         took.Value = true;
     }

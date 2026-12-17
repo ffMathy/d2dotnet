@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -68,24 +70,38 @@ public sealed class DoorService
     /// </summary>
     // A closed door on the next stretch of the path (the map counts its doorway as open: the Monastery Gate's): opened
     // with a click first.
-    public async Task OpenInWayAsync(IReadOnlyList<Point> path, CancellationToken cancellationToken = default)
+    public Task OpenInWayAsync(IReadOnlyList<Point> path, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(OpenInWay(path), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="OpenInWayAsync"/> as a routine: "opening the door", the walk up to it and the clicks under it.</summary>
+    /// <param name="path">The path she is on.</param>
+    public Routine OpenInWay(IReadOnlyList<Point> path)
     {
         ArgumentNullException.ThrowIfNull(path);
+        return cancellationToken => OpenInWayCore(path, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> OpenInWayCore(IReadOnlyList<Point> path, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // (Opening it walks up to it: that walk must not open it again.)
         if (Opening)
-            return;
+            yield break;
         var me = Player().Position;
         var ahead = path.Take(WalkMobility.StepLength + 6).ToList();
         var area = Player().Area;
         if (_reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
                 && !_stuckDoors.Contains((area, o.Position))
                 && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
-            return;
+            yield break;
         Log($"Opening a {door.Class} at {door.Position}.");
         Opening = true;
         try
         {
-            if (!await _objects.Value.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
+            var opened = new StrongBox<bool>();
+            await foreach (var mark in Routines.Under("opening the door in her way", ObjectUses.Use(_objects.Value, door.Class, opened,
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (!opened.Value)
             {
                 // Not opened: a wall from now on in this level, and the way goes round it.
                 Log($"The {door.Class} at {door.Position} does not open: going round it.");
@@ -102,13 +118,25 @@ public sealed class DoorService
 
     /// <summary>Opens <paramref name="door"/>, which blocks her (the walk up to it opens no door).</summary>
     // (Was WalkToCore's, then Bot.Walker.cs's OpenBlockingDoor.)
-    public async Task OpenBlockingAsync(GameObject door, CancellationToken cancellationToken = default)
+    public Task OpenBlockingAsync(GameObject door, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(OpenBlocking(door), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="OpenBlockingAsync"/> as a routine: "opening the door that blocks her", the clicks under it.</summary>
+    /// <param name="door">The door.</param>
+    public Routine OpenBlocking(GameObject door)
     {
         ArgumentNullException.ThrowIfNull(door);
+        return cancellationToken => OpenBlockingCore(door, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> OpenBlockingCore(GameObject door, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         Opening = true;
         try
         {
-            await _objects.Value.UseObjectAsync(door.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Routines.Under("opening the door that blocks her", ObjectUses.Use(_objects.Value, door.Class, new StrongBox<bool>(),
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
         finally
         {
@@ -131,16 +159,33 @@ public sealed class DoorService
     /// not clicked is a wall from then on, blocked on <paramref name="grid"/>.
     /// </summary>
     // (Was Bot.Fight's: a closed door on the line, or one beside her while her moves get no shot.)
-    public async Task OpenBetweenAsync(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken = default)
+    public Task OpenBetweenAsync(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken = default) =>
+        new RoutineRunner().RunAsync(OpenBetween(door, name, area, grid), cancellationToken: cancellationToken);
+
+    /// <summary><see cref="OpenBetweenAsync"/> as a routine: "opening the door between her and …", the clicks under it.</summary>
+    /// <param name="door">The door.</param>
+    /// <param name="name">What is behind it.</param>
+    /// <param name="area">Where she is.</param>
+    /// <param name="grid">The level's grid, where a door that does not open is blocked.</param>
+    public Routine OpenBetween(GameObject door, string name, AreaId area, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(grid);
+        return cancellationToken => OpenBetweenCore(door, name, area, grid, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> OpenBetweenCore(GameObject door, string name, AreaId area, MapGrid grid, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var closedDoor = door;
         Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
         Opening = true;
         try
         {
-            var opened = await _objects.Value.UseObjectAsync(closedDoor.Class, until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var clicked = new StrongBox<bool>();
+            await foreach (var mark in Routines.Under($"opening the door between her and {name}", ObjectUses.Use(_objects.Value, closedDoor.Class, clicked,
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            var opened = clicked.Value;
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it. Not clicked: nothing to wait for.)
             if (opened)
                 await _clock.OpenedAsync(_reader.ReadObjects, o => o.Id == closedDoor.Id, TimeSpan.FromMilliseconds(500), "Fight", cancellationToken).ConfigureAwait(false);

@@ -265,15 +265,23 @@ public sealed class WaypointTraveler : IWaypointActivation
         {
             if (PresetWaypoint() is { } spot)
             {
-                yield return new RoutineMark("walking to the waypoint");
-                await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Routines.Under("walking to the waypoint", Walks.To(_walker, _grid.GridHere(), spot, arriveWithin: 6, fight: true))(cancellationToken)
+                                   .WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
 
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
-        yield return new RoutineMark("opening the waypoint");
-        if (waypoint is null || !await _objects.Value.UseObjectAsync(waypoint.Value, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var open = new StrongBox<bool>();
+        if (waypoint is { } wp)
+        {
+            await foreach (var mark in Routines.Under("opening the waypoint", ObjectUses.Use(_objects.Value, wp, open, until: () => _reader.ReadMenus().Waypoint))(cancellationToken)
+                               .WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+
+        if (!open.Value)
         {
             _proof.Failure("Could not open the waypoint.");
             yield break;

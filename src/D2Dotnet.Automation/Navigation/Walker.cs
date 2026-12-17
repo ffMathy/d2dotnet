@@ -596,7 +596,8 @@ public sealed partial class Walker : IWalkerSteps
 
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
-                    await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
+                    await foreach (var mark in _doors.OpenInWay(path)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
                 hopper?.NotePart("a door on the way");
                 Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 refusal = hops > 0 ? WhyOnFoot() : "";

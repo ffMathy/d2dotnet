@@ -2417,3 +2417,10 @@ D2Dotnet.Automation.Navigation.Walker.Walk(D2Dotnet.Maps.MapGrid! grid, D2Dotnet
 D2Dotnet.Automation.Navigation.Walks
 static D2Dotnet.Automation.Navigation.Walks.To(D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point target, int arriveWithin, bool fight, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Steps.Routines.Routines.Catching<TException>(this D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Runtime.CompilerServices.StrongBox<TException?>! caught, System.Func<TException!, bool>? when = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Interaction.IObjectUseSteps
+D2Dotnet.Automation.Interaction.IObjectUseSteps.Use(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Interaction.ObjectUses
+D2Dotnet.Automation.Navigation.DoorService.OpenBetween(D2Dotnet.Game.GameObject! door, string! name, D2Dotnet.AreaId area, D2Dotnet.Maps.MapGrid! grid) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.DoorService.OpenBlocking(D2Dotnet.Game.GameObject! door) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.DoorService.OpenInWay(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! path) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Interaction.ObjectUses.Use(D2Dotnet.Automation.Interaction.IObjectUse! objects, D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
