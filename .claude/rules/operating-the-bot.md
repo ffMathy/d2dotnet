@@ -12,3 +12,10 @@ stretch, a wrong log line. Stop what you are doing, find why it happened, fix it
 - Prefer the fix that holds for every case of its kind (every act, difficulty, NPC, item, level) over one for the
   case seen.
 - After the fix is in, watch for the same problem again; if it comes back, the root cause was not found.
+
+## Watch for loops, not only for the process
+
+A bot that leaves the game and starts again over the same error is alive, and a watch on its process sees nothing: while
+it runs, a watch on its log also runs that ends when the same failure (an unexpected error, a death, a stop) comes three
+times within 15 minutes, or the bot starts four times within 15 minutes. When it ends, the loop is the next task, before
+any other; the watch is started again once the fix is in. (A Lam Esen's Tome error left 28 games unseen, 17 December 2026.)
