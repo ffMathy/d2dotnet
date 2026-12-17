@@ -114,9 +114,9 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   its click sent before any mark could stop it) is a one-step routine. A result comes back in a `StrongBox<T>` the caller
   gives, and the action's `Task` method (an interface that shipped keeps it) runs the routine to its end. A mark with no
   words is a safe point inside a step the panel already tells (a stride of a walk). Moved: `WalkMobility.FollowPath` (a
-  mark a stride) and `DefaultMovement.Move` (a mark before each way of moving tried). Next: the walker passing its
-  strides through (its to-and-fro check, counted in rounds, first), then Interaction, Navigation, Combat, Town, Items,
-  Session and the quests, layer by layer.
+  mark a stride), `DefaultMovement.Move` (a mark before each way of moving tried) and the walker, whose rounds pass the
+  strides through (a walk is stopped between two strides when what it was for came about). Next: Interaction,
+  Navigation's travel, Combat, Town, Items, Session and the quests, layer by layer.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
   its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the

@@ -679,7 +679,12 @@ public sealed partial class Walker : IWalker
                 hopper?.NotePart("a door on the way");
                 Step = $"{session.Words}{(session.Round is { } round ? $", round {round}" : "")} (moving to {step}, {path.Count} steps left, at {Player().Position})";
                 refusal = hops > 0 ? WhyOnFoot() : "";
-                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
+                // (Its strides come through as safe points: a walk is stopped between two of them, not only between rounds.)
+                var moved = new StrongBox<bool>();
+                var strides = _walk.FollowPath(path, WalkMobility.StepLength, moved, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null);
+                await foreach (var stride in strides(cancellationToken).ConfigureAwait(false))
+                    yield return stride;
+                if (moved.Value)
                 {
                     session.Failures = 0;
                     hopper?.NotePart("steps on foot");

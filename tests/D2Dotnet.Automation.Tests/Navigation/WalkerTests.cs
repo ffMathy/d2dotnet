@@ -375,21 +375,27 @@ public sealed class WalkerTests
     public async Task Without_Teleport_a_walk_to_and_fro_is_ended_in_a_few_moves()
     {
         MoveWorld? world = null;
-        var moves = 0;
-        var (fixture, movement, _, _, _) = Make(onKey: () => world!.StepTowardAim(12));
-        // (Something takes her back each time she has got as far as 90.)
-        bool TakenBack()
+        var takenBack = 0;
+        // (Something takes her back each time a step of hers gets her as far as 90: in her own moves, as in the game, not in
+        // the walk's asking whether it is over, which comes as often as it can stop. Counted: the times it did, some five
+        // steps to each of her moves; 33 for the six moves that tell to and fro, whether the walk's strides come through as
+        // safe points or not, 17 December 2026. Without the check it goes on until the stall guard: hundreds.)
+        void Step()
         {
-            if (++moves > 0 && world!.At.X >= 90)
+            world!.StepTowardAim(12);
+            if (world.At.X >= 90)
+            {
                 world.At = new Point(60, 100);
-            return false;
+                takenBack++;
+            }
         }
 
+        var (fixture, movement, _, _, _) = Make(onKey: Step);
         world = movement;
         var error = await Assert.ThrowsAsync<D2Dotnet.Automation.World.NavigationStuckException>(() =>
-            fixture.Walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 2, fight: false, until: TakenBack));
+            fixture.Walker.WalkToAsync(Open(), new Point(180, 100), arriveWithin: 2, fight: false, until: () => false));
         Assert.StartsWith("To and fro between ", error.Message, StringComparison.Ordinal);
-        Assert.InRange(moves, 4, 20);
+        Assert.InRange(takenBack, 2, 40);
     }
 
     [Fact]
