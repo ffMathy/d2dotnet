@@ -1,36 +1,36 @@
-namespace D2Dotnet.Automation.Steps.Chores;
+namespace D2Dotnet.Automation.Steps.Routines;
 
-// docs/architecture/supervisor.md, 7.4: chores as sequences. The user, 16 December 2026: "Perhaps we can have more
+// docs/architecture/supervisor.md, 7.4: routines as sequences. The user, 16 December 2026: "Perhaps we can have more
 // abstractions be based on yield return IEnumerables. Maybe that'll make the full bot more flexible and composable."
 
-/// <summary>A safe point a chore reaches: what she does next, in a player's words ("picking up the Ring").</summary>
+/// <summary>A safe point a routine reaches: what she does next, in a player's words ("picking up the Ring").</summary>
 /// <param name="Doing">What she does next, for the panel.</param>
-public readonly record struct ChoreMark(string Doing);
+public readonly record struct RoutineMark(string Doing);
 
 /// <summary>
-/// A chore: plain async code that yields a <see cref="ChoreMark"/> at each point where it may be stopped. Run by
-/// <see cref="ChoreRunner"/>; made of smaller ones with <see cref="Chores"/>.
+/// A routine: plain async code that yields a <see cref="RoutineMark"/> at each point where it may be stopped. Run by
+/// <see cref="RoutineRunner"/>; made of smaller ones with <see cref="Routines"/>.
 /// </summary>
 /// <param name="cancellationToken">The host's token: stop, nobody needs this any more.</param>
-public delegate IAsyncEnumerable<ChoreMark> Chore(CancellationToken cancellationToken);
+public delegate IAsyncEnumerable<RoutineMark> Routine(CancellationToken cancellationToken);
 
-/// <summary>How a chore ended.</summary>
+/// <summary>How a routine ended.</summary>
 /// <param name="BrokenOff">True when it was stopped at a mark before its end.</param>
 /// <param name="Why">Why it was broken off, in a player's words; null when it ran to its end.</param>
 /// <param name="Marks">The marks it reached.</param>
-public sealed record ChoreResult(bool BrokenOff, string? Why, int Marks)
+public sealed record RoutineResult(bool BrokenOff, string? Why, int Marks)
 {
     /// <summary>True when it ran to its end.</summary>
     public bool Done => !BrokenOff;
 }
 
-/// <summary>Chores made of smaller ones.</summary>
-public static class Chores
+/// <summary>Routines made of smaller ones.</summary>
+public static class Routines
 {
-    /// <summary>A chore of one step: <paramref name="act"/>, after the mark that says it.</summary>
+    /// <summary>A routine of one step: <paramref name="act"/>, after the mark that says it.</summary>
     /// <param name="doing">What the step does, for the panel.</param>
     /// <param name="act">The step.</param>
-    public static Chore Do(string doing, Func<CancellationToken, Task> act)
+    public static Routine Do(string doing, Func<CancellationToken, Task> act)
     {
         ArgumentNullException.ThrowIfNull(doing);
         ArgumentNullException.ThrowIfNull(act);
@@ -40,41 +40,41 @@ public static class Chores
     /// <summary><paramref name="first"/>, then <paramref name="next"/>: the marks of both come through.</summary>
     /// <param name="first">What runs first.</param>
     /// <param name="next">What runs after it.</param>
-    public static Chore Then(this Chore first, Chore next)
+    public static Routine Then(this Routine first, Routine next)
     {
         ArgumentNullException.ThrowIfNull(first);
         ArgumentNullException.ThrowIfNull(next);
         return cancellationToken => Both(first, next, cancellationToken);
     }
 
-    /// <summary>A chore for each of <paramref name="items"/>, one after the other.</summary>
+    /// <summary>A routine for each of <paramref name="items"/>, one after the other.</summary>
     /// <param name="items">What each is for.</param>
-    /// <param name="each">The chore for one.</param>
-    public static Chore Each<T>(IEnumerable<T> items, Func<T, Chore> each)
+    /// <param name="each">The routine for one.</param>
+    public static Routine Each<T>(IEnumerable<T> items, Func<T, Routine> each)
     {
         ArgumentNullException.ThrowIfNull(items);
         ArgumentNullException.ThrowIfNull(each);
         return cancellationToken => All(items, each, cancellationToken);
     }
 
-    /// <summary><paramref name="chore"/>, stopped at the first mark at which <paramref name="done"/> holds (it is done then).</summary>
-    /// <param name="chore">The chore.</param>
+    /// <summary><paramref name="routine"/>, stopped at the first mark at which <paramref name="done"/> holds (it is done then).</summary>
+    /// <param name="routine">The routine.</param>
     /// <param name="done">Whether what it is for is reached.</param>
-    public static Chore Until(this Chore chore, Func<bool> done)
+    public static Routine Until(this Routine routine, Func<bool> done)
     {
-        ArgumentNullException.ThrowIfNull(chore);
+        ArgumentNullException.ThrowIfNull(routine);
         ArgumentNullException.ThrowIfNull(done);
-        return cancellationToken => UntilDone(chore, done, cancellationToken);
+        return cancellationToken => UntilDone(routine, done, cancellationToken);
     }
 
-    private static async IAsyncEnumerable<ChoreMark> One(string doing, Func<CancellationToken, Task> act,
+    private static async IAsyncEnumerable<RoutineMark> One(string doing, Func<CancellationToken, Task> act,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        yield return new ChoreMark(doing);
+        yield return new RoutineMark(doing);
         await act(cancellationToken).ConfigureAwait(false);
     }
 
-    private static async IAsyncEnumerable<ChoreMark> Both(Chore first, Chore next,
+    private static async IAsyncEnumerable<RoutineMark> Both(Routine first, Routine next,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         await foreach (var mark in first(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -83,7 +83,7 @@ public static class Chores
             yield return mark;
     }
 
-    private static async IAsyncEnumerable<ChoreMark> All<T>(IEnumerable<T> items, Func<T, Chore> each,
+    private static async IAsyncEnumerable<RoutineMark> All<T>(IEnumerable<T> items, Func<T, Routine> each,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         foreach (var item in items)
@@ -93,12 +93,12 @@ public static class Chores
         }
     }
 
-    private static async IAsyncEnumerable<ChoreMark> UntilDone(Chore chore, Func<bool> done,
+    private static async IAsyncEnumerable<RoutineMark> UntilDone(Routine routine, Func<bool> done,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (done())
             yield break;
-        await foreach (var mark in chore(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             if (done())
                 yield break;
@@ -108,29 +108,29 @@ public static class Chores
 }
 
 /// <summary>
-/// Runs a <see cref="Chore"/>: at each mark tells the panel what she does, and stops pulling when it must break off. Stopping
-/// disposes the sequence, so its <c>finally</c> blocks run: a broken-off chore holds nothing.
+/// Runs a <see cref="Routine"/>: at each mark tells the panel what she does, and stops pulling when it must break off. Stopping
+/// disposes the sequence, so its <c>finally</c> blocks run: a broken-off routine holds nothing.
 /// </summary>
 /// <param name="reporter">Where the step is told (the panel); null: nowhere.</param>
-public sealed class ChoreRunner(Diagnostics.IActivityReporter? reporter = null)
+public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null)
 {
-    /// <summary>Runs <paramref name="chore"/> to its end, or until <paramref name="breakOff"/> gives a reason at a mark.</summary>
-    /// <param name="chore">The chore.</param>
+    /// <summary>Runs <paramref name="routine"/> to its end, or until <paramref name="breakOff"/> gives a reason at a mark.</summary>
+    /// <param name="routine">The routine.</param>
     /// <param name="breakOff">Asked at each mark: why it must stop now, or null to go on.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public async Task<ChoreResult> RunAsync(Chore chore, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
+    public async Task<RoutineResult> RunAsync(Routine routine, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(chore);
+        ArgumentNullException.ThrowIfNull(routine);
         var marks = 0;
-        await foreach (var mark in chore(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
         {
             if (breakOff?.Invoke() is { } why)
-                return new ChoreResult(true, why, marks);
+                return new RoutineResult(true, why, marks);
             marks++;
             if (reporter is not null)
                 reporter.Step = mark.Doing;
         }
 
-        return new ChoreResult(false, null, marks);
+        return new RoutineResult(false, null, marks);
     }
 }

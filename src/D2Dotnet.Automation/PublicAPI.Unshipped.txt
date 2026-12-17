@@ -2179,45 +2179,45 @@ static D2Dotnet.Automation.Items.InventoryRoom.FitsLaidOut(System.Collections.Ge
 D2Dotnet.Automation.Persistence.PlayingCharacter
 D2Dotnet.Automation.Persistence.PlayingCharacter.PlayingCharacter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.CachedGameState! state) -> void
 D2Dotnet.Automation.Persistence.PlayingCharacter.Now() -> (string! Character, D2Dotnet.Difficulty Difficulty)?
-D2Dotnet.Automation.Steps.Chores.Chore
-virtual D2Dotnet.Automation.Steps.Chores.Chore.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<D2Dotnet.Automation.Steps.Chores.ChoreMark>!
-D2Dotnet.Automation.Steps.Chores.ChoreMark
-D2Dotnet.Automation.Steps.Chores.ChoreMark.ChoreMark() -> void
-D2Dotnet.Automation.Steps.Chores.ChoreMark.ChoreMark(string! Doing) -> void
-D2Dotnet.Automation.Steps.Chores.ChoreMark.Doing.get -> string!
-D2Dotnet.Automation.Steps.Chores.ChoreMark.Doing.init -> void
-D2Dotnet.Automation.Steps.Chores.ChoreResult
-D2Dotnet.Automation.Steps.Chores.ChoreResult.BrokenOff.get -> bool
-D2Dotnet.Automation.Steps.Chores.ChoreResult.BrokenOff.init -> void
-D2Dotnet.Automation.Steps.Chores.ChoreResult.ChoreResult(bool BrokenOff, string? Why, int Marks) -> void
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Done.get -> bool
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Marks.get -> int
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Marks.init -> void
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Why.get -> string?
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Why.init -> void
-D2Dotnet.Automation.Steps.Chores.ChoreRunner
-D2Dotnet.Automation.Steps.Chores.ChoreRunner.ChoreRunner(D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null) -> void
-D2Dotnet.Automation.Steps.Chores.ChoreRunner.RunAsync(D2Dotnet.Automation.Steps.Chores.Chore! chore, System.Func<string?>? breakOff = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Chores.ChoreResult!>!
-D2Dotnet.Automation.Steps.Chores.Chores
-static D2Dotnet.Automation.Steps.Chores.Chores.Do(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! act) -> D2Dotnet.Automation.Steps.Chores.Chore!
-static D2Dotnet.Automation.Steps.Chores.Chores.Each<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, D2Dotnet.Automation.Steps.Chores.Chore!>! each) -> D2Dotnet.Automation.Steps.Chores.Chore!
-static D2Dotnet.Automation.Steps.Chores.Chores.Then(this D2Dotnet.Automation.Steps.Chores.Chore! first, D2Dotnet.Automation.Steps.Chores.Chore! next) -> D2Dotnet.Automation.Steps.Chores.Chore!
-static D2Dotnet.Automation.Steps.Chores.Chores.Until(this D2Dotnet.Automation.Steps.Chores.Chore! chore, System.Func<bool>! done) -> D2Dotnet.Automation.Steps.Chores.Chore!
-D2Dotnet.Automation.Steps.Chores.ChoreMark.Deconstruct(out string! Doing) -> void
-D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(D2Dotnet.Automation.Steps.Chores.ChoreMark other) -> bool
-D2Dotnet.Automation.Steps.Chores.ChoreResult.<Clone>$() -> D2Dotnet.Automation.Steps.Chores.ChoreResult!
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Deconstruct(out bool BrokenOff, out string? Why, out int Marks) -> void
-D2Dotnet.Automation.Steps.Chores.ChoreResult.Equals(D2Dotnet.Automation.Steps.Chores.ChoreResult? other) -> bool
-override D2Dotnet.Automation.Steps.Chores.ChoreMark.GetHashCode() -> int
-override D2Dotnet.Automation.Steps.Chores.ChoreResult.Equals(object? obj) -> bool
-override D2Dotnet.Automation.Steps.Chores.ChoreResult.GetHashCode() -> int
-override D2Dotnet.Automation.Steps.Chores.ChoreResult.ToString() -> string!
-static D2Dotnet.Automation.Steps.Chores.ChoreMark.operator !=(D2Dotnet.Automation.Steps.Chores.ChoreMark left, D2Dotnet.Automation.Steps.Chores.ChoreMark right) -> bool
-static D2Dotnet.Automation.Steps.Chores.ChoreMark.operator ==(D2Dotnet.Automation.Steps.Chores.ChoreMark left, D2Dotnet.Automation.Steps.Chores.ChoreMark right) -> bool
-static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator !=(D2Dotnet.Automation.Steps.Chores.ChoreResult? left, D2Dotnet.Automation.Steps.Chores.ChoreResult? right) -> bool
-static D2Dotnet.Automation.Steps.Chores.ChoreResult.operator ==(D2Dotnet.Automation.Steps.Chores.ChoreResult? left, D2Dotnet.Automation.Steps.Chores.ChoreResult? right) -> bool
-~override D2Dotnet.Automation.Steps.Chores.ChoreMark.Equals(object obj) -> bool
-~override D2Dotnet.Automation.Steps.Chores.ChoreMark.ToString() -> string
+D2Dotnet.Automation.Steps.Routines.Routine
+virtual D2Dotnet.Automation.Steps.Routines.Routine.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<D2Dotnet.Automation.Steps.Routines.RoutineMark>!
+D2Dotnet.Automation.Steps.Routines.RoutineMark
+D2Dotnet.Automation.Steps.Routines.RoutineMark.RoutineMark() -> void
+D2Dotnet.Automation.Steps.Routines.RoutineMark.RoutineMark(string! Doing) -> void
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Doing.get -> string!
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Doing.init -> void
+D2Dotnet.Automation.Steps.Routines.RoutineResult
+D2Dotnet.Automation.Steps.Routines.RoutineResult.BrokenOff.get -> bool
+D2Dotnet.Automation.Steps.Routines.RoutineResult.BrokenOff.init -> void
+D2Dotnet.Automation.Steps.Routines.RoutineResult.RoutineResult(bool BrokenOff, string? Why, int Marks) -> void
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Done.get -> bool
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Marks.get -> int
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Marks.init -> void
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Why.get -> string?
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Why.init -> void
+D2Dotnet.Automation.Steps.Routines.RoutineRunner
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.RoutineRunner(D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null) -> void
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.RunAsync(D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Func<string?>? breakOff = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Routines.RoutineResult!>!
+D2Dotnet.Automation.Steps.Routines.Routines
+static D2Dotnet.Automation.Steps.Routines.Routines.Do(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! act) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Steps.Routines.Routines.Each<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, D2Dotnet.Automation.Steps.Routines.Routine!>! each) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Steps.Routines.Routines.Then(this D2Dotnet.Automation.Steps.Routines.Routine! first, D2Dotnet.Automation.Steps.Routines.Routine! next) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Steps.Routines.Routines.Until(this D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Func<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Deconstruct(out string! Doing) -> void
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Equals(D2Dotnet.Automation.Steps.Routines.RoutineMark other) -> bool
+D2Dotnet.Automation.Steps.Routines.RoutineResult.<Clone>$() -> D2Dotnet.Automation.Steps.Routines.RoutineResult!
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Deconstruct(out bool BrokenOff, out string? Why, out int Marks) -> void
+D2Dotnet.Automation.Steps.Routines.RoutineResult.Equals(D2Dotnet.Automation.Steps.Routines.RoutineResult? other) -> bool
+override D2Dotnet.Automation.Steps.Routines.RoutineMark.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Routines.RoutineResult.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Steps.Routines.RoutineResult.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Routines.RoutineResult.ToString() -> string!
+static D2Dotnet.Automation.Steps.Routines.RoutineMark.operator !=(D2Dotnet.Automation.Steps.Routines.RoutineMark left, D2Dotnet.Automation.Steps.Routines.RoutineMark right) -> bool
+static D2Dotnet.Automation.Steps.Routines.RoutineMark.operator ==(D2Dotnet.Automation.Steps.Routines.RoutineMark left, D2Dotnet.Automation.Steps.Routines.RoutineMark right) -> bool
+static D2Dotnet.Automation.Steps.Routines.RoutineResult.operator !=(D2Dotnet.Automation.Steps.Routines.RoutineResult? left, D2Dotnet.Automation.Steps.Routines.RoutineResult? right) -> bool
+static D2Dotnet.Automation.Steps.Routines.RoutineResult.operator ==(D2Dotnet.Automation.Steps.Routines.RoutineResult? left, D2Dotnet.Automation.Steps.Routines.RoutineResult? right) -> bool
+~override D2Dotnet.Automation.Steps.Routines.RoutineMark.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.Routines.RoutineMark.ToString() -> string
 static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostOfIt(System.Collections.Generic.IReadOnlyDictionary<string!, double>! stepTimes, int steps) -> string!
 D2Dotnet.Automation.Interaction.IObjectTouch
 D2Dotnet.Automation.Interaction.IObjectTouch.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
@@ -2225,8 +2225,8 @@ D2Dotnet.Automation.Interaction.ObjectInteractor.TouchObjectAsync(D2Dotnet.Objec
 D2Dotnet.Automation.Quests.QuestServices.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.PerilWatch.BreakOff(System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<System.DateTime>! now, System.Func<bool>? threat) -> System.Func<string?>!
 D2Dotnet.Automation.Survival.PerilWatch.Why(D2Dotnet.Game.MainPlayer! player, System.DateTime now, System.Func<bool>? threat) -> string?
-D2Dotnet.Automation.Activities.TownRoutine.Visit(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Steps.Chores.Chore!
-D2Dotnet.Automation.Activities.LevellingActivity.Rounds(int level) -> D2Dotnet.Automation.Steps.Chores.Chore!
+D2Dotnet.Automation.Activities.TownRoutine.Visit(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Activities.LevellingActivity.Rounds(int level) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Combat.AttackAims
 D2Dotnet.Automation.Combat.AttackAims.Aimed(D2Dotnet.SkillId skill, D2Dotnet.Point target, bool blow = false) -> void
 D2Dotnet.Automation.Combat.AttackAims.AttackAims(D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, System.Func<D2Dotnet.Data.SkillTraits?>! traits) -> void

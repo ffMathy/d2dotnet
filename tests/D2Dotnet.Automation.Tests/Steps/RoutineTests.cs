@@ -1,19 +1,19 @@
 using System.Runtime.CompilerServices;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-/// <summary>Chores as sequences (docs/architecture/supervisor.md 7.4): composed, run, broken off at a mark, cleaned up.</summary>
-public sealed class ChoreTests
+/// <summary>Routines as sequences (docs/architecture/supervisor.md 7.4): composed, run, broken off at a mark, cleaned up.</summary>
+public sealed class RoutineTests
 {
     [Fact]
     public async Task Composed_chores_run_in_order_and_every_mark_is_told()
     {
         var done = new List<string>();
         var told = new List<string>();
-        var chore = Chores.Do("walking to the chest", _ => Add(done, "walk"))
-            .Then(Chores.Each(["Ring", "Amulet"], item => Chores.Do($"picking up the {item}", _ => Add(done, item))));
-        var result = await new ChoreRunner(new Reporter(told)).RunAsync(chore);
+        var routine = Routines.Do("walking to the chest", _ => Add(done, "walk"))
+            .Then(Routines.Each(["Ring", "Amulet"], item => Routines.Do($"picking up the {item}", _ => Add(done, item))));
+        var result = await new RoutineRunner(new Reporter(told)).RunAsync(routine);
         Assert.True(result.Done);
         Assert.Equal(3, result.Marks);
         Assert.Equal(["walk", "Ring", "Amulet"], done);
@@ -26,14 +26,14 @@ public sealed class ChoreTests
         var done = new List<string>();
         var cleaned = false;
         var life = 100;
-        async IAsyncEnumerable<ChoreMark> PickUp([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        async IAsyncEnumerable<RoutineMark> PickUp([EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
             try
             {
-                yield return new ChoreMark("walking to the Ring");
+                yield return new RoutineMark("walking to the Ring");
                 done.Add("walk");
                 life = 50; // (struck on the way)
-                yield return new ChoreMark("clicking the Ring");
+                yield return new RoutineMark("clicking the Ring");
                 done.Add("click");
                 await Task.CompletedTask;
             }
@@ -43,7 +43,7 @@ public sealed class ChoreTests
             }
         }
 
-        var result = await new ChoreRunner().RunAsync(ct => PickUp(ct), () => life < 80 ? "her life fell" : null);
+        var result = await new RoutineRunner().RunAsync(ct => PickUp(ct), () => life < 80 ? "her life fell" : null);
         Assert.True(result.BrokenOff);
         Assert.Equal("her life fell", result.Why);
         Assert.Equal(["walk"], done);
@@ -54,9 +54,9 @@ public sealed class ChoreTests
     public async Task Until_stops_once_done_holds()
     {
         var picked = 0;
-        var chore = Chores.Each(Enumerable.Range(0, 10), _ => Chores.Do("picking up gold", _ => { picked++; return Task.CompletedTask; }))
+        var routine = Routines.Each(Enumerable.Range(0, 10), _ => Routines.Do("picking up gold", _ => { picked++; return Task.CompletedTask; }))
             .Until(() => picked >= 3);
-        var result = await new ChoreRunner().RunAsync(chore);
+        var result = await new RoutineRunner().RunAsync(routine);
         Assert.True(result.Done);
         Assert.Equal(3, picked);
     }

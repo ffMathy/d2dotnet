@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -46,7 +46,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly IPickupPolicy _policy;
     private readonly TownTripCheck _trips;
     private readonly ILogger _logger;
-    private readonly ChoreRunner _chores;
+    private readonly RoutineRunner _chores;
 
     private readonly HashSet<UnitId> _unreachableItems = [];
     private readonly Dictionary<UnitId, int> _pickTries = [];
@@ -93,7 +93,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             (player, walk, clicks, proof, room, walker, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
-        _chores = new ChoreRunner(reporter);
+        _chores = new RoutineRunner(reporter);
     }
 
     /// <summary>How far off items are gone for on the way (wider while gold farming).</summary>
@@ -264,7 +264,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var step = _reporter.Step;
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
             // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.) The
-            // pick-up is a chore (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
+            // pick-up is a routine (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
@@ -284,23 +284,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // Walks to the item and picks it up, a mark at each point where a peril may break it off; goOn false when the pick-up
     // is over for now (no room for a quest item, given up on).
-    private async IAsyncEnumerable<ChoreMark> PickUpAsync(Item item, string step, Func<string?>? breakOff, StrongBox<bool> goOn,
+    private async IAsyncEnumerable<RoutineMark> PickUpAsync(Item item, string step, Func<string?>? breakOff, StrongBox<bool> goOn,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var picking = $"{step} (picking up {item.Class}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")})";
-        yield return new ChoreMark(picking);
+        yield return new RoutineMark(picking);
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
             await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, until: breakOff is null ? null : () => breakOff() is not null,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new ChoreMark(picking);
+            yield return new RoutineMark(picking);
         }
 
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
         {
             await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new ChoreMark(picking);
+            yield return new RoutineMark(picking);
         }
 
         // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
@@ -330,7 +330,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         while (clicked && Now() < deadline && Lies(item))
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new ChoreMark(picking);
+            yield return new RoutineMark(picking);
             var mode = Player();
             idleSince = mode.IsIdle ? idleSince ?? Now() : null;
             if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
@@ -341,7 +341,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         }
 
         // (The last point a peril breaks it off: what follows only counts the try.)
-        yield return new ChoreMark(picking);
+        yield return new RoutineMark(picking);
         _reporter.Step = step;
         if (!clicked || Lies(item))
         {

@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
@@ -139,22 +139,22 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     }
 
     // (No panel step of its own: each round's travel and exploring tell theirs, as they always did.)
-    private static readonly ChoreRunner Runner = new();
+    private static readonly RoutineRunner Runner = new();
 
     /// <summary>
-    /// The levelling until her level is <paramref name="level"/> as a chore (docs/architecture/supervisor.md, 7.4): a mark
+    /// The levelling until her level is <paramref name="level"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark
     /// at the start of each round (the errands, the choice of an area, the trip there, the points spent), where it may be
     /// stopped cleanly.
     /// </summary>
     /// <param name="level">The level wanted.</param>
-    public Chore Rounds(int level) => cancellationToken => RoundsAsync(level, cancellationToken);
+    public Routine Rounds(int level) => cancellationToken => RoundsAsync(level, cancellationToken);
 
-    private async IAsyncEnumerable<ChoreMark> RoundsAsync(int level, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> RoundsAsync(int level, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         IReadOnlyList<AreaId> told = [];
         while (_roles.Player.Player().Level < level)
         {
-            yield return new ChoreMark($"choosing where to level up to {level}");
+            yield return new RoutineMark($"choosing where to level up to {level}");
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
             if (_roles.EmptyTheBag is { } empty)
                 await empty(cancellationToken).ConfigureAwait(false);
@@ -208,7 +208,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     // One trip of a round, as marks between its parts (the way there, the clearing, a lair's boss: docs/architecture/
     // supervisor.md 7.4): to the area and through it, its experience counted. drivenOut is set when a danger drove her out
     // (out by portal, and the area is done for this game).
-    private async IAsyncEnumerable<ChoreMark> TripAsync(AreaId area, int level, StrongBox<bool> drivenOut,
+    private async IAsyncEnumerable<RoutineMark> TripAsync(AreaId area, int level, StrongBox<bool> drivenOut,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         LevellingIn = area;
@@ -217,7 +217,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         _memory.TripBegins(area, started);
         try
         {
-            yield return new ChoreMark($"on the way to level in {area}");
+            yield return new RoutineMark($"on the way to level in {area}");
             if (!await OrDrivenOutAsync(area, drivenOut, () => area == AreaId.Tristram
                     ? _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken) // through the Cairn Stones' portal, not on foot
                     // (Not fighting on the way to Baal's waves: only they are worth the time there.)
@@ -233,7 +233,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
             using var why = onWaves ? null : OnlyThoseWorthIt(area);
             var gone = why is null ? null : PacksGone(area);
-            yield return new ChoreMark($"levelling in {area}");
+            yield return new RoutineMark($"levelling in {area}");
             if (!await OrDrivenOutAsync(area, drivenOut, () => onWaves && _roles.Waves is { } waves
                     ? waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken)
                     : _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken),
@@ -242,7 +242,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
             if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
             {
-                yield return new ChoreMark($"{lairBoss.Name} in {area}");
+                yield return new RoutineMark($"{lairBoss.Name} in {area}");
                 await OrDrivenOutAsync(area, drivenOut, () => KillLairBossAsync(lairBoss, cancellationToken), cancellationToken).ConfigureAwait(false);
             }
         }

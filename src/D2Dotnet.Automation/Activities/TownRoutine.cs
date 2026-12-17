@@ -1,6 +1,6 @@
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
@@ -12,8 +12,8 @@ namespace D2Dotnet.Automation.Activities;
 // full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
 // Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited. Stage 69 (step 19): where
 // she is and the visit's end are the IVisitedTown's (the Town.TownVisitEnds), not the ILegacyTown seam's.
-// 16 December 2026 (docs/architecture/supervisor.md, 7.4): the visit is a chore (Visit), a mark before each task, so a
-// bigger chore can be made of it and stop it cleanly between two tasks; RunAsync runs it to its end, as before.
+// 16 December 2026 (docs/architecture/supervisor.md, 7.4): the visit is a routine (Visit), a mark before each task, so a
+// bigger routine can be made of it and stop it cleanly between two tasks; RunAsync runs it to its end, as before.
 
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
 public sealed class TownRoutine
@@ -64,13 +64,13 @@ public sealed class TownRoutine
     }
 
     /// <summary>
-    /// The visit of <paramref name="context"/>'s profile as a chore (docs/architecture/supervisor.md, 7.4): a mark before
+    /// The visit of <paramref name="context"/>'s profile as a routine (docs/architecture/supervisor.md, 7.4): a mark before
     /// each task that runs, named by the step's <see cref="TownStep.Doing"/> or else its task; the visit's end (the dialog,
     /// the panels, the cursor) however it ends, broken off at a mark included.
     /// </summary>
     /// <param name="context">The visit, made for the profile it runs.</param>
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
-    public Chore Visit(TownContext context)
+    public Routine Visit(TownContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (Missing(context.Profile.Steps).FirstOrDefault() is { } missing)
@@ -79,9 +79,9 @@ public sealed class TownRoutine
     }
 
     // (No panel step of its own: a step's Doing is told as it always was, the others leave the walk's.)
-    private static readonly ChoreRunner Runner = new();
+    private static readonly RoutineRunner Runner = new();
 
-    private async IAsyncEnumerable<ChoreMark> VisitAsync(TownContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> VisitAsync(TownContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var outer = _reporter.Step;
         try
@@ -99,7 +99,7 @@ public sealed class TownRoutine
     private IEnumerable<string> Missing(IEnumerable<TownStep> steps) =>
         steps.SelectMany(s => Missing(s.IfChanged).Prepend(s.Task)).Where(t => !_tasks.ContainsKey(t));
 
-    private async IAsyncEnumerable<ChoreMark> StepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth,
+    private async IAsyncEnumerable<RoutineMark> StepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         foreach (var step in steps)
@@ -116,7 +116,7 @@ public sealed class TownRoutine
                 // (The panel named the walk before for as long as a step stood at the stash or the cube.)
                 if (step.Doing is { } doing)
                     _reporter.Step = doing;
-                yield return new ChoreMark(step.Doing ?? step.Task);
+                yield return new RoutineMark(step.Doing ?? step.Task);
                 var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)

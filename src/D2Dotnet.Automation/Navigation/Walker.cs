@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Movement;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -46,8 +46,8 @@ public sealed partial class Walker : IWalker
 {
     private readonly HeartbeatPlayer _player;
 
-    // The walk's rounds run as a chore (the panel's step is the walker's own, told at each part of a round).
-    private readonly ChoreRunner _chores = new();
+    // The walk's rounds run as a routine (the panel's step is the walker's own, told at each part of a round).
+    private readonly RoutineRunner _chores = new();
     private readonly MonsterQueries _monsters;
     private readonly PanelCloser _panels;
     private readonly GameReader _reader;
@@ -388,9 +388,9 @@ public sealed partial class Walker : IWalker
         return next;
     }
 
-    // The walk's rounds as a chore (docs/architecture/supervisor.md 7.4): a mark at the head of each, where the ChoreRunner asks
+    // The walk's rounds as a routine (docs/architecture/supervisor.md 7.4): a mark at the head of each, where the RoutineRunner asks
     // whether the walk ends early (its until). A round is a look round, the path, and a hop or a few steps.
-    private async IAsyncEnumerable<ChoreMark> WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
+    private async IAsyncEnumerable<RoutineMark> WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var target = session.Target;
@@ -416,7 +416,7 @@ public sealed partial class Walker : IWalker
         {
             while (Player().Position.DistanceTo(target) > arriveWithin)
             {
-                yield return new ChoreMark(session.Words);
+                yield return new RoutineMark(session.Words);
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);

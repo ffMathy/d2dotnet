@@ -77,28 +77,28 @@ Microsoft's DI scopes are flat, so no nested scopes are used. Character state th
 Per-call state (`WalkSession`, `FightSession`) is a plain object created by the call, not a DI scope, so a nested
 walk (OpenDoorInWay → UseObject → WalkTo) gets its own session and never overwrites the outer path (map, bot-2).
 
-## 7.4 Chores as sequences
+## 7.4 Routines as sequences
 
-A chore (a pick-up, a chest, a town task, a trip to level, a walk) is written as an `IAsyncEnumerable<ChoreMark>`
-(`Chore`): plain `async` code that `yield return`s a mark at each point where it may be stopped, saying in a player's
-words what she does next. The `ChoreRunner` runs it: at every mark it tells the panel, asks whether the chore must break
+A routine (a pick-up, a chest, a town task, a trip to level, a walk) is written as an `IAsyncEnumerable<RoutineMark>`
+(`Routine`): plain `async` code that `yield return`s a mark at each point where it may be stopped, saying in a player's
+words what she does next. The `RoutineRunner` runs it: at every mark it tells the panel, asks whether the routine must break
 off (her life falls fast, a danger comes near, a higher wish), and if so stops pulling. Disposing the sequence runs its
-`finally` blocks, so a broken-off chore leaves nothing held (the cursor, a panel) without an exception or a cancelled token.
+`finally` blocks, so a broken-off routine leaves nothing held (the cursor, a panel) without an exception or a cancelled token.
 
-- **Why**: each chore used to decide alone where it could be stopped (`PerilWatch` cancels a linked token mid-click),
+- **Why**: each routine used to decide alone where it could be stopped (`PerilWatch` cancels a linked token mid-click),
   and composing two meant nesting their loops and their stop rules. With marks, the stop rule is the runner's, written
-  once, and every chore gets it.
-- **Composing**: `first.Then(next)`, `Chores.Each(items, item => ...)`, `chore.Until(done)` make a bigger chore of
-  smaller ones; the marks of the parts come through, so a town visit or a levelling round is itself a chore.
+  once, and every routine gets it.
+- **Composing**: `first.Then(next)`, `Routines.Each(items, item => ...)`, `routine.Until(done)` make a bigger routine of
+  smaller ones; the marks of the parts come through, so a town visit or a levelling round is itself a routine.
 - **Within a step**: a mark is a safe point between steps. A long step (a walk, a wait) still observes the host's token
   and its own `IGameClock` waits; it yields marks of its own where it can be stopped cleanly.
 - **Interrupts stay exceptions** (7.2): a death, low life or being stuck still unwinds to the `GoalRunner`. Breaking
-  off is for what the chore's caller decides to do instead, not for what ends the activity.
+  off is for what the routine's caller decides to do instead, not for what ends the activity.
 - **Migration**: the pick-up and the chests first (replacing `PerilScope`'s token), then the town visit's tasks, the
   levelling round, the walker's hops.
 - **Moved so far**: the pick-up of one item (`LootCollector`) and the opening of a chest or shrine (`ShrineUser`) are
-  chores run by a `ChoreRunner`, the break-off `PerilWatch.BreakOff` (her life falling fast, or the chore's threat
-  near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet chores: the
+  routines run by a `RoutineRunner`, the break-off `PerilWatch.BreakOff` (her life falling fast, or the routine's threat
+  near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet routines: the
   walk to the item (`IWalker`'s `until`) and the wait for the lid (`IObjectUse`'s `until`). `PerilScope` and the
   heartbeat's `PerilWatch.Beat` are gone: nothing is cancelled mid-click any more.
   The town visit is one too: `TownRoutine.Visit(context)` marks each task before it runs (its `Doing`, else its name),
@@ -107,5 +107,5 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   area, the trip, the points spent), and its trip marks each long step inside it (the way there, the clearing, a lair's
   boss); a danger that drives her out ends the trip at the step it struck, and the round goes on to the next area. The
   walker's walk is one too: a mark at the head of each of its rounds (a look round, the path, a hop or a few steps),
-  where the runner ends the walk once its `until` holds. Every long chore is now a sequence; the hops of one round stay
+  where the runner ends the walk once its `until` holds. Every long routine is now a sequence; the hops of one round stay
   one step (a cast follows the last at once: a mark between them would only cost time).

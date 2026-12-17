@@ -1,5 +1,5 @@
 using D2Dotnet.Automation.Combat;
-using D2Dotnet.Automation.Steps.Chores;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -187,7 +187,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
         // (2026-12-16: opening chests, monsters took her dangerously low: from the click until the drop is in, a peril breaks
         // it off, and the fight or the flight comes first.)
-        // The opening is a chore (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
+        // The opening is a routine (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
         // wait for the lid, and the opening stops at the next mark once it has said why.
         var breakOff = Peril?.BreakOff(_player.Player, Now, () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8));
         var opened = new StrongBox<bool>(true);
@@ -206,11 +206,11 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
 
     // Clicks the object until the game has it open, and waits for a chest's drop, a mark at each point where a peril may
     // break it off; opened false when it did not open.
-    private async IAsyncEnumerable<ChoreMark> OpenAsync(GameObject target, Func<string?>? breakOff, StrongBox<bool> opened,
+    private async IAsyncEnumerable<RoutineMark> OpenAsync(GameObject target, Func<string?>? breakOff, StrongBox<bool> opened,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var opening = $"opening the {target.Class}";
-        yield return new ChoreMark(opening);
+        yield return new RoutineMark(opening);
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         bool Used() => _reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id) is not { IsSelectable: true };
         // (The wait for the lid ends on a peril too: the mark after it stops the opening.)
@@ -220,7 +220,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             yield break;
         }
 
-        yield return new ChoreMark(opening);
+        yield return new RoutineMark(opening);
         if (target.IsChest || target.IsSuperChest)
         {
             Hunt?.Opened();
@@ -229,7 +229,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             while (last is { } since ? Now() - since < DropOver : Now() - open < (IsHidden(target.Class) ? HiddenDropBegins : DropBegins))
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
-                yield return new ChoreMark(opening);
+                yield return new RoutineMark(opening);
                 var more = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(target.Position) <= 8 && groundBefore.Add(i.Id)).ToList();
                 if (more.Count == 0)
                     continue;
@@ -243,5 +243,5 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
     }
 
     // The runner of the opening: no panel step of its own (the walk's interjection tells it).
-    private static readonly ChoreRunner Runner = new();
+    private static readonly RoutineRunner Runner = new();
 }
