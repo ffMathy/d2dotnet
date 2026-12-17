@@ -85,10 +85,10 @@ public sealed class SevenTombs : QuestActivity
         if (bot.ReadMonsters().All(m => m.Class != MonsterId.Duriel || !m.IsEnemy))
         {
             // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
-            await bot.TalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             await bot.TravelToAsync(bot.Town, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await bot.TalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             Services.ProofQuestLog("after Duriel");
         }

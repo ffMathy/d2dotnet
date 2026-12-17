@@ -238,6 +238,17 @@ public sealed class QuestServices
     /// <summary>Walks up to <paramref name="npc"/> and talks to them, sitting through <paramref name="speech"/> seconds of speech; false when no dialog opened.</summary>
     public Task<bool> TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default) => Npcs.TalkToAsync(npc, speech, cancellationToken);
 
+    /// <summary>
+    /// <see cref="TalkToAsync"/> for a talk the quest cannot go on without: throws a <see cref="NavigationStuckException"/>
+    /// when it did not take place, so the try is made again instead of ending as if it had (Jerhyn not found after Duriel,
+    /// and the Seven Tombs counted as over, 17 December 2026).
+    /// </summary>
+    public async Task MustTalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default)
+    {
+        if (!await TalkToAsync(npc, speech, cancellationToken).ConfigureAwait(false))
+            throw new NavigationStuckException($"Could not talk to {npc}.");
+    }
+
     /// <summary>Waits up to <paramref name="seconds"/> for her to be in <paramref name="area"/>; false when she is not.</summary>
     public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) =>
         Transitions.WaitForAreaAsync(area, seconds, cancellationToken);

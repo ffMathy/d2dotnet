@@ -2359,3 +2359,4 @@ D2Dotnet.Automation.Town.TownTripCheck.Room.get -> System.Lazy<D2Dotnet.Automati
 D2Dotnet.Automation.Town.TownTripCheck.Room.init -> void
 D2Dotnet.Automation.Quests.QuestServices.Reopened.get -> System.Collections.Generic.ISet<D2Dotnet.QuestId>!
 D2Dotnet.Automation.Quests.QuestActivity.IsReopened.get -> bool
+D2Dotnet.Automation.Quests.QuestServices.MustTalkToAsync(D2Dotnet.MonsterId npc, int speech, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!

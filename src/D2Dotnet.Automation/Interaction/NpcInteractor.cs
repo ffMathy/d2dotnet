@@ -155,8 +155,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 var homes = level.Presets.Where(p => p.Kind == PresetKind.Npc && p.ClassId == (int)npc)
                     .Concat(level.Presets.Where(p => p.Kind == PresetKind.Object
                         && Enum.GetName((ObjectId)p.ClassId) is { } name && name.StartsWith(npc.ToString(), StringComparison.Ordinal)
-                        && name.Contains("Position", StringComparison.Ordinal))
-                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)!.Contains("End", StringComparison.Ordinal) ? 0 : 1))
+                        // (Or a place holder: Jerhyn stands at JerhynPlaceHolder1 before the palace and at 2 inside it once it
+                        // is open, and after Duriel he was looked for at the town's centre, 17 December 2026.)
+                        && (name.Contains("Position", StringComparison.Ordinal) || name.Contains("PlaceHolder", StringComparison.Ordinal)))
+                        // (The later place first: where the NPC moves to as the act goes on.)
+                        .OrderBy(p => Enum.GetName((ObjectId)p.ClassId)! is var name && (name.Contains("End", StringComparison.Ordinal) || name.EndsWith('2')) ? 0 : 1))
                     .Select(p => level.ToWorld(p.Position))
                     .Append(level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2)))
                     .ToList();
