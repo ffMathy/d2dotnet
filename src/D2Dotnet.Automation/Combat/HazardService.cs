@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
@@ -27,6 +28,11 @@ internal static partial class CombatLog
 /// <summary>The hazards near her: fire on the ground stepped out of, lightning dodged, beams (rays) kept off.</summary>
 public sealed partial class HazardService
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its steps out of harm: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
@@ -180,21 +186,20 @@ public sealed partial class HazardService
         if ((OutOfTheirSight(grid, player.Position, fire, enemies, hazards) ?? WayOut(grid, player.Position, fire, enemies)) is not { } to)
             return false;
         Log($"Standing in {under.Words.The} ({under.Name}, {under.At.DistanceTo(player.Position):F0} off) at {player.Position}: out to {to}.");
-        // (The step she was at comes back when she is out: in town the panel still told "stepping out of the fire".)
-        var before = _reporter.Step;
-        _reporter.Step = $"stepping out of {under.Words.The}";
         _stepsOut.Add((player.Position, Now()));
         _stepping = true;
         try
         {
-            // Teleported out when she can (at once; a walk through burning ground burns on), else walked.
+            // Teleported out when she can (at once; a walk through burning ground burns on), else walked. (A step of its
+            // own on the runner: the step she was at comes back when she is out; in town the panel still told "stepping
+            // out of the fire".)
             // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-            await _movement.EscapeAsync(to, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Runner.RunAsync(Routines.Do($"stepping out of {under.Words.The}", ct => _movement.EscapeAsync(to, cancellationToken: ct)),
+                cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             _stepping = false;
-            _reporter.Step = before;
         }
 
         var after = _player.Player();
@@ -326,9 +331,9 @@ public sealed partial class HazardService
             return false;
         _lastLightningDodge = Now();
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
-        _reporter.Step = "out of the lightning";
         // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        await _movement.EscapeAsync(way[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(Routines.Do("out of the lightning", ct => _movement.EscapeAsync(way[^1], cancellationToken: ct)),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

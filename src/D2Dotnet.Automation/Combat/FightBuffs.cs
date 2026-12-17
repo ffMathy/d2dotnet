@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Game;
@@ -22,6 +23,11 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class FightBuffs : IAttackTactics
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly SkillMana _mana;
     private readonly SkillCast _cast;
     private readonly TimeProvider _time;
@@ -81,11 +87,11 @@ public sealed class FightBuffs : IAttackTactics
                                                     && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } buff)
             return false;
         var name = SkillWords.Of(buff.Skill);
-        if (_reporter is not null)
-            _reporter.Step = $"putting on {name}";
-        using var reason = _reporter?.Because($"{name} is not round her, and the fight is on");
         _notBefore[buff.Skill] = now + RetryAfter;
-        if (!await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", cancellationToken).ConfigureAwait(false))
+        var cast = false;
+        await Runner.StepAsync($"putting on {name}", async ct => cast = await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", ct).ConfigureAwait(false),
+            $"{name} is not round her, and the fight is on", cancellationToken).ConfigureAwait(false);
+        if (!cast)
             return false;
         CombatLog.Line(_logger, $"{name} cast as the fight is on.");
         return true;

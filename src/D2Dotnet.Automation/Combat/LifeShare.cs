@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Survival;
@@ -34,6 +35,11 @@ public sealed record LifeShareOptions
 /// </summary>
 public sealed class LifeShare
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     // How long after a cast the lives it took from are still compared.
     private static readonly TimeSpan Compared = TimeSpan.FromSeconds(3);
 
@@ -138,13 +144,16 @@ public sealed class LifeShare
         if (Worth(player) is not { Count: > 0 } reached)
             return false;
         var first = reached.OrderByDescending(IsBoss).ThenByDescending(m => m.LifePercent).First();
-        _reporter.Step = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside her" : $"the {reached.Count} round her")}";
+        var doing = $"{SkillWords.Of(skill)}: taking a share of the life of {(reached.Count == 1 ? "the one beside her" : $"the {reached.Count} round her")}";
         // (Every monster within twice the reach, to learn where the cast truly stops hurting: its reach in skills.txt may not
         // be in the game's subtiles. 15 December 2026: 6 of 41 casts took nothing off the one aimed at.) Their lives are read
         // before the cast: the cast returns once her mana is spent, and the game has taken its share by then (run2782: Doom
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
         var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
-        var went = await _blast.CastAsync(player, skill, player.Position, $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", cancellationToken).ConfigureAwait(false);
+        var went = false;
+        await Runner.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
+            $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
         if (went)
         {
             _last = (_time.GetUtcNow(), near.ToDictionary(m => m.Id, m => m.LifePercent ?? 0),

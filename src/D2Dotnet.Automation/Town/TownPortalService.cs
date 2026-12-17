@@ -189,11 +189,11 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
 
         yield return new RoutineMark("");
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        yield return new RoutineMark("clear of what waits by the portal");
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
-        await ClearOfPortalArrivalAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in ClearOfPortalArrival()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         { back.Value = true; yield break; }
     }
@@ -577,7 +577,13 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     /// fire, with a clear line back (else away anyway), else a walk. (Back through the portal beside Diablo, she
     /// stood in his lightning at 8% the next second and died.)
     /// </summary>
-    public async Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default)
+    public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default) =>
+        Runner.RunAsync(ClearOfPortalArrival(), cancellationToken: cancellationToken);
+
+    // Clear of what waits by the portal as a routine, nested in the trip back: "away from the portal" only when she moves.
+    private Routine ClearOfPortalArrival() => ClearOfPortalArrivalCore;
+
+    private async IAsyncEnumerable<RoutineMark> ClearOfPortalArrivalCore([EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var player = Player();
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
@@ -587,7 +593,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
-            return;
+            yield break;
         var threats = _roles.Monsters.Enemies(player.Position, _options.ThreatRange).ToList();
         var grid = _roles.Grid.GridHere();
         var fire = _roles.Hazards.GroundFire();
@@ -600,10 +606,10 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         if (to is not { Count: > 1 })
         {
             Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
-            return;
+            yield break;
         }
 
-        _reporter.Step = "away from the portal";
+        yield return new RoutineMark("away from the portal");
         // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])

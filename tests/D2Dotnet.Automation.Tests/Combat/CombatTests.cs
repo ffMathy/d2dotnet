@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Tests.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Tests.Golden;
 using D2Dotnet.Automation.Tests.Movement;
@@ -204,7 +205,7 @@ public sealed partial class CombatTests
         var to = Assert.Single(f.Movement.Escapes);
         Assert.True(to.DistanceTo(new Point(102, 100)) >= 7);
         Assert.True(HazardService.FromRay(boss.Position, Here, to) >= 6 && to.DistanceTo(boss.Position) >= 12);
-        Assert.Equal("out of the lightning", f.Reporter.Step);
+        Assert.Contains("out of the lightning", f.Reporter.Told);
         Assert.False((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
         f.Clock.Fake.Advance(TimeSpan.FromMilliseconds(600));
         Assert.True((await f.Hazards.DodgeLightningAsync(f.Player, boss)));
@@ -455,7 +456,7 @@ public sealed partial class CombatTests
 
         public Escaping Movement { get; } = new();
 
-        public ActivityReporter Reporter { get; } = new();
+        public TellingReporter Reporter { get; } = new();
 
         public ListLogger<HazardService> HazardLines { get; } = new();
 

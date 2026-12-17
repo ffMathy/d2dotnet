@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
@@ -39,6 +40,11 @@ public interface ISummonStrategy
 /// <summary>The profile's summons, cast at her side while fewer than their count stand.</summary>
 public sealed class ProfileSummons : ISummonStrategy
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -127,16 +133,16 @@ public sealed class ProfileSummons : ISummonStrategy
                      s => CanCastNow(player, s)))
         {
             var name = SkillWords.Of(spec.Skill);
-            if (_reporter is not null)
-                _reporter.Step = $"casting {name}";
-            using var reason = _reporter?.Because(moment == BuffMoment.BeforeBoss ? $"her {name} is down, and a boss is next" : $"her {name} is down");
-            for (var n = 0; n < missing; n++)
+            await Runner.StepAsync($"casting {name}", async ct =>
             {
-                var me = _player.Player();
-                // At her side, a step towards where she faces: two subtiles off.
-                if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain", cancellationToken).ConfigureAwait(false))
-                    break;
-            }
+                for (var n = 0; n < missing; n++)
+                {
+                    var me = _player.Player();
+                    // At her side, a step towards where she faces: two subtiles off.
+                    if (!CanCastNow(me, spec.Skill) || !await _cast.AtSpotAsync(me, new Point(me.Position.X + 2, me.Position.Y + 2), spec.Skill, "ProfileSummons.Maintain", ct).ConfigureAwait(false))
+                        break;
+                }
+            }, moment == BuffMoment.BeforeBoss ? $"her {name} is down, and a boss is next" : $"her {name} is down", cancellationToken).ConfigureAwait(false);
 
             CombatLog.Line(_logger, $"{name} cast ({missing} missing{(moment == BuffMoment.BeforeBoss ? ", before the boss" : "")}).");
         }

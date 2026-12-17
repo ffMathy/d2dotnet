@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
@@ -48,6 +49,11 @@ public interface IBuffStrategy
 /// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
 public sealed class ProfileBuffs : IBuffStrategy
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly HeartbeatPlayer _player;
     private readonly SkillMana _mana;
     private readonly SkillCast _cast;
@@ -141,19 +147,21 @@ public sealed class ProfileBuffs : IBuffStrategy
         foreach (var buff in Due(profile, player, s => CanCastNow(player, s)))
         {
             var name = SkillWords.Of(buff.Skill);
-            if (_reporter is not null)
-                _reporter.Step = $"putting on {name}";
-            using var reason = _reporter?.Because(moment switch
+            var why = moment switch
             {
                 BuffMoment.Arrival => $"{name} is not on her, here in a new area",
                 BuffMoment.BeforeBoss => $"{name} is not on her, and a boss is next",
                 _ => $"{name} wore off",
-            });
-            var me = _player.Player();
-            if (!await _cast.AtSelfAsync(me, buff.Skill, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false))
+            };
+            var cast = false;
+            await Runner.StepAsync($"putting on {name}", async ct =>
+            {
+                if (cast = await _cast.AtSelfAsync(_player.Player(), buff.Skill, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false))
+                    await _clock.UntilAsync(() => _player.Player().HasState(buff.State), TakeHold, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false);
+            }, why, cancellationToken).ConfigureAwait(false);
+            if (!cast)
                 continue;
-            await _clock.UntilAsync(() => _player.Player().HasState(buff.State), TakeHold, "ProfileBuffs.KeepUp", cancellationToken).ConfigureAwait(false);
-            me = _player.Player();
+            var me = _player.Player();
             if (me.HasState(buff.State))
             {
                 CombatLog.Line(_logger, $"{name} put on ({Words(moment)}).");
@@ -178,10 +186,10 @@ public sealed class ProfileBuffs : IBuffStrategy
         if (AuraDue(profile, me, s => CanSelectNow(me, s)) is not { } aura)
             return;
         var name = SkillWords.Of(aura);
-        if (_reporter is not null)
-            _reporter.Step = $"holding {name}";
-        using var reason = _reporter?.Because($"{name} is her aura, up only while it is her right skill");
-        if (await _cast.HoldAsync(me, aura, cancellationToken).ConfigureAwait(false))
+        var held = false;
+        await Runner.StepAsync($"holding {name}", async ct => held = await _cast.HoldAsync(me, aura, ct).ConfigureAwait(false),
+            $"{name} is her aura, up only while it is her right skill", cancellationToken).ConfigureAwait(false);
+        if (held)
         {
             if (_auraHeld != aura)
                 CombatLog.Line(_logger, $"{name} held as her aura ({(moment == BuffMoment.Lapsed ? "it was off her right button" : Words(moment))}).");

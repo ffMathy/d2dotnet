@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
@@ -11,8 +13,13 @@ namespace D2Dotnet.Automation.Combat;
 // comments; the move is the IMovement's (stage 29).
 
 /// <summary>A boss within 7: away from it before anything else, up to 40 times a fight.</summary>
-public sealed class BossKite : IFightTactic
+public sealed class BossKite : IFightTacticSteps
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs the tactic when it is not nested in a fight's routine: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
     private readonly HeartbeatPlayer _player;
@@ -48,7 +55,13 @@ public sealed class BossKite : IFightTactic
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
+        TacticTries.RunAsync(this, context, Runner, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -79,23 +92,22 @@ public sealed class BossKite : IFightTactic
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
+            yield return new RoutineMark($"away from the boss, fighting the {name}");
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,
                 Trying = m =>
                 {
-                    if (m.Kind != MobilityKind.Walk)
-                        return;
-                    Said(teleported: false);
-                    _reporter.Step = $"walking away from the boss, fighting the {name}";
+                    if (m.Kind == MobilityKind.Walk)
+                        Said(teleported: false);
                 },
             }, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (moved == MobilityKind.Blink)
                 Said(teleported: true);
 
-            return TacticResult.Handled;
+            { result.Value = TacticResult.Handled; yield break; }
         }
 
-        return TacticResult.Pass;
+        { result.Value = TacticResult.Pass; yield break; }
     }
 }

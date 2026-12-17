@@ -168,7 +168,12 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   journey (`ITravelerSteps.TravelTo`, through `Journeys.To`) and the new game (`INewGamesSteps.NewGame`, through
   `NewGames.Of`: "leaving the game", "into a new game on Hell", "the new game loading", "settling into the new game")
   are routines too, so the selling trip nests the visit, the retreat to town (`Retreat.ToTown`) nests the portal home or
-  the journey on foot, and the recoveries after a death (`DeathRecovery.Respawn`, `RecoverAtStart`) nest the new game. A routine's catch names its type, `Catching<NavigationStuckException>`,
+  the journey on foot, and the recoveries after a death (`DeathRecovery.Respawn`, `RecoverAtStart`) nest the new game. A leaf, one action in
+  the game, tells the panel through the runner too: `RoutineRunner.StepAsync(doing, act, because)` is `Routines.Do` (under
+  the task `because`) on the one runner, the step before it put back after, so no class writes the step itself (the steps
+  out of fire and lightning, the buffs, the aura, the summons, life share, Corpse Explosion). The talk to an NPC
+  (`INpcTalkSteps.TalkTo`, through `NpcTalks.To`), the mercenary's boss fight (`MercenaryBossFight.Fight`) and the boss
+  kite are routines that nest their walks and fights. A routine's catch names its type, `Catching<NavigationStuckException>`,
   and the rule against swallowed interrupts counts it as a `catch`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of

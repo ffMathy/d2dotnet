@@ -29,7 +29,7 @@ namespace D2Dotnet.Automation.Interaction;
 // Proof forwarded to it).
 
 /// <summary>The town NPCs: walked up to, their dialog opened (through any quest speech), and closed again.</summary>
-public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
+public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
 {
     private RoutineRunner? _runner;
 
@@ -99,23 +99,33 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     /// </summary>
     public async Task<bool> TalkToAsync(MonsterId npc, int speech = 2, CancellationToken cancellationToken = default)
     {
+        var talked = new StrongBox<bool>();
+        await Runner.RunAsync(TalkTo(npc, talked, speech), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return talked.Value;
+    }
+
+    /// <inheritdoc/>
+    // (The speech's step ends with the talk, as the task closes: "listening to Jerhyn" stood on the panel while she walked
+    // to Meshif and sailed, 17 December 2026.)
+    public Routine TalkTo(MonsterId npc, StrongBox<bool> talked, int speech = 2)
+    {
+        ArgumentNullException.ThrowIfNull(talked);
+        return Routines.Under($"talking to {npc}", cancellationToken => TalkToCore(npc, talked, speech, cancellationToken));
+    }
+
+    private async IAsyncEnumerable<RoutineMark> TalkToCore(MonsterId npc, StrongBox<bool> talked, int speech, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
-        var before = _reporter.Step;
-        try
-        {
-            if (!await OpenDialogAsync(npc, speechIsEnough: speech > 2, cancellationToken).ConfigureAwait(false))
-                return false;
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
-            return true;
-        }
-        finally
-        {
-            // (The speech's step ends with the talk: "listening to Jerhyn" stood on the panel while she walked to Meshif
-            // and sailed, 17 December 2026.)
-            _reporter.Step = before;
-        }
+        var opened = new StrongBox<bool>();
+        await foreach (var mark in OpenDialog(npc, opened, speechIsEnough: speech > 2)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!opened.Value)
+            yield break;
+        yield return new RoutineMark($"listening to {npc}");
+        await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+        talked.Value = true;
     }
 
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
@@ -154,15 +164,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         {
             Log($"{npc} lives in {npcTown}: going there first.");
             yield return new RoutineMark($"going to {npcTown}, where {npc} lives");
-            await _traveler.TravelToAsync(npcTown, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Journeys.To(_traveler, npcTown)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         var level = _act.Act[Player().Area];
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
         var spoke = false;
-        // (What the talk is for: shown again once the menu is up.)
-        var outer = _reporter.Step;
         for (var attempt = 0; attempt < 4; attempt++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
@@ -260,7 +269,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
                     if (Now() - clickedAt > NotTakenAfter)
                         Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}){Came(flagsCame)}.");
-                    _reporter.Step = outer;
+                    // (What the talk is for is shown again once the menu is up: the runner puts it back as the task ends.)
                     opened.Value = true;
                     yield break;
                 }
@@ -268,7 +277,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through{Came(flagsCame)}.");
-                    _reporter.Step = $"listening to {npc}";
+                    yield return new RoutineMark($"listening to {npc}");
                     opened.Value = true;
                     yield break;
                 }

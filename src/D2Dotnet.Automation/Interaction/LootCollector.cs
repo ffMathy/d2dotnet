@@ -268,7 +268,6 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             if (item is null)
                 return;
 
-            var step = _reporter.Step;
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
             // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.) The
             // pick-up is a routine (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
@@ -276,11 +275,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var goOn = new StrongBox<bool>(true);
-            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, step, breakOff, goOn, ct)),
+            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, breakOff, goOn, ct)),
                 breakOff, cancellationToken).ConfigureAwait(false);
             if (done.BrokenOff)
             {
-                _reporter.Step = step;
                 Log($"Picking up the {item.Class} broken off: {done.Why}.");
                 return;
             }
@@ -292,10 +290,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // Walks to the item and picks it up, a mark at each point where a peril may break it off; goOn false when the pick-up
     // is over for now (no room for a quest item, given up on).
-    private async IAsyncEnumerable<RoutineMark> PickUpAsync(Item item, string step, Func<string?>? breakOff, StrongBox<bool> goOn,
+    private async IAsyncEnumerable<RoutineMark> PickUpAsync(Item item, Func<string?>? breakOff, StrongBox<bool> goOn,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var picking = $"{step} (picking up {item.Class}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")})";
+        var picking = $"picking up the {WantedGuard.NameOf(item)}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")}";
         yield return new RoutineMark(picking);
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
@@ -350,7 +348,6 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
         // (The last point a peril breaks it off: what follows only counts the try.)
         yield return new RoutineMark(picking);
-        _reporter.Step = step;
         if (!clicked || Lies(item))
         {
             // Items lying on top of each other: the click can take the other one. Three tries, then leave it.

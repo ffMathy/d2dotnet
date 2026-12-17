@@ -2598,3 +2598,27 @@ D2Dotnet.Automation.Survival.Retreat.Runner.init -> void
 D2Dotnet.Automation.Survival.Retreat.ToTown(string! reason) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.Journeys.To(D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.AreaId area, bool fight = true) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Session.NewGames.Of(D2Dotnet.Automation.Session.INewGames! games, D2Dotnet.Difficulty? difficulty = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.BossKite.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.BossKite.Runner.init -> void
+D2Dotnet.Automation.Combat.BossKite.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.CorpseExplosionFollowUp.Runner.init -> void
+D2Dotnet.Automation.Combat.FightBuffs.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.FightBuffs.Runner.init -> void
+D2Dotnet.Automation.Combat.HazardService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.HazardService.Runner.init -> void
+D2Dotnet.Automation.Combat.LifeShare.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.LifeShare.Runner.init -> void
+D2Dotnet.Automation.Combat.MercenaryBossFight.Fight(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Runtime.CompilerServices.StrongBox<bool>! won) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.MercenaryBossFight.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.MercenaryBossFight.Runner.init -> void
+D2Dotnet.Automation.Combat.ProfileBuffs.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.ProfileBuffs.Runner.init -> void
+D2Dotnet.Automation.Combat.ProfileSummons.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Combat.ProfileSummons.Runner.init -> void
+D2Dotnet.Automation.Interaction.INpcTalkSteps
+D2Dotnet.Automation.Interaction.INpcTalkSteps.TalkTo(D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! talked, int speech = 2) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Interaction.NpcInteractor.TalkTo(D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! talked, int speech = 2) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Interaction.NpcTalks
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.StepAsync(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! act, string? because = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Routines.RoutineResult!>!
+static D2Dotnet.Automation.Interaction.NpcTalks.To(D2Dotnet.Automation.Interaction.INpcTalk! talk, D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! talked, int speech = 2) -> D2Dotnet.Automation.Steps.Routines.Routine!

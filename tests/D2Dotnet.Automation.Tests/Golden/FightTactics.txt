@@ -91,10 +91,10 @@
   Minion DarkArcher 163 at 14.32, life 100%, mods [29]: the rest Handled
   Minion DarkArcher 160 at 14.87, life 100%, mods [29]: the rest Handled
 #24 fight in TowerCellarLevel5 (level 56), as recorded: life 85%, mana 127
-  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing
-  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing
-  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing
-  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing
+  SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  Minion DarkStalker 182 at 2, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  Minion DarkStalker 177 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  Minion DarkStalker 179 at 2.24, life 100%, mods [9,17]: BossKite Handled; move to Point { X = 12528, Y = 11072 } (cast to Point { X = 12535, Y = 11080 }) fleeing; step "away from the boss, fighting the DarkStalker"
 #24 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 127
   SuperUnique DarkStalker 176 at 1.41, life 100%, mods [9,17,22]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round her while cursed"
   Minion DarkStalker 182 at 2, life 100%, mods [9,17]: CurseEvasion Handled; teleport to Point { X = 12517, Y = 11078 } quick fleeing; step "teleporting out of 14 monsters round her while cursed"
@@ -235,10 +235,10 @@
   Normal Devilkin 132 at 9, life 100%, mods []: the rest Handled
   Normal Devilkin 129 at 15.03, life 100%, mods []: the rest Handled
 #59 fight in TowerCellarLevel5 (level 56), as recorded: life 87%, mana 191
-  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing
-  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing
-  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing
-  Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing
+  Minion DarkStalker 148 at 3, life 100%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  SuperUnique DarkStalker 145 at 6.71, life 22%, mods [9,6,22]: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the DarkStalker"
+  Normal Devilkin 140 at 21.26, life 100%, mods []: BossKite Handled; move to Point { X = 12539, Y = 11054 } (cast to Point { X = 12540, Y = 11049 }) fleeing; step "away from the boss, fighting the Devilkin"
 #59 fight in TowerCellarLevel5 (level 56), cursed: life 87%, mana 191
   Minion DarkStalker 148 at 3, life 100%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round her while cursed"
   Minion DarkStalker 152 at 5.1, life 77%, mods [9,6]: CurseEvasion Handled; teleport to Point { X = 12541, Y = 11037 } quick fleeing; step "teleporting out of 3 monsters round her while cursed"

@@ -77,7 +77,8 @@ public sealed class WorldMapTests
         Assert.Equal(4, generated.Count);
 
         world.Map = null;
-        Assert.Throws<AutomationStoppedException>(() => maps.Act);
+        // (Out of the game: the stop that a new game answers, not the bot's end.)
+        Assert.Throws<NotInGameException>(() => maps.Act);
     }
 
     [GoldenFact]

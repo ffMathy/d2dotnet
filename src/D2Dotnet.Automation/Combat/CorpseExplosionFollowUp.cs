@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
@@ -29,6 +30,11 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class CorpseExplosionFollowUp : IAttackTactics
 {
+    private RoutineRunner? _runner;
+
+    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly SkillMana _mana;
@@ -116,9 +122,11 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         ArgumentNullException.ThrowIfNull(player);
         if (Usable(player) is not { } skill || PickFor(player, skill, near: null) is not { } pick)
             return false;
-        if (_reporter is not null)
-            _reporter.Step = $"a {SkillWords.Of(skill)} among the monsters";
-        if (!await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", cancellationToken).ConfigureAwait(false))
+        var cast = false;
+        await Runner.StepAsync($"a {SkillWords.Of(skill)} among the monsters",
+            async ct => cast = await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", ct).ConfigureAwait(false),
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!cast)
             return false;
         CombatLog.Line(_logger, $"{SkillWords.Of(skill)} on a dead {pick.Corpse.Class}: {string.Join(", ", pick.Caught.Select(m => m.Class))} round it.");
         return true;

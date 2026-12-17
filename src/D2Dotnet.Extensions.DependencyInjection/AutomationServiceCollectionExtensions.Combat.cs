@@ -93,6 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new HazardService(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMovement>(),
             sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<HazardService>(), sp.Get<ICharacterProfileProvider>())
         {
+            Runner = sp.Get<RoutineRunner>(),
             Monsters = sp.Get<MonsterQueries>(),
             Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
         });
@@ -115,14 +116,14 @@ public static partial class AutomationServiceCollectionExtensions
         // Her profile's buffs and summons, kept up (stage 43), and its fight buffs, cast round her before an attack (the
         // Druid's Hurricane; stage 48).
         services.TryAddSingleton<IBuffStrategy>(sp => new ProfileBuffs(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>(),
-            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()));
+            sp.Get<IActivityReporter>(), sp.Log<ProfileBuffs>(), sp.Get<ICharacterProfileProvider>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddSingleton<ISummonStrategy>(sp => new ProfileSummons(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
-            sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()));
+            sp.Get<SkillCast>(), sp.Get<IActivityReporter>(), sp.Log<ProfileSummons>(), sp.Get<ICharacterProfileProvider>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddSingleton(sp => new FightBuffs(sp.Get<SkillMana>(), sp.Get<SkillCast>(), sp.Get<IGameClock>().Time, sp.Get<IActivityReporter>(), sp.Log<FightBuffs>(),
-            sp.Get<ICharacterProfileProvider>()));
+            sp.Get<ICharacterProfileProvider>()) { Runner = sp.Get<RoutineRunner>() });
         // A corpse among the monsters blown up before an attack, and beside one her attacks do not hurt (stage 45).
         services.TryAddSingleton(sp => new CorpseExplosionFollowUp(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<SkillMana>(), sp.Get<SkillCast>(),
-            sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()));
+            sp.Get<IActivityReporter>(), sp.Log<CorpseExplosionFollowUp>(), sp.Get<ICharacterProfileProvider>()) { Runner = sp.Get<RoutineRunner>() });
         // The Sorceress's Meteor, beside her attacks and at a pack where a teleport lands (the walk's IPackOpener).
         services.TryAddSingleton(sp => new SorceressMeteorTactics(sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<IScreenAim>(), sp.Get<SkillKeyBinder>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<MonsterMotionTracker>(),
@@ -163,7 +164,7 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton<LifeShareOptions>();
         services.TryAddSingleton(sp => new LifeShare(sp.Get<GameDatabase>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Get<SkillMana>(), sp.Get<SkillOnTarget>(), sp.Get<SkillCast>(), sp.Get<CrowdBlast>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Get<LifeShareOptions>(), sp.Log<LifeShare>()));
+            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Get<LifeShareOptions>(), sp.Log<LifeShare>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddRole<IAttackStrategy, SkillTableAttack>();
         services.TryAddRole<IHurtCheck, SkillTableAttack>();
 
@@ -194,7 +195,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(),
-            sp.Get<IWalker>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Share = sp.Get<LifeShare>() });
+            sp.Get<IWalker>(), sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Runner = sp.Get<RoutineRunner>(), Share = sp.Get<LifeShare>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMonsterFight>(), sp.Get<ProofTrail>(),
@@ -226,7 +227,7 @@ public static partial class AutomationServiceCollectionExtensions
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>() },
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Runner = sp.Get<RoutineRunner>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp) }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Runner = sp.Get<RoutineRunner>() }, profiles, ForCombatKinds.RangedKinds),
-            new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Walked = sp.Get<WalkedGround>() },
+            new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Runner = sp.Get<RoutineRunner>(), Walked = sp.Get<WalkedGround>() },
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()) { Runner = sp.Get<RoutineRunner>() },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Runner = sp.Get<RoutineRunner>() }, profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock),

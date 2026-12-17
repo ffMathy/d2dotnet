@@ -272,7 +272,7 @@ public sealed partial class FightEngineTests
         Assert.False(move.Quick);
         // (Walked: the line said before the walk, and the step.)
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: walking to", StringComparison.Ordinal));
-        Assert.Contains("walking away from the boss, fighting the Zombie", f.Reporter.Told);
+        Assert.Contains("away from the boss, fighting the Zombie", f.Reporter.Told);
         Assert.Equal(1, context.Session.BossKites);
         // A plain monster that close, or forty moves done: not this rule.
         context.Session.BossKites = 40;

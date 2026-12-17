@@ -236,6 +236,20 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
         }
     }
 
+    /// <summary>
+    /// A leaf, one action in the game, told on the panel as <paramref name="doing"/> (under the task <paramref name="because"/>,
+    /// when given) while it runs, the step before it put back after: <see cref="Routines.Do"/> on this runner.
+    /// </summary>
+    /// <param name="doing">What she does, in a player's words.</param>
+    /// <param name="act">The action.</param>
+    /// <param name="because">Why, as a task of the panel's tree; null: none of its own.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public Task<RoutineResult> StepAsync(string doing, Func<CancellationToken, Task> act, string? because = null, CancellationToken cancellationToken = default)
+    {
+        var step = Routines.Do(doing, act);
+        return RunAsync(because is null ? step : Routines.Under(because, step), cancellationToken: cancellationToken);
+    }
+
     // Leaves open the tasks the mark shares with those open, closes the others (innermost first) and opens the mark's new ones.
     // A task opened shows as the step until a step of it has words ("fighting the Flayer" from the first look).
     private static void Open(Diagnostics.IActivityReporter reporter, List<(string Task, IDisposable Level, string Before)> open, IReadOnlyList<string> within)
