@@ -2366,3 +2366,5 @@ virtual D2Dotnet.Automation.Quests.QuestActivity.LogLineShown.get -> int
 D2Dotnet.Automation.Items.InventoryKeeper.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
 D2Dotnet.Automation.Items.InventoryKeeper.Reporter.init -> void
 D2Dotnet.Automation.Items.InventoryKeeper.MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.FightEngine.Names.get -> D2Dotnet.Data.Localization?
+D2Dotnet.Automation.Combat.FightEngine.Names.init -> void

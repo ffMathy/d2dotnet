@@ -1,4 +1,6 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.World;
@@ -117,6 +119,9 @@ public sealed class FightEngine : IMonsterFight
         return (null, TacticResult.Pass);
     }
 
+    /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
+    public Localization? Names { get; init; }
+
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default)
     {
@@ -143,63 +148,14 @@ public sealed class FightEngine : IMonsterFight
         var nextPicture = Now().AddSeconds(5);
         session.LastAttackAt = Now();
         var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
-        string outcome;
-        while (true)
-        {
-            if (session.Notable && Now() >= nextPicture)
-            {
-                _proof.Proof($"fighting {name}", log: false);
-                nextPicture = Now().AddSeconds(5);
-            }
-
-            if (_leave?.Now == true)
-            {
-                outcome = "left, with the mana to hop on";
-                break;
-            }
-
-            if (Now() >= session.Deadline)
-            {
-                outcome = "gave up";
-                break;
-            }
-
-            // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
-            // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
-            // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
-            if (session.Attacks != session.AttacksSeen)
-                (session.AttacksSeen, session.LastAttackAt) = (session.Attacks, Now());
-            if (session.Attacks == 0 ? Now() - session.Started > TimeSpan.FromSeconds(4)
-                    : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
-            {
-                outcome = "no shot";
-                break;
-            }
-
-            var player = _player.Player();
-            await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
-            // (Read again: the upkeep steps her out of fire, and the round's casts and moves go from where she is.)
-            player = _player.Player();
-            if (first is { CanSubmerge: true }
-                && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
-                session.ModesSeen.Add(now.Mode);
-            if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
-            {
-                outcome = _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
-                break;
-            }
-
-            _mercenary.Value.CheckMercenaryKind();
-            var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere), cancellationToken).ConfigureAwait(false);
-            if (result.Verdict == TacticVerdict.End)
-            {
-                outcome = result.Outcome ?? "gave up";
-                break;
-            }
-        }
+        var outcome = new StrongBox<string>("gave up");
+        // (A routine, the task "fighting the Flayer" of the panel's tree: docs/architecture/supervisor.md, every action a routine.)
+        var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
+        await new RoutineRunner(_reporter).RunAsync(Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
+            ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct)), cancellationToken: cancellationToken).ConfigureAwait(false);
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
-        if (outcome is "gave up" or "no shot")
+        if (outcome.Value is "gave up" or "no shot")
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
             // (One that raises the others, not shot at: a few seconds only, she may reach it from the next place.)
@@ -217,17 +173,79 @@ public sealed class FightEngine : IMonsterFight
             }
         }
         // (One of the kind killed: it can be hit here after all.)
-        if (outcome == "killed" && first is not null)
+        if (outcome.Value == "killed" && first is not null)
         {
             _blacklist.NoteKilled(_player.Player().Area, first.Class);
         }
         if (session.Notable)
-            _proof.Proof($"{name} {outcome}", log: true);
-        Log($"{name} {id.Value}: {outcome} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
+            _proof.Proof($"{name} {outcome.Value}", log: true);
+        Log($"{name} {id.Value}: {outcome.Value} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
             + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
-            $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
+            $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome.Value == "killed" ? 0 : endLife)}%."
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
+    }
+
+
+    // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
+    private async IAsyncEnumerable<RoutineMark> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
+        StrongBox<string> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+            while (true)
+            {
+                if (session.Notable && Now() >= nextPicture)
+                {
+                    _proof.Proof($"fighting {name}", log: false);
+                    nextPicture = Now().AddSeconds(5);
+                }
+
+                if (_leave?.Now == true)
+                {
+                    outcome.Value = "left, with the mana to hop on";
+                    yield break;
+                }
+
+                if (Now() >= session.Deadline)
+                {
+                    outcome.Value = "gave up";
+                    yield break;
+                }
+
+                // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
+                // swarm over a wall): given up for now, not stood at for the whole fight (30 s behind a tomb door; 14 s
+                // moving in place at a young rock worm after one cast). A boss is kited longer between casts.
+                if (session.Attacks != session.AttacksSeen)
+                    (session.AttacksSeen, session.LastAttackAt) = (session.Attacks, Now());
+                if (session.Attacks == 0 ? Now() - session.Started > TimeSpan.FromSeconds(4)
+                        : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
+                {
+                    outcome.Value = "no shot";
+                    yield break;
+                }
+
+                var player = _player.Player();
+                await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
+                // (Read again: the upkeep steps her out of fire, and the round's casts and moves go from where she is.)
+                player = _player.Player();
+                if (first is { CanSubmerge: true }
+                    && _reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is { } now && (session.ModesSeen.Count == 0 || now.Mode != session.ModesSeen[^1]))
+                    session.ModesSeen.Add(now.Mode);
+                if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
+                {
+                    outcome.Value = _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
+                    yield break;
+                }
+
+                _mercenary.Value.CheckMercenaryKind();
+                // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
+                yield return new RoutineMark("");
+                var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere), cancellationToken).ConfigureAwait(false);
+                if (result.Verdict == TacticVerdict.End)
+                {
+                    outcome.Value = result.Outcome ?? "gave up";
+                    yield break;
+                }
+            }
     }
 }
