@@ -86,6 +86,12 @@ public sealed class Heartbeat : IHeartbeat
             foreach (var guard in _guards)
                 guard.Check(context);
         }
+        catch (NotInGameException)
+        {
+            // The game ended under the beat (she was leaving it): nothing left to guard. Not a stop: whatever reads the game
+            // next outside a beat throws it again where it is handled. (A guard's read of the act map or the belt's plan as
+            // she left stopped the bot three times in 40 minutes, run3084, run3258, run3273, 17 December 2026.)
+        }
         finally
         {
             t_current = outer;

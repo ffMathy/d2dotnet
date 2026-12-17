@@ -29,7 +29,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
     [
         "BotStopped", "LowLife", "NeedTown", "TooDangerous", "Died", "Stuck",
         "AutomationStoppedException", "LowLifeException", "NeedTownException", "TooDangerousException",
-        "CharacterDiedException", "NavigationStuckException", InterruptBase,
+        "CharacterDiedException", "NavigationStuckException", "NotInGameException", InterruptBase,
     ];
 
     private const string InterruptBase = "AutomationInterruptedException";
@@ -45,7 +45,8 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
     [
         ("SampleBot/GoalHost.cs", "AutomationStoppedException", 1), // the run's stop, its exit code
         ("SampleBot/GoalHost.cs", "LowLifeException", 1), // the run's flight, its exit code
-        ("D2Dotnet.Automation/Session/GameEntrance.cs", "AutomationStoppedException", 1), // no game from the character selection (the SampleBot's until stage 69)
+        ("D2Dotnet.Automation/Session/GameEntrance.cs", "AutomationStoppedException", 1),
+        ("D2Dotnet.Automation/World/Heartbeat.cs", "NotInGameException", 1), // a beat whose game ended under it: nothing left to guard // no game from the character selection (the SampleBot's until stage 69)
         ("D2Dotnet.Automation/Activities/LevellingActivity.cs", "TooDangerousException", 1), // the levelling: out by portal, the area done for this game (moved at stage 52)
         ("D2Dotnet.Automation/Quests/Act1/SearchForCain.cs", "AutomationStoppedException", 1), // the Cairn Stones shut without the scroll: the scroll, then (moved at stage 54)
         ("D2Dotnet.Automation/Quests/Act5/TheEnd.cs", "AutomationStoppedException", 1), // out of the game through the red portal as its click was checked (moved at stage 58)

@@ -44,7 +44,7 @@ public sealed class ActMapCache : IActMap, ILevelPresets
     {
         get
         {
-            var context = _reader.ReadMapContext() ?? throw new AutomationStoppedException("Not in a game any more.");
+            var context = _reader.ReadMapContext() ?? throw new NotInGameException();
             var act = _data.Levels.Find(context.Area)?.Act ?? throw new AutomationStoppedException($"{context.Area} is in no act.");
             if (_act is null || _act.Act != act || _act.Seed != context.Seed || _act.Difficulty != context.Difficulty)
             {

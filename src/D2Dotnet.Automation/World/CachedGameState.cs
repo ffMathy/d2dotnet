@@ -39,7 +39,7 @@ public sealed class CachedGameState : IGameState
     /// <inheritdoc />
     /// <remarks>The message of the exception is the one <c>Bot.Player()</c> gave: "Not in a game any more.".</remarks>
     public MainPlayer Player =>
-        Cached(ref _player, static r => r.ReadMainPlayer()) ?? throw new AutomationStoppedException("Not in a game any more.");
+        Cached(ref _player, static r => r.ReadMainPlayer()) ?? throw new NotInGameException();
 
     /// <summary>The main player, or null when no game is running (the read <see cref="Player"/> throws on).</summary>
     public MainPlayer? PlayerOrNull => Cached(ref _player, static r => r.ReadMainPlayer());

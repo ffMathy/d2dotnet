@@ -82,14 +82,12 @@ public sealed class LineOfSight : IFightTactic
             return TacticResult.End("no way to it");
         }
 
-        // Never round the wall into a crowd: where the walk leads (8 steps on) with three or more monsters
-        // within 8 of it, the target is given up and the fight comes to her (round a wall in the River of Flame
-        // she walked into a pack of World Killers, poisoned and stunned to 55%).
+        // Never round the wall into a crowd (MonsterQueries.Crowding): where the walk leads (8 steps on), the target is given
+        // up and the fight comes to her.
         var ahead = path[Math.Min(8, path.Count - 1)];
-        var crowd = _monsters.Enemies(ahead, 8).Count(m => m.Id != id);
-        if (crowd >= 2 || _monsters.Enemies(ahead, 4).Any(m => m.Id != id))
+        if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
         {
-            Log($"Round the wall to {name}: {crowd + 1} monsters where the way leads ({ahead}); not walking into them.");
+            Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); not walking into them.");
             return TacticResult.End("no shot");
         }
 

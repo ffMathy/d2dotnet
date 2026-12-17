@@ -42,6 +42,7 @@ to the first handler that claims it:
 | [`CharacterDiedException`](xref:D2Dotnet.Automation.World.CharacterDiedException) | She died | Back to life, to her corpse, and again |
 | [`NavigationStuckException`](xref:D2Dotnet.Automation.World.NavigationStuckException) | No way through | Again from where she is; the third time in a row, a new game |
 | [`AutomationStoppedException`](xref:D2Dotnet.Automation.World.AutomationStoppedException) | End, the game gone, too many tries | The run ends |
+| [`NotInGameException`](xref:D2Dotnet.Automation.World.NotInGameException) | The game gone (a stop of its own type) | The run ends; inside a beat, only the beat ends, as the game left under it while she was leaving it |
 
 An exception that is no interrupt is a bug: it is logged with a screenshot and the activity is tried again, and the fifth
 within ten minutes ends the run.

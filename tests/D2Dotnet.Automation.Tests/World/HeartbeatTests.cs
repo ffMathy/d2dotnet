@@ -112,6 +112,22 @@ public sealed partial class HeartbeatTests
         Assert.Null(Heartbeat.CurrentOnThisThread);
     }
 
+    // (run3258 18:54:18, run3273 19:00:43: as she left a game, the survival guard read the act map and the belt's plan; the
+    // game was gone, and the throw ended the leave and the bot.)
+    [Fact]
+    public void A_beat_whose_game_ends_under_it_ends_and_a_read_after_it_still_stops()
+    {
+        var (state, source, _) = NewState(Alive());
+        var ran = new List<string>();
+        var heartbeat = new Heartbeat([new Probe(1, ran, _ => { source.Player = null; throw new NotInGameException(); }), new Probe(2, ran)], state);
+
+        heartbeat.Beat(heartbeat.NewContext(state.Player));
+
+        Assert.Equal(["guard 1"], ran);
+        state.Invalidate();
+        Assert.Throws<NotInGameException>(() => state.Player);
+    }
+
     // (run2953, 08:15:16: the survival watch's safe-landing search read her through a HeartbeatPlayer on its own thread;
     // the survival guard threw a flight there, nothing caught it, and the bot exited.)
     [Fact]
@@ -169,7 +185,8 @@ public sealed partial class HeartbeatTests
     public void State_WithoutAGame_StopsAsBotPlayerDid()
     {
         var (state, _, _) = NewState(player: null);
-        var stop = Assert.Throws<AutomationStoppedException>(() => state.Player);
+        var stop = Assert.ThrowsAny<AutomationStoppedException>(() => state.Player);
+        Assert.IsType<NotInGameException>(stop);
         Assert.Equal("Not in a game any more.", stop.Message);
         Assert.Null(state.PlayerOrNull);
     }

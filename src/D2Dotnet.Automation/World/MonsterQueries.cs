@@ -45,6 +45,23 @@ public sealed class MonsterQueries
         return read.Where(m => m.IsEnemy && m.Class != MonsterId.POW && from.DistanceTo(m.Position) <= range).OrderBy(m => from.DistanceTo(m.Position));
     }
 
+    /// <summary>
+    /// The monsters that make <paramref name="at"/> a crowd she does not walk into (empty when it is none): two or more
+    /// within 8 of it, any within 4, or a unique or champion within 10, <paramref name="except"/> (the target) not counted.
+    /// The one rule of every walk towards monsters: closer for a shot, round a wall, up to what only her mercenary can hurt.
+    /// </summary>
+    // (Round a wall in the River of Flame she walked into a pack of World Killers, poisoned and stunned to 55%; a unique
+    // Guardian's plain neighbour was walked to, 68% to dead in three seconds, Claw Viper Temple; bringing her mercenary to the
+    // High Council's immune members she walked in among the others, 93% to 53% in two seconds, Travincal, 17 December 2026.)
+    public IReadOnlyList<Monster> Crowding(Point at, UnitId? except = null)
+    {
+        var others = Enemies(at, 10).Where(m => m.Id != except).ToList();
+        return others.Count(m => m.Position.DistanceTo(at) <= 8) >= 2 || others.Any(m => m.Position.DistanceTo(at) <= 4)
+               || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)
+            ? others
+            : [];
+    }
+
     /// <summary>Told of every read of the monsters, so it knows how long each has stood still (none: nobody is told).</summary>
     public Combat.MonsterMotionTracker? Motion { get; init; }
 

@@ -92,13 +92,8 @@ public sealed class Approach : IFightTactic
             _reporter.Step = $"fighting {name} {id.Value} (closer, out of range)";
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
-            // Never closer into a crowd either: three or more others within 8 of where the walk leads, or a unique or
-            // champion within 10 of it, and the target is given up for the fight to come to her (a unique Guardian,
-            // fast and with an aura, was not walked to round a wall, but a plain one beside it was walked to: 68% to
-            // dead in three seconds, Claw Viper Temple, Nightmare).
-            var others = _monsters.Enemies(closer, 10).Where(m => m.Id != id).ToList();
-            if (others.Count(m => m.Position.DistanceTo(closer) <= 8) >= 3
-                || others.Any(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique))
+            // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.
+            if (_monsters.Crowding(closer, id) is { Count: > 0 } others)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times

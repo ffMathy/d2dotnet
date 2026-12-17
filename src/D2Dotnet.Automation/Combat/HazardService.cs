@@ -235,13 +235,20 @@ public sealed partial class HazardService
         ArgumentNullException.ThrowIfNull(fire);
         ArgumentNullException.ThrowIfNull(enemies);
         Point? target = enemies.Count == 0 ? null : enemies.MinBy(e => e.DistanceTo(at));
-        // (Not nearer a monster than she is now, when one is already beside her.)
-        var keep = Math.Min(7, target is { } near ? near.DistanceTo(at) : 7);
         bool Free(Point p) => fire.All(f => p.DistanceTo(f) >= 5);
-        bool Apart(Point p) => enemies.All(e => p.DistanceTo(e) >= keep);
         Point? To(Func<Point, bool> good) => grid.FindPathTo(at, good, maxLength: 24) is { Count: > 1 } way ? way[^1] : null;
-        return (target is { } shot ? To(p => Free(p) && Apart(p) && grid.IsLineClear(p, shot, RangedPositioning.MissileHalfWidth)) : null)
-            ?? To(p => Free(p) && Apart(p)) ?? To(Free);
+        // 7 from every monster first; only when no such spot is within reach, no nearer a monster than she is now. (The
+        // nearer distance alone, with a Zealot 2 off, let a step out of a hydra lead in among the Zealots: 98% to 57% in two
+        // seconds, the High Council, 17 December 2026.)
+        foreach (var keep in new[] { 7, Math.Min(7, target is { } near ? near.DistanceTo(at) : 7) }.Distinct())
+        {
+            bool Apart(Point p) => enemies.All(e => p.DistanceTo(e) >= keep);
+            if (((target is { } shot ? To(p => Free(p) && Apart(p) && grid.IsLineClear(p, shot, RangedPositioning.MissileHalfWidth)) : null)
+                    ?? To(p => Free(p) && Apart(p))) is { } apart)
+                return apart;
+        }
+
+        return To(Free);
     }
 
     /// <summary>
@@ -257,11 +264,12 @@ public sealed partial class HazardService
             return to;
         var grid = _grid.GridHere();
         var enemies = (Monsters?.Enemies(to, 20) ?? []).Select(m => m.Position).ToList();
-        var keep = Math.Min(6, enemies.Select(e => e.DistanceTo(to)).DefaultIfEmpty(6).Min());
+        // (6 from every monster first, then no nearer one than the landing meant: as WayOut.)
         var steps = Enumerable.Range(-8, 17);
-        var clear = steps.SelectMany(x => steps.Select(y => new Point(to.X + x, to.Y + y)))
+        Point? Clear(double keep) => steps.SelectMany(x => steps.Select(y => new Point(to.X + x, to.Y + y)))
             .Where(p => p.DistanceTo(to) <= 8 && !InFire(p, fire) && grid.IsWalkable(p) && enemies.All(e => e.DistanceTo(p) >= keep) && (reached?.Invoke(p) ?? true))
             .OrderBy(p => p.DistanceTo(to)).Select(p => (Point?)p).FirstOrDefault();
+        var clear = Clear(6) ?? Clear(Math.Min(6, enemies.Select(e => e.DistanceTo(to)).DefaultIfEmpty(6).Min()));
         if (clear is null)
             return to;
         Log($"The landing at {to} burns: {clear} instead.");

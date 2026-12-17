@@ -2377,3 +2377,6 @@ D2Dotnet.Automation.Combat.FightSession.SpotTried.set -> void
 D2Dotnet.Automation.Combat.Approach.Positioning.get -> D2Dotnet.Automation.Combat.IPositioning?
 D2Dotnet.Automation.Combat.Approach.Positioning.init -> void
 static D2Dotnet.Automation.World.Heartbeat.CurrentOnThisThread.get -> D2Dotnet.Automation.World.HeartbeatContext?
+D2Dotnet.Automation.World.MonsterQueries.Crowding(D2Dotnet.Point at, D2Dotnet.Game.UnitId? except = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.World.NotInGameException
+D2Dotnet.Automation.World.NotInGameException.NotInGameException() -> void

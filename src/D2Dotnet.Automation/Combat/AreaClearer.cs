@@ -106,7 +106,7 @@ public sealed class AreaClearer : INearbyFight
             if (left.Where(m => _monsters.KillFirstRank(m) > 0).OrderByDescending(_monsters.KillFirstRank)
                     .ThenBy(m => _player.Player().Position.DistanceTo(m.Position)).FirstOrDefault() is { } raiser
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
-                && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by)
+                && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
                 Step = $"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt";
                 await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
@@ -115,8 +115,10 @@ public sealed class AreaClearer : INearbyFight
             // (Close), as her mercenary follows her and fights what is by her, not what she stands 20 off. (Runs 2941 to 2943:
             // of eight such waits, her mercenary got the immune one once; the other seven were 8 s of "keeping clear" with
             // him by her side, a Devilkin and the Countess 20 to 40 off.)
+            // Never in among others (MonsterQueries.Crowding): there she stands clear and lets him come to them.
             else if (Movement is { } comeUp && left[0] is var nearest && _player.Player().Position is var at && at.DistanceTo(nearest.Position) > MercenaryBossFight.Far
-                     && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near)
+                     && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near
+                     && _monsters.Crowding(near, nearest.Id).Count == 0)
             {
                 Step = $"bringing her mercenary to the {nearest.Class}, which her skills cannot hurt";
                 await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);

@@ -40,6 +40,19 @@ public class AutomationStoppedException : AutomationInterruptedException
     }
 }
 
+/// <summary>
+/// No game is running any more (the menus, a load between games): a stop, as every read of what is in a game throws it
+/// ("Not in a game any more."). Its own type so that a beat whose game ended under it can tell it from any other stop.
+/// </summary>
+public sealed class NotInGameException : AutomationStoppedException
+{
+    /// <summary>No game: "Not in a game any more.".</summary>
+    public NotInGameException()
+        : base("Not in a game any more.")
+    {
+    }
+}
+
 /// <summary>The character died, here (thrown by <see cref="DeathGuard"/>; was the SampleBot's <c>Died</c>).</summary>
 public sealed class CharacterDiedException : AutomationInterruptedException
 {
