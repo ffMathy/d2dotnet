@@ -16,8 +16,10 @@ code.
   too: in the Tower Cellar the Countess, for her runes.
 - **A quest is tried before she levels for it**: she tries each quest as she is, even an act boss below the levelling
   guides' level, and only after more than five tries that end in flight or death does she level for it: to the guides'
-  level before an act boss, then a level more for every third flight or second beating by the boss after that. Each
-  part of a quest counts its own tries (Khalim's Eye, Brain, Heart and Flail are one quest in the game, four here).
+  level before an act boss, then a level more for every third flight or second beating by the boss after that. The
+  tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
+  items she carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
+  and a quest whose log has moved on starts counting again.
 - **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif, Tyrael) will not take her, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. What the

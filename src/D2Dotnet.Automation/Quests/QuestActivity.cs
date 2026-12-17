@@ -596,6 +596,9 @@ public abstract class QuestActivity : IQuestActivity
     /// <summary>The quest items it fetches or carries: picked up wherever they lie, never sold or dropped.</summary>
     protected virtual IReadOnlyList<ItemId> QuestItems => [];
 
+    // (The quest's own items, for the level policy's key: the quest log's line is made of the quest's flags and these.)
+    internal IReadOnlyList<ItemId> ItemsOfQuest => QuestItems;
+
     /// <inheritdoc/>
     public virtual int MinimumLevel(ActivityContext context) => 1;
 

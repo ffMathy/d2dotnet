@@ -231,12 +231,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.GetRequiredService<AreaArrivalGuard>(), sp.GetService<ILogger<ProofTrail>>()));
         services.TryAddSingleton(sp => new QuestLogProof(sp.GetRequiredService<PanelCloser>(), sp.GetRequiredService<IGameInput>(),
             sp.GetRequiredService<KeyBindingsCache>(), sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<IScreenshots>(),
-            sp.GetRequiredService<ProofTrail>())
-        {
-            // (Every act's quest log lines, qstsa{act}q{quest}{line}: looked for in the interface while the log is open.)
-            Lines = QuestLogLinesOf(sp.GetRequiredService<GameDatabase>().Localization),
-            Logger = sp.GetService<ILogger<QuestLogProof>>(),
-        });
+            sp.GetRequiredService<ProofTrail>()));
         services.TryAddRole<IQuestLogProof, QuestLogProof>();
 
         // A spot named as a player would (stage 69, step 3: was Bot.Describe), the panel's "walking to Akara".
@@ -354,13 +349,4 @@ public static partial class AutomationServiceCollectionExtensions
         return heartbeat;
     }
 
-    private static HashSet<string> QuestLogLinesOf(Localization strings) =>
-    [
-        .. from act in Enumerable.Range(1, 5)
-           from quest in Enumerable.Range(1, 6)
-           from line in Enumerable.Range(1, 9)
-           let text = strings[$"qstsa{act}q{quest}{line}"]
-           where text is { Length: > 0 }
-           select text.Trim(),
-    ];
 }

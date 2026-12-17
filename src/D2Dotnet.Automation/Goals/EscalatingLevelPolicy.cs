@@ -81,11 +81,22 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
     private readonly Dictionary<string, DateTimeOffset> _lastBeating = [];
     private readonly Dictionary<string, int> _bossLifeSeen = [];
 
-    // The key the counts are kept by: the quest's id and the activity's title, each activity its own (an errand's too: a
-    // trip for a waypoint of Act 4 that failed counted as a beating by Diablo). (By the quest alone, Khalim's Eye, Brain,
-    // Heart and Flail shared one count: the Eye's five tries sent her levelling before the Brain was tried once, 12:55,
-    // 17 December 2026. Every activity is tried TriesFirst times as she is before any level is asked for it.)
-    private static string KeyOf(IActivity activity) => $"{QuestRunner.IdOf(activity)}: {activity.Title}";
+    // The key the counts are kept by: the quest and its quest log's line as the game would show it now, read from memory.
+    // The game makes that line, when it draws the log, of the quest's flags and of the quest's items she carries (Khalim's
+    // Will's flags read None at the Eye, the Brain and the Heart: its line follows the relics carried); the line itself is
+    // kept nowhere in the interface (the quest log panel read whole, 14:59). So the key is those: one count for each line
+    // of each quest (the user, 17 December 2026: "tracking tries for each phase of a quest ... based on the current text
+    // of the quest in the quest log, read from the memory"). An errand's is its own title. (By the quest alone, Khalim's
+    // Eye, Brain, Heart and Flail shared one count: the Eye's five tries sent her levelling before the Brain was tried.)
+    private string KeyOf(IActivity activity)
+    {
+        if (activity is not Quests.QuestActivity { IsErrand: false } quest)
+            return $"{QuestRunner.IdOf(activity)}: {activity.Title}";
+        var flags = _reader.ReadQuests().GetValueOrDefault(quest.Quest);
+        var carried = _reader.ReadInventory().Items.Where(i => i.Location is not ItemLocation.Vendor && quest.ItemsOfQuest.Contains(i.Class))
+            .Select(i => i.Class).Distinct().Order();
+        return $"{quest.Quest}: {(ushort)flags}; carrying {string.Join(" ", carried)}";
+    }
 
     // The activity's name in the log lines.
     private static string NameOf(IActivity activity) => activity.Title;

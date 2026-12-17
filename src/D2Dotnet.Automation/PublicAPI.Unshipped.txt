@@ -2369,7 +2369,3 @@ D2Dotnet.Automation.Items.InventoryKeeper.MakeRoomFor(int width, int height, boo
 D2Dotnet.Automation.Combat.FightEngine.Names.get -> D2Dotnet.Data.Localization?
 D2Dotnet.Automation.Combat.FightEngine.Names.init -> void
 D2Dotnet.Automation.Quests.QuestServices.UntilLandedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Steps.Panels.QuestLogProof.Lines.get -> System.Collections.Generic.IReadOnlySet<string!>?
-D2Dotnet.Automation.Steps.Panels.QuestLogProof.Lines.init -> void
-D2Dotnet.Automation.Steps.Panels.QuestLogProof.Logger.get -> Microsoft.Extensions.Logging.ILogger?
-D2Dotnet.Automation.Steps.Panels.QuestLogProof.Logger.init -> void

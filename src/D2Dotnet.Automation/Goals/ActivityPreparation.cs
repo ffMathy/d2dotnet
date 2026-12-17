@@ -342,8 +342,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     public void Starting(IActivity activity)
     {
         ArgumentNullException.ThrowIfNull(activity);
-        // (The quest log opened and pictured: its line read where the game keeps it, for the tries by that line.)
-        _roles.QuestLog.Take($"{QuestRunner.IdOf(activity)} start");
+        _roles.Proof.Proof($"{QuestRunner.IdOf(activity)} start");
         // (The overlay's panel names it at its top: stage 68, the ActivityStarted its CharacterPanel takes, was Overlay.Quest.)
         _roles.Events.Publish(new ActivityStarted(activity.Title));
         _roles.Levelling.ActivityStarting();
