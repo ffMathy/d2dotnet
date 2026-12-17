@@ -357,8 +357,13 @@ public sealed partial class VendorPanel
     public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
     {
         var seen = new Dictionary<UnitId, Item>();
+        // (What was read before any tab was shown, and each tab's goods and time: 1.1 s a shop, 17 December 2026.)
+        var timings = new List<string> { $"before: {PagesRead()}" };
+        string PagesRead() => string.Join("/", _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor)
+            .GroupBy(i => i.Page).OrderBy(g => g.Key).Select(g => $"{g.Key}:{g.Count()}"));
         for (var tab = 0; tab < 4; tab++)
         {
+            var tabStarted = Now();
             await ShowTabAsync(tab, "Shop.AllGoods", TimeSpan.FromMilliseconds(50), cancellationToken).ConfigureAwait(false);
             // Until the tab's goods are read, as many twice running; 350 ms for a tab without any. (350 ms for each tab
             // of each shop before: 1.4 s a vendor, ten of them in a hunt for bases.)
@@ -374,8 +379,11 @@ public sealed partial class VendorPanel
                 count = shown;
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(50), "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
             }
+
+            timings.Add($"tab {tab} {(Now() - tabStarted).TotalMilliseconds:F0} ms, then {PagesRead()}");
         }
 
+        LogAllGoods(_logger, string.Join("; ", timings));
         return [.. seen.Values];
     }
 
@@ -403,6 +411,9 @@ public sealed partial class VendorPanel
     internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "The shop's goods read: {Timings}.")]
+    private static partial void LogAllGoods(ILogger logger, string timings);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
