@@ -2293,3 +2293,4 @@ static readonly D2Dotnet.Automation.Survival.SurvivalWatch.HoldAtMost -> System.
 static readonly D2Dotnet.Automation.Survival.SurvivalWatch.Stale -> System.TimeSpan
 D2Dotnet.Automation.World.GameClock.FlowWaits.get -> (string? EndedBefore, string? Begun)
 D2Dotnet.Automation.Movement.TeleportPlanner.Repairs.get -> int
+static D2Dotnet.Automation.World.Heartbeat.WatchOnThisThread() -> void

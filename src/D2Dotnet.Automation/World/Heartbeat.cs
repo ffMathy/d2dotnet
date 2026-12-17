@@ -19,6 +19,18 @@ public sealed class Heartbeat : IHeartbeat
     [ThreadStatic]
     private static int t_beating;
 
+    // Set on a watcher's own thread (the survival watch): a beat there only reads her. Its guards are the flow's (a flight
+    // thrown there killed the bot: run2953, 08:15:16, the watch's safe-landing search read her through a HeartbeatPlayer),
+    // and its beat is not the flow's (it hid the flow's silence from the watch).
+    [ThreadStatic]
+    private static bool t_watching;
+
+    /// <summary>
+    /// Marks the calling thread as a watcher's: a beat on it from now on only reads her, with no guard run and the flow's
+    /// last beat left as it was. Called once by a thread beside the flow that reads through the flow's roles.
+    /// </summary>
+    public static void WatchOnThisThread() => t_watching = true;
+
     /// <summary>True while a beat of any heartbeat runs on the calling thread.</summary>
     public static bool BeatingOnThisThread => t_beating > 0;
 
@@ -54,6 +66,8 @@ public sealed class Heartbeat : IHeartbeat
     public void Beat(HeartbeatContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
+        if (t_watching)
+            return;
         Interlocked.Exchange(ref _lastBeatTicks, context.Now.UtcTicks);
         t_beating++;
         try

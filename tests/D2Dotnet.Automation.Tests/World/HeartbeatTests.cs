@@ -87,6 +87,30 @@ public sealed partial class HeartbeatTests
     private static MainPlayer Alive(AreaId area = AreaId.BloodMoor, int x = 100, int y = 100, int life = 50) =>
         new() { Area = area, Position = new Point(x, y), Stats = new StatList([new Stat(StatId.Life, life)]) };
 
+    // (run2953, 08:15:16: the survival watch's safe-landing search read her through a HeartbeatPlayer on its own thread;
+    // the survival guard threw a flight there, nothing caught it, and the bot exited.)
+    [Fact]
+    public void A_read_on_a_watchers_thread_runs_no_guard_and_leaves_the_flows_last_beat()
+    {
+        var (state, _, _) = NewState(Alive());
+        var ran = new List<string>();
+        var heartbeat = new Heartbeat([new Probe(1, ran, _ => throw new LowLifeException("Life is at 10%."))], state);
+        var player = new HeartbeatPlayer(state, heartbeat);
+        var before = heartbeat.LastBeat;
+        MainPlayer? read = null;
+        var thread = new Thread(() =>
+        {
+            Heartbeat.WatchOnThisThread();
+            read = player.Player();
+        });
+        thread.Start();
+        thread.Join();
+        Assert.NotNull(read);
+        Assert.Empty(ran);
+        Assert.Equal(before, heartbeat.LastBeat);
+        Assert.Throws<LowLifeException>(() => player.Player()); // the flow's own read still runs it
+    }
+
     [Fact]
     public void State_ReadsEachPartOnceAGeneration()
     {

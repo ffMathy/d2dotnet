@@ -47,6 +47,7 @@ public sealed class SurvivalWatch(Lazy<SurvivalCheck> check, Heartbeat heartbeat
         var stopping = Stopping;
         var thread = new Thread(() =>
         {
+            Heartbeat.WatchOnThisThread();
             while (!stopping.IsCancellationRequested)
             {
                 clock.Sleep(SurvivalCheck.AtLeastEvery, "SurvivalWatch");
@@ -54,9 +55,10 @@ public sealed class SurvivalWatch(Lazy<SurvivalCheck> check, Heartbeat heartbeat
                 {
                     Look();
                 }
-                catch (Exception error) when (error is not AutomationInterruptedException)
+                catch (Exception error)
                 {
-                    // (A read torn by a load or a game left: the next look reads anew.)
+                    // (A read torn by a load or a game left: the next look reads anew. An interrupt is the flow's to throw,
+                    // never this thread's: here it would end the process.)
                     _logger.LogDebug(error, "The survival watch's look failed");
                 }
             }
