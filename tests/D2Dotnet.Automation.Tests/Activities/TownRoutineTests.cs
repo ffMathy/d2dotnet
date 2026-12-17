@@ -43,6 +43,8 @@ public sealed class TownRoutineTests
 
         public Action? OnRun { get; set; }
 
+        public List<bool> Visit { get; } = [];
+
         public bool ShouldRun(TownContext context, out string reason)
         {
             reason = Runs ? "wanted" : "not wanted";
@@ -53,7 +55,11 @@ public sealed class TownRoutineTests
 
         public TownTaskResult Run(TownContext context)
         {
-            log.Add(reporter.Reasons.Count > 0 ? $"{name} [{reporter.Reasons[^1]}]" : name);
+            // (The step's own reason: the visit's task, "the town chores", stands above every step: The_visit_is_the_task_the_town_chores.)
+            var inVisit = reporter.Reasons.Count > 0 && reporter.Reasons[0] == "the town chores";
+            Visit.Add(inVisit);
+            var own = reporter.Reasons.Skip(inVisit ? 1 : 0).ToList();
+            log.Add(own.Count > 0 ? $"{name} [{own[^1]}]" : name);
             OnRun?.Invoke();
             if (Throws is not null)
                 throw Throws;
@@ -82,6 +88,18 @@ public sealed class TownRoutineTests
             new(typeof(TownTaskNames).GetFields().Select(f => (string)f.GetRawConstantValue()!).ToArray());
 
         public TownRoutine Routine() => new(Tasks.Values, Town, Reporter);
+    }
+
+    [Fact]
+    public async Task The_visit_is_the_task_the_town_chores()
+    {
+        var h = new Harness("A", "B");
+
+        await h.Routine().RunAsync(new TownVisitProfile("test", [new("A", "first"), new("B")]));
+
+        Assert.Equal([true], h.Tasks["A"].Visit);
+        Assert.Equal([true], h.Tasks["B"].Visit);
+        Assert.Empty(h.Reporter.Reasons);
     }
 
     [Fact]

@@ -59,7 +59,9 @@ public sealed class TownRoutine
         if (profile.WithCorpseInTown is { } instead && _town.CorpseInTown)
             profile = instead;
         var context = new TownContext(profile, State);
-        await Runner.RunAsync(Visit(context), cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (A task of the panel's tree, "the town chores", its chores under it: the visit ran with no task of its own, and
+        // the tree showed the quest's last task over the shops, 17 December 2026.)
+        await new RoutineRunner(_reporter).RunAsync(Routines.Under("the town chores", Visit(context)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return context;
     }
 
@@ -77,9 +79,6 @@ public sealed class TownRoutine
             throw new InvalidOperationException($"The {context.Profile.Name} town visit has a step \"{missing}\", and no town task of that name.");
         return cancellationToken => VisitAsync(context, cancellationToken);
     }
-
-    // (No panel step of its own: a step's Doing is told as it always was, the others leave the walk's.)
-    private static readonly RoutineRunner Runner = new();
 
     private async IAsyncEnumerable<RoutineMark> VisitAsync(TownContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -116,7 +115,8 @@ public sealed class TownRoutine
                 // (The panel named the walk before for as long as a step stood at the stash or the cube.)
                 if (step.Doing is { } doing)
                     _reporter.Step = doing;
-                yield return new RoutineMark(step.Doing ?? step.Task);
+                // (A step with no words of its own is a safe point only: its task's name is no player's words.)
+                yield return new RoutineMark(step.Doing ?? "");
                 var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)
