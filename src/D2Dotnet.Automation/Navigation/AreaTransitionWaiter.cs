@@ -150,17 +150,31 @@ public sealed class AreaTransitionWaiter : IAreaTransitionWaiter
             && !_reader.ReadMenus().LoadingScreen && _reader.ReadMainPlayer()?.Area == arrived.Area)
             return;
         var (start, deadline, loading, there) = (Now(), Now().AddSeconds(15), false, (DateTime?)null);
+        // (When, under the loading screen, her new level and its units could already be read: to tell the game's load from
+        // a flag that stays up after it, 4 to 6 s from a town portal to town on every trip, 17 December 2026.)
+        (DateTime? Area, DateTime? Units, AreaId From) underScreen = (null, null, _reader.ReadMainPlayer()?.Area ?? AreaId.None);
         while (Now() < deadline)
         {
             await _clock.DelayAsync(Poll, "WaitWhileLoading", cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMenus().LoadingScreen)
             {
                 loading = true;
+                if (_reader.ReadMainPlayer() is { Area: not AreaId.None } me && me.Area != underScreen.From)
+                {
+                    underScreen.Area ??= Now();
+                    if (underScreen.Units is null && UnitsThere())
+                        underScreen.Units = Now();
+                }
                 continue;
             }
 
             if (loading)
+            {
+                NavigationLog.Line(_logger, $"Loading screen gone after {(Now() - start).TotalMilliseconds:F0} ms; under it the new level read at "
+                    + $"{(underScreen.Area is { } a ? $"{(a - start).TotalMilliseconds:F0} ms" : "no time")}, its units at "
+                    + $"{(underScreen.Units is { } u ? $"{(u - start).TotalMilliseconds:F0} ms" : "no time")}.");
                 return;
+            }
             // No loading screen: over once one had time to come up, sooner with her and the level's units there.
             there = _reader.ReadMainPlayer() is { Area: not AreaId.None } ? there ?? Now() : null;
             if (Now() - start >= UnitsAtMost || (there is { } since && Now() - since >= Steady && UnitsThere()))
