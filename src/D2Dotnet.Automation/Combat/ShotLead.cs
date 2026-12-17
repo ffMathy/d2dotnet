@@ -76,11 +76,11 @@ public sealed class ShotLead
         var release = Clicks + player.CastingFrames / 2.0 / 25;
         if (_forecast.PositionIn(target, TimeSpan.FromSeconds(release), fronts) is not { } leaves)
             return Unled("its way not known yet");
-        if (leaves == target.Position)
-            // (Which of the two: a monster can keep one subtile some 400 ms between steps, and be taken for standing.)
-            return Unled(_motion.VelocityOf(target) is { } v && (v.X != 0 || v.Y != 0) ? "stopping in front of her or the mercenary"
-                : _motion.StillFor(target) is var still && still >= TimeSpan.FromSeconds(1) ? "standing a second or more"
-                : "standing under a second");
+        // Standing by its own speed, not by where it is as the missile leaves her hand: in that fifth of a second one walking two
+        // subtiles a second has not left its subtile, and was shot where it stood while it walked on through the flight
+        // (17 December 2026: the user saw bolts go at where moving monsters were; 26 of 200 shots were dropped so).
+        if (_motion.VelocityOf(target) is { X: 0, Y: 0 })
+            return Unled(_motion.StillFor(target) >= TimeSpan.FromSeconds(1) ? "standing a second or more" : "standing under a second");
         // Where it will be when a missile sent there arrives there: found by going over it a few times.
         var (at, flight) = (leaves, 0.0);
         for (var round = 0; round < 4; round++)
