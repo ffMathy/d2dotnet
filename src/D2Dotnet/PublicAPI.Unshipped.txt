@@ -4,3 +4,4 @@ D2Dotnet.Memory.GameReader.FindWidgetTexts(System.Func<string!, int, string!, bo
 D2Dotnet.Maps.MapGrid.FindTeleportPath(D2Dotnet.Point from, D2Dotnet.Point to, float maxHop, System.Func<int, int, bool>? canHop, System.Func<D2Dotnet.Point, bool>? canLand, System.Func<D2Dotnet.Point, float>? landingCost, int spacing = 3) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 D2Dotnet.Memory.GameReader.ReadSentries() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Screen.Screenshot.Half() -> D2Dotnet.Screen.Screenshot!
+static D2Dotnet.Screen.GameScreen.Capture(nint window, int halvings) -> D2Dotnet.Screen.Screenshot!

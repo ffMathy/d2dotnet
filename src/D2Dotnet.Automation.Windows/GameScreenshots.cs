@@ -37,6 +37,12 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     private int _savedSinceCheck;
     private int _waiting;
 
+    /// <summary>
+    /// The picture already halved so many times, taken small by the graphics system (<see cref="GameScreen.Capture(nint, int)"/>)
+    /// rather than taken whole and halved here: null, the whole one halved.
+    /// </summary>
+    public Func<int, Screenshot>? Shrunk { get; init; }
+
     /// <summary>Pictures of <paramref name="window"/> (<see cref="GameScreen.Capture(nint)"/>), saved in <paramref name="folder"/>.</summary>
     /// <param name="window">The game's window.</param>
     /// <param name="folder">Where they go (<see cref="FolderIn"/> of the bot's data folder).</param>
@@ -45,7 +51,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     public static GameScreenshots Of(GameWindow window, string folder, IScreenshotLayer? layer, ILogger<GameScreenshots>? logger)
     {
         ArgumentNullException.ThrowIfNull(window);
-        return new GameScreenshots(() => GameScreen.Capture(window.Handle), folder, layer, logger);
+        return new GameScreenshots(() => GameScreen.Capture(window.Handle), folder, layer, logger) { Shrunk = halvings => GameScreen.Capture(window.Handle, halvings) };
     }
 
     /// <summary>Pictures taken by <paramref name="capture"/>, saved in <paramref name="folder"/>.</summary>
@@ -88,11 +94,13 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// <exception cref="IOException">The picture could not be taken (also <see cref="InvalidOperationException"/>, <see cref="System.ComponentModel.Win32Exception"/>).</exception>
     public Screenshot Capture(int halvings = 0)
     {
+        var shrunk = halvings > 0 ? Shrunk : null;
         Screenshot shot;
         lock (_captureLock)
-            shot = _capture();
-        for (var i = 0; i < halvings; i++)
-            shot = shot.Half();
+            shot = shrunk is not null ? shrunk(halvings) : _capture();
+        if (shrunk is null)
+            for (var i = 0; i < halvings; i++)
+                shot = shot.Half();
         return _layer?.Layer is { } frame ? shot.WithLayer(frame.Width, frame.Height, frame.Pixels) : shot;
     }
 
