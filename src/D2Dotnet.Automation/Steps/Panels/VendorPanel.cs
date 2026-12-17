@@ -341,24 +341,12 @@ public sealed partial class VendorPanel
                     await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
                 }
 
-                // (No price read before: what she carries more, else the price read now, else the fill it should have bought.
-                // The goods come a moment after the gold goes: waited for, 300 ms at most, before a price is looked for, whose
-                // tooltip read empty and cost a second twice in an hour, 14:29 and 14:46.)
-                if (price == 0 && gold != Purse())
-                {
-                    var paid = Now();
-                    await _clock.UntilAsync(() => Carried(item) > carried, TimeSpan.FromMilliseconds(300), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
-                    // (The goods not seen in 300 ms at 16:00, 3,600 gold gone: where they are, and when they show, to find why.)
-                    if (Carried(item) <= carried)
-                    {
-                        await _clock.UntilAsync(() => Carried(item) > carried, TimeSpan.FromSeconds(2), "Shop.BuyFill", cancellationToken).ConfigureAwait(false);
-                        LogFillUnseen(_logger, item, carried, Carried(item), (Now() - paid).TotalMilliseconds,
-                            string.Join(", ", _reader.ReadInventory().Items.Where(i => i.Class == item).GroupBy(i => i.Location).Select(g => $"{g.Count()} {g.Key}")));
-                    }
-                }
-                if (price == 0)
-                    price = Carried(item) - carried is > 0 and var more ? (gold - Purse()) / more
-                        : gold == Purse() ? 0 : await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false) ?? 0;
+                // (No price read before: what she carries more, else the fill, which buys what the room holds: she was rich enough
+                // for it. Not the price read now: the goods a fill buys are not in the game's item list for seconds (16:00 and
+                // 16:33, 3,600 gold gone for 4 Super Mana and 8 Super Healing Potions, none seen for 2.3 s), and the price
+                // looked for then cost a second each, the tooltip empty.)
+                if (price == 0 && Carried(item) - carried is > 0 and var more)
+                    price = (gold - Purse()) / more;
                 got = price > 0 ? (gold - Purse()) / (int)price : gold > Purse() ? fills : 0;
                 Pace.FillsWork = got != 1;
                 LogFilled(_logger, got, item, fills, gold - Purse(), (Now() - started).TotalSeconds);
@@ -410,9 +398,6 @@ public sealed partial class VendorPanel
     internal static int OtherTradeOption(MonsterId npc) => TradeOption(npc, mercenaryDead: false) == 0 ? 1 : 0;
 
     private DateTimeOffset Now() => _clock.Time.GetUtcNow();
-
-    [LoggerMessage(Level = LogLevel.Information, Message = "A fill of {Item} paid for but not seen carried in 300 ms: {Before} before, {After} after {Ms:F0} ms; where they are: {Where}.")]
-    private static partial void LogFillUnseen(ILogger logger, ItemId item, int before, int after, double ms, string where);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}); {Where}.")]
     private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same, string where);
