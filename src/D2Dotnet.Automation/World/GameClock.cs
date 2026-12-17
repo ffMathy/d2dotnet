@@ -431,13 +431,30 @@ public sealed partial class GameClock : IGameClock
         return wait;
     }
 
-    private void Show(ClockWait wait) => _waits[WaitThread()] = wait;
+    private void Show(ClockWait wait)
+    {
+        _waits[WaitThread()] = wait;
+        if (!InBeat && PointOfThisFlow() is not null && !ReferenceEquals(wait, _flowBegun))
+            (_flowEndedBefore, _flowBegun) = (_flowEnded, wait);
+    }
+
+    // The flow's waits: the one last ended, and the one last begun with the one ended before it (for telling what ran in a
+    // stretch without a beat: the code between those two waits).
+    private volatile ClockWait? _flowEnded, _flowEndedBefore, _flowBegun;
+
+    /// <summary>
+    /// The flow's last wait begun and the wait it ended before that: the code that ran between them held the flow without a
+    /// wait (null where there was none). Read by the pack ledger for its longest gap between two beats.
+    /// </summary>
+    public (string? EndedBefore, string? Begun) FlowWaits => (_flowEndedBefore?.Why, _flowBegun?.Why);
 
     // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then), and
     // moves the game state's generation on: what was read before the wait is stale.
     private void End(ClockWait wait)
     {
         _generation?.Advance();
+        if (!InBeat && PointOfThisFlow() is not null)
+            _flowEnded = wait;
         foreach (var entry in _waits)
             if (ReferenceEquals(entry.Value, wait))
             {
