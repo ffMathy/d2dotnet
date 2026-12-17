@@ -65,6 +65,9 @@ public static class ArcaneSanctuary
 /// </summary>
 public sealed class TheSummoner : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
     /// <summary>The quest through <paramref name="services"/>.</summary>
     public TheSummoner(QuestServices services)
         : base(services)

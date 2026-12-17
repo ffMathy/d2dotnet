@@ -19,6 +19,9 @@ namespace D2Dotnet.Automation.Quests.Act2;
 public sealed class HoradricStaff(QuestServices services) : QuestActivity(services)
 {
     /// <inheritdoc/>
+    protected override int LogLineShown => 3;
+
+    /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act2TheHoradricStaff;
 
     /// <inheritdoc/>

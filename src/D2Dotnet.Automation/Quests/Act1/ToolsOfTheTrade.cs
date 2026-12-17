@@ -18,6 +18,9 @@ namespace D2Dotnet.Automation.Quests.Act1;
 public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(services)
 {
     /// <inheritdoc/>
+    protected override int LogLineShown => 1;
+
+    /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1ToolsOfTheTrade;
 
     /// <inheritdoc/>

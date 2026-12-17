@@ -12,6 +12,9 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// </summary>
 public sealed class EveOfDestruction : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
     private readonly BaalWavesTactic _waves;
 
     /// <inheritdoc/>

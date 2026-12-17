@@ -12,6 +12,9 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// </summary>
 public sealed class RiteOfPassage : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 3;
+
     /// <summary>The three Ancients: Talic, Madawc and Korlic.</summary>
     public static readonly IReadOnlyList<MonsterId> Ancients = [MonsterId.AncientBarbarian, MonsterId.AncientBarbarian2, MonsterId.AncientBarbarian3];
 

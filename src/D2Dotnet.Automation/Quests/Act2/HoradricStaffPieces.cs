@@ -38,6 +38,9 @@ public sealed class FetchHoradricCube(QuestServices services)
     : FetchQuest(services, QuestId.Act2TheHoradricStaff, AreaId.HallsOfTheDeadLevel3, ObjectId.HoradricCubeChest, ItemId.HoradricCube)
 {
     /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
+    /// <inheritdoc/>
     public override string Title => "The Horadric Cube";
 
     /// <inheritdoc/>
@@ -48,6 +51,9 @@ public sealed class FetchHoradricCube(QuestServices services)
 public sealed class FetchStaffOfKings(QuestServices services)
     : FetchQuest(services, QuestId.Act2TheHoradricStaff, AreaId.MaggotLairLevel3, ObjectId.StaffOfKingsChest, ItemId.StaffOfKings)
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
     /// <inheritdoc/>
     public override string Title => "The Staff of Kings";
 
@@ -60,6 +66,9 @@ public sealed class FetchStaffOfKings(QuestServices services)
 public sealed class TaintedSun(QuestServices services)
     : FetchQuest(services, QuestId.Act2TaintedSun, AreaId.ClawViperTempleLevel2, ObjectId.TaintedSunAltar, ItemId.AmuletOfTheViper)
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
     /// <inheritdoc/>
     public override bool IsDone(ActivityContext context) =>
         Services.HasItem(ItemId.AmuletOfTheViper) || StaffProgress.StaffDone(Services);

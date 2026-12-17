@@ -364,6 +364,9 @@ public sealed class DiabloSealsTactic : IBossTactic
 // seals and Diablo the DiabloSealsTactic beside it.
 public sealed class TerrorsEnd : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 1;
+
     private readonly DiabloSealsTactic _seals;
 
     /// <summary>The quest through <paramref name="services"/>, the seals and Diablo by <paramref name="seals"/>.</summary>

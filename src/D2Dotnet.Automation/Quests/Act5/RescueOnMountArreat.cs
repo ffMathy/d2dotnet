@@ -14,6 +14,9 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// </summary>
 public sealed class RescueOnMountArreat : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 1;
+
     /// <summary>The quest through <paramref name="services"/>.</summary>
     public RescueOnMountArreat(QuestServices services)
         : base(services)

@@ -17,6 +17,9 @@ namespace D2Dotnet.Automation.Quests.Act1;
 /// </summary>
 public sealed class SearchForCain : QuestActivity
 {
+    /// <inheritdoc/>
+    protected override int LogLineShown => 4;
+
     private static readonly ImmutableArray<ObjectId> Stones =
     [
         ObjectId.CairnStoneAlpha, ObjectId.CairnStoneBeta, ObjectId.CairnStoneGamma,

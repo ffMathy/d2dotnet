@@ -14,6 +14,9 @@ namespace D2Dotnet.Automation.Quests.Act5;
 public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(services)
 {
     /// <inheritdoc/>
+    protected override int LogLineShown => 2;
+
+    /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act5BetrayalOfHarrogath;
 
     /// <inheritdoc/>
