@@ -153,6 +153,12 @@ public sealed partial class SurvivalCheck
                 Drunk = [.. _drinker.Drunk],
             };
             var decision = _policy.Evaluate(full);
+            // A hop is a move, and a beat cannot make one (it would wait within a wait): decided again without it, so the potion
+            // or the way out it stood for is taken here. (run2948 01:31:57-59: 2 s in a step out of the Countess's fire, the
+            // beats' checks every 107 ms at most, no potion drunk and the game not left, full life to dead among her Dark
+            // Stalkers: each check chose the hop and the beat did nothing with it.)
+            if (decision.Action == SurvivalAction.HopAway)
+                decision = _policy.Evaluate(full with { SafeLanding = static () => null });
             if (decision.BeltPotion is { } potion)
                 Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
             // (Not again while she is on her way out already: the waits of the way to town and of leaving the game beat too.)
