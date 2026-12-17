@@ -227,9 +227,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
                 _roles.Panels.ClosePanels();
             }
 
-            // The portal rises in front of the player within a second or so.
+            // The portal rises in front of the player within a second or so: by her, or where she cast it from (a step out of
+            // fire meanwhile takes her away from it).
             var deadline = Now().AddSeconds(3);
-            while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && Player().Position.DistanceTo(o.Position) < 8)))
+            var castAt = Player().Position;
+            while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal
+                       && (Player().Position.DistanceTo(o.Position) < 8 || castAt.DistanceTo(o.Position) < 8))))
             {
                 await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false); // the blows go on while the portal rises
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(150), "TownPortalHome", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -580,13 +583,18 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         int Charges() => ChargesOf(book);
         var before = Charges();
         var cast = false;
+        // Where she stood as the charge went: the portal opens there, and a step out of fire meanwhile takes her away from it.
+        // (Travincal, 17 December 2026: cast at 19:10:14, four hydra step-outs of 10 to 20, and 4 s of waiting by her for a
+        // portal standing where she had been.)
+        Point? castAt = null;
         var started = Now();
         Last = new PortalTimes { Cast = started };
         var deadline = started.AddSeconds(4);
         while (Now() < deadline)
         {
             var me = Player();
-            if (_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < 8))
+            if (_reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal
+                    && (me.Position.DistanceTo(o.Position) < 8 || castAt is { } at && at.DistanceTo(o.Position) < 8)))
             {
                 Log(_logger, $"Town portal open {(Now() - started).TotalMilliseconds:F0} ms after the first key.");
                 return true;
@@ -594,7 +602,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
 
             await _roles.Upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!cast && Charges() < before)
-                cast = true;
+                (cast, castAt) = (true, me.Position);
             if (cast)
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
