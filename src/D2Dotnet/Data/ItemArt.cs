@@ -28,7 +28,6 @@ public sealed class ItemPicture
 public sealed class ItemArt
 {
     private const string Lists = "data/hd/items/", Sprites = "data/hd/global/ui/items/";
-    private const int HeaderSize = 0x28;
 
     private readonly GameDatabase _data;
     private readonly IGameFileProvider _files;
@@ -70,20 +69,8 @@ public sealed class ItemArt
         return _pictures.GetOrAdd(path, p => Read(_files.ReadFile($"{Sprites}{p}.lowend.sprite")));
     }
 
-    // "SpA1", a version, the first frame's width at 6, the sheet's width and height at 8 and 12, the pixels from 0x28.
-    internal static ItemPicture? Read(byte[]? file)
-    {
-        if (file is not { Length: > HeaderSize } || !file.AsSpan(0, 4).SequenceEqual("SpA1"u8))
-            return null;
-        var bytes = file.AsSpan();
-        int frame = BinaryPrimitives.ReadUInt16LittleEndian(bytes[6..]), width = BinaryPrimitives.ReadInt32LittleEndian(bytes[8..]), height = BinaryPrimitives.ReadInt32LittleEndian(bytes[12..]);
-        if (frame <= 0 || width < frame || height is <= 0 or > 4096 || width > 4096 || file.Length < HeaderSize + width * height * 4)
-            return null;
-        var pixels = new byte[frame * height * 4];
-        for (var y = 0; y < height; y++)
-            bytes.Slice(HeaderSize + y * width * 4, frame * 4).CopyTo(pixels.AsSpan(y * frame * 4));
-        return new ItemPicture(frame, height, pixels);
-    }
+    // The first picture of the sheet (an item has one; a few have their turns after it).
+    internal static ItemPicture? Read(byte[]? file) => SpriteSheet.Frame(file, 0);
 
     // [{"hax": {"asset": "axe/hand_axe"}}, ...]
     private IReadOnlyDictionary<string, string> Load(string list, string property)
