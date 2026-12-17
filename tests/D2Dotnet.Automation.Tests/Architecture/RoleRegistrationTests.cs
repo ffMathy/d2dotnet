@@ -48,6 +48,8 @@ public sealed class RoleRegistrationTests
         [typeof(IObjectUseSteps)] = "the use of an object as a routine (IObjectUse's, which shipped): the ObjectInteractor, registered as IObjectUse",
         [typeof(IStuckHandlerSteps)] = "the same ways out of a stall as routines (IStuckHandler's, which shipped): the Walker's fixed list, as IStuckHandler",
         [typeof(IWarpObstacleHandlerSteps)] = "the same obstacles as routines (IWarpObstacleHandler's, which shipped): the WarpTraveler's fixed list, as IWarpObstacleHandler",
+        [typeof(IMonsterFightSteps)] = "the fight as a routine (IMonsterFight's, which shipped): the FightEngine, registered as IMonsterFight",
+        [typeof(INearbyFightSteps)] = "the fight nearby as a routine (INearbyFight's, which shipped): the AreaClearer, registered as INearbyFight",
         [typeof(IWarpObstacleHandler)] = "what is in the way of a warp, a fixed list of the WarpTraveler's registration",
         [typeof(IBossTactic)] = "the boss tactics, a fixed list of the BossFighter's registration (an act's own are its quests')",
         [typeof(IFightTactic)] = "the tactics of a fight, a fixed list of the FightEngine's registration",

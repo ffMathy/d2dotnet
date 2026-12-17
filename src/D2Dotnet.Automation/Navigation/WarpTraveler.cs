@@ -164,7 +164,7 @@ public sealed class WarpTraveler
     /// walked up to and clicked at its selection box (lvlwarp.txt).
     /// </summary>
     public Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
+        new RoutineRunner(_reporter).RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="EnterWarpAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each attempt's fight round her, walk up,

@@ -140,7 +140,11 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   wall the map does not show", "backing off for her mercenary to follow"). The way into a level too
   (`WarpTraveler.EnterWarp`: each attempt's fight round her, walk up and click; its obstacles `IWarpObstacleHandlerSteps`
   beside the shipped `IWarpObstacleHandler`, "pulling the lever that opens the way"; the `AroundClearer`'s `ClearAround`
-  and `ClearWayIn`), and the leg that waits in town while the computer is too busy: Navigation is done. Next: Combat, Town,
+  and `ClearWayIn`), and the leg that waits in town while the computer is too busy: Navigation is done. In Combat the
+  fight with one monster (`IMonsterFightSteps.Fight` beside the shipped `IMonsterFight`, nested through `Fights.With`) and
+  with what is near (`INearbyFightSteps.FightNearby`, through `NearbyFights.Within`, each monster's fight nested in turn,
+  the wait for her mercenary against what she cannot hurt a mark a look), nested by the walk, its errands, the explorer
+  and the way into a level. Next: the tactics, Town,
   Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
 - **Leaves stay Tasks.** What has no steps of its own (a wait for the game, as the `AreaTransitionWaiter`'s for the
   loading screen; one click, one cast, one potion; a computation beside the flow) is not a routine: the routine that calls it

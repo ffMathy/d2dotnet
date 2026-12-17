@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Combat;
 // (the attack's Selected: Bot.Combat.Selected); the same calls in the same order.
 
 /// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
-public sealed class FightEngine : IMonsterFight
+public sealed class FightEngine : IMonsterFightSteps
 {
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -123,7 +123,18 @@ public sealed class FightEngine : IMonsterFight
     public Localization? Names { get; init; }
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
-    public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default)
+    public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
+        new RoutineRunner(_reporter).RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
+
+    /// <summary>
+    /// <see cref="FightAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the task "fighting the Flayer", a mark
+    /// before each round; what is noted before and after the rounds (the pictures, the log line, a give-up) as before.
+    /// </summary>
+    /// <param name="id">The monster.</param>
+    /// <param name="seconds">The longest the fight lasts.</param>
+    public Routine Fight(UnitId id, int seconds = 12) => cancellationToken => FightCore(id, seconds, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(UnitId id, int seconds, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
@@ -151,8 +162,9 @@ public sealed class FightEngine : IMonsterFight
         var outcome = new StrongBox<string>("gave up");
         // (A routine, the task "fighting the Flayer" of the panel's tree: docs/architecture/supervisor.md, every action a routine.)
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
-        await new RoutineRunner(_reporter).RunAsync(Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
-            ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct)), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
+                           ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
         if (outcome.Value is "gave up" or "no shot")

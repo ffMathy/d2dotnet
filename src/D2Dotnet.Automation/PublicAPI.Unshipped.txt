@@ -2444,3 +2444,13 @@ D2Dotnet.Automation.Navigation.WarpObstacleSteps
 D2Dotnet.Automation.Navigation.WarpTraveler.EnterWarp(D2Dotnet.Point around, D2Dotnet.AreaId destination, D2Dotnet.Point? entry = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.WarpObstacleSteps.RunAsync(D2Dotnet.Automation.Navigation.IWarpObstacleHandlerSteps! handler, D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
 D2Dotnet.Automation.Navigation.HeldUpLeg.Take(D2Dotnet.Automation.Navigation.TravelState! state, System.Runtime.CompilerServices.StrongBox<bool>! took) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.AreaClearer.FightNearby(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.FightEngine.Fight(D2Dotnet.Game.UnitId id, int seconds = 12) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.Fights
+D2Dotnet.Automation.Combat.IMonsterFightSteps
+D2Dotnet.Automation.Combat.IMonsterFightSteps.Fight(D2Dotnet.Game.UnitId id, int seconds = 12) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.INearbyFightSteps
+D2Dotnet.Automation.Combat.INearbyFightSteps.FightNearby(int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.NearbyFights
+static D2Dotnet.Automation.Combat.Fights.With(D2Dotnet.Automation.Combat.IMonsterFight! fight, D2Dotnet.Game.UnitId id, int seconds = 12) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Combat.NearbyFights.Within(D2Dotnet.Automation.Combat.INearbyFight! fight, int range, System.Func<D2Dotnet.Game.Monster!, bool>? worth = null) -> D2Dotnet.Automation.Steps.Routines.Routine!

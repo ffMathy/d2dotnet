@@ -45,7 +45,7 @@ public sealed class BeltRefillInterjection : IInterjectionSteps
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; stage 64: the refill, which opens the inventory, awaited.)</remarks>
     /// <inheritdoc/>
     public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        new RoutineRunner().RunAsync(Run(context), cancellationToken: cancellationToken);
+        new RoutineRunner(_reporter).RunAsync(Run(context), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
     public Routine Run(InterjectionContext context)

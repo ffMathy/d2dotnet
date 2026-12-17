@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.World;
@@ -20,10 +22,22 @@ internal static class CombatRoles
         fight.FightAsync(target.Id, seconds: 60, cancellationToken);
     #endregion
 
+    #region IMonsterFightSteps
+    // The same minute as a routine: "fighting the Flayer" with a mark a round, then the pick-up, both under one task.
+    public static Routine FightThenLoot(IMonsterFight fight, INearbyLoot loot, Monster target) =>
+        Routines.Under("the Flayer by the waypoint", Fights.With(fight, target.Id, seconds: 60)
+            .Then(Routines.Do("picking up what it dropped", loot.PickUpNearbyAsync)));
+    #endregion
+
     #region INearbyFight
     // What is within 25 subtiles, the elites only.
     public static Task ElitesAsync(INearbyFight fight, CancellationToken cancellationToken) =>
         fight.FightNearbyAsync(25, worth: m => m.IsElite, cancellationToken);
+    #endregion
+
+    #region INearbyFightSteps
+    // The same as a routine: each elite's fight a task of the tree, the whole ended between two of them when asked.
+    public static Routine Elites(INearbyFight fight) => NearbyFights.Within(fight, 25, worth: m => m.IsElite);
     #endregion
 
     #region ICharacterProfileProvider

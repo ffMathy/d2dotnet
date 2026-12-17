@@ -47,8 +47,10 @@ public sealed partial class Walker : IWalkerSteps
 {
     private readonly HeartbeatPlayer _player;
 
-    // The walk's rounds run as a routine (the panel's step is the walker's own, told at each part of a round).
-    private readonly RoutineRunner _chores = new();
+    // The walk's rounds run as a routine (the panel's step is the walker's own, told at each part of a round), with the panel's
+    // reporter: what is nested in the walk as a task of the tree (a fight on the way, a door) shows only through the runner
+    // that runs the whole (a nested routine's marks reach the panel by the outermost runner alone).
+    private readonly RoutineRunner _chores;
     private readonly MonsterQueries _monsters;
     private readonly PanelCloser _panels;
     private readonly GameReader _reader;
@@ -118,6 +120,7 @@ public sealed partial class Walker : IWalkerSteps
         ArgumentNullException.ThrowIfNull(interjections);
         (_player, _reader, _clock, _reporter, _planner, _teleport, _walk, _interjections) =
             (player, reader, clock, reporter, planner, teleport, walk, interjections);
+        _chores = new RoutineRunner(reporter);
         (_monsters, _panels) = (monsters, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _blinks = blinks is { Count: > 0 } ? blinks : [teleport];
@@ -449,7 +452,8 @@ public sealed partial class Walker : IWalkerSteps
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        await _fight.Value.FightNearbyAsync(12, PassingBy ? static _ => true : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await foreach (var mark in NearbyFights.Within(_fight.Value, 12, PassingBy ? static _ => true : null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                            yield return mark;
                         continue;
                     }
                 }
@@ -516,7 +520,8 @@ public sealed partial class Walker : IWalkerSteps
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     // (On her way to something: only until those left there are no danger any more.)
-                    await _fight.Value.FightNearbyAsync(sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await foreach (var mark in NearbyFights.Within(_fight.Value, sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
                     hopper?.NotePart("a fight", stop: true);
                     // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
                     if (PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)

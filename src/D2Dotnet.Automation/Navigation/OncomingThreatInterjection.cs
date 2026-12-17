@@ -76,11 +76,13 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
     public Routine Run(InterjectionContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("", cancellationToken => RunCoreAsync(context, cancellationToken));
+        // (No words: each fight tells the panel itself, "fighting the Flayer".)
+        return cancellationToken => RunCore(context, cancellationToken);
     }
 
-    private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> RunCore(InterjectionContext context, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
+        yield return new RoutineMark("");
         var walker = context.Walker;
         var session = context.Session;
         // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is
@@ -110,16 +112,20 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
             if (oncoming.Count > 0)
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
-                await _fight.Value.FightNearbyAsync(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in NearbyFights.Within(_fight.Value, ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 me = _player.Player();
             }
 
             if (passing && !hemmed)
-                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => worth(m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in NearbyFights.Within(_fight.Value, ThreatTracker.FightRange, m => worth(m) && !HopsAgain())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             else if (!_walk.Travelling || hemmed)
-                await _fight.Value.FightNearbyAsync(_walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in NearbyFights.Within(_fight.Value, _walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             else if (!walker.TeleportTravel(me))
-                await _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in NearbyFights.Within(_fight.Value, ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
         }
     }
 }

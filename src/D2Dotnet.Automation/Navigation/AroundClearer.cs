@@ -81,8 +81,8 @@ public sealed class AroundClearer
             left.Value = there;
             if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
                 yield break;
-            yield return new RoutineMark("fighting what guards the way in");
-            await _fight.Value.FightNearbyAsync(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Routines.Under("fighting what guards the way in", NearbyFights.Within(_fight.Value, Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
     }
 
@@ -109,8 +109,8 @@ public sealed class AroundClearer
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
         {
-            yield return new RoutineMark("fighting what is close by");
-            await _fight.Value.FightNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Routines.Under("fighting what is close by", NearbyFights.Within(_fight.Value, 10))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
     }
 }

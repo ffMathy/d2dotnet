@@ -231,7 +231,7 @@ public sealed class LevelExplorer : ILevelExplorer
             var there = next is { } room
                 ? Walks.To(_walker, grid, rooms[room], arriveWithin: 8, fight: true, until: until)
                 : Walks.To(_walker, grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString())
-                    .Then(Routines.Do($"fighting the {leader.Class}", ct => _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: ct)));
+                    .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange));
             // (The room as a task of the tree, the walk there and its errands under it.)
             await foreach (var mark in Routines.Under(doing, there).Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
@@ -258,8 +258,8 @@ public sealed class LevelExplorer : ILevelExplorer
         _passed = null;
         if (until?.Invoke() != true)
         {
-            yield return new RoutineMark("fighting what is left near her");
-            await _fight.Value.FightNearbyAsync(range: 30, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Routines.Under("fighting what is left near her", NearbyFights.Within(_fight.Value, 30))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         if (ClearingAll && until is null)
@@ -303,7 +303,7 @@ public sealed class LevelExplorer : ILevelExplorer
             Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
             var stuck = new StrongBox<NavigationStuckException?>();
             var back = Routines.Under($"back to where a {kind} was last seen", Walks.To(_walker, grid, at, arriveWithin: 8, fight: true)
-                .Then(Routines.Do("fighting what is there", ct => _fight.Value.FightNearbyAsync(ThreatTracker.FightRange, cancellationToken: ct))));
+                .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange)));
             await foreach (var mark in back.Catching(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (stuck.Value is { } stall)
