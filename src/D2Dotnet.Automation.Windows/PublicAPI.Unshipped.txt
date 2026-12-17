@@ -7,3 +7,4 @@ D2Dotnet.Automation.Windows.WindowMessageInput.AimAtWorld((int X, int Y) screen)
 static D2Dotnet.Automation.Windows.Interop.SendNotify(nint window, uint message, nint wParam, nint lParam) -> bool
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.CastUnderWay.get -> System.Func<System.TimeSpan?>?
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.CastUnderWay.init -> void
+D2Dotnet.Automation.Windows.WindowMessageInput.PressBeside(int virtualKey) -> void

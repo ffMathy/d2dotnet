@@ -46,6 +46,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
 
 - Her life is looked at every 50 ms, in every wait, by the heartbeat: potions by a controller that weighs what she loses
   a second against what each potion gives, a rejuvenation in a burst, and town or a new game when nothing else saves her.
+  A potion goes at once, beside a cast under way, as a player drinks while casting: it never waits for a click to end
+  (only for a Shift-held one, so it is not given to her mercenary).
 - **A watch of her own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at her
   life every 50 ms: it drinks for her, and when she must leave it opens the game's menu, which stops the game at once.
 - **A teleport away first**, to a spot clear of the monsters with her potions drunk there, but only while she would

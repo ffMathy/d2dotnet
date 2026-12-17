@@ -26,7 +26,7 @@ namespace D2Dotnet.Automation.Windows;
 /// </remarks>
 public sealed partial class WindowMessageInput(
     GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
-    ILogger<WindowMessageInput>? logger = null) : IGameInput
+    ILogger<WindowMessageInput>? logger = null) : IGameInput, IKeysBeside
 {
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
@@ -103,8 +103,35 @@ public sealed partial class WindowMessageInput(
         }
     });
 
-    // Shift as the game reads it: the hook's (the real key is never pressed).
-    private void HoldShift(bool down) => hook.Shift(down);
+    // Shift as the game reads it: the hook's (the real key is never pressed). Counted, for a key sent beside it.
+    private void HoldShift(bool down)
+    {
+        hook.Shift(down);
+        Volatile.Write(ref _shiftHeld, down);
+    }
+
+    private bool _shiftHeld;
+
+    // A Shift-held click lasts its settle and its sends; longer, it is not ending, and a potion now matters more.
+    private static readonly TimeSpan ShiftWaitAtMost = TimeSpan.FromMilliseconds(100);
+
+    /// <summary>
+    /// The key straight to the game, beside any other send (no aim, no hover rest, no burst): only a Shift-held click is let
+    /// finish first, up to 100 ms, so a belt's potion is not given to the mercenary.
+    /// </summary>
+    public void PressBeside(int virtualKey)
+    {
+        for (var until = clock.Time.GetUtcNow() + ShiftWaitAtMost; Volatile.Read(ref _shiftHeld) && clock.Time.GetUtcNow() < until;)
+            clock.Sleep(TimeSpan.FromMilliseconds(5), "BackgroundInput.ShiftLetGo");
+        inputs.Record();
+        foreach (var down in new[] { true, false })
+        {
+            var message = down ? KeyDown : KeyUp;
+            var lParam = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (down ? 0 : unchecked((nint)0xC000_0000));
+            if (!Interop.Send(window.Handle, message, virtualKey, lParam))
+                LogNotTaken(_logger, message);
+        }
+    }
 
     public void RightClickStandingStill() => Borrowed(_aim, () =>
     {

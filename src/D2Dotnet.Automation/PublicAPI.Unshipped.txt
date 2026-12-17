@@ -2334,3 +2334,6 @@ static D2Dotnet.Automation.Diagnostics.FlowHung.operator ==(D2Dotnet.Automation.
 D2Dotnet.Automation.Steps.InstrumentedGameInput.Gate.get -> string!
 D2Dotnet.Automation.Diagnostics.Watchdog.Input.get -> D2Dotnet.Automation.Steps.InstrumentedGameInput?
 D2Dotnet.Automation.Diagnostics.Watchdog.Input.init -> void
+D2Dotnet.Automation.Steps.IKeysBeside
+D2Dotnet.Automation.Steps.IKeysBeside.PressBeside(int virtualKey) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.PressBeside(int virtualKey) -> void

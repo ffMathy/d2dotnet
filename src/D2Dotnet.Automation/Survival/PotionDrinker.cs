@@ -74,7 +74,14 @@ public sealed class PotionDrinker
     public DateTime LastFleeToTown { get; private set; } = DateTime.MinValue;
 
     /// <summary>The potions drunk from the belt of late, oldest first: what they still give is reckoned from it.</summary>
-    public IReadOnlyCollection<PotionDrunk> Drunk => _drunk;
+    public IReadOnlyCollection<PotionDrunk> Drunk
+    {
+        get
+        {
+            lock (_drunk)
+                return [.. _drunk];
+        }
+    }
 
     /// <summary>The times above, as the survival policy reads them.</summary>
     public SurvivalTimers Timers => new()
@@ -175,11 +182,20 @@ public sealed class PotionDrinker
     public void DrinkFromBelt(Item potion)
     {
         ArgumentNullException.ThrowIfNull(potion);
-        _input.Press(_keys().UseBelt[potion.Position.X]);
+        var key = _keys().UseBelt[potion.Position.X];
+        // Beside a cast under way, where the input allows (a player drinks while casting): never behind its lock.
+        if (_input is IKeysBeside beside)
+            beside.PressBeside(key.VirtualKey() ?? throw new AutomationStoppedException("A belt slot's key is not bound."));
+        else
+            _input.Press(key);
         var now = _clock.Time.GetUtcNow().UtcDateTime;
-        _drunk.Enqueue(new PotionDrunk(potion.Class, now));
-        while (now - _drunk.Peek().At > DrunkKept)
-            _drunk.Dequeue();
+        // (Drunk by the flow and by the survival watch's thread both.)
+        lock (_drunk)
+        {
+            _drunk.Enqueue(new PotionDrunk(potion.Class, now));
+            while (now - _drunk.Peek().At > DrunkKept)
+                _drunk.Dequeue();
+        }
     }
 
     /// <summary>

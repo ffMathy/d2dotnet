@@ -58,7 +58,8 @@ weaken the test to get code in.
   task. Wait for the thing itself ("until the panel is open"), not for a time.
 - One writer of input at a time: the bot's own flow, and beside it only the survival watch (a belt key, the game's menu for
   a flight) while the flow has not beaten for 100 ms. Every send goes whole through `InstrumentedGameInput`'s lock; no other
-  thread sends. Units are targeted through memory.
+  thread sends. The one exception is a key that needs no aim (a belt's potion, `IKeysBeside`): it goes beside the lock and
+  waits only for a Shift-held click to end, as a player drinks while casting. Units are targeted through memory.
 - Interrupts (`LowLife`, `NeedTown`, `Died`, `Stuck`...) are exceptions of the `AutomationInterruptedException` family. Only
   an `IInterruptHandler` catches them; a broad catch carries `when (e is not AutomationInterruptedException)`.
 - No mutable static (`NoMutableStaticsTests`). Each piece of state is the process's, the character's (persisted through a

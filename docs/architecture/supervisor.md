@@ -46,9 +46,10 @@ a single-player game at once, and the flow takes the flight at its next beat (`S
 only keeps the decision for the flow.
 
 Two senders of input, one send at a time: `InstrumentedGameInput` sends under a lock, each send whole (a Shift held
-for it is let go of before the next), so a belt key never falls inside the hook's Shift state. It cannot fall inside
-an `Interact` click's hover window either: that window is a clock wait of the flow, which beats, so the watch stands
-aside. Once the watch has opened the menu, the flow's clicks and keys are held back (`SendThenHold`) until the flow takes
+for it is let go of before the next). A belt's potion is the exception (`IKeysBeside`): it needs no aim and no hover,
+so it goes straight to the game beside any send, as a player drinks while casting, and waits only, up to 100 ms, for a
+Shift-held click to end, so the potion is never given to the mercenary. (09:51, 17 December 2026, the Hell Stony Tomb:
+the watch's potions waited behind a cast's send that never ended, and she died with her belt full.) Once the watch has opened the menu, the flow's clicks and keys are held back (`SendThenHold`) until the flow takes
 the flight, so none lands on the menu's buttons.
 
 ## 7.3 Scopes and when the class is known

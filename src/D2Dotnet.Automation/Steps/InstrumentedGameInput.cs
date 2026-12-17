@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Steps;
 /// that sends it, and moves the generation on once it is sent. (Moved with <see cref="IGameInput"/> into the
 /// library at stage 17; the input counts stay where they were taken, in the input that sends, so they count as before.)
 /// </summary>
-public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput
+public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration generation) : IGameInput, IKeysBeside
 {
     private int _underWay;
 
@@ -115,6 +115,22 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     public void ShiftPressKey(int virtualKey) => Sent(() => input.ShiftPressKey(virtualKey));
 
     public void TypeText(string text) => Sent(() => input.TypeText(text));
+
+    /// <summary>
+    /// Presses the key beside the other sends, outside the gate, when the input it forwards to offers it
+    /// (<see cref="IKeysBeside"/>); otherwise as any other key, through the gate.
+    /// </summary>
+    public void PressBeside(int virtualKey)
+    {
+        if (input is not IKeysBeside beside)
+        {
+            PressKey(virtualKey);
+            return;
+        }
+
+        beside.PressBeside(virtualKey);
+        generation.Advance();
+    }
 
     public T Peek<T>((int X, int Y) screen, Func<T> read)
     {

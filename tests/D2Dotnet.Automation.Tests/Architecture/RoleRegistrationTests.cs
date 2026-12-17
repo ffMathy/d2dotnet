@@ -50,6 +50,7 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
         [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
         [typeof(IObjectTouch)] = "a capability of the IObjectUse, asked of the one registered",
+        [typeof(IKeysBeside)] = "a capability of the IGameInput, asked of the one registered",
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",
         [typeof(IInterruptHandler)] = "the goal runner's handlers, GoalRunner.DefaultHandlers",
         [typeof(IGameLifecycleHandler)] = "what is done around a new game: registered as an IReadOnlyList",
