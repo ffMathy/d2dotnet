@@ -30,21 +30,14 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Diablo_waits_for_the_resistance_that_makes_his_place_safe_and_says_so()
+    public void Diablo_is_tried_as_she_is_and_the_resistance_foreseen_short_is_said()
     {
-        var her = Her(65, cold: -9);
-        var (policy, logger) = Policy(() => her);
+        // (The user, 17 December 2026: "we should never chicken out just based on predictions".)
+        var (policy, logger) = Policy(() => Her(65, cold: -9));
         var diablo = new GoalFakes.StepActivity("Diablo", QuestId.Act4TerrorsEnd);
-        Assert.Equal(66, policy.RequiredLevel(diablo, Context));
-        Assert.Equal("Diablo waits: cold resistance -9, 45 wanted", policy.Why(diablo));
-
-        Assert.Equal(66, policy.RequiredLevel(diablo, Context));
-        Assert.Equal(["Diablo waits: cold resistance -9, 45 wanted (they take 363% of her life in one fight now; no more known)."], logger.Lines);
-
-        // The ring that gives it, put on: he does not wait, whatever her level.
-        her = Her(60, cold: 45);
         Assert.Equal(40, policy.RequiredLevel(diablo, Context));
-        Assert.Null(policy.Why(diablo));
+        Assert.Equal(40, policy.RequiredLevel(diablo, Context));
+        Assert.Equal(["Diablo: tried as she is, though cold resistance -9 is foreseen short of 45 (no more known)."], logger.Lines);
     }
 
     [Fact]
@@ -76,29 +69,25 @@ public sealed class SafePlacePolicyTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Where_no_resistance_is_enough_the_panel_tells_what_they_take()
+    public void Where_no_resistance_is_enough_what_they_take_is_said_and_she_goes()
     {
-        var (policy, _) = Policy(() => Her(65, cold: 75), (_, _) => 2.2);
+        var (policy, logger) = Policy(() => Her(65, cold: 75), (_, _) => 2.2);
         var baal = new GoalFakes.StepActivity("Baal", QuestId.Act5EveOfDestruction);
-        Assert.Equal(66, policy.RequiredLevel(baal, Context));
-        Assert.Equal("Baal waits: the monsters there would take more than her life, over 2 times, in one fight", policy.Why(baal));
-        var (more, _) = Policy(() => Her(65, cold: 75), (_, _) => 24.3);
-        more.RequiredLevel(baal, Context);
-        Assert.Equal("Baal waits: the monsters there would take more than her life, over 24 times, in one fight", more.Why(baal));
+        Assert.Equal(40, policy.RequiredLevel(baal, Context));
+        Assert.Equal(["Baal: tried as she is, though the monsters there are foreseen to take 220% of her life in one fight (no more known)."], logger.Lines);
     }
 
     [Fact]
     public void Where_only_all_of_them_would_do_the_one_that_helps_most_is_named()
     {
         // Fire and cold alike: neither alone brings it under, both do; cold takes the more off.
-        var (policy, _) = Policy(() => Her(65, cold: 0, fire: 35), (her, _) =>
+        var (policy, logger) = Policy(() => Her(65, cold: 0, fire: 35), (her, _) =>
             PlaceDanger.TooMuch / 0.6 * (0.2 + (0.6 * (75 - Math.Min(75, (her.GetStat(StatId.ColdResist) ?? 0) - 40)) / 75) + (0.45 * (75 - Math.Min(75, (her.GetStat(StatId.FireResist) ?? 0) - 40)) / 40)));
         var diablo = new GoalFakes.StepActivity("Diablo", QuestId.Act4TerrorsEnd);
-        Assert.Equal(66, policy.RequiredLevel(diablo, Context));
-        Assert.Equal("Diablo waits: cold resistance 0, 75 wanted", policy.Why(diablo));
+        Assert.Equal(40, policy.RequiredLevel(diablo, Context));
+        Assert.StartsWith("Diablo: tried as she is, though cold resistance 0 is foreseen short of 75", Assert.Single(logger.Lines));
     }
 
-    // By the game's own tables, as she was at the two deaths there: the Sanctuary waits, and the Durance for its dolls; the tombs do not.
     [GoldenFact]
     public void The_chaos_sanctuary_and_the_durance_wait_for_her_and_the_tombs_do_not()
     {

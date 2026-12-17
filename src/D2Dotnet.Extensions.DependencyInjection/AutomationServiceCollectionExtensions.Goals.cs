@@ -102,16 +102,13 @@ public static partial class AutomationServiceCollectionExtensions
             ErrandDone = () => sp.Get<IAutomationEvents>().Publish(new RewardsWaiting([.. sp.Get<QuestServices>().Rewards.Waiting().Select(QuestRewards.NameOf)])),
         });
         services.TryAddRole<ILevellingProgress, LevellingActivity>();
-        // What a quest's place is to her before she goes there: too dangerous, and she levels first.
+        // What a quest's place is foreseen to be to her before she goes there: said, never a reason to hold it back.
         services.TryAddSingleton<IPlaceDanger>(sp => new PlaceDanger(sp.Get<IThreatAssessment>()) { Fought = sp.Get<FoughtPlaces>().Known });
         services.TryAddSingleton<IRequiredLevelPolicy>(sp =>
         {
             var tries = new EscalatingLevelPolicy(sp.Get<IActMap>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<ILevellingPlan>(),
                 sp.Get<ILevellingProgress>(), sp.Get<AreaDifficultyMemory>(), logger: sp.Log<EscalatingLevelPolicy>(), store: sp.Get<IHardTriesStore>());
-            return new SafePlacePolicy(tries, sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>())
-            {
-                StillTrying = tries.StillTrying,
-            };
+            return new SafePlacePolicy(tries, sp.Get<IPlaceDanger>(), () => sp.Get<IActMap>().Act.Difficulty, () => sp.Get<GameReader>().ReadMainPlayer(), sp.Log<SafePlacePolicy>());
         });
 
         // What comes before each try, its proofs and the ways out of it.

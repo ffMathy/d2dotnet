@@ -133,7 +133,7 @@ public sealed class MonsterQueries
     private const int LightningEnchanted = (int)MonsterMod.LightningEnchanted;
 
     /// <summary>The level below which deadly monsters are left alone.</summary>
-    public const int DeadlyBelowLevel = 13;
+    public const int DeadlyBelowLevel = 13; // (no longer acted on: nothing foreseen makes her leave or wait, 17 December 2026)
 
     /// <summary>
     /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic

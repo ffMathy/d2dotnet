@@ -318,11 +318,12 @@ public sealed class WarpTraveler
         throw new NavigationStuckException($"Could not find the entrance to {destination} near {around}.");
     }
 
-    // What guards the way in fought first; still deadly: another place, not the click.
+    // What guards the way in fought first; then the way taken, whatever is foreseen of what is left (the user, 17 December
+    // 2026: "we should never chicken out just based on predictions"; she leaves on what is taken from her, not on a forecast).
     private async Task WayInAsync(Point warp, AreaId destination, CancellationToken cancellationToken)
     {
         if (await _around.ClearWayInAsync(warp, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
-            throw new TooDangerousException($"The way into {destination} is guarded: {guarded.Reason}. Not taking it.");
+            NavigationLog.Line(_logger, $"The way into {destination} is still guarded ({guarded.Reason}): taking it all the same.");
     }
 
     private void LogOther(AreaId destination) => LogOther(_logger, Player().Area, destination);

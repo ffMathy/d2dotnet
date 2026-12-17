@@ -23,7 +23,7 @@ code.
 - **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif, Tyrael) will not take her, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. What the
-  monsters of a quest's place are foreseen to do to her holds it back only once those first tries have failed.
+  monsters of a quest's place are foreseen to do to her is said in the log and never holds it back: only her real tries do.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only.
 - **Runs** for a runeword's runes (the Countess), put off while she is short of the level they ask.
@@ -33,8 +33,9 @@ code.
 Every monster, pack and area is judged against her own stats by the game's tables: harmless, a nuisance, a danger or
 deadly. Packs are measured as she fights them (what they took, how often each kind strikes), and what was said of a place
 is held against what it really took on her last tries there. A place is shut only after several tries prove it too much.
-A lightning-enchanted monster judged deadly to fight makes her leave the game only when it is near or on its way to her;
-one further than 10 that keeps its distance is left alone, and she goes on with what she came for.
+What is foreseen never makes her leave or turn back: not a lightning-enchanted monster judged deadly to fight, not a way
+into an area still guarded after she fought at it. She leaves on what is really taken from her, when her potions cannot
+keep up with it.
 Monsters immune to all her skills get a Lower Resist first where her build carries one (a Sorceress, from Nightmare and
 level 30, from a wand on her weapon swap: it breaks an immunity just over 100), then are left to her mercenary: she comes up near enough for him to fight them (he
 follows her) and keeps clear of their reach. Only those she could reach count: one round a wall, which he would not go

@@ -70,16 +70,6 @@ public sealed class AreaClearer : INearbyFight
     /// <summary>The clock she waits on while her mercenary kills what she cannot hurt (null: she does not wait for him).</summary>
     public IGameClock? Clock { get; init; }
 
-    /// <summary>
-    /// Which monsters come at her: a deadly one that keeps its distance is left alone rather than the game left (null: any
-    /// deadly one in sight ends the stay).
-    /// </summary>
-    public MonsterMotionTracker? Motion { get; init; }
-
-    // A deadly one further than this, not coming closer, is kept off rather than fled: a lightning-enchanted Night Lord 14 away,
-    // said to take 60% of her life only if she fought it, ended six tries at the High Council it had no part in (Travincal, Hell,
-    // 17 December 2026). Nearer than this its charged bolts reach her.
-    private const int DeadlyKeptOffBeyond = 10;
 
     // (Hell's Den of Evil, run2907 13:20-13:27: its fire immunes left alive at each pass, the level never cleared, she went
     // back to Akara and in again eight times. Her mercenary kills them while she stands clear; given up on when none of them
@@ -182,24 +172,6 @@ public sealed class AreaClearer : INearbyFight
         return true;
     }
 
-    // One her own hits make deadly: the lightning-enchanted whose bolts would kill her before it is dead.
-    // (A level told it before, 13: a Barbarian of 12 with a full life fled what a Sorceress of 13 died of.)
-    // One that stays further off than its bolts reach and is not on its way to her.
-    private bool KeepsOff(MainPlayer her, Monster monster) =>
-        Motion is { } motion && her.Position.DistanceTo(monster.Position) > DeadlyKeptOffBeyond && !motion.ComesCloser(monster, her.Position);
-
-    private bool TooDeadly(MainPlayer her, Monster monster) =>
-        _monsters.IsDeadly(monster) && (Engagement is { } e
-            ? e.Of(her, her.Position, [monster], ThreatStay.Fighting).Grade == ThreatGrade.Deadly
-            : her.Level < MonsterQueries.DeadlyBelowLevel);
-
-    // What the forecast said of one that made her leave, to be held against what it does (run2773 08:00:13: a lightning-enchanted
-    // Venom Lord 18 away ended a Terror's End try; nothing told how much it was said to take).
-    private string Forecast(MainPlayer her, Monster monster) =>
-        Engagement?.Of(her, her.Position, [monster], ThreatStay.Fighting) is { } said
-            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" (said: {said.LifeShare * 100:0}% of her life in {said.Seconds:0.0} s, {said.LifePerSecond:0} a second; {said.Reason})")
-            : "";
-
     private string Step
     {
         get => _reporter.Step;
@@ -227,17 +199,9 @@ public sealed class AreaClearer : INearbyFight
         while (true)
         {
             Step = $"{outer} (looking for a fight)";
-            if (!_walk.Retreating && _player.Player() is var me
-                && _monsters.Enemies(me.Position, 25).Where(m => TooDeadly(me, m)).ToList() is { Count: > 0 } deadlies)
-            {
-                foreach (var far in deadlies.Where(m => KeepsOff(me, m) && skipped.Add(m.Id)))
-                    CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance,
-                        $"{far.Class} (deadly to her{Forecast(me, far)}) is {me.Position.DistanceTo(far.Position):F0} away and keeps its distance: left alone, not fought.");
-            }
-
-            if (!_walk.Retreating && _player.Player() is var me2
-                && _monsters.Enemies(me2.Position, 25).FirstOrDefault(m => TooDeadly(me2, m) && !KeepsOff(me2, m)) is { } deadly)
-                throw new TooDangerousException($"{deadly.Class} (lightning enchanted, mods [{string.Join(", ", deadly.Mods)}]) is {me2.Position.DistanceTo(deadly.Position):F0} away; too dangerous {(Engagement is null ? $"below level {MonsterQueries.DeadlyBelowLevel}" : $"for her at level {me2.Level}")}{Forecast(me2, deadly)}.");
+            // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
+            // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of her life, ended six tries at
+            // the High Council. She leaves on what is taken from her, by the survival watch.)
             var player = _player.Player();
             var grid = _grid.GridHere();
             // (One on the run to blow up at her is shot on its way, from as far as she sees it.)

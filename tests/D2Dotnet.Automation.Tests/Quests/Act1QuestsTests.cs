@@ -143,7 +143,6 @@ public sealed class Act1QuestsTests
         bot.Carry(ItemId.ScrollOfInifuss);
         var quest = new SearchForCain(services, progress);
 
-        Assert.Equal(MonsterQueries.DeadlyBelowLevel, quest.MinimumLevel(Context));
         Assert.Equal([MonsterId.Akara], quest.RewardGivers);
         await quest.RunAsync(Context);
 
