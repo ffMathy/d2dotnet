@@ -257,8 +257,15 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new TeleportPlanner(sp.GetRequiredService<HeartbeatPlayer>(), sp.GetRequiredService<IClientArea>(),
             sp.GetRequiredService<IGameClock>(), sp.GetRequiredService<TeleportOptions>(), sp.GetService<ILogger<TeleportPlanner>>())
         {
-            // (The enemies within two screens of her, each landing weighed by those near it.)
-            Enemies = () => [.. sp.GetRequiredService<MonsterQueries>().Enemies(sp.GetRequiredService<HeartbeatPlayer>().Player().Position, 80).Select(m => m.Position)],
+            // (The enemies within two screens of her, each with how far it comes in one cast of hers (its pace from the tables,
+            // her faster cast rate's frames): each landing weighed by those that can be near it as she lands.)
+            Enemies = () =>
+            {
+                var her = sp.GetRequiredService<HeartbeatPlayer>().Player();
+                var strength = sp.GetRequiredService<MonsterStrength>();
+                return [.. sp.GetRequiredService<MonsterQueries>().Enemies(her.Position, 80).Select(m =>
+                    (m.Position, strength.Of(m.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(m) is > 0 and var pace ? pace * her.CastingFrames / 25.0 : 0))];
+            },
         });
 
         // Every role above these (stage 69, step 21: were built by hand by the SampleBot's Bot), one each, resolved on first

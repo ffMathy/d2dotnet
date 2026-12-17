@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
@@ -162,13 +163,25 @@ public sealed partial class Walker : IWalker
 
     // (Not where the trip ends: there she stands among them all the same, and what she can fight is fought from here.)
     private bool PackToPass(MainPlayer me, Point landing, Point target) =>
-        Passing && !TripEnds(landing, target, TeleportHop) && Enemies(me.Position, TeleportHop + 20).Count(m => landing.DistanceTo(m.Position) <= PackWithin(tripEnds: false)) >= 2;
+        Passing && !TripEnds(landing, target, TeleportHop) && Enemies(me.Position, TeleportHop + 20).Count(m => landing.DistanceTo(m.Position) - Comes(me, m) <= PackWithin(tripEnds: false)) >= 2;
 
     /// <summary>
     /// Which monsters are worth stopping for, and what those where a hop lands are to her (null: the packs are counted, four
     /// of any kind).
     /// </summary>
     public Engagement? Engagement { get; init; }
+
+    /// <summary>
+    /// What each monster is, for how fast it comes at her: a pack is looked for where it will be as she lands, not where it
+    /// stood as she cast. Null: where it stands.
+    /// </summary>
+    public MonsterStrength? Strength { get; init; }
+
+    // How far a monster comes in the time a hop takes her to land and look round (her cast, from her faster cast rate, and one
+    // more): the Zealots and Hierophants of Travincal ran 10 in it at her landing, 17 December 2026, 19:31:40, when none were
+    // within 12 of it as she cast, and took her from 100% to 58% in two seconds.
+    private double Comes(MainPlayer me, Monster monster) =>
+        Strength?.Of(monster.Class, Difficulty.Normal, 0, MonsterType.Normal)?.PaceOf(monster) is > 0 and var pace ? pace * 2 * me.CastingFrames / 25.0 : 0;
 
     // On her way to something, or after champions and chests: what is no danger is passed by.
     private bool PassingBy => Engagement is { Purpose: not FieldPurpose.Monsters };
@@ -194,7 +207,7 @@ public sealed partial class Walker : IWalker
     private int PackAt(MapGrid grid, IReadOnlyList<Point> reach, int sight, int within, int most, bool ends)
     {
         var me = Player();
-        var there = Enemies(me.Position, sight).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) <= within)
+        var there = Enemies(me.Position, sight).Where(m => !InTheWall(m) && !_monsters.IsImmune(me, m) && !_blacklist.GivenUp(m.Id) && reach.Any(p => p.DistanceTo(m.Position) - Comes(me, m) <= within)
             && FightableFromHere(grid, me, m)).ToList();
         if (!PassingBy)
             return there.Count >= most ? there.Count : 0;

@@ -61,25 +61,36 @@ public sealed partial class TeleportPlanner
     // (The user, 17 December 2026: "She seems to also teleport straight into a pack of monsters. The A* pathfinding for teleport
     // should heavily penalize monsters and monster packs." The Ruined Temple, 16:56:53: the path planned on arriving, its second
     // landing 0 known within 12; fourteen there when she landed.)
-    public Func<IReadOnlyList<Point>>? Enemies { get; init; }
+    // (The user, the same day: "couldn't the monster penalty for the pathfinding be multiplied by the monster's speed, so we
+    // take even further jumps away?" Each comes with how far it goes in one cast of hers: a landing is weighed by where it can
+    // be when she lands there, Travincal's Zealots and Hierophants 10 nearer than they stood.)
+    public Func<IReadOnlyList<(Point At, double Comes)>>? Enemies { get; init; }
 
     // What landing among them costs, in hops: a monster within Close a whole hop, one within Near some of one; a pack at most
     // MostForMonsters (a few hops round are worth more than a landing in a pack, which costs a fight or a flight).
     private const int Close = 6, Near = 12;
     private const float ForNear = 0.4f, MostForMonsters = 8;
     private float _monstersWeighed;
-    private IReadOnlyList<Point> _known = [];
+    private IReadOnlyList<(Point At, double Comes)> _known = [];
 
-    private float MonsterCost(Point landing)
+    // What landing there costs, the landing the hops-th on the way: each monster is as near as it can come in the casts until
+    // then (three at most: one farther off has not seen her yet).
+    private float MonsterCost(Point landing, int hops)
     {
         var cost = 0f;
-        foreach (var m in _known)
-            if (m.DistanceTo(landing) is var off && off <= Near)
+        var casts = Math.Min(hops + 1, 3);
+        foreach (var (m, comes) in _known)
+            if (m.DistanceTo(landing) - comes * casts is var off && off <= Near)
                 cost += off <= Close ? 1 : ForNear;
         return Math.Min(MostForMonsters, cost);
     }
 
-    private float MonsterCost(IEnumerable<Point> landings) => Enemies is null ? 0 : landings.SkipLast(1).Sum(MonsterCost);
+    // (The search gives a landing alone: the hops to it are its distance from where she stands over a hop's reach.)
+    private float MonsterCost(Point landing) => MonsterCost(landing, (int)(_plannedFrom.DistanceTo(landing) / Math.Max(1, _options.Reach)));
+
+    private Point _plannedFrom;
+
+    private float MonsterCost(IEnumerable<Point> landings) => Enemies is null ? 0 : landings.SkipLast(1).Sum(p => MonsterCost(p));
 
     /// <summary>The teleport path followed now (each landing, not where she stood), or null.</summary>
     public IReadOnlyList<Point>? Path => _teleportPath;
@@ -171,6 +182,7 @@ public sealed partial class TeleportPlanner
         var at = me.Position;
         var next = -1;
         _known = Enemies?.Invoke() ?? [];
+        _plannedFrom = at;
         if (_teleportPath is { } plan && _teleportTarget == target && _teleportArea == me.Area)
         {
             if (at.DistanceTo(_teleportFrom) <= _options.AtLandingWithin)

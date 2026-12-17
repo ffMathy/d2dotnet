@@ -88,6 +88,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Costs = her => sp.Get<HazardService>().Costs(her),
             Engagement = sp.Get<Engagement>(),
+            Strength = sp.Get<MonsterStrength>(),
         });
         services.TryAddRole<IWalker, Walker>();
 

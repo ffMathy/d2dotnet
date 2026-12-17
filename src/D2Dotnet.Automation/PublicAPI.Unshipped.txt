@@ -1057,6 +1057,8 @@ D2Dotnet.Automation.Navigation.Walker.Costs.get -> System.Func<D2Dotnet.Game.Mai
 D2Dotnet.Automation.Navigation.Walker.Costs.init -> void
 D2Dotnet.Automation.Navigation.Walker.Engagement.get -> D2Dotnet.Automation.Combat.Engagement?
 D2Dotnet.Automation.Navigation.Walker.Engagement.init -> void
+D2Dotnet.Automation.Navigation.Walker.Strength.get -> D2Dotnet.Data.MonsterStrength?
+D2Dotnet.Automation.Navigation.Walker.Strength.init -> void
 D2Dotnet.Automation.Navigation.WarpStand
 D2Dotnet.Automation.Persistence.AreaYield
 D2Dotnet.Automation.Persistence.AreaYield.<Clone>$() -> D2Dotnet.Automation.Persistence.AreaYield!
@@ -2369,7 +2371,7 @@ D2Dotnet.Automation.Combat.FightEngine.Names.init -> void
 D2Dotnet.Automation.Quests.QuestServices.UntilLandedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Combat.OutOfThePack.Reserve.get -> System.Func<D2Dotnet.Game.MainPlayer!, double>?
 D2Dotnet.Automation.Combat.OutOfThePack.Reserve.init -> void
-D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
+D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.get -> System.Func<System.Collections.Generic.IReadOnlyList<(D2Dotnet.Point At, double Comes)>!>?
 D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.init -> void
 D2Dotnet.Automation.Diagnostics.IScreenRecording
 D2Dotnet.Automation.Diagnostics.IScreenRecording.Dump(string! reason) -> string?
