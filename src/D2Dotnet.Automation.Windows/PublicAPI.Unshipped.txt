@@ -8,3 +8,17 @@ static D2Dotnet.Automation.Windows.Interop.SendNotify(nint window, uint message,
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.CastUnderWay.get -> System.Func<System.TimeSpan?>?
 D2Dotnet.Automation.Windows.MemoryUnitTargeter.CastUnderWay.init -> void
 D2Dotnet.Automation.Windows.WindowMessageInput.PressBeside(int virtualKey) -> void
+D2Dotnet.Automation.Windows.GameRecording
+D2Dotnet.Automation.Windows.GameRecording.Dump(string! reason) -> string?
+D2Dotnet.Automation.Windows.GameRecording.GameRecording(System.Func<D2Dotnet.Screen.Screenshot!>! capture, string! screenshots, string! dataFolder, D2Dotnet.Automation.Diagnostics.IAutomationEvents! events, D2Dotnet.Automation.Windows.GameRecordingOptions! options, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Windows.GameRecording!>? logger = null) -> void
+D2Dotnet.Automation.Windows.GameRecording.RequestFile.get -> string!
+D2Dotnet.Automation.Windows.GameRecordingOptions
+D2Dotnet.Automation.Windows.GameRecordingOptions.Enabled.get -> bool
+D2Dotnet.Automation.Windows.GameRecordingOptions.Enabled.set -> void
+D2Dotnet.Automation.Windows.GameRecordingOptions.GameRecordingOptions() -> void
+D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.get -> int
+D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.set -> void
+D2Dotnet.Automation.Windows.GameScreenshots.Capture() -> D2Dotnet.Screen.Screenshot!
+const D2Dotnet.Automation.Windows.GameRecording.RequestFileName = "dump-recording" -> string!
+override D2Dotnet.Automation.Windows.GameRecording.Start() -> void
+static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddGameRecording(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<D2Dotnet.Automation.Windows.GameRecordingOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!

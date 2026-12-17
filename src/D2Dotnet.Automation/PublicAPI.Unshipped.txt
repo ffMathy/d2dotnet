@@ -2373,3 +2373,5 @@ D2Dotnet.Automation.Combat.OutOfThePack.Reserve.get -> System.Func<D2Dotnet.Game
 D2Dotnet.Automation.Combat.OutOfThePack.Reserve.init -> void
 D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.get -> System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
 D2Dotnet.Automation.Movement.TeleportPlanner.Enemies.init -> void
+D2Dotnet.Automation.Diagnostics.IScreenRecording
+D2Dotnet.Automation.Diagnostics.IScreenRecording.Dump(string! reason) -> string?

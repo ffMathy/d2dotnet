@@ -12,7 +12,8 @@ dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
 
   (no flag)        plays; the End key stops it
   --plan           only lists the quests and their state, and sends no input
-  --trail          plays, with a screenshot every three seconds and at each key moment
+  --trail          plays, with a screenshot every three seconds and at each key moment, and a recording of
+                   the last ten seconds written out at each death and when asked
   --town           goes to town and does the town chores
   --spend-points   spends the unspent stat and skill points, and stops
   --new-game       saves and exits, and starts a new game with the same character
@@ -28,3 +29,8 @@ Two settings come from the environment: `D2_RUN`, a script or a command of `d2do
 
 The game's folder is `C:\Program Files (x86)\Diablo II Resurrected` when none is named. The pictures are kept under
 `%LOCALAPPDATA%\D2Dotnet\screenshots`.
+
+With `--trail` the bot also keeps the game window's last ten seconds in memory, about four frames a second, and writes
+them out under `screenshots\recordings\<time>-<reason>`: a second after each death, and whenever the file
+`%LOCALAPPDATA%\D2Dotnet\dump-recording` appears (its text is the reason; the bot deletes it). A watch on the log writes
+that file to keep the seconds before the line it waited for.

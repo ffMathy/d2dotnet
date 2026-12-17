@@ -7,7 +7,10 @@ stretch, a wrong log line. Stop what you are doing, find why it happened, fix it
 - Fix the root cause, not the symptom. Ask why until the answer is the actual defect (a wrong map, a misread flag, a
   rule that misses a case), and fix that. A retry, a longer wait or a bigger limit is not a fix unless the cause
   really is timing; a fallback that hides the failure is not a fix at all.
-- Prove the cause before fixing it: the log, the screenshots, the game's memory or a diagnostic log line added for it.
+- Prove the cause before fixing it: the log, the screenshots, the recording of the last 10 seconds (the
+  `screen-recording` skill: written at every death, and by any watch that asks), the game's memory or a diagnostic log
+  line added for it. Screenshots every 3 seconds are not always enough: when what matters happens between them, ask for a
+  recording at the moment it happens.
   Never fix a guess; if the evidence is missing, add the logging first, swap it in and read it.
 - Prefer the fix that holds for every case of its kind (every act, difficulty, NPC, item, level) over one for the
   case seen.

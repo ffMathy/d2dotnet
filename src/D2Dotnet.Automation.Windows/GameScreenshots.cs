@@ -79,6 +79,16 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     /// <param name="reason">Why, in a few words.</param>
     public string? Screenshot(string reason) => Save(Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true, wait: true);
 
+    /// <summary>A picture of the game window now, with the overlay laid over it, taken under the same lock as the saved ones.</summary>
+    /// <exception cref="IOException">The picture could not be taken (also <see cref="InvalidOperationException"/>, <see cref="System.ComponentModel.Win32Exception"/>).</exception>
+    public Screenshot Capture()
+    {
+        Screenshot shot;
+        lock (_captureLock)
+            shot = _capture();
+        return _layer?.Layer is { } frame ? shot.WithLayer(frame.Width, frame.Height, frame.Pixels) : shot;
+    }
+
     /// <summary>The provider that made it disposed, however the run ended: <see cref="Flush"/>.</summary>
     // (--screenshot exited with the JPEG still being written on the pool, its path logged and 0 returned.)
     public void Dispose() => Flush();

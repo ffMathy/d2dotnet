@@ -122,6 +122,32 @@ public static class WindowsGameInputServiceCollectionExtensions
     // Her, read as Bot.Player() reads her: the game state invalidated, a heartbeat, the beat's player.
     // (The player returned is the beat's, the one its guards checked, as Bot.Player() returns it: another thread's wait may
     // move the generation on between the beat and a read of the state's player.)
+    /// <summary>
+    /// The recording of the game window's last seconds (<see cref="GameRecording"/>), written out at each death and when asked;
+    /// started with the game's watchers when <see cref="GameRecordingOptions.Enabled"/> is set. Needs the screenshots
+    /// <see cref="AddWindowsGameInput"/> registers.
+    /// </summary>
+    /// <param name="services">The service collection.</param>
+    /// <param name="configure">Whether it runs, and how many seconds it keeps.</param>
+    public static IServiceCollection AddGameRecording(this IServiceCollection services, Action<GameRecordingOptions> configure)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configure);
+        var options = new GameRecordingOptions();
+        configure(options);
+        services.TryAddSingleton(options);
+        services.TryAddSingleton(sp =>
+        {
+            var screenshots = sp.GetRequiredService<GameScreenshots>();
+            return new GameRecording(screenshots.Capture, screenshots.Folder, sp.GetRequiredService<DataFolder>().Path,
+                sp.GetRequiredService<IAutomationEvents>(), sp.GetRequiredService<GameRecordingOptions>(), sp.GetRequiredService<IGameClock>(),
+                sp.GetService<ILogger<GameRecording>>());
+        });
+        services.TryAddSingleton<IScreenRecording>(sp => sp.GetRequiredService<GameRecording>());
+        services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, GameRecording>(sp => sp.GetRequiredService<GameRecording>()));
+        return services;
+    }
+
     private static Func<MainPlayer> HeartbeatPlayer(IServiceProvider services) => () =>
     {
         var heartbeat = services.GetRequiredService<Heartbeat>();

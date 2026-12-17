@@ -54,6 +54,25 @@ public sealed class Screenshot
         }
     }
 
+    /// <summary>The picture at half its width and height, each pixel the mean of the four it stands for (a quarter of the bytes).</summary>
+    public Screenshot Half()
+    {
+        int width = Math.Max(1, Width / 2), height = Math.Max(1, Height / 2);
+        var half = new byte[width * height * 4];
+        for (var y = 0; y < height; y++)
+        {
+            int top = Math.Min(2 * y, Height - 1) * Width * 4, below = Math.Min(2 * y + 1, Height - 1) * Width * 4;
+            for (var x = 0; x < width; x++)
+            {
+                int left = Math.Min(2 * x, Width - 1) * 4, right = Math.Min(2 * x + 1, Width - 1) * 4, to = (y * width + x) * 4;
+                for (var c = 0; c < 4; c++)
+                    half[to + c] = (byte)((_pixels[top + left + c] + _pixels[top + right + c] + _pixels[below + left + c] + _pixels[below + right + c] + 2) / 4);
+            }
+        }
+
+        return new Screenshot(width, height, half);
+    }
+
     /// <summary>A part of the picture.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The part is not inside the picture.</exception>
     public Screenshot Crop(Rect area)

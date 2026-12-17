@@ -7,6 +7,7 @@ using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Session;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Town;
+using D2Dotnet.Automation.Windows;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
 using D2Dotnet.Files;
@@ -79,6 +80,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             .AddGameEntrance()
             .AddGameWatchers()
             .AddProofTrail(o => (o.Enabled, o.Seconds) = (options.Trail, options.TrailSeconds))
+            .AddGameRecording(o => o.Enabled = options.Trail)
             .AddOverlay()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         if (await provider.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) is not { } context)
