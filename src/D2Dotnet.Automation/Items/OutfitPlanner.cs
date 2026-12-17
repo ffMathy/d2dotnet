@@ -255,8 +255,12 @@ public sealed partial class OutfitPlanner : IOutfits, IGameLifecycleHandler
     {
         ArgumentNullException.ThrowIfNull(pieces);
         ArgumentNullException.ThrowIfNull(items);
-        var without = Best(player, [.. items.Where(i => pieces.All(p => p.Id != i.Id))]);
-        return Compared(pieces, without, Best(player, [.. items.Where(i => pieces.All(p => p.Id != i.Id)), .. pieces.Select(Had)]));
+        // (Her own list itself when the pieces are none of hers, a shop's goods: its best outfit is then asked of the same
+        // read for every piece, and found once (Best keeps it by the list). A new list each time searched it anew for each
+        // of 53 goods, 0.2 to 0.6 s a shop with none worth it, 17 December 2026.)
+        IReadOnlyList<Item> others = items.Any(i => pieces.Any(p => p.Id == i.Id)) ? [.. items.Where(i => pieces.All(p => p.Id != i.Id))] : items;
+        var without = Best(player, others);
+        return Compared(pieces, without, Best(player, [.. others, .. pieces.Select(Had)]));
     }
 
     /// <summary>Whether <paramref name="item"/> is to be kept for her (see <see cref="IOutfits.Keeps"/>).</summary>
