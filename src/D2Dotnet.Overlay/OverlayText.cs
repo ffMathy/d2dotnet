@@ -35,9 +35,9 @@ public static class OverlayText
             return "waiting for the game to load";
         if (dead)
             return "dead: back to town next";
-        if (!Regex.IsMatch(step, "^(walking|opening) "))
+        if (!Regex.IsMatch(step, "^(walking|opening|clicking|going up to|coming at) "))
             return step;
-        var who = Regex.Match(step, @"^(?:walking to|opening) (\w+?)\d?(?:'s dialog.*| \(.*|)$") is { Success: true } m
+        var who = Regex.Match(step, @"^(?:walking to where|walking to|opening|clicking|going up to|coming at) (\w+?)\d?(?:'s dialog.*| \(.*| from another side| stands|)$") is { Success: true } m
             && Enum.GetNames<MonsterId>().Any(n => Regex.Replace(n, @"\d$", "") == m.Groups[1].Value) ? m.Groups[1].Value : null;
         return menus switch
         {

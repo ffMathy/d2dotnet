@@ -34,6 +34,11 @@ public sealed class OverlayStepTests
     [InlineData("walking to Fara (finding the path)", "NpcShop", "trading with Fara")]
     [InlineData("walking to DeckardCain2 (teleporting)", "NpcInteract", "talking to DeckardCain")]
     [InlineData("opening Fara's dialog, attempt 1", "NpcShop", "trading with Fara")]
+    // (The talk's steps, NpcInteractor.OpenDialog: each names the NPC.)
+    [InlineData("clicking Fara", "NpcShop", "trading with Fara")]
+    [InlineData("going up to Fara", "NpcShop", "trading with Fara")]
+    [InlineData("coming at Fara from another side", "NpcShop", "trading with Fara")]
+    [InlineData("walking to where DeckardCain2 stands", "NpcInteract", "talking to DeckardCain")]
     [InlineData("walking to the Bank (finding the path)", "Stash", "at the stash")]
     [InlineData("walking to the Act2Waypoint", "Waypoint", "at the waypoint")]
     [InlineData("walking to the Act2Waypoint", "Loading", "waiting for the game to load")]

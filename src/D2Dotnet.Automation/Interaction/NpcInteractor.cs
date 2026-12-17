@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Steps;
@@ -100,6 +102,30 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     /// <summary>Walks up to the NPC and clicks them, leaving their dialog open; false when it did not open.</summary>
     public async Task<bool> OpenDialogAsync(MonsterId npc, bool speechIsEnough = false, CancellationToken cancellationToken = default)
     {
+        var opened = new StrongBox<bool>();
+        // (A task of the panel's tree, "talking to Akara", its way there and its clicks the steps under it.)
+        await new RoutineRunner(_reporter).RunAsync(Routines.Under($"talking to {npc}", OpenDialog(npc, opened, speechIsEnough)), cancellationToken: cancellationToken)
+            .ConfigureAwait(false);
+        return opened.Value;
+    }
+
+    /// <summary>
+    /// <see cref="OpenDialogAsync"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark before the way to the
+    /// NPC's town, each walk towards or up to them, and each click; <paramref name="opened"/> says at its end whether their
+    /// dialog opened (or their speech began, when that is enough).
+    /// </summary>
+    /// <param name="npc">Whom to talk to.</param>
+    /// <param name="opened">Set at the end: true when the dialog opened.</param>
+    /// <param name="speechIsEnough">True when a speech begun is enough (a quest's talk).</param>
+    public Routine OpenDialog(MonsterId npc, StrongBox<bool> opened, bool speechIsEnough = false)
+    {
+        ArgumentNullException.ThrowIfNull(opened);
+        return cancellationToken => OpenDialogCore(npc, opened, speechIsEnough, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> OpenDialogCore(MonsterId npc, StrongBox<bool> opened, bool speechIsEnough,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // An NPC of another act's town: there first. (After Countess runs the new game began in the Rogue Encampment,
         // and the Golden Bird's Meshif and Alkor were looked for there, between the stash and the town's middle, twenty
         // times over.)
@@ -108,6 +134,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         if (TownNpcs.NpcTown(npc) is { } npcTown && Player().Area != npcTown)
         {
             Log($"{npc} lives in {npcTown}: going there first.");
+            yield return new RoutineMark($"going to {npcTown}, where {npc} lives");
             await _traveler.TravelToAsync(npcTown, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
@@ -119,7 +146,6 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         var outer = _reporter.Step;
         for (var attempt = 0; attempt < 4; attempt++)
         {
-            _reporter.Step = $"opening {npc}'s dialog, attempt {attempt}";
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
             {
                 // Out of sight (units are in memory only near the player): walk to where the level places the NPC, else
@@ -136,6 +162,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     .ToList();
                 var home = homes[attempt % homes.Count];
                 Log($"{npc} is not in sight: walking to {home}.");
+                yield return new RoutineMark($"walking to where {npc} stands");
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
                 await _walker.WalkToAsync(_grid.GridHere(), home, arriveWithin: 5, fight: false,
@@ -150,6 +177,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             var here = Player().Position;
             if (!spoke && (here.DistanceTo(who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {
+                yield return new RoutineMark(attempt == 0 ? $"going up to {npc}" : $"coming at {npc} from another side");
                 var tried = attempt;
                 var way = grid.FindPathTo(here, p =>
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
@@ -167,6 +195,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             // Greiz, each with her standing 2 away afterwards in her town stance, not walked up, no menu; the next click, from
             // where she stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
             // before). She stands a frame or two after the walk; StopCap caps it.
+            yield return new RoutineMark($"clicking {npc}");
             var walkedUp = Player().Mode;
             await _clock.PollAsync(() => Player().IsIdle, StopCap, "OpenDialog.Stop", cancellationToken).ConfigureAwait(false);
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
@@ -204,14 +233,16 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     if (Now() - clickedAt > NotTakenAfter)
                         Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}).");
                     _reporter.Step = outer;
-                    return true;
+                    opened.Value = true;
+                    yield break;
                 }
 
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through.");
                     _reporter.Step = $"listening to {npc}";
-                    return true;
+                    opened.Value = true;
+                    yield break;
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
@@ -224,7 +255,6 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         }
 
         _proof.Failure($"Could not open {npc}'s dialog.");
-        return false;
     }
 
     // One of the game's frames (25 a second): how often the game can show what a click did.
