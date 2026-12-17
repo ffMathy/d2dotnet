@@ -87,7 +87,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
     }
 
     /// <summary>
-    /// The step most of an idle stretch of several steps went in, for its line: " Most of it in: buying at Lysander's (6100
+    /// The three steps most of an idle stretch of several steps went in, longest first, for its line: " Most of it in: buying at Lysander's (6100
     /// ms)"; empty for a stretch of one step (its line names it already).
     /// </summary>
     /// <param name="stepTimes">The milliseconds seen in each step.</param>
@@ -95,8 +95,10 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
     public static string MostOfIt(IReadOnlyDictionary<string, double> stepTimes, int steps)
     {
         ArgumentNullException.ThrowIfNull(stepTimes);
-        return steps > 1 && stepTimes.Count > 0 && stepTimes.MaxBy(t => t.Value) is var most
-            ? FormattableString.Invariant($" Most of it in: {most.Key} ({most.Value:F0} ms).")
+        // (The three longest, not the longest alone: 687 ms between a pick-up and the next teleport named 186 ms of it, and
+        // where the other 500 went was not said, 17 December 2026.)
+        return steps > 1 && stepTimes.Count > 0
+            ? $" Most of it in: {string.Join(", ", stepTimes.OrderByDescending(t => t.Value).Take(3).Select(t => FormattableString.Invariant($"{t.Key} ({t.Value:F0} ms)")))}."
             : "";
     }
 
