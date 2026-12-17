@@ -16,6 +16,8 @@ D2Dotnet.Automation.Windows.GameRecordingOptions
 D2Dotnet.Automation.Windows.GameRecordingOptions.Enabled.get -> bool
 D2Dotnet.Automation.Windows.GameRecordingOptions.Enabled.set -> void
 D2Dotnet.Automation.Windows.GameRecordingOptions.GameRecordingOptions() -> void
+D2Dotnet.Automation.Windows.GameRecordingOptions.FramesPerSecond.get -> double
+D2Dotnet.Automation.Windows.GameRecordingOptions.FramesPerSecond.set -> void
 D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.get -> int
 D2Dotnet.Automation.Windows.GameRecordingOptions.Seconds.set -> void
 D2Dotnet.Automation.Windows.GameScreenshots.Capture(int halvings = 0) -> D2Dotnet.Screen.Screenshot!

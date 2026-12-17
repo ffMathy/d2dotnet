@@ -6,7 +6,7 @@ description: Get the last 10 seconds of the game window as frames, from the Samp
 # The recording of the last seconds
 
 Screenshots every 3 seconds miss what happens between them. While the SampleBot runs with `--trail`, it keeps the game
-window's last 10 seconds all the time (`GameRecording` in `D2Dotnet.Automation.Windows`): several frames a second, at a
+window's last 10 seconds all the time (`GameRecording` in `D2Dotnet.Automation.Windows`): one frame a second (`GameRecordingOptions.FramesPerSecond`), at a
 quarter of its size, with the overlay's panel on them, in memory only. Nothing is written until something asks.
 
 ## Where a recording goes

@@ -14,11 +14,17 @@ public sealed class GameRecordingOptions
 
     /// <summary>How many seconds are kept: 10 unless set.</summary>
     public int Seconds { get; set; } = 10;
+
+    /// <summary>
+    /// How many frames a second are taken at most: 1 unless set. (Taken back to back, a frame every 340 ms of a 4500 by 3000
+    /// window, the bot used near a quarter of the computer beside the game, and the user found it laggy, 17 December 2026.)
+    /// </summary>
+    public double FramesPerSecond { get; set; } = 1;
 }
 
 /// <summary>
-/// The game window's last <see cref="GameRecordingOptions.Seconds"/>, overlay and all, kept as frames at a quarter of its size, as fast as
-/// the window gives them (a capture waits for its next frame, some 250 ms: about 4 a second). Written out
+/// The game window's last <see cref="GameRecordingOptions.Seconds"/>, overlay and all, kept as frames at a quarter of its size, at most
+/// <see cref="GameRecordingOptions.FramesPerSecond"/> (one a second unless set). Written out
 /// (<see cref="Dump"/>) into <c>screenshots\recordings\&lt;time&gt;-&lt;reason&gt;</c>: a second after every death, whenever
 /// the file <see cref="RequestFile"/> appears (its text the reason; a watch writes it), and when code asks.
 /// </summary>
@@ -148,7 +154,11 @@ public sealed partial class GameRecording : GameWatcher, IScreenRecording
             }
 
             // What a frame costs, once: the capture's wait for the window, the halving and the JPEG.
-            _msTaken += _clock.Time.GetElapsedTime(started).TotalMilliseconds;
+            var took = _clock.Time.GetElapsedTime(started);
+            _msTaken += took.TotalMilliseconds;
+            // (The rest of the frame's time left to the game: no more than FramesPerSecond.)
+            if (TimeSpan.FromSeconds(1 / Math.Max(0.1, _options.FramesPerSecond)) - took is var rest && rest > TimeSpan.Zero)
+                _clock.Sleep(rest, "GameRecording.Pace");
             if (++_framesTaken == 40)
                 Log(_logger, $"Recording: a frame every {_msTaken / _framesTaken:F0} ms (the capture, its halving and its JPEG).");
             Requested();
