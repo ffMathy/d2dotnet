@@ -2651,3 +2651,5 @@ override D2Dotnet.Automation.Quests.ClearAreaQuest.Steps(D2Dotnet.Automation.Que
 override D2Dotnet.Automation.Quests.FetchQuest.Steps(D2Dotnet.Automation.Quests.QuestContext! q, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<D2Dotnet.Automation.Steps.Routines.RoutineMark>!
 static D2Dotnet.Automation.Quests.Act2.ArcaneSanctuary.ToCanyon(D2Dotnet.Automation.Quests.QuestServices! services, string! name, bool killSummoner) -> D2Dotnet.Automation.Steps.Routines.Routine!
 virtual D2Dotnet.Automation.Quests.QuestActivity.Steps(D2Dotnet.Automation.Quests.QuestContext! q, System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<D2Dotnet.Automation.Steps.Routines.RoutineMark>!
+D2Dotnet.Automation.Farming.FarmRoles.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Farming.FarmRoles.Runner.init -> void

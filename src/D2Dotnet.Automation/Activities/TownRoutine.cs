@@ -111,7 +111,6 @@ public sealed class TownRoutine
 
     private async IAsyncEnumerable<RoutineMark> VisitAsync(TownContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        var outer = _reporter.Step;
         try
         {
             await foreach (var mark in StepsAsync(context.Profile.Steps, context, 0, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -120,7 +119,6 @@ public sealed class TownRoutine
         finally
         {
             await _town.EndVisitAsync(cancellationToken).ConfigureAwait(false);
-            _reporter.Step = outer;
         }
     }
 
@@ -141,9 +139,8 @@ public sealed class TownRoutine
                     continue;
                 }
 
-                // (The panel named the walk before for as long as a step stood at the stash or the cube.)
-                if (step.Doing is { } doing)
-                    _reporter.Step = doing;
+                // (The panel named the walk before for as long as a step stood at the stash or the cube: told by the runner from
+                // this mark, and the step before it given back by the runner when the visit ends.)
                 // (A step with no words of its own is a safe point only: its task's name is no player's words.)
                 yield return new RoutineMark(step.Doing ?? "");
                 var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);

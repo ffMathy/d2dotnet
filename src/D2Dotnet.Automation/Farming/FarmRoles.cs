@@ -51,4 +51,7 @@ public sealed class FarmRoles
 
     /// <summary>A new game started (its monsters back).</summary>
     public INewGames NewGames { get; }
+
+    /// <summary>Runs the farm runs' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    public Steps.Routines.RoutineRunner Runner { get; init; } = new();
 }

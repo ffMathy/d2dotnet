@@ -72,7 +72,7 @@ public static partial class AutomationServiceCollectionExtensions
         // What the farm runs (GoldFarmRun, BossRun) ask: the activities themselves, with their options, are the host's choice,
         // each registered as a PlacedActivity (in the order they are to be placed).
         services.TryAddSingleton(sp => new FarmRoles(sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(), sp.Get<IQuestLoot>(),
-            sp.Get<INewGames>()));
+            sp.Get<INewGames>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddSingleton(sp => new FarmingMode(sp.Get<FieldMode>(), sp.Get<IObjectReach>(), sp.Get<IPickupReach>()));
 
         // Where she levels (the guide's areas for her level, the best of the act's), the levelling below the level an activity

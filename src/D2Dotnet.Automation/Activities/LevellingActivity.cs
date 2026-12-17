@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Navigation;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
@@ -142,8 +143,6 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 
     private async Task LevelUpUntilAsync(int level, CancellationToken cancellationToken)
     {
-        if (_roles.Reporter is { } reporter)
-            reporter.Step = "choosing where to level";
         // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
         await Runner.RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
@@ -228,11 +227,12 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         try
         {
             yield return new RoutineMark($"on the way to level in {area}");
-            if (!await OrDrivenOutAsync(area, drivenOut, () => area == AreaId.Tristram
-                    ? _roles.Quests.EnterTristramAsync(cancellationToken: cancellationToken) // through the Cairn Stones' portal, not on foot
+            await foreach (var mark in OrDrivenOut(area, drivenOut, area == AreaId.Tristram
+                    ? Routines.Do("", ct => _roles.Quests.EnterTristramAsync(cancellationToken: ct)) // through the Cairn Stones' portal, not on foot
                     // (Not fighting on the way to Baal's waves: only they are worth the time there.)
-                    : _roles.Traveler.TravelToAsync(area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null, cancellationToken: cancellationToken),
-                    cancellationToken).ConfigureAwait(false))
+                    : Journeys.To(_roles.Traveler, area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (drivenOut.Value)
                 yield break;
             // (For the monsters in it: they are fought, not hopped past.)
             if (_roles.Field is { } field)
@@ -244,16 +244,18 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             using var why = onWaves ? null : OnlyThoseWorthIt(area);
             var gone = why is null ? null : PacksGone(area);
             yield return new RoutineMark($"levelling in {area}");
-            if (!await OrDrivenOutAsync(area, drivenOut, () => onWaves && _roles.Waves is { } waves
-                    ? waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, cancellationToken)
-                    : _roles.Explorer.ExploreAsync(until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true, cancellationToken: cancellationToken),
-                    cancellationToken).ConfigureAwait(false))
+            await foreach (var mark in OrDrivenOut(area, drivenOut, onWaves && _roles.Waves is { } waves
+                    ? Routines.Do("", ct => waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, ct))
+                    : Explorations.Of(_roles.Explorer, until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (drivenOut.Value)
                 yield break;
             // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
             if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
             {
                 yield return new RoutineMark($"{lairBoss.Name} in {area}");
-                await OrDrivenOutAsync(area, drivenOut, () => KillLairBossAsync(lairBoss, cancellationToken), cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in OrDrivenOut(area, drivenOut, Routines.Do("", ct => KillLairBossAsync(lairBoss, ct)))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
         }
         finally
@@ -268,22 +270,23 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
         }
     }
 
-    // A part of a trip; false when a danger drove her out of the area: out by portal, and the area is done for this game.
-    private async Task<bool> OrDrivenOutAsync(AreaId area, StrongBox<bool> drivenOut, Func<Task> part, CancellationToken cancellationToken)
+    // A part of a trip, nested; when a danger drove her out of the area (drivenOut set): out by portal, the retreat nested,
+    // and the area is done for this game.
+    private Routine OrDrivenOut(AreaId area, StrongBox<bool> drivenOut, Routine part) => ct => OrDrivenOutCore(area, drivenOut, part, ct);
+
+    private async IAsyncEnumerable<RoutineMark> OrDrivenOutCore(AreaId area, StrongBox<bool> drivenOut, Routine part,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        try
-        {
-            await part().ConfigureAwait(false);
-            return true;
-        }
-        catch (TooDangerousException danger)
-        {
-            await _roles.Retreat.ToTownAsync(danger.Message, cancellationToken: cancellationToken).ConfigureAwait(false);
-            _roles.Portals.Forget(); // its portal leads back to the danger
-            _explored.Add(area);
-            drivenOut.Value = true;
-            return false;
-        }
+        var danger = new StrongBox<TooDangerousException?>();
+        await foreach (var mark in part.Catching<TooDangerousException>(danger)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (danger.Value is not { } driven)
+            yield break;
+        await foreach (var mark in _roles.Retreat.ToTown(driven.Message)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        _roles.Portals.Forget(); // its portal leads back to the danger
+        _explored.Add(area);
+        drivenOut.Value = true;
     }
 
     // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
