@@ -55,6 +55,12 @@ public sealed class CouncilTactic : IBossTactic
         return Down();
     }
 
+    // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
+    private const int SeenFrom = 40;
+
+    // How far round her the council is fought.
+    private const int FightReach = 40;
+
     /// <summary>
     /// The High Council round the temple at Travincal fought, the nearest member still standing next, picking up what
     /// they drop, until <paramref name="until"/> holds or none is in sight.
@@ -68,19 +74,24 @@ public sealed class CouncilTactic : IBossTactic
             && bot.Player().Position.DistanceTo(m.Position) <= 35);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
-        await bot.WalkToAsync(orb, arriveWithin: 10, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+        // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
+        // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed her among sixteen, 100% to
+        // 61% in four seconds, and she left the game; six tries so, Travincal, Hell, 17 December 2026.)
+        await bot.WalkToAsync(orb, arriveWithin: SeenFrom, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!CouncilNear())
+            await bot.WalkToAsync(orb, arriveWithin: 10, until: CouncilNear, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
-        await bot.WalkToAsync(orb, arriveWithin: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         for (var round = 0; round < 6 && !until(); round++)
         {
-            await bot.FightNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.FightNearbyAsync(FightReach, cancellationToken: cancellationToken).ConfigureAwait(false);
             await bot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next.
             if (bot.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
                     .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
                 break;
-            await bot.WalkToAsync(member.Position, arriveWithin: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose.)
+            await bot.WalkToAsync(member.Position, arriveWithin: FightReach - 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         await bot.PickUpNearbyAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
