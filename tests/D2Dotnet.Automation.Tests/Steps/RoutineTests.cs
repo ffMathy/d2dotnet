@@ -67,6 +67,50 @@ public sealed class RoutineTests
         return Task.CompletedTask;
     }
 
+    [Fact]
+    public async Task A_task_under_another_is_a_level_of_the_reasons_from_its_start_to_its_end()
+    {
+        // (The user, 17 December 2026: "a dynamic tree of tasks instead of the current why".)
+        var reporter = new D2Dotnet.Automation.Diagnostics.ActivityReporter();
+        var seen = new List<string>();
+        Routine Look(string doing) => Routines.Do(doing, _ =>
+        {
+            seen.Add($"{string.Join(" > ", reporter.Reasons)} : {doing}");
+            return Task.CompletedTask;
+        });
+        var trip = Routines.Under("levelling in the Pit", Look("on the way").Then(Routines.Under("clearing it", Look("a room").Then(Look("another")))))
+            .Then(Look("spending points"));
+        using (reporter.Because("the quest"))
+        {
+            var result = await new RoutineRunner(reporter).RunAsync(trip);
+            Assert.True(result.Done);
+            Assert.Equal(["the quest"], reporter.Reasons);
+        }
+
+        Assert.Equal(
+        [
+            "the quest > levelling in the Pit : on the way",
+            "the quest > levelling in the Pit > clearing it : a room",
+            "the quest > levelling in the Pit > clearing it : another",
+            "the quest : spending points",
+        ], seen);
+    }
+
+    [Fact]
+    public async Task A_routine_broken_off_inside_a_task_leaves_no_level_open()
+    {
+        var reporter = new D2Dotnet.Automation.Diagnostics.ActivityReporter();
+        var stop = false;
+        var routine = Routines.Under("opening the chest", Routines.Do("the lid", _ =>
+        {
+            stop = true;
+            return Task.CompletedTask;
+        }).Then(Routines.Do("the drop", _ => Task.CompletedTask)));
+        var result = await new RoutineRunner(reporter).RunAsync(routine, () => stop ? "her life fell" : null);
+        Assert.True(result.BrokenOff);
+        Assert.Empty(reporter.Reasons);
+    }
+
     private sealed class Reporter(List<string> told) : D2Dotnet.Automation.Diagnostics.IActivityReporter
     {
         public string Step { get => told.LastOrDefault() ?? ""; set => told.Add(value); }

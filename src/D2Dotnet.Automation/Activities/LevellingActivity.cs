@@ -135,11 +135,9 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
     {
         if (_roles.Reporter is { } reporter)
             reporter.Step = "choosing where to level";
-        await Runner.RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
+        await new RoutineRunner(_roles.Reporter).RunAsync(Rounds(level), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
-
-    // (No panel step of its own: each round's travel and exploring tell theirs, as they always did.)
-    private static readonly RoutineRunner Runner = new();
 
     /// <summary>
     /// The levelling until her level is <paramref name="level"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark
@@ -192,7 +190,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
             }
             var area = Best(fresh);
             var drivenOut = new StrongBox<bool>();
-            await foreach (var mark in TripAsync(area, level, drivenOut, cancellationToken).ConfigureAwait(false))
+            var trip = Routines.Under($"levelling to {level} in {area}", ct => TripAsync(area, level, drivenOut, ct));
+            await foreach (var mark in trip(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             if (drivenOut.Value)
                 continue;

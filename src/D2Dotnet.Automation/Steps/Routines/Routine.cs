@@ -5,7 +5,20 @@ namespace D2Dotnet.Automation.Steps.Routines;
 
 /// <summary>A safe point a routine reaches: what she does next, in a player's words ("picking up the Ring").</summary>
 /// <param name="Doing">What she does next, for the panel.</param>
-public readonly record struct RoutineMark(string Doing);
+public readonly record struct RoutineMark(string Doing)
+{
+    private readonly IReadOnlyList<string>? _within;
+
+    /// <summary>
+    /// The tasks this mark is part of, outermost first (<see cref="Routines.Under"/>): the panel shows them as a tree, each
+    /// task above the ones it is made of. Empty at a routine's top.
+    /// </summary>
+    public IReadOnlyList<string> Within
+    {
+        get => _within ?? [];
+        init => _within = value;
+    }
+}
 
 /// <summary>
 /// A routine: plain async code that yields a <see cref="RoutineMark"/> at each point where it may be stopped. Run by
@@ -67,6 +80,30 @@ public static class Routines
         return cancellationToken => UntilDone(routine, done, cancellationToken);
     }
 
+    /// <summary>
+    /// <paramref name="routine"/> as one task of the tree, <paramref name="task"/>: the panel shows it above the steps it is
+    /// made of from its start to its end (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why").
+    /// </summary>
+    /// <param name="task">The task, in a player's words ("levelling in the Halls of Pain").</param>
+    /// <param name="routine">What it is made of.</param>
+    public static Routine Under(string task, Routine routine)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        ArgumentNullException.ThrowIfNull(routine);
+        return cancellationToken => Within(task, routine, cancellationToken);
+    }
+
+    // (A mark with no words opens the task before its first step and another closes it after its last: the tree does not
+    // wait for the next step to show what she is at now.)
+    private static async IAsyncEnumerable<RoutineMark> Within(string task, Routine routine,
+        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        yield return new RoutineMark("") { Within = [task] };
+        await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark with { Within = [task, .. mark.Within] };
+        yield return new RoutineMark("");
+    }
+
     private static async IAsyncEnumerable<RoutineMark> One(string doing, Func<CancellationToken, Task> act,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
@@ -108,8 +145,9 @@ public static class Routines
 }
 
 /// <summary>
-/// Runs a <see cref="Routine"/>: at each mark tells the panel what she does, and stops pulling when it must break off. Stopping
-/// disposes the sequence, so its <c>finally</c> blocks run: a broken-off routine holds nothing.
+/// Runs a <see cref="Routine"/>: at each mark tells the panel what she does and within which tasks
+/// (<see cref="RoutineMark.Within"/>, each a level of the reporter's reasons while it lasts), and stops pulling when it must
+/// break off. Stopping disposes the sequence, so its <c>finally</c> blocks run: a broken-off routine holds nothing.
 /// </summary>
 /// <param name="reporter">Where the step is told (the panel); null: nowhere.</param>
 public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null)
@@ -122,16 +160,48 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
     {
         ArgumentNullException.ThrowIfNull(routine);
         var marks = 0;
-        await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        // The tasks open now, outermost first, each with its level of the reporter's reasons.
+        var open = new List<(string Task, IDisposable Level)>();
+        try
         {
-            if (breakOff?.Invoke() is { } why)
-                return new RoutineResult(true, why, marks);
-            marks++;
-            // (A mark with no words is a safe point inside a step the panel already tells: a stride of a walk.)
-            if (reporter is not null && !string.IsNullOrEmpty(mark.Doing))
-                reporter.Step = mark.Doing;
-        }
+            await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                if (breakOff?.Invoke() is { } why)
+                    return new RoutineResult(true, why, marks);
+                marks++;
+                if (reporter is null)
+                    continue;
+                Open(reporter, open, mark.Within);
+                // (A mark with no words is a safe point inside a step the panel already tells: a stride of a walk.)
+                if (!string.IsNullOrEmpty(mark.Doing))
+                    reporter.Step = mark.Doing;
+            }
 
-        return new RoutineResult(false, null, marks);
+            return new RoutineResult(false, null, marks);
+        }
+        finally
+        {
+            Close(open, 0);
+        }
+    }
+
+    // Leaves open the tasks the mark shares with those open, closes the others (innermost first) and opens the mark's new ones.
+    private static void Open(Diagnostics.IActivityReporter reporter, List<(string Task, IDisposable Level)> open, IReadOnlyList<string> within)
+    {
+        var shared = 0;
+        while (shared < open.Count && shared < within.Count && open[shared].Task == within[shared])
+            shared++;
+        Close(open, shared);
+        for (var i = shared; i < within.Count; i++)
+            open.Add((within[i], reporter.Because(within[i])));
+    }
+
+    private static void Close(List<(string Task, IDisposable Level)> open, int from)
+    {
+        for (var i = open.Count - 1; i >= from; i--)
+        {
+            open[i].Level.Dispose();
+            open.RemoveAt(i);
+        }
     }
 }

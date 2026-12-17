@@ -172,3 +172,6 @@ static D2Dotnet.Overlay.OverlayRenderer.TargetColour(D2Dotnet.Automation.Diagnos
 static D2Dotnet.Overlay.OverlayTarget.operator !=(D2Dotnet.Overlay.OverlayTarget? left, D2Dotnet.Overlay.OverlayTarget? right) -> bool
 static D2Dotnet.Overlay.OverlayTarget.operator ==(D2Dotnet.Overlay.OverlayTarget? left, D2Dotnet.Overlay.OverlayTarget? right) -> bool
 static readonly D2Dotnet.Overlay.Contributors.TargetLines.Shown -> System.TimeSpan
+const D2Dotnet.Overlay.OverlayRenderer.MostLevels = 10 -> int
+D2Dotnet.Overlay.OverlayScene.Tasks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Overlay.OverlayScene.Tasks.set -> void

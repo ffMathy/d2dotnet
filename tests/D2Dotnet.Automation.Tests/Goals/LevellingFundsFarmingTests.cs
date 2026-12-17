@@ -676,8 +676,10 @@ public sealed class LevellingFundsFarmingTests
         bot.OnExplore = () => seen.Add((bot.Field.OnlyWorth is not null, reporter.Why));
         await new LevellingActivity(roles, new FakeAreas([AreaId.BlackMarsh, AreaId.TamoeHighland]), new AreaDifficultyMemory(new MemoryStore())).LevelUpAsync(12);
         Assert.Equal([true, false], seen.Select(s => s.Only));
-        Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses", seen[0].Why);
-        Assert.Equal("", seen[1].Why);
+        // (Each trip a task of the panel's tree: the outermost reason while she is in it.)
+        Assert.Equal("skipping the Zombie and the Skeleton of TamoeHighland: too low to give experience; after the champions, uniques and bosses  ·  levelling to 12 in TamoeHighland", seen[0].Why);
+        Assert.Equal("levelling to 12 in BlackMarsh", seen[1].Why);
+        Assert.Empty(reporter.Reasons);
         Assert.Null(bot.Field.OnlyWorth);
     }
 

@@ -119,10 +119,10 @@ public sealed partial class OverlayRenderer : IDisposable
         const int pad = 12, width = OverlayLayout.CardWidth;
         var quest = OverlayText.Pretty(scene.Quest.Length > 0 ? scene.Quest : "starting");
         var step = OverlayText.Short(scene.Step);
-        var why = scene.Why;
+        var tasks = Levels(scene.Tasks);
         var character = scene.Character;
         IReadOnlyList<string> facts = character?.Facts ?? [];
-        var height = pad + 24 + 22 + WhyHeight + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
+        var height = pad + 24 + TreeHeight(tasks.Count) + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
                      + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
         // (Whole or not at all; the one card that moves aside for a panel of the game's: it says what she does.)
         if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
@@ -135,15 +135,22 @@ public sealed partial class OverlayRenderer : IDisposable
         using (var brush = new SolidBrush(gold))
             g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
         y += 24;
-        g.DrawString(step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad, y, inner, 22), format);
-        y += 22;
         {
-            // Why: what she does it for (the reason given for it, and the quest it serves), wrapped over up to three
-            // lines, whose room is always kept (the panel does not jump as the reason changes).
-            using var whyBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
-            using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
-            g.DrawString(why.Length > 0 ? "why: " + OverlayText.Words(why) : "", _small, whyBrush, new RectangleF(box.X + pad, y - 2, inner, WhyHeight), wrap);
-            y += WhyHeight;
+            // The tree of tasks: what she is at, outermost first, each a step further in than the one it is part of, and the
+            // step she takes now at its tip. Its room for three levels is always kept (the panel does not jump as a task
+            // ends and the next begins); a deeper tree grows it.
+            using var taskBrush = new SolidBrush(Color.FromArgb(210, 190, 170, 120));
+            var treeTop = y;
+            for (var i = 0; i < tasks.Count; i++)
+            {
+                var indent = Math.Min(i, MostLevels - 1) * LevelIndent;
+                var line = tasks[i] is null ? "…" : (i == 0 ? "" : "└ ") + OverlayText.Words(tasks[i]!);
+                g.DrawString(line, _small, taskBrush, new RectangleF(box.X + pad + indent, y, inner - indent, TaskLine), format);
+                y += TaskLine;
+            }
+            var stepIndent = Math.Min(tasks.Count, MostLevels - 1) * LevelIndent;
+            g.DrawString((tasks.Count > 0 ? "└ " : "") + step, _font, Brushes.WhiteSmoke, new RectangleF(box.X + pad + stepIndent, y, inner - stepIndent, 22), format);
+            y = treeTop + TreeHeight(tasks.Count);
         }
         if (scene.Vitals is { } v)
         {
@@ -299,7 +306,23 @@ public sealed partial class OverlayRenderer : IDisposable
     }
 
     // Three lines of the small font.
-    private int WhyHeight => (int)Math.Ceiling(_small.GetHeight() * 3) + 2;
+    /// <summary>The most levels the panel's tree of tasks shows, the step she takes now included.</summary>
+    public const int MostLevels = 10;
+
+    private const int TaskLine = 17, LevelIndent = 10;
+
+    // The tasks' room: one line each and the step's, never less than three tasks' (the panel keeps its size while they change).
+    private static int TreeHeight(int tasks) => Math.Max(tasks, 3) * TaskLine + 22;
+
+    // The tasks shown, outermost first: all of them when the tree is at most MostLevels deep with the step; else the outermost
+    // (the quest), a null for the ones left out, and the innermost.
+    internal static IReadOnlyList<string?> Levels(IReadOnlyList<string> tasks)
+    {
+        var room = MostLevels - 1;
+        if (tasks.Count <= room)
+            return tasks;
+        return [tasks[0], null, .. tasks.Skip(tasks.Count - (room - 2))];
+    }
 
     // Round her: life (left) and mana (right) as arcs, and what she does now above her head.
     private void DrawHalo(Graphics g, OverlayScene scene, float scale)

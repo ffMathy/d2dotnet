@@ -53,6 +53,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         var loading = _loads.IsLoading(context.State.Menus.LoadingScreen, me?.Position, context.Now);
         scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, loading, dead: me?.GetStat(StatId.Life) is <= 0);
         scene.Why = _reporter.Why;
+        scene.Tasks = _reporter.Reasons;
         scene.Rewards = _rewards;
         scene.Vitals = me is null ? null : new OverlayVitals(me.LifePercent ?? 0, me.ManaPercent ?? 0);
         // (While an area loads the level read is still the one left: the line without it, until she is there.)

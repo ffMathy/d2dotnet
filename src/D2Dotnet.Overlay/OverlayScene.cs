@@ -22,6 +22,12 @@ public sealed class OverlayScene
     /// <summary>Why she does it: the reason given for it, and the quest it serves.</summary>
     public string Why { get; set; } = "";
 
+    /// <summary>
+    /// The tasks she is at, outermost first (the quest, a trip in it, a fight in that): the panel shows them as a tree above
+    /// <see cref="Step"/>, at most <see cref="OverlayRenderer.MostLevels"/> levels deep.
+    /// </summary>
+    public IReadOnlyList<string> Tasks { get; set; } = [];
+
     /// <summary>The quest rewards she has not collected yet ("Rewards waiting: Charsi's imbue"); empty: none.</summary>
     public string Rewards { get; set; } = "";
 
@@ -68,7 +74,7 @@ public sealed class OverlayScene
     /// </summary>
     public bool SameAs(OverlayScene? other) =>
         other is not null
-        && Quest == other.Quest && Step == other.Step && Why == other.Why && Rewards == other.Rewards && Equals(Character, other.Character)
+        && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
         && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me
         && Enemies.SequenceEqual(other.Enemies) && Signature() == other.Signature();

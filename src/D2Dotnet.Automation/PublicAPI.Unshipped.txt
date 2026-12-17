@@ -2309,3 +2309,6 @@ D2Dotnet.Automation.Combat.DeathNovaDodge.TryAsync(D2Dotnet.Automation.Combat.Fi
 D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.get -> int
 D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.set -> void
 static D2Dotnet.Automation.Combat.DeathNovaDodge.ReachOf(D2Dotnet.Game.MissileInfo! missile) -> double
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.init -> void
+static D2Dotnet.Automation.Steps.Routines.Routines.Under(string! task, D2Dotnet.Automation.Steps.Routines.Routine! routine) -> D2Dotnet.Automation.Steps.Routines.Routine!

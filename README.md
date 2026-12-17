@@ -45,6 +45,10 @@ More in [How she plays](docs/explanation/how-she-plays.md).
 
 ![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
 
+The panel shows what she is at as a tree of tasks, up to ten levels deep: the quest at the top, each task inside it a
+step further in (a trip to level, a fight, a reason to turn back), and at the tip the step she takes now. Every picture on
+it is the game's own, read from its files as it runs.
+
 Over the game itself: a line from her to each target she aims at, one for her bolts, one for her blows and one for her
 area skills, with the skill's own icon from the game at its end; her way and her teleports; and her last events, kills,
 loot and potions, each told whole.
