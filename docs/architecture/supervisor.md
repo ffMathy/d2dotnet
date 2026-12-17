@@ -34,7 +34,7 @@ none of its own: an interrupt ends an activity, and a new game is one of the thi
   stays where the live fixes expect it.
 - `GoalRunner` catches only `AutomationInterruptedException` and hands it to the first `IInterruptHandler` that
   claims it. The handler returns `Resume` (retry the same activity: today's NeedTown rule), `Reselect`, `NewGame`
-  or `Stop(exitCode)`. Exit codes stay 0 (done), 1 (stopped), 2 (error) for `supervise.sh`.
+  or `Stop(exitCode)`. Exit codes stay 0 (done), 1 (stopped), 2 (error) for `supervise.sh`, and 4 when the flow hung: no heartbeat for five minutes in play, which no guard can stop as guards run at the beats, so the watchdog publishes `FlowHung` and the library ends the process for the supervisor to start it again.
 - `agent.RunAsync(activity, ct)` gives a script outside the goal runner the same handler chain.
 
 The survival watch (`SurvivalWatch`) is the one thread beside the flow that acts. The heartbeat beats only at the flow's

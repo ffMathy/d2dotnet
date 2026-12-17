@@ -3,7 +3,7 @@
 // The clicks and keys are sent to the game window, so the game can be in the background and unfocused, and the game is
 // told the aim and Shift by hooks of GetCursorPos and GetKeyState in it: the mouse pointer is never moved.
 // Press End to stop the bot (Ctrl+C stops the host, and the run with it). The exit codes: 0 done, 1 not started or
-// stopped by the host, 2 stopped or fled. Here it is only put together: BotOptions, GoalHost, SampleBotServices.
+// stopped by the host, 2 stopped or fled, 4 hung. Here it is only put together: BotOptions, GoalHost, SampleBotServices.
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;

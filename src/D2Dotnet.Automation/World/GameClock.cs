@@ -448,6 +448,23 @@ public sealed partial class GameClock : IGameClock
     /// </summary>
     public (string? EndedBefore, string? Begun) FlowWaits => (_flowEndedBefore?.Why, _flowBegun?.Why);
 
+    /// <summary>
+    /// Where the flow is now, for a hang's line: in which of the clock's waits and for how long, or in none since the last
+    /// one ended (then what holds it awaits outside the clock, or runs without a wait).
+    /// </summary>
+    public string FlowNow
+    {
+        get
+        {
+            var (begun, ended) = (_flowBegun, _flowEnded);
+            if (begun is null)
+                return "no wait of the flow yet";
+            return ReferenceEquals(begun, ended)
+                ? $"in none of the clock's waits since {begun.Why} ended"
+                : $"in the clock's wait {begun.Why} for {(Time.GetUtcNow() - begun.StartedAt).TotalSeconds:0} s";
+        }
+    }
+
     // Removes this wait only (an async wait may end on another thread, which may be in a wait of its own by then), and
     // moves the game state's generation on: what was read before the wait is stale.
     private void End(ClockWait wait)

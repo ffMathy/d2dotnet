@@ -288,6 +288,29 @@ public sealed class GameClockTests
     }
 
     [Fact]
+    public async Task The_flow_is_told_in_the_clocks_wait_it_is_in_or_in_none_since_the_last()
+    {
+        // (For the watchdog's line on a hang: 09:06, 17 December 2026, the flow gave no beat for over ten minutes.)
+        var time = new FakeTimeProvider(DateTimeOffset.UnixEpoch);
+        var clock = new GameClock(time);
+        Assert.Equal("no wait of the flow yet", clock.FlowNow);
+        using var flow = clock.BeatOn(new NoBeat());
+        var waiting = clock.DelayAsync(TimeSpan.FromSeconds(1), "Shop.ChooseOption");
+        time.Advance(TimeSpan.FromMilliseconds(400));
+        Assert.Equal("in the clock's wait Shop.ChooseOption for 0 s", clock.FlowNow);
+        time.Advance(TimeSpan.FromSeconds(1));
+        await waiting;
+        Assert.Equal("in none of the clock's waits since Shop.ChooseOption ended", clock.FlowNow);
+    }
+
+    private sealed class NoBeat : IHeartbeat
+    {
+        public void Beat() { }
+
+        public DateTimeOffset LastBeat => DateTimeOffset.UnixEpoch;
+    }
+
+    [Fact]
     public void The_idle_log_names_the_step_most_of_a_stretch_went_in()
     {
         // (run2943: "stopped opening Lysander's dialog / then walking to Fara" over 8 s that were the trade at Lysander's.)

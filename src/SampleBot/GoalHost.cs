@@ -22,7 +22,7 @@ using Microsoft.Extensions.Hosting;
 /// <summary>
 /// The bot's run as the Generic Host's background service: the library attaches the game and brings her into one, the run
 /// the options ask for is played, and the host stops. The exit code: 0 done, 1 not started (no game, another bot running,
-/// no hook) or stopped by the host (Ctrl+C), 2 stopped or fled.
+/// no hook) or stopped by the host (Ctrl+C), 2 stopped or fled, 4 hung (no heartbeat for five minutes: the library ends it).
 /// </summary>
 internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime lifetime) : BackgroundService
 {

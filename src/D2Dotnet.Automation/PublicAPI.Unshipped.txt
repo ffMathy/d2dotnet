@@ -2314,3 +2314,20 @@ D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.init -> void
 static D2Dotnet.Automation.Steps.Routines.Routines.Under(string! task, D2Dotnet.Automation.Steps.Routines.Routine! routine) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Interaction.ObjectInteractor.Use(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Interaction.NpcInteractor.OpenDialog(D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! opened, bool speechIsEnough = false) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Diagnostics.FlowHung
+D2Dotnet.Automation.Diagnostics.FlowHung.FlowHung(string! Message) -> void
+D2Dotnet.Automation.Diagnostics.FlowHung.Message.get -> string!
+D2Dotnet.Automation.Diagnostics.FlowHung.Message.init -> void
+D2Dotnet.Automation.World.GameClock.FlowNow.get -> string!
+static readonly D2Dotnet.Automation.Diagnostics.Watchdog.HungAfter -> System.TimeSpan
+D2Dotnet.Automation.Diagnostics.Watchdog.Events.get -> D2Dotnet.Automation.Diagnostics.IAutomationEvents?
+D2Dotnet.Automation.Diagnostics.Watchdog.Events.init -> void
+D2Dotnet.Automation.Diagnostics.FlowHung.Deconstruct(out string! Message) -> void
+D2Dotnet.Automation.Diagnostics.FlowHung.Equals(D2Dotnet.Automation.Diagnostics.FlowHung? other) -> bool
+override D2Dotnet.Automation.Diagnostics.FlowHung.<Clone>$() -> D2Dotnet.Automation.Diagnostics.FlowHung!
+override D2Dotnet.Automation.Diagnostics.FlowHung.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Diagnostics.FlowHung.GetHashCode() -> int
+override D2Dotnet.Automation.Diagnostics.FlowHung.ToString() -> string!
+override sealed D2Dotnet.Automation.Diagnostics.FlowHung.Equals(D2Dotnet.Automation.Diagnostics.AutomationEvent? other) -> bool
+static D2Dotnet.Automation.Diagnostics.FlowHung.operator !=(D2Dotnet.Automation.Diagnostics.FlowHung? left, D2Dotnet.Automation.Diagnostics.FlowHung? right) -> bool
+static D2Dotnet.Automation.Diagnostics.FlowHung.operator ==(D2Dotnet.Automation.Diagnostics.FlowHung? left, D2Dotnet.Automation.Diagnostics.FlowHung? right) -> bool

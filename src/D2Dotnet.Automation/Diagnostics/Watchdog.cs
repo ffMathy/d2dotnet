@@ -17,6 +17,19 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
     /// <summary>How long nothing logged and no move is a hang.</summary>
     public const int Seconds = 45;
 
+    /// <summary>
+    /// How long without a heartbeat while she is in play ends the run (<see cref="FlowHung"/>): the stuck watchdog's five
+    /// minutes, which it cannot keep itself then, as it runs at the beats. (09:06, 17 December 2026: she stood in the Arcane
+    /// Sanctuary beside the Ghoul Lords she had killed for over ten minutes, nothing logged, no beat, the stuck watchdog
+    /// silent.)
+    /// </summary>
+    public static readonly TimeSpan HungAfter = TimeSpan.FromMinutes(5);
+
+    private bool _toldHung;
+
+    /// <summary>Where <see cref="FlowHung"/> is published; null: nowhere (the line is logged all the same).</summary>
+    public IAutomationEvents? Events { get; init; }
+
     private Timer? _watchdog;
 
     /// <inheritdoc />
@@ -57,7 +70,15 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
                 return;
             }
 
-            trail.Failure($"Watchdog: nothing logged and no move for {seconds} s; the step is: {reporter.Step}.");
+            // (Where the flow is: in which wait, or awaiting outside the clock; and how long since its last beat.)
+            var sinceBeat = DateTimeOffset.UtcNow - heartbeat.LastBeat;
+            var flow = clock is GameClock game ? $"; the flow is {game.FlowNow}" : "";
+            var line = $"Watchdog: nothing logged and no move for {seconds} s; the step is: {reporter.Step}; where: {reporter.Where}{flow}; its last beat {sinceBeat.TotalSeconds:0} s ago.";
+            trail.Failure(line);
+            if (sinceBeat < HungAfter || _toldHung || Events is not { } events)
+                return;
+            _toldHung = true;
+            events.Publish(new FlowHung($"Hung: no heartbeat for {sinceBeat.TotalMinutes:0} minutes in play ({line[10..]})"));
         }, null, TimeSpan.FromSeconds(seconds), TimeSpan.FromSeconds(seconds)));
     }
 

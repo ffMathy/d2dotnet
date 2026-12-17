@@ -25,6 +25,13 @@ public sealed record CharacterDied(AreaId Area, Point Position) : AutomationEven
 public sealed record CharacterStuck(string Message) : AutomationEvent;
 
 /// <summary>
+/// The bot's flow gave no heartbeat for <see cref="Watchdog.HungAfter"/> while she was in play: it awaits something that never
+/// comes, and no guard can stop it, as guards run at its beats. <paramref name="Message"/> says where it was.
+/// </summary>
+/// <param name="Message">What the flow was in and since when, for the log and the proof trail.</param>
+public sealed record FlowHung(string Message) : AutomationEvent;
+
+/// <summary>
 /// A moment worth a picture (a boss found and killed, a quest done, a death...): the proof trail takes a screenshot
 /// named after it when one runs.
 /// </summary>

@@ -1,1 +1,2 @@
 #nullable enable
+const D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions.HungExitCode = 4 -> int

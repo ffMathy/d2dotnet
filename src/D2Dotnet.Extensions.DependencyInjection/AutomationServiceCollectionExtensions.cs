@@ -39,6 +39,9 @@ namespace D2Dotnet.Extensions.DependencyInjection;
 /// </summary>
 public static partial class AutomationServiceCollectionExtensions
 {
+    /// <summary>The process's exit code when its flow hung (<see cref="FlowHung"/>): no heartbeat for five minutes in play.</summary>
+    public const int HungExitCode = 4;
+
     /// <summary>Adds the automation's services not registered yet.</summary>
     public static IServiceCollection AddD2Automation(this IServiceCollection services)
     {
@@ -336,7 +339,12 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var trail = services.GetRequiredService<ProofTrail>();
             services.GetRequiredService<IAutomationEvents>().Subscribe<CharacterStuck>(e => trail.Failure(e.Message));
+            services.GetRequiredService<IAutomationEvents>().Subscribe<FlowHung>(e => trail.Failure(e.Message));
         }
+
+        // A flow that hangs cannot be stopped from inside (its guards run at its beats, and it gives none): the process ends,
+        // with exit code HungExitCode, so a supervisor starts the bot again rather than leave her standing for hours.
+        services.GetRequiredService<IAutomationEvents>().Subscribe<FlowHung>(_ => Environment.Exit(HungExitCode));
 
         return heartbeat;
     }
