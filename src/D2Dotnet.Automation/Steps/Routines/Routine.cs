@@ -205,6 +205,24 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
     public async Task<RoutineResult> RunAsync(Routine routine, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(routine);
+        if (Scope is not { } scope)
+            return await PullAsync(routine, breakOff, null, cancellationToken).ConfigureAwait(false);
+        // In the step scope (docs/architecture/supervisor.md 7.5): its run takes the break-off, so a checkpoint of a step
+        // awaited inside the routine is asked it too, and at each mark what runs between steps runs.
+        var marks = 0;
+        var run = await scope.RunAsync(async ct => marks = (await PullAsync(routine, null, scope, ct).ConfigureAwait(false)).Marks,
+            breakOff, cancellationToken).ConfigureAwait(false);
+        return run.BrokenOff ? run : run with { Marks = marks };
+    }
+
+    /// <summary>
+    /// The step scope the routines run in (docs/architecture/supervisor.md 7.5): each mark is one of its checkpoints. Null: the
+    /// routine runs alone, the break-off asked at its own marks only.
+    /// </summary>
+    public StepScope? Scope { get; init; }
+
+    private async Task<RoutineResult> PullAsync(Routine routine, Func<string?>? breakOff, StepScope? scope, CancellationToken cancellationToken)
+    {
         var marks = 0;
         // The tasks open now, outermost first, each with its level of the reporter's reasons and the step the panel showed
         // when it opened (put back when it closes: what she was at before it is what she is at again).
@@ -217,6 +235,8 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
             {
                 if (breakOff?.Invoke() is { } why)
                     return new RoutineResult(true, why, marks);
+                if (scope is not null)
+                    await scope.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
                 marks++;
                 if (reporter is null)
                     continue;

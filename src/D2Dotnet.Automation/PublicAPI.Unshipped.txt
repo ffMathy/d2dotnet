@@ -2761,3 +2761,68 @@ override D2Dotnet.Automation.Combat.HeldGround.Held.GetHashCode() -> int
 override D2Dotnet.Automation.Combat.HeldGround.Held.ToString() -> string!
 static D2Dotnet.Automation.Combat.HeldGround.Held.operator !=(D2Dotnet.Automation.Combat.HeldGround.Held? left, D2Dotnet.Automation.Combat.HeldGround.Held? right) -> bool
 static D2Dotnet.Automation.Combat.HeldGround.Held.operator ==(D2Dotnet.Automation.Combat.HeldGround.Held? left, D2Dotnet.Automation.Combat.HeldGround.Held? right) -> bool
+D2Dotnet.Automation.Steps.Routines.Checkpoint
+D2Dotnet.Automation.Steps.Routines.Checkpoint.At.get -> D2Dotnet.Point?
+D2Dotnet.Automation.Steps.Routines.Checkpoint.At.init -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Checkpoint() -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Checkpoint(string! Doing) -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Deconstruct(out string! Doing) -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Doing.get -> string!
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Doing.init -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Equals(D2Dotnet.Automation.Steps.Routines.Checkpoint other) -> bool
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Kind.get -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Kind.init -> void
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Target.get -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Steps.Routines.Checkpoint.Target.init -> void
+D2Dotnet.Automation.Steps.Routines.IBetweenSteps
+D2Dotnet.Automation.Steps.Routines.IBetweenSteps.AtAsync(D2Dotnet.Automation.Steps.Routines.StepPoint! point, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.Steps.Routines.IBetweenSteps.Order.get -> int
+D2Dotnet.Automation.Steps.Routines.StepBrokenOffException
+D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Attack = 3 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Blink = 2 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Item = 6 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Other = 0 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Talk = 5 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Use = 4 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Wait = 7 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepKind.Walk = 1 -> D2Dotnet.Automation.Steps.Routines.StepKind
+D2Dotnet.Automation.Steps.Routines.StepPoint
+D2Dotnet.Automation.Steps.Routines.StepPoint.Next.get -> D2Dotnet.Automation.Steps.Routines.Checkpoint
+D2Dotnet.Automation.Steps.Routines.StepPoint.Offer(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! step, D2Dotnet.Automation.Steps.Routines.Urgency urgency = D2Dotnet.Automation.Steps.Routines.Urgency.NextMark) -> void
+D2Dotnet.Automation.Steps.Routines.StepPoint.Tasks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Steps.Routines.StepRun<T>
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.<Clone>$() -> D2Dotnet.Automation.Steps.Routines.StepRun<T>!
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Deconstruct(out D2Dotnet.Automation.Steps.Routines.RoutineResult! Result, out T? Value) -> void
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Equals(D2Dotnet.Automation.Steps.Routines.StepRun<T>? other) -> bool
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Result.get -> D2Dotnet.Automation.Steps.Routines.RoutineResult!
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Result.init -> void
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.StepRun(D2Dotnet.Automation.Steps.Routines.RoutineResult! Result, T? Value) -> void
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Value.get -> T?
+D2Dotnet.Automation.Steps.Routines.StepRun<T>.Value.init -> void
+D2Dotnet.Automation.Steps.Routines.StepScope
+D2Dotnet.Automation.Steps.Routines.StepScope.InRun.get -> bool
+D2Dotnet.Automation.Steps.Routines.StepScope.MarkAsync(D2Dotnet.Automation.Steps.Routines.Checkpoint next, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask
+D2Dotnet.Automation.Steps.Routines.StepScope.Offer(string! doing, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! step, D2Dotnet.Automation.Steps.Routines.Urgency urgency = D2Dotnet.Automation.Steps.Routines.Urgency.NextMark) -> void
+D2Dotnet.Automation.Steps.Routines.StepScope.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
+D2Dotnet.Automation.Steps.Routines.StepScope.RunAsync(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! body, System.Func<string?>? breakOff = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Routines.RoutineResult!>!
+D2Dotnet.Automation.Steps.Routines.StepScope.RunForAsync<T>(System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task<T>!>! body, System.Func<string?>? breakOff = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Steps.Routines.StepRun<T>!>!
+D2Dotnet.Automation.Steps.Routines.StepScope.StepScope(D2Dotnet.Automation.Diagnostics.IActivityReporter? reporter = null, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Steps.Routines.IBetweenSteps!>? between = null) -> void
+D2Dotnet.Automation.Steps.Routines.StepScope.Task(string! task) -> System.IDisposable!
+D2Dotnet.Automation.Steps.Routines.StepScope.Tasks.get -> System.Collections.Generic.IReadOnlyList<string!>!
+D2Dotnet.Automation.Steps.Routines.Urgency
+D2Dotnet.Automation.Steps.Routines.Urgency.AfterTask = 1 -> D2Dotnet.Automation.Steps.Routines.Urgency
+D2Dotnet.Automation.Steps.Routines.Urgency.NextMark = 0 -> D2Dotnet.Automation.Steps.Routines.Urgency
+override D2Dotnet.Automation.Steps.Routines.Checkpoint.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Routines.StepRun<T>.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Steps.Routines.StepRun<T>.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Routines.StepRun<T>.ToString() -> string!
+static D2Dotnet.Automation.Steps.Routines.Checkpoint.implicit operator D2Dotnet.Automation.Steps.Routines.Checkpoint(string! doing) -> D2Dotnet.Automation.Steps.Routines.Checkpoint
+static D2Dotnet.Automation.Steps.Routines.Checkpoint.operator !=(D2Dotnet.Automation.Steps.Routines.Checkpoint left, D2Dotnet.Automation.Steps.Routines.Checkpoint right) -> bool
+static D2Dotnet.Automation.Steps.Routines.Checkpoint.operator ==(D2Dotnet.Automation.Steps.Routines.Checkpoint left, D2Dotnet.Automation.Steps.Routines.Checkpoint right) -> bool
+static D2Dotnet.Automation.Steps.Routines.StepRun<T>.operator !=(D2Dotnet.Automation.Steps.Routines.StepRun<T>? left, D2Dotnet.Automation.Steps.Routines.StepRun<T>? right) -> bool
+static D2Dotnet.Automation.Steps.Routines.StepRun<T>.operator ==(D2Dotnet.Automation.Steps.Routines.StepRun<T>? left, D2Dotnet.Automation.Steps.Routines.StepRun<T>? right) -> bool
+~override D2Dotnet.Automation.Steps.Routines.Checkpoint.Equals(object obj) -> bool
+~override D2Dotnet.Automation.Steps.Routines.Checkpoint.ToString() -> string
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.get -> D2Dotnet.Automation.Steps.Routines.StepScope?
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.init -> void

@@ -209,3 +209,32 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   deeper tree keeps the outermost and the innermost), a line down from each task turning into the next; each wraps to at
   most three lines, and shows only its headline, the words before its first colon (`OverlayText.Task`). First under it: each levelling trip ("levelling to 87 in the Halls
   of Pain").
+
+## 7.5 Steps with awaited checkpoints
+
+The yielded routines of 7.4 cost more than they gave (the user, 18 December 2026: "seems awkward"): 366 loops that only
+pass marks up, 304 `StrongBox` results because an iterator cannot return, `Routines.Catching` because it cannot catch, an
+interface twice over for each shipped role (`IWalker` and `IWalkerSteps`), and marks that flow up as words only, so the
+runner could stop a routine but never fit something in between its steps. 7.5 replaces them; 7.4 stays while the code moves.
+
+- **A step is plain async code** that awaits `StepScope.MarkAsync(checkpoint)` where it may be stopped. It returns its
+  result, catches what it catches, and calls other steps as methods: their checkpoints are the same run's.
+- **The scope is carried with the flow** (an `AsyncLocal` of the one `StepScope`): a method awaited inside a run marks in
+  it without being handed anything, so a shipped interface's `Task` method gains checkpoints without a new member, and the
+  `...Steps` twins go.
+- **A run** (`StepScope.RunAsync`, `RunForAsync<T>`) gives a break-off rule. At every checkpoint every run it is inside is
+  asked, the outermost first; the one that must stop throws a `StepBrokenOffException` (of the interrupts' family, so no broad
+  catch swallows it) that only that run catches. The `finally` blocks on the way out run, as disposal ran them in 7.4.
+- **Checkpoints carry facts**: `Checkpoint(Doing)` with a `StepKind` (walk, blink, attack, use, talk, item, wait), the
+  unit aimed at and the spot. The panel shows the words; what runs between steps judges by the facts.
+- **Between steps** (`IBetweenSteps`, registered in dependency injection, in `Order`): asked at every checkpoint before the
+  next step, the place for the potion, the belt, the buffs, the mercenary's potion and what lies on the way. Not asked again
+  while one runs. The survival watch keeps only the belt's key beside the lock (`architecture.md`).
+- **Offered steps** (`StepScope.Offer`): a step may suggest another instead of running it; it runs at the next checkpoint
+  (`Urgency.NextMark`) or once the task it was offered in is over (`Urgency.AfterTask`), under a task of its own; never if
+  the run breaks off first.
+- **The tree**: `using (scope.Task("fighting Mephisto"))` opens a task of the panel's tree, as `Routines.Under` did.
+- **The bridge**: the `RoutineRunner` from dependency injection runs a yielded routine inside the scope (`Scope`): each of
+  its marks is a checkpoint, so its break-off reaches a step awaited inside it, and what runs between steps runs at its marks.
+- **Migration**: innermost first, the leaves (a click, a cast), the walk, the fight, the town, the quests; a routine's
+  `Routine` member and its `...Steps` twin are retired once no caller is left. Done when `Routine` is gone.

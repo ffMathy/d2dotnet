@@ -54,7 +54,8 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
         // The one runner of routines: whoever runs a routine that is not nested in another's runs it here, so the panel's
         // step and the tree of tasks come from the routines' marks alone, whichever class began it (docs/architecture/supervisor.md 7.4).
-        services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()));
+        services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>(), sp.GetServices<IBetweenSteps>()));
+        services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()) { Scope = sp.GetRequiredService<StepScope>() });
         services.TryAddSingleton<InputStats>();
         services.TryAddSingleton<AutomationEventBus>();
         services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
