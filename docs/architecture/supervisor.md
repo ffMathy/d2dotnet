@@ -144,8 +144,7 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   fight with one monster (`IMonsterFightSteps.Fight` beside the shipped `IMonsterFight`, nested through `Fights.With`) and
   with what is near (`INearbyFightSteps.FightNearby`, through `NearbyFights.Within`, each monster's fight nested in turn,
   the wait for her mercenary against what she cannot hurt a mark a look), nested by the walk, its errands, the explorer
-  and the way into a level. Next: the tactics, Town,
-  Items, Survival, Session, Build, and the activities, quests, farming and goals, layer by layer.
+  and the way into a level. The other layers followed (below), so every layer is converted.
 - **Leaves stay Tasks.** What has no steps of its own (a wait for the game, as the `AreaTransitionWaiter`'s for the
   loading screen; one click, one cast, one potion; a computation beside the flow) is not a routine: the routine that calls it
   yields a mark before it, which says what is waited for.
@@ -188,7 +187,19 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   below, the runeword made and the levelling goal are `IActivitySteps` too. What comes before a try (the way home from a start out of
   town, the town visit) and the levelling the goal asks for are routines of `IActivityPreparationSteps`, nested by the
   goal through `Preparations`. A routine's catch names its type, `Catching<NavigationStuckException>`,
-  and the rule against swallowed interrupts counts it as a `catch`.
+  and the rule against swallowed interrupts counts it as a `catch`. The boss fights are routines (`IBossFightSteps`
+  through `BossFights.Of`, "ready for Mephisto", "fighting Mephisto"), and so is every boss tactic (`IBossTacticSteps`
+  through `BossTactics.Fight`: the plain and portal-first rounds, the Council, Mephisto's moat, Diablo's seals, the
+  Ancients, Baal's waves), the kill and its drop (`BossLoot.Kill`, `Take`, `GoBack`) and the reward talks
+  (`QuestRewards.Talk`). In town the tasks that travel are routines (`ITownTaskSteps` through `TownTaskRuns.Of`: the round
+  of other towns' shops for a runeword's base, the trip to hire a mercenary), and so are the healing
+  (`ITownHealerSteps` through `TownHeals.Of`), the waypoint's activation (`IWaypointActivationSteps` through
+  `WaypointActivations.Activate`, one routine where the forced and the passing activation were two copies) and the
+  traveller's way to a spot (`ITravelerSteps.GoTo`, through `Journeys.GoTo`). Left as Tasks, each one step under the
+  routine that calls it: `GameAgent`, the plain-await API for bot writers; the walk inside an object's use or an item's
+  pick-up, and the bank opened by the town services; the movement's own hop (`WalkMobility`); the corpse pickup, run by
+  the death's handler; the end of the game (`TheEnd`), whose portal click sits in a `catch`; and the way home in a
+  `finally` (the mercenary's hire), where C# allows no `yield`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
   its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the
