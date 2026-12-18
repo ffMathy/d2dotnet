@@ -11,6 +11,8 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Out of town only while nothing holds the bot up (<see cref="HeldUpWatch"/>): before any other leg she waits it out there.</summary>
 public sealed partial class HeldUpLeg : ITravelLegSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly HeldUpWatch _watch;
     private readonly IGameClock _clock;
     private readonly IActivityReporter _reporter;
@@ -42,17 +44,17 @@ public sealed partial class HeldUpLeg : ITravelLegSteps
     {
         ArgumentNullException.ThrowIfNull(state);
         ArgumentNullException.ThrowIfNull(took);
-        return cancellationToken => TakeCore(state, cancellationToken);
+        return Routines.Do("", cancellationToken => TakeCore(state, cancellationToken));
     }
 
     // (Never ends the hop: took stays false; the journey goes on once the computer keeps up.)
-    private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TakeCore(TravelState state, CancellationToken cancellationToken)
     {
         if (!state.Here.IsTown() || state.Area.IsTown() || !_watch.IsHeldUp)
-            yield break;
+            return;
         var since = _clock.Time.GetUtcNow();
         Log(_logger, $"The computer is too busy: the bot was held up {_watch.Lately.TotalSeconds:F1} s of the last {HeldUpWatch.Within.TotalSeconds:F0}. Waiting in town until it is not.");
-        yield return new RoutineMark("waiting in town: the computer is too busy to fight safely");
+        await _steps.MarkAsync("waiting in town: the computer is too busy to fight safely", cancellationToken).ConfigureAwait(false);
         while (_watch.IsHeldUp)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(100), "HeldUp", cancellationToken).ConfigureAwait(false);
         Log(_logger, $"The computer keeps up again, after {(_clock.Time.GetUtcNow() - since).TotalSeconds:F0} s: on.");

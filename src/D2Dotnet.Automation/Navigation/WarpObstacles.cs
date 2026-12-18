@@ -110,6 +110,8 @@ public static class WarpObstacleSteps
 /// </summary>
 public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly Lazy<IObjectUse> _objects;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -142,20 +144,19 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(outcome);
-        return cancellationToken => ClearCore(context, outcome, cancellationToken);
+        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
     {
         outcome.Value = WarpObstacleOutcome.Cleared;
         if (Lever() is not { } lever)
-            yield break;
+            return;
         var destination = context.Destination;
         NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
         var moved = new StrongBox<bool>();
-        await foreach (var mark in Routines.Under("pulling the lever that opens the way", ObjectUses.Use(_objects.Value, lever.Class, moved,
-                           until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(Routines.Under("pulling the lever that opens the way", ObjectUses.Use(_objects.Value, lever.Class, moved,
+                           until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id)), cancellationToken).ConfigureAwait(false);
         if (!moved.Value)
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         // (Until the stairs it opens are open, their mode 2; 1.5 s, the fixed wait it was, caps it.)
@@ -169,6 +170,8 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
 /// </summary>
 public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly HeartbeatPlayer _player;
     private readonly Lazy<IObjectUse> _objects;
     private readonly IUnitClicks _clicks;
@@ -251,22 +254,21 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(outcome);
-        return cancellationToken => ClearCore(context, outcome, cancellationToken);
+        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
     {
         outcome.Value = WarpObstacleOutcome.Cleared;
         if (Cover(_reader.ReadObjects(), context.Warp.Position, context.Attempt) is not { } cover)
-            yield break;
+            return;
         var (destination, start) = (context.Destination, context.Start);
         if (cover.IsSelectable)
         {
             Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
             var opened = new StrongBox<bool>();
-            await foreach (var mark in Routines.Under($"opening the {Name(cover.Class)} over the way in", ObjectUses.Use(_objects.Value, cover.Class, opened,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Routines.Under($"opening the {Name(cover.Class)} over the way in", ObjectUses.Use(_objects.Value, cover.Class, opened,
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id)), cancellationToken).ConfigureAwait(false);
             if (!opened.Value)
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it.)
@@ -280,11 +282,10 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
         if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
         {
             Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
-            await foreach (var mark in Routines.Under($"stepping off the {Name(cover.Class)}", Walks.To(_walker, grid, off[^1], arriveWithin: 1, fight: true))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Routines.Under($"stepping off the {Name(cover.Class)}", Walks.To(_walker, grid, off[^1], arriveWithin: 1, fight: true)), cancellationToken).ConfigureAwait(false);
         }
 
-        yield return new RoutineMark($"going down through the {Name(cover.Class)}");
+        await _steps.MarkAsync($"going down through the {Name(cover.Class)}", cancellationToken).ConfigureAwait(false);
         Log($"Entering {destination} through the {cover.Class} at {cover.Position}, {_player.Player().Position.DistanceTo(cover.Position):0.0} from it and {_player.Player().Position.DistanceTo(context.Warp.Position):0.0} from the warp.");
         var coverBox = _data.Objects.Find(cover.Class)?.Selection;
         if (await _clicks.ClickAsync(new UnitRef(UnitType.Object, cover.Id, cover.Position, $"Object:{(int)cover.Class}", coverBox is { IsEmpty: false } cb ? cb.Centre : null, (0, -30)), cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -297,7 +298,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
                 if (now != destination)
                     WarpTraveler.LogOther(_logger, now, destination);
                 outcome.Value = WarpObstacleOutcome.Entered;
-                yield break;
+                return;
             }
         }
 
@@ -314,6 +315,8 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
 /// </summary>
 public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly IWalker _walker;
@@ -371,18 +374,17 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(outcome);
-        return cancellationToken => ClearCore(context, outcome, cancellationToken);
+        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
     {
         outcome.Value = WarpObstacleOutcome.Cleared;
         if (Off(context) is not { } found)
-            yield break;
+            return;
         var (offGrid, off) = found;
         NavigationLog.Line(_logger, $"Standing on the warp to {context.Destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
-        await foreach (var mark in Routines.Under("stepping off the way in, to click it", Walks.To(_walker, offGrid, off[^1], arriveWithin: 1, fight: true))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(Routines.Under("stepping off the way in, to click it", Walks.To(_walker, offGrid, off[^1], arriveWithin: 1, fight: true)), cancellationToken).ConfigureAwait(false);
     }
 }
 

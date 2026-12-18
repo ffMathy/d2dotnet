@@ -14,6 +14,8 @@ namespace D2Dotnet.Automation.Quests;
 /// <param name="folder">Where the rewards waiting in each difficulty are kept; null: they are not.</param>
 public sealed class QuestRewards(QuestServices services, DataFolder? folder = null)
 {
+    private readonly StepScope _steps = new();
+
     private static readonly TimeSpan Comes = TimeSpan.FromSeconds(2);
 
     // What the givers hand over in one talk that needs room (QUESTS_CreateItem lays what does not fit at her feet).
@@ -41,30 +43,27 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
     /// <summary><see cref="TalkAsync"/> as a routine: the talk nested (the walk to the giver under it).</summary>
     /// <param name="giver">Who gives the reward.</param>
     /// <param name="speech">The speech line to wait for.</param>
-    public Routine Talk(MonsterId giver, int speech = 5) => ct => TalkCore(giver, speech, ct);
+    public Routine Talk(MonsterId giver, int speech = 5) => Routines.Do("", ct => TalkCore(giver, speech, ct));
 
-    private async IAsyncEnumerable<RoutineMark> TalkCore(MonsterId giver, int speech, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TalkCore(MonsterId giver, int speech, CancellationToken cancellationToken)
     {
         if (Handed(giver) is not { } handed)
         {
-            await foreach (var mark in services.TalkTo(giver, new StrongBox<bool>(), speech)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            yield break;
+            await _steps.PullAsync(services.TalkTo(giver, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);
+            return;
         }
 
-        yield return new RoutineMark($"room for {NameOf(giver)}'s reward");
+        await _steps.MarkAsync($"room for {NameOf(giver)}'s reward", cancellationToken).ConfigureAwait(false);
 
         if (services.Acts.Room is { } room)
             await room.MakeRoomForAsync(handed.Width, handed.Height, cancellationToken: cancellationToken).ConfigureAwait(false);
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
-        await foreach (var mark in services.TalkTo(giver, new StrongBox<bool>(), speech)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(services.TalkTo(giver, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);
         await services.Clock.UntilAsync(() => Came().Count >= handed.Count, Comes, "QuestRewards.Comes", cancellationToken).ConfigureAwait(false);
         if (Came().Any(i => i.Location == ItemLocation.Ground))
         {
-            await foreach (var mark in services.PickUp(10)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(services.PickUp(10), cancellationToken).ConfigureAwait(false);
         }
         var came = Came();
         var left = came.Count(i => i.Location == ItemLocation.Ground);

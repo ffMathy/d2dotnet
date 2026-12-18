@@ -80,6 +80,8 @@ public sealed class BossRunState
 /// </summary>
 public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly FarmRoles _roles;
     private readonly ICarriedItems _carried;
     private readonly ICountessTargets _targets;
@@ -162,37 +164,35 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
     public Routine Run(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return ct => Run(context, ct);
+        return Routines.Do("", ct => Run(context, ct));
     }
 
     // The run as a routine (docs/architecture/supervisor.md 7.4): the journey, the exploring and the new game nested.
-    private async IAsyncEnumerable<RoutineMark> Run(ActivityContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task Run(ActivityContext context, CancellationToken cancellationToken)
     {
         if (_state.Target is not { } target)
-            yield break;
+            return;
         var missing = target.Missing.Where(r => !_carried.HasItem(r)).Distinct().ToList();
         if (missing.Count == 0)
         {
             Log(_logger, $"Countess runes: the runes for {target.Plan.Runeword.Name} are all owned now.");
             _state.TargetAt = DateTimeOffset.MinValue;
-            yield break;
+            return;
         }
 
         var runsInARow = _options.RunsInARow;
         Log(_logger, $"Countess runes for {target.Plan} (missing {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, "
                 + $"about {target.Runs:F0} runs; run {runsInARow - _state.RunsLeft + 1} of {runsInARow}).");
         using var reason = context.Reporter.Because($"{target.Plan} wants {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, which the Countess drops: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}");
-        await foreach (var mark in Journeys.To(_roles.Traveler, _preset.Lair)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in Explorations.Of(_roles.Explorer, until: () => _roles.Reader.ReadMonsters().Any(_preset.IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        yield return new RoutineMark($"fighting {_preset.Name}");
+        await _steps.PullAsync(Journeys.To(_roles.Traveler, _preset.Lair), cancellationToken).ConfigureAwait(false);
+        await _steps.PullAsync(Explorations.Of(_roles.Explorer, until: () => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
+        await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
         await _bosses.FightAsync(_preset.IsBoss, _preset.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
         // (What she drops lies once her body is down: until none of hers is still dying, 800 ms, the fixed wait it was,
         // capping it.)
         await _clock.UntilAsync(() => !_roles.Reader.ReadMonsters().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
             TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken).ConfigureAwait(false);
-        yield return new RoutineMark($"picking up what {_preset.Name} dropped");
+        await _steps.MarkAsync($"picking up what {_preset.Name} dropped", cancellationToken).ConfigureAwait(false);
         await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (--_state.RunsLeft <= 0)
         {
@@ -202,8 +202,7 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
             Log(_logger, $"Countess runes: {runsInARow} runs done; on with the game, three more in {_options.Between.TotalMinutes:F0} minutes if still wanted.");
         }
 
-        await foreach (var mark in NewGames.Of(_roles.NewGames)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

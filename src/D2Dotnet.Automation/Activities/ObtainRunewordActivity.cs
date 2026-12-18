@@ -20,6 +20,8 @@ namespace D2Dotnet.Automation.Activities;
 /// </summary>
 public sealed class ObtainRunewordActivity : IActivitySteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly string? _name;
     private readonly bool _forMercenary;
     private readonly RunewordPlanner _planner;
@@ -81,25 +83,24 @@ public sealed class ObtainRunewordActivity : IActivitySteps
 
     /// <summary>The runeword made (<see cref="RunAsync"/>) as a routine: the journey to town nested.</summary>
     /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context) => RunCore;
+    public Routine Run(ActivityContext context) => Routines.Do("", RunCore);
 
-    private async IAsyncEnumerable<RoutineMark> RunCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task RunCore(CancellationToken cancellationToken)
     {
         if (_bot.Player().Area != _bot.Town)
         {
-            await foreach (var mark in _bot.Travel(_bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(_bot.Travel(_bot.Town), cancellationToken).ConfigureAwait(false);
         }
 
-        yield return new RoutineMark(_name is null ? "making the runewords she can" : $"making {_name}");
+        await _steps.MarkAsync(_name is null ? "making the runewords she can" : $"making {_name}", cancellationToken).ConfigureAwait(false);
         if (_name is null)
         {
             _made = await _crafter.MakeAllAsync(cancellationToken).ConfigureAwait(false);
-            yield break;
+            return;
         }
 
         if (Runeword() is not { } runeword || Base(runeword) is not { } @base)
-            yield break;
+            return;
         var gain = _planner.BestFor(@base) is { } best && best.Runeword == runeword ? best.Gain : 0;
         _made = await _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary), cancellationToken).ConfigureAwait(false);
     }

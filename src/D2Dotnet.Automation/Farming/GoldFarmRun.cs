@@ -99,6 +99,8 @@ public sealed class GoldFarmOptions
 /// </summary>
 public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 {
+    private readonly StepScope _steps = new();
+
     /// <summary>The hunt, its time and its tally (null: none told).</summary>
     public GoldHunt? Hunt { get; init; }
 
@@ -191,14 +193,14 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 
     /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
-        _roles.Runner.RunAsync(Round, cancellationToken: cancellationToken);
+        _roles.Runner.RunAsync(Routines.Do("", Round), cancellationToken: cancellationToken);
 
     /// <summary>One round (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
     /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context) => Round;
+    public Routine Run(ActivityContext context) => Routines.Do("", Round);
 
     // The round as a routine: the journeys, the exploring, the town visit and the new game nested.
-    private async IAsyncEnumerable<RoutineMark> Round([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task Round(CancellationToken cancellationToken)
     {
         CountLastRound();
         var spot = Spot();
@@ -211,11 +213,9 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
         {
             foreach (var area in spot)
             {
-                await foreach (var mark in Journeys.To(_roles.Traveler, area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
-                await foreach (var mark in Explorations.Of(_roles.Explorer, until: Enough)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
-                yield return new RoutineMark("picking up what lies about");
+                await _steps.PullAsync(Journeys.To(_roles.Traveler, area), cancellationToken).ConfigureAwait(false);
+                await _steps.PullAsync(Explorations.Of(_roles.Explorer, until: Enough), cancellationToken).ConfigureAwait(false);
+                await _steps.MarkAsync("picking up what lies about", cancellationToken).ConfigureAwait(false);
                 await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (What she farms for is paid for: no further. Looked at after the round only, she cleared two more levels of
                 // the Sewers with 43,000 of the 26,230 wanted, and left the game on low life there.)
@@ -227,14 +227,11 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 
             using var town = Hunt?.Doing(HuntWork.Town);
             // Loot sold in town, and the monsters back with a new game.
-            await foreach (var mark in Journeys.To(_roles.Traveler, _roles.Traveler.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in TownVisits.Of(_town, TownVisitProfile.Full)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Journeys.To(_roles.Traveler, _roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(TownVisits.Of(_town, TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
             if (!Enough())
             {
-                await foreach (var mark in NewGames.Of(_roles.NewGames)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
