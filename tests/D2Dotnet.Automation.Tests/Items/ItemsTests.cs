@@ -507,6 +507,13 @@ public sealed class ItemsTests
     public void The_resurrection_costs_at_most_the_game_s_price_at_her_level(int level, int gold) =>
         Assert.Equal(gold, MercenaryService.ResurrectionCostAtMost(level));
 
+    [GoldenTheory]
+    [InlineData(35, 9_180)]
+    [InlineData(55, 22_680)]
+    [InlineData(88, 50_000)]
+    public void The_resurrection_price_is_read_from_the_game_s_hireling_table(int level, int gold) =>
+        Assert.Equal(gold, new D2Dotnet.Data.Hirelings(D2Dotnet.Automation.Tests.Golden.GoldenGame.Install!.Data).ResurrectionCostAtMost(level));
+
     [Fact]
     public void The_routine_s_state_is_the_mercenary_s()
     {

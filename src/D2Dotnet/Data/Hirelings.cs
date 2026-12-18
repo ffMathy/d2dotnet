@@ -44,6 +44,23 @@ public sealed class Hirelings
             Math.Max(0, row.Defense + more * row.DefensePerLevel + (row.Dexterity + more * row.DexterityPerLevel / 8.0) / 4), row.Shoots);
     }
 
+    /// <summary>
+    /// The most bringing a dead mercenary back costs at <paramref name="level"/>: hireling.txt's <c>resurrectcostmultiplier</c>
+    /// times the level squared over <c>resurrectcostdivisor</c>, at most <c>resurrectcostmax</c> (15, 2 and 50,000 in every
+    /// row of the game's own table). Null when the table does not give them.
+    /// </summary>
+    /// <param name="level">His level (hers at most, as he grows with her).</param>
+    public int? ResurrectionCostAtMost(int level)
+    {
+        if (_data.GetTable("hireling") is not { } t || t.GetColumnIndex("resurrectcostmultiplier") < 0)
+            return null;
+        var row = Enumerable.Range(0, t.RowCount).FirstOrDefault(r => t.GetInt32(r, "Class") > 0 && t.GetInt32(r, "resurrectcostdivisor") > 0, -1);
+        if (row < 0)
+            return null;
+        var (times, over, most) = (t.GetInt32(row, "resurrectcostmultiplier"), t.GetInt32(row, "resurrectcostdivisor"), t.GetInt32(row, "resurrectcostmax"));
+        return Math.Min(level * level / over * times, most);
+    }
+
     private IReadOnlyList<Row> Load()
     {
         if (_data.GetTable("hireling") is not { } t)

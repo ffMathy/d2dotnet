@@ -390,9 +390,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // The last price paid, the measure before, was learnt only once one was paid, and from the carried gold, which the
     // game spares by drawing on the stash ("for 0 gold"): the farm stopped at 12,000 and the visit failed on "You do not
     // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
-    public int ResurrectionCostAtMost() => ResurrectionCostAtMost(_roles.Player.Player().Level);
+    public int ResurrectionCostAtMost()
+    {
+        var level = _roles.Player.Player().Level;
+        // (The game's own numbers, from hireling.txt; the hand-typed ones only when the table is not there.)
+        return (_hirelings ??= new Hirelings(_reader.Database)).ResurrectionCostAtMost(level) ?? ResurrectionCostAtMost(level);
+    }
 
-    /// <summary>The most resurrecting the mercenary can cost with her at <paramref name="level"/>.</summary>
+    private Hirelings? _hirelings;
+
+    /// <summary>The most resurrecting the mercenary can cost with her at <paramref name="level"/>, by the numbers of the game's hireling.txt (15, 2 and 50,000).</summary>
+    /// <remarks>Without the game's tables; the instance's <see cref="ResurrectionCostAtMost()"/> reads them (<see cref="Hirelings.ResurrectionCostAtMost"/>).</remarks>
     public static int ResurrectionCostAtMost(int level) => Math.Min(level * level / 2 * 15, 50_000);
 
     /// <summary>The gold kept for something better than him (the base of her own weapon); null: none.</summary>
