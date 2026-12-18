@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
@@ -39,4 +41,36 @@ public interface ITownTask
 
     /// <summary>Runs the task.</summary>
     Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default);
+}
+
+/// <summary>An <see cref="ITownTask"/> whose run is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <remarks>
+/// <see cref="ITownTask"/> shipped, so the routine is this interface's. <see cref="TownRoutine"/> nests it through
+/// <see cref="TownTaskRuns.Of"/>: a task that travels (the round of the shops of other towns for a runeword's base, the trip
+/// to Lut Gholein for a mercenary) shows its journeys under the visit's step.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownTaskSteps"/></example>
+public interface ITownTaskSteps : ITownTask
+{
+    /// <summary><see cref="ITownTask.RunAsync"/> as a routine: what it did put in <paramref name="result"/>.</summary>
+    /// <param name="context">The visit under way.</param>
+    /// <param name="result">Set to what the run did.</param>
+    Routine Run(TownContext context, StrongBox<TownTaskResult> result);
+}
+
+/// <summary>Town tasks as routines, of any <see cref="ITownTask"/>.</summary>
+public static class TownTaskRuns
+{
+    /// <summary>The task's run: its routine, or one step that awaits its task.</summary>
+    /// <param name="task">The task.</param>
+    /// <param name="context">The visit under way.</param>
+    /// <param name="result">Set to what the run did.</param>
+    public static Routine Of(ITownTask task, TownContext context, StrongBox<TownTaskResult> result)
+    {
+        ArgumentNullException.ThrowIfNull(task);
+        ArgumentNullException.ThrowIfNull(result);
+        return task is ITownTaskSteps steps
+            ? steps.Run(context, result)
+            : Routines.Do("", async cancellationToken => result.Value = await task.RunAsync(context, cancellationToken).ConfigureAwait(false));
+    }
 }

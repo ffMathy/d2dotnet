@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Interaction;
@@ -117,5 +118,36 @@ public sealed class SayHello(INpcTalk npcs) : ITownTask
 
     public async Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default) =>
         await npcs.TalkToAsync(MonsterId.Kashya, cancellationToken: cancellationToken) ? TownTaskResult.Done : TownTaskResult.Skipped;
+}
+#endregion
+
+#region ITownTaskSteps
+// Greets Kashya as a routine: the walk to her and the talk show under the visit's step.
+public sealed class SayHelloSteps(INpcTalk npcs) : ITownTaskSteps
+{
+    public string Name => "SayHello";
+
+    public bool ShouldRun(TownContext context, out string reason)
+    {
+        reason = "Kashya likes to be greeted";
+        return context.Profile.Name == "full";
+    }
+
+    public Routine Run(TownContext context, StrongBox<TownTaskResult> result)
+    {
+        var talked = new StrongBox<bool>();
+        return NpcTalks.To(npcs, MonsterId.Kashya, talked).Then(Routines.Do("", _ =>
+        {
+            result.Value = talked.Value ? TownTaskResult.Done : TownTaskResult.Skipped;
+            return Task.CompletedTask;
+        }));
+    }
+
+    public async Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default)
+    {
+        var result = new StrongBox<TownTaskResult>();
+        await new RoutineRunner().RunAsync(Run(context, result), cancellationToken: cancellationToken);
+        return result.Value;
+    }
 }
 #endregion

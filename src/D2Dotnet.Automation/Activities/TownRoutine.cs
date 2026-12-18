@@ -143,7 +143,10 @@ public sealed class TownRoutine
                 // this mark, and the step before it given back by the runner when the visit ends.)
                 // (A step with no words of its own is a safe point only: its task's name is no player's words.)
                 yield return new RoutineMark(step.Doing ?? "");
-                var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
+                var ran = new StrongBox<TownTaskResult>(TownTaskResult.Done);
+                await foreach (var mark in TownTaskRuns.Of(task, context, ran)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                var result = ran.Value;
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)
                 {

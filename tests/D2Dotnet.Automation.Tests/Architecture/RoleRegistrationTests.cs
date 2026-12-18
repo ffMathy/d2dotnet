@@ -53,6 +53,7 @@ public sealed class RoleRegistrationTests
         [typeof(D2Dotnet.Automation.Town.ITownPortalTripsSteps)] = "the portal trips as routines (ITownPortalTrips', which shipped): the TownPortalService, registered as ITownPortalTrips",
         [typeof(D2Dotnet.Automation.Town.ITownVisitsSteps)] = "the town visit as a routine (ITownVisits', which shipped): the TownTasks, registered as ITownVisits",
         [typeof(D2Dotnet.Automation.Goals.IActivityPreparationSteps)] = "the preparation as routines (IActivityPreparation's, which shipped): the ActivityPreparation, registered as IActivityPreparation",
+        [typeof(D2Dotnet.Automation.Activities.ITownTaskSteps)] = "a town task as a routine (ITownTask's, which shipped): the tasks are TownTasks' list, not registered",
         [typeof(D2Dotnet.Automation.Combat.IBossFightSteps)] = "the boss fight as a routine (IBossFight's, which shipped): the BossFighter, registered as IBossFight",
         [typeof(D2Dotnet.Automation.Combat.IBossTacticSteps)] = "a boss tactic as a routine (IBossTactic's, which shipped): the tactics are the BossFighter's list, not registered",
         [typeof(D2Dotnet.Automation.Activities.IActivitySteps)] = "an activity as a routine (IActivity's, which shipped): each quest, registered as IActivity",

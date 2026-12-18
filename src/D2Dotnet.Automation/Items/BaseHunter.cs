@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using System.Globalization;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
@@ -372,52 +374,89 @@ public sealed partial class BaseHunter
     /// </summary>
     public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
+        var bought = false;
+        await Runner.RunAsync(HuntBases(ui, b => bought = b), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return bought;
+    }
+
+    /// <summary>Runs the hunt's routine for <see cref="HuntBasesAsync"/>; the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
+    private RoutineRunner? _runner;
+
+    /// <summary><see cref="HuntBasesAsync"/> as a routine: the journeys to the other towns and back nested.</summary>
+    /// <param name="ui">The visit's panels.</param>
+    /// <param name="done">Told whether something was bought.</param>
+    public Routine HuntBases(GameUi ui, Action<bool> done) => ct => HuntBasesCore(ui, done, ct);
+
+    private async IAsyncEnumerable<RoutineMark> HuntBasesCore(GameUi ui, Action<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var inventory = _reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
         var savingUp = SavingUp();
         if (WantedBase() is { } wanted && gold < wanted.Gold)
         {
             AskForGold(wanted, gold);
-            return false;
+            done(false);
+            yield break;
         }
 
         if (!WorthALook(gold, savingUp) && WantedBase() is null)
-            return false;
+        {
+            done(false);
+            yield break;
+        }
         var weighing = System.Diagnostics.Stopwatch.StartNew();
         var home = _roles.Town;
         var shops = TownNpcs.All.Where(t => t.Town != home && _waypoints.HasBeenInAct(t.Act, _roles.Act.Act.Act))
             .SelectMany(t => t.GearShops.Select(v => (t.Town, Vendor: v))).ToList();
         var (all, round) = Round(shops.Select(s => s.Vendor), gold, savingUp);
         if (all.Count == 0)
-            return false;
+        {
+            done(false);
+            yield break;
+        }
         // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
         var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
         // (Not due yet, but something wanted that no shop was asked for: now. The half hour ran before the list was looked at, so
         // what she wants since she lost her staff waited for it, 2026-12-14.)
         if (UtcNow < NextHunt && !_patience.AsksNew(rounds, asks))
-            return false;
+        {
+            done(false);
+            yield break;
+        }
         NextHunt = UtcNow.AddMinutes(30);
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
                      + (round.Count == 0 ? "No shop of another town can have one she can pay for: no round." : $"Asking {string.Join(", ", round.Select(r => $"{r.Key} for a {string.Join(" or a ", r.Value)}"))}."));
         if (round.Count == 0)
-            return false;
+        {
+            done(false);
+            yield break;
+        }
         if (!_patience.Worth(rounds, asks, UtcNow))
         {
             Log(_logger, "All of them asked for before, for nothing: no round yet.");
-            return false;
+            done(false);
+            yield break;
         }
 
         var bought = false;
         foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
-            await _traveler.Value.TravelToAsync(town.Key, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Journeys.To(_traveler.Value, town.Key)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            yield return new RoutineMark($"looking for a runeword's base in {string.Join(", ", town.Select(s => s.Vendor))}'s shops");
             bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
         }
 
         _patience.Made(rounds, asks, bought, UtcNow);
         if (_roles.Town != home)
-            await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return bought;
+        {
+            await foreach (var mark in Journeys.To(_traveler.Value, home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+        done(bought);
+        yield break;
     }
 
     /// <summary>

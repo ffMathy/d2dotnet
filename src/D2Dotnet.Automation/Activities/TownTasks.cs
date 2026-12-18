@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Quests.Act3;
@@ -84,6 +85,25 @@ internal class ChoresTask(TownTasks town, string name, Func<TownVisit, Cancellat
         async (v, cancellationToken) => await action(v, cancellationToken).ConfigureAwait(false) ? TownTaskResult.Changed : TownTaskResult.Done;
 }
 
+/// <summary>A town task whose run is a routine of the visit under way (one that travels: its journeys nested).</summary>
+internal class ChoresRoutineTask : ChoresTask, ITownTaskSteps
+{
+    private readonly TownTasks _town;
+    private readonly Func<TownVisit, StrongBox<TownTaskResult>, Routine> _run;
+
+    public ChoresRoutineTask(TownTasks town, string name, Func<TownVisit, StrongBox<TownTaskResult>, Routine> run)
+        : base(town, name, (_, cancellationToken) => Run(town, run, cancellationToken)) => (_town, _run) = (town, run);
+
+    public Routine Run(TownContext context, StrongBox<TownTaskResult> result) => _run(_town.Current, result);
+
+    private static async Task<TownTaskResult> Run(TownTasks town, Func<TownVisit, StrongBox<TownTaskResult>, Routine> run, CancellationToken cancellationToken)
+    {
+        var result = new StrongBox<TownTaskResult>(TownTaskResult.Done);
+        await town.Routine.Runner.RunAsync(run(town.Current, result), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return result.Value;
+    }
+}
+
 /// <summary>Repairs at the town's smith (TownChores.Repair); what the last failure left is the <see cref="RepairService"/>'s.</summary>
 internal sealed class RepairTask(TownTasks town, RepairService repairs)
     : ChoresTask(town, Names.Repair, Do((v, cancellationToken) => repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)));
@@ -93,18 +113,17 @@ internal sealed class RepairTask(TownTasks town, RepairService repairs)
 /// When a failed hire is tried again is the <see cref="MercenaryService"/>'s.
 /// </summary>
 internal sealed class HireMercenaryTask(TownTasks town, MercenaryService mercenaries)
-    : ChoresTask(town, Names.HireMercenary, Do(async (v, cancellationToken) =>
-        v.MercenaryWantsGold = await mercenaries.HireMercenaryAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false)));
+    : ChoresRoutineTask(town, Names.HireMercenary, (v, _) => mercenaries.HireMercenary(v.Ui, wantsGold => v.MercenaryWantsGold = wantsGold));
 
 /// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost (TownChores.HireWithSaleGold).</summary>
 internal sealed class HireWithSaleGoldTask(TownTasks town, MercenaryService mercenaries)
-    : ChoresTask(town, Names.HireWithSaleGold, Do(async (v, cancellationToken) =>
+    : ChoresRoutineTask(town, Names.HireWithSaleGold, (v, _) =>
     {
         if (!v.MercenaryWantsGold)
-            return;
+            return Routines.Do("", _ => Task.CompletedTask);
         v.MercenaryWantsGold = false;
-        v.MercenaryWantsGold = await mercenaries.HireWithSaleGoldAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-    }));
+        return mercenaries.HireWithSaleGold(v.Ui, wantsGold => v.MercenaryWantsGold = wantsGold);
+    });
 
 /// <summary>
 /// The shops looked over for something better to wear (TownChores.InspectShops), once a game (which game is the
@@ -118,7 +137,7 @@ internal sealed class InspectShopsTask(TownTasks town, Items.BaseHunter shops)
 /// <see cref="Items.BaseHunter"/>'s).
 /// </summary>
 internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
-    : ChoresTask(town, Names.HuntBases, Changes((v, cancellationToken) => shops.HuntBasesAsync(v.Ui, cancellationToken: cancellationToken)));
+    : ChoresRoutineTask(town, Names.HuntBases, (v, result) => shops.HuntBases(v.Ui, bought => result.Value = bought ? TownTaskResult.Changed : TownTaskResult.Done));
 
 /// <summary>
 /// The tasks of a town visit, in the order the profiles were made for, and the <see cref="TownRoutine"/> that runs them; a

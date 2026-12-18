@@ -2703,3 +2703,14 @@ D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Fight(D2Dotnet.Automation.Comb
 D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Combat.PlainBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Activities.ITownTaskSteps
+D2Dotnet.Automation.Activities.ITownTaskSteps.Run(D2Dotnet.Automation.Activities.TownContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownTaskResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Activities.TownTaskRuns
+D2Dotnet.Automation.Items.BaseHunter.HuntBases(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Items.BaseHunter.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Items.BaseHunter.Runner.init -> void
+D2Dotnet.Automation.Town.MercenaryService.HireMercenary(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.MercenaryService.HireWithSaleGold(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.MercenaryService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Town.MercenaryService.Runner.init -> void
+static D2Dotnet.Automation.Activities.TownTaskRuns.Of(D2Dotnet.Automation.Activities.ITownTask! task, D2Dotnet.Automation.Activities.TownContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownTaskResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
