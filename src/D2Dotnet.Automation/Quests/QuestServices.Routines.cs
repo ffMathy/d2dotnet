@@ -32,13 +32,13 @@ public sealed partial class QuestServices
     public Routine Walk(Point target, int arriveWithin, Func<bool>? until = null, string? what = null) =>
         cancellationToken => Walks.To(Walker, Grid.GridHere(), target, arriveWithin, fight: true, until, what)(cancellationToken);
 
-    /// <summary><see cref="GoToAsync"/> as one step.</summary>
+    /// <summary><see cref="GoToAsync"/> as a routine: the walk nested.</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>
     /// <param name="what">What she goes to, for the panel.</param>
     /// <param name="until">Ends the way once it holds.</param>
     public Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null) =>
-        Routines.Do($"going to {what}", cancellationToken => GoToAsync(target, arriveWithin, until, cancellationToken));
+        Journeys.GoTo(Traveler, target, arriveWithin, what, until);
 
     /// <summary><see cref="ExploreLevelAsync"/> as a routine.</summary>
     /// <param name="until">Ends the exploring once it holds.</param>

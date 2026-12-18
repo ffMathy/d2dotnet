@@ -2714,3 +2714,6 @@ D2Dotnet.Automation.Town.MercenaryService.HireWithSaleGold(D2Dotnet.Automation.S
 D2Dotnet.Automation.Town.MercenaryService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Town.MercenaryService.Runner.init -> void
 static D2Dotnet.Automation.Activities.TownTaskRuns.Of(D2Dotnet.Automation.Activities.ITownTask! task, D2Dotnet.Automation.Activities.TownContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownTaskResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.ITravelerSteps.GoTo(D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Navigation.Traveler.GoTo(D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+static D2Dotnet.Automation.Navigation.Journeys.GoTo(D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!

@@ -211,13 +211,26 @@ public sealed class Traveler : ITravelerSteps
     /// <exception cref="InvalidOperationException">The traveller was made without a walk or a grid.</exception>
     // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved verbatim: the walk with the fight on the way, in the grid of
     // her level (the bot's GridHere, the IPlayerGrid's), under the travel flag.)
-    public async Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default)
+    public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        Runner.RunAsync(GoTo(target, arriveWithin, "", until), cancellationToken: cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null)
     {
-        var walker = _walker?.Value ?? throw new InvalidOperationException("GoToAsync needs the traveller's walk.");
-        var grid = _grid ?? throw new InvalidOperationException("GoToAsync needs the traveller's grid.");
+        var walker = _walker?.Value ?? throw new InvalidOperationException("GoTo needs the traveller's walk.");
+        var grid = _grid ?? throw new InvalidOperationException("GoTo needs the traveller's grid.");
+        return cancellationToken => GoToCore(walker, grid, target, arriveWithin, what, until, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> GoToCore(IWalker walker, IPlayerGrid grid, Point target, int arriveWithin, string what, Func<bool>? until,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         // (Stage 32: the travel flag is the Traveler's.)
         using (AsTraveller())
-            await walker.WalkToAsync(grid.GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in Walks.To(walker, grid.GridHere(), target, arriveWithin, fight: true, until, what is { Length: > 0 } ? what : null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
     }
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>

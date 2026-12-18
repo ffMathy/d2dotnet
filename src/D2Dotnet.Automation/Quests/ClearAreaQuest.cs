@@ -89,7 +89,8 @@ public class ClearAreaQuest : QuestActivity
             if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
             {
                 q.Log($"{name} is placed at {lair}: going there.");
-                await bot.GoToAsync(lair, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.GoTo(lair, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
 
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of

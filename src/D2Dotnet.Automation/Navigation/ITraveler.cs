@@ -48,6 +48,13 @@ public interface ITravelerSteps : ITraveler
     /// <param name="area">Where to.</param>
     /// <param name="fight">Whether what comes near on the way is fought.</param>
     Routine TravelTo(AreaId area, bool fight = true);
+
+    /// <summary><see cref="ITraveler.GoToAsync"/> as a routine: the walk nested, named by <paramref name="what"/>.</summary>
+    /// <param name="target">Where to.</param>
+    /// <param name="arriveWithin">How near is there.</param>
+    /// <param name="what">What she goes to, as a player says it.</param>
+    /// <param name="until">Ends the way once it holds.</param>
+    Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null);
 }
 
 /// <summary>Journeys as routines, of any <see cref="ITraveler"/>.</summary>
@@ -63,5 +70,19 @@ public static class Journeys
         return traveler is ITravelerSteps steps
             ? steps.TravelTo(area, fight)
             : Routines.Do($"going to {area}", cancellationToken => traveler.TravelToAsync(area, fight, cancellationToken));
+    }
+
+    /// <summary>The way to <paramref name="target"/> as a traveller: <paramref name="traveler"/>'s routine, or one step that awaits its task.</summary>
+    /// <param name="traveler">Who goes.</param>
+    /// <param name="target">Where to.</param>
+    /// <param name="arriveWithin">How near is there.</param>
+    /// <param name="what">What she goes to, as a player says it.</param>
+    /// <param name="until">Ends the way once it holds.</param>
+    public static Routine GoTo(ITraveler traveler, Point target, int arriveWithin, string what, Func<bool>? until = null)
+    {
+        ArgumentNullException.ThrowIfNull(traveler);
+        return traveler is ITravelerSteps steps
+            ? steps.GoTo(target, arriveWithin, what, until)
+            : Routines.Do($"going to {what}", cancellationToken => traveler.GoToAsync(target, arriveWithin, until, cancellationToken));
     }
 }

@@ -50,7 +50,8 @@ public sealed class RescueOnMountArreat : QuestActivity
             var cage = cages.MinBy(c => here.DistanceTo(c));
             cages.Remove(cage);
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
-            await bot.GoToAsync(cage, arriveWithin: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.GoTo(cage, arriveWithin: 8, "a cage of the Barbarians")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // Its guards first: a cage opened among them is a fight with her back to the bars.
             await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
