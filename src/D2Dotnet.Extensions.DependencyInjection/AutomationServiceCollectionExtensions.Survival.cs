@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -71,7 +72,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The retreat to town, and the areas it avoids; the healer talked to in town.
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
             sp.Late<ITownHealer>(), sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
-        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()) { Runner = sp.Get<RoutineRunner>() });
+        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()) { Runner = sp.Get<RoutineRunner>(), Commands = sp.Get<ICommands>() });
         services.TryAddRole<ITownHealer, TownHealer>();
 
         // The trips to town a find or her gear starts (to sell, for repairs).

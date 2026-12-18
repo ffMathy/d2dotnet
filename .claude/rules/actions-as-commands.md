@@ -81,7 +81,10 @@ Each stage is its own commits: the move first, then any change of behaviour.
 
 ## The API promise, broken once
 
-Nothing outside this repository uses the library yet. At stage 6 the public API is reset once to the new shape (a 2.0
-baseline in `PublicAPI.Shipped.txt`, the old shape listed in a migration note); from then on the promise of
-`architecture.md` holds again, with commands as the stable surface: a new capability is a new command, nothing gains a
-twin. Until then, keep the promise.
+Nothing outside this repository uses the library yet. The public API is reset to the new shape during stages 3 to 6, as
+each part moves: a `Routine` member becomes the awaited method that sends the command, its old shape removed in the same
+commit and named in the migration note (`docs/migration-2.0.md`). (Changed 18 December 2026, when stage 3 began: keeping
+every `Routine` member as a public adapter until stage 6 would write each twice and delete it again.) At stage 6 the
+`PublicAPI.Shipped.txt` baseline becomes 2.0, and from then on the promise of `architecture.md` holds again, with commands
+as the stable surface: a new capability is a new command, nothing gains a twin. Outside the parts being moved, keep the
+promise meanwhile.

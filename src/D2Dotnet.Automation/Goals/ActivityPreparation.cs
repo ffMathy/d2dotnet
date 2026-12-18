@@ -344,7 +344,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         var visitFollows = Player().Area == Town && !choresDone;
         if (!visitFollows)
         {
-            await Runner.Scope.PullAsync(TownHeals.Of(_roles.Healer), cancellationToken).ConfigureAwait(false);
+            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -358,7 +358,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)
         {
-            await Runner.Scope.PullAsync(TownHeals.Of(_roles.Healer), cancellationToken).ConfigureAwait(false);
+            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).

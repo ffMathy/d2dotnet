@@ -48,11 +48,6 @@ internal static class TownRoles
         healer.HealInTownAsync(below: 80, cancellationToken);
     #endregion
 
-    #region ITownHealerSteps
-    // Healed before the round, as a routine: the walk to the town's healer and the talk show on the panel.
-    public static Routine HealThenGo(ITownHealer healer, ITraveler traveler) =>
-        TownHeals.Of(healer, below: 80).Then(Journeys.To(traveler, AreaId.ColdPlains));
-    #endregion
 
     #region ITownPortalHere
     // The way out first, then the fight; from town the same portal takes her back.

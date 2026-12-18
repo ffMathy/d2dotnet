@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Interaction;
@@ -14,7 +15,7 @@ namespace D2Dotnet.Automation.Town;
 // NpcInteractor) and the failure picture. Its lines go through ILogger in the same words.
 
 /// <summary>Heals her in town: talking to the town's healer heals.</summary>
-public sealed partial class TownHealer : ITownHealerSteps
+public sealed partial class TownHealer : ITownHealer
 {
     private readonly Func<MainPlayer> _player;
     private readonly INpcTalk _npcs;
@@ -42,17 +43,18 @@ public sealed partial class TownHealer : ITownHealerSteps
     /// <param name="below">The life or mana (percent) below which she is healed (90).</param>
     /// <param name="cancellationToken">Ends the walk and the talk early.</param>
     public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Heal(below), cancellationToken: cancellationToken);
+        Commands.SendOrDo(new HealInTown(below), ct => HealWorkAsync(below, ct), Runner.Scope, cancellationToken);
 
-    /// <summary>Runs the healing's routine for <see cref="HealInTownAsync"/>; the one from DI shares the panel's tree.</summary>
+    /// <summary>The commands' bus the healing is sent through; none (built by hand), and it runs here.</summary>
+    public ICommands? Commands { get; init; }
+
+    /// <summary>The step scope the healing runs in; the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
 
     private RoutineRunner? _runner;
 
-    /// <inheritdoc/>
-    public Routine Heal(int below = 90) => Routines.Do("", cancellationToken => HealCore(below, cancellationToken));
-
-    private async Task HealCore(int below, CancellationToken cancellationToken)
+    // The healing itself, which HealInTown's handler runs.
+    internal async Task HealWorkAsync(int below, CancellationToken cancellationToken)
     {
         var player = _player();
         // (The healer of each act's town: talking to them heals; Bot.Healers.)
@@ -68,4 +70,31 @@ public sealed partial class TownHealer : ITownHealerSteps
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
+}
+
+/// <summary>Being healed in town: talked to the town's healer when her life or mana is below <see cref="Below"/> percent.</summary>
+/// <param name="Below">The life or mana (percent) below which she is healed.</param>
+public sealed record HealInTown(int Below) : ITellsPanel, ITimed
+{
+    /// <inheritdoc/>
+    public string Doing => "being healed";
+
+    /// <inheritdoc/>
+    // (A walk across a town and a talk: the longest town, Lut Gholein, some 8 s.)
+    public TimeSpan Budget => TimeSpan.FromSeconds(10);
+}
+
+/// <summary>Runs <see cref="HealInTown"/>.</summary>
+public static class HealInTownHandler
+{
+    /// <summary>Heals her by <paramref name="healer"/>.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="healer">The town's healing.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task Handle(HealInTown command, TownHealer healer, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(healer);
+        return healer.HealWorkAsync(command.Below, cancellationToken);
+    }
 }

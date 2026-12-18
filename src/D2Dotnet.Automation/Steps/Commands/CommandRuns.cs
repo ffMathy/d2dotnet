@@ -45,14 +45,15 @@ public static class CommandRuns
     public static Task<T> SendOr<T>(this ICommands? commands, object command, Func<CancellationToken, Task<T>> work, StepScope scope, CancellationToken cancellationToken = default) =>
         commands is not null ? commands.SendAsync<T>(command, cancellationToken) : RunAsync(command, work, scope, cancellationToken);
 
-    /// <summary>As <see cref="SendOr{T}"/>, for a command that gives nothing (its handler returns <see cref="Done"/>).</summary>
+    /// <summary>As <see cref="SendOr{T}"/>, for a command that gives nothing (its handler returns a <see cref="Task"/>).</summary>
     /// <param name="commands">The bus, or null.</param>
     /// <param name="command">The command.</param>
     /// <param name="work">The action itself.</param>
     /// <param name="scope">The step scope.</param>
     /// <param name="cancellationToken">The host's token.</param>
     public static Task SendOrDo(this ICommands? commands, object command, Func<CancellationToken, Task> work, StepScope scope, CancellationToken cancellationToken = default) =>
-        SendOr(commands, command, async ct => { await work(ct).ConfigureAwait(false); return Done.Value; }, scope, cancellationToken);
+        commands is not null ? commands.DoAsync(command, cancellationToken)
+            : RunAsync(command, async ct => { await work(ct).ConfigureAwait(false); return Done.Value; }, scope, cancellationToken);
 
     private static async Task<T> OnceAsync<T>(object command, Func<CancellationToken, Task<T>> send, StepScope scope, CancellationToken cancellationToken)
     {

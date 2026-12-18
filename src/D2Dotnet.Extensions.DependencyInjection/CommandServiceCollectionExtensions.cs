@@ -99,6 +99,16 @@ public static class CommandServiceCollectionExtensions
             return await CommandRuns.RunAsync(command, ct => new MessageBus(Runtime).InvokeAsync<T>(command, ct), scope, cancellationToken).ConfigureAwait(false);
         }
 
+        public async Task DoAsync(object command, CancellationToken cancellationToken = default)
+        {
+            await StartAsync(cancellationToken).ConfigureAwait(false);
+            await CommandRuns.RunAsync(command, async ct =>
+            {
+                await new MessageBus(Runtime).InvokeAsync(command, ct).ConfigureAwait(false);
+                return Done.Value;
+            }, scope, cancellationToken).ConfigureAwait(false);
+        }
+
         public async Task StartAsync(CancellationToken cancellationToken)
         {
             if (_started)

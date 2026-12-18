@@ -139,7 +139,7 @@ public sealed partial class Retreat
         }
 
         await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.PullAsync(TownHeals.Of(_healer.Value), cancellationToken).ConfigureAwait(false);
+        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     // (The old line said "ten minutes": the default still does.)

@@ -18,6 +18,11 @@ public interface ICommands
     /// <param name="command">The command.</param>
     /// <param name="cancellationToken">The host's token.</param>
     Task<T> SendAsync<T>(object command, CancellationToken cancellationToken = default);
+
+    /// <summary>Runs <paramref name="command"/>, one that gives nothing, by its handler, with its middleware.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    Task DoAsync(object command, CancellationToken cancellationToken = default);
 }
 
 /// <summary>A command that is a task of the panel's tree while it runs: its words, as a player says them.</summary>

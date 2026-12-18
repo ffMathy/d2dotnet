@@ -160,5 +160,10 @@
       href: design.md
       description: The decisions behind files, maps and memory.
       related: maps.md, memory.md
+    - name: Moving to 2.0
+      href: migration-2.0.md
+      description: Her actions as commands, and what of the old shape is gone.
+      related: explanation/safe-points-and-interrupts.md
+      keywords: migration upgrade breaking changes routines commands
 - name: API reference
   href: api/
