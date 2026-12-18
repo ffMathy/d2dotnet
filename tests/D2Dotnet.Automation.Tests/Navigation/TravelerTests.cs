@@ -296,7 +296,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         var lines = new ListLogger<RedPortalLeg>();
         f.Movement.Area = AreaId.Tristram;
-        var leg = new RedPortalLeg(f.Movement.Heart, f.Navigation.Objects, f.World.Reader, f.Transitions, lines);
+        var leg = new RedPortalLeg(f.Movement.Heart, RecordingBus.Over(f.Navigation.Objects), f.World.Reader, f.Transitions, lines);
         Assert.False(await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
 
         f.World.Objects.Add(new GameObject { Id = new UnitId(9), Class = ObjectId.PermanentTownPortal, Position = new Point(110, 100) });
@@ -621,20 +621,20 @@ public sealed class TravelerTests
             var reporter = new ActivityReporter(Clock.Time);
             var teleport = Movement.Teleport(new Caster(), input, reader, Clock);
             var walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock);
+            var doors = new DoorService(Movement.Heart, Movement, RecordingBus.Over(Navigation.Objects), reader, Clock);
             // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, recorded, the spot named "the waypoint".)
             var errands = new WalkErrands("the waypoint");
             Walker = new Walker(Movement.Heart, Movement.Monsters, Movement.Panels, reader, Clock, reporter, Movement.Planner(new Window(), Clock),
                 teleport, walking, new InterjectionRunner([]), doors, new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]),
                 errands.Roles(Movement, () => Walker!, Clock));
             Movement.Walker = Walker;
-            Seams = new SeamCrosser(Movement.Heart, Navigation, Walker, Transitions);
+            Seams = new SeamCrosser(Movement.Heart, Navigation, RecordingBus.Over(Walker), Transitions);
             // (Stage 69, step 12: the potion and fight before each attempt at a warp are the AroundClearer's, over the movement's
             // upkeep and the errands' fight; the click and the failure the navigation fake's.)
             Warps = new WarpTraveler(Movement.Heart, Movement,
                 new AroundClearer(Navigation, Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(Movement), Movement.Monsters,
                     new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(errands)),
-                Navigation, Navigation.Proof, Walker, reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
+                Navigation, Navigation.Proof, RecordingBus.Over(Walker), reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
             Waypoints = MakeWaypoints();
         }
 
@@ -667,7 +667,7 @@ public sealed class TravelerTests
         public ListLogger<TownPortalHomeLeg> PortalLines { get; } = new();
 
         public WaypointTraveler MakeWaypoints(ListLogger<WaypointTraveler>? lines = null) =>
-            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, Navigation.Objects, Navigation.Dialogs, Navigation.Proof, Walker, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
+            new(Movement.Heart, Movement, Movement.Panels, Navigation, Navigation, RecordingBus.Over(Navigation.Objects, Walker), Navigation.Dialogs, Navigation.Proof, World.Reader, Clock, Menu, Transitions, Registry, Memory, lines);
 
         // A hop towards <paramref name="area"/> from where she stands.
         public TravelState State(AreaId area) =>

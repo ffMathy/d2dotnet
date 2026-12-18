@@ -112,18 +112,18 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
 {
     private readonly StepScope _steps = new();
 
-    private readonly Lazy<IObjectUse> _objects;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
-    /// <summary>A handler that pulls the lever with <paramref name="objects"/>' object click (the ObjectInteractor, taken late).</summary>
-    public LeverWarpObstacle(Lazy<IObjectUse> objects, GameReader reader, IGameClock clock, ILogger<LeverWarpObstacle>? logger = null)
+    /// <summary>A handler that pulls the lever by the object use sent on <paramref name="bus"/>.</summary>
+    public LeverWarpObstacle(Wolverine.IMessageBus bus, GameReader reader, IGameClock clock, ILogger<LeverWarpObstacle>? logger = null)
     {
-        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_objects, _reader, _clock) = (objects, reader, clock);
+        (_bus, _reader, _clock) = (bus, reader, clock);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -155,8 +155,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
         var destination = context.Destination;
         NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
         var moved = new StrongBox<bool>();
-        await _steps.PullAsync(Routines.Under("pulling the lever that opens the way", ObjectUses.Use(_objects.Value, lever.Class, moved,
-                           until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), only: lever.Id)), cancellationToken).ConfigureAwait(false);
+        await _steps.PullAsync(Routines.Under("pulling the lever that opens the way", (Routine)(async ct => moved.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(lever.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), Only: lever.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
         if (!moved.Value)
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         // (Until the stairs it opens are open, their mode 2; 1.5 s, the fixed wait it was, caps it.)
@@ -173,34 +172,31 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
     private readonly StepScope _steps = new();
 
     private readonly HeartbeatPlayer _player;
-    private readonly Lazy<IObjectUse> _objects;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IUnitClicks _clicks;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly IPlayerGrid _grid;
-    private readonly IWalker _walker;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
 
     /// <summary>
-    /// A handler that opens what covers the warp with <paramref name="objects"/>' object click (the ObjectInteractor,
-    /// taken late), steps off it with <paramref name="walker"/> and clicks it with <paramref name="clicks"/>.
+    /// A handler that opens what covers the warp and steps off it with commands on <paramref name="bus"/> and clicks it with <paramref name="clicks"/>.
     /// </summary>
-    public CoverWarpObstacle(HeartbeatPlayer player, Lazy<IObjectUse> objects, IUnitClicks clicks, GameReader reader, GameDatabase data,
-        IAreaTransitionWaiter transitions, IPlayerGrid grid, IWalker walker, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
+    public CoverWarpObstacle(HeartbeatPlayer player, Wolverine.IMessageBus bus, IUnitClicks clicks, GameReader reader, GameDatabase data,
+        IAreaTransitionWaiter transitions, IPlayerGrid grid, IGameClock clock, ILogger<CoverWarpObstacle>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _objects, _clicks, _reader, _data, _transitions, _clock) = (player, objects, clicks, reader, data, transitions, clock);
-        (_grid, _walker) = (grid, walker);
+        (_player, _bus, _clicks, _reader, _data, _transitions, _clock) = (player, bus, clicks, reader, data, transitions, clock);
+        _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -267,8 +263,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
         {
             Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
             var opened = new StrongBox<bool>();
-            await _steps.PullAsync(Routines.Under($"opening the {Name(cover.Class)} over the way in", ObjectUses.Use(_objects.Value, cover.Class, opened,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), only: cover.Id)), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(Routines.Under($"opening the {Name(cover.Class)} over the way in", (Routine)(async ct => opened.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(cover.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), Only: cover.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
             if (!opened.Value)
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it.)
@@ -282,7 +277,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
         if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
         {
             Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
-            await _steps.PullAsync(Routines.Under($"stepping off the {Name(cover.Class)}", Walks.To(_walker, grid, off[^1], arriveWithin: 1, fight: true)), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(Routines.Under($"stepping off the {Name(cover.Class)}", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, off[^1], ArriveWithin: 1, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
         }
 
         await _steps.MarkAsync($"going down through the {Name(cover.Class)}", cancellationToken).ConfigureAwait(false);
@@ -319,16 +314,16 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
 
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly ILogger _logger;
 
-    /// <summary>A handler that steps off the warp with <paramref name="walker"/>.</summary>
-    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, IWalker walker, ILogger<StandingOnWarpObstacle>? logger = null)
+    /// <summary>A handler that steps off the warp with a walk sent on <paramref name="bus"/>.</summary>
+    public StandingOnWarpObstacle(HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus, ILogger<StandingOnWarpObstacle>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(walker);
-        (_player, _walker) = (player, walker);
+        ArgumentNullException.ThrowIfNull(bus);
+        (_player, _bus) = (player, bus);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -384,7 +379,7 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
             return;
         var (offGrid, off) = found;
         NavigationLog.Line(_logger, $"Standing on the warp to {context.Destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
-        await _steps.PullAsync(Routines.Under("stepping off the way in, to click it", Walks.To(_walker, offGrid, off[^1], arriveWithin: 1, fight: true)), cancellationToken).ConfigureAwait(false);
+        await _steps.PullAsync(Routines.Under("stepping off the way in, to click it", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(offGrid, off[^1], ArriveWithin: 1, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
     }
 }
 

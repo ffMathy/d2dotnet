@@ -28,7 +28,7 @@ public sealed class SeamCrosser
 
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
@@ -38,20 +38,20 @@ public sealed class SeamCrosser
     // The largest walkable part of each level (world subtiles), by act seed and level.
     private readonly Dictionary<(uint Seed, Difficulty Difficulty, AreaId Area), HashSet<Point>> _mainRegions = [];
 
-    /// <summary>A crosser that walks with <paramref name="walker"/>.</summary>
+    /// <summary>A crosser that walks with walks sent on <paramref name="bus"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map.</param>
-    /// <param name="walker">The walk over the border.</param>
+    /// <param name="bus">The walk over the border.</param>
     /// <param name="transitions">The wait for the game to say she is in.</param>
     /// <param name="logger">The log lines.</param>
-    public SeamCrosser(HeartbeatPlayer player, IActMap act, IWalker walker, IAreaTransitionWaiter transitions,
+    public SeamCrosser(HeartbeatPlayer player, IActMap act, Wolverine.IMessageBus bus, IAreaTransitionWaiter transitions,
         ILogger<SeamCrosser>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(act);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _act, _walker, _transitions) = (player, act, walker, transitions);
+        (_player, _act, _bus, _transitions) = (player, act, bus, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -120,7 +120,7 @@ public sealed class SeamCrosser
             throw new NavigationStuckException($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
         var from = Player().Area;
-        await Runner.Scope.PullAsync(Walks.To(_walker, grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new Navigation.WalkTo(grid, inside, ArriveWithin: 4, fight, Until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe

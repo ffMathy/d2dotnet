@@ -47,7 +47,7 @@ public sealed class WarpTraveler
     private readonly AroundClearer _around;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IAreaTransitionWaiter _transitions;
@@ -64,14 +64,14 @@ public sealed class WarpTraveler
     /// <param name="around">The potion and the fight round her before each attempt.</param>
     /// <param name="clicks">The click on a warp, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="walker">The walk up to a warp.</param>
+    /// <param name="bus">The walk up to a warp.</param>
     /// <param name="reader">The warps and objects in sight.</param>
     /// <param name="data">The warps' selection boxes.</param>
     /// <param name="transitions">The waits after a click.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="obstacles">What can be in the way of a warp.</param>
     /// <param name="logger">The log lines.</param>
-    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, IWalker walker, GameReader reader, GameDatabase data,
+    public WarpTraveler(HeartbeatPlayer player, IPlayerGrid grid, AroundClearer around, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus, GameReader reader, GameDatabase data,
         IAreaTransitionWaiter transitions, IActivityReporter reporter, IEnumerable<IWarpObstacleHandler> obstacles,
         ILogger<WarpTraveler>? logger = null)
     {
@@ -80,13 +80,13 @@ public sealed class WarpTraveler
         ArgumentNullException.ThrowIfNull(around);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(obstacles);
-        (_player, _around, _clicks, _proof, _walker, _reader, _data, _transitions, _reporter) = (player, around, clicks, proof, walker, reader, data, transitions, reporter);
+        (_player, _around, _clicks, _proof, _bus, _reader, _data, _transitions, _reporter) = (player, around, clicks, proof, bus, reader, data, transitions, reporter);
         _grid = grid;
         _obstacles = obstacles.OrderBy(o => o.Order).ToList();
         _logger = logger ?? (ILogger)NullLogger.Instance;
@@ -134,7 +134,7 @@ public sealed class WarpTraveler
         {
             var stuck = new StrongBox<NavigationStuckException?>();
             LevelWarp? beside = null;
-            await Runner.Scope.PullAsync(Routines.Under($"walking to the way into {Name(step.To.Id)}", Walks.To(_walker, grid, warp, arriveWithin: 6, fight))
+            await Runner.Scope.PullAsync(Routines.Under($"walking to the way into {Name(step.To.Id)}", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight), ct)))
                                .Catching<NavigationStuckException>(stuck, _ => (beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
                                    .MinBy(w => w.Position.DistanceTo(Player().Position))) is not null), cancellationToken).ConfigureAwait(false);
             if (stuck.Value is not null && beside is not null)
@@ -195,7 +195,7 @@ public sealed class WarpTraveler
                 // Not loaded yet: up to the map's spot, where it is.
                 if (grid.FindPathTo(Player().Position, p => p.DistanceTo(around) <= 4, maxLength: 400) is { Count: > 1 } toSpot)
                 {
-                    await Runner.Scope.PullAsync(Walks.To(_walker, grid, toSpot[^1], arriveWithin: 1, fight: true), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, toSpot[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
                 }
 
                 continue;
@@ -212,7 +212,7 @@ public sealed class WarpTraveler
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
                 await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
-                await Runner.Scope.PullAsync(Walks.To(_walker, grid, way[^1], arriveWithin: 1, fight: true, what: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
                 if (Player().Area != start)
                 {
                     if (Player().Area != destination)

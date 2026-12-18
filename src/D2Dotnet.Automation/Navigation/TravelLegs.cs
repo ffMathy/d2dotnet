@@ -104,26 +104,23 @@ public sealed class ArcaneSanctuaryLeg : ITravelLegSteps
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly IActMap _act;
-    private readonly Lazy<IObjectUse> _objects;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IAreaTransitionWaiter _transitions;
 
     /// <summary>The leg into the Arcane Sanctuary by its portal.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
     /// <param name="act">The act's map.</param>
-    /// <param name="objects">The portal's click (the ObjectInteractor), taken late.</param>
-    /// <param name="walker">The walk up to the portal.</param>
+    /// <param name="bus">The walk up to the portal and its click, as commands.</param>
     /// <param name="transitions">The wait for the Sanctuary.</param>
-    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, Lazy<IObjectUse> objects, IWalker walker, IAreaTransitionWaiter transitions)
+    public ArcaneSanctuaryLeg(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, Wolverine.IMessageBus bus, IAreaTransitionWaiter transitions)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(act);
-        ArgumentNullException.ThrowIfNull(objects);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _act, _objects, _walker, _transitions) = (player, act, objects, walker, transitions);
+        (_player, _act, _bus, _transitions) = (player, act, bus, transitions);
         _grid = grid;
     }
 
@@ -159,12 +156,11 @@ public sealed class ArcaneSanctuaryLeg : ITravelLegSteps
         if (_act.Act[_player.Player().Area].FindPreset(ObjectId.ArcaneSanctuaryPortal) is { } portalSpot)
         {
             await _steps.PullAsync(Routines.Under("walking to the portal to the Arcane Sanctuary",
-                               Walks.To(_walker, _grid.GridHere(), portalSpot, arriveWithin: 6, fight: state.Fight)), cancellationToken).ConfigureAwait(false);
+                               (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), portalSpot, ArriveWithin: 6, Fight: state.Fight), ct))), cancellationToken).ConfigureAwait(false);
         }
 
         var used = new StrongBox<bool>();
-        await _steps.PullAsync(Routines.Under("taking the portal to the Arcane Sanctuary", ObjectUses.Use(_objects.Value, ObjectId.ArcaneSanctuaryPortal, used,
-                           until: () => _player.Player().Area == AreaId.ArcaneSanctuary)), cancellationToken).ConfigureAwait(false);
+        await _steps.PullAsync(Routines.Under("taking the portal to the Arcane Sanctuary", (Routine)(async ct => used.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.ArcaneSanctuaryPortal, Until: () => _player.Player().Area == AreaId.ArcaneSanctuary), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
         if (!used.Value)
             throw new NavigationStuckException("Could not take the portal to the Arcane Sanctuary.");
         await _transitions.WaitForAreaAsync(AreaId.ArcaneSanctuary, seconds: 10, cancellationToken).ConfigureAwait(false);
@@ -469,25 +465,25 @@ public sealed class RedPortalLeg : ITravelLegSteps
     private readonly StepScope _steps = new();
 
     private readonly HeartbeatPlayer _player;
-    private readonly Lazy<IObjectUse> _objects;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly IAreaTransitionWaiter _transitions;
     private readonly ILogger _logger;
 
     /// <summary>The leg back through a red portal.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
-    /// <param name="objects">The portal's click (the ObjectInteractor), taken late.</param>
+    /// <param name="bus">The portal's click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="transitions">The wait for the next area.</param>
     /// <param name="logger">The log lines.</param>
-    public RedPortalLeg(HeartbeatPlayer player, Lazy<IObjectUse> objects, GameReader reader, IAreaTransitionWaiter transitions,
+    public RedPortalLeg(HeartbeatPlayer player, Wolverine.IMessageBus bus, GameReader reader, IAreaTransitionWaiter transitions,
         ILogger<RedPortalLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(transitions);
-        (_player, _objects, _reader, _transitions) = (player, objects, reader, transitions);
+        (_player, _bus, _reader, _transitions) = (player, bus, reader, transitions);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -513,8 +509,7 @@ public sealed class RedPortalLeg : ITravelLegSteps
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsRedPortal) is not { } portal)
             return;
         NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: taking the red portal.");
-        await _steps.PullAsync(Routines.Under($"taking the red portal out of {state.NameOf(here)}", ObjectUses.Use(_objects.Value, portal.Class, new StrongBox<bool>(),
-                           until: () => _player.Player().Area != here)), cancellationToken).ConfigureAwait(false);
+        await _steps.PullAsync(Routines.Under($"taking the red portal out of {state.NameOf(here)}", (Routine)(ct => _bus.InvokeAsync<bool>(new Interaction.UseObject(portal.Class, Until: () => _player.Player().Area != here), ct))), cancellationToken).ConfigureAwait(false);
         await _transitions.WaitForAreaAsync(_player.Player().Area, seconds: 8, cancellationToken).ConfigureAwait(false);
         took.Value = true;
     }

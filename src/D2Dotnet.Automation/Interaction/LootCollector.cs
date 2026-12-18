@@ -47,7 +47,6 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
     private readonly Wolverine.IMessageBus _bus;
-    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
     private readonly IGameClock _clock;
@@ -68,8 +67,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
     /// <param name="clicks">The click on an item, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="bus">The commands' bus: the room made for a quest item (<see cref="Items.MakeRoom"/>).</param>
-    /// <param name="walker">The walk up to an item.</param>
+    /// <param name="bus">The commands' bus: the walk up to an item, and the room made for a quest item (<see cref="Items.MakeRoom"/>).</param>
     /// <param name="reader">The items on the ground and carried, her mercenary.</param>
     /// <param name="input">The plain click on gold.</param>
     /// <param name="clock">The wait for an item to leave the ground.</param>
@@ -77,7 +75,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus, IWalker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {
@@ -90,15 +88,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(bus);
-        ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trips);
-        (_player, _walk, _clicks, _proof, _bus, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
-            (player, walk, clicks, proof, bus, walker, reader, input, clock, reporter, policy, trips);
+        (_player, _walk, _clicks, _proof, _bus, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, walk, clicks, proof, bus, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -207,7 +204,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             Log($"The {item.Class} lies at {item.Position}: picking it up.");
             QuestItems.Add(item.Class);
             if (Player().Position.DistanceTo(item.Position) > 3)
-                await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false), cancellationToken).ConfigureAwait(false);
             await PickUpNearbyAsync(6, cancellationToken).ConfigureAwait(false);
         }
     }
@@ -298,8 +295,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
-            await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, until: breakOff is null ? null : () => breakOff() is not null,
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false, Until: breakOff is null ? null : () => breakOff() is not null), cancellationToken).ConfigureAwait(false);
             await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 

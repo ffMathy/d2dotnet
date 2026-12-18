@@ -52,10 +52,9 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     private readonly PanelCloser _panels;
     private readonly IActMap _act;
     private readonly IWalkState _walk;
-    private readonly Lazy<IObjectUse> _objects;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly Lazy<INpcDialogOpener> _dialogs;
     private readonly ProofTrail _proof;
-    private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IWaypointMenu _menu;
@@ -70,10 +69,9 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="act">The act's map.</param>
     /// <param name="walk">The retreat (no waypoint taken while retreating).</param>
-    /// <param name="objects">The click on a waypoint (the ObjectInteractor), taken late.</param>
+    /// <param name="bus">The walk up to a waypoint and its click, as commands.</param>
     /// <param name="dialogs">The dialog closed after a waypoint that did not take her (the NpcInteractor), taken late.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="walker">The walk up to a waypoint.</param>
     /// <param name="reader">The waypoint object and the menus.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="menu">The waypoint menu's clicks.</param>
@@ -81,8 +79,8 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     /// <param name="registry">The waypoints she has.</param>
     /// <param name="memory">The waypoints and warps that failed her.</param>
     /// <param name="logger">The log lines.</param>
-    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Lazy<IObjectUse> objects,
-        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, IWalker walker, GameReader reader, IGameClock clock,
+    public WaypointTraveler(HeartbeatPlayer player, IPlayerGrid grid, PanelCloser panels, IActMap act, IWalkState walk, Wolverine.IMessageBus bus,
+        Lazy<INpcDialogOpener> dialogs, ProofTrail proof, GameReader reader, IGameClock clock,
         IWaypointMenu menu, IAreaTransitionWaiter transitions, IWaypointRegistry registry, NavigationMemory memory,
         ILogger<WaypointTraveler>? logger = null)
     {
@@ -91,19 +89,18 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(walk);
-        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(dialogs);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(menu);
         ArgumentNullException.ThrowIfNull(transitions);
         ArgumentNullException.ThrowIfNull(registry);
         ArgumentNullException.ThrowIfNull(memory);
-        (_player, _walker, _reader, _clock, _menu, _transitions, _registry, _memory) =
-            (player, walker, reader, clock, menu, transitions, registry, memory);
-        (_act, _walk, _objects, _dialogs, _proof) = (act, walk, objects, dialogs, proof);
+        (_player, _reader, _clock, _menu, _transitions, _registry, _memory) =
+            (player, reader, clock, menu, transitions, registry, memory);
+        (_act, _walk, _bus, _dialogs, _proof) = (act, walk, bus, dialogs, proof);
         (_grid, _panels) = (grid, panels);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -154,11 +151,11 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
         }
 
         Log($"Activating the {player.Area} waypoint.");
-        await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), spot, 6, fight: true, what: "the waypoint"), cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 6, Fight: true, What: "the waypoint"), cancellationToken).ConfigureAwait(false);
         var used = new StrongBox<bool>();
         if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint)
         {
-            await Runner.Scope.PullAsync(ObjectUses.Use(_objects.Value, waypoint, used, until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync((Routine)(async ct => used.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(waypoint, Until: () => _reader.ReadMenus().Waypoint), ct).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
         }
 
         if (used.Value)
@@ -277,7 +274,7 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
         {
             if (PresetWaypoint() is { } spot)
             {
-                await Runner.Scope.PullAsync(Routines.Under("walking to the waypoint", Walks.To(_walker, _grid.GridHere(), spot, arriveWithin: 6, fight: true)), cancellationToken).ConfigureAwait(false);
+                await Runner.Scope.PullAsync(Routines.Under("walking to the waypoint", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, ArriveWithin: 6, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
             }
 
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
@@ -286,7 +283,7 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
         var open = new StrongBox<bool>();
         if (waypoint is { } wp)
         {
-            await Runner.Scope.PullAsync(Routines.Under("opening the waypoint", ObjectUses.Use(_objects.Value, wp, open, until: () => _reader.ReadMenus().Waypoint)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("opening the waypoint", (Routine)(async ct => open.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(wp, Until: () => _reader.ReadMenus().Waypoint), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
         }
 
         if (!open.Value)

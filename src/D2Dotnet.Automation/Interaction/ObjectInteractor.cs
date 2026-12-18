@@ -50,7 +50,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     private readonly IWalkState _walk;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
     private readonly IGameClock _clock;
@@ -64,12 +64,12 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     /// <param name="walk">The retreat (nothing fought on the way).</param>
     /// <param name="clicks">The click on the object, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="walker">The walk up to an object.</param>
+    /// <param name="bus">The walk up to an object.</param>
     /// <param name="reader">The objects in sight.</param>
     /// <param name="data">The objects' selection boxes.</param>
     /// <param name="clock">The wait for what the click should do.</param>
     /// <param name="logger">The log lines.</param>
-    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, IActMap act, IWalkState walk, IUnitClicks clicks, ProofTrail proof, IWalker walker,
+    public ObjectInteractor(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, IActMap act, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus,
         GameReader reader, GameDatabase data, IGameClock clock, ILogger<ObjectInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -79,11 +79,11 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _act, _walk, _clicks, _proof, _walker, _reader, _data, _clock) = (player, act, walk, clicks, proof, walker, reader, data, clock);
+        (_player, _act, _walk, _clicks, _proof, _bus, _reader, _data, _clock) = (player, act, walk, clicks, proof, bus, reader, data, clock);
         (_upkeep, _grid) = (upkeep, grid);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -164,8 +164,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                 if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
                     await Runner.Scope.MarkAsync($"walking to where the {name} stands", cancellationToken).ConfigureAwait(false);
-                    await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_walk.Retreating,
-                        until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), preset, ArriveWithin: 6, Fight: !_walk.Retreating, Until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15)), cancellationToken).ConfigureAwait(false);
                     (walked, attempt) = (true, -1);
                     continue;
                 }
@@ -321,9 +320,9 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
             return;
         var grid = _grid.GridHere();
         if (grid.FindPathTo(player.Position, p => p.DistanceTo(target.Position) <= 4, maxLength: 300) is { Count: > 1 } way)
-            await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
         else if (player.Position.DistanceTo(target.Position) > 10)
-            await _walker.WalkToAsync(grid, target.Position, arriveWithin: 4, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.WalkTo(grid, target.Position, ArriveWithin: 4, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
     }
 
     private async Task ToAnotherSideAsync(GameObject target, int which, CancellationToken cancellationToken)
@@ -332,7 +331,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
         var sides = new[] { new Point(4, 0), new Point(0, 4), new Point(-4, 0), new Point(0, -4) };
         var side = sides[which % sides.Length];
         var spot = grid.NearestWalkable(new Point(target.Position.X + side.X, target.Position.Y + side.Y)) ?? target.Position;
-        await _walker.WalkToAsync(grid, spot, arriveWithin: 1, fight: !_walk.Retreating, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new Navigation.WalkTo(grid, spot, ArriveWithin: 1, Fight: !_walk.Retreating), cancellationToken).ConfigureAwait(false);
     }
 
     // The object clicked through the game's memory (see ClickTargets): no point on screen to find.

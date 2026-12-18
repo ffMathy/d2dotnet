@@ -23,7 +23,7 @@ public sealed partial class CorpsePickup : ICorpsePickup
     private readonly WorldGrid _grid;
     private readonly Func<MainPlayer> _player;
     private readonly ISkillSelection _skills;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IStraightWalk _walking;
     private readonly IGameClock _clock;
     private readonly IUnitClicks _clicks;
@@ -36,28 +36,28 @@ public sealed partial class CorpsePickup : ICorpsePickup
     /// <param name="grid">The walkable grid of her level.</param>
     /// <param name="player">Her, read anew.</param>
     /// <param name="skills">Makes Attack the left skill (a click on the corpse uses it).</param>
-    /// <param name="walker">The walk to a few steps off the corpse.</param>
+    /// <param name="bus">The walk to a few steps off the corpse.</param>
     /// <param name="walking">The plain step off it.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="clicks">The click on the corpse (through memory; on the screen at the fifth try).</param>
     /// <param name="corpses">The corpse's recovery, told when it is picked up.</param>
     /// <param name="failure">Logs a failure with a picture.</param>
     /// <param name="logger">Where its lines go.</param>
-    public CorpsePickup(GameReader reader, WorldGrid grid, Func<MainPlayer> player, ISkillSelection skills, IWalker walker, IStraightWalk walking,
+    public CorpsePickup(GameReader reader, WorldGrid grid, Func<MainPlayer> player, ISkillSelection skills, Wolverine.IMessageBus bus, IStraightWalk walking,
         IGameClock clock, IUnitClicks clicks, CorpseRecovery corpses, Action<string> failure, ILogger<CorpsePickup>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(skills);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(walking);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(corpses);
         ArgumentNullException.ThrowIfNull(failure);
-        (_reader, _grid, _player, _skills, _walker, _walking, _clock, _clicks, _corpses, _failure) =
-            (reader, grid, player, skills, walker, walking, clock, clicks, corpses, failure);
+        (_reader, _grid, _player, _skills, _bus, _walking, _clock, _clicks, _corpses, _failure) =
+            (reader, grid, player, skills, bus, walking, clock, clicks, corpses, failure);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -88,7 +88,7 @@ public sealed partial class CorpsePickup : ICorpsePickup
             var here = _player().Position;
             if (here.DistanceTo(corpse.Position) is < 3 or > 5
                 && grid.FindPathTo(here, p => p.DistanceTo(corpse.Position) is >= 3 and <= 5 && (attempt == 0 || p.DistanceTo(here) >= 2), maxLength: 200) is { Count: > 1 } way)
-                await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, way[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
             // Still on it (no path found off it: 1.4 away for seven tries, the bot stopped twice): a plain step off, to a
             // walkable spot 4 to 6 away, another side each try.
             if (_player().Position.DistanceTo(corpse.Position) < 3)

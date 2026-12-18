@@ -112,8 +112,10 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
    `WalkTo`, `TravelTo`, `GoTo`, `ActivateWaypoint(Here)`, `ExploreLevel` beside the roles in `Navigation`; `TalkTo`,
    `UseObject`, `TouchObject`, `StrikeObject`, `PickUpNearby`, `RecoverQuestItems`, `UseNearbyObjects` in `Interaction`;
    each handler takes the role and, until stage 6, runs its routine in the sender's run. Sent by the quests, the
-   activities, the farming runs, the preparation, the retreat and the town services; next, by the navigation's and
-   interaction's own parts). The walk's interjections stay roles run at each step, like the fight's tactics.
+   activities, the farming runs, the preparation, the retreat, the town services, and the navigation's and
+   interaction's own parts: the doors, seams, warps and their obstacles, waypoints, legs, exploring, objects, NPCs,
+   loot and the corpse; the walk's own mobility keeps its `Walker`, as a command sent from inside the walk would
+   walk again). The walk's interjections stay roles run at each step, like the fight's tactics.
 5. Combat at the action level: fight a monster, clear around, boss fights.
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.
 

@@ -36,7 +36,7 @@ public sealed class DoorService
 
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly Lazy<IObjectUse> _objects;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -44,21 +44,21 @@ public sealed class DoorService
     // Doors that would not open, by level (the same game's layout; a new game keeps the same map).
     private readonly HashSet<(AreaId, Point)> _stuckDoors = [];
 
-    /// <summary>Doors opened through <paramref name="objects"/>' object click.</summary>
+    /// <summary>Doors opened by the object use sent on <paramref name="bus"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
-    /// <param name="objects">The object click (the ObjectInteractor), taken late.</param>
+    /// <param name="bus">The object click (the ObjectInteractor), taken late.</param>
     /// <param name="reader">The doors in sight.</param>
     /// <param name="clock">The wait after a door between her and a monster.</param>
     /// <param name="logger">The log lines.</param>
-    public DoorService(HeartbeatPlayer player, IPlayerGrid grid, Lazy<IObjectUse> objects, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
+    public DoorService(HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus, GameReader reader, IGameClock clock, ILogger<DoorService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(objects);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _objects, _reader, _clock) = (player, objects, reader, clock);
+        (_player, _bus, _reader, _clock) = (player, bus, reader, clock);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -107,8 +107,7 @@ public sealed class DoorService
         try
         {
             var opened = new StrongBox<bool>();
-            await Runner.Scope.PullAsync(Routines.Under("opening the door in her way", ObjectUses.Use(_objects.Value, door.Class, opened,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("opening the door in her way", (Routine)(async ct => opened.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(door.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), Only: door.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
             if (!opened.Value)
             {
                 // Not opened: a wall from now on in this level, and the way goes round it.
@@ -142,8 +141,7 @@ public sealed class DoorService
         Opening = true;
         try
         {
-            await Runner.Scope.PullAsync(Routines.Under("opening the door that blocks her", ObjectUses.Use(_objects.Value, door.Class, new StrongBox<bool>(),
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("opening the door that blocks her", (Routine)(ct => _bus.InvokeAsync<bool>(new Interaction.UseObject(door.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), Only: door.Id), ct))), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -189,8 +187,7 @@ public sealed class DoorService
         try
         {
             var clicked = new StrongBox<bool>();
-            await Runner.Scope.PullAsync(Routines.Under($"opening the door between her and {name}", ObjectUses.Use(_objects.Value, closedDoor.Class, clicked,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under($"opening the door between her and {name}", (Routine)(async ct => clicked.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(closedDoor.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), Only: closedDoor.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
             var opened = clicked.Value;
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it. Not clicked: nothing to wait for.)
             if (opened)

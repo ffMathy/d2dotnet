@@ -62,7 +62,7 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
         new(movement.Heart, movement.Monsters, System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
             new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Town.IMercenaryKindCheck, FakeGame.NoCombat>()),
             new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("The repairs trip was asked of an explorer that holds none.")),
-            new Lazy<INearbyFight>(this), walker, clock);
+            new Lazy<INearbyFight>(this), RecordingBus.Over(walker), clock);
 
     /// <summary>
     /// The threats on the way over <paramref name="movement"/>'s monsters, every one immune as the threats read them: what

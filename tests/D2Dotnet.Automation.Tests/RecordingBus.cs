@@ -42,7 +42,7 @@ internal static class RecordingBus
         // where the objects' use has no touch of its own.)
         if (command is Automation.Navigation.ActivateWaypoint { Force: false })
             command = new Automation.Navigation.ActivateWaypointHere();
-        if (command is Automation.Interaction.TouchObject touch && !fakes.Any(f => Find(f, "TouchObjectAsync", 3) is not null))
+        if (command is Automation.Interaction.TouchObject touch && !fakes.Any(f => Find(Unlazy(f), "TouchObjectAsync", 3) is not null))
             command = new Automation.Interaction.UseObject(touch.Object, touch.Until);
         var name = Methods.TryGetValue(command.GetType().Name, out var known) ? known
             : throw new InvalidOperationException($"No fake takes {command}.");
@@ -50,12 +50,17 @@ internal static class RecordingBus
         object?[] arguments = command is Automation.Navigation.GoTo go
             ? [go.Target, go.ArriveWithin, go.Until, cancellationToken]
             : [.. Values(command), cancellationToken];
-        foreach (var fake in fakes)
+        foreach (var fake in fakes.Select(Unlazy))
             if (Find(fake, name, arguments.Length) is { } method)
                 // (A fake's throw reaches the sender as itself, as a handler's would.)
                 return method.Invoke(fake, BindingFlags.DoNotWrapExceptions, null, arguments, null);
         throw new InvalidOperationException($"No fake has {name} for {command}.");
     });
+
+    // A fake made later than the bus (a Lazy, as the roles took it), taken when a command comes.
+    private static object Unlazy(object fake) =>
+        fake.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(Lazy<>)
+            ? type.GetProperty(nameof(Lazy<object>.Value))!.GetValue(fake)! : fake;
 
     // The fake's method of that name taking so many arguments, the token last: its own or one of its interfaces'.
     private static MethodInfo? Find(object fake, string name, int arguments) =>

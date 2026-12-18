@@ -162,17 +162,15 @@ public sealed class RoleRegistrationTests
     {
         var mine = new StandingWalker();
         await using var provider = Provider(Registrations(s => s.AddSingleton<IWalker>(mine)));
-        Type[] consumers =
-        [
-            typeof(LootCollector), typeof(ObjectInteractor), typeof(NpcInteractor), typeof(LevelExplorer), typeof(SeamCrosser), typeof(WarpTraveler), typeof(StandingOnWarpObstacle),
-            typeof(WaypointTraveler), typeof(ArcaneSanctuaryLeg), typeof(Traveler), typeof(CorpsePickup), typeof(QuestServices),
-        ];
+        // (The rest walk by sending WalkTo, whose handler takes the walker the container has.)
+        Type[] consumers = [typeof(Traveler)];
         var held = Held<IWalker>(provider);
         Assert.All(held, h => Assert.Same(mine, h.Role));
         Assert.Empty(consumers.Except(held.Select(h => h.By)).Select(t => t.Name));
-        // (The boss tactics' rounds, which the two share.)
-        Assert.Equal(2, held.Count(h => h.By.Name == "BossRounds"));
         Assert.Same(mine, provider.GetRequiredService<Lazy<IWalker>>().Value);
+        await provider.StartCommandsAsync();
+        await provider.GetRequiredService<Wolverine.IMessageBus>().InvokeAsync(new WalkTo(new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 4, 4), Collision = new CollisionMap(4, 4, new ushort[16]) }), new Point(0, 0), 1, Fight: false));
+        Assert.Equal(1, mine.Walks);
     }
 
     [Fact]
@@ -313,7 +311,13 @@ public sealed class RoleRegistrationTests
 
     private sealed class StandingWalker : IWalker
     {
+        public int Walks { get; private set; }
+
         public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
-            CancellationToken cancellationToken = default) => Task.CompletedTask;
+            CancellationToken cancellationToken = default)
+        {
+            Walks++;
+            return Task.CompletedTask;
+        }
     }
 }

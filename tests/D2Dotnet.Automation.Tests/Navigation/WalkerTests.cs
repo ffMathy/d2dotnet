@@ -500,7 +500,7 @@ public sealed class WalkerTests
         Walker? made = null;
         var roles = errands.Roles(movement, () => made!, clock, [teleport], field: new D2Dotnet.Automation.Survival.FieldMode { Clearing = true, Passing = passing });
         var walker = made = new Walker(movement.Heart, monsters, movement.Panels, reader, clock, reporter, movement.Planner(new Window(), clock), teleport, walk,
-            new InterjectionRunner([]), new DoorService(movement.Heart, movement, new FakeNavigation().Objects, reader, clock), new StuckChain([]), roles);
+            new InterjectionRunner([]), new DoorService(movement.Heart, movement, RecordingBus.Over(new FakeNavigation().Objects), reader, clock), new StuckChain([]), roles);
         movement.Walker = walker;
         return (walker, movement, landings, () => [.. errands.Calls.Where(c => c.StartsWith("fight", StringComparison.Ordinal))]);
     }
@@ -597,7 +597,7 @@ public sealed class WalkerTests
         var teleport = movement.Teleport(new Caster(), input, reader, clock);
         var walk = movement.Walk(input, () => keys, reader, clock, reporter);
         // (Stage 31: the doors and the way out of a stall are the DoorService's and the StuckChain's, as in the bot.)
-        var doors = new DoorService(movement.Heart, movement, new FakeNavigation().Objects, reader, clock);
+        var doors = new DoorService(movement.Heart, movement, RecordingBus.Over(new FakeNavigation().Objects), reader, clock);
         var stuck = new StuckChain([
             new DoorStuckHandler(doors, movement.Heart, reader),
             new HiddenWallStuckHandler(movement.Heart, legacy, [teleport]),

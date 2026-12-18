@@ -854,7 +854,7 @@ public sealed partial class InteractionTests
             var moves = new MovementTests.Input();
             var teleport = Movement.Teleport(new Caster(), moves, reader, Clock);
             var walking = Movement.Walk(moves, () => keys, reader, Clock, reporter);
-            var doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock);
+            var doors = new DoorService(Movement.Heart, Movement, RecordingBus.Over(Navigation.Objects), reader, Clock);
             // (Stage 69, step 11: the walk's seam is retired; the errands the walk asks, nothing of them looked at here.)
             var errands = new WalkErrands("a spot");
             Walker? made = null;
@@ -862,12 +862,13 @@ public sealed partial class InteractionTests
                 Movement.Planner(new Window(), Clock), teleport, walking, new InterjectionRunner([]), doors,
                 new StuckChain([new GiveUpStuckHandler(Movement.Heart, errands)]), errands.Roles(Movement, () => made!, Clock));
             var traveler = new Traveler(Movement.Heart, Navigation, []);
-            Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
-            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, walker, traveler, reader, Input, Clock, reporter, NpcLines);
+            Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, RecordingBus.Over(walker), reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
+            Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Over(walker), traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<IRepairBudget>(Rules), reader, Portals, RecordingBus.Over(Portals, Rules), Clock, TripLines) { BossLevels = BossLevels };
-            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of(command => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions) : null),
-                walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
+            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of((command, ct) => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions)
+                    : walker.WalkToAsync(((WalkTo)command).Grid, ((WalkTo)command).Target, ((WalkTo)command).ArriveWithin, ((WalkTo)command).Fight, ((WalkTo)command).Until, ((WalkTo)command).What, ct)),
+                reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
 

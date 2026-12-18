@@ -765,7 +765,7 @@ public sealed class MovementTests
         legacy.Walker = new D2Dotnet.Automation.Navigation.Walker(legacy.Heart, legacy.Monsters, legacy.Panels, reader, clock,
             new ActivityReporter(clock.Time), legacy.Planner(new Window(), clock), legacy.Teleport(new Caster(), input, reader, clock), walk,
             new D2Dotnet.Automation.Navigation.InterjectionRunner([]),
-            new D2Dotnet.Automation.Navigation.DoorService(legacy.Heart, legacy, navigation, reader, clock), new D2Dotnet.Automation.Navigation.StuckChain([]),
+            new D2Dotnet.Automation.Navigation.DoorService(legacy.Heart, legacy, RecordingBus.Over(navigation), reader, clock), new D2Dotnet.Automation.Navigation.StuckChain([]),
             errands.Roles(legacy, () => legacy.Walker!, clock));
         legacy.Enemy = true;
         input.OnKey = key =>

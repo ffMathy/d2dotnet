@@ -45,7 +45,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
     private readonly IActMap _act;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly ITraveler _traveler;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -59,14 +59,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
     /// <param name="act">The act's map (the level's NPC presets).</param>
     /// <param name="clicks">The click on an NPC, through the game's memory.</param>
     /// <param name="proof">The failure, pictured, and the trail's screenshot.</param>
-    /// <param name="walker">The walk up to an NPC.</param>
+    /// <param name="bus">The walk up to an NPC.</param>
     /// <param name="traveler">The journey to an NPC's town.</param>
     /// <param name="reader">The NPCs in sight and the menus.</param>
     /// <param name="input">The Escape that closes a dialog.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="reporter">The step, for the panel.</param>
     /// <param name="logger">The log lines.</param>
-    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, IWalker walker, ITraveler traveler,
+    public NpcInteractor(HeartbeatPlayer player, IPlayerGrid grid, IActMap act, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus, ITraveler traveler,
         GameReader reader, IGameInput input, IGameClock clock, IActivityReporter reporter, ILogger<NpcInteractor>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -74,14 +74,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(traveler);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_player, _act, _clicks, _proof, _walker, _traveler, _reader, _input, _clock, _reporter) =
-            (player, act, clicks, proof, walker, traveler, reader, input, clock, reporter);
+        (_player, _act, _clicks, _proof, _bus, _traveler, _reader, _input, _clock, _reporter) =
+            (player, act, clicks, proof, bus, traveler, reader, input, clock, reporter);
         _grid = grid;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -205,8 +205,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                 await Runner.Scope.MarkAsync($"walking to where {npc} stands", cancellationToken).ConfigureAwait(false);
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), home, 5, fight: false,
-                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString()), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), home, 5, Fight: false, Until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, What: npc.ToString()), cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -223,7 +222,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 var (to, within) = way is { Count: > 0 } ? (way[^1], 1) : (who.Position, 4);
-                await Runner.Scope.PullAsync(Walks.To(_walker, grid, to, within, fight: false, what: npc.ToString()), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, to, within, Fight: false, What: npc.ToString()), cancellationToken).ConfigureAwait(false);
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC

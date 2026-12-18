@@ -1383,11 +1383,9 @@ D2Dotnet.Automation.Interaction.LootCollector.QuestItems.get -> System.Collectio
 D2Dotnet.Automation.Interaction.LootCollector.RecoverQuestItemsAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Interaction.NpcInteractor
 D2Dotnet.Automation.Interaction.NpcInteractor.CloseDialogAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Interaction.NpcInteractor.NpcInteractor(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Steps.IUnitClicks! clicks, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.NpcInteractor!>? logger = null) -> void
 D2Dotnet.Automation.Interaction.NpcInteractor.OpenDialogAsync(D2Dotnet.MonsterId npc, bool speechIsEnough = false, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.NpcInteractor.TalkToAsync(D2Dotnet.MonsterId npc, int speech = 2, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.ObjectInteractor
-D2Dotnet.Automation.Interaction.ObjectInteractor.ObjectInteractor(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Survival.IFieldUpkeep! upkeep, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Steps.IUnitClicks! clicks, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.ObjectInteractor!>? logger = null) -> void
 D2Dotnet.Automation.Interaction.ObjectInteractor.PresetPosition(D2Dotnet.ObjectId objectClass, D2Dotnet.AreaId? area = null) -> D2Dotnet.Point?
 D2Dotnet.Automation.Interaction.ObjectInteractor.UseObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.PickupContext
@@ -1761,7 +1759,6 @@ D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.ActivatePassingWaypoin
 D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.ActivatePassingWaypointLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg
-D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.ArcaneSanctuaryLeg(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.IActMap! act, System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions) -> void
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.ArcaneSanctuaryLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.AreaTransitionWaiter
@@ -1795,7 +1792,6 @@ D2Dotnet.Automation.Navigation.CrossActLeg.TryTravelAsync(D2Dotnet.Automation.Na
 D2Dotnet.Automation.Navigation.DoorService
 D2Dotnet.Automation.Navigation.DoorService.CanTry(D2Dotnet.AreaId area, D2Dotnet.Game.GameObject! door) -> bool
 D2Dotnet.Automation.Navigation.DoorService.ClosedDoorOnLine(D2Dotnet.Point a, D2Dotnet.Point b) -> D2Dotnet.Game.GameObject?
-D2Dotnet.Automation.Navigation.DoorService.DoorService(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.DoorService!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.DoorService.IsStuck(D2Dotnet.AreaId area, D2Dotnet.Point at) -> bool
 D2Dotnet.Automation.Navigation.DoorService.OpenBetweenAsync(D2Dotnet.Game.GameObject! door, string! name, D2Dotnet.AreaId area, D2Dotnet.Maps.MapGrid! grid, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Navigation.DoorService.OpenBlockingAsync(D2Dotnet.Game.GameObject! door, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -1856,12 +1852,10 @@ D2Dotnet.Automation.Navigation.InterjectionRunner.RunAsync(D2Dotnet.Automation.N
 D2Dotnet.Automation.Navigation.LevelExplorer
 D2Dotnet.Automation.Navigation.LevelExplorer.ExploreAsync(System.Func<bool>? until = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Navigation.LevelExplorer.Exploring.get -> bool
-D2Dotnet.Automation.Navigation.LevelExplorer.LevelExplorer(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.World.IActMap! act, System.Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck!>! mercenary, System.Lazy<D2Dotnet.Automation.Town.TownTripCheck!>! trips, System.Lazy<D2Dotnet.Automation.Combat.INearbyFight!>! fight, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LevelExplorer!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.LevelExplorer.NotePassing(D2Dotnet.Point at) -> void
 D2Dotnet.Automation.Navigation.LeverWarpObstacle
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
-D2Dotnet.Automation.Navigation.LeverWarpObstacle.LeverWarpObstacle(System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LeverWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.LeverWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.LootInterjection
 D2Dotnet.Automation.Navigation.LootInterjection.LootInterjection(System.Lazy<D2Dotnet.Automation.Interaction.INearbyLoot!>! loot, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.LootInterjection!>? logger = null) -> void
@@ -1900,7 +1894,6 @@ D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.Order.get -> int
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.PortalOverWarpObstacle(D2Dotnet.Memory.GameReader! reader, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.PortalOverWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.RedPortalLeg
 D2Dotnet.Automation.Navigation.RedPortalLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.RedPortalLeg.RedPortalLeg(D2Dotnet.Automation.World.HeartbeatPlayer! player, System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RedPortalLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.RedPortalLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.RouteLeg
 D2Dotnet.Automation.Navigation.RouteLeg.Order.get -> int
@@ -1910,7 +1903,6 @@ D2Dotnet.Automation.Navigation.SeamCrosser
 D2Dotnet.Automation.Navigation.SeamCrosser.CrossAsync(D2Dotnet.Maps.RouteStep step, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Navigation.SeamCrosser.IsWalkable(D2Dotnet.Maps.RouteStep step) -> bool
 D2Dotnet.Automation.Navigation.SeamCrosser.MainRegion(D2Dotnet.Maps.MapLevel! level) -> System.Collections.Generic.IReadOnlySet<D2Dotnet.Point>!
-D2Dotnet.Automation.Navigation.SeamCrosser.SeamCrosser(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.SeamCrosser!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.Priority.get -> int
 D2Dotnet.Automation.Navigation.ShrineAndChestInterjection.RunAsync(D2Dotnet.Automation.Navigation.InterjectionContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -1924,7 +1916,6 @@ D2Dotnet.Automation.Navigation.StandingOnWarpObstacle
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.ClearAsync(D2Dotnet.Automation.Navigation.WarpContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.WarpObstacleOutcome>!
 D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.Order.get -> int
-D2Dotnet.Automation.Navigation.StandingOnWarpObstacle.StandingOnWarpObstacle(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Navigation.IWalker! walker, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.StandingOnWarpObstacle!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.StuckChain
 D2Dotnet.Automation.Navigation.StuckChain.Handlers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.IStuckHandler!>!
 D2Dotnet.Automation.Navigation.StuckChain.ResolveAsync(D2Dotnet.Automation.Navigation.StuckContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Navigation.StuckResolution>!
@@ -2018,7 +2009,6 @@ D2Dotnet.Automation.Navigation.WarpTraveler
 D2Dotnet.Automation.Navigation.WarpTraveler.EnterWarpAsync(D2Dotnet.Point around, D2Dotnet.AreaId destination, D2Dotnet.Point? entry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Navigation.WarpTraveler.Obstacles.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Navigation.IWarpObstacleHandler!>!
 D2Dotnet.Automation.Navigation.WarpTraveler.TakeAsync(D2Dotnet.Maps.RouteStep step, bool fight, D2Dotnet.Point? entry = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Navigation.WarpTraveler.WarpTraveler(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Navigation.AroundClearer! around, D2Dotnet.Automation.Steps.IUnitClicks! clicks, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Navigation.IWarpObstacleHandler!>! obstacles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.WarpTraveler!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.WaypointChoice
 D2Dotnet.Automation.Navigation.WaypointChoice.Area.get -> D2Dotnet.AreaId
 D2Dotnet.Automation.Navigation.WaypointChoice.Area.init -> void
@@ -2046,7 +2036,6 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.Registry.get -> D2Dotnet.Automat
 D2Dotnet.Automation.Navigation.WaypointTraveler.TakeWaypointTowardsAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypointAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTowards(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Navigation.WaypointChoice?
-D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointTraveler(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, System.Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!>! dialogs, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.IWaypointMenu! menu, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.IWaypointRegistry! registry, D2Dotnet.Automation.Navigation.NavigationMemory! memory, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.WaypointTraveler!>? logger = null) -> void
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.AreaDifficultyFileStore(D2Dotnet.Automation.Persistence.DataFolder! folder) -> void
 D2Dotnet.Automation.Persistence.AreaDifficultyFileStore.Load() -> System.Collections.Generic.IReadOnlyCollection<(D2Dotnet.AreaId Area, int Level)>!
@@ -2854,7 +2843,6 @@ D2Dotnet.Automation.Survival.BeltRefiller
 D2Dotnet.Automation.Survival.BeltRefiller.BeltRefiller(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, System.Func<D2Dotnet.Game.KeyBindings!>! keys, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! panel, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Town.IRestockPlan! plan, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Action<string!>! failure, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.BeltRefiller!>? logger = null) -> void
 D2Dotnet.Automation.Survival.BeltRefiller.RefillBeltWhenQuietAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.CorpsePickup
-D2Dotnet.Automation.Survival.CorpsePickup.CorpsePickup(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.WorldGrid! grid, System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Steps.ISkillSelection! skills, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.Movement.IStraightWalk! walking, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.IUnitClicks! clicks, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, System.Action<string!>! failure, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.CorpsePickup!>? logger = null) -> void
 D2Dotnet.Automation.Survival.CorpsePickup.PickUpCorpseAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.CorpsePickupHandler
 D2Dotnet.Automation.Survival.CorpsePickupHandler.AfterEnteringAsync(D2Dotnet.Automation.Session.GameLifecycleContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask

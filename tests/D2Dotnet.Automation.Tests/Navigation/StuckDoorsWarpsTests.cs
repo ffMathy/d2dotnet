@@ -365,7 +365,7 @@ public sealed class StuckDoorsWarpsTests
         var f = new Fixture();
         var (a, b) = (Level(AreaId.BloodMoor, 0), Level(AreaId.ColdPlains, 10));
         f.Navigation.Act = new GeneratedAct { Seed = 7, Levels = [a, b] };
-        var seams = new SeamCrosser(f.Movement.Heart, f.Navigation, f.Walker, f.Transitions);
+        var seams = new SeamCrosser(f.Movement.Heart, f.Navigation, RecordingBus.Over(f.Walker), f.Transitions);
         Assert.True(seams.IsWalkable(new RouteStep(a, b, [])));
         Assert.Equal(50 * 50, seams.MainRegion(a).Count);
 
@@ -388,7 +388,7 @@ public sealed class StuckDoorsWarpsTests
         var f = new Fixture();
         var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(f.Navigation),
             new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("No repairs trip here.")),
-            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), f.Walker, f.Clock);
+            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), RecordingBus.Over(f.Walker), f.Clock);
         explorer.NotePassing(new Point(1, 1));
         Assert.False(explorer.Exploring);
     }
@@ -547,7 +547,7 @@ public sealed class StuckDoorsWarpsTests
             var reporter = new ActivityReporter(Clock.Time);
             Teleport = Movement.Teleport(new Caster(), input, reader, Clock);
             Walking = Movement.Walk(input, () => keys, reader, Clock, reporter);
-            Doors = new DoorService(Movement.Heart, Movement, Navigation.Objects, reader, Clock, DoorLines);
+            Doors = new DoorService(Movement.Heart, Movement, RecordingBus.Over(Navigation.Objects), reader, Clock, DoorLines);
             Chain = new StuckChain([
                 new GiveUpStuckHandler(Movement.Heart, Walk),
                 new SidestepStuckHandler(Movement.Heart, Walking, new Random(1), SideLines),
@@ -601,9 +601,9 @@ public sealed class StuckDoorsWarpsTests
             return
             [
                 new PortalOverWarpObstacle(reader),
-                new StandingOnWarpObstacle(Movement.Heart, Movement, Walker),
-                new CoverWarpObstacle(Movement.Heart, Navigation.Objects, Navigation, reader, data, Transitions, Movement, Walker, Clock),
-                new LeverWarpObstacle(Navigation.Objects, reader, Clock),
+                new StandingOnWarpObstacle(Movement.Heart, Movement, RecordingBus.Over(Walker)),
+                new CoverWarpObstacle(Movement.Heart, RecordingBus.Over(Navigation.Objects, Walker), Navigation, reader, data, Transitions, Movement, Clock),
+                new LeverWarpObstacle(RecordingBus.Over(Navigation.Objects), reader, Clock),
             ];
         }
     }
