@@ -125,10 +125,10 @@ public sealed class FightEngine : IMonsterFightSteps
     /// <param name="context">The fight's moment.</param>
     /// <param name="ticked">Where the tactic that acted and its result go.</param>
     public Routine Tick(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked) =>
-        cancellationToken => TickCore(context, ticked, cancellationToken);
+        Routines.Do("", cancellationToken => TickCore(context, ticked, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TickCore(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TickCore(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked,
+        CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(ticked);
@@ -137,8 +137,7 @@ public sealed class FightEngine : IMonsterFightSteps
             var result = new StrongBox<TacticResult>(TacticResult.Pass);
             if (tactic is IFightTacticSteps)
             {
-                await foreach (var mark in TacticTries.Tried(tactic, context, result)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(TacticTries.Tried(tactic, context, result), cancellationToken).ConfigureAwait(false);
             }
             else
                 result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
@@ -146,7 +145,7 @@ public sealed class FightEngine : IMonsterFightSteps
             if (result.Value.Verdict != TacticVerdict.Pass)
             {
                 ticked.Value = (tactic, result.Value);
-                yield break;
+                return;
             }
         }
 
@@ -166,9 +165,9 @@ public sealed class FightEngine : IMonsterFightSteps
     /// </summary>
     /// <param name="id">The monster.</param>
     /// <param name="seconds">The longest the fight lasts.</param>
-    public Routine Fight(UnitId id, int seconds = 12) => cancellationToken => FightCore(id, seconds, cancellationToken);
+    public Routine Fight(UnitId id, int seconds = 12) => Routines.Do("", cancellationToken => FightCore(id, seconds, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(UnitId id, int seconds, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(UnitId id, int seconds, CancellationToken cancellationToken)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
@@ -195,9 +194,8 @@ public sealed class FightEngine : IMonsterFightSteps
         var outcome = new StrongBox<string>("gave up");
         // (A routine, the task "fighting the Flayer" of the panel's tree: docs/architecture/supervisor.md, every action a routine.)
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
-        await foreach (var mark in Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
-                           ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
+                           Routines.Do("", ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct))), cancellationToken).ConfigureAwait(false);
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
         if (outcome.Value is "gave up" or "no shot")
@@ -234,8 +232,8 @@ public sealed class FightEngine : IMonsterFightSteps
 
 
     // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
-    private async IAsyncEnumerable<RoutineMark> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
-        StrongBox<string> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
+        StrongBox<string> outcome, CancellationToken cancellationToken)
     {
             while (true)
             {
@@ -248,13 +246,13 @@ public sealed class FightEngine : IMonsterFightSteps
                 if (_leave?.Now == true)
                 {
                     outcome.Value = "left, with the mana to hop on";
-                    yield break;
+                    return;
                 }
 
                 if (Now() >= session.Deadline)
                 {
                     outcome.Value = "gave up";
-                    yield break;
+                    return;
                 }
 
                 // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
@@ -266,7 +264,7 @@ public sealed class FightEngine : IMonsterFightSteps
                         : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
                 {
                     outcome.Value = "no shot";
-                    yield break;
+                    return;
                 }
 
                 var player = _player.Player();
@@ -279,20 +277,19 @@ public sealed class FightEngine : IMonsterFightSteps
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
                 {
                     outcome.Value = _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
-                    yield break;
+                    return;
                 }
 
                 _mercenary.Value.CheckMercenaryKind();
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
-                yield return new RoutineMark("");
+                await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
                 var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
-                await foreach (var mark in Tick(new FightContext(session, player, monster, _grid.GridHere), ticked)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Tick(new FightContext(session, player, monster, _grid.GridHere), ticked), cancellationToken).ConfigureAwait(false);
                 var result = ticked.Value.Result;
                 if (result.Verdict == TacticVerdict.End)
                 {
                     outcome.Value = result.Outcome ?? "gave up";
-                    yield break;
+                    return;
                 }
             }
     }
