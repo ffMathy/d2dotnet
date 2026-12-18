@@ -178,13 +178,13 @@ public sealed class AreaClearer : INearbyFight
         if (Movement is not { } movement || player.Area.IsTown()
             || !_monsters.Enemies(player.Position, ImmuneClose).Any(m => _monsters.IsImmune(player, m)))
             return false;
-        var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
+        var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();
         var grid = _grid.GridHere();
-        if ((OutOfThePack.Landing(grid, player.Position, near, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
-             ?? OutOfThePack.Landing(grid, player.Position, near, clear: ImmuneClose)) is not { } to)
+        if ((OutOfThePack.LandingAhead(grid, player, near, _monsters, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
+             ?? OutOfThePack.LandingAhead(grid, player, near, _monsters, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);
-        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to her skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Got clear of {near.Count} monsters, the near ones immune to her skills (life {player.LifePercent}%): to {to}, {near.Min(e => e.Position.DistanceTo(to)):0} from the nearest.");
         return true;
     }
 

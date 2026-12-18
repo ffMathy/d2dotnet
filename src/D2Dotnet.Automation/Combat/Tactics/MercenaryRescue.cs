@@ -75,8 +75,8 @@ public sealed class MercenaryRescue : IFightTactic
             || _monsters.Enemies(mercenary.Position, Round).Count() is var pack && pack < Pack
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player)))
             return TacticResult.Pass;
-        var enemies = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Concat(_monsters.Enemies(mercenary.Position, 20)).Select(m => m.Position).Distinct().ToList();
-        if (OutOfThePack.Landing(context.Grid, player.Position, enemies, _casts is null ? null : p => _casts.Reaches(player.Position, p),
+        var enemies = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Concat(_monsters.Enemies(mercenary.Position, 20)).DistinctBy(m => m.Id).ToList();
+        if (OutOfThePack.LandingAhead(context.Grid, player, enemies, _monsters, _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
             return TacticResult.Pass;
         _notBefore = now + Between;

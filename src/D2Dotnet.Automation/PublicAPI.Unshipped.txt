@@ -8,3 +8,4 @@ D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.get -> int
 D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.set -> void
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.get -> Microsoft.Extensions.Logging.ILogger?
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.init -> void
+static D2Dotnet.Automation.Combat.OutOfThePack.LandingAhead(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Game.MainPlayer! player, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>! enemies, D2Dotnet.Automation.World.MonsterQueries! monsters, System.Func<D2Dotnet.Point, bool>? reached = null, System.Func<D2Dotnet.Point, int?>? known = null, int clear = 13, int? reach = null) -> D2Dotnet.Point?

@@ -152,7 +152,7 @@ public sealed class MercenaryBossFight
                 // stood among ten of them for the second it took, dead from 75%; only how near the boss was had been looked at.)
                 if (OnHer(me, about, Close)
                     && now - stepped > OffAgain
-                    && OutOfThePack.Landing(_grid.GridHere(), me.Position, [.. about.Where(m => m.IsEnemy && m.LifePercent > 0).Select(m => m.Position)]) is { } clear)
+                    && OutOfThePack.LandingAhead(_grid.GridHere(), me, [.. about.Where(m => m.IsEnemy && m.LifePercent > 0)], _monsters) is { } clear)
                 {
                     stepped = now;
                     Log($"{name}: those about him are on her (life {me.LifePercent}%): off them, {clear.DistanceTo(me.Position):0} away.");

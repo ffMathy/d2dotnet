@@ -189,7 +189,8 @@ public sealed class OutOfThePack : IFightTactic
             // (A deadly crowd with no landing 13 clear of all: the clearest there is, on the side they are not on, rather than none.
             // In the replay of run2739 06:37:38 none was 13 clear, and she stayed among them.)
             return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside)
-                : Landing(context.Grid, player.Position, enemies, reached, known, reach: context.Reach) ?? (deadly || outpaced ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
+                : LandingAhead(context.Grid, player, round, _monsters, reached, known, reach: context.Reach)
+                  ?? (deadly || outpaced ? LandingAhead(context.Grid, player, round, _monsters, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
         }
 
         _last = now;
@@ -221,16 +222,51 @@ public sealed class OutOfThePack : IFightTactic
     // was looked at, and any landing she had walked over won over a farther one: hops of 13 to 15 off the pack.)
     // (A teleport crosses walls, so the search is of every walkable subtile in its reach, not a flood of the ground joined to hers.)
     public static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, Func<Point, bool>? reached = null, Func<Point, int?>? known = null, int clear = Clear,
-        int? reach = null)
+        int? reach = null) => Landing(grid, at, enemies, null, reached, known, clear, reach);
+
+    /// <summary>
+    /// <see cref="Landing(MapGrid, Point, IReadOnlyList{Point}, Func{Point, bool}?, Func{Point, int?}?, int, int?)"/> clear of
+    /// where each of <paramref name="enemies"/> will be once she has landed and cast once (<see cref="MonsterQueries.Comes"/>
+    /// over <see cref="HopOutTakes"/> and her cast); when none is, the landing by where they stand, as before.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="player">Her, as just read.</param>
+    /// <param name="enemies">The monsters to keep clear of.</param>
+    /// <param name="monsters">How fast each runs.</param>
+    /// <param name="reached">Whether a cast reaches a landing (any, when null).</param>
+    /// <param name="known">How early she came there first, lower the earlier; null: never (not asked, when null).</param>
+    /// <param name="clear">How far from them all it is at the least.</param>
+    /// <param name="reach">How far her attack reaches: a landing from which the nearest is within it goes first (null: any).</param>
+    // (Every hop out, the same: an Urdar champion 15 off the landing was 2 from her a second later, 89% to 49% and out of the
+    // Chaos Sanctuary, run3592 23:22:49.)
+    public static Point? LandingAhead(MapGrid grid, MainPlayer player, IReadOnlyList<Monster> enemies, MonsterQueries monsters, Func<Point, bool>? reached = null,
+        Func<Point, int?>? known = null, int clear = Clear, int? reach = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(enemies);
+        ArgumentNullException.ThrowIfNull(monsters);
+        var at = enemies.Select(m => m.Position).ToList();
+        var takes = HopOutTakes.TotalSeconds + player.CastingFrames / 25.0;
+        return Landing(grid, player.Position, at, [.. enemies.Select(m => monsters.Comes(m, takes))], reached, known, clear, reach)
+            ?? Landing(grid, player.Position, at, reached, known, clear, reach);
+    }
+
+    // The same, clear of where each will be: closes, how far each of the enemies (by index) comes before she has landed and cast
+    // once (null: none).
+    private static Point? Landing(MapGrid grid, Point at, IReadOnlyList<Point> enemies, IReadOnlyList<double>? closes, Func<Point, bool>? reached,
+        Func<Point, int?>? known, int clear = Clear, int? reach = null)
     {
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(enemies);
         if (enemies.Count == 0)
             return null;
+        // (Clear of where each will be once she has landed and cast, not of where it stands: an Urdar champion 15 off the landing
+        // was 2 from her a second later, 89% to 49% and out of the Chaos Sanctuary, run3592 23:22:49.)
+        double Off(Point p) => Enumerable.Range(0, enemies.Count).Min(i => enemies[i].DistanceTo(p) - (closes is null || i >= closes.Count ? 0 : closes[i]));
         var steps = Enumerable.Range(-Reach, 2 * Reach + 1);
         var landings = steps.SelectMany(x => steps.Select(y => new Point(at.X + x, at.Y + y)))
             .Where(p => p.DistanceTo(at) is >= 10 and <= Reach && grid.IsWalkable(p) && (reached?.Invoke(p) ?? true))
-            .Select(p => (At: p, Off: enemies.Min(e => e.DistanceTo(p))))
+            .Select(p => (At: p, Off: Off(p)))
             .Where(l => l.Off >= clear).ToList();
         // (Never onto dear ground when there is other: fire, a hydra, a trap (the grid's costs). Travincal, 17 December 2026: hop
         // after hop out of the Zealots landed in one of the Council's hydras, and the step out of it took her among others.)

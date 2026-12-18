@@ -102,8 +102,8 @@ public sealed class CurseEvasion : IFightTactic
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
             return TacticResult.Pass;
         var fire = _hazards.GroundFire();
-        var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
-        if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
+        var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).ToList();
+        if (OutOfThePack.LandingAhead(context.Grid, player, ring, _monsters, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
                 _walked is null ? null : p => _walked.Since(player.Area, p), reach: context.Reach) is not { } to)
             return TacticResult.Pass;
         _hopped = true;
@@ -111,7 +111,7 @@ public sealed class CurseEvasion : IFightTactic
         await Steps.MarkAsync($"teleporting out of {close} monsters round her while cursed", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.DistanceTo(to)):0} from the nearest.");
+        CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.Position.DistanceTo(to)):0} from the nearest.");
         return TacticResult.Handled;
     }
 }
