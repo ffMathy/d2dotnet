@@ -74,8 +74,10 @@ public sealed class CouncilTactic : IBossTacticSteps
 
     // A member of the High Council: the three named ones are of the council's own classes, as their followers are
     // (monstats: councilmember1 to 3, Council Member).
-    private static bool IsCouncil(Monster monster) =>
-        monster.IsEnemy && monster.Class is MonsterId.CouncilMember or MonsterId.CouncilMember2 or MonsterId.CouncilMember3;
+    private static bool IsCouncil(Monster monster) => monster.IsEnemy && IsCouncilClass(monster.Class);
+
+    private static bool IsCouncilClass(MonsterId kind) =>
+        kind is MonsterId.CouncilMember or MonsterId.CouncilMember2 or MonsterId.CouncilMember3;
 
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
     private const int SeenFrom = 40;
@@ -117,8 +119,23 @@ public sealed class CouncilTactic : IBossTacticSteps
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         var pickedUp = false;
-        for (var round = 0; round < 6 && !until(); round++)
+        // Six rounds in a row with no member falling end it (one wandered where she does not reach); a round in which one
+        // falls does not count, so the whole council is fought in one go. (Six rounds in all ended the fight with members
+        // still standing, and each try of the Blackened Temple went to Cain and back for a few more, 18 December 2026.)
+        var fallen = new HashSet<UnitId>();
+        int Fallen()
         {
+            foreach (var m in bot.ReadMonsters())
+                if (IsCouncilClass(m.Class) && !(m.GetStat(StatId.Life) > 0))
+                    fallen.Add(m.Id);
+            return fallen.Count;
+        }
+
+        var before = Fallen();
+        // (The cap over all rounds: the whole council is nine, and a member read as fallen that was not keeps it finite.)
+        for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Fallen() > before ? 0 : idle + 1, round++)
+        {
+            before = Fallen();
             await foreach (var mark in bot.FightNearby(FightReach)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
