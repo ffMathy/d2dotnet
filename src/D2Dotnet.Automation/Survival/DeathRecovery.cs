@@ -131,10 +131,10 @@ public sealed partial class DeathRecovery
     public Routine Respawn(CharacterDiedException death)
     {
         ArgumentNullException.ThrowIfNull(death);
-        return cancellationToken => RespawnCore(death, cancellationToken);
+        return Routines.Do("", cancellationToken => RespawnCore(death, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> RespawnCore(CharacterDiedException death, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task RespawnCore(CharacterDiedException death, CancellationToken cancellationToken)
     {
         _screenshots.Screenshot($"died in {death.Area}");
         Log(_logger, $"Died in {death.Area}. Pressing Esc to come back in town.");
@@ -147,7 +147,7 @@ public sealed partial class DeathRecovery
         {
             // (Read while the game shows the death: nothing this time.)
         }
-        yield return new RoutineMark("back to life in town");
+        await Runner.Scope.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
         if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false) || _reader.ReadMainPlayer() is not { } back)
             throw new AutomationStoppedException("Pressing Esc did not bring the character back.");
         await _transitions.WaitForAreaAsync(back.Area, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -156,11 +156,10 @@ public sealed partial class DeathRecovery
         // lost): quicker and safer than going back through what killed the character.
         Log(_logger, "A new game, for the corpse to come to town.");
         // (A new game, for her corpse to come to town.)
-        await foreach (var mark in NewGames.Of(_session())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        yield return new RoutineMark("picking up her corpse");
+        await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
+        await Runner.Scope.MarkAsync("picking up her corpse", cancellationToken).ConfigureAwait(false);
         await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
-        yield return new RoutineMark("healed in town");
+        await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
         await _healer.Value.HealInTownAsync(below: 100, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
@@ -194,9 +193,9 @@ public sealed partial class DeathRecovery
         Runner.RunAsync(RecoverAtStart(), cancellationToken: cancellationToken);
 
     /// <summary><see cref="RecoverAtStartAsync"/> as a routine (docs/architecture/supervisor.md 7.4): a mark at each part, for the panel.</summary>
-    public Routine RecoverAtStart() => cancellationToken => RecoverAtStartCore(cancellationToken);
+    public Routine RecoverAtStart() => Routines.Do("", cancellationToken => RecoverAtStartCore(cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> RecoverAtStartCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task RecoverAtStartCore(CancellationToken cancellationToken)
     {
         // A game still loading first (started during a new game's load, the old game's corpse still read: "could
         // not be picked up", and the bot stopped).
@@ -204,7 +203,7 @@ public sealed partial class DeathRecovery
         if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Log(_logger, "Dead at the start: back to life first.");
-            yield return new RoutineMark("back to life in town");
+            await Runner.Scope.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
             _corpses.Died(dead.Area);
             if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false))
                 throw new AutomationStoppedException("Dead at the start, and Esc did not bring her back.");
@@ -212,12 +211,11 @@ public sealed partial class DeathRecovery
 
         var corpse = _corpses.CorpseHere;
         if (!corpse && !_corpses.Pending)
-            yield break;
+            return;
         Log(_logger, corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
-        yield return new RoutineMark(corpse ? "picking up her corpse" : "a new game, for her corpse to come to town");
+        await Runner.Scope.MarkAsync(corpse ? "picking up her corpse" : "a new game, for her corpse to come to town", cancellationToken).ConfigureAwait(false);
         if (!corpse || _player().Area != _traveler.Value.Town)
-            await foreach (var mark in NewGames.Of(_session())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false)) // (it picks up the corpse it finds in town)
-                yield return mark;
+            await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
         else
             await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         // Not taken in this game (the click on it was taken for an attack, "Not in town", seven tries, two runs in a
@@ -225,9 +223,8 @@ public sealed partial class DeathRecovery
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
         {
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
-            yield return new RoutineMark("a new game, for her corpse to come to town again");
-            await foreach (var mark in NewGames.Of(_session())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.MarkAsync("a new game, for her corpse to come to town again", cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
                 await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }

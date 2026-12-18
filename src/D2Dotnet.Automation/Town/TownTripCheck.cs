@@ -181,27 +181,25 @@ public sealed partial class TownTripCheck
 
     // The trip as a routine (docs/architecture/supervisor.md 7.4): home by a portal, the sale, room for the find, and back,
     // each nested, so the panel tells each and the trip ends between them when asked.
-    private Routine SellingTrip(string why, Item? find, StrongBox<bool> done) => cancellationToken => SellingTripCore(why, find, done, cancellationToken);
+    private Routine SellingTrip(string why, Item? find, StrongBox<bool> done) => Routines.Do("", cancellationToken => SellingTripCore(why, find, done, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> SellingTripCore(string why, Item? find, StrongBox<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task SellingTripCore(string why, Item? find, StrongBox<bool> done, CancellationToken cancellationToken)
     {
         var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
         using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town to sell");
         if (area == Town)
-            yield break;
+            return;
         var home = new StrongBox<bool>();
-        await foreach (var mark in PortalTrips.Home(_portals, $"{why}: to sell", home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(PortalTrips.Home(_portals, $"{why}: to sell", home), cancellationToken).ConfigureAwait(false);
         if (!home.Value)
-            yield break;
-        await foreach (var mark in TownVisits.Of(_visits.Value, TownVisitProfile.Selling)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+            return;
+        await Runner.Scope.PullAsync(TownVisits.Of(_visits.Value, TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
-            yield return new RoutineMark("making room for what she came to town for");
+            await Runner.Scope.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
             await room.Value.MakeRoomForAsync(width, height, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
                 Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
@@ -209,8 +207,7 @@ public sealed partial class TownTripCheck
 
         _keptAtLastTrip = CarriedIds();
         var back = new StrongBox<bool>();
-        await foreach (var mark in PortalTrips.Back(_portals, area, back)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(PortalTrips.Back(_portals, area, back), cancellationToken).ConfigureAwait(false);
         if (!back.Value)
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
@@ -227,23 +224,22 @@ public sealed partial class TownTripCheck
     public Task EmptyTheBagAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(EmptyTheBag(), cancellationToken: cancellationToken);
 
     /// <summary>The bag emptied before she goes out (<see cref="EmptyTheBagAsync"/>) as a routine, the selling visit nested.</summary>
-    public Routine EmptyTheBag() => EmptyTheBagCore;
+    public Routine EmptyTheBag() => Routines.Do("", EmptyTheBagCore);
 
-    private async IAsyncEnumerable<RoutineMark> EmptyTheBagCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task EmptyTheBagCore(CancellationToken cancellationToken)
     {
         if (!_player.Player().Area.IsTown() || Selling is not { } selling)
-            yield break;
+            return;
         var items = _reader.ReadInventory().Items;
         if (InventoryRoom.FitsKeepingReserve(items, 2, 3))
-            yield break;
+            return;
         var loot = items.Where(i => i.Location == ItemLocation.Inventory && !_keptAtLastTrip.Contains(i.Id)).ToList();
         // (Nobody knows what one not identified is worth, to sell or to wear.)
         if (!loot.Exists(i => !i.IsIdentified && i.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique)
             && selling.WorthSelling(loot, _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]) < WorthATrip)
-            yield break;
+            return;
         Log(_logger, "What she carries sold or stashed before she goes out again.");
-        await foreach (var mark in TownVisits.Of(_visits.Value, TownVisitProfile.Selling)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(TownVisits.Of(_visits.Value, TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         _keptAtLastTrip = CarriedIds();
     }
 

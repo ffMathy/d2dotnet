@@ -116,36 +116,36 @@ public sealed partial class GameSessionManager : INewGamesSteps
 
     // The new game as a routine (docs/architecture/supervisor.md 7.4), the task "a new game": a mark at each phase.
     private Routine StartNewGame(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started) =>
-        Routines.Under("a new game", cancellationToken => StartNewGameCore(difficulty, stillLeaving, started, cancellationToken));
+        Routines.Under("a new game", Routines.Do("", cancellationToken => StartNewGameCore(difficulty, stillLeaving, started, cancellationToken)));
 
-    private async IAsyncEnumerable<RoutineMark> StartNewGameCore(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task StartNewGameCore(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started,
+        CancellationToken cancellationToken)
     {
         var playOn = difficulty ?? _reader.ReadMapContext()?.Difficulty ?? _entry.HighestOpen();
         var context = new GameLifecycleContext(GameEntryKind.NewGame, playOn);
         // (Before leaving: her corpse lying in town picked up first.)
-        yield return new RoutineMark("before leaving the game");
+        await Runner.Scope.MarkAsync("before leaving the game", cancellationToken).ConfigureAwait(false);
         foreach (var handler in _handlers)
             await handler.BeforeLeavingAsync(context, cancellationToken).ConfigureAwait(false);
 
         Log(_logger, difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
         var phases = new PhaseTimes(_clock.Time);
-        yield return new RoutineMark("leaving the game");
+        await Runner.Scope.MarkAsync("leaving the game", cancellationToken).ConfigureAwait(false);
         if (!await LeaveGameAsync(stillLeaving, cancellationToken).ConfigureAwait(false))
-            yield break;
+            return;
         phases.Ended("leaving");
-        yield return new RoutineMark($"into a new game on {playOn}");
+        await Runner.Scope.MarkAsync($"into a new game on {playOn}", cancellationToken).ConfigureAwait(false);
         await _entry.PlayAsync(playOn, cancellationToken: cancellationToken).ConfigureAwait(false);
         phases.Ended("the menus");
         if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The new game did not start.");
         phases.Ended("until she is in memory");
-        yield return new RoutineMark("the new game loading");
+        await Runner.Scope.MarkAsync("the new game loading", cancellationToken).ConfigureAwait(false);
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
         await _entry.WaitForLoadAsync("GameSession.NewGame", cancellationToken: cancellationToken).ConfigureAwait(false);
         phases.Ended("the loading screen");
         Log(_logger, $"In a new game: seed 0x{_reader.ReadMapContext()!.Value.Seed:X8}.");
-        yield return new RoutineMark("settling into the new game");
+        await Runner.Scope.MarkAsync("settling into the new game", cancellationToken).ConfigureAwait(false);
         // (After entering: the skill keys bound again, a corpse brought to town picked up.)
         foreach (var handler in _handlers)
             await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);

@@ -387,9 +387,9 @@ public sealed partial class BaseHunter
     /// <summary><see cref="HuntBasesAsync"/> as a routine: the journeys to the other towns and back nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether something was bought.</param>
-    public Routine HuntBases(GameUi ui, Action<bool> done) => ct => HuntBasesCore(ui, done, ct);
+    public Routine HuntBases(GameUi ui, Action<bool> done) => Routines.Do("", ct => HuntBasesCore(ui, done, ct));
 
-    private async IAsyncEnumerable<RoutineMark> HuntBasesCore(GameUi ui, Action<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HuntBasesCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
         var inventory = _reader.ReadInventory();
         var gold = inventory.Gold + inventory.StashGold.Sum();
@@ -398,13 +398,13 @@ public sealed partial class BaseHunter
         {
             AskForGold(wanted, gold);
             done(false);
-            yield break;
+            return;
         }
 
         if (!WorthALook(gold, savingUp) && WantedBase() is null)
         {
             done(false);
-            yield break;
+            return;
         }
         var weighing = System.Diagnostics.Stopwatch.StartNew();
         var home = _roles.Town;
@@ -414,7 +414,7 @@ public sealed partial class BaseHunter
         if (all.Count == 0)
         {
             done(false);
-            yield break;
+            return;
         }
         // (Four minutes a round: after ones that bought nothing the same is asked again only later and later.)
         var (rounds, asks) = (HuntKey("base-hunt-rounds"), round.SelectMany(r => r.Value.Select(kind => $"{r.Key}: {kind}")).ToList());
@@ -423,7 +423,7 @@ public sealed partial class BaseHunter
         if (UtcNow < NextHunt && !_patience.AsksNew(rounds, asks))
         {
             done(false);
-            yield break;
+            return;
         }
         NextHunt = UtcNow.AddMinutes(30);
         Log(_logger, $"Runeword bases wanted (weighed in {weighing.ElapsedMilliseconds} ms): {string.Join("; ", all.OrderBy(p => p.ForMercenary))}. "
@@ -431,32 +431,30 @@ public sealed partial class BaseHunter
         if (round.Count == 0)
         {
             done(false);
-            yield break;
+            return;
         }
         if (!_patience.Worth(rounds, asks, UtcNow))
         {
             Log(_logger, "All of them asked for before, for nothing: no round yet.");
             done(false);
-            yield break;
+            return;
         }
 
         var bought = false;
         foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
-            await foreach (var mark in Journeys.To(_traveler.Value, town.Key)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            yield return new RoutineMark($"looking for a runeword's base in {string.Join(", ", town.Select(s => s.Vendor))}'s shops");
+            await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, town.Key), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.MarkAsync($"looking for a runeword's base in {string.Join(", ", town.Select(s => s.Vendor))}'s shops", cancellationToken).ConfigureAwait(false);
             bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
         }
 
         _patience.Made(rounds, asks, bought, UtcNow);
         if (_roles.Town != home)
         {
-            await foreach (var mark in Journeys.To(_traveler.Value, home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, home), cancellationToken).ConfigureAwait(false);
         }
         done(bought);
-        yield break;
+        return;
     }
 
     /// <summary>

@@ -50,17 +50,16 @@ public sealed partial class TownHealer : ITownHealerSteps
     private RoutineRunner? _runner;
 
     /// <inheritdoc/>
-    public Routine Heal(int below = 90) => cancellationToken => HealCore(below, cancellationToken);
+    public Routine Heal(int below = 90) => Routines.Do("", cancellationToken => HealCore(below, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> HealCore(int below, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HealCore(int below, CancellationToken cancellationToken)
     {
         var player = _player();
         // (The healer of each act's town: talking to them heals; Bot.Healers.)
         if (TownNpcs.Of(player.Area) is not { Healer: var healer } || (player.LifePercent >= below && player.ManaPercent >= below))
-            yield break;
+            return;
         var talked = new StrongBox<bool>();
-        await foreach (var mark in NpcTalks.To(_npcs, healer, talked, speech: 0)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(NpcTalks.To(_npcs, healer, talked, speech: 0), cancellationToken).ConfigureAwait(false);
         if (talked.Value)
             Log(_logger, $"Talked to {healer}: life {_player().LifePercent}%, mana {_player().ManaPercent}%.");
         else

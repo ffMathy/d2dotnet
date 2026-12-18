@@ -118,7 +118,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     public Routine Use(ObjectId objectClass, StrongBox<bool> used, Func<bool>? until = null, UnitId? only = null)
     {
         ArgumentNullException.ThrowIfNull(used);
-        return cancellationToken => UseCore(objectClass, until, only, Sides, ClicksFromOneSide, used, cancellationToken);
+        return Routines.Do("", cancellationToken => UseCore(objectClass, until, only, Sides, ClicksFromOneSide, used, cancellationToken));
     }
 
     // (Run to its end: the marks tell nobody, as the walk and the clicks tell the panel their own steps.)
@@ -143,12 +143,12 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     private async Task<bool> UseAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
         var used = new StrongBox<bool>();
-        await Runner.RunAsync(ct => UseCore(objectClass, until, only, sides, clicksFromOneSide, used, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Runner.RunAsync(Routines.Do("", ct => UseCore(objectClass, until, only, sides, clicksFromOneSide, used, ct)), cancellationToken: cancellationToken).ConfigureAwait(false);
         return used.Value;
     }
 
-    private async IAsyncEnumerable<RoutineMark> UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, StrongBox<bool> used,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, StrongBox<bool> used,
+        CancellationToken cancellationToken)
     {
         var name = NameOf(objectClass);
         var walked = false;
@@ -163,7 +163,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                 // (The walk is not one of the sides: looked again from the same first side.)
                 if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    yield return new RoutineMark($"walking to where the {name} stands");
+                    await Runner.Scope.MarkAsync($"walking to where the {name} stands", cancellationToken).ConfigureAwait(false);
                     await _walker.WalkToAsync(_grid.GridHere(), preset, arriveWithin: 6, fight: !_walk.Retreating,
                         until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15), cancellationToken: cancellationToken).ConfigureAwait(false);
                     (walked, attempt) = (true, -1);
@@ -171,23 +171,23 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                 }
 
                 _proof.Failure($"No {objectClass} in sight.");
-                yield break;
+                return;
             }
             if (attempt > 0)
             {
-                yield return new RoutineMark($"coming at the {name} from another side");
+                await Runner.Scope.MarkAsync($"coming at the {name} from another side", cancellationToken).ConfigureAwait(false);
                 // Something (an NPC, a monster) stood in front of it: come at it from another side.
                 await ToAnotherSideAsync(target, attempt - 1, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                yield return new RoutineMark($"going up to the {name}");
+                await Runner.Scope.MarkAsync($"going up to the {name}", cancellationToken).ConfigureAwait(false);
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
             for (var click = 0; click < clicksFromOneSide; click++)
             {
-                yield return new RoutineMark($"clicking the {name}");
+                await Runner.Scope.MarkAsync($"clicking the {name}", cancellationToken).ConfigureAwait(false);
                 await StandAsync(cancellationToken).ConfigureAwait(false);
                 var (began, before) = (Now(), Player());
                 if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
@@ -199,7 +199,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                 if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
                 {
                     used.Value = true;
-                    yield break;
+                    return;
                 }
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());

@@ -275,7 +275,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
             var goOn = new StrongBox<bool>(true);
-            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", ct => PickUpAsync(item, breakOff, goOn, ct)),
+            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", Routines.Do("", ct => PickUpAsync(item, breakOff, goOn, ct))),
                 breakOff, cancellationToken).ConfigureAwait(false);
             if (done.BrokenOff)
             {
@@ -290,23 +290,23 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     // Walks to the item and picks it up, a mark at each point where a peril may break it off; goOn false when the pick-up
     // is over for now (no room for a quest item, given up on).
-    private async IAsyncEnumerable<RoutineMark> PickUpAsync(Item item, Func<string?>? breakOff, StrongBox<bool> goOn,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task PickUpAsync(Item item, Func<string?>? breakOff, StrongBox<bool> goOn,
+        CancellationToken cancellationToken)
     {
         var picking = $"picking up the {WantedGuard.NameOf(item)}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")}";
-        yield return new RoutineMark(picking);
+        await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
             await _walker.WalkToAsync(_grid.GridHere(), item.Position, arriveWithin: 2, fight: false, until: breakOff is null ? null : () => breakOff() is not null,
                 cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new RoutineMark(picking);
+            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
         {
             await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new RoutineMark(picking);
+            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
         // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
@@ -314,7 +314,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
         {
             goOn.Value = false;
-            yield break;
+            return;
         }
 
         // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
@@ -336,7 +336,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         while (clicked && Now() < deadline && Lies(item))
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new RoutineMark(picking);
+            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
             var mode = Player();
             idleSince = mode.IsIdle ? idleSince ?? Now() : null;
             if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
@@ -347,13 +347,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         }
 
         // (The last point a peril breaks it off: what follows only counts the try.)
-        yield return new RoutineMark(picking);
+        await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         if (!clicked || Lies(item))
         {
             // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
             _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
             if (clicked && _pickTries[item.Id] < 3)
-                yield break;
+                return;
             // (A quest item is tried again on the next pick up, never given up on.)
             if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
                 _unreachableItems.Add(item.Id);
@@ -362,7 +362,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 _pickTries.Remove(item.Id);
                 _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
                 goOn.Value = false;
-                yield break;
+                return;
             }
             _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
         }

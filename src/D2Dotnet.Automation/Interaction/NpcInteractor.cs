@@ -110,18 +110,17 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
     public Routine TalkTo(MonsterId npc, StrongBox<bool> talked, int speech = 2)
     {
         ArgumentNullException.ThrowIfNull(talked);
-        return Routines.Under($"talking to {npc}", cancellationToken => TalkToCore(npc, talked, speech, cancellationToken));
+        return Routines.Under($"talking to {npc}", Routines.Do("", cancellationToken => TalkToCore(npc, talked, speech, cancellationToken)));
     }
 
-    private async IAsyncEnumerable<RoutineMark> TalkToCore(MonsterId npc, StrongBox<bool> talked, int speech, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TalkToCore(MonsterId npc, StrongBox<bool> talked, int speech, CancellationToken cancellationToken)
     {
         // (A quest speech, the click starting it, is enough: Tyrael has no menu, and Jerhyn after Duriel was clicked
         // three times through his speech, each click cutting it, and the Seven Tombs were never done.)
         var opened = new StrongBox<bool>();
-        await foreach (var mark in OpenDialog(npc, opened, speechIsEnough: speech > 2)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(OpenDialog(npc, opened, speechIsEnough: speech > 2), cancellationToken).ConfigureAwait(false);
         if (!opened.Value)
-            yield break;
+            return;
         // Their menu up: no speech began, so there is none to let run (a quest the talk moves on moved at the click). Only a
         // speech begun is listened to. (Cain's menu stood open 6 s at every one of 19 talks after the Blackened Temple,
         // Hell, 18 December 2026; the 2 s of every plain talk likewise.)
@@ -129,10 +128,10 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
         {
             await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
             talked.Value = true;
-            yield break;
+            return;
         }
 
-        yield return new RoutineMark($"listening to {npc}");
+        await Runner.Scope.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
         // (How long a speech runs the game does not tell: speech caps it.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
         await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
@@ -160,11 +159,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
     public Routine OpenDialog(MonsterId npc, StrongBox<bool> opened, bool speechIsEnough = false)
     {
         ArgumentNullException.ThrowIfNull(opened);
-        return cancellationToken => OpenDialogCore(npc, opened, speechIsEnough, cancellationToken);
+        return Routines.Do("", cancellationToken => OpenDialogCore(npc, opened, speechIsEnough, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> OpenDialogCore(MonsterId npc, StrongBox<bool> opened, bool speechIsEnough,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OpenDialogCore(MonsterId npc, StrongBox<bool> opened, bool speechIsEnough,
+        CancellationToken cancellationToken)
     {
         // An NPC of another act's town: there first. (After Countess runs the new game began in the Rogue Encampment,
         // and the Golden Bird's Meshif and Alkor were looked for there, between the stash and the town's middle, twenty
@@ -174,9 +173,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
         if (TownNpcs.NpcTown(npc) is { } npcTown && Player().Area != npcTown)
         {
             Log($"{npc} lives in {npcTown}: going there first.");
-            yield return new RoutineMark($"going to {npcTown}, where {npc} lives");
-            await foreach (var mark in Journeys.To(_traveler, npcTown)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.MarkAsync($"going to {npcTown}, where {npc} lives", cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Journeys.To(_traveler, npcTown), cancellationToken).ConfigureAwait(false);
         }
 
         var level = _act.Act[Player().Area];
@@ -204,12 +202,11 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                     .ToList();
                 var home = homes[attempt % homes.Count];
                 Log($"{npc} is not in sight: walking to {home}.");
-                yield return new RoutineMark($"walking to where {npc} stands");
+                await Runner.Scope.MarkAsync($"walking to where {npc} stands", cancellationToken).ConfigureAwait(false);
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                await foreach (var mark in Walks.To(_walker, _grid.GridHere(), home, 5, fight: false,
-                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), home, 5, fight: false,
+                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString()), cancellationToken).ConfigureAwait(false);
                 continue;
             }
 
@@ -220,14 +217,13 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
             var here = Player().Position;
             if (!spoke && (here.DistanceTo(who.Position) > 5 || !grid.IsLineClear(here, who.Position) || attempt > 0))
             {
-                yield return new RoutineMark(attempt == 0 ? $"going up to {npc}" : $"coming at {npc} from another side");
+                await Runner.Scope.MarkAsync(attempt == 0 ? $"going up to {npc}" : $"coming at {npc} from another side", cancellationToken).ConfigureAwait(false);
                 var tried = attempt;
                 var way = grid.FindPathTo(here, p =>
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
                 var (to, within) = way is { Count: > 0 } ? (way[^1], 1) : (who.Position, 4);
-                await foreach (var mark in Walks.To(_walker, grid, to, within, fight: false, what: npc.ToString())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Walks.To(_walker, grid, to, within, fight: false, what: npc.ToString()), cancellationToken).ConfigureAwait(false);
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC
@@ -237,7 +233,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
             // Greiz, each with her standing 2 away afterwards in her town stance, not walked up, no menu; the next click, from
             // where she stood, opened it at once; the same at Akara, Kashya, Charsi, Drehya, Malah, Larzuk... in the runs
             // before). She stands a frame or two after the walk; StopCap caps it.
-            yield return new RoutineMark($"clicking {npc}");
+            await Runner.Scope.MarkAsync($"clicking {npc}", cancellationToken).ConfigureAwait(false);
             var walkedUp = Player().Mode;
             await _clock.PollAsync(() => Player().IsIdle, StopCap, "OpenDialog.Stop", cancellationToken).ConfigureAwait(false);
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
@@ -282,15 +278,15 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                         Log($"{npc}: the dialog opened {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click ({(moved ? "she walked up" : "from where she stood")}){Came(flagsCame)}.");
                     // (What the talk is for is shown again once the menu is up: the runner puts it back as the task ends.)
                     opened.Value = true;
-                    yield break;
+                    return;
                 }
 
                 if (spoke && speechIsEnough)
                 {
                     Log($"{npc}: the click began their speech; it is let run, not clicked through{Came(flagsCame)}.");
-                    yield return new RoutineMark($"listening to {npc}");
+                    await Runner.Scope.MarkAsync($"listening to {npc}", cancellationToken).ConfigureAwait(false);
                     opened.Value = true;
-                    yield break;
+                    return;
                 }
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)

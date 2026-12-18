@@ -90,10 +90,10 @@ public sealed partial class Retreat
     public Routine ToTown(string reason)
     {
         ArgumentNullException.ThrowIfNull(reason);
-        return cancellationToken => ToTownCore(reason, cancellationToken);
+        return Routines.Do("", cancellationToken => ToTownCore(reason, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ToTownCore(string reason, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ToTownCore(string reason, CancellationToken cancellationToken)
     {
         // A second retreat from the same area within three minutes: what is there is too much for now; the area is
         // avoided for a while, and its portal not taken back.
@@ -117,8 +117,7 @@ public sealed partial class Retreat
             var home = new StrongBox<bool>();
             if (_player().Area != _traveler.Value.Town)
             {
-                await foreach (var mark in PortalTrips.Home(_portals.Value, reason.TrimEnd('.'), home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(PortalTrips.Home(_portals.Value, reason.TrimEnd('.'), home), cancellationToken).ConfigureAwait(false);
             }
 
             if (home.Value)
@@ -131,8 +130,7 @@ public sealed partial class Retreat
                 if (!_traveler.Value.HasRouteToTown(_player().Area))
                     throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_player().Area}.");
                 Log(_logger, $"{reason} Running back to town.");
-                await foreach (var mark in Journeys.To(_traveler.Value, _traveler.Value.Town, fight: false)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, _traveler.Value.Town, fight: false), cancellationToken).ConfigureAwait(false);
             }
         }
         finally
@@ -140,9 +138,8 @@ public sealed partial class Retreat
             Retreating = false;
         }
 
-        yield return new RoutineMark("healed in town");
-        await foreach (var mark in TownHeals.Of(_healer.Value)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
+        await Runner.Scope.PullAsync(TownHeals.Of(_healer.Value), cancellationToken).ConfigureAwait(false);
     }
 
     // (The old line said "ten minutes": the default still does.)

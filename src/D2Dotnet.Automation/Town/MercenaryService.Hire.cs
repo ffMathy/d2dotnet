@@ -39,21 +39,20 @@ public sealed partial class MercenaryService
     /// <summary><see cref="HireWithSaleGoldAsync"/> as a routine: the hire nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether the hire went without for want of gold again.</param>
-    public Routine HireWithSaleGold(GameUi ui, Action<bool> done) => ct => HireWithSaleGoldCore(ui, done, ct);
+    public Routine HireWithSaleGold(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireWithSaleGoldCore(ui, done, ct));
 
-    private async IAsyncEnumerable<RoutineMark> HireWithSaleGoldCore(GameUi ui, Action<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HireWithSaleGoldCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
         if (_shops.Purse() < GoldForHim() || Hired())
         {
             done(false);
-            yield break;
+            return;
         }
 
         NoHireUntil = DateTime.MinValue;
         // (The shop she sold in may still be open.)
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await foreach (var mark in HireMercenary(ui, done)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(HireMercenary(ui, done), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -81,9 +80,9 @@ public sealed partial class MercenaryService
     /// <summary><see cref="HireMercenaryAsync"/> as a routine: the journey to the hirer's town nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether it left her without a mercenary for want of gold.</param>
-    public Routine HireMercenary(GameUi ui, Action<bool> done) => ct => HireMercenaryCore(ui, done, ct);
+    public Routine HireMercenary(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireMercenaryCore(ui, done, ct));
 
-    private async IAsyncEnumerable<RoutineMark> HireMercenaryCore(GameUi ui, Action<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HireMercenaryCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
         var (her, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
         // (Only a death is taken from the record: it is kept in town, so one who died in the field before the bot was started
@@ -94,8 +93,7 @@ public sealed partial class MercenaryService
             Deaths?.Died(her, difficulty, State.MercenaryDiedAt ?? UtcNow);
         try
         {
-            await foreach (var mark in SeeToMercenary(ui, done, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await SeeToMercenary(ui, done, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -104,7 +102,7 @@ public sealed partial class MercenaryService
         }
     }
 
-    private async IAsyncEnumerable<RoutineMark> SeeToMercenary(GameUi ui, Action<bool> done, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task SeeToMercenary(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
         var inventory = _reader.ReadInventory();
         var kind = KindFor(_roles.Player.Player().Class, _roles.Act.Act.Difficulty);
@@ -128,7 +126,7 @@ public sealed partial class MercenaryService
             State.MercenaryDead = true;
             Log(_logger, $"The mercenary stays dead for now: he lived less than {WorthALife.TotalMinutes:0} minutes the last time, and bringing him back costs up to {ResurrectionCostAtMost():N0} of her {total:N0} gold.");
             done(false);
-            yield break;
+            return;
         }
 
         if (!hired && total < 3_000)
@@ -137,7 +135,7 @@ public sealed partial class MercenaryService
             mercenaryWantsGold = true;
             _funds.Request(Math.Max(3_000, ResurrectionCostAtMost()), ForHire);
             done(mercenaryWantsGold);
-            yield break;
+            return;
         }
         // Known dead (or, before anything was seen of him, his gear is still there), and less than his resurrection can
         // cost: not asked again before the gold is there (a walk to the hireling and his menu, 30 s of each farming
@@ -149,13 +147,13 @@ public sealed partial class MercenaryService
                 Log(_logger, $"The mercenary waits: of her {total:N0} gold {both - ResurrectionCostAtMost():N0} are kept for her own weapon or armour first.");
             _funds.Request(GoldForHim(), ForResurrection);
             done(true);
-            yield break;
+            return;
         }
 
         if ((hired && !swap) || UtcNow < NoHireUntil)
         {
             done(mercenaryWantsGold);
-            yield break;
+            return;
         }
         if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
@@ -164,7 +162,7 @@ public sealed partial class MercenaryService
         if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
         {
             done(mercenaryWantsGold);
-            yield break;
+            return;
         }
         try
         {
@@ -175,7 +173,7 @@ public sealed partial class MercenaryService
                 if (await ResurrectAsync(ui, TownNpcs.Of(home)!.Reviver, [1, 0], cancellationToken).ConfigureAwait(false) == Revival.Back)
                 {
                     done(mercenaryWantsGold);
-                    yield break;
+                    return;
                 }
                 // (Once a visit: one failure, whatever it was, had every later visit go round by Lut Gholein until the bot started anew.)
                 Log(_logger, "Tyrael did not bring the mercenary back.");
@@ -187,8 +185,7 @@ public sealed partial class MercenaryService
             if (Hireling(home) is null || (swap && home != hireIn))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
-                await foreach (var mark in Journeys.To(_traveler.Value, hireIn)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, hireIn), cancellationToken).ConfigureAwait(false);
             }
 
             // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
@@ -199,7 +196,7 @@ public sealed partial class MercenaryService
                 if (revival == Revival.Back)
                 {
                     done(mercenaryWantsGold);
-                    yield break;
+                    return;
                 }
                 if (revival == Revival.NoneDead)
                 {
@@ -213,7 +210,7 @@ public sealed partial class MercenaryService
                     _funds.Request(GoldForHim(), ForResurrection);
                     NoHireUntil = UtcNow.AddMinutes(10);
                     done(mercenaryWantsGold);
-                    yield break;
+                    return;
                 }
             }
 
@@ -226,11 +223,10 @@ public sealed partial class MercenaryService
                     await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
                     await HireFirstAsync(Hireling(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
                     done(mercenaryWantsGold);
-                    yield break;
+                    return;
                 }
 
-                await foreach (var mark in Journeys.To(_traveler.Value, hireIn)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, hireIn), cancellationToken).ConfigureAwait(false);
             }
 
             // All the gold on her for a new one (what is left over 25,000 goes back at the visit's end).
@@ -275,6 +271,6 @@ public sealed partial class MercenaryService
         }
 
         done(mercenaryWantsGold);
-        yield break;
+        return;
     }
 }

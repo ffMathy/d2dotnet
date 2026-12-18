@@ -145,13 +145,13 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     }
 
     /// <inheritdoc/>
-    public Routine Back(AreaId destination, StrongBox<bool> back) => cancellationToken => BackCore(destination, back, cancellationToken);
+    public Routine Back(AreaId destination, StrongBox<bool> back) => Routines.Do("", cancellationToken => BackCore(destination, back, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> BackCore(AreaId destination, StrongBox<bool> back, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task BackCore(AreaId destination, StrongBox<bool> back, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(back);
         if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
-            { back.Value = false; yield break; }
+            { back.Value = false; return; }
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
@@ -161,8 +161,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
         {
             Log(_logger, $"Her town portal is out of sight: back to where she came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
-            await foreach (var mark in Walks.To(walker.Value, _roles.Grid.GridHere(), cameOut, arriveWithin: 6, fight: false, until: Standing, what: "her town portal")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Walks.To(walker.Value, _roles.Grid.GridHere(), cameOut, arriveWithin: 6, fight: false, until: Standing, what: "her town portal"), cancellationToken).ConfigureAwait(false);
         }
 
         if (!WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, Standing))
@@ -171,31 +170,28 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
                 + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
-            { back.Value = false; yield break; }
+            { back.Value = false; return; }
         }
 
         Log(_logger, $"Back to {there} through the town portal.");
         _tracker.Forget();
         var used = new StrongBox<bool>();
-        await foreach (var mark in Routines.Under("back through her town portal",
-                           ObjectUses.Use(_roles.Objects.Value, ObjectId.TownPortal, used, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there))(cancellationToken)
-                           .WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(Routines.Under("back through her town portal",
+                           ObjectUses.Use(_roles.Objects.Value, ObjectId.TownPortal, used, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there)), cancellationToken).ConfigureAwait(false);
         if (!used.Value)
         {
             _roles.Proof.Failure("Could not take the town portal back.");
-            { back.Value = false; yield break; }
+            { back.Value = false; return; }
         }
 
-        yield return new RoutineMark("");
+        await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
-        await foreach (var mark in ClearOfPortalArrival()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(ClearOfPortalArrival(), cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
-        { back.Value = true; yield break; }
+        { back.Value = true; return; }
     }
 
     /// <summary>
@@ -215,10 +211,10 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     {
         ArgumentNullException.ThrowIfNull(why);
         ArgumentNullException.ThrowIfNull(home);
-        return Routines.Under(why, cancellationToken => HomeCore(home, cancellationToken));
+        return Routines.Under(why, Routines.Do("", cancellationToken => HomeCore(home, cancellationToken)));
     }
 
-    private async IAsyncEnumerable<RoutineMark> HomeCore(StrongBox<bool> home, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HomeCore(StrongBox<bool> home, CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
@@ -229,7 +225,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
         if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing)
         {
-            yield return new RoutineMark("into her standing town portal");
+            await Runner.Scope.MarkAsync("into her standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -237,22 +233,21 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
             {
                 Leave(here.Area, besetThere, null);
-                { home.Value = true; yield break; }
+                { home.Value = true; return; }
             }
 
             Log(_logger, "Her standing town portal did not take her: opening another.");
         }
 
         if (book is null)
-            { home.Value = false; yield break; }
+            { home.Value = false; return; }
 
         // Clear of a pack round her first, as on coming out of a portal: one opened among them is cast under their blows, and
         // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 she lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
-        await foreach (var mark in ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        yield return new RoutineMark("opening a town portal");
+        await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken).ConfigureAwait(false);
+        await Runner.Scope.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
@@ -297,14 +292,14 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         }
 
         if (!opened)
-            { home.Value = false; yield break; }
+            { home.Value = false; return; }
 
         var beset = BesetAt(Player().Position);
-        yield return new RoutineMark("through the town portal");
+        await Runner.Scope.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
-            { home.Value = false; yield break; }
+            { home.Value = false; return; }
         }
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -603,10 +598,10 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         Runner.RunAsync(ClearOfPortalArrival(), cancellationToken: cancellationToken);
 
     // Clear of what waits by the portal as a routine, nested in the trip back: "away from the portal" only when she moves.
-    private Routine ClearOfPortalArrival() => cancellationToken => ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
+    private Routine ClearOfPortalArrival() => Routines.Do("", cancellationToken => ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken));
 
     // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
-    private async IAsyncEnumerable<RoutineMark> ClearOfPackCore(string doing, string said, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken)
     {
         var player = Player();
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
@@ -616,7 +611,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             ? pack.Count > 0 && assess.Assess(player, player.Position, pack, ThreatStay.Working).IsDanger ? Math.Max(pack.Count, _options.PackSize) : 0
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
-            yield break;
+            return;
         var threats = _roles.Monsters.Enemies(player.Position, _options.ThreatRange).ToList();
         var grid = _roles.Grid.GridHere();
         var fire = _roles.Hazards.GroundFire();
@@ -629,10 +624,10 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         if (to is not { Count: > 1 })
         {
             Log(_logger, $"{said} beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
-            yield break;
+            return;
         }
 
-        yield return new RoutineMark(doing);
+        await Runner.Scope.MarkAsync(doing, cancellationToken).ConfigureAwait(false);
         // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])

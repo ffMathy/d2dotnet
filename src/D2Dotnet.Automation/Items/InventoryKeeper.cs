@@ -174,20 +174,20 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
     /// <param name="keepPotions">No potion goes.</param>
     /// <returns>The routine.</returns>
     public Routine MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false) =>
-        Routines.Under($"making room for a {width}x{height} find", cancellationToken => MakingRoom(width, height, dropKept, keepPotions, cancellationToken));
+        Routines.Under($"making room for a {width}x{height} find", Routines.Do("", cancellationToken => MakingRoom(width, height, dropKept, keepPotions, cancellationToken)));
 
-    private async IAsyncEnumerable<RoutineMark> MakingRoom(int width, int height, bool dropKept, bool keepPotions,
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions,
+        CancellationToken cancellationToken)
     {
         for (var dropped = 0; dropped < 8; dropped++)
         {
             var inventory = _reader.ReadInventory();
             if (InventoryRoom.Fits(inventory.Items, width, height))
-                yield break;
+                return;
             var drop = GivenUpFor(width, height, dropKept, keepPotions);
             if (drop is null || !_guard.MayDrop(drop, dropKept))
-                yield break;
-            yield return new RoutineMark($"dropping the {WantedGuard.NameOf(drop)}");
+                return;
+            await Runner.Scope.MarkAsync($"dropping the {WantedGuard.NameOf(drop)}", cancellationToken).ConfigureAwait(false);
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_panel.CentreOf(drop));
             // (Until it is on the cursor, 2 s capping a click the game did not take; then until it left it, 400 ms

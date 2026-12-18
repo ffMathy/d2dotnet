@@ -200,7 +200,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // wait for the lid, and the opening stops at the next mark once it has said why.
         var breakOff = Peril?.BreakOff(_player.Player, Now, () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8));
         var opened = new StrongBox<bool>(true);
-        var done = await Runner.RunAsync(ct => OpenAsync(target, breakOff, opened, ct), breakOff, cancellationToken).ConfigureAwait(false);
+        var done = await Runner.RunAsync(Routines.Do("", ct => OpenAsync(target, breakOff, opened, ct)), breakOff, cancellationToken).ConfigureAwait(false);
         if (done.BrokenOff)
         {
             Log($"Opening the {target.Class} broken off: {done.Why}.");
@@ -215,21 +215,21 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
 
     // Clicks the object until the game has it open, and waits for a chest's drop, a mark at each point where a peril may
     // break it off; opened false when it did not open.
-    private async IAsyncEnumerable<RoutineMark> OpenAsync(GameObject target, Func<string?>? breakOff, StrongBox<bool> opened,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OpenAsync(GameObject target, Func<string?>? breakOff, StrongBox<bool> opened,
+        CancellationToken cancellationToken)
     {
         var opening = $"opening the {target.Class}";
-        yield return new RoutineMark(opening);
+        await Runner.Scope.MarkAsync(opening, cancellationToken).ConfigureAwait(false);
         var groundBefore = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground).Select(i => i.Id).ToHashSet();
         bool Used() => _reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id) is not { IsSelectable: true };
         // (The wait for the lid ends on a peril too: the mark after it stops the opening.)
         if (!await _objects.UseObjectAsync(target.Class, until: breakOff is null ? Used : () => breakOff() is not null || Used(), only: target.Id, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
             opened.Value = false;
-            yield break;
+            return;
         }
 
-        yield return new RoutineMark(opening);
+        await Runner.Scope.MarkAsync(opening, cancellationToken).ConfigureAwait(false);
         if (target.IsChest || target.IsSuperChest)
         {
             Hunt?.Opened();
@@ -238,7 +238,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
             while (last is { } since ? Now() - since < DropOver : Now() - open < (IsHidden(target.Class) ? HiddenDropBegins : DropBegins))
             {
                 await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "UseNearbyObjects", cancellationToken: cancellationToken).ConfigureAwait(false);
-                yield return new RoutineMark(opening);
+                await Runner.Scope.MarkAsync(opening, cancellationToken).ConfigureAwait(false);
                 var more = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Ground && i.Position.DistanceTo(target.Position) <= 8 && groundBefore.Add(i.Id)).ToList();
                 if (more.Count == 0)
                     continue;

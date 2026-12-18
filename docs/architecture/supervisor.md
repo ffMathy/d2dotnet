@@ -239,6 +239,6 @@ runner could stop a routine but never fit something in between its steps. 7.5 re
 - **Migration**: innermost first, the leaves (a click, a cast), the walk, the fight, the town, the quests; a routine's
   `Routine` member and its `...Steps` twin are retired once no caller is left. Done when `Routine` is gone.
 - **A routine's `Until`** reaches into the awaited steps inside it: each of their checkpoints asks every `Until` around it, the outermost first, and the one that is done ends there.
-- **Moved so far**: the `SeamCrosser` (its walk pulled into the run), the `Cinematics` (a checkpoint at each look and key), the `InterjectionRunner` (each errand awaited after a checkpoint; a routine errand pulled into the walk's
+- **Moved so far**: the pick-up, the chests and shrines, the use of an object, the talks to NPCs, the town's portal, healer, trips, mercenary and base hunt, the bag's room, the retreat, the death's recovery and the new game (each core plain async code, its `Routine` a `Routines.Do` over it); the `SeamCrosser` (its walk pulled into the run), the `Cinematics` (a checkpoint at each look and key), the `InterjectionRunner` (each errand awaited after a checkpoint; a routine errand pulled into the walk's
   run with `StepScope.PullAsync`, which opens its tasks under those open now). Every `RoutineRunner` has a scope: the one of
   dependency injection, or one of its own with its reporter.
