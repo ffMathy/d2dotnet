@@ -2815,3 +2815,7 @@ D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.Que
 D2Dotnet.Automation.Quests.Act3.TheGuardian.KillMephisto(D2Dotnet.Automation.Quests.QuestContext! q, System.Runtime.CompilerServices.StrongBox<bool>! lured) -> D2Dotnet.Automation.Steps.Routines.Routine!
 virtual D2Dotnet.Automation.Steps.Routines.Routine.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.SurvivalCheck.PublishFlight() -> void
+D2Dotnet.Automation.Town.IBeltUse
+D2Dotnet.Automation.Town.IBeltUse.Observe(D2Dotnet.Game.Belt! belt) -> string?
+D2Dotnet.Automation.Town.ProfileRestockPlan.ManaColumnsSpared.get -> int
+D2Dotnet.Automation.Town.ProfileRestockPlan.Observe(D2Dotnet.Game.Belt! belt) -> string?

@@ -71,6 +71,7 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackPreference)] = "a capability of an IAttackTactics, asked of the same chain",
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
         [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
+        [typeof(D2Dotnet.Automation.Town.IBeltUse)] = "a capability of the IRestockPlan, asked of the one registered",
         [typeof(IObjectTouch)] = "a capability of the IObjectUse, asked of the one registered",
         [typeof(IKeysBeside)] = "a capability of the IGameInput, asked of the one registered",
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",

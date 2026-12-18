@@ -94,6 +94,34 @@ public sealed class TownServicesTests
         Assert.Equal(0, plan.PotionsWanted().Spare);
     }
 
+    /// <summary>
+    /// The belt's mana columns follow what she drinks: back full while the healing ran out, one turns to healing (one always
+    /// stays); back nearly empty of mana, it turns back. (run3536 12:54:20: 8 Super Mana Potions untouched, no healing left.)
+    /// </summary>
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Necromancer)]
+    public void Mana_columns_that_come_back_full_while_the_healing_ran_out_turn_to_healing_and_back(CharacterClass characterClass)
+    {
+        var (plan, _, _) = Plan(characterClass, AreaId.PandemoniumFortress);
+        var rows = new Belt { Equipped = ItemId.Belt }.Rows;
+        static IEnumerable<int> Slots(int rows, params int[] columns) => Enumerable.Range(0, rows).SelectMany(r => columns.Select(c => r * 4 + c));
+        Belt With(int healing, int mana) => new()
+        {
+            Equipped = ItemId.Belt,
+            Items = [.. Slots(rows, 2, 3).Take(mana).Select(s => InBelt(ItemId.SuperManaPotion, ItemTypeCode.ManaPotion, s)),
+                .. Slots(rows, 0, 1).Take(healing).Select(s => InBelt(ItemId.SuperHealingPotion, ItemTypeCode.HealingPotion, s))],
+        };
+        Assert.Null(plan.Observe(With(healing: 2 * rows, mana: 2 * rows)));
+        Assert.Null(plan.Observe(With(healing: 2 * rows - 1, mana: 2 * rows)));
+        Assert.NotNull(plan.Observe(With(healing: 0, mana: 2 * rows)));
+        Assert.Equal("Healing Healing Healing Mana", string.Join(" ", plan.BeltLayout()));
+        Assert.Null(plan.Observe(With(healing: 0, mana: 2 * rows)));
+        Assert.Equal(1, plan.ManaColumnsSpared);
+        Assert.NotNull(plan.Observe(With(healing: 2 * rows, mana: 0)));
+        Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
+    }
+
     private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
 
     [Fact]

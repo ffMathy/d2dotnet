@@ -65,6 +65,9 @@ public sealed partial class BeltStocker
     public async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
+        // The belt as it came back: what she drank shares its columns between healing and mana (IBeltUse).
+        if ((_plan as IBeltUse)?.Observe(_reader.ReadInventory().Belt) is { } learned)
+            Log(_logger, learned);
         // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.
         await FreeBeltForHealingAsync(cancellationToken).ConfigureAwait(false);
         // (Paid from the stash's gold too: no trip to the stash for it.)

@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Town;
 // and SpareMana; the constants below are the numbers the built-in profiles carry.
 
 /// <summary>The default restock plan: her profile's belt layout and potion numbers, by what lies ahead.</summary>
-public sealed class ProfileRestockPlan : IRestockPlan
+public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 {
     /// <summary>
     /// How many healing potions to carry in the inventory besides the belt (the built-in profiles' number): none. She
@@ -174,10 +174,47 @@ public sealed class ProfileRestockPlan : IRestockPlan
     /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations"/>).</remarks>
     public PotionType[] BeltLayout()
     {
-        var layout = LayoutOf(Profile().Belt, Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
+        var layout = LayoutOf(Spared(Profile().Belt), Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
         // (Not for one still to be made: the potions bought for the cube went into the empty column, and none was made. With the
         // belt full they go to the inventory; the column is emptied once there is a rejuvenation for it.)
         return RejuvenationsCarried() > 0 ? WithRejuvenations(layout) : layout;
+    }
+
+    /// <summary>
+    /// The mana columns of her profile's belt given to healing, learned from how the belt comes back to town
+    /// (<see cref="Observe"/>): 0 at first, never all of them. The process's: learned again at the first visit after a restart.
+    /// </summary>
+    public int ManaColumnsSpared { get; private set; }
+
+    private BeltLayout Spared(BeltLayout belt) => ManaColumnsSpared == 0 ? belt
+        : belt with { HealingColumns = belt.HealingColumns + ManaColumnsSpared, ManaColumns = belt.ManaColumns - ManaColumnsSpared };
+
+    /// <summary>
+    /// The belt as it came back to town, before it is filled: its mana columns still full while half its healing or more was
+    /// drunk give one of them to healing (one is always kept); its mana under half gives one back. What she drinks decides,
+    /// not her class: a sorceress whose mana comes back on its own (Warmth, items) came back from the Hellforge with
+    /// 8 Super Mana Potions and no healing one, and left the game for want of healing (run3536 12:54:20, run3534 12:37:23).
+    /// </summary>
+    /// <param name="belt">The belt on arriving.</param>
+    /// <returns>What changed, in a player's words; null when nothing did.</returns>
+    public string? Observe(Belt belt)
+    {
+        ArgumentNullException.ThrowIfNull(belt);
+        var layout = BeltLayout();
+        int manaPlanned = layout.Count(t => t == PotionType.Mana) * belt.Rows, healingPlanned = layout.Count(t => t == PotionType.Healing) * belt.Rows;
+        int mana = belt.Items.Count(i => i.IsManaPotion), healing = belt.Items.Count(i => i.IsHealingPotion);
+        if (manaPlanned > 0 && mana >= manaPlanned && healing * 2 <= healingPlanned && ManaColumnsSpared < Profile().Belt.ManaColumns - 1)
+        {
+            ManaColumnsSpared++;
+            return $"The belt came back with its {mana} mana potions untouched and {healing} of {healingPlanned} healing ones: a mana column becomes a healing one.";
+        }
+        else if (ManaColumnsSpared > 0 && mana * 2 < manaPlanned)
+        {
+            ManaColumnsSpared--;
+            return $"The belt came back with {mana} of {manaPlanned} mana potions: a healing column becomes a mana one again.";
+        }
+
+        return null;
     }
 
     /// <summary>
