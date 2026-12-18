@@ -350,7 +350,25 @@ public sealed partial class QuestServices
     /// </summary>
     public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
     {
+        var cleared = new StrongBox<bool>();
+        await Runner.RunAsync(ClearBeforeCalling(spots, cleared, called), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return cleared.Value;
+    }
+
+    /// <summary><see cref="ClearBeforeCallingAsync"/> as a routine: the fights nested; whether none is left she could fight put in <paramref name="cleared"/>.</summary>
+    /// <param name="spots">The object, and where what it calls comes out.</param>
+    /// <param name="cleared">Set true when none is left that she could fight.</param>
+    /// <param name="called">What the object calls itself, not fought before.</param>
+    public Routine ClearBeforeCalling(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called = null)
+    {
         ArgumentNullException.ThrowIfNull(spots);
+        ArgumentNullException.ThrowIfNull(cleared);
+        return cancellationToken => ClearBeforeCallingCore(spots, cleared, called, cancellationToken);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> ClearBeforeCallingCore(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         bool About(Monster m) => LeftAbout([m], spots, called).Count > 0;
         for (var round = 0; ; round++)
         {
@@ -363,6 +381,8 @@ public sealed partial class QuestServices
             {
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
+                    // (Her mercenary's fight: she only stands by, so one step.)
+                    yield return new RoutineMark($"her mercenary at the {NameOf(immune.Class)} by the seal");
                     if (!await his.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
                         break;
                 }
@@ -375,17 +395,22 @@ public sealed partial class QuestServices
                 if (left.Count > 0)
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
                                            + (fightable.Count == 0 ? " (none she can hurt)." : $" after {round} rounds."));
-                return fightable.Count == 0;
+                cleared.Value = fightable.Count == 0;
+                yield break;
             }
 
             QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
             var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
-            await Fight.FightNearbyAsync(reach, About, cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in FightNearby(reach, About)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             // One the fight passed over (given up on a moment ago, no clear shot from where she stood): at it by itself, the
             // nearest first. (Run 2794: three rounds within a second, a Storm Caster just given up on, the seal opened by it.)
             var me2 = Player();
             if (fightable.Where(m => ReadMonsters().Any(n => n.Id == m.Id && n.LifePercent > 0)).MinBy(m => me2.Position.DistanceTo(m.Position)) is { } passed)
-                await Acts.MonsterFight.FightAsync(passed.Id, seconds: 8, cancellationToken: cancellationToken).ConfigureAwait(false);
+            {
+                await foreach (var mark in Fights.With(Acts.MonsterFight, passed.Id, seconds: 8)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+            }
         }
     }
 
@@ -417,14 +442,27 @@ public sealed partial class QuestServices
         BossLoot.KillAsync(isBoss, name, watched => FightBossAsync(watched, name, cancellationToken), cancellationToken);
 
     /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once he is dead picks up his drop where he fell; false while he lives.</summary>
-    public Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
+    public async Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
+    {
+        var killed = new StrongBox<bool>();
+        await Runner.RunAsync(KillUnit(boss, name, seconds, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    /// <summary><see cref="KillUnitAsync"/> as a routine: the fight and the pick-up of his drop nested.</summary>
+    /// <param name="boss">The boss.</param>
+    /// <param name="name">His name, as a player says it.</param>
+    /// <param name="seconds">How long he is fought at most.</param>
+    /// <param name="killed">Set true once he is dead.</param>
+    public Routine KillUnit(Monster boss, string name, int seconds, StrongBox<bool> killed)
     {
         ArgumentNullException.ThrowIfNull(boss);
-        return BossLoot.KillAsync(m => m.IsEnemy && m.Id == boss.Id, name, async alive =>
-        {
-            await FightAsync(boss.Id, seconds, cancellationToken).ConfigureAwait(false);
-            return !ReadMonsters().Any(alive);
-        }, cancellationToken);
+        return BossLoot.Kill(m => m.IsEnemy && m.Id == boss.Id, name, (alive, dead) =>
+            Fights.With(Acts.MonsterFight, boss.Id, seconds).Then(Routines.Do("", _ =>
+            {
+                dead.Value = !ReadMonsters().Any(alive);
+                return Task.CompletedTask;
+            })), killed);
     }
 
     /// <summary>Leaves the game and starts a new one on the same difficulty.</summary>

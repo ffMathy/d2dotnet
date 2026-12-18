@@ -67,7 +67,8 @@ public static class ArcaneSanctuary
             QuestSteps.Log(services.Logger, "The Summoner found.");
             bot.Proof("the Summoner found");
             yield return new RoutineMark("fighting the Summoner");
-            await services.KillUnitAsync(summoner, "the Summoner", seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in services.KillUnit(summoner, "the Summoner", 120, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))

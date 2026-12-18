@@ -407,7 +407,8 @@ public sealed partial class QuestSteps
             if (o.Operate && o.CallsABossAt is { } calls && Idle())
             {
                 yield return new RoutineMark($"clearing round the {_bot.NameOf(next.Object)} before it calls its boss");
-                await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in _bot.ClearBeforeCalling([next.Spot, .. calls(next.Spot)], new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
             if (o.Operate)
             {

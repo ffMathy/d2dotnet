@@ -90,7 +90,8 @@ public sealed class SevenTombs : QuestActivity
             using var killing = LogLine(2);
             Log($"Duriel found (life {duriel.LifePercent}%).");
             bot.Proof("Duriel found");
-            await Services.KillUnitAsync(duriel, "Duriel", seconds: 180, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Services.KillUnit(duriel, "Duriel", 180, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
 
         // Tyrael waits behind the lair's door.

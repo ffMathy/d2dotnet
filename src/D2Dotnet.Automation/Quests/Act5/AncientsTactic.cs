@@ -74,7 +74,8 @@ public sealed class AncientsTactic : IBossTacticSteps
         {
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
             yield return new RoutineMark("clearing round the Ancients' altar");
-            await bot.ClearBeforeCallingAsync([altar], m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.ClearBeforeCalling([altar], new StrongBox<bool>(), m => context.IsBoss(m))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await foreach (var mark in bot.UseObject(ObjectId.AncientsAltar, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             // Their speech, then they come down from their pedestals.
