@@ -53,15 +53,27 @@ public sealed class SummonersFirstSelector : ITargetSelector
     // monstats2.txt's deathDmg: a share of its own life at what stands round it.)
     internal const int BlastComing = 20;
 
+    /// <summary>
+    /// True when <paramref name="monster"/> is passed over for now: a blast of hers falls on it, or her shots on their way
+    /// will kill it. <see cref="SummonerPriority"/> asks this too, so a fight is never left for one this would not pick.
+    /// </summary>
+    public bool Waits(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        ArgumentNullException.ThrowIfNull(monster);
+        // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
+        // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
+        return !(_monsters.ExplodesOnDeath(monster) && monster.Position.DistanceTo(player.Position) <= BlastComing) && Blasts?.SeenTo(monster.Position) == true
+               && monster.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, monster) == true;
+    }
+
     /// <inheritdoc/>
     public Monster? Next(MainPlayer player, MapGrid grid, IReadOnlyList<Monster> candidates)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
-        // (One a Meteor of hers falls on waits for it, the others go first meanwhile: never one that is at her.)
-        // (Nor one that blows up: it runs on while the Meteor falls. Durance of Hate 1, 17:20:35: 78% to 32%.)
-        bool Waits(Monster m) => !(_monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing) && Blasts?.SeenTo(m.Position) == true && m.Position.DistanceTo(player.Position) > CloseBy || Shots?.Enough(player, m) == true;
+        bool Waits(Monster m) => this.Waits(player, m);
         return candidates
             .OrderBy(m => Waits(m) ? 1 : 0)
             .ThenBy(m => _monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing

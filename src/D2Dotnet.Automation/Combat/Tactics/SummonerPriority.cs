@@ -30,6 +30,14 @@ public sealed class SummonerPriority : IFightTactic
     /// <summary>Which summoners she can shoot, from here or from a hop away (null: those with a free line).</summary>
     public RaiserReach? Reach { get; init; }
 
+    /// <summary>
+    /// The selector that picks the next target: a fight is left only for one it would not pass over for now (her shots on their
+    /// way kill it). Null: only the blasts are asked.
+    /// </summary>
+    // (Without it she left six Doom Knights in 2 s, 0.2 s each with not a shot, for a curser the next pick passed over, and
+    // stood among ten of them: 100 % to 55 %, out of the game, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
+    public SummonersFirstSelector? Selector { get; init; }
+
     /// <summary>Where a blast of hers is on its way down (null: nothing is known of any).</summary>
     public SkillCooldowns? Blasts { get; init; }
 
@@ -55,7 +63,7 @@ public sealed class SummonerPriority : IFightTactic
         var blows = _monsters.ExplodesOnDeath(monster);
         if (!(blows && monster.Position.DistanceTo(player.Position) <= SummonersFirstSelector.BlastComing) && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
             && _monsters.Enemies(player.Position, ThreatTracker.FightRange + MonsterQueries.SummonerReach).ToList() is var nearSummoners
-            && nearSummoners.Any(m => _monsters.KillFirstRank(m) > rank && Blasts?.SeenTo(m.Position) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
+            && nearSummoners.Any(m => _monsters.KillFirstRank(m) > rank && Blasts?.SeenTo(m.Position) != true && Selector?.Waits(player, m) != true && !_blacklist.GivenUp(m.Id) && !_monsters.IsImmune(player, m)
                                       && !_blacklist.Hopeless(player, m)
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)

@@ -229,10 +229,15 @@ public sealed class AreaClearer : INearbyFight
             Lap("the grid");
             // (One on the run to blow up at her is shot on its way, from as far as she sees it.)
             var coming = _monsters.ComingToBurst(player.Position).Select(m => m.Id).ToHashSet();
-            var enemies = _monsters.Enemies(player.Position, Math.Max(range + MonsterQueries.SummonerReach, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0))
+            // (One that goes first, a summoner or one that curses her, from as far as SummonerPriority leaves a fight for it, whatever
+            // the fight's range and whatever it is worth: else the fight was left for one the next pick could not see, again and
+            // again, six Doom Knights in 2 s with not a shot, the Chaos Sanctuary, run3585 22:31:05-22:31:07.)
+            var firstFrom = Math.Max(range, ThreatTracker.FightRange) + MonsterQueries.SummonerReach;
+            bool GoesFirst(Monster m) => _monsters.KillFirstRank(m) > 0 && player.Position.DistanceTo(m.Position) <= firstFrom;
+            var enemies = _monsters.Enemies(player.Position, Math.Max(firstFrom, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0))
                 .Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && !_monsters.IsImmune(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
-                    || _monsters.IsSummoner(m) && player.Position.DistanceTo(m.Position) <= range + MonsterQueries.SummonerReach))
-                .Where(m => worth?.Invoke(m) != false)
+                    || GoesFirst(m)))
+                .Where(m => worth?.Invoke(m) != false || GoesFirst(m))
                 .ToList();
             Lap($"{enemies.Count} enemies");
             var target = _selector.Next(player, grid, enemies);
