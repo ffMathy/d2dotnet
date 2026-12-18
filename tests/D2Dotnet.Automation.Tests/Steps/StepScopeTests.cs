@@ -56,6 +56,27 @@ public sealed class StepScopeTests
     }
 
     [Fact]
+    public async Task A_scope_of_its_own_inside_a_run_marks_in_that_run()
+    {
+        var told = new List<string>();
+        var run = new StepScope(new Reporter(told));
+        var own = new StepScope();
+        var stop = false;
+        var after = false;
+        var result = await run.RunAsync(async ct =>
+        {
+            await own.MarkAsync("fighting the boss", ct);
+            stop = true;
+            await own.MarkAsync("still fighting", ct);
+            after = true;
+        }, () => stop ? "her life falling" : null);
+
+        Assert.True(result.BrokenOff);
+        Assert.False(after);
+        Assert.Equal(["fighting the boss"], told);
+    }
+
+    [Fact]
     public async Task A_routine_s_until_ends_the_awaited_steps_inside_it_at_their_next_checkpoint()
     {
         var scope = new StepScope();

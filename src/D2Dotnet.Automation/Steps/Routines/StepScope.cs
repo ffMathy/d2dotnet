@@ -133,25 +133,31 @@ public sealed record StepRun<T>(RoutineResult Result, T? Value);
 /// anywhere.
 /// </summary>
 /// <remarks>
-/// Where the steps are is carried with the flow of the code (an <see cref="AsyncLocal{T}"/> of this one instance): a
-/// method awaited inside a run marks in that run without being handed anything, so an interface that shipped gains
-/// checkpoints without a new parameter. A checkpoint outside any run only tells the panel.
+/// Where the steps are is carried with the flow of the code (an <see cref="AsyncLocal{T}"/>): a method awaited inside a run
+/// marks in that run without being handed anything, so an interface that shipped gains checkpoints without a new parameter.
+/// Any scope inside a run is that run's: its panel, its break-offs, what runs between its steps (the outermost run's scope,
+/// the one of dependency injection in the bot), so a class with a scope of its own still marks where it runs. A checkpoint
+/// outside any run only tells this scope's panel.
 /// </remarks>
 /// <param name="reporter">Where the step is told (the panel); null: nowhere.</param>
 /// <param name="between">What runs between steps; null: nothing.</param>
 public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IBetweenSteps>? between = null)
 {
-    private readonly AsyncLocal<Frame?> _frame = new();
+    // (The flow's own, as a [ThreadStatic] is one call's: set around a run and put back after it.)
+    private static readonly AsyncLocal<Frame?> Current = new();
     private readonly IReadOnlyList<IBetweenSteps> _between = (between ?? []).OrderBy(b => b.Order).ToList();
 
     /// <summary>Where the step is told; null: nowhere.</summary>
-    public IActivityReporter? Reporter => reporter;
+    public IActivityReporter? Reporter => Current.Value is { } f ? f.Owner._reporter : _reporter;
+
+    private readonly IActivityReporter? _reporter = reporter;
+
 
     /// <summary>True inside a run.</summary>
-    public bool InRun => _frame.Value is not null;
+    public bool InRun => Current.Value is not null;
 
     /// <summary>The tasks open in the run, outermost first (those of the runs it is inside first).</summary>
-    public IReadOnlyList<string> Tasks => _frame.Value is { } f ? f.AllTasks() : [];
+    public IReadOnlyList<string> Tasks => Current.Value is { } f ? f.AllTasks() : [];
 
     /// <summary>Runs <paramref name="body"/> to its end, or until <paramref name="breakOff"/> gives a reason at a checkpoint.</summary>
     /// <param name="body">The steps.</param>
@@ -172,11 +178,13 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     public async Task<StepRun<T>> RunForAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(body);
-        var parent = _frame.Value;
-        var frame = new Frame(parent, breakOff);
+        var parent = Current.Value;
+        if (parent is not null && !ReferenceEquals(parent.Owner, this))
+            return await parent.Owner.RunForAsync(body, breakOff, cancellationToken).ConfigureAwait(false);
+        var frame = new Frame(parent, breakOff, this);
         // (The step shown before the run, put back after it.)
-        var before = reporter?.Step;
-        _frame.Value = frame;
+        var before = _reporter?.Step;
+        Current.Value = frame;
         try
         {
             var value = await body(cancellationToken).ConfigureAwait(false);
@@ -189,10 +197,10 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
         }
         finally
         {
-            frame.CloseAll(reporter);
-            _frame.Value = parent;
-            if (reporter is not null && !string.IsNullOrEmpty(before) && reporter.Step != before)
-                reporter.Step = before;
+            frame.CloseAll(_reporter);
+            Current.Value = parent;
+            if (_reporter is not null && !string.IsNullOrEmpty(before) && _reporter.Step != before)
+                _reporter.Step = before;
         }
     }
 
@@ -203,7 +211,13 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     {
         // (No throw on a cancelled token here: the waits observe it, measured, as the yielded marks left it to them.)
         StepUntils.ThrowIfDone();
-        if (_frame.Value is not { } frame)
+        if (Current.Value is { } owned && !ReferenceEquals(owned.Owner, this))
+        {
+            await owned.Owner.MarkAsync(next, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        if (Current.Value is not { } frame)
         {
             Tell(next.Doing);
             return;
@@ -231,6 +245,8 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     public async Task<int> PullAsync(Routine routine, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(routine);
+        if (Current.Value is { } owned && !ReferenceEquals(owned.Owner, this))
+            return await owned.Owner.PullAsync(routine, cancellationToken).ConfigureAwait(false);
         var names = new List<string>();
         var opened = new List<IDisposable>();
         var marks = 0;
@@ -274,18 +290,20 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     public IDisposable Task(string task)
     {
         ArgumentNullException.ThrowIfNull(task);
-        var frame = _frame.Value;
-        var level = reporter?.Because(task);
-        var before = reporter?.Step;
-        if (reporter is not null && !string.IsNullOrEmpty(task))
-            reporter.Step = task;
+        var frame = Current.Value;
+        if (frame is not null && !ReferenceEquals(frame.Owner, this))
+            return frame.Owner.Task(task);
+        var level = _reporter?.Because(task);
+        var before = _reporter?.Step;
+        if (_reporter is not null && !string.IsNullOrEmpty(task))
+            _reporter.Step = task;
         var open = new OpenTask(task, level, before, frame?.Tasks.Count ?? 0);
         frame?.Tasks.Add(open);
         return new Closing(() =>
         {
-            frame?.Close(open, reporter);
+            frame?.Close(open, _reporter);
             if (frame is null)
-                OpenTask.Close(open, reporter);
+                OpenTask.Close(open, _reporter);
         });
     }
 
@@ -301,14 +319,14 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     {
         ArgumentNullException.ThrowIfNull(doing);
         ArgumentNullException.ThrowIfNull(step);
-        if (_frame.Value is { } frame)
+        if (Current.Value is { } frame)
             frame.Offers.Add(new Offered(doing, step, urgency, frame.Tasks.Count));
     }
 
     private void Tell(string doing)
     {
-        if (reporter is not null && !string.IsNullOrEmpty(doing) && reporter.Step != doing)
-            reporter.Step = doing;
+        if (_reporter is not null && !string.IsNullOrEmpty(doing) && _reporter.Step != doing)
+            _reporter.Step = doing;
     }
 
     // What runs between steps, then the steps offered; not again while it runs (its own checkpoints).
@@ -368,8 +386,11 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     }
 
     // One run: its break-off, its open tasks and offers; a run inside another keeps its parent.
-    private sealed class Frame(Frame? parent, Func<string?>? breakOff)
+    private sealed class Frame(Frame? parent, Func<string?>? breakOff, StepScope owner)
     {
+        // The scope whose panel and between-steps the run's checkpoints use (the outermost run's).
+        public StepScope Owner { get; } = owner;
+
         public Frame? Parent { get; } = parent;
 
         public Func<string?>? BreakOff { get; } = breakOff;
