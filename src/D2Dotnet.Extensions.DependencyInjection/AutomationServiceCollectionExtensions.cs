@@ -74,7 +74,14 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddTransient(typeof(Lazy<>), typeof(LazyService<>));
 
         // The game state's generation (stage 16): moved on by every input sent and every clock wait.
-        services.TryAddSingleton<GameStateGeneration>();
+        // The game's reader reads its monsters once per generation by it (GameReader.Generation).
+        services.TryAddSingleton(sp =>
+        {
+            var generation = new GameStateGeneration();
+            if (sp.GetService<GameReader>() is { Generation: null } reader)
+                reader.Generation = () => generation.Current;
+            return generation;
+        });
 
         // The one wait (stage 15): on the registered TimeProvider, logging through ILogger<GameClock> when one is
         // registered, each wait moving the generation on; a safe point of the heartbeat when the options say so (stage 23,

@@ -46,7 +46,31 @@ public sealed partial class GameReader
     /// The living monsters, NPCs, mercenaries and summons of the monster unit table, nearest to the player first.
     /// Critters, town folk, traps and similar units are left out unless they give experience.
     /// </summary>
-    public IReadOnlyList<Monster> ReadMonsters() => Source is { } source ? source.Read<IReadOnlyList<Monster>>("Monsters") : Observed("Monsters", ReadMonsterTable(PlayerPosition(), ReadHover()).Living);
+    public IReadOnlyList<Monster> ReadMonsters()
+    {
+        if (Source is { } source)
+            return source.Read<IReadOnlyList<Monster>>("Monsters");
+        // (Once per generation for the thread that read them: every tactic, the target's choice and each landing searched asked
+        // the game's memory again, about 4 ms a read, 115 ms of a fight tick among four Oblivion Knights, run3595 23:49:34.
+        // Another thread, the survival watch, always reads afresh.)
+        var thread = Environment.CurrentManagedThreadId;
+        if (Generation?.Invoke() is { } now && _keptMonsters is { } kept && kept.Generation == now && kept.Thread == thread)
+            return Observed("Monsters", kept.Monsters);
+        var read = ReadMonsterTable(PlayerPosition(), ReadHover()).Living;
+        if (Generation?.Invoke() is { } then)
+            _keptMonsters = new KeptMonsters(then, thread, read);
+        return Observed("Monsters", read);
+    }
+
+    /// <summary>
+    /// The read generation (<c>GameStateGeneration</c>: it moves on at every input and every wait of the game's clock), by
+    /// which <see cref="ReadMonsters"/> is read once from the game's memory for the thread that asks; null: every read from it.
+    /// </summary>
+    public Func<long>? Generation { get; set; }
+
+    private sealed record KeptMonsters(long Generation, int Thread, IReadOnlyList<Monster> Monsters);
+
+    private volatile KeptMonsters? _keptMonsters;
 
     /// <summary>Diagnostics: the next-unit offset <see cref="ScanUnitTables"/> follows unless told another.</summary>
     public const int DefaultScanNext = 0x150;
