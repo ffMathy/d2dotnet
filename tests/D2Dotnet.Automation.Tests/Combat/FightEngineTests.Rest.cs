@@ -260,6 +260,33 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public async Task With_a_hop_the_step_back_looks_as_far_as_a_hop_reaches_on_foot_only_a_short_run()
+    {
+        // (A ring of monsters 12 round her: no spot within a short run is 8 clear of them, as the Doom Knights left none at the
+        // Chaos Sanctuary, run3584 22:14:31; one beyond the ring is, within a hop.)
+        static IEnumerable<Monster> Ring(uint first) => Enumerable.Range(0, 12).Select(i =>
+            Foe(first + (uint)i, new Point(100 + (int)Math.Round(12 * Math.Cos(i * Math.PI / 6)), 100 + (int)Math.Round(12 * Math.Sin(i * Math.PI / 6)))));
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
+        var target = Foe(1, new Point(102, 100));
+        f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102)), .. Ring(10)]);
+        var context = f.Context(target);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(context));
+        var move = Assert.Single(f.Movement.Moves);
+        Assert.True(move.To.DistanceTo(Here) > 14, $"{move.To} is within a short run");
+        Assert.True(move.To.DistanceTo(Here) <= 40, $"{move.To} is beyond a hop");
+        Assert.Equal(move.To, move.CastTo);
+
+        // On foot (another class, no blink): no spot within the run; she does not walk into the ring.
+        var walker = new Fixture(GoldenGame.Install!.Data);
+        walker.Movement.Blink = false;
+        var onFoot = new Kite(walker.Monsters, walker.Hazards, new FlinchWatch(walker.Clock.Time), walker.Movement, walker.Roles, walker.Reporter, walker.Clock);
+        walker.World.Monsters.AddRange([target, Foe(2, new Point(100, 102)), .. Ring(10)]);
+        Assert.Equal(TacticResult.Pass, await onFoot.TryAsync(walker.Context(target)));
+        Assert.Empty(walker.Movement.Moves);
+    }
+
+    [GoldenFact]
     public async Task A_step_back_waits_for_a_cast_between_steps_a_second_and_a_half_at_most()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
