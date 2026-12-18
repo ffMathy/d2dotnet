@@ -268,7 +268,10 @@ public sealed partial class RestockService
     private int CubePotionsWanted()
     {
         var made = Math.Min(_plan.Rejuvenations - _plan.RejuvenationsCarried(), ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Count);
-        return 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) - 1) / 7);
+        // (The potions carried already go into the cube too: their cells count. Counted as taken, the three spare healing
+        // potions bought first left 6 cells of 7, and no mana potion was bought for it, 18 December 2026.)
+        var potions = Carried().Count(i => i.IsHealingPotion || i.IsManaPotion);
+        return 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) + potions - 1) / 7);
     }
 
     // The tomes and their scrolls from the town's scroll seller when the potion seller has none (Drognan).
