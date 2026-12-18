@@ -51,7 +51,7 @@ public sealed partial class TownVisitEnds
 
     /// <summary>Her corpse lying in town picked up.</summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default)
+    internal async Task PickUpCorpseInTownAsync(CancellationToken cancellationToken = default)
     {
         // Her corpse lying in town (a run stopped while she was dead: the next one played on naked) picked up first.
         Log(_logger, "Her corpse lies in town: picking it up.");

@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Items;
 /// What she carries and the room for more: an item held on the cursor put back (or swapped in, or dropped), room made
 /// for an item by dropping what costs least to give up, and the counts and checks over her inventory.
 /// </summary>
-public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarriedItems
+public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
 {
     private RoutineRunner? _runner;
 
@@ -155,7 +155,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
     /// <param name="dropKept">Kept items may go too (for a quest item).</param>
     /// <param name="keepPotions">No potion goes.</param>
     /// <param name="cancellationToken">Stops the waits.</param>
-    public async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
+    internal async Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
     {
         if (InventoryRoom.Fits(_reader.ReadInventory().Items, width, height))
             return;
@@ -203,7 +203,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
 
     /// <summary>
     /// The carried item given up next for an item of <paramref name="width"/> by <paramref name="height"/>: the cheapest
-    /// one in the place whose items cost least (see <see cref="MakeRoomForAsync"/>, which drops it; in town it is sold).
+    /// one in the place whose items cost least (see <see cref="MakeRoom"/>, which drops it; in town it is sold).
     /// </summary>
     /// <param name="width">The item's width, in cells.</param>
     /// <param name="height">The item's height, in cells.</param>

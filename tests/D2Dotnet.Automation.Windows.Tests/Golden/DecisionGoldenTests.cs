@@ -237,7 +237,7 @@ public sealed class DecisionGoldenTests
                         };
                 };
                 var givenUp = bot.Get<InventoryKeeper>().GivenUpFor(width, height, dropKept); // (what is sold for the room in town)
-                await bot.Get<InventoryKeeper>().MakeRoomForAsync(width, height, dropKept); // (stage 69: the library's InventoryKeeper)
+                await MakeRoomHandler.Handle(new MakeRoom(width, height, dropKept), bot.Get<InventoryKeeper>(), CancellationToken.None); // (stage 69: the library's InventoryKeeper; the command MakeRoom since 18 December 2026)
                 var dropped = bot.Get<LootCollector>().Ignored.ToList(); // (stage 33: the LootCollector's, was the bot's _unreachableItems)
                 Assert.Equal(givenUp is null ? [] : [givenUp.Id], dropped.Take(1));
                 lines.Add($"{label}: {(dropped.Count == 0 ? "nothing it may drop" : string.Join(", ", dropped.Select(id => Describe(carried.Single(i => i.Id == id)))))}");

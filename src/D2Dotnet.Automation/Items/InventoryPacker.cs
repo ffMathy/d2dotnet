@@ -59,7 +59,7 @@ public sealed partial class InventoryPacker
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task PackInventoryAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task PackInventoryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var moves = Packing.ItemPacking.TidyBag(Carried());
@@ -84,7 +84,7 @@ public sealed partial class InventoryPacker
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task MergeKeysAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task MergeKeysAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         static int Count(Item i) => i.GetStat(StatId.Quantity) ?? 1;
@@ -139,10 +139,10 @@ public sealed partial class InventoryPacker
 
     /// <summary>
     /// The free block for a really big item made again before leaving town (a big item picked up into it, potions bought
-    /// round it): the cheapest carried items given up (see <see cref="IRoomMaker.MakeRoomForAsync"/>).
+    /// round it): the cheapest carried items given up (see <see cref="MakeRoom"/>).
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task KeepReserveAsync(CancellationToken cancellationToken = default)
+    internal async Task KeepReserveAsync(CancellationToken cancellationToken = default)
     {
         if (InventoryRoom.HasReserve(Carried()))
             return;
@@ -150,7 +150,7 @@ public sealed partial class InventoryPacker
         _roles.Panels.ClosePanels();
         // (Not the potions just bought: two greater mana potions were bought and dropped again at once, and she ran
         // dry in the desert.)
-        await _roles.Room.MakeRoomForAsync(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new MakeRoom(InventoryRoom.ReserveWidth, InventoryRoom.ReserveHeight, KeepPotions: true), cancellationToken).ConfigureAwait(false);
         if (!InventoryRoom.HasReserve(Carried()))
             Log(_logger, $"Still no free {InventoryRoom.ReserveWidth}x{InventoryRoom.ReserveHeight} block (only kept items left).");
     }

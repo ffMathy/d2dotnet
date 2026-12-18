@@ -136,8 +136,8 @@ public sealed class ActQuestRoles
     /// <summary>The boss's drop still to be picked up in this game.</summary>
     public OwedLoot Owed { get; init; } = new();
 
-    /// <summary>Room made in the inventory before a reward falls; null: none is made.</summary>
-    public IRoomMaker? Room { get; init; }
+    /// <summary>The commands' bus: room made in the inventory before a reward falls (<see cref="Items.MakeRoom"/>); null: none is made.</summary>
+    public Wolverine.IMessageBus? Bus { get; init; }
 
     /// <summary>Her area skill laid ahead where monsters will come out; null without one.</summary>
     public D2Dotnet.Automation.Combat.AreaPrecast? Precast { get; init; }

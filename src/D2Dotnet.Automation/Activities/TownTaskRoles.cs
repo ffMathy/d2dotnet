@@ -18,7 +18,7 @@ public sealed class TownTaskRoles
     /// <param name="mercenaries">The mercenary: the hire, the resurrection, his gear.</param>
     /// <param name="baseHunter">The look over the shops and the hunt for runeword bases.</param>
     /// <param name="identifier">Identifying at Cain or with the tome.</param>
-    /// <param name="stash">The stash: treasures, runes and gems in, upgrades out.</param>
+    /// <param name="bus">The commands' bus: treasures, runes and gems into the stash, upgrades out.</param>
     /// <param name="cubeUpgrades">Runes and gems combined in the cube with the stash full.</param>
     /// <param name="runewordCrafter">The runewords made in the bases carried.</param>
     /// <param name="restock">The town's purchases: potions, scrolls, keys, the cube's rejuvenations.</param>
@@ -35,7 +35,7 @@ public sealed class TownTaskRoles
     /// <param name="beltStocker">The belt's potions bought when it runs short, its mana columns drunk empty.</param>
     /// <param name="seller">The visit's sale, and what is still unidentified identified and sold.</param>
     /// <param name="ends">Where she is, her corpse in town, the close of a visit.</param>
-    public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, StashService stash,
+    public TownTaskRoles(RepairService repairs, MercenaryService mercenaries, BaseHunter baseHunter, IdentifyService identifier, Wolverine.IMessageBus bus,
         CubeUpgrades cubeUpgrades, RunewordCrafter runewordCrafter, RestockService restock, GoldService gold, CorpseRecovery corpses,
         RunewordPlanner runewords, LootCollector loot, BeltRefiller belt, INpcDialogOpener dialogs, QuestServices quests,
         GearWearer wearer, GearShopper gearShopper,
@@ -47,7 +47,7 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(mercenaries);
         ArgumentNullException.ThrowIfNull(baseHunter);
         ArgumentNullException.ThrowIfNull(identifier);
-        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(cubeUpgrades);
         ArgumentNullException.ThrowIfNull(runewordCrafter);
         ArgumentNullException.ThrowIfNull(restock);
@@ -64,7 +64,7 @@ public sealed class TownTaskRoles
         ArgumentNullException.ThrowIfNull(beltStocker);
         ArgumentNullException.ThrowIfNull(seller);
         ArgumentNullException.ThrowIfNull(ends);
-        (Repairs, Mercenaries, BaseHunter, Identifier, Stash, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, stash, cubeUpgrades);
+        (Repairs, Mercenaries, BaseHunter, Identifier, Bus, CubeUpgrades) = (repairs, mercenaries, baseHunter, identifier, bus, cubeUpgrades);
         (RunewordCrafter, Restock, Gold, Corpses, Runewords) = (runewordCrafter, restock, gold, corpses, runewords);
         (Loot, Belt, Dialogs, Quests) = (loot, belt, dialogs, quests);
         (Wearer, GearShopper) = (wearer, gearShopper);
@@ -87,7 +87,7 @@ public sealed class TownTaskRoles
 
     internal IdentifyService Identifier { get; }
 
-    internal StashService Stash { get; }
+    internal Wolverine.IMessageBus Bus { get; }
 
     internal CubeUpgrades CubeUpgrades { get; }
 

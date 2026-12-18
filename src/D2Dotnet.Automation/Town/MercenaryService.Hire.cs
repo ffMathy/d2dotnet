@@ -29,7 +29,7 @@ public sealed partial class MercenaryService
     /// the same way. Asked only when this visit's hire went without for want of gold (the town visit, Activities.TownVisit, keeps that).
     /// </summary>
     /// <returns>Whether the hire went without for want of gold again (the visit's flag).</returns>
-    public async Task<bool> HireWithSaleGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> HireWithSaleGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var wantsGold = false;
         await Runner.RunAsync(HireWithSaleGold(ui, w => wantsGold = w), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -39,7 +39,7 @@ public sealed partial class MercenaryService
     /// <summary><see cref="HireWithSaleGoldAsync"/> as a routine: the hire nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether the hire went without for want of gold again.</param>
-    public Routine HireWithSaleGold(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireWithSaleGoldCore(ui, done, ct));
+    internal Routine HireWithSaleGold(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireWithSaleGoldCore(ui, done, ct));
 
     private async Task HireWithSaleGoldCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
@@ -65,7 +65,7 @@ public sealed partial class MercenaryService
     /// True when it left her without a mercenary for want of gold (too little for any, or the resurrection not paid for):
     /// the visit's sale may bring it (<see cref="HireWithSaleGoldAsync"/>).
     /// </returns>
-    public async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> HireMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var wantsGold = false;
         await Runner.RunAsync(HireMercenary(ui, w => wantsGold = w), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -80,7 +80,7 @@ public sealed partial class MercenaryService
     /// <summary><see cref="HireMercenaryAsync"/> as a routine: the journey to the hirer's town nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether it left her without a mercenary for want of gold.</param>
-    public Routine HireMercenary(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireMercenaryCore(ui, done, ct));
+    internal Routine HireMercenary(GameUi ui, Action<bool> done) => Routines.Do("", ct => HireMercenaryCore(ui, done, ct));
 
     private async Task HireMercenaryCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {
@@ -220,7 +220,7 @@ public sealed partial class MercenaryService
             {
                 if (!_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))
                 {
-                    await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
                     await HireFirstAsync(Hireling(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
                     done(mercenaryWantsGold);
                     return;
@@ -230,7 +230,7 @@ public sealed partial class MercenaryService
             }
 
             // All the gold on her for a new one (what is left over 25,000 goes back at the visit's end).
-            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
 
             // One hire: the list's next entry (the first for one that died unbought); its kind judged in the field.
             var entry = swap ? State.NextHireEntry : 0;

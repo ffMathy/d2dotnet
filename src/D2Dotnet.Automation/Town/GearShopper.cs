@@ -68,7 +68,7 @@ public sealed partial class GearShopper
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> BuyMissingGearAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> BuyMissingGearAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var player = _roles.Player.Player();
@@ -76,7 +76,7 @@ public sealed partial class GearShopper
             && !Carried().Any(c => _rules.SlotOf(c) == s && _rules.CanWear(player, c))).ToList();
         if (empty.Count == 0)
             return false;
-        await _gold.BringWithinReachAsync(ui, 5000, cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -128,7 +128,7 @@ public sealed partial class GearShopper
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> SeeToAmmunitionAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> SeeToAmmunitionAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var changed = false;

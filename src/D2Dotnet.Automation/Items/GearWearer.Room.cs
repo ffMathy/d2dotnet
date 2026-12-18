@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Game;
@@ -7,9 +8,6 @@ namespace D2Dotnet.Automation.Items;
 // The room for what comes off, seen to before anything is put on.
 public sealed partial class GearWearer
 {
-    /// <summary>The loot in the bag sold at the town's vendor, when what comes off needs its room; null: none is.</summary>
-    public Func<GameUi, CancellationToken, Task>? SellLoot { get; init; }
-
     /// <summary>
     /// What she wears that comes off when <paramref name="upgrade"/> goes on in place of <paramref name="replaced"/>: with it,
     /// for a two-handed weapon her shield, and for a shield her two-handed weapon (the game puts that one in the bag by itself,
@@ -68,12 +66,16 @@ public sealed partial class GearWearer
         Log(_logger, off.Count == 0 ? $"No room in the bag for the {Named(swap)} from the stash: the bag cleared first."
             : $"No room in the bag for the {Named(off)} coming off for the {Named(swap)}: the bag cleared first.");
         var keep = swap.Select(i => i.Id).Concat(_group).ToHashSet();
-        await _stash.StoreAsync(keep, also: null, cancellationToken).ConfigureAwait(false);
-        if (!room() && SellLoot is { } sell)
-            await sell(ui, cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new StoreTreasuresBut(keep), cancellationToken).ConfigureAwait(false);
+        // (The loot in the bag sold at the town's vendor, when what comes off needs its room.)
+        if (!room())
+        {
+            await _bus.InvokeAsync(new SellLoot(), cancellationToken).ConfigureAwait(false);
+            await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
         // (Still too little: what else she carries parked in the stash for the swap, carried again after it.)
         if (!room())
-            await _stash.ParkForAsync(off.Count == 0 ? swap : off, keep, cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync<bool>(new ParkInStash(off.Count == 0 ? swap : off, keep), cancellationToken).ConfigureAwait(false);
 
         if (room())
             return true;
@@ -81,5 +83,5 @@ public sealed partial class GearWearer
         return false;
     }
 
-    private Task TakeBackAsync(CancellationToken cancellationToken) => _stash.ReturnParkedAsync(cancellationToken);
+    private Task TakeBackAsync(CancellationToken cancellationToken) => _bus.InvokeAsync(new ReturnParked(), cancellationToken);
 }

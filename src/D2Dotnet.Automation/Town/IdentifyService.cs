@@ -67,7 +67,7 @@ public sealed partial class IdentifyService
     public static bool ByTome(int unknown, int scrolls, double? toCain) => unknown <= Math.Min(scrolls, MostByTome) && toCain is not <= 8;
 
     /// <summary>Identifies the carried magic items: with the Tome of Identify (right click on it, left click on the item), or at Deckard Cain.</summary>
-    public async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task IdentifyAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var unknown = Unknown(Carried());

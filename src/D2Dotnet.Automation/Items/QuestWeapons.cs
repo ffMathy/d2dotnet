@@ -68,7 +68,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IItemEvaluator _items;
-    private readonly IRoomMaker _room;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly ICursorClearer _cursor;
     private readonly PanelCloser _panels;
     private readonly InventoryPanel _inventory;
@@ -83,7 +83,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     /// <param name="reader">The game's inventory, quest log and menus.</param>
     /// <param name="clock">The one wait.</param>
     /// <param name="items">The gear rules (what slot an item takes, whether she can wear it, its score).</param>
-    /// <param name="room">Room made in the inventory for what is taken off (the InventoryKeeper's).</param>
+    /// <param name="bus">The commands' bus: room made in the inventory for what is taken off (<see cref="MakeRoom"/>).</param>
     /// <param name="cursor">An item left on the cursor put back (the InventoryKeeper's).</param>
     /// <param name="panels">The panels closed with Escape.</param>
     /// <param name="inventory">The inventory panel (opened, its cells' centres).</param>
@@ -92,7 +92,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     /// <param name="proof">The trail's screenshots.</param>
     /// <param name="loot">The quest items kept and the items left lying (the LootCollector's).</param>
     /// <param name="logger">Where the lines go.</param>
-    public QuestWeapons(HeartbeatPlayer player, GameReader reader, IGameClock clock, IItemEvaluator items, IRoomMaker room, ICursorClearer cursor,
+    public QuestWeapons(HeartbeatPlayer player, GameReader reader, IGameClock clock, IItemEvaluator items, Wolverine.IMessageBus bus, ICursorClearer cursor,
         PanelCloser panels, InventoryPanel inventory, GameUi ui, Lazy<ShopService> shops, ProofTrail proof, Lazy<LootCollector> loot,
         ILogger<QuestWeapons>? logger = null)
     {
@@ -100,7 +100,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(cursor);
         ArgumentNullException.ThrowIfNull(panels);
         ArgumentNullException.ThrowIfNull(inventory);
@@ -108,7 +108,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         ArgumentNullException.ThrowIfNull(shops);
         ArgumentNullException.ThrowIfNull(proof);
         ArgumentNullException.ThrowIfNull(loot);
-        (_player, _reader, _clock, _items, _room, _cursor, _panels) = (player, reader, clock, items, room, cursor, panels);
+        (_player, _reader, _clock, _items, _bus, _cursor, _panels) = (player, reader, clock, items, bus, cursor, panels);
         (_inventory, _ui, _shops, _proof, _loot) = (inventory, ui, shops, proof, loot);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -143,7 +143,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
             // given up at every restart for an hour.)
             if (InventoryPanel.FreePlace(inventory.Items, width, height) is null)
             {
-                await _room.MakeRoomForAsync(width, height, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new MakeRoom(width, height), cancellationToken).ConfigureAwait(false);
                 inventory = _reader.ReadInventory();
             }
 

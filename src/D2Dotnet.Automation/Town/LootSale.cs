@@ -95,7 +95,7 @@ public sealed partial class LootSale
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<int> SellLootToSmithAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var player = _player.Player();
@@ -117,7 +117,7 @@ public sealed partial class LootSale
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="toSell">The carried items to sell.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task SellInOpenShopAsync(GameUi ui, IReadOnlyList<Item> toSell, CancellationToken cancellationToken = default)
+    internal async Task SellInOpenShopAsync(GameUi ui, IReadOnlyList<Item> toSell, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(toSell);

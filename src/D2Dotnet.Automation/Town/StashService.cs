@@ -85,7 +85,7 @@ public sealed partial class StashService
     /// The stashed unique and set items, and what she wore before, that are now of use (she or the mercenary would wear them; the best one for
     /// each slot), taken into the inventory for the wearing of upgrades and the mercenary's gear.
     /// </summary>
-    public async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
+    internal async Task TakeUpgradesAsync(CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         var player = _roles.Player.Player();
@@ -139,7 +139,7 @@ public sealed partial class StashService
                                          || (Outfits is { } outfits && item.IsIdentified && _items.SlotOf(item) != GearSlot.None && outfits.Keeps(item));
 
     /// <summary>Takes the stashed items into the inventory (runes for a runeword, gear to wear); true when all came.</summary>
-    public async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
+    internal async Task<bool> TakeAsync(IReadOnlyList<Item> wanted, string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(wanted);
         if (wanted.Count == 0)
@@ -254,16 +254,12 @@ public sealed partial class StashService
         }
     }
 
-    /// <summary>The commands' bus: the open sent as <see cref="OpenStash"/>, with its middleware; null: opened here.</summary>
-    public Wolverine.IMessageBus? Bus { get; init; }
+    // The open inside the stash's own commands: they run inside a command already, so no second command around it.
+    private Task<bool> OpenAsync(CancellationToken cancellationToken = default) => OpenStashAsync(cancellationToken);
 
-    /// <summary>The stash opened on its personal tab, the inventory beside it; false when it did not open.</summary>
-    public Task<bool> OpenAsync(CancellationToken cancellationToken = default) =>
-        Bus is { } bus ? bus.InvokeAsync<bool>(new OpenStash(), cancellationToken) : OpenStashAsync(cancellationToken);
-
-    /// <summary>The open itself, as <see cref="OpenStash"/>'s handler runs it: no middleware around it.</summary>
+    /// <summary>The open itself, as <see cref="OpenStash"/>'s handler runs it.</summary>
     /// <param name="cancellationToken">The host's token.</param>
-    public async Task<bool> OpenStashAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> OpenStashAsync(CancellationToken cancellationToken = default)
     {
         _roles.Panels.ClosePanels();
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))

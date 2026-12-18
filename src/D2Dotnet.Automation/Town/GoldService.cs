@@ -129,7 +129,7 @@ public sealed partial class GoldService
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="wanted">The gold to be payable.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task BringWithinReachAsync(GameUi ui, int wanted, CancellationToken cancellationToken = default)
+    internal async Task BringWithinReachAsync(GameUi ui, int wanted, CancellationToken cancellationToken = default)
     {
         var inventory = _reader.ReadInventory();
         if (wanted - WithinReach(inventory) is var lacking and > 0 && inventory.StashGold.Skip(1).Any(g => g > 0))
@@ -140,7 +140,7 @@ public sealed partial class GoldService
     /// All she carries into the stash once it is much, or what she lacks of <see cref="CarryFloat"/> taken out of its shared pages
     /// (see <see cref="Movement(int, int, int)"/>).
     /// </summary>
-    public async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task StashGoldAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         await GatherOnHerPageAsync(ui, cancellationToken).ConfigureAwait(false);
         var purse = _reader.ReadInventory();
@@ -232,7 +232,7 @@ public sealed partial class GoldService
     /// Takes gold out of the stash: all of it, or <paramref name="amount"/> (typed over the dialog's amount, which is all
     /// of it), for a purchase that must not cost more than that.
     /// </summary>
-    public Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default) =>
+    internal Task WithdrawGoldAsync(GameUi ui, int? amount = null, CancellationToken cancellationToken = default) =>
         WithdrawAsync(ui, amount, sharedOnly: false, cancellationToken);
 
     private async Task WithdrawAsync(GameUi ui, int? amount, bool sharedOnly, CancellationToken cancellationToken)
@@ -319,7 +319,7 @@ public sealed partial class GoldService
     /// Takes gold out of the stash when potions, tomes or a repair are needed and little is carried: the withdraw button
     /// offers all of it, confirmed with Enter. Only what the shops do not reach by themselves (see <see cref="WithinReach"/>).
     /// </summary>
-    public async Task WithdrawForPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task WithdrawForPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         if (_roles.Field.NoPotions)
             return;

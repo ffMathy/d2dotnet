@@ -126,7 +126,6 @@ D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.get -> D2Dotnet.Automation.
 D2Dotnet.Automation.Activities.TownTaskRoles.Crafter.init -> void
 D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.get -> D2Dotnet.Automation.Town.GambleService?
 D2Dotnet.Automation.Activities.TownTaskRoles.Gambler.init -> void
-D2Dotnet.Automation.Activities.TownTaskRoles.TownTaskRoles(D2Dotnet.Automation.Town.RepairService! repairs, D2Dotnet.Automation.Town.MercenaryService! mercenaries, D2Dotnet.Automation.Items.BaseHunter! baseHunter, D2Dotnet.Automation.Town.IdentifyService! identifier, D2Dotnet.Automation.Town.StashService! stash, D2Dotnet.Automation.Town.CubeUpgrades! cubeUpgrades, D2Dotnet.Automation.Items.RunewordCrafter! runewordCrafter, D2Dotnet.Automation.Town.RestockService! restock, D2Dotnet.Automation.Town.GoldService! gold, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, D2Dotnet.Automation.Items.RunewordPlanner! runewords, D2Dotnet.Automation.Interaction.LootCollector! loot, D2Dotnet.Automation.Survival.BeltRefiller! belt, D2Dotnet.Automation.Steps.Panels.INpcDialogOpener! dialogs, D2Dotnet.Automation.Quests.QuestServices! quests, D2Dotnet.Automation.Items.GearWearer! wearer, D2Dotnet.Automation.Town.GearShopper! gearShopper, D2Dotnet.Automation.Items.InventoryPacker! packer, D2Dotnet.Automation.Town.BeltStocker! beltStocker, D2Dotnet.Automation.Town.TownSeller! seller, D2Dotnet.Automation.Town.TownVisitEnds! ends) -> void
 D2Dotnet.Automation.AgentTown.PortalBackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Build.PointSpender.Logger.get -> Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Build.PointSpender!>?
 D2Dotnet.Automation.Build.PointSpender.Logger.init -> void
@@ -738,9 +737,6 @@ D2Dotnet.Automation.Items.GearWearer.Outfits.get -> D2Dotnet.Automation.Items.Ou
 D2Dotnet.Automation.Items.GearWearer.Outfits.init -> void
 D2Dotnet.Automation.Items.GearWearer.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
 D2Dotnet.Automation.Items.GearWearer.Reporter.init -> void
-D2Dotnet.Automation.Items.GearWearer.SellLoot.get -> System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!, System.Threading.CancellationToken, System.Threading.Tasks.Task!>?
-D2Dotnet.Automation.Items.GearWearer.SellLoot.init -> void
-D2Dotnet.Automation.Items.GearWearer.WearPairAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.IImbueBases
 D2Dotnet.Automation.Items.IImbueBases.Best(System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.IImbueBases.ForCharsi() -> D2Dotnet.Game.Item?
@@ -772,9 +768,7 @@ D2Dotnet.Automation.Items.InventoryKeeper.InventoryKeeper(D2Dotnet.Memory.GameRe
 D2Dotnet.Automation.Items.InventoryPacker.Mover.get -> D2Dotnet.Automation.Items.ItemMover?
 D2Dotnet.Automation.Items.InventoryPacker.Mover.init -> void
 D2Dotnet.Automation.Items.ItemCrafter
-D2Dotnet.Automation.Items.ItemCrafter.CraftAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.ItemCrafter.ForgetGame() -> void
-D2Dotnet.Automation.Items.ItemCrafter.ItemCrafter(D2Dotnet.Automation.Items.CraftPlanner! planner, D2Dotnet.Automation.Items.IWishList! wishes, D2Dotnet.Automation.Town.IItemTransmuter! cube, D2Dotnet.Automation.Town.StashService! stash, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemCrafter!>? logger = null) -> void
 D2Dotnet.Automation.Items.ItemMover
 D2Dotnet.Automation.Items.ItemMover.ItemMover(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.StashPanel! stash, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemMover!>? logger = null) -> void
 D2Dotnet.Automation.Items.ItemMover.RoomInBagAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<(int X, int Y)?>!
@@ -871,7 +865,6 @@ D2Dotnet.Automation.Items.ResistNeeds.Scheduler.get -> System.Threading.Tasks.Ta
 D2Dotnet.Automation.Items.ResistNeeds.Scheduler.init -> void
 D2Dotnet.Automation.Items.RunewordCrafter.Cube.get -> D2Dotnet.Automation.Town.ITransmuter?
 D2Dotnet.Automation.Items.RunewordCrafter.Cube.init -> void
-D2Dotnet.Automation.Items.RunewordCrafter.SocketInCubeAsync(D2Dotnet.Automation.Items.RunewordPlan! plan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.RunewordPlan.Beside.get -> D2Dotnet.Game.Item?
 D2Dotnet.Automation.Items.RunewordPlan.Beside.init -> void
 D2Dotnet.Automation.Items.RunewordPlan.Chance.get -> double
@@ -1129,8 +1122,6 @@ D2Dotnet.Automation.Quests.ActQuestRoles.Reporter.get -> D2Dotnet.Automation.Dia
 D2Dotnet.Automation.Quests.ActQuestRoles.Reporter.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Precast.get -> D2Dotnet.Automation.Combat.AreaPrecast?
 D2Dotnet.Automation.Quests.ActQuestRoles.Precast.init -> void
-D2Dotnet.Automation.Quests.ActQuestRoles.Room.get -> D2Dotnet.Automation.Items.IRoomMaker?
-D2Dotnet.Automation.Quests.ActQuestRoles.Room.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.Sanctuary.get -> D2Dotnet.Automation.Quests.Act4.ChaosSanctuaryProgress!
 D2Dotnet.Automation.Quests.ActQuestRoles.Sanctuary.init -> void
 D2Dotnet.Automation.Quests.ActQuestRoles.SocketBases.get -> D2Dotnet.Automation.Items.ISocketBases?
@@ -1505,7 +1496,6 @@ D2Dotnet.Automation.Town.CubeUpgrades.SocketBases.init -> void
 D2Dotnet.Automation.Town.CubeUpgrades.Wishes.get -> D2Dotnet.Automation.Items.IWishList?
 D2Dotnet.Automation.Town.CubeUpgrades.Wishes.init -> void
 D2Dotnet.Automation.Town.GambleService
-D2Dotnet.Automation.Town.GambleService.GambleAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.GambleService.GambleService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.IItemEvaluator! rules, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Steps.Panels.NpcDialog! dialog, D2Dotnet.Automation.Town.MercenaryService! mercenary, D2Dotnet.Automation.Town.TownServiceRoles! roles, D2Dotnet.Automation.Town.GamblingOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.GambleService!>? logger = null, D2Dotnet.Automation.Items.IStashPolicy? stash = null) -> void
 D2Dotnet.Automation.Town.GambleService.KeepGold.get -> int
 D2Dotnet.Automation.Town.GamblingOptions
@@ -1518,7 +1508,6 @@ D2Dotnet.Automation.Town.GamblingOptions.MaxRedraws.get -> int
 D2Dotnet.Automation.Town.GamblingOptions.MaxRedraws.init -> void
 D2Dotnet.Automation.Town.GamblingOptions.MaxTimePerVisit.get -> System.TimeSpan
 D2Dotnet.Automation.Town.GamblingOptions.MaxTimePerVisit.init -> void
-D2Dotnet.Automation.Town.GoldService.BringWithinReachAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, int wanted, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.HoradricCube.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
 D2Dotnet.Automation.Town.IItemTransmuter
 D2Dotnet.Automation.Town.IItemTransmuter.TransmuteItemsAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! inputs, string! output, System.Func<D2Dotnet.Game.Item!, bool>! isOutput, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Game.Item!>!
@@ -1568,10 +1557,7 @@ D2Dotnet.Automation.Town.ProfileRestockPlan.SocketBases.get -> D2Dotnet.Automati
 D2Dotnet.Automation.Town.ProfileRestockPlan.SocketBases.init -> void
 D2Dotnet.Automation.Town.RestockService.SocketBases.get -> D2Dotnet.Automation.Items.ISocketBases?
 D2Dotnet.Automation.Town.RestockService.SocketBases.init -> void
-D2Dotnet.Automation.Town.RestockService.Stash.get -> System.Lazy<D2Dotnet.Automation.Town.StashService!>?
-D2Dotnet.Automation.Town.RestockService.Stash.init -> void
 D2Dotnet.Automation.Town.ShopService.BuyFillAsync(D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.ItemId item, int fills, int count, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
-D2Dotnet.Automation.Town.StashService.ClearBagAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.StashService.ForgetGame() -> void
 D2Dotnet.Automation.Town.StashService.Former.get -> D2Dotnet.Automation.Items.FormerGear?
 D2Dotnet.Automation.Town.StashService.Former.init -> void
@@ -2160,8 +2146,6 @@ D2Dotnet.Automation.Session.GameSessionManager.StillLeavingForLife.init -> void
 D2Dotnet.Automation.Survival.SurvivalCheck.StillLeaving(D2Dotnet.Game.MainPlayer! player) -> bool
 D2Dotnet.Automation.Goals.DangerExits
 static D2Dotnet.Automation.Goals.DangerExits.LeaveForAsync(this D2Dotnet.Automation.Goals.IActivityPreparation! preparation, D2Dotnet.Automation.World.AutomationInterruptedException! danger, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.StashService.ParkForAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! incoming, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! keep, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.StashService.ReturnParkedAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static D2Dotnet.Automation.Town.StashService.ToPark(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! bag, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! incoming, System.Func<D2Dotnet.Game.Item!, bool>! mayGo, System.Func<System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!, bool>? fits = null) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>?
 D2Dotnet.Automation.Activities.LevellingRoles.LairBosses.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Farming.BossRunPreset!>!
 D2Dotnet.Automation.Activities.LevellingRoles.LairBosses.init -> void
@@ -2330,8 +2314,6 @@ D2Dotnet.Automation.Navigation.WaypointTraveler.UseWaypoint(D2Dotnet.AreaId dest
 D2Dotnet.Automation.Navigation.WarpTraveler.Take(D2Dotnet.Maps.RouteStep step, bool fight, D2Dotnet.Point? entry = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Goals.EscalatingLevelPolicy.StillTrying(D2Dotnet.Automation.Activities.IActivity! activity) -> bool
 static D2Dotnet.Automation.Items.InventoryRoom.FitsFind(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! carried, D2Dotnet.Game.Item! item, bool valuable) -> bool
-D2Dotnet.Automation.Town.TownTripCheck.Room.get -> System.Lazy<D2Dotnet.Automation.Items.IRoomMaker!>?
-D2Dotnet.Automation.Town.TownTripCheck.Room.init -> void
 D2Dotnet.Automation.Quests.QuestServices.Reopened.get -> System.Collections.Generic.ISet<D2Dotnet.QuestId>!
 D2Dotnet.Automation.Quests.QuestActivity.IsReopened.get -> bool
 D2Dotnet.Automation.Quests.QuestServices.MustTalkToAsync(D2Dotnet.MonsterId npc, int speech, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -2673,17 +2655,10 @@ D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Fight(D2Dotnet.Automation.Comb
 D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Combat.PlainBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Activities.ITownTaskSteps
-D2Dotnet.Automation.Activities.ITownTaskSteps.Run(D2Dotnet.Automation.Activities.TownContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownTaskResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Activities.TownTaskRuns
-D2Dotnet.Automation.Items.BaseHunter.HuntBases(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Items.BaseHunter.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Items.BaseHunter.Runner.init -> void
-D2Dotnet.Automation.Town.MercenaryService.HireMercenary(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.MercenaryService.HireWithSaleGold(D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Action<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Town.MercenaryService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Town.MercenaryService.Runner.init -> void
-static D2Dotnet.Automation.Activities.TownTaskRuns.Of(D2Dotnet.Automation.Activities.ITownTask! task, D2Dotnet.Automation.Activities.TownContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownTaskResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.ITravelerSteps.GoTo(D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.Traveler.GoTo(D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.Journeys.GoTo(D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Point target, int arriveWithin, string! what, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
@@ -2844,8 +2819,6 @@ D2Dotnet.Automation.Town.OpenStash.Budget.get -> System.TimeSpan
 D2Dotnet.Automation.Town.OpenStash.Doing.get -> string!
 D2Dotnet.Automation.Town.OpenStash.Equals(D2Dotnet.Automation.Town.OpenStash? other) -> bool
 D2Dotnet.Automation.Town.OpenStash.OpenStash() -> void
-D2Dotnet.Automation.Town.OpenStashHandler
-D2Dotnet.Automation.Town.StashService.OpenStashAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.GetHashCode() -> int
 override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.ToString() -> string!
@@ -2865,7 +2838,6 @@ static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Timing.Before() -> D
 static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Timing.Finally(D2Dotnet.Automation.Steps.Commands.ITimed! command, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started! started, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started!>! logger) -> void
 static D2Dotnet.Automation.Town.OpenStash.operator !=(D2Dotnet.Automation.Town.OpenStash? left, D2Dotnet.Automation.Town.OpenStash? right) -> bool
 static D2Dotnet.Automation.Town.OpenStash.operator ==(D2Dotnet.Automation.Town.OpenStash? left, D2Dotnet.Automation.Town.OpenStash? right) -> bool
-static D2Dotnet.Automation.Town.OpenStashHandler.Handle(D2Dotnet.Automation.Town.OpenStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Items.TidyMiddleware
 D2Dotnet.Automation.Steps.Commands.CommandMiddleware.InTownOnly
 D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OutOfTownOnly
@@ -2949,10 +2921,7 @@ override D2Dotnet.Automation.Town.VisitTown.GetHashCode() -> int
 override D2Dotnet.Automation.Town.VisitTown.ToString() -> string!
 static D2Dotnet.Automation.Town.VisitTown.operator !=(D2Dotnet.Automation.Town.VisitTown? left, D2Dotnet.Automation.Town.VisitTown? right) -> bool
 static D2Dotnet.Automation.Town.VisitTown.operator ==(D2Dotnet.Automation.Town.VisitTown? left, D2Dotnet.Automation.Town.VisitTown? right) -> bool
-D2Dotnet.Automation.Town.StashService.Bus.get -> Wolverine.IMessageBus?
-D2Dotnet.Automation.Town.StashService.Bus.init -> void
 D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Farming.FarmRoles! roles, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Farming.FarmingMode! mode, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
-D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, Wolverine.IMessageBus? bus = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Bus.get -> Wolverine.IMessageBus!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Bus.init -> void
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.NoRoutePortalHomeLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals, Wolverine.IMessageBus! bus, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg!>? logger = null) -> void
@@ -2968,3 +2937,586 @@ static D2Dotnet.Automation.Town.HealInTownHandler.Handle(D2Dotnet.Automation.Tow
 D2Dotnet.Automation.Activities.TownTasks.Town.get -> D2Dotnet.Automation.Activities.IVisitedTown!
 D2Dotnet.Automation.Activities.TownTasks.TownTasks(D2Dotnet.Automation.Activities.TownTaskRoles! roles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Activities.TownVisitState! state) -> void
 static D2Dotnet.Automation.Activities.VisitTownHandler.Handle(D2Dotnet.Automation.Town.VisitTown! command, D2Dotnet.Automation.Activities.TownTasks! tasks, D2Dotnet.Automation.Activities.TownRoutine! routine, System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!>! newUi, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Activities.TownTaskRoles.TownTaskRoles(D2Dotnet.Automation.Town.RepairService! repairs, D2Dotnet.Automation.Town.MercenaryService! mercenaries, D2Dotnet.Automation.Items.BaseHunter! baseHunter, D2Dotnet.Automation.Town.IdentifyService! identifier, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Town.CubeUpgrades! cubeUpgrades, D2Dotnet.Automation.Items.RunewordCrafter! runewordCrafter, D2Dotnet.Automation.Town.RestockService! restock, D2Dotnet.Automation.Town.GoldService! gold, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, D2Dotnet.Automation.Items.RunewordPlanner! runewords, D2Dotnet.Automation.Interaction.LootCollector! loot, D2Dotnet.Automation.Survival.BeltRefiller! belt, D2Dotnet.Automation.Steps.Panels.INpcDialogOpener! dialogs, D2Dotnet.Automation.Quests.QuestServices! quests, D2Dotnet.Automation.Items.GearWearer! wearer, D2Dotnet.Automation.Town.GearShopper! gearShopper, D2Dotnet.Automation.Items.InventoryPacker! packer, D2Dotnet.Automation.Town.BeltStocker! beltStocker, D2Dotnet.Automation.Town.TownSeller! seller, D2Dotnet.Automation.Town.TownVisitEnds! ends) -> void
+D2Dotnet.Automation.Items.GearWearer.GearWearer(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.KeyBindingsCache! keys, D2Dotnet.Automation.Items.GearEvaluator! rules, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Items.WeaponSkills! weapons, D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.GearWearer!>? logger = null) -> void
+D2Dotnet.Automation.Items.ItemCrafter.ItemCrafter(D2Dotnet.Automation.Items.CraftPlanner! planner, D2Dotnet.Automation.Items.IWishList! wishes, D2Dotnet.Automation.Town.IItemTransmuter! cube, Wolverine.IMessageBus! bus, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.ItemCrafter!>? logger = null) -> void
+D2Dotnet.Automation.Items.RunewordCrafter.RunewordCrafter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.RunewordPlanner! planner, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.RunewordCrafter!>? logger = null) -> void
+D2Dotnet.Automation.Town.ClearBag
+D2Dotnet.Automation.Town.ClearBag.<Clone>$() -> D2Dotnet.Automation.Town.ClearBag!
+D2Dotnet.Automation.Town.ClearBag.ClearBag() -> void
+D2Dotnet.Automation.Town.ClearBag.Doing.get -> string!
+D2Dotnet.Automation.Town.ClearBag.Equals(D2Dotnet.Automation.Town.ClearBag? other) -> bool
+D2Dotnet.Automation.Town.CubeUpgrades.CubeUpgrades(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.ITransmuter! cube, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.CubeUpgrades!>? logger = null) -> void
+D2Dotnet.Automation.Town.ParkInStash
+D2Dotnet.Automation.Town.ParkInStash.<Clone>$() -> D2Dotnet.Automation.Town.ParkInStash!
+D2Dotnet.Automation.Town.ParkInStash.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Incoming, out System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! Keep) -> void
+D2Dotnet.Automation.Town.ParkInStash.Doing.get -> string!
+D2Dotnet.Automation.Town.ParkInStash.Equals(D2Dotnet.Automation.Town.ParkInStash? other) -> bool
+D2Dotnet.Automation.Town.ParkInStash.Incoming.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.ParkInStash.Incoming.init -> void
+D2Dotnet.Automation.Town.ParkInStash.Keep.get -> System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>!
+D2Dotnet.Automation.Town.ParkInStash.Keep.init -> void
+D2Dotnet.Automation.Town.ParkInStash.ParkInStash(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Incoming, System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! Keep) -> void
+D2Dotnet.Automation.Town.RestockService.RestockService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Town.ShopService! shops, D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Automation.Town.ITransmuter! cube, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Town.TownServiceRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.RestockService!>? logger = null) -> void
+D2Dotnet.Automation.Town.ReturnParked
+D2Dotnet.Automation.Town.ReturnParked.<Clone>$() -> D2Dotnet.Automation.Town.ReturnParked!
+D2Dotnet.Automation.Town.ReturnParked.Doing.get -> string!
+D2Dotnet.Automation.Town.ReturnParked.Equals(D2Dotnet.Automation.Town.ReturnParked? other) -> bool
+D2Dotnet.Automation.Town.ReturnParked.ReturnParked() -> void
+D2Dotnet.Automation.Town.StashHandler
+D2Dotnet.Automation.Town.StoreTreasures
+D2Dotnet.Automation.Town.StoreTreasures.<Clone>$() -> D2Dotnet.Automation.Town.StoreTreasures!
+D2Dotnet.Automation.Town.StoreTreasures.Doing.get -> string!
+D2Dotnet.Automation.Town.StoreTreasures.Equals(D2Dotnet.Automation.Town.StoreTreasures? other) -> bool
+D2Dotnet.Automation.Town.StoreTreasures.StoreTreasures() -> void
+D2Dotnet.Automation.Town.StoreTreasuresBut
+D2Dotnet.Automation.Town.StoreTreasuresBut.<Clone>$() -> D2Dotnet.Automation.Town.StoreTreasuresBut!
+D2Dotnet.Automation.Town.StoreTreasuresBut.But.get -> System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>!
+D2Dotnet.Automation.Town.StoreTreasuresBut.But.init -> void
+D2Dotnet.Automation.Town.StoreTreasuresBut.Deconstruct(out System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! But) -> void
+D2Dotnet.Automation.Town.StoreTreasuresBut.Doing.get -> string!
+D2Dotnet.Automation.Town.StoreTreasuresBut.Equals(D2Dotnet.Automation.Town.StoreTreasuresBut? other) -> bool
+D2Dotnet.Automation.Town.StoreTreasuresBut.StoreTreasuresBut(System.Collections.Generic.IReadOnlySet<D2Dotnet.Game.UnitId>! But) -> void
+D2Dotnet.Automation.Town.TakeFromStash
+D2Dotnet.Automation.Town.TakeFromStash.<Clone>$() -> D2Dotnet.Automation.Town.TakeFromStash!
+D2Dotnet.Automation.Town.TakeFromStash.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Items, out string! Why) -> void
+D2Dotnet.Automation.Town.TakeFromStash.Doing.get -> string!
+D2Dotnet.Automation.Town.TakeFromStash.Equals(D2Dotnet.Automation.Town.TakeFromStash? other) -> bool
+D2Dotnet.Automation.Town.TakeFromStash.Items.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.TakeFromStash.Items.init -> void
+D2Dotnet.Automation.Town.TakeFromStash.TakeFromStash(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Items, string! Why) -> void
+D2Dotnet.Automation.Town.TakeFromStash.Why.get -> string!
+D2Dotnet.Automation.Town.TakeFromStash.Why.init -> void
+D2Dotnet.Automation.Town.TakeStashedUpgrades
+D2Dotnet.Automation.Town.TakeStashedUpgrades.<Clone>$() -> D2Dotnet.Automation.Town.TakeStashedUpgrades!
+D2Dotnet.Automation.Town.TakeStashedUpgrades.Doing.get -> string!
+D2Dotnet.Automation.Town.TakeStashedUpgrades.Equals(D2Dotnet.Automation.Town.TakeStashedUpgrades? other) -> bool
+D2Dotnet.Automation.Town.TakeStashedUpgrades.TakeStashedUpgrades() -> void
+override D2Dotnet.Automation.Town.ClearBag.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.ClearBag.GetHashCode() -> int
+override D2Dotnet.Automation.Town.ClearBag.ToString() -> string!
+override D2Dotnet.Automation.Town.ParkInStash.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.ParkInStash.GetHashCode() -> int
+override D2Dotnet.Automation.Town.ParkInStash.ToString() -> string!
+override D2Dotnet.Automation.Town.ReturnParked.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.ReturnParked.GetHashCode() -> int
+override D2Dotnet.Automation.Town.ReturnParked.ToString() -> string!
+override D2Dotnet.Automation.Town.StoreTreasures.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.StoreTreasures.GetHashCode() -> int
+override D2Dotnet.Automation.Town.StoreTreasures.ToString() -> string!
+override D2Dotnet.Automation.Town.StoreTreasuresBut.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.StoreTreasuresBut.GetHashCode() -> int
+override D2Dotnet.Automation.Town.StoreTreasuresBut.ToString() -> string!
+override D2Dotnet.Automation.Town.TakeFromStash.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.TakeFromStash.GetHashCode() -> int
+override D2Dotnet.Automation.Town.TakeFromStash.ToString() -> string!
+override D2Dotnet.Automation.Town.TakeStashedUpgrades.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.TakeStashedUpgrades.GetHashCode() -> int
+override D2Dotnet.Automation.Town.TakeStashedUpgrades.ToString() -> string!
+static D2Dotnet.Automation.Town.ClearBag.operator !=(D2Dotnet.Automation.Town.ClearBag? left, D2Dotnet.Automation.Town.ClearBag? right) -> bool
+static D2Dotnet.Automation.Town.ClearBag.operator ==(D2Dotnet.Automation.Town.ClearBag? left, D2Dotnet.Automation.Town.ClearBag? right) -> bool
+static D2Dotnet.Automation.Town.ParkInStash.operator !=(D2Dotnet.Automation.Town.ParkInStash? left, D2Dotnet.Automation.Town.ParkInStash? right) -> bool
+static D2Dotnet.Automation.Town.ParkInStash.operator ==(D2Dotnet.Automation.Town.ParkInStash? left, D2Dotnet.Automation.Town.ParkInStash? right) -> bool
+static D2Dotnet.Automation.Town.ReturnParked.operator !=(D2Dotnet.Automation.Town.ReturnParked? left, D2Dotnet.Automation.Town.ReturnParked? right) -> bool
+static D2Dotnet.Automation.Town.ReturnParked.operator ==(D2Dotnet.Automation.Town.ReturnParked? left, D2Dotnet.Automation.Town.ReturnParked? right) -> bool
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.ClearBag! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.OpenStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.ParkInStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.ReturnParked! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.StoreTreasures! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.StoreTreasuresBut! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.TakeFromStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.StashHandler.Handle(D2Dotnet.Automation.Town.TakeStashedUpgrades! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.StoreTreasures.operator !=(D2Dotnet.Automation.Town.StoreTreasures? left, D2Dotnet.Automation.Town.StoreTreasures? right) -> bool
+static D2Dotnet.Automation.Town.StoreTreasures.operator ==(D2Dotnet.Automation.Town.StoreTreasures? left, D2Dotnet.Automation.Town.StoreTreasures? right) -> bool
+static D2Dotnet.Automation.Town.StoreTreasuresBut.operator !=(D2Dotnet.Automation.Town.StoreTreasuresBut? left, D2Dotnet.Automation.Town.StoreTreasuresBut? right) -> bool
+static D2Dotnet.Automation.Town.StoreTreasuresBut.operator ==(D2Dotnet.Automation.Town.StoreTreasuresBut? left, D2Dotnet.Automation.Town.StoreTreasuresBut? right) -> bool
+static D2Dotnet.Automation.Town.TakeFromStash.operator !=(D2Dotnet.Automation.Town.TakeFromStash? left, D2Dotnet.Automation.Town.TakeFromStash? right) -> bool
+static D2Dotnet.Automation.Town.TakeFromStash.operator ==(D2Dotnet.Automation.Town.TakeFromStash? left, D2Dotnet.Automation.Town.TakeFromStash? right) -> bool
+static D2Dotnet.Automation.Town.TakeStashedUpgrades.operator !=(D2Dotnet.Automation.Town.TakeStashedUpgrades? left, D2Dotnet.Automation.Town.TakeStashedUpgrades? right) -> bool
+static D2Dotnet.Automation.Town.TakeStashedUpgrades.operator ==(D2Dotnet.Automation.Town.TakeStashedUpgrades? left, D2Dotnet.Automation.Town.TakeStashedUpgrades? right) -> bool
+D2Dotnet.Automation.Activities.ObtainRunewordActivity.ObtainRunewordActivity(string? name, bool forMercenary, D2Dotnet.Automation.Items.RunewordPlanner! planner, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Quests.QuestServices! bot, D2Dotnet.Data.GameDatabase! data) -> void
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, Wolverine.IMessageBus? bus = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> void
+D2Dotnet.Automation.Interaction.LootCollector.LootCollector(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Survival.IFieldUpkeep! upkeep, D2Dotnet.Automation.World.IPlayerGrid! grid, D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Steps.IScreenAim! aim, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Steps.IUnitClicks! clicks, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Interaction.IPickupPolicy! policy, D2Dotnet.Automation.Town.TownTripCheck! trips, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Interaction.LootCollector!>? logger = null) -> void
+D2Dotnet.Automation.Items.BaseHunterHandler
+D2Dotnet.Automation.Items.CraftItems
+D2Dotnet.Automation.Items.CraftItems.<Clone>$() -> D2Dotnet.Automation.Items.CraftItems!
+D2Dotnet.Automation.Items.CraftItems.CraftItems() -> void
+D2Dotnet.Automation.Items.CraftItems.Doing.get -> string!
+D2Dotnet.Automation.Items.CraftItems.Equals(D2Dotnet.Automation.Items.CraftItems? other) -> bool
+D2Dotnet.Automation.Items.GearWearerHandler
+D2Dotnet.Automation.Items.HuntBases
+D2Dotnet.Automation.Items.HuntBases.<Clone>$() -> D2Dotnet.Automation.Items.HuntBases!
+D2Dotnet.Automation.Items.HuntBases.Doing.get -> string!
+D2Dotnet.Automation.Items.HuntBases.Equals(D2Dotnet.Automation.Items.HuntBases? other) -> bool
+D2Dotnet.Automation.Items.HuntBases.HuntBases() -> void
+D2Dotnet.Automation.Items.InspectShops
+D2Dotnet.Automation.Items.InspectShops.<Clone>$() -> D2Dotnet.Automation.Items.InspectShops!
+D2Dotnet.Automation.Items.InspectShops.Deconstruct(out bool Now) -> void
+D2Dotnet.Automation.Items.InspectShops.Doing.get -> string!
+D2Dotnet.Automation.Items.InspectShops.Equals(D2Dotnet.Automation.Items.InspectShops? other) -> bool
+D2Dotnet.Automation.Items.InspectShops.InspectShops(bool Now = false) -> void
+D2Dotnet.Automation.Items.InspectShops.Now.get -> bool
+D2Dotnet.Automation.Items.InspectShops.Now.init -> void
+D2Dotnet.Automation.Items.InventoryPackerHandler
+D2Dotnet.Automation.Items.ItemCrafterHandler
+D2Dotnet.Automation.Items.KeepReserve
+D2Dotnet.Automation.Items.KeepReserve.<Clone>$() -> D2Dotnet.Automation.Items.KeepReserve!
+D2Dotnet.Automation.Items.KeepReserve.Doing.get -> string!
+D2Dotnet.Automation.Items.KeepReserve.Equals(D2Dotnet.Automation.Items.KeepReserve? other) -> bool
+D2Dotnet.Automation.Items.KeepReserve.KeepReserve() -> void
+D2Dotnet.Automation.Items.MakeRoom
+D2Dotnet.Automation.Items.MakeRoom.<Clone>$() -> D2Dotnet.Automation.Items.MakeRoom!
+D2Dotnet.Automation.Items.MakeRoom.Deconstruct(out int Width, out int Height, out bool DropKept, out bool KeepPotions) -> void
+D2Dotnet.Automation.Items.MakeRoom.Doing.get -> string!
+D2Dotnet.Automation.Items.MakeRoom.DropKept.get -> bool
+D2Dotnet.Automation.Items.MakeRoom.DropKept.init -> void
+D2Dotnet.Automation.Items.MakeRoom.Equals(D2Dotnet.Automation.Items.MakeRoom? other) -> bool
+D2Dotnet.Automation.Items.MakeRoom.Height.get -> int
+D2Dotnet.Automation.Items.MakeRoom.Height.init -> void
+D2Dotnet.Automation.Items.MakeRoom.KeepPotions.get -> bool
+D2Dotnet.Automation.Items.MakeRoom.KeepPotions.init -> void
+D2Dotnet.Automation.Items.MakeRoom.MakeRoom(int Width, int Height, bool DropKept = false, bool KeepPotions = false) -> void
+D2Dotnet.Automation.Items.MakeRoom.Width.get -> int
+D2Dotnet.Automation.Items.MakeRoom.Width.init -> void
+D2Dotnet.Automation.Items.MakeRoomHandler
+D2Dotnet.Automation.Items.MakeRuneword
+D2Dotnet.Automation.Items.MakeRuneword.<Clone>$() -> D2Dotnet.Automation.Items.MakeRuneword!
+D2Dotnet.Automation.Items.MakeRuneword.Deconstruct(out D2Dotnet.Automation.Items.RunewordPlan! Plan) -> void
+D2Dotnet.Automation.Items.MakeRuneword.Doing.get -> string!
+D2Dotnet.Automation.Items.MakeRuneword.Equals(D2Dotnet.Automation.Items.MakeRuneword? other) -> bool
+D2Dotnet.Automation.Items.MakeRuneword.MakeRuneword(D2Dotnet.Automation.Items.RunewordPlan! Plan) -> void
+D2Dotnet.Automation.Items.MakeRuneword.Plan.get -> D2Dotnet.Automation.Items.RunewordPlan!
+D2Dotnet.Automation.Items.MakeRuneword.Plan.init -> void
+D2Dotnet.Automation.Items.MakeRunewords
+D2Dotnet.Automation.Items.MakeRunewords.<Clone>$() -> D2Dotnet.Automation.Items.MakeRunewords!
+D2Dotnet.Automation.Items.MakeRunewords.Doing.get -> string!
+D2Dotnet.Automation.Items.MakeRunewords.Equals(D2Dotnet.Automation.Items.MakeRunewords? other) -> bool
+D2Dotnet.Automation.Items.MakeRunewords.MakeRunewords() -> void
+D2Dotnet.Automation.Items.MergeKeys
+D2Dotnet.Automation.Items.MergeKeys.<Clone>$() -> D2Dotnet.Automation.Items.MergeKeys!
+D2Dotnet.Automation.Items.MergeKeys.Doing.get -> string!
+D2Dotnet.Automation.Items.MergeKeys.Equals(D2Dotnet.Automation.Items.MergeKeys? other) -> bool
+D2Dotnet.Automation.Items.MergeKeys.MergeKeys() -> void
+D2Dotnet.Automation.Items.PackInventory
+D2Dotnet.Automation.Items.PackInventory.<Clone>$() -> D2Dotnet.Automation.Items.PackInventory!
+D2Dotnet.Automation.Items.PackInventory.Doing.get -> string!
+D2Dotnet.Automation.Items.PackInventory.Equals(D2Dotnet.Automation.Items.PackInventory? other) -> bool
+D2Dotnet.Automation.Items.PackInventory.PackInventory() -> void
+D2Dotnet.Automation.Items.QuestWeapons.QuestWeapons(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Items.IItemEvaluator! items, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Items.ICursorClearer! cursor, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Lazy<D2Dotnet.Automation.Town.ShopService!>! shops, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, System.Lazy<D2Dotnet.Automation.Interaction.LootCollector!>! loot, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Items.QuestWeapons!>? logger = null) -> void
+D2Dotnet.Automation.Items.RunewordCrafterHandler
+D2Dotnet.Automation.Items.SocketInCube
+D2Dotnet.Automation.Items.SocketInCube.<Clone>$() -> D2Dotnet.Automation.Items.SocketInCube!
+D2Dotnet.Automation.Items.SocketInCube.Deconstruct(out D2Dotnet.Automation.Items.RunewordPlan! Plan) -> void
+D2Dotnet.Automation.Items.SocketInCube.Doing.get -> string!
+D2Dotnet.Automation.Items.SocketInCube.Equals(D2Dotnet.Automation.Items.SocketInCube? other) -> bool
+D2Dotnet.Automation.Items.SocketInCube.Plan.get -> D2Dotnet.Automation.Items.RunewordPlan!
+D2Dotnet.Automation.Items.SocketInCube.Plan.init -> void
+D2Dotnet.Automation.Items.SocketInCube.SocketInCube(D2Dotnet.Automation.Items.RunewordPlan! Plan) -> void
+D2Dotnet.Automation.Items.WearOnSwap
+D2Dotnet.Automation.Items.WearOnSwap.<Clone>$() -> D2Dotnet.Automation.Items.WearOnSwap!
+D2Dotnet.Automation.Items.WearOnSwap.Doing.get -> string!
+D2Dotnet.Automation.Items.WearOnSwap.Equals(D2Dotnet.Automation.Items.WearOnSwap? other) -> bool
+D2Dotnet.Automation.Items.WearOnSwap.WearOnSwap() -> void
+D2Dotnet.Automation.Items.WearPair
+D2Dotnet.Automation.Items.WearPair.<Clone>$() -> D2Dotnet.Automation.Items.WearPair!
+D2Dotnet.Automation.Items.WearPair.Doing.get -> string!
+D2Dotnet.Automation.Items.WearPair.Equals(D2Dotnet.Automation.Items.WearPair? other) -> bool
+D2Dotnet.Automation.Items.WearPair.WearPair() -> void
+D2Dotnet.Automation.Items.WearSetGroup
+D2Dotnet.Automation.Items.WearSetGroup.<Clone>$() -> D2Dotnet.Automation.Items.WearSetGroup!
+D2Dotnet.Automation.Items.WearSetGroup.Doing.get -> string!
+D2Dotnet.Automation.Items.WearSetGroup.Equals(D2Dotnet.Automation.Items.WearSetGroup? other) -> bool
+D2Dotnet.Automation.Items.WearSetGroup.WearSetGroup() -> void
+D2Dotnet.Automation.Items.WearUpgrades
+D2Dotnet.Automation.Items.WearUpgrades.<Clone>$() -> D2Dotnet.Automation.Items.WearUpgrades!
+D2Dotnet.Automation.Items.WearUpgrades.Doing.get -> string!
+D2Dotnet.Automation.Items.WearUpgrades.Equals(D2Dotnet.Automation.Items.WearUpgrades? other) -> bool
+D2Dotnet.Automation.Items.WearUpgrades.WearUpgrades() -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Bus.get -> Wolverine.IMessageBus?
+D2Dotnet.Automation.Quests.ActQuestRoles.Bus.init -> void
+D2Dotnet.Automation.Survival.BeltRefillerHandler
+D2Dotnet.Automation.Survival.RefillBelt
+D2Dotnet.Automation.Survival.RefillBelt.<Clone>$() -> D2Dotnet.Automation.Survival.RefillBelt!
+D2Dotnet.Automation.Survival.RefillBelt.Doing.get -> string!
+D2Dotnet.Automation.Survival.RefillBelt.Equals(D2Dotnet.Automation.Survival.RefillBelt? other) -> bool
+D2Dotnet.Automation.Survival.RefillBelt.RefillBelt() -> void
+D2Dotnet.Automation.Town.BeltStocker.BeltStocker(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Steps.KeyBindingsCache! keys, D2Dotnet.Automation.Town.IRestockPlan! plan, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Survival.BeltRefiller! refiller, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.BeltStocker!>? logger = null) -> void
+D2Dotnet.Automation.Town.BeltStockerHandler
+D2Dotnet.Automation.Town.BringGoldWithinReach
+D2Dotnet.Automation.Town.BringGoldWithinReach.<Clone>$() -> D2Dotnet.Automation.Town.BringGoldWithinReach!
+D2Dotnet.Automation.Town.BringGoldWithinReach.BringGoldWithinReach(int Wanted) -> void
+D2Dotnet.Automation.Town.BringGoldWithinReach.Deconstruct(out int Wanted) -> void
+D2Dotnet.Automation.Town.BringGoldWithinReach.Doing.get -> string!
+D2Dotnet.Automation.Town.BringGoldWithinReach.Equals(D2Dotnet.Automation.Town.BringGoldWithinReach? other) -> bool
+D2Dotnet.Automation.Town.BringGoldWithinReach.Wanted.get -> int
+D2Dotnet.Automation.Town.BringGoldWithinReach.Wanted.init -> void
+D2Dotnet.Automation.Town.BuyKeys
+D2Dotnet.Automation.Town.BuyKeys.<Clone>$() -> D2Dotnet.Automation.Town.BuyKeys!
+D2Dotnet.Automation.Town.BuyKeys.BuyKeys() -> void
+D2Dotnet.Automation.Town.BuyKeys.Doing.get -> string!
+D2Dotnet.Automation.Town.BuyKeys.Equals(D2Dotnet.Automation.Town.BuyKeys? other) -> bool
+D2Dotnet.Automation.Town.BuyMissingGear
+D2Dotnet.Automation.Town.BuyMissingGear.<Clone>$() -> D2Dotnet.Automation.Town.BuyMissingGear!
+D2Dotnet.Automation.Town.BuyMissingGear.BuyMissingGear() -> void
+D2Dotnet.Automation.Town.BuyMissingGear.Doing.get -> string!
+D2Dotnet.Automation.Town.BuyMissingGear.Equals(D2Dotnet.Automation.Town.BuyMissingGear? other) -> bool
+D2Dotnet.Automation.Town.BuyPotions
+D2Dotnet.Automation.Town.BuyPotions.<Clone>$() -> D2Dotnet.Automation.Town.BuyPotions!
+D2Dotnet.Automation.Town.BuyPotions.BuyPotions() -> void
+D2Dotnet.Automation.Town.BuyPotions.Doing.get -> string!
+D2Dotnet.Automation.Town.BuyPotions.Equals(D2Dotnet.Automation.Town.BuyPotions? other) -> bool
+D2Dotnet.Automation.Town.CubeRejuvenations
+D2Dotnet.Automation.Town.CubeRejuvenations.<Clone>$() -> D2Dotnet.Automation.Town.CubeRejuvenations!
+D2Dotnet.Automation.Town.CubeRejuvenations.CubeRejuvenations() -> void
+D2Dotnet.Automation.Town.CubeRejuvenations.Doing.get -> string!
+D2Dotnet.Automation.Town.CubeRejuvenations.Equals(D2Dotnet.Automation.Town.CubeRejuvenations? other) -> bool
+D2Dotnet.Automation.Town.CubeUpgradesHandler
+D2Dotnet.Automation.Town.FreeBeltForHealing
+D2Dotnet.Automation.Town.FreeBeltForHealing.<Clone>$() -> D2Dotnet.Automation.Town.FreeBeltForHealing!
+D2Dotnet.Automation.Town.FreeBeltForHealing.Doing.get -> string!
+D2Dotnet.Automation.Town.FreeBeltForHealing.Equals(D2Dotnet.Automation.Town.FreeBeltForHealing? other) -> bool
+D2Dotnet.Automation.Town.FreeBeltForHealing.FreeBeltForHealing() -> void
+D2Dotnet.Automation.Town.Gamble
+D2Dotnet.Automation.Town.Gamble.<Clone>$() -> D2Dotnet.Automation.Town.Gamble!
+D2Dotnet.Automation.Town.Gamble.Doing.get -> string!
+D2Dotnet.Automation.Town.Gamble.Equals(D2Dotnet.Automation.Town.Gamble? other) -> bool
+D2Dotnet.Automation.Town.Gamble.Gamble() -> void
+D2Dotnet.Automation.Town.GambleServiceHandler
+D2Dotnet.Automation.Town.GearMercenary
+D2Dotnet.Automation.Town.GearMercenary.<Clone>$() -> D2Dotnet.Automation.Town.GearMercenary!
+D2Dotnet.Automation.Town.GearMercenary.Doing.get -> string!
+D2Dotnet.Automation.Town.GearMercenary.Equals(D2Dotnet.Automation.Town.GearMercenary? other) -> bool
+D2Dotnet.Automation.Town.GearMercenary.GearMercenary() -> void
+D2Dotnet.Automation.Town.GearShopperHandler
+D2Dotnet.Automation.Town.GoldServiceHandler
+D2Dotnet.Automation.Town.HireMercenary
+D2Dotnet.Automation.Town.HireMercenary.<Clone>$() -> D2Dotnet.Automation.Town.HireMercenary!
+D2Dotnet.Automation.Town.HireMercenary.Doing.get -> string!
+D2Dotnet.Automation.Town.HireMercenary.Equals(D2Dotnet.Automation.Town.HireMercenary? other) -> bool
+D2Dotnet.Automation.Town.HireMercenary.HireMercenary() -> void
+D2Dotnet.Automation.Town.HireWithSaleGold
+D2Dotnet.Automation.Town.HireWithSaleGold.<Clone>$() -> D2Dotnet.Automation.Town.HireWithSaleGold!
+D2Dotnet.Automation.Town.HireWithSaleGold.Doing.get -> string!
+D2Dotnet.Automation.Town.HireWithSaleGold.Equals(D2Dotnet.Automation.Town.HireWithSaleGold? other) -> bool
+D2Dotnet.Automation.Town.HireWithSaleGold.HireWithSaleGold() -> void
+D2Dotnet.Automation.Town.IdentifyItems
+D2Dotnet.Automation.Town.IdentifyItems.<Clone>$() -> D2Dotnet.Automation.Town.IdentifyItems!
+D2Dotnet.Automation.Town.IdentifyItems.Doing.get -> string!
+D2Dotnet.Automation.Town.IdentifyItems.Equals(D2Dotnet.Automation.Town.IdentifyItems? other) -> bool
+D2Dotnet.Automation.Town.IdentifyItems.IdentifyItems() -> void
+D2Dotnet.Automation.Town.IdentifyLeftovers
+D2Dotnet.Automation.Town.IdentifyLeftovers.<Clone>$() -> D2Dotnet.Automation.Town.IdentifyLeftovers!
+D2Dotnet.Automation.Town.IdentifyLeftovers.Doing.get -> string!
+D2Dotnet.Automation.Town.IdentifyLeftovers.Equals(D2Dotnet.Automation.Town.IdentifyLeftovers? other) -> bool
+D2Dotnet.Automation.Town.IdentifyLeftovers.IdentifyLeftovers() -> void
+D2Dotnet.Automation.Town.IdentifyServiceHandler
+D2Dotnet.Automation.Town.LootSaleHandler
+D2Dotnet.Automation.Town.MercenaryServiceHandler
+D2Dotnet.Automation.Town.PickUpCorpseInTown
+D2Dotnet.Automation.Town.PickUpCorpseInTown.<Clone>$() -> D2Dotnet.Automation.Town.PickUpCorpseInTown!
+D2Dotnet.Automation.Town.PickUpCorpseInTown.Doing.get -> string!
+D2Dotnet.Automation.Town.PickUpCorpseInTown.Equals(D2Dotnet.Automation.Town.PickUpCorpseInTown? other) -> bool
+D2Dotnet.Automation.Town.PickUpCorpseInTown.PickUpCorpseInTown() -> void
+D2Dotnet.Automation.Town.RepairGear
+D2Dotnet.Automation.Town.RepairGear.<Clone>$() -> D2Dotnet.Automation.Town.RepairGear!
+D2Dotnet.Automation.Town.RepairGear.Doing.get -> string!
+D2Dotnet.Automation.Town.RepairGear.Equals(D2Dotnet.Automation.Town.RepairGear? other) -> bool
+D2Dotnet.Automation.Town.RepairGear.RepairGear() -> void
+D2Dotnet.Automation.Town.RepairServiceHandler
+D2Dotnet.Automation.Town.RestockServiceHandler
+D2Dotnet.Automation.Town.SeeToAmmunition
+D2Dotnet.Automation.Town.SeeToAmmunition.<Clone>$() -> D2Dotnet.Automation.Town.SeeToAmmunition!
+D2Dotnet.Automation.Town.SeeToAmmunition.Doing.get -> string!
+D2Dotnet.Automation.Town.SeeToAmmunition.Equals(D2Dotnet.Automation.Town.SeeToAmmunition? other) -> bool
+D2Dotnet.Automation.Town.SeeToAmmunition.SeeToAmmunition() -> void
+D2Dotnet.Automation.Town.SellForReserve
+D2Dotnet.Automation.Town.SellForReserve.<Clone>$() -> D2Dotnet.Automation.Town.SellForReserve!
+D2Dotnet.Automation.Town.SellForReserve.Doing.get -> string!
+D2Dotnet.Automation.Town.SellForReserve.Equals(D2Dotnet.Automation.Town.SellForReserve? other) -> bool
+D2Dotnet.Automation.Town.SellForReserve.SellForReserve() -> void
+D2Dotnet.Automation.Town.SellItems
+D2Dotnet.Automation.Town.SellItems.<Clone>$() -> D2Dotnet.Automation.Town.SellItems!
+D2Dotnet.Automation.Town.SellItems.Deconstruct(out System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Items) -> void
+D2Dotnet.Automation.Town.SellItems.Doing.get -> string!
+D2Dotnet.Automation.Town.SellItems.Equals(D2Dotnet.Automation.Town.SellItems? other) -> bool
+D2Dotnet.Automation.Town.SellItems.Items.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>!
+D2Dotnet.Automation.Town.SellItems.Items.init -> void
+D2Dotnet.Automation.Town.SellItems.SellItems(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! Items) -> void
+D2Dotnet.Automation.Town.SellLoot
+D2Dotnet.Automation.Town.SellLoot.<Clone>$() -> D2Dotnet.Automation.Town.SellLoot!
+D2Dotnet.Automation.Town.SellLoot.Doing.get -> string!
+D2Dotnet.Automation.Town.SellLoot.Equals(D2Dotnet.Automation.Town.SellLoot? other) -> bool
+D2Dotnet.Automation.Town.SellLoot.SellLoot() -> void
+D2Dotnet.Automation.Town.SellLootToSmith
+D2Dotnet.Automation.Town.SellLootToSmith.<Clone>$() -> D2Dotnet.Automation.Town.SellLootToSmith!
+D2Dotnet.Automation.Town.SellLootToSmith.Doing.get -> string!
+D2Dotnet.Automation.Town.SellLootToSmith.Equals(D2Dotnet.Automation.Town.SellLootToSmith? other) -> bool
+D2Dotnet.Automation.Town.SellLootToSmith.SellLootToSmith() -> void
+D2Dotnet.Automation.Town.StashGold
+D2Dotnet.Automation.Town.StashGold.<Clone>$() -> D2Dotnet.Automation.Town.StashGold!
+D2Dotnet.Automation.Town.StashGold.Doing.get -> string!
+D2Dotnet.Automation.Town.StashGold.Equals(D2Dotnet.Automation.Town.StashGold? other) -> bool
+D2Dotnet.Automation.Town.StashGold.StashGold() -> void
+D2Dotnet.Automation.Town.TopUpPotions
+D2Dotnet.Automation.Town.TopUpPotions.<Clone>$() -> D2Dotnet.Automation.Town.TopUpPotions!
+D2Dotnet.Automation.Town.TopUpPotions.Doing.get -> string!
+D2Dotnet.Automation.Town.TopUpPotions.Equals(D2Dotnet.Automation.Town.TopUpPotions? other) -> bool
+D2Dotnet.Automation.Town.TopUpPotions.TopUpPotions() -> void
+D2Dotnet.Automation.Town.TownSellerHandler
+D2Dotnet.Automation.Town.TownServiceRoles.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Town.TownServiceRoles.Room.get -> D2Dotnet.Automation.Items.InventoryKeeper!
+D2Dotnet.Automation.Town.TownServiceRoles.TownServiceRoles(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Survival.FieldMode! field, D2Dotnet.Automation.Items.ICarriedItems! carried, D2Dotnet.Automation.Items.ICursorClearer! cursor, D2Dotnet.Automation.Items.InventoryKeeper! room, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, D2Dotnet.Automation.Items.CursorStower! stower, System.Lazy<D2Dotnet.Automation.Interaction.IObjectUse!>! objects, System.Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!>! dialogs, System.Lazy<D2Dotnet.Automation.Interaction.LootCollector!>! loot, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, Wolverine.IMessageBus! bus) -> void
+D2Dotnet.Automation.Town.TownVisitEndsHandler
+D2Dotnet.Automation.Town.UpgradeInCube
+D2Dotnet.Automation.Town.UpgradeInCube.<Clone>$() -> D2Dotnet.Automation.Town.UpgradeInCube!
+D2Dotnet.Automation.Town.UpgradeInCube.Doing.get -> string!
+D2Dotnet.Automation.Town.UpgradeInCube.Equals(D2Dotnet.Automation.Town.UpgradeInCube? other) -> bool
+D2Dotnet.Automation.Town.UpgradeInCube.UpgradeInCube() -> void
+D2Dotnet.Automation.Town.WithdrawForPotions
+D2Dotnet.Automation.Town.WithdrawForPotions.<Clone>$() -> D2Dotnet.Automation.Town.WithdrawForPotions!
+D2Dotnet.Automation.Town.WithdrawForPotions.Doing.get -> string!
+D2Dotnet.Automation.Town.WithdrawForPotions.Equals(D2Dotnet.Automation.Town.WithdrawForPotions? other) -> bool
+D2Dotnet.Automation.Town.WithdrawForPotions.WithdrawForPotions() -> void
+D2Dotnet.Automation.Town.WithdrawGold
+D2Dotnet.Automation.Town.WithdrawGold.<Clone>$() -> D2Dotnet.Automation.Town.WithdrawGold!
+D2Dotnet.Automation.Town.WithdrawGold.Amount.get -> int?
+D2Dotnet.Automation.Town.WithdrawGold.Amount.init -> void
+D2Dotnet.Automation.Town.WithdrawGold.Deconstruct(out int? Amount) -> void
+D2Dotnet.Automation.Town.WithdrawGold.Doing.get -> string!
+D2Dotnet.Automation.Town.WithdrawGold.Equals(D2Dotnet.Automation.Town.WithdrawGold? other) -> bool
+D2Dotnet.Automation.Town.WithdrawGold.WithdrawGold(int? Amount = null) -> void
+override D2Dotnet.Automation.Items.CraftItems.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.CraftItems.GetHashCode() -> int
+override D2Dotnet.Automation.Items.CraftItems.ToString() -> string!
+override D2Dotnet.Automation.Items.HuntBases.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.HuntBases.GetHashCode() -> int
+override D2Dotnet.Automation.Items.HuntBases.ToString() -> string!
+override D2Dotnet.Automation.Items.InspectShops.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.InspectShops.GetHashCode() -> int
+override D2Dotnet.Automation.Items.InspectShops.ToString() -> string!
+override D2Dotnet.Automation.Items.KeepReserve.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.KeepReserve.GetHashCode() -> int
+override D2Dotnet.Automation.Items.KeepReserve.ToString() -> string!
+override D2Dotnet.Automation.Items.MakeRoom.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.MakeRoom.GetHashCode() -> int
+override D2Dotnet.Automation.Items.MakeRoom.ToString() -> string!
+override D2Dotnet.Automation.Items.MakeRuneword.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.MakeRuneword.GetHashCode() -> int
+override D2Dotnet.Automation.Items.MakeRuneword.ToString() -> string!
+override D2Dotnet.Automation.Items.MakeRunewords.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.MakeRunewords.GetHashCode() -> int
+override D2Dotnet.Automation.Items.MakeRunewords.ToString() -> string!
+override D2Dotnet.Automation.Items.MergeKeys.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.MergeKeys.GetHashCode() -> int
+override D2Dotnet.Automation.Items.MergeKeys.ToString() -> string!
+override D2Dotnet.Automation.Items.PackInventory.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.PackInventory.GetHashCode() -> int
+override D2Dotnet.Automation.Items.PackInventory.ToString() -> string!
+override D2Dotnet.Automation.Items.SocketInCube.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.SocketInCube.GetHashCode() -> int
+override D2Dotnet.Automation.Items.SocketInCube.ToString() -> string!
+override D2Dotnet.Automation.Items.WearOnSwap.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WearOnSwap.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WearOnSwap.ToString() -> string!
+override D2Dotnet.Automation.Items.WearPair.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WearPair.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WearPair.ToString() -> string!
+override D2Dotnet.Automation.Items.WearSetGroup.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WearSetGroup.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WearSetGroup.ToString() -> string!
+override D2Dotnet.Automation.Items.WearUpgrades.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Items.WearUpgrades.GetHashCode() -> int
+override D2Dotnet.Automation.Items.WearUpgrades.ToString() -> string!
+override D2Dotnet.Automation.Survival.RefillBelt.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Survival.RefillBelt.GetHashCode() -> int
+override D2Dotnet.Automation.Survival.RefillBelt.ToString() -> string!
+override D2Dotnet.Automation.Town.BringGoldWithinReach.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.BringGoldWithinReach.GetHashCode() -> int
+override D2Dotnet.Automation.Town.BringGoldWithinReach.ToString() -> string!
+override D2Dotnet.Automation.Town.BuyKeys.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.BuyKeys.GetHashCode() -> int
+override D2Dotnet.Automation.Town.BuyKeys.ToString() -> string!
+override D2Dotnet.Automation.Town.BuyMissingGear.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.BuyMissingGear.GetHashCode() -> int
+override D2Dotnet.Automation.Town.BuyMissingGear.ToString() -> string!
+override D2Dotnet.Automation.Town.BuyPotions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.BuyPotions.GetHashCode() -> int
+override D2Dotnet.Automation.Town.BuyPotions.ToString() -> string!
+override D2Dotnet.Automation.Town.CubeRejuvenations.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.CubeRejuvenations.GetHashCode() -> int
+override D2Dotnet.Automation.Town.CubeRejuvenations.ToString() -> string!
+override D2Dotnet.Automation.Town.FreeBeltForHealing.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.FreeBeltForHealing.GetHashCode() -> int
+override D2Dotnet.Automation.Town.FreeBeltForHealing.ToString() -> string!
+override D2Dotnet.Automation.Town.Gamble.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.Gamble.GetHashCode() -> int
+override D2Dotnet.Automation.Town.Gamble.ToString() -> string!
+override D2Dotnet.Automation.Town.GearMercenary.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.GearMercenary.GetHashCode() -> int
+override D2Dotnet.Automation.Town.GearMercenary.ToString() -> string!
+override D2Dotnet.Automation.Town.HireMercenary.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.HireMercenary.GetHashCode() -> int
+override D2Dotnet.Automation.Town.HireMercenary.ToString() -> string!
+override D2Dotnet.Automation.Town.HireWithSaleGold.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.HireWithSaleGold.GetHashCode() -> int
+override D2Dotnet.Automation.Town.HireWithSaleGold.ToString() -> string!
+override D2Dotnet.Automation.Town.IdentifyItems.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.IdentifyItems.GetHashCode() -> int
+override D2Dotnet.Automation.Town.IdentifyItems.ToString() -> string!
+override D2Dotnet.Automation.Town.IdentifyLeftovers.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.IdentifyLeftovers.GetHashCode() -> int
+override D2Dotnet.Automation.Town.IdentifyLeftovers.ToString() -> string!
+override D2Dotnet.Automation.Town.PickUpCorpseInTown.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.PickUpCorpseInTown.GetHashCode() -> int
+override D2Dotnet.Automation.Town.PickUpCorpseInTown.ToString() -> string!
+override D2Dotnet.Automation.Town.RepairGear.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.RepairGear.GetHashCode() -> int
+override D2Dotnet.Automation.Town.RepairGear.ToString() -> string!
+override D2Dotnet.Automation.Town.SeeToAmmunition.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.SeeToAmmunition.GetHashCode() -> int
+override D2Dotnet.Automation.Town.SeeToAmmunition.ToString() -> string!
+override D2Dotnet.Automation.Town.SellForReserve.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.SellForReserve.GetHashCode() -> int
+override D2Dotnet.Automation.Town.SellForReserve.ToString() -> string!
+override D2Dotnet.Automation.Town.SellItems.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.SellItems.GetHashCode() -> int
+override D2Dotnet.Automation.Town.SellItems.ToString() -> string!
+override D2Dotnet.Automation.Town.SellLoot.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.SellLoot.GetHashCode() -> int
+override D2Dotnet.Automation.Town.SellLoot.ToString() -> string!
+override D2Dotnet.Automation.Town.SellLootToSmith.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.SellLootToSmith.GetHashCode() -> int
+override D2Dotnet.Automation.Town.SellLootToSmith.ToString() -> string!
+override D2Dotnet.Automation.Town.StashGold.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.StashGold.GetHashCode() -> int
+override D2Dotnet.Automation.Town.StashGold.ToString() -> string!
+override D2Dotnet.Automation.Town.TopUpPotions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.TopUpPotions.GetHashCode() -> int
+override D2Dotnet.Automation.Town.TopUpPotions.ToString() -> string!
+override D2Dotnet.Automation.Town.UpgradeInCube.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.UpgradeInCube.GetHashCode() -> int
+override D2Dotnet.Automation.Town.UpgradeInCube.ToString() -> string!
+override D2Dotnet.Automation.Town.WithdrawForPotions.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.WithdrawForPotions.GetHashCode() -> int
+override D2Dotnet.Automation.Town.WithdrawForPotions.ToString() -> string!
+override D2Dotnet.Automation.Town.WithdrawGold.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.WithdrawGold.GetHashCode() -> int
+override D2Dotnet.Automation.Town.WithdrawGold.ToString() -> string!
+static D2Dotnet.Automation.Items.BaseHunterHandler.Handle(D2Dotnet.Automation.Items.HuntBases! command, D2Dotnet.Automation.Items.BaseHunter! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.BaseHunterHandler.Handle(D2Dotnet.Automation.Items.InspectShops! command, D2Dotnet.Automation.Items.BaseHunter! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.CraftItems.operator !=(D2Dotnet.Automation.Items.CraftItems? left, D2Dotnet.Automation.Items.CraftItems? right) -> bool
+static D2Dotnet.Automation.Items.CraftItems.operator ==(D2Dotnet.Automation.Items.CraftItems? left, D2Dotnet.Automation.Items.CraftItems? right) -> bool
+static D2Dotnet.Automation.Items.GearWearerHandler.Handle(D2Dotnet.Automation.Items.WearOnSwap! command, D2Dotnet.Automation.Items.GearWearer! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.GearWearerHandler.Handle(D2Dotnet.Automation.Items.WearPair! command, D2Dotnet.Automation.Items.GearWearer! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.GearWearerHandler.Handle(D2Dotnet.Automation.Items.WearSetGroup! command, D2Dotnet.Automation.Items.GearWearer! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.GearWearerHandler.Handle(D2Dotnet.Automation.Items.WearUpgrades! command, D2Dotnet.Automation.Items.GearWearer! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Items.HuntBases.operator !=(D2Dotnet.Automation.Items.HuntBases? left, D2Dotnet.Automation.Items.HuntBases? right) -> bool
+static D2Dotnet.Automation.Items.HuntBases.operator ==(D2Dotnet.Automation.Items.HuntBases? left, D2Dotnet.Automation.Items.HuntBases? right) -> bool
+static D2Dotnet.Automation.Items.InspectShops.operator !=(D2Dotnet.Automation.Items.InspectShops? left, D2Dotnet.Automation.Items.InspectShops? right) -> bool
+static D2Dotnet.Automation.Items.InspectShops.operator ==(D2Dotnet.Automation.Items.InspectShops? left, D2Dotnet.Automation.Items.InspectShops? right) -> bool
+static D2Dotnet.Automation.Items.InventoryPackerHandler.Handle(D2Dotnet.Automation.Items.KeepReserve! command, D2Dotnet.Automation.Items.InventoryPacker! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Items.InventoryPackerHandler.Handle(D2Dotnet.Automation.Items.MergeKeys! command, D2Dotnet.Automation.Items.InventoryPacker! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Items.InventoryPackerHandler.Handle(D2Dotnet.Automation.Items.PackInventory! command, D2Dotnet.Automation.Items.InventoryPacker! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Items.ItemCrafterHandler.Handle(D2Dotnet.Automation.Items.CraftItems! command, D2Dotnet.Automation.Items.ItemCrafter! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.KeepReserve.operator !=(D2Dotnet.Automation.Items.KeepReserve? left, D2Dotnet.Automation.Items.KeepReserve? right) -> bool
+static D2Dotnet.Automation.Items.KeepReserve.operator ==(D2Dotnet.Automation.Items.KeepReserve? left, D2Dotnet.Automation.Items.KeepReserve? right) -> bool
+static D2Dotnet.Automation.Items.MakeRoom.operator !=(D2Dotnet.Automation.Items.MakeRoom? left, D2Dotnet.Automation.Items.MakeRoom? right) -> bool
+static D2Dotnet.Automation.Items.MakeRoom.operator ==(D2Dotnet.Automation.Items.MakeRoom? left, D2Dotnet.Automation.Items.MakeRoom? right) -> bool
+static D2Dotnet.Automation.Items.MakeRoomHandler.Handle(D2Dotnet.Automation.Items.MakeRoom! command, D2Dotnet.Automation.Items.InventoryKeeper! keeper, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Items.MakeRuneword.operator !=(D2Dotnet.Automation.Items.MakeRuneword? left, D2Dotnet.Automation.Items.MakeRuneword? right) -> bool
+static D2Dotnet.Automation.Items.MakeRuneword.operator ==(D2Dotnet.Automation.Items.MakeRuneword? left, D2Dotnet.Automation.Items.MakeRuneword? right) -> bool
+static D2Dotnet.Automation.Items.MakeRunewords.operator !=(D2Dotnet.Automation.Items.MakeRunewords? left, D2Dotnet.Automation.Items.MakeRunewords? right) -> bool
+static D2Dotnet.Automation.Items.MakeRunewords.operator ==(D2Dotnet.Automation.Items.MakeRunewords? left, D2Dotnet.Automation.Items.MakeRunewords? right) -> bool
+static D2Dotnet.Automation.Items.MergeKeys.operator !=(D2Dotnet.Automation.Items.MergeKeys? left, D2Dotnet.Automation.Items.MergeKeys? right) -> bool
+static D2Dotnet.Automation.Items.MergeKeys.operator ==(D2Dotnet.Automation.Items.MergeKeys? left, D2Dotnet.Automation.Items.MergeKeys? right) -> bool
+static D2Dotnet.Automation.Items.PackInventory.operator !=(D2Dotnet.Automation.Items.PackInventory? left, D2Dotnet.Automation.Items.PackInventory? right) -> bool
+static D2Dotnet.Automation.Items.PackInventory.operator ==(D2Dotnet.Automation.Items.PackInventory? left, D2Dotnet.Automation.Items.PackInventory? right) -> bool
+static D2Dotnet.Automation.Items.RunewordCrafterHandler.Handle(D2Dotnet.Automation.Items.MakeRuneword! command, D2Dotnet.Automation.Items.RunewordCrafter! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.RunewordCrafterHandler.Handle(D2Dotnet.Automation.Items.MakeRunewords! command, D2Dotnet.Automation.Items.RunewordCrafter! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.RunewordCrafterHandler.Handle(D2Dotnet.Automation.Items.SocketInCube! command, D2Dotnet.Automation.Items.RunewordCrafter! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Items.SocketInCube.operator !=(D2Dotnet.Automation.Items.SocketInCube? left, D2Dotnet.Automation.Items.SocketInCube? right) -> bool
+static D2Dotnet.Automation.Items.SocketInCube.operator ==(D2Dotnet.Automation.Items.SocketInCube? left, D2Dotnet.Automation.Items.SocketInCube? right) -> bool
+static D2Dotnet.Automation.Items.WearOnSwap.operator !=(D2Dotnet.Automation.Items.WearOnSwap? left, D2Dotnet.Automation.Items.WearOnSwap? right) -> bool
+static D2Dotnet.Automation.Items.WearOnSwap.operator ==(D2Dotnet.Automation.Items.WearOnSwap? left, D2Dotnet.Automation.Items.WearOnSwap? right) -> bool
+static D2Dotnet.Automation.Items.WearPair.operator !=(D2Dotnet.Automation.Items.WearPair? left, D2Dotnet.Automation.Items.WearPair? right) -> bool
+static D2Dotnet.Automation.Items.WearPair.operator ==(D2Dotnet.Automation.Items.WearPair? left, D2Dotnet.Automation.Items.WearPair? right) -> bool
+static D2Dotnet.Automation.Items.WearSetGroup.operator !=(D2Dotnet.Automation.Items.WearSetGroup? left, D2Dotnet.Automation.Items.WearSetGroup? right) -> bool
+static D2Dotnet.Automation.Items.WearSetGroup.operator ==(D2Dotnet.Automation.Items.WearSetGroup? left, D2Dotnet.Automation.Items.WearSetGroup? right) -> bool
+static D2Dotnet.Automation.Items.WearUpgrades.operator !=(D2Dotnet.Automation.Items.WearUpgrades? left, D2Dotnet.Automation.Items.WearUpgrades? right) -> bool
+static D2Dotnet.Automation.Items.WearUpgrades.operator ==(D2Dotnet.Automation.Items.WearUpgrades? left, D2Dotnet.Automation.Items.WearUpgrades? right) -> bool
+static D2Dotnet.Automation.Survival.BeltRefillerHandler.Handle(D2Dotnet.Automation.Survival.RefillBelt! command, D2Dotnet.Automation.Survival.BeltRefiller! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static D2Dotnet.Automation.Survival.RefillBelt.operator !=(D2Dotnet.Automation.Survival.RefillBelt? left, D2Dotnet.Automation.Survival.RefillBelt? right) -> bool
+static D2Dotnet.Automation.Survival.RefillBelt.operator ==(D2Dotnet.Automation.Survival.RefillBelt? left, D2Dotnet.Automation.Survival.RefillBelt? right) -> bool
+static D2Dotnet.Automation.Town.BeltStockerHandler.Handle(D2Dotnet.Automation.Town.FreeBeltForHealing! command, D2Dotnet.Automation.Town.BeltStocker! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.BeltStockerHandler.Handle(D2Dotnet.Automation.Town.TopUpPotions! command, D2Dotnet.Automation.Town.BeltStocker! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.BringGoldWithinReach.operator !=(D2Dotnet.Automation.Town.BringGoldWithinReach? left, D2Dotnet.Automation.Town.BringGoldWithinReach? right) -> bool
+static D2Dotnet.Automation.Town.BringGoldWithinReach.operator ==(D2Dotnet.Automation.Town.BringGoldWithinReach? left, D2Dotnet.Automation.Town.BringGoldWithinReach? right) -> bool
+static D2Dotnet.Automation.Town.BuyKeys.operator !=(D2Dotnet.Automation.Town.BuyKeys? left, D2Dotnet.Automation.Town.BuyKeys? right) -> bool
+static D2Dotnet.Automation.Town.BuyKeys.operator ==(D2Dotnet.Automation.Town.BuyKeys? left, D2Dotnet.Automation.Town.BuyKeys? right) -> bool
+static D2Dotnet.Automation.Town.BuyMissingGear.operator !=(D2Dotnet.Automation.Town.BuyMissingGear? left, D2Dotnet.Automation.Town.BuyMissingGear? right) -> bool
+static D2Dotnet.Automation.Town.BuyMissingGear.operator ==(D2Dotnet.Automation.Town.BuyMissingGear? left, D2Dotnet.Automation.Town.BuyMissingGear? right) -> bool
+static D2Dotnet.Automation.Town.BuyPotions.operator !=(D2Dotnet.Automation.Town.BuyPotions? left, D2Dotnet.Automation.Town.BuyPotions? right) -> bool
+static D2Dotnet.Automation.Town.BuyPotions.operator ==(D2Dotnet.Automation.Town.BuyPotions? left, D2Dotnet.Automation.Town.BuyPotions? right) -> bool
+static D2Dotnet.Automation.Town.CubeRejuvenations.operator !=(D2Dotnet.Automation.Town.CubeRejuvenations? left, D2Dotnet.Automation.Town.CubeRejuvenations? right) -> bool
+static D2Dotnet.Automation.Town.CubeRejuvenations.operator ==(D2Dotnet.Automation.Town.CubeRejuvenations? left, D2Dotnet.Automation.Town.CubeRejuvenations? right) -> bool
+static D2Dotnet.Automation.Town.CubeUpgradesHandler.Handle(D2Dotnet.Automation.Town.UpgradeInCube! command, D2Dotnet.Automation.Town.CubeUpgrades! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.FreeBeltForHealing.operator !=(D2Dotnet.Automation.Town.FreeBeltForHealing? left, D2Dotnet.Automation.Town.FreeBeltForHealing? right) -> bool
+static D2Dotnet.Automation.Town.FreeBeltForHealing.operator ==(D2Dotnet.Automation.Town.FreeBeltForHealing? left, D2Dotnet.Automation.Town.FreeBeltForHealing? right) -> bool
+static D2Dotnet.Automation.Town.Gamble.operator !=(D2Dotnet.Automation.Town.Gamble? left, D2Dotnet.Automation.Town.Gamble? right) -> bool
+static D2Dotnet.Automation.Town.Gamble.operator ==(D2Dotnet.Automation.Town.Gamble? left, D2Dotnet.Automation.Town.Gamble? right) -> bool
+static D2Dotnet.Automation.Town.GambleServiceHandler.Handle(D2Dotnet.Automation.Town.Gamble! command, D2Dotnet.Automation.Town.GambleService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.GearMercenary.operator !=(D2Dotnet.Automation.Town.GearMercenary? left, D2Dotnet.Automation.Town.GearMercenary? right) -> bool
+static D2Dotnet.Automation.Town.GearMercenary.operator ==(D2Dotnet.Automation.Town.GearMercenary? left, D2Dotnet.Automation.Town.GearMercenary? right) -> bool
+static D2Dotnet.Automation.Town.GearShopperHandler.Handle(D2Dotnet.Automation.Town.BuyMissingGear! command, D2Dotnet.Automation.Town.GearShopper! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.GearShopperHandler.Handle(D2Dotnet.Automation.Town.SeeToAmmunition! command, D2Dotnet.Automation.Town.GearShopper! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.GoldServiceHandler.Handle(D2Dotnet.Automation.Town.BringGoldWithinReach! command, D2Dotnet.Automation.Town.GoldService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.GoldServiceHandler.Handle(D2Dotnet.Automation.Town.StashGold! command, D2Dotnet.Automation.Town.GoldService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.GoldServiceHandler.Handle(D2Dotnet.Automation.Town.WithdrawForPotions! command, D2Dotnet.Automation.Town.GoldService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.GoldServiceHandler.Handle(D2Dotnet.Automation.Town.WithdrawGold! command, D2Dotnet.Automation.Town.GoldService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.HireMercenary.operator !=(D2Dotnet.Automation.Town.HireMercenary? left, D2Dotnet.Automation.Town.HireMercenary? right) -> bool
+static D2Dotnet.Automation.Town.HireMercenary.operator ==(D2Dotnet.Automation.Town.HireMercenary? left, D2Dotnet.Automation.Town.HireMercenary? right) -> bool
+static D2Dotnet.Automation.Town.HireWithSaleGold.operator !=(D2Dotnet.Automation.Town.HireWithSaleGold? left, D2Dotnet.Automation.Town.HireWithSaleGold? right) -> bool
+static D2Dotnet.Automation.Town.HireWithSaleGold.operator ==(D2Dotnet.Automation.Town.HireWithSaleGold? left, D2Dotnet.Automation.Town.HireWithSaleGold? right) -> bool
+static D2Dotnet.Automation.Town.IdentifyItems.operator !=(D2Dotnet.Automation.Town.IdentifyItems? left, D2Dotnet.Automation.Town.IdentifyItems? right) -> bool
+static D2Dotnet.Automation.Town.IdentifyItems.operator ==(D2Dotnet.Automation.Town.IdentifyItems? left, D2Dotnet.Automation.Town.IdentifyItems? right) -> bool
+static D2Dotnet.Automation.Town.IdentifyLeftovers.operator !=(D2Dotnet.Automation.Town.IdentifyLeftovers? left, D2Dotnet.Automation.Town.IdentifyLeftovers? right) -> bool
+static D2Dotnet.Automation.Town.IdentifyLeftovers.operator ==(D2Dotnet.Automation.Town.IdentifyLeftovers? left, D2Dotnet.Automation.Town.IdentifyLeftovers? right) -> bool
+static D2Dotnet.Automation.Town.IdentifyServiceHandler.Handle(D2Dotnet.Automation.Town.IdentifyItems! command, D2Dotnet.Automation.Town.IdentifyService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.LootSaleHandler.Handle(D2Dotnet.Automation.Town.SellItems! command, D2Dotnet.Automation.Town.LootSale! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.LootSaleHandler.Handle(D2Dotnet.Automation.Town.SellLootToSmith! command, D2Dotnet.Automation.Town.LootSale! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<int>!
+static D2Dotnet.Automation.Town.MercenaryServiceHandler.Handle(D2Dotnet.Automation.Town.GearMercenary! command, D2Dotnet.Automation.Town.MercenaryService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.MercenaryServiceHandler.Handle(D2Dotnet.Automation.Town.HireMercenary! command, D2Dotnet.Automation.Town.MercenaryService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.MercenaryServiceHandler.Handle(D2Dotnet.Automation.Town.HireWithSaleGold! command, D2Dotnet.Automation.Town.MercenaryService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.PickUpCorpseInTown.operator !=(D2Dotnet.Automation.Town.PickUpCorpseInTown? left, D2Dotnet.Automation.Town.PickUpCorpseInTown? right) -> bool
+static D2Dotnet.Automation.Town.PickUpCorpseInTown.operator ==(D2Dotnet.Automation.Town.PickUpCorpseInTown? left, D2Dotnet.Automation.Town.PickUpCorpseInTown? right) -> bool
+static D2Dotnet.Automation.Town.RepairGear.operator !=(D2Dotnet.Automation.Town.RepairGear? left, D2Dotnet.Automation.Town.RepairGear? right) -> bool
+static D2Dotnet.Automation.Town.RepairGear.operator ==(D2Dotnet.Automation.Town.RepairGear? left, D2Dotnet.Automation.Town.RepairGear? right) -> bool
+static D2Dotnet.Automation.Town.RepairServiceHandler.Handle(D2Dotnet.Automation.Town.RepairGear! command, D2Dotnet.Automation.Town.RepairService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.RestockServiceHandler.Handle(D2Dotnet.Automation.Town.BuyKeys! command, D2Dotnet.Automation.Town.RestockService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.RestockServiceHandler.Handle(D2Dotnet.Automation.Town.BuyPotions! command, D2Dotnet.Automation.Town.RestockService! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.RestockServiceHandler.Handle(D2Dotnet.Automation.Town.CubeRejuvenations! command, D2Dotnet.Automation.Town.RestockService! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.SeeToAmmunition.operator !=(D2Dotnet.Automation.Town.SeeToAmmunition? left, D2Dotnet.Automation.Town.SeeToAmmunition? right) -> bool
+static D2Dotnet.Automation.Town.SeeToAmmunition.operator ==(D2Dotnet.Automation.Town.SeeToAmmunition? left, D2Dotnet.Automation.Town.SeeToAmmunition? right) -> bool
+static D2Dotnet.Automation.Town.SellForReserve.operator !=(D2Dotnet.Automation.Town.SellForReserve? left, D2Dotnet.Automation.Town.SellForReserve? right) -> bool
+static D2Dotnet.Automation.Town.SellForReserve.operator ==(D2Dotnet.Automation.Town.SellForReserve? left, D2Dotnet.Automation.Town.SellForReserve? right) -> bool
+static D2Dotnet.Automation.Town.SellItems.operator !=(D2Dotnet.Automation.Town.SellItems? left, D2Dotnet.Automation.Town.SellItems? right) -> bool
+static D2Dotnet.Automation.Town.SellItems.operator ==(D2Dotnet.Automation.Town.SellItems? left, D2Dotnet.Automation.Town.SellItems? right) -> bool
+static D2Dotnet.Automation.Town.SellLoot.operator !=(D2Dotnet.Automation.Town.SellLoot? left, D2Dotnet.Automation.Town.SellLoot? right) -> bool
+static D2Dotnet.Automation.Town.SellLoot.operator ==(D2Dotnet.Automation.Town.SellLoot? left, D2Dotnet.Automation.Town.SellLoot? right) -> bool
+static D2Dotnet.Automation.Town.SellLootToSmith.operator !=(D2Dotnet.Automation.Town.SellLootToSmith? left, D2Dotnet.Automation.Town.SellLootToSmith? right) -> bool
+static D2Dotnet.Automation.Town.SellLootToSmith.operator ==(D2Dotnet.Automation.Town.SellLootToSmith? left, D2Dotnet.Automation.Town.SellLootToSmith? right) -> bool
+static D2Dotnet.Automation.Town.StashGold.operator !=(D2Dotnet.Automation.Town.StashGold? left, D2Dotnet.Automation.Town.StashGold? right) -> bool
+static D2Dotnet.Automation.Town.StashGold.operator ==(D2Dotnet.Automation.Town.StashGold? left, D2Dotnet.Automation.Town.StashGold? right) -> bool
+static D2Dotnet.Automation.Town.TopUpPotions.operator !=(D2Dotnet.Automation.Town.TopUpPotions? left, D2Dotnet.Automation.Town.TopUpPotions? right) -> bool
+static D2Dotnet.Automation.Town.TopUpPotions.operator ==(D2Dotnet.Automation.Town.TopUpPotions? left, D2Dotnet.Automation.Town.TopUpPotions? right) -> bool
+static D2Dotnet.Automation.Town.TownSellerHandler.Handle(D2Dotnet.Automation.Town.IdentifyLeftovers! command, D2Dotnet.Automation.Town.TownSeller! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.TownSellerHandler.Handle(D2Dotnet.Automation.Town.SellForReserve! command, D2Dotnet.Automation.Town.TownSeller! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.TownSellerHandler.Handle(D2Dotnet.Automation.Town.SellLoot! command, D2Dotnet.Automation.Town.TownSeller! service, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.TownVisitEndsHandler.Handle(D2Dotnet.Automation.Town.PickUpCorpseInTown! command, D2Dotnet.Automation.Town.TownVisitEnds! service, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Town.UpgradeInCube.operator !=(D2Dotnet.Automation.Town.UpgradeInCube? left, D2Dotnet.Automation.Town.UpgradeInCube? right) -> bool
+static D2Dotnet.Automation.Town.UpgradeInCube.operator ==(D2Dotnet.Automation.Town.UpgradeInCube? left, D2Dotnet.Automation.Town.UpgradeInCube? right) -> bool
+static D2Dotnet.Automation.Town.WithdrawForPotions.operator !=(D2Dotnet.Automation.Town.WithdrawForPotions? left, D2Dotnet.Automation.Town.WithdrawForPotions? right) -> bool
+static D2Dotnet.Automation.Town.WithdrawForPotions.operator ==(D2Dotnet.Automation.Town.WithdrawForPotions? left, D2Dotnet.Automation.Town.WithdrawForPotions? right) -> bool
+static D2Dotnet.Automation.Town.WithdrawGold.operator !=(D2Dotnet.Automation.Town.WithdrawGold? left, D2Dotnet.Automation.Town.WithdrawGold? right) -> bool
+static D2Dotnet.Automation.Town.WithdrawGold.operator ==(D2Dotnet.Automation.Town.WithdrawGold? left, D2Dotnet.Automation.Town.WithdrawGold? right) -> bool

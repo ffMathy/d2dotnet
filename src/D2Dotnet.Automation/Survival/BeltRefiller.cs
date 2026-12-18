@@ -99,7 +99,7 @@ public sealed partial class BeltRefiller : IBeltRefill
     /// <param name="ui">The panels' clicks (the town chores' own, each with the calibration it loaded).</param>
     /// <param name="cancellationToken">Stops the waits.</param>
     /// <returns>How many potions moved.</returns>
-    public async Task<int> RefillBeltAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<int> RefillBeltAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var inventory = _reader.ReadInventory();

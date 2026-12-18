@@ -36,7 +36,7 @@ public sealed partial class GearWearer
     private readonly KeyBindingsCache _keys;
     private readonly GearEvaluator _rules;
     private readonly InventoryPanel _inventory;
-    private readonly StashService _stash;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly WeaponSkills _weapons;
     private readonly ICharacterProfileProvider _profiles;
     private readonly TownServiceRoles _roles;
@@ -50,13 +50,13 @@ public sealed partial class GearWearer
     /// <param name="keys">The game's key bindings.</param>
     /// <param name="rules">The gear rules: what is an upgrade, what slot it takes, what it replaces.</param>
     /// <param name="inventory">The inventory panel (opened, and where an item is clicked).</param>
-    /// <param name="stash">The stash, for a set's items in it.</param>
+    /// <param name="bus">The commands' bus: a set's items taken from the stash, room made in the bag.</param>
     /// <param name="weapons">The skills her weapon casts, read again once another is in her hands.</param>
     /// <param name="profiles">The class's profile (the curses it wants from the weapon swap).</param>
     /// <param name="roles">Her, the cursor's item stowed, the failures and moments pictured.</param>
     /// <param name="logger">The log lines.</param>
     public GearWearer(GameReader reader, GameDatabase data, IGameInput input, IGameClock clock, KeyBindingsCache keys, GearEvaluator rules,
-        InventoryPanel inventory, StashService stash, WeaponSkills weapons, ICharacterProfileProvider profiles, TownServiceRoles roles,
+        InventoryPanel inventory, Wolverine.IMessageBus bus, WeaponSkills weapons, ICharacterProfileProvider profiles, TownServiceRoles roles,
         ILogger<GearWearer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -66,12 +66,12 @@ public sealed partial class GearWearer
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(rules);
         ArgumentNullException.ThrowIfNull(inventory);
-        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(weapons);
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(roles);
         (_reader, _data, _input, _clock, _keys, _rules) = (reader, data, input, clock, keys, rules);
-        (_inventory, _stash, _weapons, _profiles, _roles) = (inventory, stash, weapons, profiles, roles);
+        (_inventory, _bus, _weapons, _profiles, _roles) = (inventory, bus, weapons, profiles, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -97,7 +97,7 @@ public sealed partial class GearWearer
     /// <summary>Wears the carried items that score better than what is worn: picks the item up, clicks its slot, and puts what comes off back in the inventory.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task WearUpgradesAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task WearUpgradesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         if (Outfits is { } outfits)
@@ -132,7 +132,7 @@ public sealed partial class GearWearer
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> WearPairAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> WearPairAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var player = _roles.Player.Player();
@@ -153,7 +153,7 @@ public sealed partial class GearWearer
 
         Log(_logger, $"The {pair[0].Class} and the {pair[1].Class} together are better than the {old.Class} (the set {_rules.GainOf(pair, player, equipped):+0;-0}).");
         var stashed = pair.Where(i => i.Location == ItemLocation.Stash).ToList();
-        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear together", cancellationToken).ConfigureAwait(false))
+        if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, "to wear together"), cancellationToken).ConfigureAwait(false))
             return false;
         var (width, height) = ItemGrid.SizeOf(old);
         if (Mover is { } mover)
@@ -179,7 +179,7 @@ public sealed partial class GearWearer
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> WearSetGroupAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> WearSetGroupAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var player = _roles.Player.Player();
@@ -193,7 +193,7 @@ public sealed partial class GearWearer
         var gain = _rules.GainOf(group, player, equipped) ?? 0;
         Log(_logger, $"Set items worth wearing together (the set {gain:+0;-0} with them, with their set bonuses): {string.Join(", ", group.Select(i => _data.SetItems.Find(i.FileIndex)?.Name ?? i.Class.ToString()))}.");
         var stashed = group.Where(i => i.Location == ItemLocation.Stash).ToList();
-        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear with the rest of its set", cancellationToken).ConfigureAwait(false))
+        if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, "to wear with the rest of its set"), cancellationToken).ConfigureAwait(false))
             return false;
         _group = group.Select(i => i.Id).ToHashSet();
         foreach (var piece in group)
@@ -287,7 +287,7 @@ public sealed partial class GearWearer
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> WearOnSwapAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> WearOnSwapAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var player = _roles.Player.Player();

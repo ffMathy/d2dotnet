@@ -75,7 +75,7 @@ public sealed class HerWeaponTests
         bot.Carry(ItemId.ShortStaff, new UnitId(8));
         var services = bot.Services(new ListLogger());
         static T Blank<T>() => (T)RuntimeHelpers.GetUninitializedObject(typeof(T)); // (Never asked: only the weapon's chore runs.)
-        var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), Blank<StashService>(),
+        var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), RecordingBus.Of(_ => null),
             Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
             Blank<Automation.Interaction.LootCollector>(), Blank<BeltRefiller>(), bot, services, Blank<GearWearer>(), Blank<GearShopper>(), Blank<InventoryPacker>(),
             Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), new ActivityReporter(), new TownVisitState());

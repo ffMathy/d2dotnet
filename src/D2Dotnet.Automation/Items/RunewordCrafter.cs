@@ -20,7 +20,7 @@ public sealed partial class RunewordCrafter
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly RunewordPlanner _planner;
-    private readonly StashService _stash;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly InventoryPanel _inventory;
     private readonly GameUi _ui;
     private readonly TownServiceRoles _roles;
@@ -33,22 +33,22 @@ public sealed partial class RunewordCrafter
     /// <param name="reader">The inventory.</param>
     /// <param name="clock">The waits.</param>
     /// <param name="planner">The runewords worth making, and the bases refused.</param>
-    /// <param name="stash">The runes taken from the stash.</param>
+    /// <param name="bus">The commands' bus: the runes taken from the stash.</param>
     /// <param name="inventory">The inventory panel.</param>
     /// <param name="ui">The panels' clicks (the bot's own).</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public RunewordCrafter(GameReader reader, IGameClock clock, RunewordPlanner planner, StashService stash, InventoryPanel inventory, GameUi ui,
+    public RunewordCrafter(GameReader reader, IGameClock clock, RunewordPlanner planner, Wolverine.IMessageBus bus, InventoryPanel inventory, GameUi ui,
         TownServiceRoles roles, ILogger<RunewordCrafter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(planner);
-        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(inventory);
         ArgumentNullException.ThrowIfNull(ui);
         ArgumentNullException.ThrowIfNull(roles);
-        (_reader, _clock, _planner, _stash, _inventory, _ui, _roles) = (reader, clock, planner, stash, inventory, ui, roles);
+        (_reader, _clock, _planner, _bus, _inventory, _ui, _roles) = (reader, clock, planner, bus, inventory, ui, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -56,7 +56,7 @@ public sealed partial class RunewordCrafter
     /// In town: every base of hers, carried or on any page of the stash, whose best runeword is worth making gets it: the runes taken from the stash, put in
     /// in order (a rune picked up and put on the base), then worn by the usual upgrade checks. True when one was made.
     /// </summary>
-    public async Task<bool> MakeAllAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> MakeAllAsync(CancellationToken cancellationToken = default)
     {
         var made = false;
         for (var round = 0; round < 4; round++)
@@ -72,7 +72,7 @@ public sealed partial class RunewordCrafter
                 return made;
             if (plan.Base.Location != ItemLocation.Inventory)
             {
-                if (!await _stash.TakeAsync([plan.Base], $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))
+                if (!await _bus.InvokeAsync<bool>(new TakeFromStash([plan.Base], $"for {plan.Runeword.Name}"), cancellationToken).ConfigureAwait(false))
                 {
                     _roles.Proof.Failure($"Runeword: no room in her bag for the {WantedGuard.NameOf(plan.Base)} out of the stash: {plan.Runeword.Name} waits.");
                     return made;
@@ -116,7 +116,7 @@ public sealed partial class RunewordCrafter
     /// sockets. True when it came back with some, the wanted count or not: what it is good for then is planned anew (another
     /// runeword, or sold). Once only: the recipe takes no base with sockets.
     /// </summary>
-    public async Task<bool> SocketInCubeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
+    internal async Task<bool> SocketInCubeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
         if (Cube is null || plan.Base.Info is not { } kind || _planner.RecipeFor(kind) is not { } recipe)
@@ -160,7 +160,7 @@ public sealed partial class RunewordCrafter
             fromStash.AddRange(items.Where(i => i.Location is ItemLocation.Stash or ItemLocation.StackedStash && i.Class == group.Key).Take(Math.Max(0, missing)));
         }
 
-        if (fromStash.Count == 0 || await _stash.TakeAsync(fromStash, why, cancellationToken).ConfigureAwait(false))
+        if (fromStash.Count == 0 || await _bus.InvokeAsync<bool>(new TakeFromStash(fromStash, why), cancellationToken).ConfigureAwait(false))
             return true;
         _roles.Proof.Failure($"Runeword: could not take the {string.Join(", ", fromStash.Select(i => i.Class))} {why} from the stash.");
         return false;
@@ -170,7 +170,7 @@ public sealed partial class RunewordCrafter
     /// In town: <paramref name="plan"/>'s runeword made in its carried base: the runes taken from the stash, put in in order.
     /// True when the base is the runeword after them. (Public from stage 59, for the GameAgent's runeword asked by name.)
     /// </summary>
-    public async Task<bool> MakeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
+    internal async Task<bool> MakeAsync(RunewordPlan plan, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(plan);
         if (!await TakeAsync(plan.Runeword.Runes, $"for {plan.Runeword.Name}", cancellationToken).ConfigureAwait(false))

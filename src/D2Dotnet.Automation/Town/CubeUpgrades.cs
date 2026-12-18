@@ -41,23 +41,23 @@ public sealed partial class CubeUpgrades
 
     private readonly GameReader _reader;
     private readonly ITransmuter _cube;
-    private readonly StashService _stash;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
-    /// <summary>The upgrades made in <paramref name="cube"/>, their inputs taken through <paramref name="stash"/>.</summary>
+    /// <summary>The upgrades made in <paramref name="cube"/>, their inputs taken from the stash through <paramref name="bus"/>.</summary>
     /// <param name="reader">The runes and gems carried and stashed.</param>
     /// <param name="cube">The Horadric Cube.</param>
-    /// <param name="stash">The stash, to take the inputs out.</param>
+    /// <param name="bus">The commands' bus, to take the inputs out of the stash.</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public CubeUpgrades(GameReader reader, ITransmuter cube, StashService stash, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
+    public CubeUpgrades(GameReader reader, ITransmuter cube, Wolverine.IMessageBus bus, TownServiceRoles roles, ILogger<CubeUpgrades>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(cube);
-        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(roles);
-        (_reader, _cube, _stash, _roles) = (reader, cube, stash, roles);
+        (_reader, _cube, _bus, _roles) = (reader, cube, bus, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -120,7 +120,7 @@ public sealed partial class CubeUpgrades
     /// The gems on the way to the perfect one a base's sockets want combined; with the stash full, also combines the surplus runes and gems, carried and stashed. The cube must be carried; the
     /// inputs go in a recipe at a time, taken from the stash when not carried.
     /// </summary>
-    public async Task RunAsync(CancellationToken cancellationToken = default)
+    internal async Task RunAsync(CancellationToken cancellationToken = default)
     {
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return;
@@ -154,7 +154,7 @@ public sealed partial class CubeUpgrades
 
             if (missing.Count > 0)
             {
-                await _stash.TakeAsync(missing, "for the cube", cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync<bool>(new TakeFromStash(missing, "for the cube"), cancellationToken).ConfigureAwait(false);
                 _roles.Panels.ClosePanels();
                 var now = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 if (recipe.Inputs.GroupBy(i => i).Any(k => now.Count(i => i.Class == k.Key) < k.Count()))

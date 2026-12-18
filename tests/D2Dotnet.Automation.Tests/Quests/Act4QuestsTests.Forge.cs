@@ -9,16 +9,6 @@ namespace D2Dotnet.Automation.Tests.Quests;
 // The Hellforge's reward, safe against what comes between the last blow and the pick-up.
 public sealed partial class Act4QuestsTests
 {
-    private sealed class RoomMaker(FakeQuestBot bot) : IRoomMaker
-    {
-        public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
-        {
-            bot.Calls.Add($"MakeRoom {width}x{height}");
-            return Task.CompletedTask;
-        }
-
-        public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) => null;
-    }
 
     [Fact]
     public async Task Before_the_forge_is_struck_the_monsters_about_are_fought_and_room_is_made_for_its_reward()
@@ -26,7 +16,7 @@ public sealed partial class Act4QuestsTests
         var (bot, _, _) = World();
         ForgeWorld(bot);
         bot.Carry(ItemId.MephistosSoulstone);
-        bot.Room = new RoomMaker(bot);
+        bot.Bus = RecordingBus.Of(command => { if (command is Automation.Items.MakeRoom room) bot.Calls.Add($"MakeRoom {room.Width}x{room.Height}"); });
         var fight = bot.OnFight!;
         bot.OnFight = range =>
         {

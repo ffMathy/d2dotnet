@@ -82,7 +82,7 @@ public sealed partial class TownSeller
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     // (Stage 39: the carried gear explained once, the old static _whyLogged, is the SellPolicy's, game-scoped.)
-    public async Task SellAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task SellAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         // (What is kept, and how much of it, is the wish list's: the spare potions and thawing potions of the plan, a stack of
@@ -108,7 +108,7 @@ public sealed partial class TownSeller
         }
 
         await _shops.On(ui).ShownAsync("TownChores.Sell", cancellationToken).ConfigureAwait(false);
-        await _sale.SellInOpenShopAsync(ui, toSell, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new SellItems(toSell), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -119,7 +119,7 @@ public sealed partial class TownSeller
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task SellForReserveAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task SellForReserveAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         if (GivenUpForReserve() is null || !await _shops.OpenTradeAsync(BuyerIn(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -127,7 +127,7 @@ public sealed partial class TownSeller
         await _shops.On(ui).ShownAsync("TownChores.Sell", cancellationToken).ConfigureAwait(false);
         for (var sold = 0; sold < 8 && GivenUpForReserve() is { } item; sold++)
         {
-            await _sale.SellInOpenShopAsync(ui, [item], cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new SellItems([item]), cancellationToken).ConfigureAwait(false);
             if (Carried().Any(i => i.Id == item.Id))
                 break;
         }
@@ -149,10 +149,10 @@ public sealed partial class TownSeller
     /// <summary>The leftovers identified and sold.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task IdentifyLeftoversAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task IdentifyLeftoversAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
-        await _identifier.IdentifyAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new IdentifyItems(), cancellationToken).ConfigureAwait(false);
         await SellAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }

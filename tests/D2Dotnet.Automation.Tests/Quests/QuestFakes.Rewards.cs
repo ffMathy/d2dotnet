@@ -14,8 +14,8 @@ internal sealed partial class FakeQuestBot
     /// <summary>The item Charsi's imbue is for; null: any plain one.</summary>
     public Automation.Items.IImbueBases? ImbueBases { get; set; }
 
-    /// <summary>The room made for a reward; null: none is.</summary>
-    public Automation.Items.IRoomMaker? Room { get; set; }
+    /// <summary>The commands' bus: the room made for a reward; null: none is.</summary>
+    public Wolverine.IMessageBus? Bus { get; set; }
 
     /// <summary>Where what the quests remember is kept; null: nowhere.</summary>
     public Automation.Persistence.DataFolder? Folder { get; set; }

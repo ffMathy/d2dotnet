@@ -24,7 +24,7 @@ public sealed partial class StashService
     /// <param name="incoming">What is to come into the bag, together.</param>
     /// <param name="keep">What stays in the bag in any case.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken = default)
+    internal async Task<bool> ParkForAsync(IReadOnlyList<Item> incoming, IReadOnlySet<UnitId> keep, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(incoming);
         ArgumentNullException.ThrowIfNull(keep);
@@ -64,7 +64,7 @@ public sealed partial class StashService
     /// none waits parked for the next call.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task ReturnParkedAsync(CancellationToken cancellationToken = default)
+    internal async Task ReturnParkedAsync(CancellationToken cancellationToken = default)
     {
         if (_parked.Count == 0)
             return;

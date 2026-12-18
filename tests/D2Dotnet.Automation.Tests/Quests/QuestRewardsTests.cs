@@ -8,21 +8,11 @@ namespace D2Dotnet.Automation.Tests.Quests;
 /// <summary>The rewards' talks, with room made first and what came checked, and the line of what still waits (<see cref="QuestRewards"/>).</summary>
 public sealed class QuestRewardsTests
 {
-    private sealed class RoomMaker(FakeQuestBot bot) : Automation.Items.IRoomMaker
-    {
-        public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
-        {
-            bot.Calls.Add($"MakeRoom {width}x{height}");
-            return Task.CompletedTask;
-        }
-
-        public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) => null;
-    }
 
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(DataFolder? folder = null)
     {
         var bot = new FakeQuestBot(AreaId.Harrogath) { Folder = folder };
-        bot.Room = new RoomMaker(bot);
+        bot.Bus = RecordingBus.Of(command => { if (command is Automation.Items.MakeRoom room) bot.Calls.Add($"MakeRoom {room.Width}x{room.Height}"); });
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
     }

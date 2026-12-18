@@ -186,7 +186,7 @@ public sealed partial class BaseHunter
     /// and orbs are the potion seller's) looked over for what she or the mercenary would wear instead of theirs, clearly
     /// better (a score 5 higher); the best for each slot bought while the repair reserve stays. True when bought.
     /// </summary>
-    public Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default) =>
+    internal Task<bool> InspectShopsAsync(GameUi ui, bool now = false, CancellationToken cancellationToken = default) =>
         InspectAsync(ui, now, NearestFirst(GearVendors()), cancellationToken);
 
     // (Whoever stands by her first, not after a walk to another and back; those out of sight in the town's order.)
@@ -372,7 +372,7 @@ public sealed partial class BaseHunter
     /// and never the sockets wanted is not asked for it again (<see cref="ShopSocketRecord"/>). True when something was
     /// bought.
     /// </summary>
-    public async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> HuntBasesAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var bought = false;
         await Runner.RunAsync(HuntBases(ui, b => bought = b), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -387,7 +387,7 @@ public sealed partial class BaseHunter
     /// <summary><see cref="HuntBasesAsync"/> as a routine: the journeys to the other towns and back nested.</summary>
     /// <param name="ui">The visit's panels.</param>
     /// <param name="done">Told whether something was bought.</param>
-    public Routine HuntBases(GameUi ui, Action<bool> done) => Routines.Do("", ct => HuntBasesCore(ui, done, ct));
+    internal Routine HuntBases(GameUi ui, Action<bool> done) => Routines.Do("", ct => HuntBasesCore(ui, done, ct));
 
     private async Task HuntBasesCore(GameUi ui, Action<bool> done, CancellationToken cancellationToken)
     {

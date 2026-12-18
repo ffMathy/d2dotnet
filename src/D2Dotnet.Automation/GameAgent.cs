@@ -38,14 +38,14 @@ public sealed class GameAgent
     /// <param name="runner">The goal runner, with its interrupt handlers.</param>
     /// <param name="context">The activities' context (the reporter).</param>
     /// <param name="bus">The commands' bus: the healing, the town visit and the town portals (<see cref="HealInTown"/>,
-    /// <see cref="VisitTown"/>, <see cref="TakePortalHome"/>, <see cref="TakePortalBack"/>); null leaves <see cref="Town"/> without them.</param>
+    /// <see cref="VisitTown"/>, <see cref="TakePortalHome"/>, <see cref="TakePortalBack"/>) and the runewords made (<see cref="MakeRunewords"/>,
+    /// <see cref="MakeRuneword"/>); null leaves <see cref="Town"/> without them and <see cref="Runewords"/> unable to make one.</param>
     /// <param name="retreat">Her retreat to town; null leaves <see cref="Town"/> without it.</param>
     /// <param name="runewords">The runeword planner; null leaves <see cref="Runewords"/> without plans.</param>
-    /// <param name="crafter">The runeword crafter; null leaves <see cref="Runewords"/> unable to make one.</param>
     /// <param name="portal">Where her town portal leads back to; null leaves <see cref="Town"/> without the way back.</param>
     public GameAgent(QuestServices services, QuestCatalog catalog, GoalRunner runner, ActivityContext context,
         IMessageBus? bus = null, Retreat? retreat = null,
-        RunewordPlanner? runewords = null, RunewordCrafter? crafter = null, PortalTracker? portal = null)
+        RunewordPlanner? runewords = null, PortalTracker? portal = null)
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(catalog);
@@ -59,7 +59,7 @@ public sealed class GameAgent
         Combat = new AgentCombat(bot);
         Items = new AgentItems(bot);
         Town = new AgentTown(bot, bus, retreat, portal);
-        Runewords = new AgentRunewords(this, bot, runewords, crafter);
+        Runewords = new AgentRunewords(this, bot, runewords, bus);
         Quests = new AgentQuests(this, catalog);
         Acts = new AgentActs(this, catalog);
         Session = new AgentSession(bot);
@@ -329,10 +329,10 @@ public sealed class AgentRunewords
     private readonly GameAgent _agent;
     private readonly QuestServices _bot;
     private readonly RunewordPlanner? _planner;
-    private readonly RunewordCrafter? _crafter;
+    private readonly IMessageBus? _bus;
 
-    internal AgentRunewords(GameAgent agent, QuestServices bot, RunewordPlanner? planner, RunewordCrafter? crafter) =>
-        (_agent, _bot, _planner, _crafter) = (agent, bot, planner, crafter);
+    internal AgentRunewords(GameAgent agent, QuestServices bot, RunewordPlanner? planner, IMessageBus? bus) =>
+        (_agent, _bot, _planner, _bus) = (agent, bot, planner, bus);
 
     /// <summary>
     /// The runeword worth most that her runes make, in the best base kind she can use (for her or the mercenary), or null
@@ -357,7 +357,7 @@ public sealed class AgentRunewords
 
     /// <summary>The activity that makes the runeword called <paramref name="name"/> (null: the best), for a goal of one's own.</summary>
     public ObtainRunewordActivity Activity(string? name, bool forMercenary) =>
-        new(name, forMercenary, Planner, _crafter ?? throw new InvalidOperationException("This agent was made without the runeword crafter."),
+        new(name, forMercenary, Planner, _bus ?? throw new InvalidOperationException("This agent was made without the commands' bus."),
             _bot, _bot.Data);
 
     private RunewordPlanner Planner => _planner ?? throw new InvalidOperationException("This agent was made without the runeword planner.");

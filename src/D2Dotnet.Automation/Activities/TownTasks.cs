@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Steps.Commands;
-using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Quests.Act3;
@@ -86,59 +85,40 @@ internal class ChoresTask(TownTasks town, string name, Func<TownVisit, Cancellat
         async (v, cancellationToken) => await action(v, cancellationToken).ConfigureAwait(false) ? TownTaskResult.Changed : TownTaskResult.Done;
 }
 
-/// <summary>A town task whose run is a routine of the visit under way (one that travels: its journeys nested).</summary>
-internal class ChoresRoutineTask : ChoresTask, ITownTaskSteps
-{
-    private readonly TownTasks _town;
-    private readonly Func<TownVisit, StrongBox<TownTaskResult>, Routine> _run;
-
-    public ChoresRoutineTask(TownTasks town, string name, Func<TownVisit, StrongBox<TownTaskResult>, Routine> run)
-        : base(town, name, (_, cancellationToken) => Run(town, run, cancellationToken)) => (_town, _run) = (town, run);
-
-    public Routine Run(TownContext context, StrongBox<TownTaskResult> result) => _run(_town.Current, result);
-
-    private static async Task<TownTaskResult> Run(TownTasks town, Func<TownVisit, StrongBox<TownTaskResult>, Routine> run, CancellationToken cancellationToken)
-    {
-        var result = new StrongBox<TownTaskResult>(TownTaskResult.Done);
-        await town.Routine.Runner.RunAsync(run(town.Current, result), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return result.Value;
-    }
-}
-
 /// <summary>Repairs at the town's smith (TownChores.Repair); what the last failure left is the <see cref="RepairService"/>'s.</summary>
-internal sealed class RepairTask(TownTasks town, RepairService repairs)
-    : ChoresTask(town, Names.Repair, Do((v, cancellationToken) => repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)));
+internal sealed class RepairTask(TownTasks town, Wolverine.IMessageBus bus)
+    : ChoresTask(town, Names.Repair, Do((_, cancellationToken) => bus.InvokeAsync(new RepairGear(), cancellationToken)));
 
 /// <summary>
 /// The mercenary hired, or brought back (TownChores.HireMercenary): one when none follows her, of one kind all game long.
 /// When a failed hire is tried again is the <see cref="MercenaryService"/>'s.
 /// </summary>
-internal sealed class HireMercenaryTask(TownTasks town, MercenaryService mercenaries)
-    : ChoresRoutineTask(town, Names.HireMercenary, (v, _) => mercenaries.HireMercenary(v.Ui, wantsGold => v.MercenaryWantsGold = wantsGold));
+internal sealed class HireMercenaryTask(TownTasks town, Wolverine.IMessageBus bus)
+    : ChoresTask(town, Names.HireMercenary, Do(async (v, cancellationToken) => v.MercenaryWantsGold = await bus.InvokeAsync<bool>(new HireMercenary(), cancellationToken).ConfigureAwait(false)));
 
 /// <summary>A mercenary the gold did not reach, seen to again after the sale once she has the most it can cost (TownChores.HireWithSaleGold).</summary>
-internal sealed class HireWithSaleGoldTask(TownTasks town, MercenaryService mercenaries)
-    : ChoresRoutineTask(town, Names.HireWithSaleGold, (v, _) =>
+internal sealed class HireWithSaleGoldTask(TownTasks town, Wolverine.IMessageBus bus)
+    : ChoresTask(town, Names.HireWithSaleGold, Do(async (v, cancellationToken) =>
     {
         if (!v.MercenaryWantsGold)
-            return Routines.Do("", _ => Task.CompletedTask);
+            return;
         v.MercenaryWantsGold = false;
-        return mercenaries.HireWithSaleGold(v.Ui, wantsGold => v.MercenaryWantsGold = wantsGold);
-    });
+        v.MercenaryWantsGold = await bus.InvokeAsync<bool>(new HireWithSaleGold(), cancellationToken).ConfigureAwait(false);
+    }));
 
 /// <summary>
 /// The shops looked over for something better to wear (TownChores.InspectShops), once a game (which game is the
 /// <see cref="Items.BaseHunter"/>'s).
 /// </summary>
-internal sealed class InspectShopsTask(TownTasks town, Items.BaseHunter shops)
-    : ChoresTask(town, Names.InspectShops, Changes((v, cancellationToken) => shops.InspectShopsAsync(v.Ui, cancellationToken: cancellationToken)));
+internal sealed class InspectShopsTask(TownTasks town, Wolverine.IMessageBus bus)
+    : ChoresTask(town, Names.InspectShops, Changes((_, cancellationToken) => bus.InvokeAsync<bool>(new Items.InspectShops(), cancellationToken)));
 
 /// <summary>
 /// Every reached town's shops looked over for a runeword's base (TownChores.HuntBases), every 30 minutes (since when is the
 /// <see cref="Items.BaseHunter"/>'s).
 /// </summary>
-internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
-    : ChoresRoutineTask(town, Names.HuntBases, (v, result) => shops.HuntBases(v.Ui, bought => result.Value = bought ? TownTaskResult.Changed : TownTaskResult.Done));
+internal sealed class HuntBasesTask(TownTasks town, Wolverine.IMessageBus bus)
+    : ChoresTask(town, Names.HuntBases, Changes((_, cancellationToken) => bus.InvokeAsync<bool>(new Items.HuntBases(), cancellationToken)));
 
 /// <summary>
 /// The tasks of a town visit, in the order the profiles were made for, and the <see cref="TownRoutine"/> that runs them; a
@@ -160,7 +140,7 @@ public sealed class TownTasks
         ArgumentNullException.ThrowIfNull(state);
         All =
         [
-            new ChoresTask(this, Names.PickUpCorpse, Do((_, cancellationToken) => roles.Ends.PickUpCorpseInTownAsync(cancellationToken: cancellationToken)), _ => roles.Ends.CorpseInTown,
+            new ChoresTask(this, Names.PickUpCorpse, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new PickUpCorpseInTown(), cancellationToken)), _ => roles.Ends.CorpseInTown,
                 "her corpse lies in town", "no corpse of hers in town"),
             new ChoresTask(this, Names.LogCarried, Do(_ => roles.Packer.LogCarried())),
             new ChoresTask(this, Names.RecoverQuestItems, Do((_, cancellationToken) => roles.Loot.RecoverQuestItemsAsync(cancellationToken: cancellationToken))),
@@ -169,37 +149,37 @@ public sealed class TownTasks
                 roles.Runewords.LogMakeable();
                 roles.Ends.RefreshWishes();
             })),
-            new ChoresTask(this, Names.Identify, Do((v, cancellationToken) => roles.Identifier.IdentifyAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Stash.TakeUpgradesAsync(cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.Identify, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new IdentifyItems(), cancellationToken))),
+            new ChoresTask(this, Names.TakeStashedUpgrades, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TakeStashedUpgrades(), cancellationToken))),
             // (Khalim's Will still in hand once the orb is smashed: her own weapon back, the one remembered, after the forge as
             // after the orb; stage 69, step 15: the library's QuestWeapons.)
             new ChoresTask(this, Names.WearOldWeapon, Do((_, cancellationToken) => roles.Quests.Equipment!.PutBackAsync(cancellationToken: cancellationToken)),
                 _ => roles.Quests.Equipment is { } equipment && (equipment.HasOldWeapon || KhalimsWillProgress.OrbSmashed(roles.Quests)),
                 "a quest's weapon may still be in her hand: her own again", "no weapon of hers was taken off for a quest"),
-            new RepairTask(this, roles.Repairs),
-            new ChoresTask(this, Names.WearUpgrades, Do((v, cancellationToken) => roles.Wearer.WearUpgradesAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.WearSetGroup, Changes((v, cancellationToken) => roles.Wearer.WearSetGroupAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.GearMercenary, Do((v, cancellationToken) => roles.Mercenaries.GearMercenaryAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.CubeUpgrades, Do((_, cancellationToken) => roles.CubeUpgrades.RunAsync(cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.StoreTreasures, Do((_, cancellationToken) => roles.Stash.StoreTreasuresAsync(cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.ClearBag, Changes((_, cancellationToken) => roles.Stash.ClearBagAsync(cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.FreeBeltForHealing, Do((_, cancellationToken) => roles.BeltStocker.FreeBeltForHealingAsync(cancellationToken: cancellationToken))),
-            new HireMercenaryTask(this, roles.Mercenaries),
-            new ChoresTask(this, Names.RefillBelt, Do((v, cancellationToken) => roles.Belt.RefillBeltAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.MergeKeys, Do((v, cancellationToken) => roles.Packer.MergeKeysAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.Sell, Do((v, cancellationToken) => roles.Seller.SellAsync(v.Ui, cancellationToken: cancellationToken))),
+            new RepairTask(this, roles.Bus),
+            new ChoresTask(this, Names.WearUpgrades, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken))),
+            new ChoresTask(this, Names.WearSetGroup, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new Items.WearSetGroup(), cancellationToken))),
+            new ChoresTask(this, Names.GearMercenary, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new GearMercenary(), cancellationToken))),
+            new ChoresTask(this, Names.CubeUpgrades, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new UpgradeInCube(), cancellationToken))),
+            new ChoresTask(this, Names.StoreTreasures, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new StoreTreasures(), cancellationToken))),
+            new ChoresTask(this, Names.ClearBag, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new ClearBag(), cancellationToken))),
+            new ChoresTask(this, Names.FreeBeltForHealing, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new FreeBeltForHealing(), cancellationToken))),
+            new HireMercenaryTask(this, roles.Bus),
+            new ChoresTask(this, Names.RefillBelt, Do((_, cancellationToken) => roles.Bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken))),
+            new ChoresTask(this, Names.MergeKeys, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.MergeKeys(), cancellationToken))),
+            new ChoresTask(this, Names.Sell, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new SellLoot(), cancellationToken))),
             new ChoresTask(this, Names.CloseDialog, Do((_, cancellationToken) => roles.Dialogs.CloseDialogAsync(cancellationToken: cancellationToken))),
-            new HireWithSaleGoldTask(this, roles.Mercenaries),
-            new ChoresTask(this, Names.BuyMissingGear, Changes((v, cancellationToken) => roles.GearShopper.BuyMissingGearAsync(v.Ui, cancellationToken: cancellationToken))),
+            new HireWithSaleGoldTask(this, roles.Bus),
+            new ChoresTask(this, Names.BuyMissingGear, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new BuyMissingGear(), cancellationToken))),
             // (Stage 47: the bow's arrows; the wand for the weapon swap.)
-            new ChoresTask(this, Names.Ammunition, Changes((v, cancellationToken) => roles.GearShopper.SeeToAmmunitionAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.WearOnSwap, Changes((v, cancellationToken) => roles.Wearer.WearOnSwapAsync(v.Ui, cancellationToken: cancellationToken))),
-            new InspectShopsTask(this, roles.BaseHunter),
-            new HuntBasesTask(this, roles.BaseHunter),
+            new ChoresTask(this, Names.Ammunition, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new SeeToAmmunition(), cancellationToken))),
+            new ChoresTask(this, Names.WearOnSwap, Changes((_, cancellationToken) => roles.Bus.InvokeAsync<bool>(new Items.WearOnSwap(), cancellationToken))),
+            new InspectShopsTask(this, roles.Bus),
+            new HuntBasesTask(this, roles.Bus),
             // Runewords her runes make in the bases carried (bought, or found), worn when they are upgrades.
             new ChoresTask(this, Names.MakeRunewords, Changes(async (_, cancellationToken) =>
             {
-                var made = await roles.RunewordCrafter.MakeAllAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                var made = await roles.Bus.InvokeAsync<bool>(new Items.MakeRunewords(), cancellationToken).ConfigureAwait(false);
                 if (made)
                     roles.Ends.RefreshWishes();
                 return made;
@@ -207,31 +187,31 @@ public sealed class TownTasks
             // Then the crafts of the cube, of what the runewords leave.
             new ChoresTask(this, Names.CraftItems, Changes(async (_, cancellationToken) =>
             {
-                var made = roles.Crafter is { } crafter && await crafter.CraftAsync(cancellationToken).ConfigureAwait(false);
+                var made = roles.Crafter is not null && await roles.Bus.InvokeAsync<bool>(new Items.CraftItems(), cancellationToken).ConfigureAwait(false);
                 if (made)
                     roles.Ends.RefreshWishes();
                 return made;
             })),
-            new ChoresTask(this, Names.BuyPotions, Do((v, cancellationToken) => roles.Restock.BuyPotionsAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.BuyKeys, Do((v, cancellationToken) => roles.Restock.BuyKeysAtKeyVendorAsync(v.Ui, cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.Gamble, Changes((v, cancellationToken) => roles.Gambler is { } gambler ? gambler.GambleAsync(v.Ui, cancellationToken) : Task.FromResult(false))),
-            new ChoresTask(this, Names.IdentifyLeftovers, Do((v, cancellationToken) => roles.Seller.IdentifyLeftoversAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),
+            new ChoresTask(this, Names.BuyPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new BuyPotions(), cancellationToken))),
+            new ChoresTask(this, Names.BuyKeys, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new BuyKeys(), cancellationToken))),
+            new ChoresTask(this, Names.Gamble, Changes((_, cancellationToken) => roles.Gambler is not null ? roles.Bus.InvokeAsync<bool>(new Gamble(), cancellationToken) : Task.FromResult(false))),
+            new ChoresTask(this, Names.IdentifyLeftovers, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new IdentifyLeftovers(), cancellationToken)), _ => roles.Seller.HasLeftoversToIdentify(),
                 "items still unidentified (the tome was empty until the scrolls just bought)", "nothing left unidentified"),
-            new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Restock.CubeRejuvenationsAsync(cancellationToken: cancellationToken))),
-            new ChoresTask(this, Names.PackInventory, Do((v, cancellationToken) => roles.Packer.PackInventoryAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.CubeRejuvenations, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new CubeRejuvenations(), cancellationToken))),
+            new ChoresTask(this, Names.PackInventory, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.PackInventory(), cancellationToken))),
             new ChoresTask(this, Names.KeepReserve, Do(async (v, cancellationToken) =>
             {
-                await roles.Seller.SellForReserveAsync(v.Ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-                await roles.Packer.KeepReserveAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await roles.Bus.InvokeAsync(new SellForReserve(), cancellationToken).ConfigureAwait(false);
+                await roles.Bus.InvokeAsync(new Items.KeepReserve(), cancellationToken).ConfigureAwait(false);
             })),
             new ChoresTask(this, Names.RememberGear, Do(_ => roles.Corpses.RememberGear())),
-            new ChoresTask(this, Names.StashGold, Do((v, cancellationToken) => roles.Gold.StashGoldAsync(v.Ui, cancellationToken: cancellationToken))),
+            new ChoresTask(this, Names.StashGold, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new StashGold(), cancellationToken))),
             new ChoresTask(this, Names.AnnounceQuickVisit, Do(_ => roles.Ends.AnnounceQuickVisit())),
-            new ChoresTask(this, Names.RepairBroken, Do((v, cancellationToken) => roles.Repairs.RepairAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Wearer.WearsBroken(),
+            new ChoresTask(this, Names.RepairBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new RepairGear(), cancellationToken)), _ => roles.Wearer.WearsBroken(),
                 "something she wears is broken", "nothing she wears is broken"),
-            new ChoresTask(this, Names.ReplaceBroken, Do((v, cancellationToken) => roles.Wearer.WearUpgradesAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.Wearer.WearsBroken(),
+            new ChoresTask(this, Names.ReplaceBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken)), _ => roles.Wearer.WearsBroken(),
                 "something she wears is still broken: another for the slot", "nothing she wears is broken"),
-            new ChoresTask(this, Names.TopUpPotions, Do((v, cancellationToken) => roles.BeltStocker.TopUpPotionsAsync(v.Ui, cancellationToken: cancellationToken)), _ => roles.BeltStocker.BeltRunsShort(),
+            new ChoresTask(this, Names.TopUpPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TopUpPotions(), cancellationToken)), _ => roles.BeltStocker.BeltRunsShort(),
                 "the belt runs short of potions", "the belt is full enough"),
         ];
         Town = new VisitedTown(this, roles.Ends);

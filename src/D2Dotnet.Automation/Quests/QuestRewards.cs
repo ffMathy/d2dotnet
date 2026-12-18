@@ -55,8 +55,8 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
 
         await _steps.MarkAsync($"room for {NameOf(giver)}'s reward", cancellationToken).ConfigureAwait(false);
 
-        if (services.Acts.Room is { } room)
-            await room.MakeRoomForAsync(handed.Width, handed.Height, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (services.Acts.Bus is { } bus)
+            await bus.InvokeAsync(new Items.MakeRoom(handed.Width, handed.Height), cancellationToken).ConfigureAwait(false);
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
         await _steps.PullAsync(services.TalkTo(giver, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);

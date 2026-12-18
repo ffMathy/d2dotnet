@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Game;
 
@@ -43,7 +44,7 @@ public sealed partial class GearWearer
             && !await MakeRoomAsync(ui, on, [shield], () => Fits([.. Carried().Where(i => !best.Holds(i.Id))], [shield]), cancellationToken).ConfigureAwait(false))
             return;
         // (Told once it is in her bag: what stays in the stash is not worn.)
-        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, "to wear", cancellationToken).ConfigureAwait(false))
+        if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, "to wear"), cancellationToken).ConfigureAwait(false))
             return;
 
         Log(_logger, $"Better worn together: {outfits.Difference(worn, best)} (the outfit {best.Worth - worn.Worth:+0;-0}).");

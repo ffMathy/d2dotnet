@@ -85,7 +85,6 @@ public sealed class CompositionRootTests
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         Assert.Same(bot.Get<InventoryKeeper>(), bot.Get<ICarriedItems>());
-        Assert.Same(bot.Get<InventoryKeeper>(), bot.Get<IRoomMaker>());
         Assert.Same(bot.Get<SkillTableAttack>(), bot.Get<IAttackStrategy>());
         Assert.Same(bot.Get<SkillTableAttack>(), bot.Get<IHurtCheck>());
         Assert.Same(bot.Get<Walker>(), bot.Get<IWalker>());

@@ -48,10 +48,10 @@ internal static class ItemRoles
         anvil.AnvilAsync(QuestId.Act1ToolsOfTheTrade, MonsterId.Charsi, "Charsi's imbue", item => item.Quality == ItemQuality.Normal, cancellationToken);
     #endregion
 
-    #region IRoomMaker
+    #region MakeRoom
     // Room for a two by three item, her potions kept.
-    public static Task RoomForArmourAsync(IRoomMaker room, CancellationToken cancellationToken) =>
-        room.MakeRoomForAsync(width: 2, height: 3, keepPotions: true, cancellationToken: cancellationToken);
+    public static Task RoomForArmourAsync(Wolverine.IMessageBus bus, CancellationToken cancellationToken) =>
+        bus.InvokeAsync(new MakeRoom(Width: 2, Height: 3, KeepPotions: true), cancellationToken);
     #endregion
 
     #region ISocketBases

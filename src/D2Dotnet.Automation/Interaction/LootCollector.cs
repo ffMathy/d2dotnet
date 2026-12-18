@@ -24,7 +24,7 @@ namespace D2Dotnet.Automation.Interaction;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the retreat is the IWalkState's, the click on an item the
 // IUnitClicks' ClickAsync (the UnitRef the bot made of the seam's arguments) and the failure the ProofTrail's.
 // Stage 69 (step 13): the ILegacyInteraction seam is retired: the immunities are the MonsterQueries' IsImmune and the room
-// made for a quest item the InventoryKeeper's (as IRoomMaker, through Lazy: it takes the pick-up), as the bot answered.
+// made for a quest item the InventoryKeeper's (since 18 December 2026 the command MakeRoom), as the bot answered.
 
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
@@ -46,7 +46,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     private readonly IWalkState _walk;
     private readonly IUnitClicks _clicks;
     private readonly ProofTrail _proof;
-    private readonly Lazy<IRoomMaker> _room;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IWalker _walker;
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -68,7 +68,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <param name="walk">The retreat (no pick-up with monsters near, unless retreating).</param>
     /// <param name="clicks">The click on an item, through the game's memory.</param>
     /// <param name="proof">The failure, pictured.</param>
-    /// <param name="room">The room made for a quest item (the InventoryKeeper's).</param>
+    /// <param name="bus">The commands' bus: the room made for a quest item (<see cref="Items.MakeRoom"/>).</param>
     /// <param name="walker">The walk up to an item.</param>
     /// <param name="reader">The items on the ground and carried, her mercenary.</param>
     /// <param name="input">The plain click on gold.</param>
@@ -77,7 +77,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     /// <param name="policy">What is picked up.</param>
     /// <param name="trips">The selling trip for a valuable find with no room.</param>
     /// <param name="logger">The log lines.</param>
-    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Lazy<IRoomMaker> room, IWalker walker, GameReader reader,
+    public LootCollector(HeartbeatPlayer player, IFieldUpkeep upkeep, IPlayerGrid grid, MonsterQueries monsters, IScreenAim aim, IWalkState walk, IUnitClicks clicks, ProofTrail proof, Wolverine.IMessageBus bus, IWalker walker, GameReader reader,
         IGameInput input, IGameClock clock, IActivityReporter reporter, IPickupPolicy policy, TownTripCheck trips,
         ILogger<LootCollector>? logger = null)
     {
@@ -89,7 +89,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(clicks);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(room);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(walker);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(input);
@@ -97,8 +97,8 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(policy);
         ArgumentNullException.ThrowIfNull(trips);
-        (_player, _walk, _clicks, _proof, _room, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
-            (player, walk, clicks, proof, room, walker, reader, input, clock, reporter, policy, trips);
+        (_player, _walk, _clicks, _proof, _bus, _walker, _reader, _input, _clock, _reporter, _policy, _trips) =
+            (player, walk, clicks, proof, bus, walker, reader, input, clock, reporter, policy, trips);
         (_upkeep, _grid, _monsters, _aim) = (upkeep, grid, monsters, aim);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -305,7 +305,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
         {
-            await _room.Value.MakeRoomForAsync(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, dropKept: item.IsQuestItem, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new MakeRoom(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, DropKept: item.IsQuestItem), cancellationToken).ConfigureAwait(false);
             await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 

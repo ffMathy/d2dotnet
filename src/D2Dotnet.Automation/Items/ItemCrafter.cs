@@ -16,7 +16,7 @@ public sealed partial class ItemCrafter
     private readonly CraftPlanner _planner;
     private readonly IWishList _wishes;
     private readonly IItemTransmuter _cube;
-    private readonly StashService _stash;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly GameReader _reader;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
@@ -28,20 +28,20 @@ public sealed partial class ItemCrafter
     /// <param name="planner">The crafts worth making.</param>
     /// <param name="wishes">What an ingredient is wanted for beside a craft.</param>
     /// <param name="cube">The Horadric Cube.</param>
-    /// <param name="stash">The ingredients taken from the stash.</param>
+    /// <param name="bus">The commands' bus: the ingredients taken from the stash.</param>
     /// <param name="reader">The inventory.</param>
     /// <param name="roles">What she carries, the pictures.</param>
     /// <param name="logger">The log lines.</param>
-    public ItemCrafter(CraftPlanner planner, IWishList wishes, IItemTransmuter cube, StashService stash, GameReader reader, TownServiceRoles roles,
+    public ItemCrafter(CraftPlanner planner, IWishList wishes, IItemTransmuter cube, Wolverine.IMessageBus bus, GameReader reader, TownServiceRoles roles,
         ILogger<ItemCrafter>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(planner);
         ArgumentNullException.ThrowIfNull(wishes);
         ArgumentNullException.ThrowIfNull(cube);
-        ArgumentNullException.ThrowIfNull(stash);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(roles);
-        (_planner, _wishes, _cube, _stash, _reader, _roles) = (planner, wishes, cube, stash, reader, roles);
+        (_planner, _wishes, _cube, _bus, _reader, _roles) = (planner, wishes, cube, bus, reader, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -53,7 +53,7 @@ public sealed partial class ItemCrafter
     /// was made (the visit then wears what is better and sells the rest).
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> CraftAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> CraftAsync(CancellationToken cancellationToken = default)
     {
         if (!_roles.Carried.HasItem(ItemId.HoradricCube))
             return false;
@@ -106,7 +106,7 @@ public sealed partial class ItemCrafter
     private async Task<IReadOnlyList<Item>?> CarriedAsync(CraftSet set, CancellationToken cancellationToken)
     {
         var stashed = set.Inputs.Where(i => i.Location != ItemLocation.Inventory).ToList();
-        if (stashed.Count > 0 && !await _stash.TakeAsync(stashed, $"for {set.Plan.Words}", cancellationToken).ConfigureAwait(false))
+        if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, $"for {set.Plan.Words}"), cancellationToken).ConfigureAwait(false))
             return null;
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var inputs = set.Inputs.Select(i => carried.Find(c => i.Location == ItemLocation.StackedStash ? c.Class == i.Class : c.Id == i.Id)).OfType<Item>().ToList();

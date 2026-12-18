@@ -177,7 +177,7 @@ public sealed partial class GambleService
     /// </summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> GambleAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task<bool> GambleAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         if (!WorthAVisit(_shops.Purse(), _options.KeepGold, _roles.Field.Farming || _mercenary.WaitsForGold()))

@@ -35,7 +35,7 @@ public static partial class AutomationServiceCollectionExtensions
     {
         // The quests' equipment clicks: an item onto a reward giver's anvil, a quest weapon worn for a moment and the one it
         // replaced worn again.
-        services.TryAddSingleton(sp => new QuestWeapons(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<IRoomMaker>(),
+        services.TryAddSingleton(sp => new QuestWeapons(sp.Get<HeartbeatPlayer>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<IMessageBus>(),
             sp.Get<ICursorClearer>(), sp.Get<PanelCloser>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(), sp.Late<ShopService>(), sp.Get<ProofTrail>(), sp.Late<LootCollector>(),
             sp.Log<QuestWeapons>()));
         services.TryAddRole<IWeaponSwap, QuestWeapons>();
@@ -61,7 +61,7 @@ public static partial class AutomationServiceCollectionExtensions
                 new ActQuestRoles(sp.Get<GameDatabase>(), sp.Get<IActMap>(), () => game.Profile, sp.Get<MonsterQueries>(), sp.Get<IWalkableGround>(), sp.Get<IWaypointRegistry>(),
                     sp.Get<INewGames>(), sp.Get<ICinematics>(), sp.Get<INpcMenu>(), sp.Get<INpcDialogOpener>(), sp.Get<IGameInput>(), sp.Get<InputStats>(),
                     sp.Get<IQuestLogProof>(), sp.Get<IRewardAnvil>(), sp.Get<IMonsterFight>(), sp.Get<ITownPortalHere>(),
-                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Room = sp.Get<IRoomMaker>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), Reporter = sp.GetService<IActivityReporter>(),
+                    sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(),
                     },
                 sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Runner = sp.Get<RoutineRunner>(), Names = sp.Get<GameDatabase>().Localization };
@@ -173,7 +173,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The library's easy methods (stage 59) over the catalogue, run by the same runner, so a script's activity gets the
         // town chores before it and the same interrupt handlers.
         services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(),
-            sp.Get<IMessageBus>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
+            sp.Get<IMessageBus>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
         return services;
     }
 

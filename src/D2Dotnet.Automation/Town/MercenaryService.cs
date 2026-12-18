@@ -318,7 +318,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // fails all the same with less carried than it can cost, all of it is taken out and he is asked once more.
     private async Task<Revival> ResurrectAsync(GameUi ui, MonsterId reviver, int[] rows, CancellationToken cancellationToken)
     {
-        await _gold.BringWithinReachAsync(ui, ResurrectionCostAtMost(), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(ResurrectionCostAtMost()), cancellationToken).ConfigureAwait(false);
         // (He was there all along, only read late: in a game just entered.)
         if (Hired())
         {
@@ -358,7 +358,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
             if (withAllGold || purse.Gold >= ResurrectionCostAtMost() || purse.StashGold.Sum() <= 0)
                 return Revival.Failed;
             Log(_logger, $"{reviver} did not bring the mercenary back with {purse.Gold:N0} gold carried: once more with the stash's.");
-            await _gold.WithdrawGoldAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new WithdrawGold(), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -495,7 +495,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
     /// it wore comes back to the cursor and goes where the item was (sold later).
     /// </summary>
-    public async Task GearMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task GearMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         for (var round = 0; round < 4; round++)

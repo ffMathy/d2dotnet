@@ -58,15 +58,14 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddRole<ICarriedItems, InventoryKeeper>();
         services.TryAddRole<ICursorClearer, InventoryKeeper>();
-        services.TryAddRole<IRoomMaker, InventoryKeeper>();
         // The item on the cursor put into the inventory, and the town's close after it.
         services.TryAddSingleton(sp => new CursorStower(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<ICursorClearer>(),
             sp.Get<PanelCloser>(), sp.Get<ProofTrail>(), sp.Log<CursorStower>()));
         // The roles the town's services ask: her, the act's town, the field's mode, what she carries, the cursor, the panels,
         // the clicks and the pictures.
         services.TryAddSingleton(sp => new TownServiceRoles(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(), sp.Get<ICarriedItems>(), sp.Get<ICursorClearer>(),
-            sp.Get<IRoomMaker>(), sp.Get<PanelCloser>(), sp.Get<CursorStower>(), sp.Late<IObjectUse>(), sp.Late<INpcDialogOpener>(), sp.Late<LootCollector>(),
-            sp.Get<ProofTrail>()));
+            sp.Get<InventoryKeeper>(), sp.Get<PanelCloser>(), sp.Get<CursorStower>(), sp.Late<IObjectUse>(), sp.Late<INpcDialogOpener>(), sp.Late<LootCollector>(),
+            sp.Get<ProofTrail>(), sp.Get<IMessageBus>()));
 
         // The shops (the purse, the trade opened, the buys), what to buy and the town's purchases.
         services.TryAddSingleton(sp => new ShopService(sp.Get<NpcDialog>(), sp.Get<VendorPanel>(), sp.Get<Func<GameUi, VendorPanel>>(), sp.Get<GameReader>(),
@@ -78,8 +77,8 @@ public static partial class AutomationServiceCollectionExtensions
             SocketBases = sp.Get<ISocketBases>(),
             DrunkLately = () => sp.Get<PotionDrinker>().RejuvenationsDrunkLately(DateTime.UtcNow),
         });
-        services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(),
-            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>(), Stash = sp.Late<StashService>() });
+        services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(),
+            sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>() });
         // The Horadric Cube; the stash (treasures, runes and gems in, upgrades out), and gold at it; runes and gems combined
         // in the cube with the stash full.
         services.TryAddSingleton(sp => new HoradricCube(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<CubePanel>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
@@ -90,11 +89,11 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<ItemMover>()));
         services.TryAddSingleton(sp => new StashService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(), sp.Get<GameUi>(),
             sp.Get<TownServiceRoles>(), sp.Get<IStashPolicy>(), sp.Log<StashService>()) { SocketBases = sp.Get<ISocketBases>(), Former = sp.Get<FormerGear>(), Wishes = sp.Get<IWishList>(),
-                Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(), Bus = sp.GetService<IMessageBus>(),
+                Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(),
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
             sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()));
-        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<StashService>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>(), Crafts = sp.Get<CraftPlanner>(), Wishes = sp.Get<IWishList>() });
+        services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>(), Crafts = sp.Get<CraftPlanner>(), Wishes = sp.Get<IWishList>() });
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),
@@ -120,9 +119,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LowerDifficultyBases(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GameDatabase>(), sp.Get<ShopService>(),
             sp.Get<RunewordPlanner>(), sp.Get<BaseHunter>(), sp.Get<TownServiceRoles>(), sp.Get<ITraveler>(), sp.Get<IWaypointRegistry>(),
             sp.Get<INewGames>(), sp.Get<IRewardAnvil>(), sp.Get<Func<GameUi>>(), sp.Get<D2Dotnet.Automation.Persistence.DataFolder>(), sp.Log<LowerDifficultyBases>()) { Runner = sp.Get<D2Dotnet.Automation.Steps.Routines.RoutineRunner>() });
-        services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<StashService>(), sp.Get<InventoryPanel>(),
+        services.TryAddSingleton(sp => new RunewordCrafter(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<RunewordPlanner>(), sp.Get<IMessageBus>(), sp.Get<InventoryPanel>(),
             sp.Get<GameUi>(), sp.Get<TownServiceRoles>(), sp.Log<RunewordCrafter>()) { Cube = sp.Get<ITransmuter>() });
-        services.TryAddSingleton(sp => new ItemCrafter(sp.Get<CraftPlanner>(), sp.Get<IWishList>(), sp.Get<IItemTransmuter>(), sp.Get<StashService>(), sp.Get<GameReader>(),
+        services.TryAddSingleton(sp => new ItemCrafter(sp.Get<CraftPlanner>(), sp.Get<IWishList>(), sp.Get<IItemTransmuter>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(),
             sp.Get<TownServiceRoles>(), sp.Log<ItemCrafter>()));
 
         // The chores' own work (stage 69, step 19): carried upgrades worn, a set's items, the wand on the weapon swap; an empty
@@ -130,25 +129,20 @@ public static partial class AutomationServiceCollectionExtensions
         // free); the belt's potions in town; the visit's sale, the leftovers identified and sold; what a visit begins and ends
         // with.
         services.TryAddSingleton(sp => new GearWearer(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(),
-            sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<StashService>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
+            sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<IMessageBus>(), sp.Get<WeaponSkills>(), sp.Get<ICharacterProfileProvider>(), sp.Get<TownServiceRoles>(),
             sp.Log<GearWearer>())
             {
                 Former = sp.Get<FormerGear>(),
                 Mover = sp.Get<ItemMover>(),
                 Outfits = sp.Get<OutfitPlanner>(),
                 Reporter = sp.Get<IActivityReporter>(),
-                SellLoot = async (ui, cancellationToken) =>
-                {
-                    await sp.Get<TownSeller>().SellAsync(ui, cancellationToken).ConfigureAwait(false);
-                    await sp.Get<TownServiceRoles>().Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-                },
             });
         services.TryAddSingleton(sp => new GearShopper(sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<GearWearer>(), sp.Get<WeaponSkills>(), sp.Get<TownServiceRoles>(), sp.Log<GearShopper>()));
         services.TryAddSingleton(sp => new InventoryPacker(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<InventoryPanel>(), sp.Get<TownServiceRoles>(),
             sp.Log<InventoryPacker>()) { Mover = sp.Get<ItemMover>() });
         services.TryAddSingleton(sp => new BeltStocker(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<KeyBindingsCache>(), sp.Get<IRestockPlan>(),
-            sp.Get<RestockService>(), sp.Get<BeltRefiller>(), sp.Log<BeltStocker>()));
+            sp.Get<IMessageBus>(), sp.Get<BeltRefiller>(), sp.Log<BeltStocker>()));
         services.TryAddSingleton(sp => new TownSeller(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GearEvaluator>(), sp.Get<SellPolicy>(), sp.Get<IWishList>(),
             sp.Get<StashService>(), sp.Get<ShopService>(), sp.Get<LootSale>(), sp.Get<IdentifyService>(), sp.Get<TownServiceRoles>(),
             sp.Log<TownSeller>()));
@@ -160,7 +154,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new GambleService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IItemEvaluator>(), sp.Get<ShopService>(), sp.Get<NpcDialog>(),
             sp.Get<MercenaryService>(), sp.Get<TownServiceRoles>(), sp.Get<GamblingOptions>(), sp.Log<GambleService>(), sp.Get<IStashPolicy>()));
         services.TryAddSingleton(sp => new TownTasks(
-            new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<StashService>(), sp.Get<CubeUpgrades>(),
+            new TownTaskRoles(sp.Get<RepairService>(), sp.Get<MercenaryService>(), sp.Get<BaseHunter>(), sp.Get<IdentifyService>(), sp.Get<IMessageBus>(), sp.Get<CubeUpgrades>(),
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
                 sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
                 sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()) { Crafter = sp.Get<ItemCrafter>(), Gambler = sp.Get<GambleService>() },

@@ -112,7 +112,7 @@ public sealed partial class RepairService : IRepairBudget
         gold > failedWithGold && !(farming && failedWithGold >= 0);
 
     /// <summary>Repairs everything at the town's smith (Charsi, Fara, Hratli, Halbu, Larzuk) once something worn is below half its durability.</summary>
-    public async Task RepairAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task RepairAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         var lowest = _roles.Carried.LowestDurability();
@@ -122,7 +122,7 @@ public sealed partial class RepairService : IRepairBudget
         if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
-        await _gold.BringWithinReachAsync(ui, ShopService.RepairReserve, cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(ShopService.RepairReserve), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -212,7 +212,7 @@ public sealed partial class RepairService : IRepairBudget
         // came back at every later visit that sold anything, with a walk to the smith and the half hour's lock cleared
         // (run2612: three failures in five minutes, the third after 88 gold from a key); the cost is not known, so no
         // gold measures a later try.
-        if (!repaired && await _sale.SellLootToSmithAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false) > 0)
+        if (!repaired && await _roles.Bus.InvokeAsync<int>(new SellLootToSmith(), cancellationToken).ConfigureAwait(false) > 0)
         {
             ui.ClickLeftPanel(RepairButton);
             repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);

@@ -12,7 +12,7 @@ public static class StashMiddleware
     public static async Task BeforeAsync(INeedsStash command, StashService stash, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(stash);
-        if (!await stash.OpenAsync(cancellationToken).ConfigureAwait(false))
+        if (!await stash.OpenStashAsync(cancellationToken).ConfigureAwait(false))
             throw new CommandRefusedException($"{(command as ITellsPanel)?.Doing ?? command.GetType().Name}: the stash would not open.");
     }
 }

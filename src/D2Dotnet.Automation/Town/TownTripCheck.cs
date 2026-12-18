@@ -98,12 +98,6 @@ public sealed partial class TownTripCheck
     /// <summary>What the loot she carries would bring; null: each trip is taken to pay.</summary>
     public SellPolicy? Selling { get; init; }
 
-    /// <summary>
-    /// What makes room in her bag (<see cref="Items.IRoomMaker"/>): on a selling trip for a find, in town after the sale, until
-    /// the find fits; null: the sale alone has to make it.
-    /// </summary>
-    public Lazy<Items.IRoomMaker>? Room { get; init; }
-
     /// <summary>What she wants now: worth a trip that makes any room for it. Null: the bases, unique and set items alone.</summary>
     public IWishList? Wishes { get; init; }
 
@@ -197,13 +191,13 @@ public sealed partial class TownTripCheck
         if (!home.Value)
             return;
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
-        if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
+        if (find is not null && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
             await Runner.Scope.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
             // (Kept items too for a quest item, as the pick-up itself makes room: InventoryKeeper.)
-            await room.Value.MakeRoomForAsync(width, height, dropKept: find.IsQuestItem, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: find.IsQuestItem, KeepPotions: true), cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
                 Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
         }

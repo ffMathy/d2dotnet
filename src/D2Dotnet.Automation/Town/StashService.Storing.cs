@@ -19,7 +19,7 @@ public sealed partial class StashService
     /// (not worn by her or the mercenary, not a charm, which works carried), and the runes and gems, put in the stash instead
     /// of being sold or dropped.
     /// </summary>
-    public async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
+    internal async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
     {
         await StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
         // (What was parked for a swap is carried again once what came off is stored.)
@@ -34,7 +34,7 @@ public sealed partial class StashService
     /// The bag cleared once the runewords are made: <see cref="StoreTreasuresAsync"/>, and the bases no runeword was made in
     /// yet too (the crafter takes them out again). True when something came out of the stash to be sold, a better one in its place.
     /// </summary>
-    public async Task<bool> ClearBagAsync(CancellationToken cancellationToken = default)
+    internal async Task<bool> ClearBagAsync(CancellationToken cancellationToken = default)
     {
         await StoreAsync(bases: true, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
         return _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Inventory && ToSell.Contains(i.Id));

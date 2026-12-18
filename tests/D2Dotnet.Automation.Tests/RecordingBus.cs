@@ -30,27 +30,56 @@ internal static class RecordingBus
     });
 
     /// <summary>
-    /// A bus whose town commands go to the first of <paramref name="fakes"/> with the method the action had before it was a
-    /// command (the fakes of the old roles keep recording as they did): <see cref="HealInTown"/> to
-    /// <c>HealInTownAsync(int, CancellationToken)</c>, <see cref="TakePortalHome"/> to <c>TownPortalHomeAsync(string, ...)</c>,
-    /// <see cref="TakePortalBack"/> to <c>TakePortalBackAsync(AreaId, ...)</c>, <see cref="VisitTown"/> to
-    /// <c>VisitAsync(TownVisitProfile, ...)</c>. A command none of them takes fails the test.
+    /// A bus whose commands go to the first of <paramref name="fakes"/> with the method the action had before it was a
+    /// command (the fakes of the old roles keep recording as they did): the method named in <see cref="Methods"/>, given the
+    /// command's values in their order and the token (<see cref="HealInTown"/> to <c>HealInTownAsync(int, CancellationToken)</c>,
+    /// <see cref="Automation.Interaction.TalkTo"/> to <c>TalkToAsync(MonsterId, int, CancellationToken)</c>...), found among the
+    /// fake's own methods and those of the interfaces it implements. A command none of them takes fails the test.
     /// </summary>
     public static IMessageBus Over(params object[] fakes) => Of((command, cancellationToken) =>
     {
-        var (name, argument) = command switch
-        {
-            HealInTown c => ("HealInTownAsync", (object)c.Below),
-            TakePortalHome c => ("TownPortalHomeAsync", c.Why),
-            TakePortalBack c => ("TakePortalBackAsync", c.Destination),
-            VisitTown c => ("VisitAsync", c.Profile),
-            _ => throw new InvalidOperationException($"No fake takes {command}."),
-        };
+        var name = Methods.TryGetValue(command.GetType().Name, out var known) ? known
+            : throw new InvalidOperationException($"No fake takes {command}.");
+        object?[] arguments = [.. Values(command), cancellationToken];
         foreach (var fake in fakes)
-            if (fake.GetType().GetMethod(name, [argument.GetType(), typeof(CancellationToken)]) is { } method)
-                return method.Invoke(fake, [argument, cancellationToken]);
+            foreach (var method in fake.GetType().GetMethods().Concat(fake.GetType().GetInterfaces().SelectMany(i => i.GetMethods())))
+                if (method.Name == name && method.GetParameters().Length == arguments.Length
+                    && method.GetParameters()[^1].ParameterType == typeof(CancellationToken))
+                    return method.Invoke(fake, arguments);
         throw new InvalidOperationException($"No fake has {name} for {command}.");
     });
+
+    /// <summary>Each command's method before it was a command, by the command's name.</summary>
+    public static IReadOnlyDictionary<string, string> Methods { get; } = new Dictionary<string, string>
+    {
+        ["HealInTown"] = "HealInTownAsync",
+        ["TakePortalHome"] = "TownPortalHomeAsync",
+        ["TakePortalBack"] = "TakePortalBackAsync",
+        ["VisitTown"] = "VisitAsync",
+        ["MakeRoom"] = "MakeRoomForAsync",
+        ["TalkTo"] = "TalkToAsync",
+        ["UseObject"] = "UseObjectAsync",
+        ["TouchObject"] = "TouchObjectAsync",
+        ["StrikeObject"] = "StrikeObjectAsync",
+        ["PickUpNearby"] = "PickUpNearbyAsync",
+        ["RecoverQuestItems"] = "RecoverQuestItemsAsync",
+        ["UseNearbyObjects"] = "UseNearbyObjectsAsync",
+        ["WalkTo"] = "WalkToAsync",
+        ["TravelTo"] = "TravelToAsync",
+        ["GoTo"] = "GoToAsync",
+        ["ActivateWaypoint"] = "ActivateWaypointAsync",
+        ["ActivateWaypointHere"] = "ActivateWaypointHereAsync",
+        ["ExploreLevel"] = "ExploreAsync",
+    };
+
+    // A record's values in the order of its primary constructor (the one whose parameters are all its properties).
+    private static IEnumerable<object?> Values(object command)
+    {
+        var type = command.GetType();
+        var constructor = type.GetConstructors().OrderByDescending(c => c.GetParameters().Length)
+            .First(c => c.GetParameters().All(p => type.GetProperty(p.Name!) is not null));
+        return constructor.GetParameters().Select(p => type.GetProperty(p.Name!)!.GetValue(command));
+    }
 
     /// <summary>The proxy: InvokeAsync calls the test; the rest answer nothing.</summary>
     public class Proxy : DispatchProxy

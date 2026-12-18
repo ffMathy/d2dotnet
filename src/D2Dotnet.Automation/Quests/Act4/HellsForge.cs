@@ -138,8 +138,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         if (bot.Player().LifePercent is { } life && life < LifeWanted)
             throw new NeedTownException($"life at {life}% before the Hellforge is smashed: healed first, for its reward");
         await bot.TopUpManaAsync(50, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (bot.Acts.Room is { } room)
-            await room.MakeRoomForAsync(4, 2, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (bot.Acts.Bus is { } bus)
+            await bus.InvokeAsync(new Items.MakeRoom(4, 2), cancellationToken).ConfigureAwait(false);
     }
 
     private const int Clear = 30, LifeWanted = 60;

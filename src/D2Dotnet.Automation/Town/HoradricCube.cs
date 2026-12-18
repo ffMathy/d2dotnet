@@ -54,7 +54,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
         // (Not for one rune out of three: the inputs leave the room it takes. Nor for a rejuvenation out of six potions: a
         // full inventory had one of the recipe's own potions dropped for it, and the recipe failed for want of it.)
         if (makeRoom && !inputs.Any(i => _data.Items.Find(i) is { } info && info.InventoryWidth >= outWidth && info.InventoryHeight >= outHeight))
-            await _roles.Room.MakeRoomForAsync(outWidth, outHeight, dropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new Items.MakeRoom(outWidth, outHeight, DropKept: output is not (ItemId.RejuvenationPotion or ItemId.FullRejuvenationPotion)), cancellationToken).ConfigureAwait(false);
         await TransmuteAsync([.. inputs.Select(i => new Input(i.ToString(), item => item.Class == i, Size(i)))], output.ToString(), i => i.Class == output, (outWidth, outHeight),
             cancellationToken).ConfigureAwait(false);
         if (!_roles.Carried.HasItem(output))

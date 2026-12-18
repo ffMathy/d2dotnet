@@ -17,4 +17,24 @@ middleware, chosen by markers on the command.
 | `ITownPortalTrips.TownPortalHomeAsync`/`TakePortalBackAsync`, `ITownPortalTripsSteps.Home`/`Back`, `TownPortalService.Home`/`Back`, `PortalTrips.Home`/`Back` | `await bus.InvokeAsync<bool>(new TakePortalHome(why), cancellationToken)`, `await bus.InvokeAsync<bool>(new TakePortalBack(destination), cancellationToken)`; `ITownPortalTrips` keeps `ScrollsCarried` and `ForgetPortal` |
 | `ITownVisits` (`VisitAsync`), `ITownVisitsSteps.Visit`, `TownTasks.Visit`, `TownVisits.Of`, `TownRoutine.Of` | `await bus.InvokeAsync(new VisitTown(profile), cancellationToken)`; `TownRoutine.RunAsync` |
 | `Retreat`, `DeathRecovery`, `GameSessionManager`, `GoldFarmRun`, `TownTripCheck`, the travel legs and `GameAgent` taking `ITownHealer`, `ITownVisits` or the portal trips | they take `IMessageBus` |
+| `StashService.OpenAsync`/`OpenStashAsync`, `StashService.Bus`, `OpenStashHandler` | `await bus.InvokeAsync<bool>(new OpenStash(), cancellationToken)`; the handler is `StashHandler` |
+| `StashService.TakeAsync`, `TakeUpgradesAsync`, `StoreTreasuresAsync`, `ClearBagAsync`, `ParkForAsync`, `ReturnParkedAsync` | the commands `TakeFromStash(items, why)`, `TakeStashedUpgrades`, `StoreTreasures`, `StoreTreasuresBut(keep)`, `ClearBag`, `ParkInStash(incoming, keep)`, `ReturnParked`; `StashService` keeps its reads (`ToSell`, `FreePlace`, `WorthLeast`) |
+| `GearWearer`, `ItemCrafter`, `RunewordCrafter`, `CubeUpgrades`, `RestockService` (its `Stash`) and `TownTaskRoles` taking `StashService` | they take `IMessageBus` |
 | `ActivityPreparationRoles.Healer`, `.Visits`, `.Portals` | `ActivityPreparationRoles.Bus` |
+| `GearWearer.WearUpgradesAsync`, `WearPairAsync`, `WearSetGroupAsync`, `WearOnSwapAsync` | `WearUpgrades`, `InvokeAsync<bool>` of `WearPair`, `WearSetGroup`, `WearOnSwap` |
+| `InventoryPacker.PackInventoryAsync`, `MergeKeysAsync`, `KeepReserveAsync` | `PackInventory`, `MergeKeys`, `KeepReserve` |
+| `RunewordCrafter.MakeAllAsync`, `MakeAsync(plan)`, `SocketInCubeAsync(plan)`; `ItemCrafter.CraftAsync` | `InvokeAsync<bool>` of `MakeRunewords`, `MakeRuneword(plan)`, `SocketInCube(plan)`, `CraftItems` |
+| `BaseHunter.InspectShopsAsync`, `HuntBasesAsync`; `BeltRefiller.RefillBeltAsync` | `InvokeAsync<bool>` of `InspectShops(now)`, `HuntBases`; `InvokeAsync<int>(new RefillBelt())` |
+| `GameAgent`'s `crafter`, `ObtainRunewordActivity` taking `RunewordCrafter` | the agent's runewords and the activity send through the bus |
+| `ITownTaskSteps`, `TownTaskRuns`; the routine twins `MercenaryService.HireMercenary`/`HireWithSaleGold`, `BaseHunter.HuntBases` | an `ITownTask`'s `RunAsync` only; `HireMercenary`, `HireWithSaleGold`, `HuntBases` commands |
+| `IRoomMaker` (`MakeRoomForAsync`), `InventoryKeeper.MakeRoomForAsync`, `ActQuestRoles.Room`, `TownTripCheck.Room` | `await bus.InvokeAsync(new MakeRoom(width, height, DropKept, KeepPotions), cancellationToken)`; what goes first stays `InventoryKeeper.GivenUpFor`; `ActQuestRoles.Bus`; `LootCollector` and `QuestWeapons` take `IMessageBus`; `TownServiceRoles.Room` is the `InventoryKeeper` |
+| `TownSeller.SellAsync`, `SellForReserveAsync`, `IdentifyLeftoversAsync` | `SellLoot`, `SellForReserve`, `IdentifyLeftovers` |
+| `LootSale.SellLootToSmithAsync`, `SellInOpenShopAsync` | `InvokeAsync<int>(new SellLootToSmith())`, `SellItems(items)` |
+| `IdentifyService.IdentifyAsync`, `RepairService.RepairAsync` | `IdentifyItems`, `RepairGear` |
+| `GoldService.BringWithinReachAsync`, `StashGoldAsync`, `WithdrawGoldAsync`, `WithdrawForPotionsAsync` | `BringGoldWithinReach(wanted)`, `StashGold`, `WithdrawGold(amount)`, `WithdrawForPotions` |
+| `GearShopper.BuyMissingGearAsync`, `SeeToAmmunitionAsync`, `GambleService.GambleAsync` | `InvokeAsync<bool>` of `BuyMissingGear`, `SeeToAmmunition`, `Gamble` |
+| `RestockService.BuyPotionsAsync`, `BuyKeysAtKeyVendorAsync`, `CubeRejuvenationsAsync`; `BeltStocker.TopUpPotionsAsync`, `FreeBeltForHealingAsync` | `BuyPotions`, `BuyKeys`, `CubeRejuvenations`, `TopUpPotions`, `FreeBeltForHealing` |
+| `MercenaryService.HireMercenaryAsync`/`HireMercenary`, `HireWithSaleGoldAsync`/`HireWithSaleGold`, `GearMercenaryAsync` | `InvokeAsync<bool>` of `HireMercenary`, `HireWithSaleGold` (true: no mercenary for want of gold), `GearMercenary` |
+| `CubeUpgrades.RunAsync`, `TownVisitEnds.PickUpCorpseInTownAsync` | `UpgradeInCube`, `PickUpCorpseInTown` |
+| `GearWearer.SellLoot` | the wearer sends `SellLoot` itself |
+| `BeltStocker` taking `RestockService`; `TownServiceRoles` | `BeltStocker` takes `IMessageBus`; `TownServiceRoles` takes and gives it (`Bus`) |

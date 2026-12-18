@@ -23,6 +23,7 @@ public sealed partial class RestockService
     private readonly ShopService _shops;
     private readonly IRestockPlan _plan;
     private readonly ITransmuter _cube;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
@@ -32,9 +33,10 @@ public sealed partial class RestockService
     /// <param name="shops">The shops opened and the buys.</param>
     /// <param name="plan">What to buy.</param>
     /// <param name="cube">The Horadric Cube, for the rejuvenations.</param>
+    /// <param name="bus">The commands' bus: the stash's gems taken out for the rejuvenations.</param>
     /// <param name="roles">The roles that were the SampleBot's (her, the town, what she carries, the cursor, the panels, the clicks, the pictures).</param>
     /// <param name="logger">The log lines.</param>
-    public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, ITransmuter cube,
+    public RestockService(GameReader reader, IGameClock clock, ShopService shops, IRestockPlan plan, ITransmuter cube, Wolverine.IMessageBus bus,
         TownServiceRoles roles, ILogger<RestockService>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -42,8 +44,9 @@ public sealed partial class RestockService
         ArgumentNullException.ThrowIfNull(shops);
         ArgumentNullException.ThrowIfNull(plan);
         ArgumentNullException.ThrowIfNull(cube);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(roles);
-        (_reader, _clock, _shops, _plan, _cube, _roles) = (reader, clock, shops, plan, cube, roles);
+        (_reader, _clock, _shops, _plan, _cube, _bus, _roles) = (reader, clock, shops, plan, cube, bus, roles);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -65,7 +68,7 @@ public sealed partial class RestockService
     /// while the gold lasts; tomes and scrolls where they are sold. Bought potions that the belt has no room for go to
     /// the inventory.
     /// </summary>
-    public async Task BuyPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task BuyPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         // (Gold farming: the belt filled with the cheapest potions below; first the scrolls for the tomes, a way to town,
         // and keys for locked chests.)
@@ -305,7 +308,7 @@ public sealed partial class RestockService
     /// Keys from the town's key seller when fewer than <see cref="IRestockPlan.MinKeys"/> are carried and he is not the
     /// potion seller (Hratli in Act 3; elsewhere they are bought with the potions).
     /// </summary>
-    public async Task BuyKeysAtKeyVendorAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task BuyKeysAtKeyVendorAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         var vendor = ShopService.KeyVendor(_roles.Town);
         if (_roles.Carried.KeysCarried() >= _plan.MinKeys || vendor == ShopService.PotionVendor(_roles.Town) || _shops.Purse() < 500)
@@ -334,15 +337,12 @@ public sealed partial class RestockService
     /// <summary>The gems kept for the cube's socket recipes; null: none is.</summary>
     public Items.ISocketBases? SocketBases { get; init; }
 
-    /// <summary>The stash, whose stacks' gems make rejuvenations; null: only the gems carried do.</summary>
-    public Lazy<StashService>? Stash { get; init; }
-
     /// <summary>
     /// Rejuvenation potions made in the Horadric Cube (cubemain.txt: 3 healing potions, any, and 3 mana potions, any,
     /// with a chipped gem: a rejuvenation; with a standard gem: a full one), the cheapest potions carried going in, while
     /// fewer than <see cref="IRestockPlan.Rejuvenations"/> are carried and the inputs are there.
     /// </summary>
-    public async Task CubeRejuvenationsAsync(CancellationToken cancellationToken = default)
+    internal async Task CubeRejuvenationsAsync(CancellationToken cancellationToken = default)
     {
         if (_roles.Field.NoPotions)
             return;
@@ -357,8 +357,8 @@ public sealed partial class RestockService
         var enough = Math.Min(Carried().Count(i => i.IsHealingPotion) / CubeRecipes.RejuvenationHealingPotions, Carried().Count(i => i.IsManaPotion) / CubeRecipes.RejuvenationManaPotions);
         var missing = Math.Min(enough, _plan.Rejuvenations - _plan.RejuvenationsCarried());
         var stacked = ProfileRestockPlan.RejuvenationGems(_reader.ReadInventory().Items, SocketBases).Take(Math.Max(0, missing)).Where(g => g.Location == ItemLocation.StackedStash).ToList();
-        if (stacked.Count > 0 && Stash?.Value is { } stash)
-            await stash.TakeAsync(stacked, "for a rejuvenation potion", cancellationToken).ConfigureAwait(false);
+        if (stacked.Count > 0)
+            await _bus.InvokeAsync<bool>(new TakeFromStash(stacked, "for a rejuvenation potion"), cancellationToken).ConfigureAwait(false);
 
         for (var made = 0; made < _plan.Rejuvenations && _plan.WantsCubeRejuvenation(toBuy: false); made++)
         {

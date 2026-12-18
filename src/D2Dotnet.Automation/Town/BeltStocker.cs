@@ -23,7 +23,7 @@ public sealed partial class BeltStocker
     private readonly IGameClock _clock;
     private readonly KeyBindingsCache _keys;
     private readonly IRestockPlan _plan;
-    private readonly RestockService _restock;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly BeltRefiller _refiller;
     private readonly ILogger _logger;
 
@@ -33,10 +33,10 @@ public sealed partial class BeltStocker
     /// <param name="clock">The waits.</param>
     /// <param name="keys">The game's key bindings.</param>
     /// <param name="plan">What to buy, and whether the belt wants a mana potion.</param>
-    /// <param name="restock">The potions bought.</param>
+    /// <param name="bus">The commands' bus: the potions bought.</param>
     /// <param name="refiller">The belt refilled from the inventory.</param>
     /// <param name="logger">The log lines.</param>
-    public BeltStocker(GameReader reader, IGameInput input, IGameClock clock, KeyBindingsCache keys, IRestockPlan plan, RestockService restock,
+    public BeltStocker(GameReader reader, IGameInput input, IGameClock clock, KeyBindingsCache keys, IRestockPlan plan, Wolverine.IMessageBus bus,
         BeltRefiller refiller, ILogger<BeltStocker>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -44,9 +44,9 @@ public sealed partial class BeltStocker
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(keys);
         ArgumentNullException.ThrowIfNull(plan);
-        ArgumentNullException.ThrowIfNull(restock);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(refiller);
-        (_reader, _input, _clock, _keys, _plan, _restock) = (reader, input, clock, keys, plan, restock);
+        (_reader, _input, _clock, _keys, _plan, _bus) = (reader, input, clock, keys, plan, bus);
         _refiller = refiller;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -62,7 +62,7 @@ public sealed partial class BeltStocker
     /// <summary>Potions bought (paid from the stash's gold too: no trip to the stash for it), then the belt refilled.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
+    internal async Task TopUpPotionsAsync(GameUi ui, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ui);
         // The belt as it came back: what she drank shares its columns between healing and mana (IBeltUse).
@@ -71,8 +71,8 @@ public sealed partial class BeltStocker
         // A column of a kind beyond the layout's drunk empty first, so the potions bought have their place.
         await FreeBeltForHealingAsync(cancellationToken).ConfigureAwait(false);
         // (Paid from the stash's gold too: no trip to the stash for it.)
-        await _restock.BuyPotionsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _refiller.RefillBeltAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new BuyPotions(), cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync<int>(new Survival.RefillBelt(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -81,7 +81,7 @@ public sealed partial class BeltStocker
     /// potions are cheap, and filled with its own kind.
     /// </summary>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
+    internal async Task FreeBeltForHealingAsync(CancellationToken cancellationToken = default)
     {
         var told = -1;
         for (var round = 0; round < 8; round++)

@@ -866,7 +866,7 @@ public sealed partial class InteractionTests
             Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
             Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<IRepairBudget>(Rules), reader, Portals, RecordingBus.Over(Portals, Rules), Clock, TripLines) { BossLevels = BossLevels };
-            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
+            Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, RecordingBus.Of(command => command is MakeRoom room ? Rules.MakeRoomForAsync(room.Width, room.Height, room.DropKept, room.KeepPotions) : null),
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
         }
@@ -940,11 +940,11 @@ public sealed partial class InteractionTests
     /// What the interaction asks of the other roles, set by the test and recorded. Stage 69 (step 13): the ILegacyInteraction
     /// seam is retired, and this fake of it became fakes of the roles they take instead: the gear rules (what is worth
     /// picking up, what is worn: <see cref="IItemEvaluator"/>), the belt's layout (<see cref="IRestockPlan"/>), the room
-    /// made (<see cref="IRoomMaker"/>), the immunities (the monster reads' <see cref="IHurtCheck"/>), the selling visit
+    /// made (<see cref="MakeRoom"/>), the immunities (the monster reads' <see cref="IHurtCheck"/>), the selling visit
     /// (sent as <see cref="VisitTown"/>), the repairs' gold (<see cref="IRepairBudget"/>) and the no-potion rule (a real
     /// <see cref="FieldMode"/>). Each call noted in <see cref="Calls"/> as before.
     /// </summary>
-    private sealed class Rules : IItemEvaluator, IRestockPlan, IRoomMaker, IHurtCheck, IRepairBudget
+    private sealed class Rules : IItemEvaluator, IRestockPlan, IHurtCheck, IRepairBudget
     {
         public List<string> Calls { get; } = [];
 
@@ -1019,15 +1019,13 @@ public sealed partial class InteractionTests
 
         public bool WantsCubeRejuvenation(bool toBuy = true) => throw new InvalidOperationException("Not asked by the pick-up.");
 
-        // ---- IRoomMaker (the room made for a quest item) ----
+        // ---- MakeRoom (the room made for a quest item) ----
 
         public Task MakeRoomForAsync(int width, int height, bool dropKept = false, bool keepPotions = false, CancellationToken cancellationToken = default)
         {
             Calls.Add($"make room {width}x{height}{(dropKept ? " (kept too)" : "")}");
             return Task.CompletedTask;
         }
-
-        public Item? GivenUpFor(int width, int height, bool dropKept = false, bool keepPotions = false) => null;
 
         // ---- IHurtCheck (the monster reads' immunities) ----
 

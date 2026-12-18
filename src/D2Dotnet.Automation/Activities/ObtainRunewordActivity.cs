@@ -25,7 +25,7 @@ public sealed class ObtainRunewordActivity : IActivitySteps
     private readonly string? _name;
     private readonly bool _forMercenary;
     private readonly RunewordPlanner _planner;
-    private readonly RunewordCrafter _crafter;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly QuestServices _bot;
     private readonly GameDatabase _data;
     private bool _made;
@@ -34,14 +34,14 @@ public sealed class ObtainRunewordActivity : IActivitySteps
     /// The runeword called <paramref name="name"/> (its name in runes.txt: "Insight"), for her or, with
     /// <paramref name="forMercenary"/>, the mercenary; null for the best her runes and bases give.
     /// </summary>
-    public ObtainRunewordActivity(string? name, bool forMercenary, RunewordPlanner planner, RunewordCrafter crafter, QuestServices bot,
+    public ObtainRunewordActivity(string? name, bool forMercenary, RunewordPlanner planner, Wolverine.IMessageBus bus, QuestServices bot,
         GameDatabase data)
     {
         ArgumentNullException.ThrowIfNull(planner);
-        ArgumentNullException.ThrowIfNull(crafter);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(bot);
         ArgumentNullException.ThrowIfNull(data);
-        (_name, _forMercenary, _planner, _crafter, _bot, _data) = (name, forMercenary, planner, crafter, bot, data);
+        (_name, _forMercenary, _planner, _bus, _bot, _data) = (name, forMercenary, planner, bus, bot, data);
     }
 
     /// <inheritdoc/>
@@ -95,14 +95,14 @@ public sealed class ObtainRunewordActivity : IActivitySteps
         await _steps.MarkAsync(_name is null ? "making the runewords she can" : $"making {_name}", cancellationToken).ConfigureAwait(false);
         if (_name is null)
         {
-            _made = await _crafter.MakeAllAsync(cancellationToken).ConfigureAwait(false);
+            _made = await _bus.InvokeAsync<bool>(new MakeRunewords(), cancellationToken).ConfigureAwait(false);
             return;
         }
 
         if (Runeword() is not { } runeword || Base(runeword) is not { } @base)
             return;
         var gain = _planner.BestFor(@base) is { } best && best.Runeword == runeword ? best.Gain : 0;
-        _made = await _crafter.MakeAsync(new RunewordPlan(runeword, @base, gain, _forMercenary), cancellationToken).ConfigureAwait(false);
+        _made = await _bus.InvokeAsync<bool>(new MakeRuneword(new RunewordPlan(runeword, @base, gain, _forMercenary)), cancellationToken).ConfigureAwait(false);
     }
 
     private RunewordInfo? Runeword() =>

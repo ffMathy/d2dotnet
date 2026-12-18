@@ -103,7 +103,11 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
    registered by `AddD2Automation` and started on the first send.
 3. Town first: healing, portal trips, the visit, the bus used directly (`IMessageBus`, our wrapper gone) and their thin
    wrappers removed (done: `TownHealer`, `ITownHealer`, `ITownVisits` and the portal role's trips gone; the visit's
-   handler runs the registered `TownRoutine`); then stash, shop, sell, buy, make room, repair.
+   handler runs the registered `TownRoutine`); the stash (done: open, take, store, clear the bag, park and return,
+   `StashHandler`; `StashService` keeps its reads); the shops, the sale, the purchases, gold, repairs, the mercenary, the
+   belt, the cube and the item chores (done: one `...Commands.cs` beside each service, its `...Handler` taking the service
+   and the singleton `GameUi`; `TownServiceRoles.Bus` for one service's action sent by another; the visit's chores send);
+   make room (done: `MakeRoom`, the role `IRoomMaker` gone; `InventoryKeeper.GivenUpFor` stays its decision).
 4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up.
 5. Combat at the action level: fight a monster, clear around, boss fights.
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.
