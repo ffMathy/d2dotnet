@@ -94,6 +94,18 @@ public sealed partial class RestockService
                 await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
+        // (Where a visit's time goes, logged when over half a second: "buying potions and scrolls" stood 1.8 s for one potion
+        // bought in 0.7 s, with 0.6 s of it in waits, 18 December 2026.)
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var phases = new List<string>();
+        var total = 0L;
+        void Phase(string what)
+        {
+            total += watch.ElapsedMilliseconds;
+            phases.Add($"{what} {watch.ElapsedMilliseconds} ms");
+            watch.Restart();
+        }
+
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
         // (Antidotes missing count too, with the gold for them.)
@@ -118,6 +130,7 @@ public sealed partial class RestockService
         if ((room + spare <= 0 && !manaMissing && !tomes && !antidotesMissing && !thawingMissing && !cubeShort && _roles.Carried.KeysCarried() >= _plan.MinKeys)
             || _shops.Purse() < 50 || _roles.Player.Player().Area != _roles.Town)
             return;
+        Phase("deciding");
         var vendor = seller;
         // (What she goes for: opened at the end of a visit for nothing she then bought, 10 s, 2026-12-14, 22:40:06.)
         Log(_logger, $"To {vendor} for: {room} potions for the belt, {spare} spare{(manaMissing ? ", mana" : "")}{(tomes ? ", a tome" : "")}{(antidotesMissing ? ", antidotes" : "")}{(thawingMissing ? ", thawing potions" : "")}"
@@ -131,6 +144,7 @@ public sealed partial class RestockService
             return;
         }
 
+        Phase("opening the shop");
         try
         {
             // (Every tab's goods are in memory once the shop is open: VendorPanel.AllGoodsAsync. Three tabs were shown here at
@@ -165,6 +179,7 @@ public sealed partial class RestockService
                 return kinds.Count == 0 ? none : _roles.Field.NoPotions ? kinds[0] : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
             }
 
+            Phase("reading the goods");
             var healing = Kind(PotionType.Healing, ItemId.MinorHealingPotion);
             var mana = Kind(PotionType.Mana, ItemId.MinorManaPotion);
             // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
@@ -186,6 +201,7 @@ public sealed partial class RestockService
 
             await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
             await _shops.BuyFillAsync(ui, mana, Fills(PotionType.Mana), Lacking(PotionType.Mana), cancellationToken).ConfigureAwait(false);
+            Phase("the belt");
             if (_roles.Field.NoPotions)
                 return;
             foreach (var tome in new[] { ItemId.TomeOfTownPortal, ItemId.TomeOfIdentify })
@@ -200,6 +216,7 @@ public sealed partial class RestockService
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 5)
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
+            Phase("tomes and scrolls");
             await _shops.BuyAsync(ui, healing, spare, cancellationToken: cancellationToken).ConfigureAwait(false);
             await BuyKeysAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Antidotes against poison (Andariel's, the spiders' and the Venom Lords'), drunk from the inventory.
@@ -232,11 +249,15 @@ public sealed partial class RestockService
                 Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
             if (caster && manaRoom > 0)
                 await _shops.BuyAsync(ui, mana, Math.Min(manaRoom, Math.Max(0, _plan.SpareMana - manaCarried)), cancellationToken: cancellationToken).ConfigureAwait(false);
+            Phase("spares, keys and the cube's");
         }
         finally
         {
             if (!foundOpen)
                 await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            Phase("closing");
+            if (total > 500)
+                Log(_logger, $"Potions at {vendor} took {total} ms: {string.Join(", ", phases)}.");
         }
 
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
