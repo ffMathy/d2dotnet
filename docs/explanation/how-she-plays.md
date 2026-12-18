@@ -56,6 +56,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   that hurts the monster (an Ice Bolt at one immune to fire while her Frozen Orb comes back), unless the first is back before
   that cast would end.
 - Raisers and summoners first; a boss's guards fought until they stop coming; one that blows up shot on its way to her.
+  When the pack stands between her and a raiser, she hops to a spot with a free shot at it, out of reach of where the
+  others will be by the end of her next two casts.
 - **Teleporting round packs**: every landing on her way costs more for each monster she knows of near it, so her
   teleports go round a pack when the way round is a few hops at most, and the way is planned again as soon as more come
   into sight ahead. Each monster is weighed where it can be by the time she lands, by how fast it is: a fast one, such as

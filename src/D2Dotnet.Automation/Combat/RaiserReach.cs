@@ -30,7 +30,8 @@ public sealed class RaiserReach
         (_monsters, _hazards, _canHop, _castReaches) = (monsters, hazards, canHop, castReaches);
     }
 
-    // How far a hop may be, how close to it she lands at the nearest, and how far from every other at the least.
+    // How far a hop may be, how close to it she lands at the nearest, and how far from every other at the least (from where
+    // it will be by the end of her next two casts).
     private const int Hop = 24, Nearest = 9, Clear = 7;
 
     /// <summary>True when she can shoot it: a free line from where she stands, or a landing with one.</summary>
@@ -57,13 +58,17 @@ public sealed class RaiserReach
             return null;
         var others = Others(player, raiser);
         var fire = _hazards.GroundFire();
+        // Clear of where each will be by the end of her next two casts, not of where it stands: the Urdars round the
+        // Hellforge closed 7 before her second shot, 97 % to 57 % of her life in 2 s (18 December 2026, run3509).
+        var casts = 2 * player.CastingFrames / 25.0;
+        var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
         const int range = RangedPositioning.CastRange - 2;
         var spots = from x in Enumerable.Range(-range / 2, range + 1)
                     from y in Enumerable.Range(-range / 2, range + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
                     where p.DistanceTo(raiser.Position) is >= Nearest and <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
                           && grid.IsWalkable(p) && _castReaches(player.Position, p)
-                    let off = others.Select(o => o.Position.DistanceTo(p)).DefaultIfEmpty(Hop).Min()
+                    let off = others.Select(o => o.Position.DistanceTo(p) - comes[o.Id]).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
                     orderby Math.Min(off, 14) descending, p.DistanceTo(player.Position)
                     select p;
