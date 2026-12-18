@@ -183,10 +183,27 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         {
             PickupVerdict.Take => true,
             // (The selling trip IsWanted made at this moment: the TownTripCheck's.)
-            PickupVerdict.NeedsRoom => await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false),
+            PickupVerdict.NeedsRoom => await TripForRoomAsync(item, cancellationToken).ConfigureAwait(false),
             _ => false,
         };
     }
+
+    // The selling trip for room, its time kept apart: the weighing's Slow line counted a whole trip to town as weighing, 25 s
+    // (Hell's Jail, run3592 23:10:07-23:10:33).
+    private async Task<bool> TripForRoomAsync(Item item, CancellationToken cancellationToken)
+    {
+        var start = Now();
+        try
+        {
+            return await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _awayForRoom += Now() - start;
+        }
+    }
+
+    private TimeSpan _awayForRoom;
 
     /// <summary>
     /// Walks to the quest items lying on the ground in sight (a Horadric Staff dropped for want of room) and picks them
@@ -243,6 +260,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // nearest, until one is wanted: all that lay there were weighed again after each pick-up, for what she has had
             // changed, 150 to 370 ms each time at the council's drops.)
             var looked = Now();
+            var awayBefore = _awayForRoom;
             Item? item = null;
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range))
@@ -259,8 +277,9 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
                 }
             }
 
-            if ((Now() - looked).TotalMilliseconds is > 100 and var took)
-                Log($"Slow: weighing what lies on the ground took {took:F0} ms.");
+            var away = _awayForRoom - awayBefore;
+            if ((Now() - looked - away).TotalMilliseconds is > 100 and var took)
+                Log($"Slow: weighing what lies on the ground took {took:F0} ms{(away > TimeSpan.Zero ? $" (and {away.TotalSeconds:F1} s on a trip to town for room)" : "")}.");
             if (item is null)
                 return;
 
