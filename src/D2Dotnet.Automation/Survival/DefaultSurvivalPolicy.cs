@@ -183,10 +183,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // her: a hop that left her only just alive died at the landing, run2946 00:42:54, at 41 % losing 327 a second to a
         // lightning-enchanted Misshapen whose bolts reach past any landing; leaving the game at 32 % losing 419 a second came
         // through, 01:20:10.)
+        // (Also with no potion left: clear of them she is no longer hemmed in, and the rules decide again from there; leaving
+        // brings the whole level back. Out of potions and hemmed in at the Hellforge she left the game at 76 % losing 14 a
+        // second, run3534 12:37:23, and the next try met Hephasto's whole pack again.)
         SurvivalDecision? HopAway(string why) =>
-            (InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any())
-            && LifeAfter(v, Seconds(_options.HopAwayTakes + _options.QuitTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
-                ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them, her potions drunk there.") { Landing = to }
+            LifeAfter(v, Seconds(_options.HopAwayTakes + _options.QuitTakes), threat.Loss, best) > 0 && c.SafeLanding() is { } to
+                ? new SurvivalDecision(SurvivalAction.HopAway, $"{why}: a teleport clear of them{(InBelt(c, PotionType.Healing).Any() || InBelt(c, PotionType.Rejuvenation).Any() ? ", her potions drunk there" : "")}.") { Landing = to }
                 : null;
 
         if (c.Retreating)

@@ -84,6 +84,27 @@ public sealed class SurvivalGuardTests
         await clock.DelayAsync(TimeSpan.FromMilliseconds(400), "leaving the game");
     });
 
+    /// <summary>
+    /// A hop a beat cannot make waits for the bot's own check as long as the hop would take, then the way out instead.
+    /// (run3534 12:37:23: out of potions and hemmed in at the Hellforge, a beat turned the hop into leaving the game at 76 %.)
+    /// </summary>
+    [Fact]
+    public Task A_hop_wanted_in_a_wait_is_left_to_the_bot_for_as_long_as_the_hop_then_the_way_out_is_taken() => Task.Run(async () =>
+    {
+        using var f = new Fixture();
+        var clock = f.Services.GetRequiredService<GameClock>();
+        using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
+        // (The beat asks twice when the first answer is a hop: with the landing, then without it.)
+        var asked = 0;
+        f.Policy.By = _ => Interlocked.Increment(ref asked) % 2 == 1
+            ? new SurvivalDecision(SurvivalAction.HopAway, "hemmed in") { Landing = new Point(1, 1) }
+            : new SurvivalDecision(SurvivalAction.LeaveGame, "hemmed in, no healing potion left");
+        await clock.DelayAsync(TimeSpan.FromMilliseconds(300), "Test");
+        var begun = Stopwatch.StartNew();
+        await Assert.ThrowsAsync<LowLifeException>(async () => await clock.DelayAsync(TimeSpan.FromSeconds(2), "Test"));
+        Assert.True(begun.Elapsed < TimeSpan.FromSeconds(1), $"out after {begun.Elapsed}");
+    });
+
     /// <summary>A belt key between a click's press and its release, with Shift held, gives her potion to the mercenary.</summary>
     [Fact]
     public Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town() => Task.Run(async () =>
@@ -193,7 +214,9 @@ public sealed class SurvivalGuardTests
     {
         public SurvivalDecision? Says { get; set; }
 
-        public SurvivalDecision Evaluate(SurvivalContext context) => Says
+        public Func<SurvivalContext, SurvivalDecision>? By { get; set; }
+
+        public SurvivalDecision Evaluate(SurvivalContext context) => By?.Invoke(context) ?? Says
             ?? (context.Life < 50 && context.Now - context.Timers.LastPotion > TimeSpan.FromSeconds(1)
                 ? new SurvivalDecision(SurvivalAction.DrinkHealing) { Need = PotionType.Healing, BeltPotion = new Item { Location = ItemLocation.Belt } }
                 : SurvivalDecision.Continue);

@@ -94,7 +94,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **A watch of her own**: while the bot is busy thinking (a path searched) and not looking, a second thread looks at her
   life every 50 ms: it drinks for her, and when she must leave it opens the game's menu, which stops the game at once.
 - **A teleport away first**, to a spot clear of the monsters with her potions drunk there, but only while she would
-  still live to leave the game from where she lands: lower than that, she leaves the game at once.
+  still live to leave the game from where she lands: lower than that, she leaves the game at once. Out of potions she
+  teleports clear all the same: leaving would bring the whole level back.
 - **Only potions worth a belt slot**: one that heals less than half of the strongest of its kind she carries (a Healing
   Potion beside Super ones) is left on the ground.
 - **Out of a dying cold enchanted monster's reach**: such a monster casts a Frost Nova where it dies. Before her last

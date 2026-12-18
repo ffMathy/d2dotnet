@@ -158,12 +158,19 @@ public sealed partial class SurvivalCheck
             // or the way out it stood for is taken here. (run2948 01:31:57-59: 2 s in a step out of the Countess's fire, the
             // beats' checks every 107 ms at most, no potion drunk and the game not left, full life to dead among her Dark
             // Stalkers: each check chose the hop and the beat did nothing with it.)
-            if (decision.Action == SurvivalAction.HopAway)
+            // The way out a hop stood for waits for the bot's own check, which makes the hop, while that takes no longer than the
+            // hop would: the policy offers a hop only where she outlives it and the way out after it. (Out of potions and hemmed in
+            // at the Hellforge, run3534 12:37:23, a beat in a wait turned the hop into leaving the game at 76 %.) Past that, out
+            // as before: a step without a check of its own (run2948's) does not hold her there.
+            var hopWanted = decision.Action == SurvivalAction.HopAway;
+            _hopWantedSince = hopWanted ? _hopWantedSince ?? now : null;
+            if (hopWanted)
                 decision = _policy.Evaluate(full with { SafeLanding = static () => null });
             if (decision.BeltPotion is { } potion)
                 Drink(decision with { Reason = $"{decision.Reason}; seen in a wait" }, full, potion);
             // (Not again while she is on her way out already: the waits of the way to town and of leaving the game beat too.)
-            else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil)
+            else if (decision.Action is SurvivalAction.Retreat or SurvivalAction.LeaveGame && Now() >= _underWayUntil
+                     && !(hopWanted && now - _hopWantedSince < HopLeftToTheBot))
                 Flee(decision, full);
         }
         finally
@@ -171,6 +178,13 @@ public sealed partial class SurvivalCheck
             (_checking, _lastCheck) = (false, Now());
         }
     }
+
+    // Since when the beats have seen a hop wanted; null: the last did not.
+    private DateTime? _hopWantedSince;
+
+    // How long a beat leaves a hop to the bot's own check before it takes the way out instead: a cap, the time of the hop
+    // itself (SurvivalOptions.HopAwayTakes' default), which the policy counts her as outliving.
+    private static readonly TimeSpan HopLeftToTheBot = TimeSpan.FromSeconds(0.5);
 
     /// <summary>Whether her life is looked at by the heartbeat too (the default). False: only where a step asks, as a test of one check does.</summary>
     public bool ChecksAtBeats { get; set; } = true;

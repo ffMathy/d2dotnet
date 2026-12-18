@@ -266,8 +266,10 @@ public sealed class DefaultSurvivalPolicyTests
         var hop = Policy.Evaluate(cursed with { SafeLanding = () => safe });
         Assert.Equal(SurvivalAction.HopAway, hop.Action);
         Assert.Equal(safe, hop.Landing);
-        // No potion left to drink there: out, as before.
-        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
+        // No potion left to drink there: the hop all the same, as leaving brings the level back (run3534 12:37:23); none
+        // landing clear: out.
+        Assert.Equal(SurvivalAction.HopAway, Policy.Evaluate(cursed with { SafeLanding = () => safe, Belt = new Belt() }).Action);
+        Assert.Equal(SurvivalAction.LeaveGame, Policy.Evaluate(cursed with { Belt = new Belt() }).Action);
     }
 
     [Theory]
