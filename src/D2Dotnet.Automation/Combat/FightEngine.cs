@@ -129,7 +129,8 @@ public sealed class FightEngine : IMonsterFight
                 if (result.Verdict != TacticVerdict.Pass)
                     return (tactic, result);
 
-                passed.Add((tactic.GetType().Name, watch.ElapsedMilliseconds));
+                // (The tactic itself, not its wrapper: "ForCombatKinds 70 ms, ForCombatKinds 44 ms" named none, run3592 23:25:04.)
+                passed.Add(((tactic is ForCombatKinds kinds ? kinds.Inner : tactic).GetType().Name, watch.ElapsedMilliseconds));
             }
 
             return (null, TacticResult.Pass);
