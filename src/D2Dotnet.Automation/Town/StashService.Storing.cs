@@ -284,7 +284,11 @@ public sealed partial class StashService
     {
         var inventory = _reader.ReadInventory();
         if (inventory.Items.FirstOrDefault(i => i.Id == better.Id) is not { Location: ItemLocation.Inventory } held || worse.Location != ItemLocation.Stash)
+        {
+            Log(_logger, $"No trading places: the {WantedGuard.NameOf(better)} is {inventory.Items.FirstOrDefault(i => i.Id == better.Id)?.Location.ToString() ?? "gone"}, the {WantedGuard.NameOf(worse)} {worse.Location}.");
             return false;
+        }
+
         var (width, height) = ItemGrid.SizeOf(better);
         var (worseWidth, worseHeight) = ItemGrid.SizeOf(worse);
         var stash = ItemGrid.Stash(OnPage(0, inventory));
@@ -295,11 +299,16 @@ public sealed partial class StashService
         var bag = ItemGrid.Inventory(inventory.Items.Where(i => i.Id != better.Id));
         var back = bag.FitsAt(held.Position.X, held.Position.Y, worseWidth, worseHeight) ? (held.Position.X, held.Position.Y) : bag.FreePlace(worseWidth, worseHeight);
         if (over is not { } place || back is not { } into)
+        {
+            Log(_logger, $"No trading places: {(over is null ? $"no place where the {WantedGuard.NameOf(better)} ({width}x{height}) covers the {WantedGuard.NameOf(worse)} ({worseWidth}x{worseHeight}) alone" : $"no room in the bag for the {WantedGuard.NameOf(worse)} with the {WantedGuard.NameOf(better)} out")}.");
             return false;
+        }
+
         await ShowPageAsync(0, cancellationToken).ConfigureAwait(false);
         _ui.ClickRightPanel(_inventory.CentreOf(held));
         if (!await WaitAsync(() => OnCursor()?.Id == better.Id, 2, cancellationToken).ConfigureAwait(false))
         {
+            _roles.Proof.Failure($"No trading places: the {WantedGuard.NameOf(better)} was not picked up from the bag (on the cursor: {OnCursor()?.Class.ToString() ?? "nothing"}).");
             await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             return false;
         }
