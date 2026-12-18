@@ -78,7 +78,9 @@ public sealed class PlayerHeartbeatGoldenTests
         test.Source.Player = null;
         // (A null in the source falls back to the moment's player: a moment with none stands for no game.)
         test.Source.Moment = test.Source.Moment with { Snapshot = test.Source.Moment.Snapshot with { Player = null } };
-        var stop = Assert.Throws<AutomationStoppedException>(() => test.Player());
+        // (Its own kind of stop since a1ad0ef6: a game that ends under a beat ends the beat, and leaving a game no longer
+        // stops the bot.)
+        var stop = Assert.Throws<NotInGameException>(() => test.Player());
         Assert.Equal("Not in a game any more.", stop.Message);
     }
 

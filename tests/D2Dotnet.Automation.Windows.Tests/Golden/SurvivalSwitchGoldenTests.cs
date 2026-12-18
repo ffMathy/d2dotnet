@@ -76,10 +76,12 @@ public sealed class SurvivalSwitchGoldenTests(ITestOutputHelper output)
 
                 run++;
                 var acted = bot.Get<SurvivalCheck>().LastDecision;
-                // (A hop away that could not go, as in a replay where no blink moves her, leaves the game: SurvivalCheck.ActAsync.)
-                if (predicted.Action == SurvivalAction.HopAway && acted is { Action: SurvivalAction.LeaveGame } left
-                    && left.Reason?.EndsWith("The hop did not go.", StringComparison.Ordinal) == true)
-                    predicted = left;
+                // (A hop away that could not go, as in a replay where no blink moves her, is decided again without it, and acted
+                // on so, or leaves the game when the hop is all there is: SurvivalCheck.ActAsync, since 58443868.)
+                if (predicted.Action == SurvivalAction.HopAway && acted is { } instead
+                    && (instead.Reason?.EndsWith("(the hop did not go)", StringComparison.Ordinal) == true
+                        || instead is { Action: SurvivalAction.LeaveGame } && instead.Reason?.EndsWith("The hop did not go.", StringComparison.Ordinal) == true))
+                    predicted = instead;
                 if (acted is null || Key(acted) != Key(predicted))
                 {
                     wrong.Add($"{name}: decided {predicted}, acted on {acted?.ToString() ?? "nothing"}");
