@@ -24,9 +24,24 @@ public sealed partial class GameReader
     {
         if (Source is { } source)
             return source.Read<Inventory>("Inventory");
+        // Asked again at once, the read just made: the game has not run a frame since (40 ms), so nothing in it changed. With
+        // the stash a read takes 13 ms (604 items), and a town visit's decisions ask some thirty times in a row: 0.4 s of
+        // "deciding" at Ormus, 18 December 2026. A wait that polls it (15 ms and more between) always reads anew.
+        if (_lastInventory is { } last && System.Diagnostics.Stopwatch.GetElapsedTime(last.At) < SameMoment)
+            return last.Inventory;
         var hover = ReadHover();
-        return Observed("Inventory", ReadInventory(ReadPlayers(hover), hover));
+        var inventory = Observed("Inventory", ReadInventory(ReadPlayers(hover), hover));
+        _lastInventory = new LastInventory(inventory, System.Diagnostics.Stopwatch.GetTimestamp());
+        return inventory;
     }
+
+    // The last read of the inventory and when it ended (one reference, swapped whole: the survival watch reads too).
+    private sealed record LastInventory(Inventory Inventory, long At);
+
+    private LastInventory? _lastInventory;
+
+    // Reads closer together than this are one moment of the game: far below its frame of 40 ms, above two calls in a row.
+    private static readonly TimeSpan SameMoment = TimeSpan.FromMilliseconds(5);
 
     /// <summary>
     /// Every item unit in the item table with its raw place fields, for finding out why an item is not listed by
