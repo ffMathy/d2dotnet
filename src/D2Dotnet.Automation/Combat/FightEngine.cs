@@ -98,6 +98,9 @@ public sealed class FightEngine : IMonsterFightSteps
         _leave = leave;
     }
 
+    // A tick's thinking (the tactics that passed) over which it is logged: a diagnostic's threshold, not a timing of the game.
+    private const long SlowThinking = 150;
+
     /// <summary>The tactics, in the order they are asked.</summary>
     public IReadOnlyList<IFightTactic> Tactics { get; }
 
@@ -132,24 +135,39 @@ public sealed class FightEngine : IMonsterFightSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(ticked);
-        foreach (var tactic in Tactics)
+        // (The time the tactics that passed took: they act on nothing, so it is all thinking. A tick's over 150 ms is logged with
+        // each one's share: idles of 1 to 3 s in fights named no wait, run3536 13:04:49, "fighting Hephasto (1194 ms)".)
+        var passed = new List<(string Tactic, long Ms)>();
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        try
         {
-            var result = new StrongBox<TacticResult>(TacticResult.Pass);
-            if (tactic is IFightTacticSteps)
+            foreach (var tactic in Tactics)
             {
-                await Runner.Scope.PullAsync(TacticTries.Tried(tactic, context, result), cancellationToken).ConfigureAwait(false);
-            }
-            else
-                result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
+                watch.Restart();
+                var result = new StrongBox<TacticResult>(TacticResult.Pass);
+                if (tactic is IFightTacticSteps)
+                {
+                    await Runner.Scope.PullAsync(TacticTries.Tried(tactic, context, result), cancellationToken).ConfigureAwait(false);
+                }
+                else
+                    result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
 
-            if (result.Value.Verdict != TacticVerdict.Pass)
-            {
-                ticked.Value = (tactic, result.Value);
-                return;
+                if (result.Value.Verdict != TacticVerdict.Pass)
+                {
+                    ticked.Value = (tactic, result.Value);
+                    return;
+                }
+
+                passed.Add((tactic.GetType().Name, watch.ElapsedMilliseconds));
             }
+
+            ticked.Value = (null, TacticResult.Pass);
         }
-
-        ticked.Value = (null, TacticResult.Pass);
+        finally
+        {
+            if (passed.Sum(p => p.Ms) is var thinking and > SlowThinking)
+                Log($"Slow tick: the tactics that passed took {thinking} ms: {string.Join(", ", passed.Where(p => p.Ms >= 10).OrderByDescending(p => p.Ms).Select(p => $"{p.Tactic} {p.Ms} ms"))}.");
+        }
     }
 
     /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
