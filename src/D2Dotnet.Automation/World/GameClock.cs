@@ -448,6 +448,9 @@ public sealed partial class GameClock : IGameClock
     /// </summary>
     public (string? EndedBefore, string? Begun) FlowWaits => (_flowEndedBefore?.Why, _flowBegun?.Why);
 
+    /// <summary>The wait the flow is in now; null when it is in none (its last one ended, or none yet).</summary>
+    public ClockWait? FlowWait => _flowBegun is { } begun && !ReferenceEquals(begun, _flowEnded) ? begun : null;
+
     /// <summary>
     /// Where the flow is now, for a hang's line: in which of the clock's waits and for how long, or in none since the last
     /// one ended (then what holds it awaits outside the clock, or runs without a wait).

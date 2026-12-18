@@ -22,6 +22,7 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
     {
         var stopping = Stopping;
         var botThread = Environment.CurrentManagedThreadId;
+        var flowClock = clock as GameClock;
         var thread = new Thread(() =>
         {
             DateTime? since = null;
@@ -61,6 +62,10 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                     stepTimes[step] = stepTimes.GetValueOrDefault(step) + sinceTick;
                     if (clock.WaitOn(botThread) is { } wait && !waits.Contains(wait)) // (each wait once: its own instance)
                         waits.Add(wait);
+                    // (And the flow's: since the routines are awaited, the flow resumes on pool threads, and the starting thread's
+                    // waits were all that was named: 2 to 3 s idle with 50 ms of waits named, run3534 12:15:56.)
+                    if (flowClock?.FlowWait is { } flowWait && !waits.Contains(flowWait))
+                        waits.Add(flowWait);
                     continue;
                 }
 

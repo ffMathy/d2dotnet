@@ -2298,6 +2298,7 @@ D2Dotnet.Automation.Diagnostics.FlowHung.FlowHung(string! Message) -> void
 D2Dotnet.Automation.Diagnostics.FlowHung.Message.get -> string!
 D2Dotnet.Automation.Diagnostics.FlowHung.Message.init -> void
 D2Dotnet.Automation.World.GameClock.FlowNow.get -> string!
+D2Dotnet.Automation.World.GameClock.FlowWait.get -> D2Dotnet.Automation.World.ClockWait?
 static readonly D2Dotnet.Automation.Diagnostics.Watchdog.HungAfter -> System.TimeSpan
 D2Dotnet.Automation.Diagnostics.Watchdog.Events.get -> D2Dotnet.Automation.Diagnostics.IAutomationEvents?
 D2Dotnet.Automation.Diagnostics.Watchdog.Events.init -> void
