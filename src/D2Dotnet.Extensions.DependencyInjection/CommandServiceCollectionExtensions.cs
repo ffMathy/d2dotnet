@@ -23,6 +23,8 @@ public static class CommandServiceCollectionExtensions
     /// Registers the bus: the handlers of D2Dotnet.Automation and of <paramref name="assemblies"/>, the middleware of the
     /// markers. Started by <see cref="StartCommandsAsync"/> once the provider is built (there is no host to start it).
     /// </summary>
+    /// <remarks>The bus stops only asynchronously, so the provider is disposed with <c>await using</c> (DisposeAsync):
+    /// a plain <c>using</c> throws when it ends.</remarks>
     /// <param name="services">The services.</param>
     /// <param name="assemblies">More assemblies whose handlers are taken.</param>
     [RequiresUnreferencedCode("The handlers' code is generated and compiled at run time.")]

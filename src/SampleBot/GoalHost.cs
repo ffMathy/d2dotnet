@@ -71,7 +71,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             return 1;
 
         // The composition root: the game's provider, made once the game is attached; each role is made on its first use.
-        using var provider = new ServiceCollection()
+        await using var provider = new ServiceCollection()
             .AddRunLog(log)
             .AddSingleton(overlayEvents)
             .AddD2Dotnet(game)
