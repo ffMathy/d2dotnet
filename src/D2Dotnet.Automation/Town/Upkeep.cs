@@ -21,7 +21,9 @@ public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act)
     public int Gold()
     {
         var rows = reader.ReadInventory().Belt.Rows;
-        return ShopService.RepairReserve + plan.BeltLayout().Sum(type => rows * PotionCost(type, act.Act.Difficulty, id => reader.Database.Items.Find(id)?.Cost ?? 0));
+        // (Without the item tables, a recorded or made-up game, the potions are not priced: the repair reserve alone.)
+        var priced = reader.Database.GetTable("misc") is not null && reader.Database.GetTable("weapons") is not null;
+        return ShopService.RepairReserve + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, act.Act.Difficulty, id => reader.Database.Items.Find(id)?.Cost ?? 0)) : 0);
     }
 
     /// <summary>
