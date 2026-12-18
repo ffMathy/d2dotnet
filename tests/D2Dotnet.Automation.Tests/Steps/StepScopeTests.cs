@@ -142,7 +142,7 @@ public sealed class StepScopeTests
     }
 
     [Fact]
-    public async Task A_yielded_routine_run_in_the_scope_breaks_off_from_a_checkpoint_awaited_inside_it()
+    public async Task A_routine_run_in_the_scope_breaks_off_from_a_checkpoint_of_another_scope_inside_it()
     {
         var scope = new StepScope();
         var runner = new RoutineRunner { Scope = scope };
@@ -152,13 +152,12 @@ public sealed class StepScopeTests
         Assert.Equal("a higher wish", result.Why);
     }
 
-    private static async IAsyncEnumerable<RoutineMark> Marks(StepScope scope, Action wish, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private static async Task Marks(StepScope scope, Action wish, CancellationToken cancellationToken)
     {
-        yield return new RoutineMark("walking");
+        await scope.MarkAsync("walking", cancellationToken);
         wish();
-        // A step of the new kind inside the old routine: its checkpoint is the run's.
-        await scope.MarkAsync("a stride", cancellationToken);
-        yield return new RoutineMark("never reached");
+        // A scope of its own inside the run: its checkpoint is the run's.
+        await new StepScope().MarkAsync("a stride", cancellationToken);
         throw new InvalidOperationException("ran past the break-off");
     }
 

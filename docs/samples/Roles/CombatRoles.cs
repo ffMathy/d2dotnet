@@ -45,10 +45,12 @@ internal static class CombatRoles
     #endregion
 
     #region IFightTacticSteps
-    // A tactic of two steps: away from a monster that is too close, then a breath for her mana. Each step is a mark, so the
-    // panel says what she does and the fight can be ended between the two.
+    // A tactic of two steps: away from a monster that is too close, then a breath for her mana. Each step is a checkpoint, so
+    // the panel says what she does and the fight can be ended between the two.
     public sealed class StepBackThenBreathe(IMovement movement, IGameClock clock) : IFightTacticSteps
     {
+        private readonly StepScope _steps = new();
+
         public int Order => 1700;
 
         public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
@@ -56,16 +58,15 @@ internal static class CombatRoles
 
         public Routine Try(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result) => cancellationToken => Steps(context, result, cancellationToken);
 
-        private async IAsyncEnumerable<RoutineMark> Steps(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result,
-            [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+        private async Task Steps(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result, CancellationToken cancellationToken)
         {
             var (player, target) = (context.Player, context.Target);
             if (player.Position.DistanceTo(target.Position) > 5)
-                yield break;
-            yield return new RoutineMark($"stepping back from the {context.Session.Name}");
+                return;
+            await _steps.MarkAsync($"stepping back from the {context.Session.Name}", cancellationToken);
             var away = new Point(player.Position.X * 2 - target.Position.X, player.Position.Y * 2 - target.Position.Y);
             await movement.MoveToAsync(away, cancellationToken: cancellationToken);
-            yield return new RoutineMark("a breath for her mana");
+            await _steps.MarkAsync("a breath for her mana", cancellationToken);
             await clock.DelayAsync(TimeSpan.FromMilliseconds(200), "breath", cancellationToken);
             result.Value = TacticResult.Handled;
         }
@@ -178,14 +179,10 @@ public sealed class AndarielSteps(IMonsterFight fight, IGameState state) : IBoss
         return killed.Value;
     }
 
-    private async IAsyncEnumerable<RoutineMark> Rounds(BossContext context, StrongBox<bool> killed,
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task Rounds(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
     {
         while (state.Monsters.FirstOrDefault(m => m.IsEnemy && context.IsBoss(m)) is { } boss)
-        {
-            await foreach (var mark in Fights.With(fight, boss.Id, seconds: 60)(cancellationToken).WithCancellation(cancellationToken))
-                yield return mark;
-        }
+            await Fights.With(fight, boss.Id, seconds: 60)(cancellationToken);
 
         killed.Value = true;
     }

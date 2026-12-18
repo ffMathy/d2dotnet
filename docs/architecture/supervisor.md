@@ -80,11 +80,13 @@ walk (OpenDoorInWay → UseObject → WalkTo) gets its own session and never ove
 
 ## 7.4 Routines as sequences
 
-A routine (a pick-up, a chest, a town task, a trip to level, a walk) is written as an `IAsyncEnumerable<RoutineMark>`
-(`Routine`): plain `async` code that `yield return`s a mark at each point where it may be stopped, saying in a player's
-words what she does next. The `RoutineRunner` runs it: at every mark it tells the panel, asks whether the routine must break
-off (her life falls fast, a danger comes near, a higher wish), and if so stops pulling. Disposing the sequence runs its
-`finally` blocks, so a broken-off routine leaves nothing held (the cursor, a panel) without an exception or a cancelled token.
+A routine (a pick-up, a chest, a town task, a trip to level, a walk) was first written as an `IAsyncEnumerable` of marks:
+plain `async` code that `yield return`ed a mark at each point where it may be stopped, saying in a player's words what she
+does next. Since 7.5 a `Routine` is a `Task Routine(CancellationToken)`: the same code, each mark an awaited checkpoint
+(`StepScope.MarkAsync`). The `RoutineRunner` runs it: at every mark the panel is told and the run asked whether it must break
+off (her life falls fast, a danger comes near, a higher wish). Breaking off unwinds through the `finally` blocks, so a
+broken-off routine leaves nothing held (the cursor, a panel). What follows tells how the routines came to be; 7.5 how they
+run now.
 
 - **Why**: each routine used to decide alone where it could be stopped (`PerilWatch` cancels a linked token mid-click),
   and composing two meant nesting their loops and their stop rules. With marks, the stop rule is the runner's, written
@@ -202,9 +204,8 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   `finally` (the mercenary's hire), where C# allows no `yield`.
 - **A tree of tasks** (the user, 17 December 2026: "a dynamic tree of tasks instead of the current why ... nested tasks in
   the UI, up to maybe 10 levels of depth"): `Routines.Under(task, routine)` makes a routine one task of the tree; each of
-  its marks carries the tasks it is within (`RoutineMark.Within`, outermost first), and the runner keeps one level of the
-  reporter's reasons open for each, from the task's first mark to its last, closing them all when the routine ends or is
-  broken off. The reasons a `Because` scope gives are levels of the same tree, so a routine and plain code nest alike. The
+    it opens a task of the run (`StepScope.Task`), which keeps one level of the reporter's reasons open from its start to its
+  end, closing them all when the routine ends or is broken off. The reasons a `Because` scope gives are levels of the same tree, so a routine and plain code nest alike. The
   panel draws the levels indented under the quest, the step at the tip, at most ten (`OverlayRenderer.MostLevels`; a
   deeper tree keeps the outermost and the innermost), a line down from each task turning into the next; each wraps to at
   most three lines, and shows only its headline, the words before its first colon (`OverlayText.Task`). First under it: each levelling trip ("levelling to 87 in the Halls
@@ -215,7 +216,7 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
 The yielded routines of 7.4 cost more than they gave (the user, 18 December 2026: "seems awkward"): 366 loops that only
 pass marks up, 304 `StrongBox` results because an iterator cannot return, `Routines.Catching` because it cannot catch, an
 interface twice over for each shipped role (`IWalker` and `IWalkerSteps`), and marks that flow up as words only, so the
-runner could stop a routine but never fit something in between its steps. 7.5 replaces them; 7.4 stays while the code moves.
+runner could stop a routine but never fit something in between its steps. 7.5 replaced them: no routine yields now.
 
 - **A step is plain async code** that awaits `StepScope.MarkAsync(checkpoint)` where it may be stopped. It returns its
   result, catches what it catches, and calls other steps as methods: their checkpoints are the same run's.
@@ -234,12 +235,15 @@ runner could stop a routine but never fit something in between its steps. 7.5 re
   (`Urgency.NextMark`) or once the task it was offered in is over (`Urgency.AfterTask`), under a task of its own; never if
   the run breaks off first.
 - **The tree**: `using (scope.Task("fighting Mephisto"))` opens a task of the panel's tree, as `Routines.Under` did.
-- **The bridge**: the `RoutineRunner` from dependency injection runs a yielded routine inside the scope (`Scope`): each of
-  its marks is a checkpoint, so its break-off reaches a step awaited inside it, and what runs between steps runs at its marks.
-- **Migration**: innermost first, the leaves (a click, a cast), the walk, the fight, the town, the quests; a routine's
-  `Routine` member and its `...Steps` twin are retired once no caller is left. Done when `Routine` is gone.
+- **A `Routine` is awaited code**: `Task Routine(CancellationToken)`, run in a run of the `RoutineRunner`'s scope (`Scope`,
+  the one of dependency injection) or pulled into the run it is in (`StepScope.PullAsync`; outside any run, in one of its
+  own). `Routines.Do`, `Then`, `Each`, `Until`, `Under` and `Catching` compose them as before; their marks are the run's
+  checkpoints.
 - **One run, whatever scope marks in it**: the run's frame is the flow's, so a class with a `StepScope` of its own marks in the run it is called in: its panel, its break-offs, its between-steps (the outermost run's scope, the one of dependency injection).
 - **A routine's `Until`** reaches into the awaited steps inside it: each of their checkpoints asks every `Until` around it, the outermost first, and the one that is done ends there.
-- **Moved so far**: every quest (`QuestActivity.Steps` is awaited code now, a quest written as one overriding it), the act bosses' tactics and the waypoint, respec and rewards errands; the travel legs, the stuck handlers, the warp obstacles and a held-up leg, the town tasks, the runeword errand, the boss and gold runs, a boss's loot, the quest rewards and `QuestSteps` (each with a scope of its own, which marks in the run it is in); the walk and its strides (`Walker`, `WalkMobility`, `DefaultMovement`), the journeys (`Traveler`, `WarpTraveler`, `WaypointTraveler`), the doors, the exploring and the clearing round her (`DoorService`, `LevelExplorer`, `AroundClearer`, `OncomingThreatInterjection`), the preparation of an activity, the levelling and the town's round (`ActivityPreparation`, `LevellingActivity`, `TownRoutine`, `LowerDifficultyBases`); the combat (the tactics, `AreaClearer`, `BossFighter`, `MercenaryBossFight`); the pick-up, the chests and shrines, the use of an object, the talks to NPCs, the town's portal, healer, trips, mercenary and base hunt, the bag's room, the retreat, the death's recovery and the new game (each core plain async code, its `Routine` a `Routines.Do` over it); the `SeamCrosser` (its walk pulled into the run), the `Cinematics` (a checkpoint at each look and key), the `InterjectionRunner` (each errand awaited after a checkpoint; a routine errand pulled into the walk's
-  run with `StepScope.PullAsync`, which opens its tasks under those open now). Every `RoutineRunner` has a scope: the one of
-  dependency injection, or one of its own with its reporter.
+- **Moved, all of it** (18 December 2026): the leaves (the pick-up, the chests and shrines, an object's use, the talks to
+  NPCs, the town's portal, healer, trips, mercenary and base hunt, the bag's room, the retreat, the death's recovery, the new
+  game), the walk and its strides, the journeys, the doors, the exploring, the seams and the cinematics, the walk's errands,
+  the combat (the tactics, the fight engine, the area clearer, the bosses), the levelling and the town's round, the runs, and
+  every quest (`QuestActivity.Steps` is awaited code; a class without a runner of its own holds a `StepScope`, which marks in
+  the run it is called in). The `RoutineMark` of 7.4 is gone; the `...Steps` interfaces stay as the routines' shapes.

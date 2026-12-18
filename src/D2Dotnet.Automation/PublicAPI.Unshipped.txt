@@ -2174,12 +2174,6 @@ D2Dotnet.Automation.Persistence.PlayingCharacter
 D2Dotnet.Automation.Persistence.PlayingCharacter.PlayingCharacter(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.CachedGameState! state) -> void
 D2Dotnet.Automation.Persistence.PlayingCharacter.Now() -> (string! Character, D2Dotnet.Difficulty Difficulty)?
 D2Dotnet.Automation.Steps.Routines.Routine
-virtual D2Dotnet.Automation.Steps.Routines.Routine.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Collections.Generic.IAsyncEnumerable<D2Dotnet.Automation.Steps.Routines.RoutineMark>!
-D2Dotnet.Automation.Steps.Routines.RoutineMark
-D2Dotnet.Automation.Steps.Routines.RoutineMark.RoutineMark() -> void
-D2Dotnet.Automation.Steps.Routines.RoutineMark.RoutineMark(string! Doing) -> void
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Doing.get -> string!
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Doing.init -> void
 D2Dotnet.Automation.Steps.Routines.RoutineResult
 D2Dotnet.Automation.Steps.Routines.RoutineResult.BrokenOff.get -> bool
 D2Dotnet.Automation.Steps.Routines.RoutineResult.BrokenOff.init -> void
@@ -2197,21 +2191,14 @@ static D2Dotnet.Automation.Steps.Routines.Routines.Do(string! doing, System.Func
 static D2Dotnet.Automation.Steps.Routines.Routines.Each<T>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, D2Dotnet.Automation.Steps.Routines.Routine!>! each) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Steps.Routines.Routines.Then(this D2Dotnet.Automation.Steps.Routines.Routine! first, D2Dotnet.Automation.Steps.Routines.Routine! next) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Steps.Routines.Routines.Until(this D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Func<bool>! done) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Deconstruct(out string! Doing) -> void
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Equals(D2Dotnet.Automation.Steps.Routines.RoutineMark other) -> bool
 D2Dotnet.Automation.Steps.Routines.RoutineResult.<Clone>$() -> D2Dotnet.Automation.Steps.Routines.RoutineResult!
 D2Dotnet.Automation.Steps.Routines.RoutineResult.Deconstruct(out bool BrokenOff, out string? Why, out int Marks) -> void
 D2Dotnet.Automation.Steps.Routines.RoutineResult.Equals(D2Dotnet.Automation.Steps.Routines.RoutineResult? other) -> bool
-override D2Dotnet.Automation.Steps.Routines.RoutineMark.GetHashCode() -> int
 override D2Dotnet.Automation.Steps.Routines.RoutineResult.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Steps.Routines.RoutineResult.GetHashCode() -> int
 override D2Dotnet.Automation.Steps.Routines.RoutineResult.ToString() -> string!
-static D2Dotnet.Automation.Steps.Routines.RoutineMark.operator !=(D2Dotnet.Automation.Steps.Routines.RoutineMark left, D2Dotnet.Automation.Steps.Routines.RoutineMark right) -> bool
-static D2Dotnet.Automation.Steps.Routines.RoutineMark.operator ==(D2Dotnet.Automation.Steps.Routines.RoutineMark left, D2Dotnet.Automation.Steps.Routines.RoutineMark right) -> bool
 static D2Dotnet.Automation.Steps.Routines.RoutineResult.operator !=(D2Dotnet.Automation.Steps.Routines.RoutineResult? left, D2Dotnet.Automation.Steps.Routines.RoutineResult? right) -> bool
 static D2Dotnet.Automation.Steps.Routines.RoutineResult.operator ==(D2Dotnet.Automation.Steps.Routines.RoutineResult? left, D2Dotnet.Automation.Steps.Routines.RoutineResult? right) -> bool
-~override D2Dotnet.Automation.Steps.Routines.RoutineMark.Equals(object obj) -> bool
-~override D2Dotnet.Automation.Steps.Routines.RoutineMark.ToString() -> string
 static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostOfIt(System.Collections.Generic.IReadOnlyDictionary<string!, double>! stepTimes, int steps) -> string!
 D2Dotnet.Automation.Interaction.IObjectTouch
 D2Dotnet.Automation.Interaction.IObjectTouch.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
@@ -2303,8 +2290,6 @@ D2Dotnet.Automation.Combat.DeathNovaDodge.TryAsync(D2Dotnet.Automation.Combat.Fi
 D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.get -> int
 D2Dotnet.Automation.Combat.FightSession.DeathNovaSteps.set -> void
 static D2Dotnet.Automation.Combat.DeathNovaDodge.ReachOf(D2Dotnet.Game.MissileInfo! missile) -> double
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.get -> System.Collections.Generic.IReadOnlyList<string!>!
-D2Dotnet.Automation.Steps.Routines.RoutineMark.Within.init -> void
 static D2Dotnet.Automation.Steps.Routines.Routines.Under(string! task, D2Dotnet.Automation.Steps.Routines.Routine! routine) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Interaction.ObjectInteractor.Use(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null, D2Dotnet.Game.UnitId? only = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Interaction.NpcInteractor.OpenDialog(D2Dotnet.MonsterId npc, System.Runtime.CompilerServices.StrongBox<bool>! opened, bool speechIsEnough = false) -> D2Dotnet.Automation.Steps.Routines.Routine!
@@ -2633,7 +2618,6 @@ D2Dotnet.Automation.Quests.QuestServices.TalkTo(D2Dotnet.MonsterId npc, System.R
 D2Dotnet.Automation.Quests.QuestServices.Travel(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.UseObject(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.Walk(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Quests.QuestSteps.Do(D2Dotnet.Automation.Steps.Routines.Routine! step) -> D2Dotnet.Automation.Quests.QuestSteps!
 D2Dotnet.Automation.Quests.QuestSteps.Run() -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.Explorations.Of(D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Quests.QuestServices.Later(System.Func<D2Dotnet.Automation.Steps.Routines.Routine!>! make) -> D2Dotnet.Automation.Steps.Routines.Routine!
@@ -2826,3 +2810,4 @@ D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.init -> void
 D2Dotnet.Automation.Steps.Routines.StepScope.PullAsync(D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
 D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.TheGuardian! guardian) -> void
 D2Dotnet.Automation.Quests.Act3.TheGuardian.KillMephisto(D2Dotnet.Automation.Quests.QuestContext! q, System.Runtime.CompilerServices.StrongBox<bool>! lured) -> D2Dotnet.Automation.Steps.Routines.Routine!
+virtual D2Dotnet.Automation.Steps.Routines.Routine.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

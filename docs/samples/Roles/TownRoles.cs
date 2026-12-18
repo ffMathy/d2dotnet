@@ -65,18 +65,15 @@ internal static class TownRoles
 
     #region ITownPortalTripsSteps
     // A trip to sell as one routine: home by a portal (its steps under "no room for more loot"), and back by it, each nested.
-    public static async IAsyncEnumerable<RoutineMark> SellAndBack(ITownPortalTrips portals, ITownVisits visits, AreaId here,
-        [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken = default)
+    public static async Task SellAndBack(ITownPortalTrips portals, ITownVisits visits, AreaId here, CancellationToken cancellationToken = default)
     {
         var home = new System.Runtime.CompilerServices.StrongBox<bool>();
-        await foreach (var mark in PortalTrips.Home(portals, "no room for more loot", home)(cancellationToken))
-            yield return mark;
+        await PortalTrips.Home(portals, "no room for more loot", home)(cancellationToken);
         if (!home.Value)
-            yield break;
-        yield return new RoutineMark("selling in town");
+            return;
+        await new StepScope().MarkAsync("selling in town", cancellationToken);
         await visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
-        await foreach (var mark in PortalTrips.Back(portals, here, new System.Runtime.CompilerServices.StrongBox<bool>())(cancellationToken))
-            yield return mark;
+        await PortalTrips.Back(portals, here, new System.Runtime.CompilerServices.StrongBox<bool>())(cancellationToken);
     }
     #endregion
 

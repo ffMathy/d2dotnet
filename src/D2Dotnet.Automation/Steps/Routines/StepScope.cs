@@ -175,12 +175,18 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     /// <param name="body">The steps.</param>
     /// <param name="breakOff">Why it must stop now, or null.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public async Task<StepRun<T>> RunForAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
+    public Task<StepRun<T>> RunForAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(body);
+        return RunForAsync(body, breakOff, restore: true, cancellationToken);
+    }
+
+    // (restore: the step shown before the run put back after it; a pull leaves what its last step told.)
+    private async Task<StepRun<T>> RunForAsync<T>(Func<CancellationToken, Task<T>> body, Func<string?>? breakOff, bool restore, CancellationToken cancellationToken)
+    {
         var parent = Current.Value;
         if (parent is not null && !ReferenceEquals(parent.Owner, this))
-            return await parent.Owner.RunForAsync(body, breakOff, cancellationToken).ConfigureAwait(false);
+            return await parent.Owner.RunForAsync(body, breakOff, restore, cancellationToken).ConfigureAwait(false);
         var frame = new Frame(parent, breakOff, this);
         // (The step shown before the run, put back after it.)
         var before = _reporter?.Step;
@@ -199,7 +205,7 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
         {
             frame.CloseAll(_reporter);
             Current.Value = parent;
-            if (_reporter is not null && !string.IsNullOrEmpty(before) && _reporter.Step != before)
+            if (restore && _reporter is not null && !string.IsNullOrEmpty(before) && _reporter.Step != before)
                 _reporter.Step = before;
         }
     }
@@ -236,8 +242,8 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     }
 
     /// <summary>
-    /// Runs a yielded routine (docs/architecture/supervisor.md 7.4) in the run it is called in: each of its marks a checkpoint,
-    /// its tasks (<see cref="RoutineMark.Within"/>) opened under the tasks open now. The bridge while the routines move.
+    /// Runs a routine in the run it is called in: each of its marks a checkpoint of that run, its tasks opened under the
+    /// tasks open now.
     /// </summary>
     /// <param name="routine">The routine.</param>
     /// <param name="cancellationToken">The host's token.</param>
@@ -245,41 +251,12 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     public async Task<int> PullAsync(Routine routine, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(routine);
-        if (Current.Value is { } owned && !ReferenceEquals(owned.Owner, this))
-            return await owned.Owner.PullAsync(routine, cancellationToken).ConfigureAwait(false);
-        var names = new List<string>();
-        var opened = new List<IDisposable>();
-        var marks = 0;
-        try
-        {
-            await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            {
-                var shared = 0;
-                while (shared < names.Count && shared < mark.Within.Count && names[shared] == mark.Within[shared])
-                    shared++;
-                for (var i = names.Count - 1; i >= shared; i--)
-                {
-                    opened[i].Dispose();
-                    (names, opened) = (names[..i], opened[..i]);
-                }
-
-                for (var i = shared; i < mark.Within.Count; i++)
-                {
-                    opened.Add(Task(mark.Within[i]));
-                    names.Add(mark.Within[i]);
-                }
-
-                await MarkAsync(new Checkpoint(mark.Doing), cancellationToken).ConfigureAwait(false);
-                marks++;
-            }
-        }
-        finally
-        {
-            for (var i = opened.Count - 1; i >= 0; i--)
-                opened[i].Dispose();
-        }
-
-        return marks;
+        // (Outside a run, a run of this scope: the marks of a routine made by Routines are told on its panel.)
+        if (Current.Value is null)
+            return (await RunForAsync(async ct => { await routine(ct).ConfigureAwait(false); return true; }, null, restore: false, cancellationToken).ConfigureAwait(false)).Result.Marks;
+        var before = Current.Value.Marks;
+        await routine(cancellationToken).ConfigureAwait(false);
+        return Current.Value.Marks - before;
     }
 
     /// <summary>

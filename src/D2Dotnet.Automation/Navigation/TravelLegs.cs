@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Navigation;
 // the IWalkState's, the click on the Arcane Sanctuary's portal and on a red portal the ObjectInteractor's (IObjectUse,
 // through Lazy: it walks, and the walk's way out of a stall travels).
 // Every leg a routine (docs/architecture/supervisor.md 7.4, the user, 17 December 2026: "every single action ... is
-// actually yield returned"): ITravelLegSteps.Take yields a mark before each step, a journey or a waypoint taken first
+// actually yield returned"): ITravelLegSteps.Take marks a checkpoint before each step, a journey or a waypoint taken first
 // nested whole (its marks the journey's); TryTravelAsync runs it to its end. What the leg decides and logs is unchanged.
 
 /// <summary>In another act: to this act's town, and the waypoint there to that act's town (a town's is always active).</summary>
@@ -588,7 +588,7 @@ public sealed class WaypointHomeLeg : ITravelLegSteps
         ArgumentNullException.ThrowIfNull(took);
         // No portal either (the Lost City with no scrolls: the bot stopped at each of 23 restarts): the waypoint
         // home, else a new game, which starts in town.
-        return state.Here != state.Town ? _waypoints.TakeWaypointTowards(state.Town, took) : _ => AsyncEnumerable.Empty<RoutineMark>();
+        return state.Here != state.Town ? _waypoints.TakeWaypointTowards(state.Town, took) : _ => Task.CompletedTask;
     }
 
 }

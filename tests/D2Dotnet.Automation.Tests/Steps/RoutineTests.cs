@@ -1,9 +1,8 @@
-using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-/// <summary>Routines as sequences (docs/architecture/supervisor.md 7.4): composed, run, broken off at a mark, cleaned up.</summary>
+/// <summary>Routines (docs/architecture/supervisor.md 7.4 and 7.5): composed, run, broken off at a checkpoint, cleaned up.</summary>
 public sealed class RoutineTests
 {
     [Fact]
@@ -26,16 +25,16 @@ public sealed class RoutineTests
         var done = new List<string>();
         var cleaned = false;
         var life = 100;
-        async IAsyncEnumerable<RoutineMark> PickUp([EnumeratorCancellation] CancellationToken cancellationToken = default)
+        var steps = new StepScope();
+        async Task PickUp(CancellationToken cancellationToken = default)
         {
             try
             {
-                yield return new RoutineMark("walking to the Ring");
+                await steps.MarkAsync("walking to the Ring", cancellationToken);
                 done.Add("walk");
                 life = 50; // (struck on the way)
-                yield return new RoutineMark("clicking the Ring");
+                await steps.MarkAsync("clicking the Ring", cancellationToken);
                 done.Add("click");
-                await Task.CompletedTask;
             }
             finally
             {

@@ -67,7 +67,7 @@ public sealed class InterjectionRunner
         }
     }
 
-    /// <summary><see cref="RunAsync"/> as a yielded routine, for the walks not yet moved to checkpoints (7.4).</summary>
+    /// <summary><see cref="RunAsync"/> as a routine, for a walk that composes its errands with others.</summary>
     /// <param name="context">The walk they run in.</param>
     public Routine Run(InterjectionContext context)
     {

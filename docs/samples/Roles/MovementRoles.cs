@@ -135,7 +135,7 @@ public sealed class BlinkStuckSteps(IMovement movement) : IStuckHandlerSteps
     public int Order => 50;
 
     public Routine Try(StuckContext context, StrongBox<StuckResolution> resolution) => !movement.Can(MobilityKind.Blink)
-        ? _ => AsyncEnumerable.Empty<RoutineMark>()
+        ? _ => Task.CompletedTask
         : Routines.Do("hopping out of a stall", async cancellationToken =>
             resolution.Value = await movement.EscapeAsync(context.Target, cancellationToken) ? StuckResolution.Handled : StuckResolution.NotMine);
 
@@ -180,7 +180,7 @@ public sealed class CowLevelSteps(IObjectUse objects, IGameState state) : ITrave
         TravelLegSteps.RunAsync(this, travel, cancellationToken);
 
     public Routine Take(TravelState travel, StrongBox<bool> took) => travel.Area != AreaId.MooMooFarm
-        ? _ => AsyncEnumerable.Empty<RoutineMark>() // not this leg's journey: the next leg is tried
+        ? _ => Task.CompletedTask // not this leg's journey: the next leg is tried
         : travel.Here != AreaId.RogueEncampment
             ? travel.TravelFirstTo(AreaId.RogueEncampment).Then(Routines.Do("", _ => Task.FromResult(took.Value = true)))
             : Routines.Do("taking the portal to the Cow Level", async cancellationToken =>

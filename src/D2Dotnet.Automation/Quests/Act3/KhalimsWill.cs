@@ -174,10 +174,10 @@ public sealed class CompellingOrb : QuestActivity
         var chain = q.Steps
             .Say("Khalim's Will: to the Compelling Orb.")
             .Travel(AreaId.Travincal)
-            .Do(QuestServices.Later(() => bot.Walk(
+            .Do(ct => bot.Walk(
                     bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
                     arriveWithin: 6, what: "the Compelling Orb")
-                .Then(bot.FightNearby(25))))
+                .Then(bot.FightNearby(25))(ct))
             // (Act3.WearWill: the old weapon remembered, here on disk too.)
             .Wield(ItemId.KhalimsWill)
             .Do(async _ =>

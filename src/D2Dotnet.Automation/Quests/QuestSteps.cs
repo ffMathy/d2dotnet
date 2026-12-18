@@ -229,18 +229,11 @@ public sealed partial class QuestSteps
         });
     }
 
-    /// <summary>A step of the quest's own, awaited.</summary>
+    /// <summary>A step of the quest's own, awaited when the chain reaches it (its checkpoints shown, its walks and fights nested).</summary>
     public QuestSteps Do(Func<CancellationToken, Task> step)
     {
         ArgumentNullException.ThrowIfNull(step);
         return Add("", step);
-    }
-
-    /// <summary>A quest's own step as a routine (its marks shown, its walks and fights nested), when the chain reaches it.</summary>
-    public QuestSteps Do(Routine step)
-    {
-        ArgumentNullException.ThrowIfNull(step);
-        return Add(step);
     }
 
     /// <summary>A line in the log, when the chain reaches it.</summary>
@@ -281,8 +274,6 @@ public sealed partial class QuestSteps
 
     // A leaf of the chain: one step with its words (none: the step before it still tells what she does).
     private QuestSteps Add(string doing, Func<CancellationToken, Task> step) => Add(Routines.Do(doing, step));
-
-    private QuestSteps Add(Func<CancellationToken, Task> step) => Add(Routines.Do("", step));
 
     private Exception Fail(string reason) => _fail(reason);
 
