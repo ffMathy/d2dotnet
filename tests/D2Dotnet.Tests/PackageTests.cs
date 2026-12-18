@@ -103,8 +103,9 @@ public class PackageTests
     [Theory]
     [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions")]
     [InlineData("D2Dotnet.Automation.Windows", "Microsoft.Extensions.DependencyInjection.Abstractions")]
+    // (The commands' bus, Wolverine, and the compiler of its handlers' code: .claude/rules/actions-as-commands.md.)
     [InlineData("D2Dotnet.Extensions.DependencyInjection",
-        "Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Logging")]
+        "JasperFx.RuntimeCompiler,Microsoft.Extensions.DependencyInjection.Abstractions,Microsoft.Extensions.Logging,WolverineFx")]
     [InlineData("D2Dotnet.Overlay", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     public void EachAutomationPackage_SitsBesideTheLibrary_AsAPreview_WithItsPublicApiTracked(string name, string packages)
     {
