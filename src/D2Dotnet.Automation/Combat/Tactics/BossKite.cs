@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 35 of docs/architecture.md: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
 // comments; the move is the IMovement's (stage 29).
 
-/// <summary>A boss within 7, or one that comes that near by the end of her next cast: away from it before anything else, up to 40 times a fight.</summary>
+/// <summary>A boss within 7, or one that comes that near within two of her casts: away from it before anything else, up to 40 times a fight.</summary>
 public sealed class BossKite : IFightTacticSteps
 {
     private RoutineRunner? _runner;
@@ -70,16 +70,20 @@ public sealed class BossKite : IFightTacticSteps
         var session = context.Session;
         var player = context.Player;
         var (id, name) = (session.Id, session.Name);
-        // A boss within 7 (Andariel), or one that comes that near by the end of her next cast (Hephasto, fast in Hell: 86 %
-        // to 41 % of her life in 2 s beside the Hellforge, eight tries in a row, 18 December 2026): away from it before
-        // anything else (the rules below would stand and trade blows beside it): out of its reach for a cast more with a
-        // clear line back at it (at least 11), else anywhere that far. Never further than she shoots from: asked for two
-        // casts, a fast Jungle Hunter was fled from at 20 every half second and never shot at (run3511, 11:03).
-        var cast = player.CastingFrames / 25.0;
-        double Keep(Monster b) => Math.Clamp(NearestStand + _monsters.Comes(b, cast), 11, RangedPositioning.CastRange - 2);
+        // A boss within 7 (Andariel), or one that comes that near before she is away: the cast she is in and the teleport
+        // after it, two casts (Hephasto in Hell: 86 % to 41 % of her life in 2 s beside the Hellforge; asked one cast ahead,
+        // he walked from 17 to 3 while her teleport waited for her cast to end, run3513, 11:17:48). Away from it before
+        // anything else (the rules below would stand and trade blows beside it), to a few steps past that reach with a clear
+        // line back at it (at least 11), else anywhere that far; never further than she shoots from. A boss that reaches
+        // further than that in two casts is not run from early: she could only flee it, never shoot (a fast Jungle Hunter
+        // fled from at 20 every half second, run3511, 11:03), so it counts within 7 only, as before.
+        var casts = 2 * player.CastingFrames / 25.0;
+        const int keepBeyond = 3, farthest = RangedPositioning.CastRange - 2;
+        double Reach(Monster b) => NearestStand + _monsters.Comes(b, casts) is var r && r + keepBeyond <= farthest ? r : NearestStand;
+        double Keep(Monster b) => Math.Clamp(Reach(b) + keepBeyond, 11, farthest);
         if (session.BossKites < 40
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
-                && player.Position.DistanceTo(m.Position) - _monsters.Comes(m, cast) <= NearestStand).ToList() is { Count: > 0 } bosses
+                && player.Position.DistanceTo(m.Position) <= Reach(m)).ToList() is { Count: > 0 } bosses
             && _monsters.Enemies(player.Position, 30).ToList() is var all
             && context.Grid is var grid
             && (grid.FindPathTo(player.Position, p => all.All(m => p.DistanceTo(m.Position) >= (bosses.FirstOrDefault(b => b.Id == m.Id) is { } b ? Keep(b) : 6))

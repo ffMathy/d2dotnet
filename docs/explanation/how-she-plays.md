@@ -69,9 +69,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   spot with a clear shot. Monsters still running up count as beside her once they would be by the end of her next two
   casts, by how fast each kind runs, and she steps back clear of where they will be by her next cast, not only of where
   they stand. She does not wait for a whole pack to arrive.
-- **Away from a boss before it is on her**: a boss within 7, or one that would be by the end of her next cast (a fast one,
-  as Hephasto in Hell), and she goes first out of its reach for a cast more, never further than she shoots from, with a
-  clear shot back at it. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto.
+- **Away from a boss before it is on her**: a boss within 7, or one that would be before she is away (the cast she is in
+  and the teleport after it), and she goes first a few steps past its reach, never further than she shoots from, with a
+  clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
   spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
