@@ -21,7 +21,8 @@ code.
   level before an act boss, then a level more for every third flight or second beating by the boss after that. The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items she carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
-  and a quest whose log has moved on starts counting again.
+  and a quest whose log has moved on starts counting again The count is kept across restarts, but not across a new build of
+  the library: tries made by her old way of fighting say nothing of the new one.
 - **An act's guide refuses her**: when the guide to the next act (Warriv, Meshif, Tyrael) will not take her, the act's
   last quest is taken up again although its log counts the boss dead (Duriel killed, Tyrael and Jerhyn not talked to
   yet), and played to its end before the journey is tried again. What the

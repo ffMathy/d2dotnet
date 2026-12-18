@@ -25,9 +25,20 @@ public interface IHardTriesStore
 /// <param name="Level">Her level at the first.</param>
 public sealed record HardTries(string Quest, int Tries, int Level);
 
-/// <summary><see cref="IHardTriesStore"/> in <c>hard-tries-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>, "tries level quest" lines.</summary>
+/// <summary>
+/// <see cref="IHardTriesStore"/> in <c>hard-tries-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>, "tries level quest" lines
+/// under a "build" line: tries kept by another build of the library are not loaded.
+/// </summary>
+/// <remarks>
+/// A try that ended in flight or death says how she fought then. Once the fighting has changed it says nothing of now,
+/// and she would level for a fight she may win as she is: 29 tries at Mephisto, a fix of the fight at his moat
+/// swapped in, and she went on levelling to 89 at once without a try (18 December 2026). The build is the
+/// library's module version id, which a deterministic build changes only when its code does.
+/// </remarks>
 public sealed class HardTriesFileStore(DataFolder folder) : IHardTriesStore
 {
+    private static readonly string Build = typeof(HardTriesFileStore).Assembly.ManifestModule.ModuleVersionId.ToString("N");
+
     private string FilePath(string character, Difficulty difficulty) =>
         folder.PathOf(StoreKey.ForCharacterDifficulty("hard-tries", character, difficulty), ".txt");
 
@@ -36,7 +47,11 @@ public sealed class HardTriesFileStore(DataFolder folder) : IHardTriesStore
     {
         try
         {
-            return DataFolder.ReadAllLines(FilePath(character, difficulty)).Select(l => l.Split(' ', 3))
+            var lines = DataFolder.ReadAllLines(FilePath(character, difficulty));
+            // (Kept by another build, or before builds were written: its fighting is not hers now.)
+            if (!lines.Contains($"build {Build}"))
+                return [];
+            return lines.Select(l => l.Split(' ', 3))
                 .Where(p => p.Length == 3 && int.TryParse(p[0], out _) && int.TryParse(p[1], out _))
                 .Select(p => new HardTries(p[2], int.Parse(p[0]), int.Parse(p[1]))).ToList();
         }
@@ -52,7 +67,7 @@ public sealed class HardTriesFileStore(DataFolder folder) : IHardTriesStore
         ArgumentNullException.ThrowIfNull(tries);
         try
         {
-            DataFolder.WriteAllLines(FilePath(character, difficulty), tries.Select(t => $"{t.Tries} {t.Level} {t.Quest}"));
+            DataFolder.WriteAllLines(FilePath(character, difficulty), [$"build {Build}", .. tries.Select(t => $"{t.Tries} {t.Level} {t.Quest}")]);
         }
         catch (IOException)
         {
