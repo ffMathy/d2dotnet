@@ -261,6 +261,9 @@ public sealed class PortalFirstBossTactic : IBossTacticSteps
 internal sealed class BossRounds
 {
     // How near a guard left unhurt has to come to be fought again: at her side, where the walls no longer stand between.
+    // How many guard fights before it is judged whether they are thinning: enough for a breeder or two to fall.
+    private const int GuardsJudgedEvery = 6;
+
     private const int UnhurtCloseIn = 10;
 
     private readonly GameReader _reader;
@@ -329,8 +332,14 @@ internal sealed class BossRounds
         bool IsBoss(Monster m) => context.IsBoss(m);
         // (None for one who makes them himself, Blood Raven with her zombies: himself first, or there is no end to them. Nor
         // does the walk up to him stop for them: it ended at once, round after round, and the fight with it, no shot fired.)
+        // Guards who breed more of themselves, and fewer of them none the wiser for her fights: no end to them, so himself.
+        // (Run 3552, Hephasto in Hell: cold-immune Grotesques birthing Wyrms, 49 met and 17 killed in 60 s, driven out six
+        // times while still on the guards, Hephasto hardly hit.) Judged on what the fights did, never ahead of them.
+        var (guardsAtStart, endless) = (0, false);
         IReadOnlyList<Monster> Guards(Monster boss, int within = PlainBossTactic.InReach)
         {
+            if (endless)
+                return [];
             var me = _player.Player();
             var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
@@ -362,6 +371,14 @@ internal sealed class BossRounds
                     {
                         Log($"{name} has guards about him: those first.");
                         guardsBegan = _clock.Time.GetUtcNow();
+                        guardsAtStart = guards.Count;
+                    }
+                    else if (guardFights.Values.Sum() % GuardsJudgedEvery == 0 && guards.Count >= guardsAtStart && guards.Any(_monsters.IsSummoner))
+                    {
+                        endless = true;
+                        Log($"{name}'s guards keep coming ({guardsAtStart} when she began, {guards.Count} after {guardFights.Values.Sum()} fights, "
+                            + $"{string.Join(", ", guards.Where(_monsters.IsSummoner).Select(g => g.Class.ToString()).Distinct())} making more): {name} himself now.");
+                        continue;
                     }
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
                     var lifeBefore = guard.LifePercent;
