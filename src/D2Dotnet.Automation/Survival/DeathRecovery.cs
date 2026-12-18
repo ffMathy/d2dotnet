@@ -164,8 +164,8 @@ public sealed partial class DeathRecovery
     }
 
     /// <summary>
-    /// The wait before a run starts, which a character already dead does not end: <see cref="RecoverAtStartAsync"/>, after
-    /// it, brings her back. (Runs 2632 to 2635: she had died while no bot ran, the wait's heartbeat threw for it, and each
+    /// The wait before a run starts, which nothing she meets ends (a death, low life): it beats no heartbeat, and the goal
+    /// runner, or <see cref="RecoverAtStartAsync"/> for a death, answers what it finds after it. (Runs 2632 to 2635: she had died while no bot ran, the wait's heartbeat threw for it, and each
     /// run ended before it could bring her back, the next one the same.)
     /// </summary>
     /// <param name="duration">How long.</param>
@@ -175,7 +175,11 @@ public sealed partial class DeathRecovery
         _deathGuard.Suspended = true;
         try
         {
-            await _clock.DelayAsync(duration, "Main", cancellationToken).ConfigureAwait(false);
+            // Off the flow, so the wait beats no heartbeat: no guard of it may throw before the goal runner is there to
+            // answer it, which reads her again at its start. (Runs 3514 to 3517: low on life in the Catacombs as the run
+            // began, the survival guard sent her to town from this wait, and each run ended there, the next the same. The
+            // death guard alone was held before, for runs 2632 to 2635.)
+            await DetachedStart.Run(() => Task.Run(() => _clock.DelayAsync(duration, "Main", cancellationToken).AsTask(), cancellationToken)).ConfigureAwait(false);
         }
         finally
         {
