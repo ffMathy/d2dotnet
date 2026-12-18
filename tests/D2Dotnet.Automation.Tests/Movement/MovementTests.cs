@@ -337,16 +337,20 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public async Task A_click_in_the_last_moments_of_another_cast_is_clicked_again_soon()
+    public async Task A_click_waits_for_the_last_moments_of_another_cast_and_is_taken_once()
     {
-        // (Run 2657, 04:05:56: a Fire Bolt's last moments took the click, and 0.4 s went by before the next.)
+        // (Run 2657, 04:05:56: a Fire Bolt's last moments took the click, and 0.4 s went by before the next. Run3541
+        // 13:12:33: a lost click and the second one cost a hop 650 ms instead of 330 with Hephasto at her heels; the click now
+        // waits for the cast's end, read from her mode, and goes once.)
         var clock = new FakeClock();
         var (teleport, legacy, input, _) = Teleport(clock: clock);
         var start = clock.Time.GetUtcNow();
         legacy.ModeNow = () => clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(30) ? 10u : 1u;
-        input.OnRightClick = () => legacy.At = input.Clicks.Count == 2 ? new Point(120, 100) : legacy.At;
+        TimeSpan? clickedAt = null;
+        input.OnRightClick = () => (clickedAt, legacy.At) = (clock.Time.GetUtcNow() - start, new Point(120, 100));
         Assert.True(await teleport.TeleportToAsync(new Point(120, 100)));
-        Assert.Equal(2, input.Clicks.Count);
+        Assert.Single(input.Clicks);
+        Assert.True(clickedAt >= TimeSpan.FromMilliseconds(30));
         Assert.True(clock.Time.GetUtcNow() - start < TimeSpan.FromMilliseconds(350));
     }
 
