@@ -38,14 +38,47 @@ public sealed class RaiserReach
     public bool Reaches(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Free(player.Position, raiser, Others(player, raiser), grid, ReachAt(player, raiser)) || Landing(player, raiser, grid) is not null;
+        ArgumentNullException.ThrowIfNull(raiser);
+        // (Once per read of the game for each: the target's choice, SummonerPriority and ToTheRaiser asked it of the same
+        // Oblivion Knights every tick, 50 to 190 ms each, "Slow tick: ... SummonerPriority 160 ms", run3593 23:37:01.)
+        var generation = Generation?.Current;
+        if (generation is { } now && _known.TryGetValue(raiser.Id, out var known) && known.Generation == now && known.At == player.Position)
+            return known.Reaches;
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var reach = ReachAt(player, raiser);
+        var reachTook = watch.Elapsed.TotalMilliseconds;
+        var reaches = Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
+        var freeTook = watch.Elapsed.TotalMilliseconds - reachTook;
+        reaches = reaches || Landing(player, raiser, grid, reach) is not null;
+        if (watch.Elapsed.TotalMilliseconds > 20 && Log is { } log)
+            log($"Slow: whether she reaches {raiser.Class} took {watch.Elapsed.TotalMilliseconds:F0} ms: her reach {reachTook:F0} ms, the line {freeTook:F0} ms, a landing {watch.Elapsed.TotalMilliseconds - reachTook - freeTook:F0} ms.");
+        if (generation is { } then)
+        {
+            if (_known.Count > 64)
+                _known.Clear();
+            _known[raiser.Id] = (then, player.Position, reaches);
+        }
+
+        return reaches;
     }
+
+    private readonly Dictionary<UnitId, (long Generation, Point At, bool Reaches)> _known = [];
+
+    /// <summary>Forgets the answers kept by unit id: a new game's units are new.</summary>
+    public void ForgetGame() => _known.Clear();
+
+    /// <summary>The game's read generation, by which an answer is kept until the game is read again (null: worked out each time).</summary>
+    public GameStateGeneration? Generation { get; init; }
+
+    /// <summary>Where a slow answer is told, with its parts (null: nowhere).</summary>
+    public Action<string>? Log { get; init; }
 
     /// <summary>True when a bolt from where she stands meets neither a wall nor another monster on its way to it.</summary>
     public bool ShotFrom(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Free(player.Position, raiser, Others(player, raiser), grid, ReachAt(player, raiser));
+        var reach = ReachAt(player, raiser);
+        return Free(player.Position, raiser, Others(player, raiser, reach), grid, reach);
     }
 
     /// <summary>The landing within a hop with a free line to it that is the farthest from the others; null when there is none, or she cannot hop.</summary>
@@ -54,15 +87,21 @@ public sealed class RaiserReach
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(raiser);
         ArgumentNullException.ThrowIfNull(grid);
-        if (player.Position.DistanceTo(raiser.Position) > Hop + ReachAt(player, raiser) || !_canHop(player))
+        return Landing(player, raiser, grid, ReachAt(player, raiser));
+    }
+
+    // (Her reach worked out once by the caller: CastReach weighs her skills against the target.)
+    private Point? Landing(MainPlayer player, Monster raiser, MapGrid grid, int reach)
+    {
+        if (player.Position.DistanceTo(raiser.Position) > Hop + reach || !_canHop(player))
             return null;
-        var others = Others(player, raiser);
+        var others = Others(player, raiser, reach);
         var fire = _hazards.GroundFire();
         // Clear of where each will be by the end of her next two casts, not of where it stands: the Urdars round the
         // Hellforge closed 7 before her second shot, 97 % to 57 % of her life in 2 s (18 December 2026, run3509).
         var casts = 2 * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
-        var range = ReachAt(player, raiser) - 2;
+        var range = reach - 2;
         var spots = from x in Enumerable.Range(-range / 2, range + 1)
                     from y in Enumerable.Range(-range / 2, range + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
@@ -84,8 +123,8 @@ public sealed class RaiserReach
 
     private int ReachAt(MainPlayer player, Monster raiser) => Reach?.For(player, raiser) ?? RangedPositioning.CastRange;
 
-    private List<Monster> Others(MainPlayer player, Monster raiser) =>
-        _monsters.Enemies(player.Position, Hop + ReachAt(player, raiser) + Clear).Where(m => m.Id != raiser.Id).ToList();
+    private List<Monster> Others(MainPlayer player, Monster raiser, int reach) =>
+        _monsters.Enemies(player.Position, Hop + reach + Clear).Where(m => m.Id != raiser.Id).ToList();
 
     private static bool Free(Point from, Monster raiser, List<Monster> others, MapGrid grid, int reach) =>
         from.DistanceTo(raiser.Position) <= reach && grid.IsLineClear(from, raiser.Position, RangedPositioning.MissileHalfWidth)

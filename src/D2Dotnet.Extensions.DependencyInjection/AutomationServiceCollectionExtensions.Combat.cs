@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Characters;
@@ -196,7 +197,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp =>
         {
             var (planner, movement) = (sp.Get<TeleportPlanner>(), sp.Get<IMovement>());
-            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches) { Reach = sp.Get<CastReach>() };
+            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches) { Reach = sp.Get<CastReach>(), Generation = sp.Get<GameStateGeneration>(), Log = sp.Log<RaiserReach>() is { } log ? line => log.LogInformation("{Line}", line) : null };
         });
         services.TryAddRole<IMonsterFight, FightEngine>();
 
