@@ -3,6 +3,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -100,26 +101,63 @@ public sealed partial class GoalRunner
     }
 
     // The next quest, with the character alive: dead when it is looked for (a run stopped in a fight), back to life
-    // first (the quest checks read the player).
-    private async Task<ActivityChoice?> NextAliveAsync(IGoal goal, ActivityContext context, CancellationToken cancellationToken)
+    // first (the quest checks read the player). Any other interrupt while choosing is handled as during an activity
+    // (the one tried last, or the choosing itself): the checks read her, and a read beats the survival guard. (A start
+    // among 19 monsters in the River of Flame threw "to town to heal" out of the choice, unhandled: the bot ended and
+    // started again in the same place, 90 times in half an hour, 18 December 2026.)
+    private async Task<ActivityChoice?> NextAliveAsync(IGoal goal, ActivityContext context, IActivity? last, GoalRunState state,
+        CancellationToken cancellationToken)
     {
         for (var attempt = 0; ; attempt++)
         {
+            CharacterDiedException? died = null;
             try
             {
                 return Next(goal, context);
             }
             catch (CharacterDiedException death) when (attempt < 3)
             {
-                try
-                {
-                    await _preparation.RespawnAsync(death, cancellationToken).ConfigureAwait(false);
-                }
-                catch (CharacterDiedException)
-                {
-                }
+                died = death;
+            }
+            catch (AutomationInterruptedException interrupt) when (attempt < 3 && _handlers.FirstOrDefault(h => h.CanHandle(interrupt)) is { } handler)
+            {
+                var resolution = await handler.HandleAsync(interrupt, new InterruptContext(last ?? ChoosingActivity.Instance, context, state), cancellationToken)
+                    .ConfigureAwait(false);
+                if (resolution.Kind == InterruptResolutionKind.Stop)
+                    throw;
+                died = resolution.Died;
+            }
+
+            if (died is null)
+                continue;
+            try
+            {
+                await _preparation.RespawnAsync(died, cancellationToken).ConfigureAwait(false);
+            }
+            catch (CharacterDiedException)
+            {
             }
         }
+    }
+
+    // What an interrupt while choosing counts against when no activity was tried yet.
+    private sealed class ChoosingActivity : IActivity
+    {
+        public static readonly ChoosingActivity Instance = new();
+
+        public string Title => "choosing what to do next";
+
+        public string LogName => "ChoosingNext";
+
+        public IReadOnlyList<MonsterId> RewardGivers => [];
+
+        public bool IsDone(ActivityContext context) => false;
+
+        public Readiness Readiness(ActivityContext context) => Activities.Readiness.Ready;
+
+        public int MinimumLevel(ActivityContext context) => 1;
+
+        public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
     /// <summary>Runs <paramref name="goal"/>'s activities until none is left. A stop (and a fifth error in ten minutes) goes on.</summary>
@@ -134,7 +172,7 @@ public sealed partial class GoalRunner
         var state = new GoalRunState();
         // The town chores just run for a quest they put another before (below): not run again for that one.
         var choresDone = false;
-        while (await NextAliveAsync(goal, context, cancellationToken).ConfigureAwait(false) is { } choice)
+        while (await NextAliveAsync(goal, context, last, state, cancellationToken).ConfigureAwait(false) is { } choice)
         {
             var activity = choice.Activity;
             // Levelling first only below an act boss's guide level (LevellingGuide); otherwise the quest is tried again and

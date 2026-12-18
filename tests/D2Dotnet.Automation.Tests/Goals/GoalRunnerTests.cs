@@ -551,6 +551,19 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
+    public async Task Sent_to_town_while_the_next_is_looked_for_she_goes_and_the_choice_goes_on()
+    {
+        // (The quest checks read her, a read beats the survival guard: among 19 monsters it said "to town to heal", unhandled.)
+        var rig = new Rig();
+        var a = rig.Activity("Den of Evil");
+        var heals = 1;
+        a.IsDoneThrows = () => heals-- > 0 ? new NeedTownException("to town to heal") : null;
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
+        Assert.Equal("retreat: to town to heal", rig.Log[0]);
+        Assert.Equal("done Den of Evil", rig.Log[^1]);
+    }
+
+    [Fact]
     public void Too_dangerous_is_an_interrupt()
     {
         Assert.IsAssignableFrom<AutomationInterruptedException>(new TooDangerousException("Too dangerous."));
