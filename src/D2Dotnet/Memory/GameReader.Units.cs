@@ -51,26 +51,35 @@ public sealed partial class GameReader
         if (Source is { } source)
             return source.Read<IReadOnlyList<Monster>>("Monsters");
         // (Once per generation for the thread that read them: every tactic, the target's choice and each landing searched asked
-        // the game's memory again, about 4 ms a read, 115 ms of a fight tick among four Oblivion Knights, run3595 23:49:34.
-        // Another thread, the survival watch, always reads afresh.)
-        var thread = Environment.CurrentManagedThreadId;
-        if (Generation?.Invoke() is { } now && _keptMonsters is { } kept && kept.Generation == now && kept.Thread == thread)
-            return Observed("Monsters", kept.Monsters);
-        var read = ReadMonsterTable(PlayerPosition(), ReadHover()).Living;
-        if (Generation?.Invoke() is { } then)
-            _keptMonsters = new KeptMonsters(then, thread, read);
-        return Observed("Monsters", read);
+        // the game's memory again, about 4 ms a read, 115 ms of a fight tick among four Oblivion Knights, run3595 23:49:34.)
+        return Observed("Monsters", Kept(ref _keptMonsters, () => ReadMonsterTable(PlayerPosition(), ReadHover()).Living));
     }
 
     /// <summary>
     /// The read generation (<c>GameStateGeneration</c>: it moves on at every input and every wait of the game's clock), by
-    /// which <see cref="ReadMonsters"/> is read once from the game's memory for the thread that asks; null: every read from it.
+    /// which the unit tables (<see cref="ReadMonsters"/>, <see cref="ReadMissiles"/>, <see cref="ReadSentries"/>) are read once
+    /// from the game's memory for the thread that asks; null: every read from it.
     /// </summary>
     public Func<long>? Generation { get; set; }
 
-    private sealed record KeptMonsters(long Generation, int Thread, IReadOnlyList<Monster> Monsters);
+    private sealed record KeptRead<T>(long Generation, int Thread, T Value);
 
-    private volatile KeptMonsters? _keptMonsters;
+    // What was read for this generation on this thread, or read now and kept. (Another thread, the survival watch, reads
+    // afresh: its own reads are not the flow's moment.)
+    private T Kept<T>(ref KeptRead<T>? slot, Func<T> read)
+    {
+        var thread = Environment.CurrentManagedThreadId;
+        if (Generation?.Invoke() is { } now && Volatile.Read(ref slot) is { } kept && kept.Generation == now && kept.Thread == thread)
+            return kept.Value;
+        var value = read();
+        if (Generation?.Invoke() is { } then)
+            Volatile.Write(ref slot, new KeptRead<T>(then, thread, value));
+        return value;
+    }
+
+    private KeptRead<IReadOnlyList<Monster>>? _keptMonsters;
+    private KeptRead<IReadOnlyList<Missile>>? _keptMissiles;
+    private KeptRead<IReadOnlyList<Monster>>? _keptSentries;
 
     /// <summary>Diagnostics: the next-unit offset <see cref="ScanUnitTables"/> follows unless told another.</summary>
     public const int DefaultScanNext = 0x150;
@@ -140,6 +149,12 @@ public sealed partial class GameReader
     {
         if (Source is not null)
             return [];
+        // (Once per generation, as the monsters: asked with the ground fire by each landing weighed.)
+        return Kept(ref _keptSentries, ReadSentriesCore);
+    }
+
+    private IReadOnlyList<Monster> ReadSentriesCore()
+    {
         var origin = PlayerPosition();
         var found = new List<Monster>();
         foreach (var unit in WalkUnitTable(unchecked(Offsets.UnitTable + MonsterTable)))
@@ -177,6 +192,13 @@ public sealed partial class GameReader
     {
         if (Source is { } source)
             return source.Read<IReadOnlyList<Missile>>("Missiles");
+        // (Once per generation, as the monsters: the ground fire was read again for each spot a hop out or a hop to a raiser
+        // weighed, 21-47 ms a landing at the Chaos Sanctuary, run3597 00:10:30-39.)
+        return Observed("Missiles", Kept(ref _keptMissiles, ReadMissilesCore));
+    }
+
+    private IReadOnlyList<Missile> ReadMissilesCore()
+    {
         var missiles = new List<Missile>();
         // (The game keeps two sets of the six tables: the units its server told it of, and those it made itself. Its own
         // code indexes the second 0x1800 on, six tables. Most missiles of a cast are in the second: until 2026-12-14 only the
@@ -208,7 +230,7 @@ public sealed partial class GameReader
             }
         }
 
-        return Observed("Missiles", NearestFirst(missiles, m => m.Position, PlayerPosition()));
+        return NearestFirst(missiles, m => m.Position, PlayerPosition());
     }
 
     /// <summary>
