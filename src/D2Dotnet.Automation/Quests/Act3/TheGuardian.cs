@@ -167,7 +167,11 @@ public sealed class HellGate : QuestActivity
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
         await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen;
+        // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
+        // she pressed Space for a cinematic in Durance 3 until the stuck watch stopped her, 18 December 2026.)
+        bool Through() => bot.ReadPlayer() is { } p && (p.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen);
+        string Seen() => $"area {bot.ReadPlayer()?.Area.ToString() ?? "unread"}, loading screen {Services.ReadMenus().LoadingScreen}, " +
+                         $"gates {string.Join(", ", bot.ReadObjects().Where(o => o.Class == ObjectId.HellGate).Select(o => $"at {o.Position} mode {o.Mode}"))}";
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
@@ -179,6 +183,7 @@ public sealed class HellGate : QuestActivity
         // lives again and there is none, until he is killed once more (Diablo Wiki, Durance of Hate; Twinfinite, how to get
         // to Act 4). She walked one hop, found no gate, and pressed Space for a cinematic for minutes (18 December 2026).
         bool GateInSight() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate);
+        q.Log($"By the Hell Gate's place: {Seen()}.");
         if (!Through() && !GateInSight() && _guardian is not null)
         {
             q.Log("The Hell Gate is closed in this game: Mephisto first.");
@@ -195,6 +200,7 @@ public sealed class HellGate : QuestActivity
             await foreach (var mark in bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
         // (The cinematic is waited through only once she went through: with no gate taken, Space was pressed for five minutes.)
+        q.Log($"At the Hell Gate: {Seen()}.");
         if (!Through())
             throw new NavigationStuckException("The Hell Gate could not be taken: none open where she stands.");
         if (!await Services.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))

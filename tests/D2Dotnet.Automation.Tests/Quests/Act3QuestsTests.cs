@@ -388,7 +388,12 @@ public sealed class Act3QuestsTests
             "TravelTo DuranceOfHateLevel3", "WalkTo (1400, 1400) within 8", "UseObject HellGate", "WaitThroughCinematic PandemoniumFortress 300",
             "WaitForArea PandemoniumFortress 20", "Proof in the Pandemonium Fortress",
         ], bot.Calls);
-        Assert.Equal(["To the Pandemonium Fortress through the Hell Gate."], log.Lines);
+        // (What she saw by the gate's place and at it: the area read, the loading screen, the gates.)
+        Assert.Equal(
+        [
+            "To the Pandemonium Fortress through the Hell Gate.", "By the Hell Gate's place: area DuranceOfHateLevel3, loading screen False, gates .",
+            "At the Hell Gate: area PandemoniumFortress, loading screen False, gates .",
+        ], log.Lines);
         bot.ActsBeen.Add(ActId.Act4);
         Assert.True(quest.IsDone(Context));
     }
