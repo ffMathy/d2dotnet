@@ -31,3 +31,8 @@ reason.
   replaced by commands (`actions-as-commands.md`).
 - **One command for everything, tactics included**: the fight's tactics run every tick and stay strategy roles; a bus per
   tick buys nothing.
+- **A mediator-agnostic layer over the bus** (our own `ICommands`, `SendOr`/`SendOrDo` with a run-without-a-bus
+  fallback, a wrapper of Wolverine's runtime): the user, 18 December 2026, "We don't want to be mediator agnostic. It's
+  okay to depend on wolverines direct types." The library sends with Wolverine's `IMessageBus`; tests use the real bus.
+- **A service class whose action methods only send a command** (`TownHealer.HealInTownAsync` sending `HealInTown`): the
+  command is the action; the class added nothing (the user, 18 December 2026: "What does it add?").

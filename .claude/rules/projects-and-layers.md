@@ -12,7 +12,7 @@ paths:
 | Project | Depends on | Holds |
 |---|---|---|
 | `src/D2Dotnet` (net10.0, packed) | nothing | Facts only: the game's data and tables, memory reading, maps, pure rules (`ItemGrid`, `TownNpcs`, `CubeRecipes`, `SkillTraits`, `MonsterTraits`, `RunewordCatalog`, `Hirelings`...). No third-party dependency, AOT-safe. |
-| `src/D2Dotnet.Automation` (net10.0, packed) | D2Dotnet, Logging.Abstractions | The five layers, every role and its default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux. Free of the bus's package (`actions-as-commands.md`). |
+| `src/D2Dotnet.Automation` (net10.0, packed) | D2Dotnet, Logging.Abstractions, WolverineFx (the bus: `actions-as-commands.md`) | The five layers, every role and its default, the profiles of the 8 classes, the quests of the 5 acts. OS-neutral: input only through `IGameInput`/`IUnitTargeter`/`IInputHook`, so it builds and tests on Linux. |
 | `src/D2Dotnet.Automation.Windows` (net10.0-windows) | Automation, DI.Abstractions | The only Win32 input code: `InputHook`, `WindowMessageInput`, `HoveredUnitOverride`, `MemoryUnitTargeter`, `ScreenSearchTargeter`, `GameWindow`, `GameScreenshots`, `EndKey`, `GameAttachment` (`AddAttachedGame`), `ProcessMemoryWriter`, `ProcessTuning`. |
 | `src/D2Dotnet.Extensions.DependencyInjection` | Automation, DI, Logging, WolverineFx (the bus) | `AddD2Dotnet`, `AddD2Automation` (every role, all `TryAdd`), `AddCharacterProfile(s)`, `GameScopeFactory`, `CurrentGame`, `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`, `AddCommands`/`StartCommandsAsync`. |
 | `src/D2Dotnet.Overlay` (WinForms) | Automation, Automation.Windows | The layered overlay window, `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`. |
@@ -32,7 +32,7 @@ which input is registered depends on whether the hook went in.
   `IActMap`, `IWaypointRegistry`, `ThreatTracker`, `TargetBlacklist`, `MonsterQueries`.
 - **Steps (L2)**: `IGameInput`, `IUnitTargeter`, `IUnitClicks`, `IScreenAim`, `IInputHook`, `ISkillCaster`, `ISkillHotkeys`; the
   panels (`GameUi`, `InventoryPanel`, `StashPanel`, `VendorPanel`, `WaypointPanel`, `CubePanel`, `NpcDialog`...); the
-  step scope (`Routines`) and the commands' abstractions (`Commands`).
+  step scope (`Routines`) and the commands' markers and middleware (`Commands`).
 - **Actions (L3)**: `Movement` (`IMobility`s, `IMovement`, `TeleportPlanner`), `Navigation` (`ITraveler`, `IWalker`,
   `IInterjection`, `IStuckHandler`, `WarpTraveler`, `DoorService`, `LevelExplorer`), `Interaction` (`ObjectInteractor`,
   `NpcInteractor`, `LootCollector`, `ShrineUser`, `Cinematics`), `Combat` (`FightEngine` + `IFightTactic` in `Tactics/`,

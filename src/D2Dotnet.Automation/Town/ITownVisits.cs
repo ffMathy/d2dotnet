@@ -1,4 +1,3 @@
-using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Town;
 
@@ -21,31 +20,7 @@ public interface ITownVisits
     Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ITownVisits"/> whose visit is a routine (.claude/rules/flow-and-interrupts.md).</summary>
-/// <remarks>
-/// <see cref="ITownVisits"/> shipped, so the routine is this interface's (the library's town visit is one). What goes to
-/// town for a visit (a trip to sell) nests it through <see cref="TownVisits.Of"/>, so "the town chores" and each chore
-/// show under the trip.
-/// </remarks>
-/// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownVisitsSteps"/></example>
-public interface ITownVisitsSteps : ITownVisits
-{
-    /// <summary>The visit of <paramref name="profile"/>'s steps as a routine.</summary>
-    /// <param name="profile">Which steps the visit runs.</param>
-    Routine Visit(TownVisitProfile profile);
-}
-
-/// <summary>Town visits as routines, of any <see cref="ITownVisits"/>.</summary>
-public static class TownVisits
-{
-    /// <summary>The visit of <paramref name="visits"/> as a routine: its own, or one step that awaits its task.</summary>
-    /// <param name="visits">Who makes the visit.</param>
-    /// <param name="profile">Which steps the visit runs.</param>
-    public static Routine Of(ITownVisits visits, TownVisitProfile profile)
-    {
-        ArgumentNullException.ThrowIfNull(visits);
-        return visits is ITownVisitsSteps steps
-            ? steps.Visit(profile)
-            : Routines.Do("the town chores", cancellationToken => visits.VisitAsync(profile, cancellationToken));
-    }
-}
+/// <summary>A town visit of <see cref="Profile"/>'s steps, in her act's town.</summary>
+/// <param name="Profile">Which steps the visit runs.</param>
+/// <remarks>No panel words of its own: the visit opens "the town chores" with its chores under it.</remarks>
+public sealed record VisitTown(TownVisitProfile Profile);

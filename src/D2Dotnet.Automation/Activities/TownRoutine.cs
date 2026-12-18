@@ -66,13 +66,8 @@ public sealed class TownRoutine
         return made.Value ?? new TownContext(profile, State);
     }
 
-    /// <summary>
-    /// <see cref="RunAsync"/> as a routine, to be nested in what goes to town for it (a trip to sell): the task "the town
-    /// chores" with the visit's steps under it; the visit as it went put in <paramref name="made"/>.
-    /// </summary>
-    /// <param name="profile">Which steps the visit runs.</param>
-    /// <param name="made">The visit, with its steps as they went.</param>
-    public Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => Routines.Do("", cancellationToken => OfCore(profile, made, cancellationToken));
+    // The visit, its task "the town chores" with the steps under it; the visit as it went put in made.
+    private Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => Routines.Do("", cancellationToken => OfCore(profile, made, cancellationToken));
 
     private async Task OfCore(TownVisitProfile profile, StrongBox<TownContext?> made, CancellationToken cancellationToken)
     {

@@ -50,7 +50,6 @@ public sealed class RoleRegistrationTests
         [typeof(IWarpObstacleHandlerSteps)] = "the same obstacles as routines (IWarpObstacleHandler's, which shipped): the WarpTraveler's fixed list, as IWarpObstacleHandler",
         [typeof(IMonsterFightSteps)] = "the fight as a routine (IMonsterFight's, which shipped): the FightEngine, registered as IMonsterFight",
         [typeof(IFightTacticSteps)] = "a tactic as a routine (IFightTactic's, which shipped): the tactics of steps, registered as IFightTactic",
-        [typeof(D2Dotnet.Automation.Town.ITownVisitsSteps)] = "the town visit as a routine (ITownVisits', which shipped): the TownTasks, registered as ITownVisits",
         [typeof(D2Dotnet.Automation.Goals.IActivityPreparationSteps)] = "the preparation as routines (IActivityPreparation's, which shipped): the ActivityPreparation, registered as IActivityPreparation",
         [typeof(D2Dotnet.Automation.Activities.ITownTaskSteps)] = "a town task as a routine (ITownTask's, which shipped): the tasks are TownTasks' list, not registered",
         [typeof(D2Dotnet.Automation.Navigation.IWaypointActivationSteps)] = "the waypoint's activation as a routine (IWaypointActivation's, which shipped): the WaypointTraveler, registered as IWaypointActivation",

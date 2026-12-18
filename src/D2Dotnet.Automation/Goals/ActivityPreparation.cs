@@ -353,7 +353,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
         {
-            await Runner.Scope.PullAsync(TownVisits.Of(_roles.Visits, _roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
+            await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
         }
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)

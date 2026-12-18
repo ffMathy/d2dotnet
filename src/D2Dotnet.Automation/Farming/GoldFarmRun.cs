@@ -233,7 +233,7 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
             using var town = Hunt?.Doing(HuntWork.Town);
             // Loot sold in town, and the monsters back with a new game.
             await _steps.PullAsync(Journeys.To(_roles.Traveler, _roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
-            await _steps.PullAsync(TownVisits.Of(_town, TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
+            await _town.VisitAsync(TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
             if (!Enough())
             {
                 await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);

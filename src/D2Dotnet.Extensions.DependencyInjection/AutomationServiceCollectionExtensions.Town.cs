@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Characters;
@@ -163,7 +164,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<RunewordCrafter>(), sp.Get<RestockService>(), sp.Get<GoldService>(), sp.Get<CorpseRecovery>(), sp.Get<RunewordPlanner>(), sp.Get<LootCollector>(),
                 sp.Get<BeltRefiller>(), sp.Get<INpcDialogOpener>(), sp.Get<QuestServices>(), sp.Get<GearWearer>(), sp.Get<GearShopper>(),
                 sp.Get<InventoryPacker>(), sp.Get<BeltStocker>(), sp.Get<TownSeller>(), sp.Get<TownVisitEnds>()) { Crafter = sp.Get<ItemCrafter>(), Gambler = sp.Get<GambleService>() },
-            sp.Get<Func<GameUi>>(), sp.Get<IActivityReporter>(), sp.Get<TownVisitState>()));
+            sp.Get<Func<GameUi>>(), sp.Get<IActivityReporter>(), sp.Get<TownVisitState>()) { Commands = sp.Get<ICommands>() });
         services.TryAddRole<ITownVisits, TownTasks>();
         services.TryAddSingleton(sp => sp.Get<TownTasks>().Routine);
         return services;

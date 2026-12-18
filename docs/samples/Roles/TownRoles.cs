@@ -68,12 +68,6 @@ internal static class TownRoles
         visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
     #endregion
 
-    #region ITownVisitsSteps
-    // The selling visit and a word after it, as one routine: "the town chores" and each chore show under whatever nests it.
-    public static Routine SellThenSay(ITownVisits visits) =>
-        TownVisits.Of(visits, TownVisitProfile.Selling).Then(Routines.Do("ready to go out again", _ => Task.CompletedTask));
-    #endregion
-
     #region IItemTransmuter
     // This very ring, of the ones she carries, with the rest of its craft.
     public static Task<Item> CraftAsync(IItemTransmuter cube, Item ring, IReadOnlyList<Item> others, CancellationToken cancellationToken) =>

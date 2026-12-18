@@ -19,8 +19,10 @@ follow it; the routines are migrated away stage by stage.
 - **Command**: an action a player would name that takes game time (100 ms or more): `WalkTo`, `TeleportTo`,
   `TakePortalHome`, `OpenStash`, `StoreItem`, `SellLoot`, `BuyPotions`, `MakeRoom`, `PickUp`, `TalkTo`, `FightMonster`,
   `ClearAround`. A record, its handler a static class beside it (`OpenStashHandler.Handle(command, service, ct)`), sent
-  through `ICommands.SendAsync<T>` (in `Steps/Commands`; the bus itself is registered by `AddCommands` in
-  `D2Dotnet.Extensions.DependencyInjection`, so `D2Dotnet.Automation` keeps no dependency on Wolverine).
+  through Wolverine's own `IMessageBus.InvokeAsync`/`InvokeAsync<T>`. No mediator-agnostic layer of ours: the user, 18
+  December 2026, "We don't want to be mediator agnostic. It's okay to depend on wolverines direct types." So
+  `D2Dotnet.Automation` references WolverineFx, and its middleware, policies and attributes are Wolverine's (our
+  `ICommands`, `SendOr`/`SendOrDo`, `Done` and the bus's wrapper are deleted).
 - **Query**: a decision with its reason and no input to the game (`ChooseTarget`, `WhereToLand`, `WhatToSell`).
 - One click, one key or one read stays a method. **Fight tactics stay strategy roles**: they run every tick; a bus per
   tick buys nothing. Roles that differ by class (`IMobility`, `IAttackStrategy`, `IFightTactic`, `ISurvivalPolicy`) stay DI
@@ -28,15 +30,41 @@ follow it; the routines are migrated away stage by stage.
 
 ## One shape per action
 
-- The service's public method is the action's one entry: it sends the command (`Commands.SendOr(command, Work, scope, ct)`, or `SendOrDo` for one that gives nothing),
-  and the handler, a static class beside the command, runs the service's `internal` work method. No `Routine` twin, no
-  public `...Core` twin, no `StrongBox` result: the handler returns the result, always as a `Task<T>` (Wolverine finds no
-  handler for a synchronous one that returns a value, as it takes that for a message to send on).
+- **An action with no knowledge or state of its own is only its command**: the record, and a static handler beside it that
+  does the work, its dependencies taken as the handler's parameters (Wolverine resolves them from the container). No
+  service class, no role interface around it: callers send it (`await bus.InvokeAsync(new HealInTown(90), ct)`,
+  `await bus.InvokeAsync<bool>(new TakePortalHome(why), ct)`). Healing in town is the first (the user, 18 December 2026,
+  of `TownHealer` beside its command: "shouldn't the town healer class then also disappear? What does it add?" Nothing:
+  its dependencies are the handler's parameters, a user replaces the handler's dependencies or decorates `IMessageBus`, a test runs the real bus).
+- **A service with knowledge or state** (`StashService`'s layout, `TownPortalService`'s portal tracker, `WishList`, the
+  pathfinder) keeps it, and its actions are commands whose handlers take the service as a parameter. Its public methods
+  are reads and decisions; the actions are sent, not called.
+- No `Routine` twin, no public `...Core` twin, no `StrongBox` result: the handler returns the result, always as a `Task`
+  or `Task<T>` (Wolverine finds no handler for a synchronous one that returns a value, as it takes that for a message to
+  send on).
 - The library always registers the bus (`AddD2Automation` calls `AddCommands`), and it starts on the first command sent:
-  nothing is started by hand. A service built by hand without a bus (`Commands` left null, in a test) runs the work
-  directly, without the middleware.
-- A caller that orchestrates (an activity, a quest, a town task) calls the services' public methods as before; the
-  command is the service's business.
+  nothing is started by hand. Tests send through the real bus (startup cost does not matter: the user, 18 December 2026).
+  There is no run-without-a-bus fallback.
+- A caller that orchestrates (an activity, a quest, a town task) takes `IMessageBus` and sends.
+- **Replacing an action** is a decorator of `IMessageBus` registered before `AddD2Automation`, or replacing what its
+  handler takes (the rule for roles that differ by class, below, is unchanged).
+
+## Queries
+
+- A query is a decision with its reason that sends no input to the game and takes no game time: a record naming what
+  is asked (`WhatToSell`, `ChooseTarget`, `WhereToLand`), its handler beside it returning `Task<T>` of an answer that
+  carries the reason in a player's words, asked through the same `IMessageBus.InvokeAsync<T>`.
+- A query is made where the decision is used by more than one action or is worth showing on its own (the panel, the
+  log, a golden test over recorded moments); a decision asked in one place only stays a pure method of its service.
+- Queries carry no action markers (`ITellsPanel`, `IInTown`, `ILeavesTidy`...): they must never act. A decision asked
+  every fight tick stays a method, as tactics do: a bus per tick buys nothing.
+
+## Removing the thin wrappers
+
+As each action becomes a command, the class around it is weighed: a method that only sends the command goes, and its
+callers send it; a class left with no state, no knowledge and no reads of its own goes whole, its role interface with
+it (named in `docs/migration-2.0.md`). What stays is a service with knowledge or state, its reads and decisions public,
+its actions commands.
 
 ## Cross-cutting work is middleware, chosen by a marker on the command
 
@@ -51,10 +79,8 @@ hand-write in an action what a marker covers.
 | `IProven` (`Moment`) | a key moment (a screenshot) when it starts and when it is over | `CommandMiddleware.Proof` |
 | `ILeavesTidy` | her cursor emptied and the panels closed when it ends, however it ends | `Items.TidyMiddleware` |
 | `INeedsStash` | the stash opened before; refused (`CommandRefusedException`) when it will not open | `Town.StashMiddleware` |
-| `IBreakable<T>` (`BreakOff`, `BrokenOff`) | its own run of the step scope: every checkpoint inside asks the rule, and a break-off ends it with `BrokenOff(why)` | `CommandRuns`, around the send |
-| `IRetried` (`MostAttempts`, `Taken(result)`) | sent again until the result shows the game took it, at most so many times | `CommandRuns`, around the send |
-
-Break-off and retries go round the send, not in Wolverine's middleware, as they must catch and repeat the handler.
+| `IBreakable<T>` (`BreakOff`, `BrokenOff`) | its own run of the step scope: every checkpoint inside asks the rule, and a break-off ends it with `BrokenOff(why)` | its handler, through `StepScope.RunForAsync` (Wolverine's middleware has no "around" that can catch and return) |
+| `IRetried` (`MostAttempts`, `Taken(result)`) | run again until the result shows the game took it, at most so many times | an `After` middleware throws `NotTakenException`; Wolverine's own retry policy repeats it inline (its docs: `InvokeAsync` applies Retry and Retry with Cooldown) |
 
 Middleware never catches an `AutomationInterruptedException`: it passes through untouched to the `IInterruptHandler`s
 (`CommandsTests`). Handlers run inline in the caller's flow (`InvokeAsync`), so the step scope's `AsyncLocal` flows in.
@@ -72,7 +98,8 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
 1. Spike (done): bus, `ITellsPanel` and `ITimed` middleware, `OpenStash`.
 2. The rest of the middleware (done): `IBreakable`, `IRetried`, `IProven`, `ILeavesTidy`, `INeedsStash`, `IInTown`, `IOutOfTown`; the bus
    registered by `AddD2Automation` and started on the first send.
-3. Town first: stash, shop, sell, buy, make room, repair, portal trips.
+3. Town first: healing, portal trips, the visit (done as service-sent commands), then the bus used directly
+   (`IMessageBus`, our wrapper gone) and the thin wrappers removed; then stash, shop, sell, buy, make room, repair.
 4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up.
 5. Combat at the action level: fight a monster, clear around, boss fights.
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.

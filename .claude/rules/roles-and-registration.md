@@ -16,6 +16,13 @@ paths:
 - A public interface has `<summary>`, `<remarks>` naming its default, and `<example><code source="..." region="Name"/></example>`
   pointing at a region of the same name in `docs/samples/Roles` (`DocsTests`).
 
+## Roles and commands
+
+A role is an interface only where behaviour differs by class or build, or a user swaps a strategy (`IMobility`,
+`IAttackStrategy`, `IFightTactic`, `ISurvivalPolicy`, `ITargetSelector`...). An action is a command, not a role: no
+`I...` interface and no service class around one that only sends it (`actions-as-commands.md`). A user changes an
+action by replacing what its handler takes, or by decorating `IMessageBus`.
+
 ## How a user replaces a role (registered before `AddD2Automation`, whose registrations are all `TryAdd`)
 
 - **By its interface**: every role interface the library implements is registered (`RoleRegistrationTests`) and reaches

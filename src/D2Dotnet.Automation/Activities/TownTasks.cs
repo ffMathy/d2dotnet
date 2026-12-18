@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Commands;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Diagnostics;
@@ -144,9 +145,8 @@ internal sealed class HuntBasesTask(TownTasks town, Items.BaseHunter shops)
 /// visit is made through <see cref="VisitAsync"/>.
 /// </summary>
 // (Stage 69, step 13: the town's ITownVisits, the visit the town trips ask.)
-public sealed class TownTasks : ITownVisitsSteps
+public sealed class TownTasks : ITownVisits
 {
-    private readonly StepScope _steps = new();
 
     private readonly Func<GameUi> _newUi;
     private TownVisit? _visit;
@@ -259,21 +259,16 @@ public sealed class TownTasks : ITownVisitsSteps
     }
 
     // The visit as the town's roles ask it: through a new GameUi, as the bot's selling visit made it (ILegacyInteraction's
-    // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13).
+    // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13); sent as VisitTown.
     async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
-        await VisitAsync(profile, _newUi(), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Commands.SendOrDo(new VisitTown(profile), ct => VisitWorkAsync(profile, ct), Routine.Runner.Scope, cancellationToken).ConfigureAwait(false);
 
-    /// <inheritdoc/>
-    /// <remarks>Through a new GameUi, as <see cref="ITownVisits.VisitAsync"/>; the routine's visit is the one under way while it runs.</remarks>
-    public Routine Visit(TownVisitProfile profile) => Routines.Do("", cancellationToken => VisitCore(profile, cancellationToken));
+    /// <summary>The commands' bus the visit is sent through; none (built by hand), and it runs here.</summary>
+    public ICommands? Commands { get; init; }
 
-    private async Task VisitCore(TownVisitProfile profile, CancellationToken cancellationToken)
-    {
-        using (Begin(_newUi()))
-        {
-            await _steps.PullAsync(Routine.Of(profile, new System.Runtime.CompilerServices.StrongBox<TownContext?>()), cancellationToken).ConfigureAwait(false);
-        }
-    }
+    // The visit itself, which VisitTown's handler runs.
+    internal async Task VisitWorkAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
+        await VisitAsync(profile, _newUi(), cancellationToken).ConfigureAwait(false);
 
     /// <summary>A visit under way, clicking through <paramref name="ui"/>, until the scope is disposed; the one before it after that.</summary>
     public IDisposable Begin(GameUi ui)
@@ -297,5 +292,20 @@ public sealed class TownTasks : ITownVisitsSteps
     private sealed class Scope(Action end) : IDisposable
     {
         public void Dispose() => end();
+    }
+}
+
+/// <summary>Runs <see cref="VisitTown"/>.</summary>
+public static class VisitTownHandler
+{
+    /// <summary>Makes the visit by <paramref name="tasks"/>.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="tasks">The town's tasks.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task Handle(VisitTown command, TownTasks tasks, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(tasks);
+        return tasks.VisitWorkAsync(command.Profile, cancellationToken);
     }
 }

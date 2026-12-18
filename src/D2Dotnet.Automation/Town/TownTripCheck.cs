@@ -194,7 +194,7 @@ public sealed partial class TownTripCheck
         home.Value = await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken).ConfigureAwait(false);
         if (!home.Value)
             return;
-        await Runner.Scope.PullAsync(TownVisits.Of(_visits.Value, TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
+        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken).ConfigureAwait(false);
         if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
@@ -240,7 +240,7 @@ public sealed partial class TownTripCheck
             && selling.WorthSelling(loot, _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]) < WorthATrip)
             return;
         Log(_logger, "What she carries sold or stashed before she goes out again.");
-        await Runner.Scope.PullAsync(TownVisits.Of(_visits.Value, TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
+        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken).ConfigureAwait(false);
         _keptAtLastTrip = CarriedIds();
     }
 
