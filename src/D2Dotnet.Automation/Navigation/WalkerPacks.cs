@@ -102,6 +102,23 @@ public sealed partial class Walker
 
     private string? _lastThreat;
 
+    // A worth that asks nothing of the monster (whether the landing is still a danger), worked out once per read of the
+    // game, not once per monster: the fight's search asks it of each, and 14 asked it 14 times, 180 ms of a search in
+    // Hell's Jail (run3592 23:20:40, "0 worth it 197 ms"). The answer changes only when the game is read again (the
+    // clock's generation: every input and every wait).
+    private Func<Monster, bool> OncePerRead(Func<bool> answer)
+    {
+        (long Generation, bool Answer)? last = null;
+        return _ =>
+        {
+            if ((_clock as GameClock)?.Generation?.Current is not { } now)
+                return answer();
+            if (last is not { } known || known.Generation != now)
+                last = known = (now, answer());
+            return known.Answer;
+        };
+    }
+
     // The level she is in is cleared of its monsters (levelling, a quest that asks for it), not crossed or searched.
     private bool Clearing => !_walkState.Travelling && (_fieldMode?.Clearing == true || _explorer.Value.ClearingAll);
 

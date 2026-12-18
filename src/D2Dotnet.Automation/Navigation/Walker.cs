@@ -512,7 +512,7 @@ public sealed partial class Walker : IWalker
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     // (On her way to something: only until those left there are no danger any more.)
-                    await _bus.InvokeAsync(new Combat.ClearAround(sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Combat.ClearAround(sight, PassingBy ? OncePerRead(() => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0) : null), cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
                     if (PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)

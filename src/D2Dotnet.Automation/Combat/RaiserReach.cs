@@ -67,12 +67,16 @@ public sealed class RaiserReach
                     from y in Enumerable.Range(-range / 2, range + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
                     where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
-                          && grid.IsWalkable(p) && _castReaches(player.Position, p)
+                          && grid.IsWalkable(p)
                     let off = others.Select(o => o.Position.DistanceTo(p) - comes[o.Id]).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
                     orderby Math.Min(off, 14) descending, p.DistanceTo(player.Position)
                     select p;
-        return spots.Where(p => !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2)).Select(p => (Point?)p).FirstOrDefault();
+        // The costly tests (whether a cast lands there, the fire, the line) asked in that order until one passes, not of
+        // every spot before the sort: 190 ms of the target's choice among 3 in Hell's Jail (run3589 23:04:00, "those to
+        // kill first and whether she reaches them").
+        return spots.Where(p => _castReaches(player.Position, p) && !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2))
+            .Select(p => (Point?)p).FirstOrDefault();
     }
 
     /// <summary>How far she casts at the raiser with the skill she would use on it (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
