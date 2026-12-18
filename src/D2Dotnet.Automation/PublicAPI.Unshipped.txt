@@ -1,1 +1,3 @@
 #nullable enable
+D2Dotnet.Automation.Combat.Kite.Teleport.get -> D2Dotnet.Automation.Movement.TeleportOptions!
+D2Dotnet.Automation.Combat.Kite.Teleport.init -> void
