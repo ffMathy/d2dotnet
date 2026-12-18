@@ -63,20 +63,6 @@ internal static class TownRoles
         portals.ScrollsCarried() > 0 && await portals.TownPortalHomeAsync("no room for more loot", cancellationToken);
     #endregion
 
-    #region ITownPortalTripsSteps
-    // A trip to sell as one routine: home by a portal (its steps under "no room for more loot"), and back by it, each nested.
-    public static async Task SellAndBack(ITownPortalTrips portals, ITownVisits visits, AreaId here, CancellationToken cancellationToken = default)
-    {
-        var home = new System.Runtime.CompilerServices.StrongBox<bool>();
-        await PortalTrips.Home(portals, "no room for more loot", home)(cancellationToken);
-        if (!home.Value)
-            return;
-        await new StepScope().MarkAsync("selling in town", cancellationToken);
-        await visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
-        await PortalTrips.Back(portals, here, new System.Runtime.CompilerServices.StrongBox<bool>())(cancellationToken);
-    }
-    #endregion
-
     #region ITownVisits
     public static Task SellAsync(ITownVisits visits, CancellationToken cancellationToken) =>
         visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);

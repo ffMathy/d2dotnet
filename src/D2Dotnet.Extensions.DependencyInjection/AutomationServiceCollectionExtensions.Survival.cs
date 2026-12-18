@@ -93,7 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
-            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>(), Commands = sp.Get<ICommands>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 

@@ -277,7 +277,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             var home = new StrongBox<bool>();
             if (startArea != Town)
             {
-                await Runner.Scope.PullAsync(PortalTrips.Home(_roles.Portals, "started out of town: to town for the chores first", home), cancellationToken).ConfigureAwait(false);
+                home.Value = await _roles.Portals.TownPortalHomeAsync("started out of town: to town for the chores first", cancellationToken).ConfigureAwait(false);
             }
 
             if (startArea != Town && !home.Value)

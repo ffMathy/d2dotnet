@@ -2542,18 +2542,10 @@ D2Dotnet.Automation.Combat.ToTheRaiser.Runner.init -> void
 D2Dotnet.Automation.Combat.ToTheRaiser.Try(D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Combat.TacticTries.RunAsync(D2Dotnet.Automation.Combat.IFightTacticSteps! tactic, D2Dotnet.Automation.Combat.FightContext! context, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
 static D2Dotnet.Automation.Combat.TacticTries.Tried(D2Dotnet.Automation.Combat.IFightTactic! tactic, D2Dotnet.Automation.Combat.FightContext! context, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Combat.TacticResult>! result) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.ITownPortalTripsSteps
-D2Dotnet.Automation.Town.ITownPortalTripsSteps.Back(D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.ITownPortalTripsSteps.Home(string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.PortalTrips
-D2Dotnet.Automation.Town.TownPortalService.Back(D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.TownPortalService.Home(string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Town.TownPortalService.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Town.TownPortalService.Runner.init -> void
 D2Dotnet.Automation.Town.TownTripCheck.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
 D2Dotnet.Automation.Town.TownTripCheck.Runner.init -> void
-static D2Dotnet.Automation.Town.PortalTrips.Back(D2Dotnet.Automation.Town.ITownPortalTrips! trips, D2Dotnet.AreaId destination, System.Runtime.CompilerServices.StrongBox<bool>! back) -> D2Dotnet.Automation.Steps.Routines.Routine!
-static D2Dotnet.Automation.Town.PortalTrips.Home(D2Dotnet.Automation.Town.ITownPortalTrips! trips, string! why, System.Runtime.CompilerServices.StrongBox<bool>! home) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Activities.TownRoutine.Of(D2Dotnet.Automation.Town.TownVisitProfile! profile, System.Runtime.CompilerServices.StrongBox<D2Dotnet.Automation.Activities.TownContext?>! made) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Activities.TownTasks.Visit(D2Dotnet.Automation.Town.TownVisitProfile! profile) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Town.ITownVisitsSteps
@@ -2949,3 +2941,36 @@ override D2Dotnet.Automation.Town.HealInTown.ToString() -> string!
 static D2Dotnet.Automation.Town.HealInTown.operator !=(D2Dotnet.Automation.Town.HealInTown? left, D2Dotnet.Automation.Town.HealInTown? right) -> bool
 static D2Dotnet.Automation.Town.HealInTown.operator ==(D2Dotnet.Automation.Town.HealInTown? left, D2Dotnet.Automation.Town.HealInTown? right) -> bool
 static D2Dotnet.Automation.Town.HealInTownHandler.Handle(D2Dotnet.Automation.Town.HealInTown! command, D2Dotnet.Automation.Town.TownHealer! healer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Town.TakePortalBack
+D2Dotnet.Automation.Town.TakePortalBack.<Clone>$() -> D2Dotnet.Automation.Town.TakePortalBack!
+D2Dotnet.Automation.Town.TakePortalBack.Budget.get -> System.TimeSpan
+D2Dotnet.Automation.Town.TakePortalBack.Deconstruct(out D2Dotnet.AreaId Destination) -> void
+D2Dotnet.Automation.Town.TakePortalBack.Destination.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Town.TakePortalBack.Destination.init -> void
+D2Dotnet.Automation.Town.TakePortalBack.Doing.get -> string!
+D2Dotnet.Automation.Town.TakePortalBack.Equals(D2Dotnet.Automation.Town.TakePortalBack? other) -> bool
+D2Dotnet.Automation.Town.TakePortalBack.TakePortalBack(D2Dotnet.AreaId Destination) -> void
+D2Dotnet.Automation.Town.TakePortalHome
+D2Dotnet.Automation.Town.TakePortalHome.<Clone>$() -> D2Dotnet.Automation.Town.TakePortalHome!
+D2Dotnet.Automation.Town.TakePortalHome.Budget.get -> System.TimeSpan
+D2Dotnet.Automation.Town.TakePortalHome.Deconstruct(out string! Why) -> void
+D2Dotnet.Automation.Town.TakePortalHome.Doing.get -> string!
+D2Dotnet.Automation.Town.TakePortalHome.Equals(D2Dotnet.Automation.Town.TakePortalHome? other) -> bool
+D2Dotnet.Automation.Town.TakePortalHome.TakePortalHome(string! Why) -> void
+D2Dotnet.Automation.Town.TakePortalHome.Why.get -> string!
+D2Dotnet.Automation.Town.TakePortalHome.Why.init -> void
+D2Dotnet.Automation.Town.TownPortalService.Commands.get -> D2Dotnet.Automation.Steps.Commands.ICommands?
+D2Dotnet.Automation.Town.TownPortalService.Commands.init -> void
+D2Dotnet.Automation.Town.TownPortalTripHandler
+override D2Dotnet.Automation.Town.TakePortalBack.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.TakePortalBack.GetHashCode() -> int
+override D2Dotnet.Automation.Town.TakePortalBack.ToString() -> string!
+override D2Dotnet.Automation.Town.TakePortalHome.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.TakePortalHome.GetHashCode() -> int
+override D2Dotnet.Automation.Town.TakePortalHome.ToString() -> string!
+static D2Dotnet.Automation.Town.TakePortalBack.operator !=(D2Dotnet.Automation.Town.TakePortalBack? left, D2Dotnet.Automation.Town.TakePortalBack? right) -> bool
+static D2Dotnet.Automation.Town.TakePortalBack.operator ==(D2Dotnet.Automation.Town.TakePortalBack? left, D2Dotnet.Automation.Town.TakePortalBack? right) -> bool
+static D2Dotnet.Automation.Town.TakePortalHome.operator !=(D2Dotnet.Automation.Town.TakePortalHome? left, D2Dotnet.Automation.Town.TakePortalHome? right) -> bool
+static D2Dotnet.Automation.Town.TakePortalHome.operator ==(D2Dotnet.Automation.Town.TakePortalHome? left, D2Dotnet.Automation.Town.TakePortalHome? right) -> bool
+static D2Dotnet.Automation.Town.TownPortalTripHandler.Handle(D2Dotnet.Automation.Town.TakePortalBack! command, D2Dotnet.Automation.Town.TownPortalService! portals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Town.TownPortalTripHandler.Handle(D2Dotnet.Automation.Town.TakePortalHome! command, D2Dotnet.Automation.Town.TownPortalService! portals, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

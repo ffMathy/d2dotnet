@@ -11,3 +11,4 @@ markers on the command.
 | Gone | Instead |
 |---|---|
 | `ITownHealerSteps.Heal`, `TownHealer.Heal`, `TownHeals.Of` | `await healer.HealInTownAsync(below, cancellationToken)` (sends `HealInTown`) |
+| `ITownPortalTripsSteps.Home`/`Back`, `TownPortalService.Home`/`Back`, `PortalTrips.Home`/`Back` | `await portals.TownPortalHomeAsync(why, cancellationToken)`, `await portals.TakePortalBackAsync(destination, cancellationToken)` (send `TakePortalHome`, `TakePortalBack`) |

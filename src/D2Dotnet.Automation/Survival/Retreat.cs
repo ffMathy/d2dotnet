@@ -117,7 +117,7 @@ public sealed partial class Retreat
             var home = new StrongBox<bool>();
             if (_player().Area != _traveler.Value.Town)
             {
-                await Runner.Scope.PullAsync(PortalTrips.Home(_portals.Value, reason.TrimEnd('.'), home), cancellationToken).ConfigureAwait(false);
+                home.Value = await _portals.Value.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken).ConfigureAwait(false);
             }
 
             if (home.Value)

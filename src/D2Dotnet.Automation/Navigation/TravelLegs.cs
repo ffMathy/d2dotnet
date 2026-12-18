@@ -257,7 +257,7 @@ public sealed class TownPortalHomeLeg : ITravelLegSteps
         if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
             return;
         NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
-        await _steps.PullAsync(PortalTrips.Home(_portals, $"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk", took), cancellationToken).ConfigureAwait(false);
+        took.Value = await _portals.TownPortalHomeAsync($"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk", cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -295,7 +295,7 @@ public sealed class PortalBackLeg : ITravelLegSteps
     private async Task TakeCore(TravelState state, StrongBox<bool> took, CancellationToken cancellationToken)
     {
         // (A mark with no words: whether a portal back leads there is the trip's to know, and it tells the panel itself.)
-        await _steps.PullAsync(PortalTrips.Back(_portals, state.Area, took), cancellationToken).ConfigureAwait(false);
+        took.Value = await _portals.TakePortalBackAsync(state.Area, cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -438,7 +438,7 @@ public sealed class RouteLeg : ITravelLegSteps
             try
             {
                 var home = new StrongBox<bool>();
-                await _steps.PullAsync(PortalTrips.Home(_portals, $"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way", home), cancellationToken).ConfigureAwait(false);
+                home.Value = await _portals.TownPortalHomeAsync($"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way", cancellationToken).ConfigureAwait(false);
                 if (!home.Value)
                     ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
@@ -557,7 +557,7 @@ public sealed class NoRoutePortalHomeLeg : ITravelLegSteps
         if (here == state.Town || area == state.Town || _portals.ScrollsCarried() <= 0)
             return;
         NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
-        await _steps.PullAsync(PortalTrips.Home(_portals, $"no way on foot from {state.NameOf(here)} to {state.NameOf(area)}: a town portal to the waypoints", took), cancellationToken).ConfigureAwait(false);
+        took.Value = await _portals.TownPortalHomeAsync($"no way on foot from {state.NameOf(here)} to {state.NameOf(area)}: a town portal to the waypoints", cancellationToken).ConfigureAwait(false);
     }
 }
 

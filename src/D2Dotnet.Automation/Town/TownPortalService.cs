@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
@@ -36,12 +37,15 @@ namespace D2Dotnet.Automation.Town;
 /// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
 /// by, clear of what waits at it.
 /// </summary>
-public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPortalHere
+public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHere
 {
     private RoutineRunner? _runner;
 
     /// <summary>Runs its trips when they are not nested in a journey: the one runner from dependency injection; left unset, one with the reporter.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+
+    /// <summary>The commands' bus the trips are sent through; none (built by hand), and they run here.</summary>
+    public ICommands? Commands { get; init; }
 
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -137,21 +141,14 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     /// From town, goes back through the town portal the character came home by, when its area is the destination or
     /// on the way to it (fewer levels from there than from town). False when there is no such portal.
     /// </summary>
-    public async Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default)
-    {
-        var back = new StrongBox<bool>();
-        await Runner.RunAsync(Back(destination, back), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return back.Value;
-    }
+    public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
+        Commands.SendOr(new TakePortalBack(destination), ct => BackWorkAsync(destination, ct), Runner.Scope, cancellationToken);
 
-    /// <inheritdoc/>
-    public Routine Back(AreaId destination, StrongBox<bool> back) => Routines.Do("", cancellationToken => BackCore(destination, back, cancellationToken));
-
-    private async Task BackCore(AreaId destination, StrongBox<bool> back, CancellationToken cancellationToken)
+    // The trip back itself, which TakePortalBack's handler runs.
+    internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(back);
         if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
-            { back.Value = false; return; }
+            return false;
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
@@ -170,18 +167,17 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             Log(_logger, $"Not back to {there} through the town portal for {destination}: {fromThere} levels from there, {fromTown} from town; "
                 + $"town portals in sight from {Player().Position}: {string.Join(", ", _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => $"{o.Position} mode {o.Mode}").DefaultIfEmpty("none"))}.");
             _tracker.Forget();
-            { back.Value = false; return; }
+            return false;
         }
 
         Log(_logger, $"Back to {there} through the town portal.");
         _tracker.Forget();
         var used = new StrongBox<bool>();
-        await Runner.Scope.PullAsync(Routines.Under("back through her town portal",
-                           ObjectUses.Use(_roles.Objects.Value, ObjectId.TownPortal, used, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there)), cancellationToken).ConfigureAwait(false);
+        await Runner.Scope.PullAsync(ObjectUses.Use(_roles.Objects.Value, ObjectId.TownPortal, used, until: () => _reader.ReadMainPlayer() is { } p && p.Area == there), cancellationToken).ConfigureAwait(false);
         if (!used.Value)
         {
             _roles.Proof.Failure("Could not take the town portal back.");
-            { back.Value = false; return; }
+            return false;
         }
 
         await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
@@ -189,32 +185,23 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
         // the four times on record none stood there.)
-        await Runner.Scope.PullAsync(ClearOfPortalArrival(), cancellationToken).ConfigureAwait(false);
+        await ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
-        { back.Value = true; return; }
+        return true;
     }
 
     /// <summary>
     /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
     /// there is no scroll, or the portal did not take the player to town.
     /// </summary>
-    public async Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
-    {
-        var home = new StrongBox<bool>();
-        await Runner.RunAsync(Home(why, home), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return home.Value;
-    }
-
-    /// <inheritdoc/>
-    /// <remarks>The trip is the task <paramref name="why"/> of the panel's tree: into her standing portal, or one opened and gone through.</remarks>
-    public Routine Home(string why, StrongBox<bool> home)
+    public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(why);
-        ArgumentNullException.ThrowIfNull(home);
-        return Routines.Under(why, Routines.Do("", cancellationToken => HomeCore(home, cancellationToken)));
+        return Commands.SendOr(new TakePortalHome(why), HomeWorkAsync, Runner.Scope, cancellationToken);
     }
 
-    private async Task HomeCore(StrongBox<bool> home, CancellationToken cancellationToken)
+    // The trip home itself, which TakePortalHome's handler runs: into her standing portal, or one opened and gone through.
+    internal async Task<bool> HomeWorkAsync(CancellationToken cancellationToken)
     {
         var items = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
         var book = items.FirstOrDefault(i => i.Class == ItemId.TomeOfTownPortal && (i.GetStat(StatId.Quantity) ?? 0) > 0)
@@ -233,14 +220,14 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
             {
                 Leave(here.Area, besetThere, null);
-                { home.Value = true; return; }
+                return true;
             }
 
             Log(_logger, "Her standing town portal did not take her: opening another.");
         }
 
         if (book is null)
-            { home.Value = false; return; }
+            return false;
 
         // Clear of a pack round her first, as on coming out of a portal: one opened among them is cast under their blows, and
         // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,
@@ -292,20 +279,20 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         }
 
         if (!opened)
-            { home.Value = false; return; }
+            return false;
 
         var beset = BesetAt(Player().Position);
         await Runner.Scope.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
-            { home.Value = false; return; }
+            return false;
         }
 
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Player().Area == Town)
             Leave(from, beset, Player().Position);
-        home.Value = Player().Area == Town;
+        return Player().Area == Town;
     }
 
     // The portal remembered for the way back; not one a pack stands round in a level she clears from its entrance on: by the
@@ -595,10 +582,8 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     /// stood in his lightning at 8% the next second and died.)
     /// </summary>
     public Task ClearOfPortalArrivalAsync(CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(ClearOfPortalArrival(), cancellationToken: cancellationToken);
+        ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
 
-    // Clear of what waits by the portal as a routine, nested in the trip back: "away from the portal" only when she moves.
-    private Routine ClearOfPortalArrival() => Routines.Do("", cancellationToken => ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken));
 
     // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
     private async Task ClearOfPackCore(string doing, string said, CancellationToken cancellationToken)
@@ -697,4 +682,53 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
+}
+
+/// <summary>Home by a town portal: into her own standing near, or one opened and gone through; gives whether she is in town.</summary>
+/// <param name="Why">Why she goes, in a player's words: the panel's task while it runs.</param>
+public sealed record TakePortalHome(string Why) : ITellsPanel, ITimed
+{
+    /// <inheritdoc/>
+    public string Doing => Why;
+
+    /// <inheritdoc/>
+    // (A cast, the portal's opening and the loading screen: some 3 s; a teleport to a standing one first, 4.)
+    public TimeSpan Budget => TimeSpan.FromSeconds(6);
+}
+
+/// <summary>Back through the town portal she came home by, when it is on the way to <see cref="Destination"/>; gives whether she went.</summary>
+/// <param name="Destination">Where she is bound.</param>
+public sealed record TakePortalBack(AreaId Destination) : ITellsPanel, ITimed
+{
+    /// <inheritdoc/>
+    public string Doing => "back through her town portal";
+
+    /// <inheritdoc/>
+    // (A walk to the portal across a town, the click and the loading screen.)
+    public TimeSpan Budget => TimeSpan.FromSeconds(8);
+}
+
+/// <summary>Runs <see cref="TakePortalHome"/> and <see cref="TakePortalBack"/>.</summary>
+public static class TownPortalTripHandler
+{
+    /// <summary>Takes her home.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="portals">The town portals.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task<bool> Handle(TakePortalHome command, TownPortalService portals, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(portals);
+        return portals.HomeWorkAsync(cancellationToken);
+    }
+
+    /// <summary>Takes her back.</summary>
+    /// <param name="command">The command.</param>
+    /// <param name="portals">The town portals.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    public static Task<bool> Handle(TakePortalBack command, TownPortalService portals, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        ArgumentNullException.ThrowIfNull(portals);
+        return portals.BackWorkAsync(command.Destination, cancellationToken);
+    }
 }

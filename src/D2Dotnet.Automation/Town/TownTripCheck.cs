@@ -191,7 +191,7 @@ public sealed partial class TownTripCheck
         if (area == Town)
             return;
         var home = new StrongBox<bool>();
-        await Runner.Scope.PullAsync(PortalTrips.Home(_portals, $"{why}: to sell", home), cancellationToken).ConfigureAwait(false);
+        home.Value = await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken).ConfigureAwait(false);
         if (!home.Value)
             return;
         await Runner.Scope.PullAsync(TownVisits.Of(_visits.Value, TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
@@ -208,7 +208,7 @@ public sealed partial class TownTripCheck
 
         _keptAtLastTrip = CarriedIds();
         var back = new StrongBox<bool>();
-        await Runner.Scope.PullAsync(PortalTrips.Back(_portals, area, back), cancellationToken).ConfigureAwait(false);
+        back.Value = await _portals.TakePortalBackAsync(area, cancellationToken).ConfigureAwait(false);
         if (!back.Value)
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
