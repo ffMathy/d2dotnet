@@ -72,6 +72,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Where she flees to**: every hop away from monsters lands as far as she can from all those near any spot she could hop
   to, not only those round her, so she does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground she has already been over before new ground.
+- **A town portal away from them**: with a pack or a boss round her, she hops clear of them before she opens a town
+  portal, so she is not struck while it opens, and her way back through it does not come out among them again (they stand
+  where she left them while she is in town).
 
 ## How she stays alive
 

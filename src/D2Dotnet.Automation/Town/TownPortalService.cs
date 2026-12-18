@@ -246,6 +246,12 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         if (book is null)
             { home.Value = false; yield break; }
 
+        // Clear of a pack round her first, as on coming out of a portal: one opened among them is cast under their blows, and
+        // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,
+        // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 she lost
+        // 57 % under the loading screen and left the game, the ninth try driven out.)
+        await foreach (var mark in ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         yield return new RoutineMark("opening a town portal");
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -581,9 +587,10 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         Runner.RunAsync(ClearOfPortalArrival(), cancellationToken: cancellationToken);
 
     // Clear of what waits by the portal as a routine, nested in the trip back: "away from the portal" only when she moves.
-    private Routine ClearOfPortalArrival() => ClearOfPortalArrivalCore;
+    private Routine ClearOfPortalArrival() => cancellationToken => ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken);
 
-    private async IAsyncEnumerable<RoutineMark> ClearOfPortalArrivalCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    // Clear of a pack round her, as on coming out of a portal: the step `doing` only when she moves, the log line `said`.
+    private async IAsyncEnumerable<RoutineMark> ClearOfPackCore(string doing, string said, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var player = Player();
         var bosses = _roles.Monsters.Enemies(player.Position, _options.BossRange).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique || _options.AmbushBosses.Contains(m.Class)).ToList();
@@ -605,17 +612,17 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
                  ?? grid.FindPathTo(player.Position, Safe, maxLength: _options.MaxPath);
         if (to is not { Count: > 1 })
         {
-            Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
+            Log(_logger, $"{said} beside {(bosses.Count > 0 ? bosses[0].Class.ToString() : $"{pack.Count} monsters")}: no safe spot found.");
             yield break;
         }
 
-        yield return new RoutineMark("away from the portal");
+        yield return new RoutineMark(doing);
         // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
             { CastTo = to[^1], Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
-        Log(_logger, $"Out of the portal beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
-        _roles.Proof.Proof("away from the portal");
+        Log(_logger, $"{said} beside {(bosses.Count > 0 ? $"{bosses[0].Class} ({player.Position.DistanceTo(bosses[0].Position):0.#} away)" : $"{pack.Count} monsters")}: {(teleported ? "teleported" : "walked")} clear to {to[^1]}.");
+        _roles.Proof.Proof(doing);
     }
 
     // The Tome of Town Portal cast from its skill key (bound in the skill selection like the attack skills), with no
