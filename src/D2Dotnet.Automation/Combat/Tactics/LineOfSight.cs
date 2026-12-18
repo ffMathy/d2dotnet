@@ -51,6 +51,9 @@ public sealed class LineOfSight : IFightTacticSteps
     /// <inheritdoc/>
     public int Order => 1100;
 
+    /// <summary>The ground a fight holds: while held, no move round a wall leaves it. Null: never held.</summary>
+    public HeldGround? Ground { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -75,6 +78,10 @@ public sealed class LineOfSight : IFightTacticSteps
             ? !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
             : !grid.IsLineClear(player.Position, monster.Position));
         if (!blocked)
+            { result.Value = TacticResult.Pass; yield break; }
+
+        // The ground held (HeldGround): no move off it for a shot; the cast goes from here, or the fight's own give-up ends it.
+        if (Ground?.Now is not null)
             { result.Value = TacticResult.Pass; yield break; }
 
         session.MovesWithoutAttack++;

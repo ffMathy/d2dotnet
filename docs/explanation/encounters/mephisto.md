@@ -28,6 +28,10 @@ flowchart LR
 3. **The portal** is cast while he is still coming, not under his lightning.
 4. **The fight** is from the stand on the far side, and she returns to the stand whenever she has drifted from it. If she
    comes back through her portal with him still at the water, the fight goes on at once, without a new lure.
+   While she fights there, the stand is held ([`HeldGround`](xref:D2Dotnet.Automation.Combat.HeldGround)): she casts at him
+   across the water and never walks closer or round the wall to him. Walking round to him led her into his Blood Lords
+   and the Council's hydras, and she died. Those that come over to her are still fought, and she still steps out of fire
+   and hydras.
 
 ## Who can do it
 

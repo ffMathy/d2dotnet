@@ -67,6 +67,12 @@ public sealed class Approach : IFightTacticSteps
     /// </summary>
     public IPositioning? Positioning { get; init; }
 
+    /// <summary>
+    /// The ground a fight holds (the moat's far side): while held, she is not walked closer, and casts from where she
+    /// stands. Null: never held.
+    /// </summary>
+    public HeldGround? Ground { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     private const int CastRange = RangedPositioning.CastRange;
@@ -89,6 +95,12 @@ public sealed class Approach : IFightTacticSteps
         if (player.Position.DistanceTo(monster.Position) > CastRange
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
+            // The ground held (HeldGround): no step towards it, the cast goes from here (a Fire Ball flies further than the
+            // range a walk closer is measured by). (Mephisto across the moat, 23 off: walked round to him, into the Blood
+            // Lords, dead; Durance of Hate, 18 December 2026.)
+            if (Ground is not null && !Ground.Allows(nearer[Math.Min(nearer.Count - 1, 6)]))
+                { result.Value = TacticResult.Pass; yield break; }
+
             // One on its way to her is in range in a moment: every step towards it is taken off the time she has to shoot it.
             // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)

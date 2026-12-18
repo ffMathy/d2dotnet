@@ -145,6 +145,9 @@ public sealed class ActQuestRoles
     /// <summary>Her belt refilled from her bag while she stands and waits (where no walk refills it); null without one.</summary>
     public D2Dotnet.Automation.Survival.IBeltRefill? Belt { get; init; }
 
+    /// <summary>The ground a fight holds (the moat's far side): the one the fight's tactics ask.</summary>
+    public D2Dotnet.Automation.Combat.HeldGround Held { get; init; } = new();
+
     /// <summary>What the panel says she is doing, for a quest's own waits (no walk or fight to say it); null without one.</summary>
     public D2Dotnet.Automation.Diagnostics.IActivityReporter? Reporter { get; init; }
 

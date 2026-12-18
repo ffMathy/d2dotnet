@@ -181,6 +181,9 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
         yield return new RoutineMark("fighting Mephisto across the moat");
         if (await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             Log("A town portal standing for the fight with Mephisto.");
+        // Her spot held while she fights: the fight casts from it, never walks closer or round the wall to him (both led into
+        // his Blood Lords and the Council's hydras, and she died: 18 December 2026, 07:06:37).
+        using var held = _services.Acts.Held.Hold(Stand, 8, "the moat's far side");
         for (var fight = 0; fight < 10 && Mephisto() is { } him && !(him.LifePercent == 0 && bot.Player().Position.DistanceTo(him.Position) <= 30); fight++)
         {
             if (bot.Player().Position.DistanceTo(Stand) > 3)

@@ -2734,3 +2734,30 @@ D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCalling(System.Collections.G
 D2Dotnet.Automation.Quests.QuestServices.KillUnit(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Movement.LeapMobility.Hovered.get -> System.Func<D2Dotnet.Game.HoveredUnit?>?
 D2Dotnet.Automation.Movement.LeapMobility.Hovered.init -> void
+D2Dotnet.Automation.Combat.HeldGround
+D2Dotnet.Automation.Combat.HeldGround.HeldGround() -> void
+D2Dotnet.Automation.Combat.HeldGround.Now.get -> D2Dotnet.Automation.Combat.HeldGround.Held?
+D2Dotnet.Automation.Combat.HeldGround.Hold(D2Dotnet.Point spot, int radius, string! why) -> System.IDisposable!
+D2Dotnet.Automation.Combat.HeldGround.Allows(D2Dotnet.Point to) -> bool
+D2Dotnet.Automation.Combat.HeldGround.Held
+D2Dotnet.Automation.Combat.HeldGround.Held.Held(D2Dotnet.Point Spot, int Radius, string! Why) -> void
+D2Dotnet.Automation.Combat.HeldGround.Held.Spot.get -> D2Dotnet.Point
+D2Dotnet.Automation.Combat.HeldGround.Held.Spot.init -> void
+D2Dotnet.Automation.Combat.HeldGround.Held.Radius.get -> int
+D2Dotnet.Automation.Combat.HeldGround.Held.Radius.init -> void
+D2Dotnet.Automation.Combat.HeldGround.Held.Why.get -> string!
+D2Dotnet.Automation.Combat.HeldGround.Held.Why.init -> void
+D2Dotnet.Automation.Combat.HeldGround.Held.Deconstruct(out D2Dotnet.Point Spot, out int Radius, out string! Why) -> void
+D2Dotnet.Automation.Combat.Approach.Ground.get -> D2Dotnet.Automation.Combat.HeldGround?
+D2Dotnet.Automation.Combat.Approach.Ground.init -> void
+D2Dotnet.Automation.Combat.LineOfSight.Ground.get -> D2Dotnet.Automation.Combat.HeldGround?
+D2Dotnet.Automation.Combat.LineOfSight.Ground.init -> void
+D2Dotnet.Automation.Quests.ActQuestRoles.Held.get -> D2Dotnet.Automation.Combat.HeldGround!
+D2Dotnet.Automation.Quests.ActQuestRoles.Held.init -> void
+D2Dotnet.Automation.Combat.HeldGround.Held.<Clone>$() -> D2Dotnet.Automation.Combat.HeldGround.Held!
+D2Dotnet.Automation.Combat.HeldGround.Held.Equals(D2Dotnet.Automation.Combat.HeldGround.Held? other) -> bool
+override D2Dotnet.Automation.Combat.HeldGround.Held.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Combat.HeldGround.Held.GetHashCode() -> int
+override D2Dotnet.Automation.Combat.HeldGround.Held.ToString() -> string!
+static D2Dotnet.Automation.Combat.HeldGround.Held.operator !=(D2Dotnet.Automation.Combat.HeldGround.Held? left, D2Dotnet.Automation.Combat.HeldGround.Held? right) -> bool
+static D2Dotnet.Automation.Combat.HeldGround.Held.operator ==(D2Dotnet.Automation.Combat.HeldGround.Held? left, D2Dotnet.Automation.Combat.HeldGround.Held? right) -> bool

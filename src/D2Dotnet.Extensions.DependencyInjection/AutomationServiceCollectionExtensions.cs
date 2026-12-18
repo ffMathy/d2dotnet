@@ -197,6 +197,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.GetRequiredService<StuckWatchdogOptions>()));
         services.TryAddSingleton(sp => new StopKeyGuard(sp.GetRequiredService<IStopKey>()));
         services.TryAddSingleton<WalkedGround>();
+        services.TryAddSingleton<HeldGround>();
         services.TryAddSingleton(NewHeartbeat);
         services.TryAddSingleton<IHeartbeat>(sp => sp.GetRequiredService<Heartbeat>());
         services.TryAddSingleton(sp => new WaitHeartbeat(sp.GetRequiredService<Heartbeat>(), sp.GetRequiredService<CachedGameState>(),
