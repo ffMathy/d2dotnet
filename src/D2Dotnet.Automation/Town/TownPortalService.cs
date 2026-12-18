@@ -234,7 +234,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             var besetThere = BesetAt(standing.Position);
-            if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, cancellationToken).ConfigureAwait(false))
+            if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
             {
                 Leave(here.Area, besetThere, null);
                 { home.Value = true; yield break; }
@@ -259,6 +259,11 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         // Twice: a cast can be lost to a blow (stunned by a champion in Tal Rasha's tomb); the second time from the
         // inventory, whatever the key did.
         var opened = false;
+        // The portals already standing (her old one she could not get into): the new one is another, and only it is taken.
+        // (Travincal, Hell, 18 December 2026: her old portal stood 5 off beyond the temple's wall; the new one was taken as
+        // up after 0.0 s for the old one by her, and 76 clicks went to the old one again, 17 s a try, 19 tries.)
+        var standingBefore = _reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal).Select(o => o.Id).ToHashSet();
+        bool New(GameObject portal) => !standingBefore.Contains(portal.Id);
         for (var attempt = 0; attempt < 2 && !opened; attempt++)
         {
             if (attempt > 0 || !await CastTownPortalAsync(book, cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -278,7 +283,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             // fire meanwhile takes her away from it).
             var deadline = Now().AddSeconds(3);
             var castAt = Player().Position;
-            while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal
+            while (Now() < deadline && !(opened = _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal && New(o)
                        && (Player().Position.DistanceTo(o.Position) < 8 || castAt.DistanceTo(o.Position) < 8))))
             {
                 await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false); // the blows go on while the portal rises
@@ -296,7 +301,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
 
         var beset = BesetAt(Player().Position);
         yield return new RoutineMark("through the town portal");
-        if (!await EnterTownPortalAsync(from, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
             { home.Value = false; yield break; }
@@ -355,13 +360,15 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
     // then waited 4 s and came at it from another side (5 to 9 s from the cast to town). A second click on a portal is
     // harmless. Logs how long each part took, and the portal's modes.
     public Task<bool> EnterTownPortalAsync(AreaId from, int reach = 12, CancellationToken cancellationToken = default) =>
-        EnterTownPortalAsync(from, reach, openAnother: false, cancellationToken);
+        EnterTownPortalAsync(from, reach, openAnother: false, which: null, cancellationToken);
 
     // openAnother: she can open a portal of her own where she stands, so a crowd between her and this one is not fought
     // through: false at once, and the caller opens one at her feet. (Run 2786, the Chaos Sanctuary: blocked 26 off by
     // Doom Knights, three rounds of "clearing the way" and 84 clicks in 9 s, life 73% -> 4%, the mercenary dead and the
     // game left; a new portal rises in about a second.)
-    private async Task<bool> EnterTownPortalAsync(AreaId from, int reach, bool openAnother, CancellationToken cancellationToken)
+    // which: the portal to go into among those standing (the one just opened); null: the nearest of hers.
+    private async Task<bool> EnterTownPortalAsync(AreaId from, int reach, bool openAnother,
+        Func<GameObject, bool>? which, CancellationToken cancellationToken)
     {
         var started = Now();
         var deadline = started.AddSeconds(8);
@@ -403,7 +410,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             if (_reader.ReadMainPlayer() is not { } me || me.Area != from)
                 continue;
             if (_reader.ReadObjects().Where(o => o.Class == ObjectId.TownPortal && me.Position.DistanceTo(o.Position) < reach
-                        && (o.Owner.Length == 0 || o.Owner == me.Name))
+                        && (o.Owner.Length == 0 || o.Owner == me.Name) && (which is null || which(o)))
                     .MinBy(o => me.Position.DistanceTo(o.Position)) is not { } portal)
                 return false;
             if (modes.Count == 0 || modes[^1] != portal.Mode)
@@ -422,6 +429,15 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
             // Clicked twice and no nearer (monsters between her and it, or round her): they are fought off first, and
             // the portal gets more time (up to 20 s in all).
             var distance = me.Position.DistanceTo(portal.Position);
+            // Clicked twice and no nearer with no monster about: the portal stands where her clicks do not take her (beyond a
+            // wall the game's walk does not go round). One opened where she stands is quicker than 8 s of clicks.
+            // (Travincal, Hell, 18 December 2026: 5 off beyond the temple's wall, 72 clicks in 8.5 s, she never moved.)
+            if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && openAnother && !_roles.Monsters.Enemies(me.Position, 12).Any())
+            {
+                Log(_logger, $"The town portal is {distance:F0} away and her clicks take her no nearer: opening one where she stands instead.");
+                return false;
+            }
+
             if (clicks >= 2 && distance > 3 && distance >= lastDistance - 1 && _roles.Monsters.Enemies(me.Position, 12).Any() && openAnother)
             {
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: opening one where she stands instead.");

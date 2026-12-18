@@ -116,6 +116,7 @@ public sealed class CouncilTactic : IBossTacticSteps
                 yield return mark;
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
+        var pickedUp = false;
         for (var round = 0; round < 6 && !until(); round++)
         {
             await foreach (var mark in bot.FightNearby(FightReach)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -127,9 +128,16 @@ public sealed class CouncilTactic : IBossTacticSteps
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
             if (bot.ReadMonsters().Where(IsCouncil).MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
             {
-                // None in sight and not over: the rest are looked for round Travincal, passing by what is not the council.
+                // None in sight: what they dropped picked up first (the flail may be it), and when that is not the end, the
+                // rest are looked for round Travincal, passing by what is not the council.
+                await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                pickedUp = true;
+                if (until())
+                    break;
                 await foreach (var mark in bot.Explore(() => until() || CouncilInSight())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                     yield return mark;
+                pickedUp = false;
                 if (!CouncilInSight())
                     break;
                 continue;
@@ -139,8 +147,9 @@ public sealed class CouncilTactic : IBossTacticSteps
                 yield return mark;
         }
 
-        await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        if (!pickedUp)
+            await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
     }
 }
 
