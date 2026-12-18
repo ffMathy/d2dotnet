@@ -267,7 +267,9 @@ public sealed partial class StashService
         Log(_logger, $"The {string.Join(" and the ", worse.Select(WantedGuard.NameOf))} make{(worse.Count == 1 ? "s" : "")} room for the {WantedGuard.NameOf(better)}, "
             + $"which is worth more to her ({(IsWantedGear(better) ? Wishes!.For(better)!.Reason : $"{Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}")}): taken out to be sold.");
         var taken = await TakeAsync(worse, "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (!taken && worse.Count == 1 && await TradePlacesAsync(better, worse[0], cancellationToken).ConfigureAwait(false))
+        // (TakeAsync closes the stash: open again, the bag beside it, for the trade.)
+        if (!taken && worse.Count == 1 && await OpenAsync(cancellationToken).ConfigureAwait(false)
+            && await TradePlacesAsync(better, worse[0], cancellationToken).ConfigureAwait(false))
             return true;
         // (What did come out is sold, with the others still in the stash too.)
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
