@@ -635,7 +635,8 @@ public sealed partial class InteractionTests
         Assert.True(await f.Npcs.TalkToAsync(MonsterId.Akara));
         Assert.Equal([$"click Npc:{(int)MonsterId.Akara} 110 at 103,100"], f.Navigation.Calls);
         Assert.Equal([VirtualKeys.Escape], f.Input.Keys);
-        Assert.Contains("TalkTo", f.Clock.Waits);
+        // (Her menu up, no speech began: closed at once, never held open for a speech's length.)
+        Assert.DoesNotContain("TalkTo", f.Clock.Waits);
     }
 
     [Fact]
