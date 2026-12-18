@@ -14,8 +14,8 @@ namespace D2Dotnet.Automation.Quests.Act3;
 public static class Act3Quests
 {
     /// <summary>
-    /// Khalim's Eye, Brain and Heart, the Blade of the Old Religion, Lam Esen's Tome, the Golden Bird, Khalim's Flail, the
-    /// Blackened Temple, Khalim's Will, the Compelling Orb, the Guardian, the act's rewards and waypoints, and the Hell Gate,
+    /// Khalim's Eye, Brain and Heart, the Blade of the Old Religion, Lam Esen's Tome, the Golden Bird, Khalim's Flail, Khalim's
+    /// Will, the Blackened Temple, the Compelling Orb, the Guardian, the act's rewards and waypoints, and the Hell Gate,
     /// each through <paramref name="services"/>; the moat trick moving by
     /// <paramref name="movement"/> with <paramref name="mobilities"/>.
     /// </summary>
@@ -32,8 +32,10 @@ public static class Act3Quests
             new LamEsensTome(services),
             new GoldenBird(services),
             new KhalimsFlail(services, council),
-            new BlackenedTemple(services, council),
+            // (The Will made before the council's quest: the four parts in one item free three cells, room the cube's
+            // rejuvenations want; with six free none was made, and the council drove her out four times, 18 December 2026.)
             new TransmuteKhalimsWill(services),
+            new BlackenedTemple(services, council),
             new CompellingOrb(services),
             new TheGuardian(services, new MephistoMoatTactic(services, movement, mobilities)),
             new RewardsActivity(services, items, ActId.Act3),

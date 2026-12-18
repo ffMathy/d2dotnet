@@ -552,12 +552,12 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             "FetchKhalimsEye", "FetchKhalimsBrain", "FetchKhalimsHeart", "BladeOfTheOldReligion", "LamEsensTome", "GoldenBird", "KhalimsFlail",
-            "BlackenedTemple", "TransmuteKhalimsWill", "CompellingOrb", "TheGuardian", "RewardsActivity", "CollectWaypointsActivity", "HellGate",
+            "TransmuteKhalimsWill", "BlackenedTemple", "CompellingOrb", "TheGuardian", "RewardsActivity", "CollectWaypointsActivity", "HellGate",
         ], all.Select(q => q.GetType().Name));
         Assert.Equal(
         [
             QuestId.Act3KhalimsWill, QuestId.Act3KhalimsWill, QuestId.Act3KhalimsWill, QuestId.Act3BladeOfTheOldReligion, QuestId.Act3LamEsensTome,
-            QuestId.Act3TheGoldenBird, QuestId.Act3KhalimsWill, QuestId.Act3TheBlackenedTemple, QuestId.Act3KhalimsWill, QuestId.Act3KhalimsWill,
+            QuestId.Act3TheGoldenBird, QuestId.Act3KhalimsWill, QuestId.Act3KhalimsWill, QuestId.Act3TheBlackenedTemple, QuestId.Act3KhalimsWill,
             QuestId.Act3TheGuardian,
         ], all.Take(11).Select(q => q.Quest));
         Assert.Equal(QuestId.Act3TheGuardian, all[^1].Quest);
