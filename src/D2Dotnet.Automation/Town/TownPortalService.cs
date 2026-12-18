@@ -466,8 +466,13 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// </summary>
     public async Task<bool> OpenPortalHereAsync(CancellationToken cancellationToken = default)
     {
-        var player = Player();
-        return OwnPortalHere(player, 60) is not null || await OpenHereAsync(player, TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
+        if (OwnPortalHere(Player(), 60) is not null)
+            return true;
+        // Clear of a pack first, as before a town trip: the cast and the portal's coming stand her still for half a second and
+        // more. (At the Chaos Sanctuary's entrance she opened it beside four Doom Knights on the stairs, and 3 s later stood
+        // among them at 59 %, run3584 22:09:04-22:09:07; six tries ended the same way, and she went levelling.)
+        await ClearOfPackCore("clear of them before the way out", "Before the way out", cancellationToken).ConfigureAwait(false);
+        return await OpenHereAsync(Player(), TimeSpan.FromSeconds(3), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

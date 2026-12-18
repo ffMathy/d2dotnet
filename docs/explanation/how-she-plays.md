@@ -91,7 +91,7 @@ him potions from her belt when his life falls: he is looked after at every wait,
   to, not only those round her, so she does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground she has already been over before new ground.
 - **A town portal away from them**: with a pack or a boss round her, she hops clear of them before she opens a town
-  portal, so she is not struck while it opens, and her way back through it does not come out among them again (they stand
+  portal, the one she leaves standing as a way out before a boss fight too, so she is not struck while it opens, and her way back through it does not come out among them again (they stand
   where she left them while she is in town). A portal of hers left standing is taken when it is near; when her steps
   bring her no nearer to it (it stands beyond a wall), she opens a new one where she stands and goes into that one.
 
