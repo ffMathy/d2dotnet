@@ -1,0 +1,22 @@
+using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// The one answer to "is there another she can shoot instead": the nearest other enemy within a range that she can hurt, with a
+/// clear line, and that the fight has not given up on (<see cref="TargetBlacklist.GivenUp"/>), so a tactic that leaves its target
+/// for it leaves it for one the fight will pick.
+/// </summary>
+// (Hell's Jail, run3600 00:24:13-21: "Not closer to BoneArcher: BoneMage3 is in range, 11 off; that one first", eight seconds of
+// fights ended with no attack, each for a Bone Mage given up 30 s before ("no shot after 2,3 s"), which the fight never picked;
+// 63 % to 44 % and out of the game. Three tactics asked it, each its own way: Approach never asked whether it was given up.)
+internal static class AnotherTarget
+{
+    public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
+        Func<Monster, bool>? also = null) =>
+        monsters.Enemies(player.Position, range).FirstOrDefault(m => m.Id != target.Id && blacklist?.GivenUp(m.Id) != true
+            && !monsters.IsImmune(player, m) && (also?.Invoke(m) ?? true)
+            && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth));
+}

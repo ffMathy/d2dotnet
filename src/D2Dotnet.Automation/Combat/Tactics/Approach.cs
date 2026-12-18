@@ -58,6 +58,9 @@ public sealed class Approach : IFightTactic
     /// <summary>Which come at her by themselves: those are let come (null: each is walked to).</summary>
     public MonsterMotionTracker? Motion { get; init; }
 
+    /// <summary>The targets the fight has given up, never left for (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get; init; }
+
     /// <summary>The moment one that comes is waited for (with <see cref="Motion"/>).</summary>
     public IGameClock? Clock { get; init; }
 
@@ -107,8 +110,7 @@ public sealed class Approach : IFightTactic
             // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
             // first, the fight picks again. (Travincal, 17 December 2026, 19:45:42-47: four seconds walking at a Council
             // member out of range, not a cast, while the Zealots came up, 96% to 51%.)
-            if (_monsters.Enemies(player.Position, castRange).FirstOrDefault(m => m.Id != id && !_monsters.IsImmune(player, m)
-                    && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) is { } inRange)
+            if (AnotherTarget.Find(_monsters, Blacklist, player, monster, grid, castRange) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
                 return TacticResult.End("another in range");

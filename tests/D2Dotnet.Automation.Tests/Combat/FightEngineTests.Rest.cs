@@ -195,6 +195,20 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(f.Context(Foe(2, new Point(115, 100))))));
     }
 
+    // (Hell's Jail, run3600 00:24:13-21: eight seconds of fights ended with no attack, each left for a Bone Mage given up before.)
+    [Fact]
+    public async Task One_out_of_range_is_not_left_for_another_in_range_the_fight_has_given_up()
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Blacklist = f.Blacklist };
+        var (target, near) = (Foe(1, new Point(130, 100)), Foe(2, new Point(92, 92)));
+        f.World.Monsters.AddRange([target, near]);
+        Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(f.Context(target)));
+        f.Blacklist.GiveUp(near.Id, TimeSpan.FromSeconds(30));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(target)));
+        Assert.Single(f.Fight.Walks);
+    }
+
     [Fact]
     public async Task Closer_is_never_walked_into_a_crowd_or_beside_a_champion()
     {

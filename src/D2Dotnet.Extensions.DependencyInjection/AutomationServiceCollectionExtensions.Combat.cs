@@ -243,7 +243,7 @@ public static partial class AutomationServiceCollectionExtensions
             new DoorOnLine(sp.Get<GameReader>(), sp.Get<DoorService>()) { Steps = sp.Get<StepScope>() },
             new LetThemRun(sp.Get<Runaways>(), sp.Get<MonsterMotionTracker>(), profiles),
             new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
-            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>() },
+            new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Blacklist = sp.Get<TargetBlacklist>(), Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>() },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), Teleport = sp.Get<TeleportOptions>() }, profiles, ForCombatKinds.RangedKinds),
             new ShareOfLifeCast(sp.Get<LifeShare>(), clock),

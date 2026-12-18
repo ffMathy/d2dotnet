@@ -50,8 +50,7 @@ public sealed class EnoughOnItsWay : IFightTactic
             return TacticResult.Pass;
         // (A boss's fight is his quest's, which takes it up again at once: waited for, not left.)
         var another = monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique)
-            && _monsters.Enemies(player.Position, ThreatTracker.FightRange).Any(m => m.Id != monster.Id && !_shots.Enough(player, m) && !_blacklist.GivenUp(m.Id)
-                && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth));
+            && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, ThreatTracker.FightRange, m => !_shots.Enough(player, m)) is not null;
         _shots.LeaveToThem(player, monster, another);
         if (another)
             return TacticResult.End("left for the others: enough is on its way to kill it");

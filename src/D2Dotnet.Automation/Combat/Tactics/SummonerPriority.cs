@@ -83,8 +83,7 @@ public sealed class SummonerPriority : IFightTactic
         // (Not a boss, as above: his fight ended so five times in a row in 0.0 s each, and Lord De Seis was left at 100 % for the
         // next seal, run2739 06:32:25.)
         if (!blows && monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && Blasts?.SeenTo(monster.Position) == true && monster.Position.DistanceTo(player.Position) > SummonersFirstSelector.CloseBy
-            && _monsters.Enemies(player.Position, ThreatTracker.FightRange).Any(m => m.Id != monster.Id && !Blasts.SeenTo(m.Position) && !_blacklist.GivenUp(m.Id)
-                && !_monsters.IsImmune(player, m) && context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)))
+            && AnotherTarget.Find(_monsters, _blacklist, player, monster, context.Grid, ThreatTracker.FightRange, m => !Blasts.SeenTo(m.Position)) is not null)
             return TacticResult.End("left for the others: a blast is on its way down on it");
 
         return TacticResult.Pass;
