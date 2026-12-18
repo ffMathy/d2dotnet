@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Data;
@@ -152,7 +153,25 @@ public sealed class OutOfThePack : IFightTactic
     private bool Outpaced(MainPlayer player, IReadOnlyCollection<Monster> close) =>
         Threats is { } threats && Healing is { } healing && close.Count > 0
         && Outpaced(threats.Assess(player, player.Position, close, ThreatStay.Fighting).LifePerSecond, healing(player),
-            (int)((player.GetStat(StatId.Life) ?? 0) + (Reserve?.Invoke(player) ?? 0)));
+            (int)((player.GetStat(StatId.Life) ?? 0) + (Reserve?.Invoke(player) ?? 0)))
+        && Losing(player);
+
+    /// <summary>Her life as she has really lost it of late (null: the forecast alone decides).</summary>
+    public VitalsHistory? Vitals { get; init; }
+
+    // And what she has really lost says so too: the life fallen from its highest of the last seconds, at that pace, gone within
+    // twice OutpacedWithin. (The Chaos Sanctuary's door, run3594 23:45:39-23:46:18: ten hops in 40 s, "her potions outpaced",
+    // at 74 to 86 % life all along; each ended a fight with a Pit Lord half dead, and none was killed.)
+    private bool Losing(MainPlayer player)
+    {
+        if (Vitals is not { } vitals || player.LifePercent is not { } life)
+            return true;
+        var now = _time.GetUtcNow().UtcDateTime;
+        var fallen = vitals.HighestWithin(now, LostOver, life) - life;
+        return fallen > 0 && life / (fallen / LostOver.TotalSeconds) < 2 * OutpacedWithin.TotalSeconds;
+    }
+
+    private static readonly TimeSpan LostOver = TimeSpan.FromSeconds(3);
 
     /// <inheritdoc/>
     public int Order => 550;

@@ -14,3 +14,5 @@ D2Dotnet.Automation.Combat.RaiserReach.Generation.get -> D2Dotnet.Automation.Wor
 D2Dotnet.Automation.Combat.RaiserReach.Generation.init -> void
 D2Dotnet.Automation.Combat.RaiserReach.Log.get -> System.Action<string!>?
 D2Dotnet.Automation.Combat.RaiserReach.Log.init -> void
+D2Dotnet.Automation.Combat.OutOfThePack.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
+D2Dotnet.Automation.Combat.OutOfThePack.Vitals.init -> void
