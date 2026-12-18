@@ -45,7 +45,8 @@ asks this one itself, before it travels.
 
 ## The Hell Gate in a later game
 
-The bridge rises and the red portal to Act 4 opens only when Mephisto dies, in each game. In a game started after his death,
-before she has been to Act 4, he lives again and there is no gate: [`HellGate`](xref:D2Dotnet.Automation.Quests.Act3.HellGate)
-then kills him once more (the same fight, the moat trick first) and takes the gate that opens. She waits for the act's
-closing cinematic only once she has gone through; with no gate taken she is stuck, and the errand is tried again.
+The bridge rises and the red portal to Act 4 opens when Mephisto dies; once the quest is done it stands open in later games
+too. [`HellGate`](xref:D2Dotnet.Automation.Quests.Act3.HellGate) walks to it and clicks it. Should no gate be there, it kills
+him first (the same fight, the moat trick first). She is counted through only when the game reads her in another area or
+shows the loading screen, and only then waits for the act's closing cinematic; with no gate taken she is stuck, and the
+errand is tried again.

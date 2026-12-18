@@ -179,9 +179,9 @@ public sealed class HellGate : QuestActivity
                 until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
         }
-        // The gate opens (the bridge rises, the red portal stands) only when Mephisto dies, in each game: in a new game he
-        // lives again and there is none, until he is killed once more (Diablo Wiki, Durance of Hate; Twinfinite, how to get
-        // to Act 4). She walked one hop, found no gate, and pressed Space for a cinematic for minutes (18 December 2026).
+        // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: her
+        // click on it took her through, Mephisto not killed in that game). Should none be there, he is killed first (the
+        // bridge and the portal rise when he dies: Diablo Wiki, Durance of Hate).
         bool GateInSight() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate);
         q.Log($"By the Hell Gate's place: {Seen()}.");
         if (!Through() && !GateInSight() && _guardian is not null)
