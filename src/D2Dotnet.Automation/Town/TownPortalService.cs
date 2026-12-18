@@ -580,7 +580,9 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             : pack.Count;
         if (!_options.NeedsClearing(bosses.Count, beset))
             return;
-        var threats = _roles.Monsters.Enemies(player.Position, _options.ThreatRange).ToList();
+        // (As far as the spot may lie and a monster's keep beyond it: the fallback's spot is up to MaxPath off, and one 40 off checked
+        // only against those within 30 of her may stand among others; Kite landed so among Doom Knights, run3588 22:46:42.)
+        var threats = _roles.Monsters.Enemies(player.Position, Math.Max(_options.ThreatRange, _options.MaxPath + Math.Max(_options.BossKeep, _options.MonsterKeep))).ToList();
         var grid = _roles.Grid.GridHere();
         var fire = _roles.Hazards.GroundFire();
         // (Only a boss's distance is the keep: without one, every monster is kept MonsterKeep away.)

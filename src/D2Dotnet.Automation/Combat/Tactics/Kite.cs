@@ -136,7 +136,9 @@ public sealed class Kite : IFightTactic
         }
 
         if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
-            && _monsters.Enemies(player.Position, 30).ToList() is var near
+            // (As far as the step can reach and a monster's keep beyond: with a hop's 40 she landed among Doom Knights 34 steps off
+            // that a look within 30 of her had not seen, 100 % to 57 % a second later, the Chaos Sanctuary, run3588 22:46:42.)
+            && _monsters.Enemies(player.Position, (canHop ? (int)Teleport.Reach : 20) + FarthestKeep).ToList() is var near
             && context.Grid is var grid
             // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
             // she cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and she stood and cast for
@@ -167,6 +169,10 @@ public sealed class Kite : IFightTactic
 
         return TacticResult.Pass;
     }
+
+    // The farthest a monster is kept from where a step back ends, before what it runs meanwhile (a mana drainer's 12, with room
+    // for that run).
+    private const int FarthestKeep = 20;
 
     // No spot to step back to: said in the log, once in two seconds at most (the step back is asked at every tick).
     private IReadOnlyList<Point>? NoWayBack(IReadOnlyList<Monster> from, MainPlayer player)
