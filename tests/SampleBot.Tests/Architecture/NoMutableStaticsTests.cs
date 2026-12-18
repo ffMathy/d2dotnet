@@ -170,9 +170,12 @@ public sealed class NoMutableStaticsTests(ITestOutputHelper output)
                 || definition == typeof(IEnumerable<>)));
 
     // Compiler-made types (closures, state machines, <PrivateImplementationDetails>) and source generators' types
-    // (Regex, LoggerMessage, JsonSerializerContext, LibraryImport) hold no state of ours.
+    // (Regex, LoggerMessage, JsonSerializerContext, LibraryImport) hold no state of ours; nor does the bus's generator, which
+    // marks its types only by their namespace (JasperFx.Generated: the event models it found, filled once).
     private static bool IsGenerated(Type type)
     {
+        if (type.Namespace == "JasperFx.Generated")
+            return true;
         for (var t = type; t is not null; t = t.DeclaringType)
         {
             if (t.IsDefined(typeof(CompilerGeneratedAttribute), false) || t.IsDefined(typeof(GeneratedCodeAttribute), false))

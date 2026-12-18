@@ -179,5 +179,53 @@ public sealed class ClickLog(TextWriter output) : ITargetObserver
         public TimeSpan Budget => TimeSpan.FromSeconds(5);
     }
     #endregion
+
+    #region IInTown
+    // A command refused at once anywhere but in town.
+    public sealed record RepairAll : IInTown;
+    #endregion
+
+    #region IOutOfTown
+    // A command refused at once in town.
+    public sealed record ClearTheArea : IOutOfTown;
+    #endregion
+
+    #region IProven
+    // A command worth a picture when it starts and when it is over.
+    public sealed record KillTheCountess : IProven
+    {
+        public string Moment => "the Countess";
+    }
+    #endregion
+
+    #region ILeavesTidy
+    // A command after which nothing is left on her cursor and no panel open, however it ended.
+    public sealed record SortTheBag : ILeavesTidy;
+    #endregion
+
+    #region INeedsStash
+    // A command run at the open stash: the stash is opened before it.
+    public sealed record PutGemsAway : INeedsStash;
+    #endregion
+
+    #region IBreakable
+    // A command broken off when her life falls under half: it gives false then.
+    public sealed record PickUpEverything(Func<int> LifePercent) : IBreakable<bool>
+    {
+        public string? BreakOff() => LifePercent() < 50 ? "her life fell under half" : null;
+
+        public bool BrokenOff(string why) => false;
+    }
+    #endregion
+
+    #region IRetried
+    // A click the game may refuse: sent up to three times, until it gives true.
+    public sealed record ClickTheWaypoint : IRetried<bool>
+    {
+        public int MostAttempts => 3;
+
+        public bool Taken(bool result) => result;
+    }
+    #endregion
 }
 #endregion

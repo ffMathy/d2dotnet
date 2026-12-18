@@ -25,11 +25,12 @@ namespace D2Dotnet.Automation.Tests.Golden;
 public sealed class CompositionRootTests
 {
     [GoldenFact]
-    public void Every_registration_resolves()
+    public async Task Every_registration_resolves()
     {
         // (What the GoalHost registers; the attached game's entrance is AttachedGameTests'.)
         var services = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(_ => { }).AddOverlay();
-        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        // (Disposed asynchronously: the commands' bus is among what is made, and stops only so.)
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var failed = new List<string>();
         // (The scoped ones, the class's profile, from the scope of the game she is in.)
         var current = provider.GetRequiredService<CurrentGame>();
@@ -52,15 +53,15 @@ public sealed class CompositionRootTests
 
     /// <summary>Each role first alone in a provider of its own: no construction cycle, whatever is asked first.</summary>
     [GoldenFact]
-    public void Any_role_may_be_the_first_resolved()
+    public async Task Any_role_may_be_the_first_resolved()
     {
         foreach (var type in GoldenServices.RegistrationsAt(GoldenMoments.All[0]).Where(s => s.Lifetime == ServiceLifetime.Singleton && !s.ServiceType.IsGenericTypeDefinition)
                      .Select(s => s.ServiceType).Distinct())
         {
-            using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).BuildServiceProvider();
+            await using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).BuildServiceProvider();
             // A cycle of factories is a stack overflow or a hang on the container's lock, not an exception: on a thread, with a limit.
             var asked = Task.Run(() => provider.GetRequiredService(type));
-            if (!asked.Wait(TimeSpan.FromSeconds(30)))
+            if (await Task.WhenAny(asked, Task.Delay(TimeSpan.FromSeconds(30))) != asked)
                 Assert.Fail($"{type.Name}: not made within 30 s (a construction cycle).");
         }
     }

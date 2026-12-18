@@ -26,20 +26,35 @@ follow it; the routines are migrated away stage by stage.
   tick buys nothing. Roles that differ by class (`IMobility`, `IAttackStrategy`, `IFightTactic`, `ISurvivalPolicy`) stay DI
   services that handlers call, so a user still swaps behaviour by replacing the role, not the handler.
 
+## One shape per action
+
+- The service's public method is the action's one entry: it sends the command (`Commands.SendOr(command, Work, scope, ct)`, or `SendOrDo` for one that gives nothing),
+  and the handler, a static class beside the command, runs the service's `internal` work method. No `Routine` twin, no
+  public `...Core` twin, no `StrongBox` result: the handler returns the result, always as a `Task<T>` (Wolverine finds no
+  handler for a synchronous one that returns a value, as it takes that for a message to send on).
+- The library always registers the bus (`AddD2Automation` calls `AddCommands`), and it starts on the first command sent:
+  nothing is started by hand. A service built by hand without a bus (`Commands` left null, in a test) runs the work
+  directly, without the middleware.
+- A caller that orchestrates (an activity, a quest, a town task) calls the services' public methods as before; the
+  command is the service's business.
+
 ## Cross-cutting work is middleware, chosen by a marker on the command
 
 A command declares what it needs by marker interfaces; middleware written once does it the same way every time. Never
 hand-write in an action what a marker covers.
 
-| Marker | Middleware does | Status |
+| Marker | Done around it | Where |
 |---|---|---|
-| `ITellsPanel` (`Doing`, in a player's words) | opens the panel's task before, closes it in `Finally` | built |
-| `ITimed` (`Budget`) | logs "Slow: ... took N ms (budget M)" | built |
-| `IBreakable` (a break-off rule) | registers the rule for the command's run; checkpoints inside ask it | to build |
-| `INeedsPanel` (stash, shop, inventory, none) | opens or closes the panel before; stows the cursor and closes panels in `Finally` | to build |
-| `IProven` | screenshots at start, on failure and when done | to build |
-| `IRetried` (attempts, a `Taken()` check) | repeats a refused click until the game shows it was taken | to build |
-| `IInTown` / `IOutOfTown` | fails at once with the reason when the precondition does not hold | to build |
+| `ITellsPanel` (`Doing`, in a player's words) | the panel's task opened before, closed in `Finally` | `CommandMiddleware.TaskTree` |
+| `ITimed` (`Budget`) | "Slow: ... took N ms (budget M)" in the log | `CommandMiddleware.Timing` |
+| `IInTown` / `IOutOfTown` | refused at once with the reason (`CommandRefusedException`) when she is not where it needs her | `CommandMiddleware.InTownOnly` / `OutOfTownOnly` |
+| `IProven` (`Moment`) | a key moment (a screenshot) when it starts and when it is over | `CommandMiddleware.Proof` |
+| `ILeavesTidy` | her cursor emptied and the panels closed when it ends, however it ends | `Items.TidyMiddleware` |
+| `INeedsStash` | the stash opened before; refused (`CommandRefusedException`) when it will not open | `Town.StashMiddleware` |
+| `IBreakable<T>` (`BreakOff`, `BrokenOff`) | its own run of the step scope: every checkpoint inside asks the rule, and a break-off ends it with `BrokenOff(why)` | `CommandRuns`, around the send |
+| `IRetried` (`MostAttempts`, `Taken(result)`) | sent again until the result shows the game took it, at most so many times | `CommandRuns`, around the send |
+
+Break-off and retries go round the send, not in Wolverine's middleware, as they must catch and repeat the handler.
 
 Middleware never catches an `AutomationInterruptedException`: it passes through untouched to the `IInterruptHandler`s
 (`CommandsTests`). Handlers run inline in the caller's flow (`InvokeAsync`), so the step scope's `AsyncLocal` flows in.
@@ -55,7 +70,8 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
 ## Migration, each stage built, swapped and watched live
 
 1. Spike (done): bus, `ITellsPanel` and `ITimed` middleware, `OpenStash`.
-2. The rest of the middleware (`IBreakable`, `INeedsPanel`, `IProven`, `IRetried`, the town preconditions).
+2. The rest of the middleware (done): `IBreakable`, `IRetried`, `IProven`, `ILeavesTidy`, `INeedsStash`, `IInTown`, `IOutOfTown`; the bus
+   registered by `AddD2Automation` and started on the first send.
 3. Town first: stash, shop, sell, buy, make room, repair, portal trips.
 4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up.
 5. Combat at the action level: fight a monster, clear around, boss fights.

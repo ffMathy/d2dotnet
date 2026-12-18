@@ -56,6 +56,9 @@ public static partial class AutomationServiceCollectionExtensions
         // step and the tree of tasks come from the routines' marks alone, whichever class began it (.claude/rules/flow-and-interrupts.md).
         services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>(), sp.GetServices<IBetweenSteps>()));
         services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()) { Scope = sp.GetRequiredService<StepScope>() });
+        // Her actions as commands on the bus, with their middleware (.claude/rules/actions-as-commands.md): always there, started
+        // on the first command sent.
+        AddTheCommands(services);
         services.TryAddSingleton<InputStats>();
         services.TryAddSingleton<AutomationEventBus>();
         services.TryAddSingleton<IAutomationEvents>(sp => sp.GetRequiredService<AutomationEventBus>());
@@ -365,4 +368,9 @@ public static partial class AutomationServiceCollectionExtensions
         return heartbeat;
     }
 
+
+    // (The bus generates its handlers' code at run time; the library's users run it as a program, not trimmed or ahead of time.)
+    [UnconditionalSuppressMessage("Trimming", "IL2026", Justification = "The bot runs untrimmed; the handlers' code is made at run time.")]
+    [UnconditionalSuppressMessage("AOT", "IL3050", Justification = "The bot runs as a JIT program; the handlers' code is made at run time.")]
+    private static void AddTheCommands(IServiceCollection services) => services.AddCommands();
 }

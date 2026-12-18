@@ -68,3 +68,22 @@ flow has not beaten for 100 ms: it drinks from the belt, or for a flight out of 
 stands still) and leaves the flight to the flow's next beat. Its keys cannot fall between an aim and its click: sends go
 one at a time under a lock, and an aimed click's hover is a clock wait, which beats, so the watch stands aside then. The watchers that do run beside the bot ([`Watchdog`](xref:D2Dotnet.Automation.Diagnostics.Watchdog), [`HangProbe`](xref:D2Dotnet.Automation.Diagnostics.HangProbe), [`IdleMonitor`](xref:D2Dotnet.Automation.Diagnostics.IdleMonitor)) only look
 and log; they show when a safe point was too long in coming.
+
+## Her actions as commands
+
+An action a player would name and that takes game time (opening the stash, so far; the rest follow) is sent as a command
+through [`ICommands`](xref:D2Dotnet.Automation.Steps.Commands.ICommands), and runs in the sender's flow: an interrupt
+thrown inside reaches the sender as thrown. What every such action needs around it is said by a marker on the command
+and done the same way every time:
+
+- [`ITellsPanel`](xref:D2Dotnet.Automation.Steps.Commands.ITellsPanel): the panel shows what she is doing while it runs.
+- [`ITimed`](xref:D2Dotnet.Automation.Steps.Commands.ITimed): the log says so when it takes longer than its budget.
+- [`IInTown`](xref:D2Dotnet.Automation.Steps.Commands.IInTown) and [`IOutOfTown`](xref:D2Dotnet.Automation.Steps.Commands.IOutOfTown):
+  refused at once, with the reason, when she is not where it needs her.
+- [`IProven`](xref:D2Dotnet.Automation.Steps.Commands.IProven): a picture for the proof trail when it starts and when it is over.
+- [`ILeavesTidy`](xref:D2Dotnet.Automation.Steps.Commands.ILeavesTidy): nothing left on her cursor and no panel open after it.
+- [`INeedsStash`](xref:D2Dotnet.Automation.Steps.Commands.INeedsStash): the stash opened before it.
+- [`IBreakable<T>`](xref:D2Dotnet.Automation.Steps.Commands.IBreakable`1): stopped at its next safe point when its rule says so.
+- [`IRetried<T>`](xref:D2Dotnet.Automation.Steps.Commands.IRetried`1): sent again until the game took it.
+
+The bus is registered with the rest of the library and starts with the first command sent.
