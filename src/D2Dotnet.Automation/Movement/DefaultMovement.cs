@@ -92,11 +92,11 @@ public sealed class DefaultMovement : IMovement
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(used);
-        return cancellationToken => MoveCore(request, used, cancellationToken);
+        return Routines.Do("", cancellationToken => MoveCore(request, used, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> MoveCore(MoveRequest request, StrongBox<MobilityKind?> used,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task MoveCore(MoveRequest request, StrongBox<MobilityKind?> used,
+        CancellationToken cancellationToken)
     {
         var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
         var order = request.OnFootFirst
@@ -117,12 +117,12 @@ public sealed class DefaultMovement : IMovement
             if (!mobility.CanUse(context))
                 continue;
             tried = true;
-            yield return default;
+            await Runner.Scope.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
             request.Trying?.Invoke(mobility);
             if (await mobility.MoveToAsync(context, request.TargetFor(mobility), cancellationToken).ConfigureAwait(false))
             {
                 used.Value = mobility.Kind;
-                yield break;
+                return;
             }
         }
     }

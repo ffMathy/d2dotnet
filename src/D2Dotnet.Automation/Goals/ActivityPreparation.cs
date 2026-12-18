@@ -188,13 +188,13 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     private readonly HashSet<QuestId> _rewardsAsked = [];
 
     /// <inheritdoc />
-    public Task CollectRewardsAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(CollectRewards, cancellationToken: cancellationToken);
+    public Task CollectRewardsAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(Routines.Do("", CollectRewards), cancellationToken: cancellationToken);
 
     // The rewards waiting asked for, as a routine: each talk nested.
-    private async IAsyncEnumerable<RoutineMark> CollectRewards([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task CollectRewards(CancellationToken cancellationToken)
     {
         if (Player().Area != Town)
-            yield break;
+            return;
         // (Stage 69: the activities that count by a quest, as the old list's quests all did.)
         foreach (var quest in _activities.OfType<IQuestActivity>())
         {
@@ -207,8 +207,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
             {
-                await foreach (var mark in _roles.Rewards.Talk(giver)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(_roles.Rewards.Talk(giver), cancellationToken).ConfigureAwait(false);
             }
             _roles.QuestLog.Take($"{quest.Quest} reward");
         }
@@ -248,12 +247,12 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     private RoutineRunner? _runner;
 
     /// <inheritdoc />
-    public Routine Prepare(IActivity activity, bool choresDone) => cancellationToken => PrepareCore(choresDone, cancellationToken);
+    public Routine Prepare(IActivity activity, bool choresDone) => Routines.Do("", cancellationToken => PrepareCore(choresDone, cancellationToken));
 
     /// <inheritdoc />
     public Routine LevelUp(int level) => _roles.Levelling.LevelUp(level);
 
-    private async IAsyncEnumerable<RoutineMark> PrepareCore(bool choresDone, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task PrepareCore(bool choresDone, CancellationToken cancellationToken)
     {
         if (!_calibrated)
         {
@@ -278,15 +277,13 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             var home = new StrongBox<bool>();
             if (startArea != Town)
             {
-                await foreach (var mark in PortalTrips.Home(_roles.Portals, "started out of town: to town for the chores first", home)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(PortalTrips.Home(_roles.Portals, "started out of town: to town for the chores first", home), cancellationToken).ConfigureAwait(false);
             }
 
             if (startArea != Town && !home.Value)
             {
                 Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
-                await foreach (var mark in Journeys.To(_roles.Traveler, Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Journeys.To(_roles.Traveler, Town), cancellationToken).ConfigureAwait(false);
             }
             if (Player().Area != startArea)
                 Log($"Started out of town: in {Player().Area} for the town chores first.");
@@ -347,32 +344,27 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         var visitFollows = Player().Area == Town && !choresDone;
         if (!visitFollows)
         {
-            await foreach (var mark in TownHeals.Of(_roles.Healer)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(TownHeals.Of(_roles.Healer), cancellationToken).ConfigureAwait(false);
         }
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
-        await foreach (var mark in CollectRewards(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await CollectRewards(cancellationToken).ConfigureAwait(false);
         await ReadBooksAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
         {
-            await foreach (var mark in TownVisits.Of(_roles.Visits, _roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(TownVisits.Of(_roles.Visits, _roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
         }
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)
         {
-            await foreach (var mark in TownHeals.Of(_roles.Healer)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(TownHeals.Of(_roles.Healer), cancellationToken).ConfigureAwait(false);
         }
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)
         {
-            await foreach (var mark in loot.GoBack()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(loot.GoBack(), cancellationToken).ConfigureAwait(false);
         }
     }
 

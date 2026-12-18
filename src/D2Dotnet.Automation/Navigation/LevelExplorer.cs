@@ -133,12 +133,12 @@ public sealed class LevelExplorer : ILevelExplorerSteps
     /// </summary>
     /// <param name="until">Ends the exploration once it holds.</param>
     public Routine Explore(Func<bool>? until = null) =>
-        Routines.Under($"exploring {Name(Player().Area)}", cancellationToken => ExploreCore(until, cancellationToken));
+        Routines.Under($"exploring {Name(Player().Area)}", Routines.Do("", cancellationToken => ExploreCore(until, cancellationToken)));
 
     // What a player calls an area, from the game's strings.
     private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
-    private async IAsyncEnumerable<RoutineMark> ExploreCore(Func<bool>? until, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ExploreCore(Func<bool>? until, CancellationToken cancellationToken)
     {
         ClearingAll = until is null;
         _seenAlive.Clear();
@@ -149,8 +149,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             Field!.Searching = true;
         try
         {
-            await foreach (var mark in ExploreRooms(until, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await ExploreRooms(until, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -160,11 +159,11 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         }
     }
 
-    private async IAsyncEnumerable<RoutineMark> ExploreRooms(Func<bool>? until, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ExploreRooms(Func<bool>? until, CancellationToken cancellationToken)
     {
         // (What is looked for in sight already: nothing to explore, and no search of the level first.)
         if (until?.Invoke() == true)
-            yield break;
+            return;
         var level = _act.Act[Player().Area];
         var grid = new MapGrid(level);
         if (!grid.IsWalkable(Player().Position) && grid.NearestWalkable(Player().Position, 5) is null)
@@ -242,8 +241,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
                 : Walks.To(_walker, grid, spot!.Value, arriveWithin: 3, fight: true, until: until, what: leader!.Class.ToString())
                     .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange));
             // (The room as a task of the tree, the walk there and its errands under it.)
-            await foreach (var mark in Routines.Under(doing, there).Catching<NavigationStuckException>(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under(doing, there).Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
             if (stuck.Value is { } stall)
                 Log($"{stall.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
 
@@ -267,14 +265,12 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         _passed = null;
         if (until?.Invoke() != true)
         {
-            await foreach (var mark in Routines.Under("fighting what is left near her", NearbyFights.Within(_fight.Value, 30))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under("fighting what is left near her", NearbyFights.Within(_fight.Value, 30)), cancellationToken).ConfigureAwait(false);
         }
 
         if (ClearingAll && until is null)
         {
-            await foreach (var mark in BackToTheUnseen(grid, level.Id, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await BackToTheUnseen(grid, level.Id, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -293,7 +289,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
     }
 
     // Back to where each monster seen alive was last seen, while it is not seen there or dead: the level is cleared only so.
-    private async IAsyncEnumerable<RoutineMark> BackToTheUnseen(MapGrid grid, AreaId area, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task BackToTheUnseen(MapGrid grid, AreaId area, CancellationToken cancellationToken)
     {
         for (var tries = 0; tries < MostGoneBackTo; tries++)
         {
@@ -313,8 +309,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             var stuck = new StrongBox<NavigationStuckException?>();
             var back = Routines.Under($"back to where a {kind} was last seen", Walks.To(_walker, grid, at, arriveWithin: 8, fight: true)
                 .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange)));
-            await foreach (var mark in back.Catching<NavigationStuckException>(stuck)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(back.Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
             if (stuck.Value is { } stall)
                 Log($"{stall.Message} Skipping the {kind}.");
         }

@@ -87,29 +87,28 @@ public sealed class DoorService
     public Routine OpenInWay(IReadOnlyList<Point> path)
     {
         ArgumentNullException.ThrowIfNull(path);
-        return cancellationToken => OpenInWayCore(path, cancellationToken);
+        return Routines.Do("", cancellationToken => OpenInWayCore(path, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> OpenInWayCore(IReadOnlyList<Point> path, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OpenInWayCore(IReadOnlyList<Point> path, CancellationToken cancellationToken)
     {
         // (Opening it walks up to it: that walk must not open it again.)
         if (Opening)
-            yield break;
+            return;
         var me = Player().Position;
         var ahead = path.Take(WalkMobility.StepLength + 6).ToList();
         var area = Player().Area;
         if (_reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && me.DistanceTo(o.Position) <= 15
                 && !_stuckDoors.Contains((area, o.Position))
                 && ahead.Any(p => p.DistanceTo(o.Position) <= 3)).MinBy(o => me.DistanceTo(o.Position)) is not { } door)
-            yield break;
+            return;
         Log($"Opening a {door.Class} at {door.Position}.");
         Opening = true;
         try
         {
             var opened = new StrongBox<bool>();
-            await foreach (var mark in Routines.Under("opening the door in her way", ObjectUses.Use(_objects.Value, door.Class, opened,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under("opening the door in her way", ObjectUses.Use(_objects.Value, door.Class, opened,
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id)), cancellationToken).ConfigureAwait(false);
             if (!opened.Value)
             {
                 // Not opened: a wall from now on in this level, and the way goes round it.
@@ -135,17 +134,16 @@ public sealed class DoorService
     public Routine OpenBlocking(GameObject door)
     {
         ArgumentNullException.ThrowIfNull(door);
-        return cancellationToken => OpenBlockingCore(door, cancellationToken);
+        return Routines.Do("", cancellationToken => OpenBlockingCore(door, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> OpenBlockingCore(GameObject door, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OpenBlockingCore(GameObject door, CancellationToken cancellationToken)
     {
         Opening = true;
         try
         {
-            await foreach (var mark in Routines.Under("opening the door that blocks her", ObjectUses.Use(_objects.Value, door.Class, new StrongBox<bool>(),
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under("opening the door that blocks her", ObjectUses.Use(_objects.Value, door.Class, new StrongBox<bool>(),
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == door.Id && o.IsSelectable), only: door.Id)), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -180,10 +178,10 @@ public sealed class DoorService
     {
         ArgumentNullException.ThrowIfNull(door);
         ArgumentNullException.ThrowIfNull(grid);
-        return cancellationToken => OpenBetweenCore(door, name, area, grid, cancellationToken);
+        return Routines.Do("", cancellationToken => OpenBetweenCore(door, name, area, grid, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> OpenBetweenCore(GameObject door, string name, AreaId area, MapGrid grid, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OpenBetweenCore(GameObject door, string name, AreaId area, MapGrid grid, CancellationToken cancellationToken)
     {
         var closedDoor = door;
         Log($"A closed {closedDoor.Class} at {closedDoor.Position} is between her and {name}: opening it.");
@@ -191,9 +189,8 @@ public sealed class DoorService
         try
         {
             var clicked = new StrongBox<bool>();
-            await foreach (var mark in Routines.Under($"opening the door between her and {name}", ObjectUses.Use(_objects.Value, closedDoor.Class, clicked,
-                               until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under($"opening the door between her and {name}", ObjectUses.Use(_objects.Value, closedDoor.Class, clicked,
+                               until: () => !_reader.ReadObjects().Any(o => o.Id == closedDoor.Id && o.IsSelectable), only: closedDoor.Id)), cancellationToken).ConfigureAwait(false);
             var opened = clicked.Value;
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it. Not clicked: nothing to wait for.)
             if (opened)

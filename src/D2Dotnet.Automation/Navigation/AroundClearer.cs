@@ -75,23 +75,22 @@ public sealed class AroundClearer
     public Routine ClearWayIn(Point spot, StrongBox<ThreatReport> left)
     {
         ArgumentNullException.ThrowIfNull(left);
-        return cancellationToken => ClearWayInCore(spot, left, cancellationToken);
+        return Routines.Do("", cancellationToken => ClearWayInCore(spot, left, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ClearWayInCore(Point spot, StrongBox<ThreatReport> left, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearWayInCore(Point spot, StrongBox<ThreatReport> left, CancellationToken cancellationToken)
     {
         left.Value = ThreatReport.None;
         if (Engagement is not { } engagement || _walk.Retreating)
-            yield break;
+            return;
         for (var fights = 0; ; fights++)
         {
             var me = _player.Player();
             var there = engagement.At(me, spot, RoundWayIn, ThreatStay.Passing);
             left.Value = there;
             if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
-                yield break;
-            await foreach (var mark in Routines.Under("fighting what guards the way in", NearbyFights.Within(_fight.Value, Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+                return;
+            await Runner.Scope.PullAsync(Routines.Under("fighting what guards the way in", NearbyFights.Within(_fight.Value, Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn))), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -106,20 +105,19 @@ public sealed class AroundClearer
         Runner.RunAsync(ClearAround(), cancellationToken: cancellationToken);
 
     /// <summary><see cref="ClearAroundAsync"/> as a routine: a safe point before the potion, a mark before the fight.</summary>
-    public Routine ClearAround() => ClearAroundCore;
+    public Routine ClearAround() => Routines.Do("", ClearAroundCore);
 
-    private async IAsyncEnumerable<RoutineMark> ClearAroundCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearAroundCore(CancellationToken cancellationToken)
     {
         if (_walk.Retreating)
-            yield break;
+            return;
         var me = _player.Player();
         // (The potion tells the panel itself, if one is drunk.)
-        yield return new RoutineMark("");
+        await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
         {
-            await foreach (var mark in Routines.Under("fighting what is close by", NearbyFights.Within(_fight.Value, 10))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Routines.Under("fighting what is close by", NearbyFights.Within(_fight.Value, 10)), cancellationToken).ConfigureAwait(false);
         }
     }
 }

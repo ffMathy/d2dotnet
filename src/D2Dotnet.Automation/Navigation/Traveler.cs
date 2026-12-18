@@ -219,17 +219,16 @@ public sealed class Traveler : ITravelerSteps
     {
         var walker = _walker?.Value ?? throw new InvalidOperationException("GoTo needs the traveller's walk.");
         var grid = _grid ?? throw new InvalidOperationException("GoTo needs the traveller's grid.");
-        return cancellationToken => GoToCore(walker, grid, target, arriveWithin, what, until, cancellationToken);
+        return Routines.Do("", cancellationToken => GoToCore(walker, grid, target, arriveWithin, what, until, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> GoToCore(IWalker walker, IPlayerGrid grid, Point target, int arriveWithin, string what, Func<bool>? until,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task GoToCore(IWalker walker, IPlayerGrid grid, Point target, int arriveWithin, string what, Func<bool>? until,
+        CancellationToken cancellationToken)
     {
         // (Stage 32: the travel flag is the Traveler's.)
         using (AsTraveller())
         {
-            await foreach (var mark in Walks.To(walker, grid.GridHere(), target, arriveWithin, fight: true, until, what is { Length: > 0 } ? what : null)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Walks.To(walker, grid.GridHere(), target, arriveWithin, fight: true, until, what is { Length: > 0 } ? what : null), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -241,14 +240,13 @@ public sealed class Traveler : ITravelerSteps
     }
 
     /// <inheritdoc/>
-    public Routine TravelTo(AreaId area, bool fight = true) => cancellationToken => TravelToCore(area, fight, cancellationToken);
+    public Routine TravelTo(AreaId area, bool fight = true) => Routines.Do("", cancellationToken => TravelToCore(area, fight, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TravelToCore(AreaId area, bool fight, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TravelToCore(AreaId area, bool fight, CancellationToken cancellationToken)
     {
         using (AsTraveller())
         {
-            await foreach (var mark in Travel(area, fight)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Travel(area, fight), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -264,9 +262,9 @@ public sealed class Traveler : ITravelerSteps
     /// <param name="area">Where to.</param>
     /// <param name="fight">Whether what comes near on the way is fought.</param>
     public Routine Travel(AreaId area, bool fight = true) =>
-        Routines.Under($"going to {Name(area)}", cancellationToken => TravelCore(area, fight, cancellationToken));
+        Routines.Under($"going to {Name(area)}", Routines.Do("", cancellationToken => TravelCore(area, fight, cancellationToken)));
 
-    private async IAsyncEnumerable<RoutineMark> TravelCore(AreaId area, bool fight, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TravelCore(AreaId area, bool fight, CancellationToken cancellationToken)
     {
         var hops = 0;
         while (_player.Player().Area != area)
@@ -274,7 +272,7 @@ public sealed class Traveler : ITravelerSteps
             if (++hops > MaxHops)
                 throw new AutomationStoppedException($"Travelling to {area} takes too many steps.");
             // (A hop is a safe point: the journey can be ended between two.)
-            yield return new RoutineMark("");
+            await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
             var here = _player.Player().Area;
             var entry = _player.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
@@ -286,8 +284,7 @@ public sealed class Traveler : ITravelerSteps
                 if (leg is ITravelLegSteps steps)
                 {
                     var taken = new StrongBox<bool>();
-                    await foreach (var mark in steps.Take(state, taken)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.PullAsync(steps.Take(state, taken), cancellationToken).ConfigureAwait(false);
                     took = taken.Value;
                 }
                 else

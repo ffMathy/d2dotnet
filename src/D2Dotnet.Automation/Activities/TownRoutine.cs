@@ -72,16 +72,16 @@ public sealed class TownRoutine
     /// </summary>
     /// <param name="profile">Which steps the visit runs.</param>
     /// <param name="made">The visit, with its steps as they went.</param>
-    public Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => cancellationToken => OfCore(profile, made, cancellationToken);
+    public Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => Routines.Do("", cancellationToken => OfCore(profile, made, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> OfCore(TownVisitProfile profile, StrongBox<TownContext?> made, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task OfCore(TownVisitProfile profile, StrongBox<TownContext?> made, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(profile);
         ArgumentNullException.ThrowIfNull(made);
         if (profile.InTownOnly && !_town.InTown)
         {
             made.Value = new TownContext(profile, State);
-            yield break;
+            return;
         }
 
         // Back from a hit-and-run fight: the quick visit, unless her corpse lies in town.
@@ -90,8 +90,7 @@ public sealed class TownRoutine
         var context = made.Value = new TownContext(profile, State);
         // (A task of the panel's tree, "the town chores", its chores under it: the visit ran with no task of its own, and
         // the tree showed the quest's last task over the shops, 17 December 2026.)
-        await foreach (var mark in Routines.Under("the town chores", Visit(context))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(Routines.Under("the town chores", Visit(context)), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -106,15 +105,14 @@ public sealed class TownRoutine
         ArgumentNullException.ThrowIfNull(context);
         if (Missing(context.Profile.Steps).FirstOrDefault() is { } missing)
             throw new InvalidOperationException($"The {context.Profile.Name} town visit has a step \"{missing}\", and no town task of that name.");
-        return cancellationToken => VisitAsync(context, cancellationToken);
+        return Routines.Do("", cancellationToken => VisitAsync(context, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> VisitAsync(TownContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task VisitAsync(TownContext context, CancellationToken cancellationToken)
     {
         try
         {
-            await foreach (var mark in StepsAsync(context.Profile.Steps, context, 0, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await StepsAsync(context.Profile.Steps, context, 0, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -125,8 +123,8 @@ public sealed class TownRoutine
     private IEnumerable<string> Missing(IEnumerable<TownStep> steps) =>
         steps.SelectMany(s => Missing(s.IfChanged).Prepend(s.Task)).Where(t => !_tasks.ContainsKey(t));
 
-    private async IAsyncEnumerable<RoutineMark> StepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task StepsAsync(IReadOnlyList<TownStep> steps, TownContext context, int depth,
+        CancellationToken cancellationToken)
     {
         foreach (var step in steps)
         {
@@ -142,16 +140,14 @@ public sealed class TownRoutine
                 // (The panel named the walk before for as long as a step stood at the stash or the cube: told by the runner from
                 // this mark, and the step before it given back by the runner when the visit ends.)
                 // (A step with no words of its own is a safe point only: its task's name is no player's words.)
-                yield return new RoutineMark(step.Doing ?? "");
+                await Runner.Scope.MarkAsync(step.Doing ?? "", cancellationToken).ConfigureAwait(false);
                 var ran = new StrongBox<TownTaskResult>(TownTaskResult.Done);
-                await foreach (var mark in TownTaskRuns.Of(task, context, ran)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(TownTaskRuns.Of(task, context, ran), cancellationToken).ConfigureAwait(false);
                 var result = ran.Value;
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)
                 {
-                    await foreach (var mark in StepsAsync(step.IfChanged, context, depth + 1, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await StepsAsync(step.IfChanged, context, depth + 1, cancellationToken).ConfigureAwait(false);
                 }
             }
         }
