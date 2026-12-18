@@ -97,7 +97,6 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   off is for what the routine's caller decides to do instead, not for what ends the activity.
 - **Migration**: the pick-up and the chests first (replacing `PerilScope`'s token), then the town visit's tasks, the
   levelling round, the walker's hops.
-- **A routine's `Until`** reaches into the awaited steps inside it: each of their checkpoints asks every `Until` around it, the outermost first, and the one that is done ends there.
 - **Moved so far**: the pick-up of one item (`LootCollector`) and the opening of a chest or shrine (`ShrineUser`) are
   routines run by a `RoutineRunner`, the break-off `PerilWatch.BreakOff` (her life falling fast, or the routine's threat
   near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet routines: the
