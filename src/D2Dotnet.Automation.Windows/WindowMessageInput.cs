@@ -220,6 +220,7 @@ public sealed partial class WindowMessageInput(
         // The aim stays told after the action: the game acts on some clicks (a warp, an object) on its next frames,
         // reading the cursor again then. The hook gives the real cursor back when the bot stops.
         hook.Aim(window.ToPhysical(aim));
+        _readsAtAim = CursorReads();
         try
         {
             if (!_world)
@@ -292,15 +293,32 @@ public sealed partial class WindowMessageInput(
             // 2026-12-14 03:56: the first click of 6 of 16 teleports lost, the second at the same spot taken.)
             Flush();
             Doing("resting for the hover");
-            clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
+            // Until the game has read the aim twice since it was told (its hover is then of the new spot), at most the old
+            // fixed rest: the game's own reads, counted by the hook, not a guess at its frames. Without the hook's counts the
+            // fixed rest. (Each teleport hop rested the whole 50 ms, run3563: idle 125 ms between hops.)
+            var until = clock.Time.GetUtcNow() + TimeSpan.FromMilliseconds(SettleMs);
+            if (_readsAtAim is { } told)
+                while (CursorReads() - told < ReadsToSettle && clock.Time.GetUtcNow() < until)
+                    clock.Sleep(TimeSpan.FromMilliseconds(2), "BackgroundInput.Settle");
+            else
+                clock.Sleep(TimeSpan.FromMilliseconds(SettleMs), "BackgroundInput.Settle");
             Doing("rested for the hover");
         }
 
         (_lastClickAt, _lastClickTime) = (at, DateTime.UtcNow);
     }
 
-    // How long the cursor rests on the aim before a click or key: about three frames at 60 frames a second.
+    // How long the cursor rests on the aim before a click or key at most: about three frames at 60 frames a second.
     private const int SettleMs = 50;
+
+    // The game's reads of the cursor after the aim was told before a click goes: the second is in a later look of the game
+    // than the move (a press in the same look as the move does nothing, run 2656).
+    private const int ReadsToSettle = 2;
+
+    private int? _readsAtAim;
+
+    // The game's reads of the cursor so far, as the hook counts them; null without the hook's counts.
+    private int? CursorReads() => hook is InputHook counted ? counted.Calls().Cursor : null;
 
     // lParam: repeat count 1, the scan code at bit 16, and for a release the previous-state and transition bits.
     private void Key(int virtualKey, bool down)
