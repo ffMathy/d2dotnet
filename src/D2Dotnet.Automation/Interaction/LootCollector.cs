@@ -29,14 +29,13 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The pick-up: the items worth it on the ground near her, nearest first and quest items before all.</summary>
 public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
@@ -267,50 +266,54 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
             // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.) The
-            // pick-up is a routine (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
+            // pick-up is a run of the step scope (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));
-            var goOn = new StrongBox<bool>(true);
-            var done = await Runner.RunAsync(Routines.Under($"picking up the {WantedGuard.NameOf(item)}", Routines.Do("", ct => PickUpAsync(item, breakOff, goOn, ct))),
-                breakOff, cancellationToken).ConfigureAwait(false);
+            var run = await Steps.RunForAsync(async ct =>
+            {
+                using (Steps.Task($"picking up the {WantedGuard.NameOf(item)}"))
+                {
+                    await Steps.MarkAsync("", ct).ConfigureAwait(false);
+                    return await PickUpAsync(item, breakOff, ct).ConfigureAwait(false);
+                }
+            }, breakOff, cancellationToken).ConfigureAwait(false);
+            var done = run.Result;
             if (done.BrokenOff)
             {
                 Log($"Picking up the {item.Class} broken off: {done.Why}.");
                 return;
             }
 
-            if (!goOn.Value)
+            if (!run.Value)
                 return;
         }
     }
 
-    // Walks to the item and picks it up, a mark at each point where a peril may break it off; goOn false when the pick-up
+    // Walks to the item and picks it up, a mark at each point where a peril may break it off; false when the pick-up
     // is over for now (no room for a quest item, given up on).
-    private async Task PickUpAsync(Item item, Func<string?>? breakOff, StrongBox<bool> goOn,
-        CancellationToken cancellationToken)
+    private async Task<bool> PickUpAsync(Item item, Func<string?>? breakOff, CancellationToken cancellationToken)
     {
         var picking = $"picking up the {WantedGuard.NameOf(item)}{(Hunt is { On: true, SaidNoMagic: true } ? "; magic items are left lying now" : "")}";
-        await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
             await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false, Until: breakOff is null ? null : () => breakOff() is not null), cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
         {
             await _bus.InvokeAsync(new MakeRoom(item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1, DropKept: item.IsQuestItem), cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         }
 
         // (Nothing she may drop makes room for it: to town to sell and stash, and back for it.)
         if (item.IsQuestItem && !InventoryRoom.Fits(_reader.ReadInventory().Items, item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1)
             && !await _trips.NoRoomForAsync(item, cancellationToken).ConfigureAwait(false))
         {
-            goOn.Value = false;
-            return;
+            return false;
         }
 
         // (Not while she still casts, the teleport onto it: the click through memory waits that out, MemoryUnitTargeter.Casting.)
@@ -332,7 +335,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         while (clicked && Now() < deadline && Lies(item))
         {
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(30), "PickUpNearby", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
             var mode = Player();
             idleSince = mode.IsIdle ? idleSince ?? Now() : null;
             if (idleSince is not { } since || Now() - since < ClickLost || presses >= 3 || !Lies(item))
@@ -343,13 +346,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         }
 
         // (The last point a peril breaks it off: what follows only counts the try.)
-        await Runner.Scope.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
         if (!clicked || Lies(item))
         {
             // Items lying on top of each other: the click can take the other one. Three tries, then leave it.
             _pickTries[item.Id] = _pickTries.GetValueOrDefault(item.Id) + 1;
             if (clicked && _pickTries[item.Id] < 3)
-                return;
+                return true;
             // (A quest item is tried again on the next pick up, never given up on.)
             if (!QuestItems.Contains(item.Class) && !item.IsQuestItem)
                 _unreachableItems.Add(item.Id);
@@ -357,13 +360,13 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             {
                 _pickTries.Remove(item.Id);
                 _proof.Failure($"Could not pick up {item.Class} at {item.Position}; trying again later.");
-                goOn.Value = false;
-                return;
+                return false;
             }
             _proof.Failure($"Could not pick up {item.Class} at {item.Position} ({(clicked ? "clicked, but it stayed" : "never under the cursor")}).");
         }
         else
             Log($"Picked up {(item.Quality is ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Set or ItemQuality.Unique or ItemQuality.Crafted ? item.Quality + " " : "")}{item.Class}.");
+        return true;
     }
 
     // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken

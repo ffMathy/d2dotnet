@@ -16,12 +16,12 @@ namespace D2Dotnet.Automation.Combat;
 /// A wall (or a closed door) between her and the target: to the nearest spot with a clear shot, else round the wall
 /// towards it, never into a crowd.
 /// </summary>
-public sealed class LineOfSight : IFightTacticSteps
+public sealed class LineOfSight : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly MonsterQueries _monsters;
     private readonly RangedPositioning _positioning;
@@ -57,13 +57,7 @@ public sealed class LineOfSight : IFightTacticSteps
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -78,28 +72,28 @@ public sealed class LineOfSight : IFightTacticSteps
             ? !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
             : !grid.IsLineClear(player.Position, monster.Position));
         if (!blocked)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
 
         // The ground held (HeldGround): no move off it for a shot; the cast goes from here, or the fight's own give-up ends it.
         if (Ground?.Now is not null)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
 
         session.MovesWithoutAttack++;
         if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList(), context.Reach - 1) is { Count: > 1 } shot)
         {
-            await Runner.Scope.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport.)
             if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
                 == MobilityKind.Blink)
                 Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
         if (grid.FindPath(player.Position, monster.Position) is not { Count: > 1 } path)
         {
-            { result.Value = TacticResult.End("no way to it"); return; }
+            return TacticResult.End("no way to it");
         }
 
         // Never round the wall into a crowd (MonsterQueries.Crowding): where the walk leads (8 steps on), the target is given
@@ -108,16 +102,16 @@ public sealed class LineOfSight : IFightTacticSteps
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
         {
             Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); not walking into them.");
-            { result.Value = TacticResult.End("no shot"); return; }
+            return TacticResult.End("no shot");
         }
 
-        await Runner.Scope.MarkAsync($"round the wall to the {name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"round the wall to the {name}", cancellationToken).ConfigureAwait(false);
         // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
         if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
                 { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
             Log($"Could not walk round the wall to {name}: teleported to {hop}.");
-        { result.Value = TacticResult.Handled; return; }
+        return TacticResult.Handled;
     }
 }

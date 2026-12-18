@@ -35,10 +35,10 @@ public sealed record LifeShareOptions
 /// </summary>
 public sealed class LifeShare
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     // How long after a cast the lives it took from are still compared.
     private static readonly TimeSpan Compared = TimeSpan.FromSeconds(3);
@@ -151,7 +151,7 @@ public sealed class LifeShare
         // Knights read 74% -> 59% before the cast's own "before" was read, and 20 of 53 casts were logged as taking nothing).
         var near = _monsters.Enemies(player.Position, (KindOf(skill)?.ReachAt(player.Skills.TryGetValue(skill, out var points) ? points.Level : 0) ?? 0) * 2).Where(m => m.LifePercent > 0).ToList();
         var went = false;
-        await Runner.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
+        await Steps.StepAsync(doing, async ct => went = await _blast.CastAsync(player, skill, player.Position,
             $"at the {reached.Count} round her, {first.Class} at {first.LifePercent}% life, {_weighed.Share:0} a second against {_weighed.OtherPerSecond:0} by {_weighed.Other}", ct).ConfigureAwait(false),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (went)

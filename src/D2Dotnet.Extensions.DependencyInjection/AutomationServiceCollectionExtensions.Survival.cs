@@ -72,12 +72,12 @@ public static partial class AutomationServiceCollectionExtensions
         // The retreat to town, and the areas it avoids (the portal home and the healing are commands, HealInTown's handler
         // taking what it needs).
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Get<IMessageBus>(), sp.Late<ITraveler>(),
-            sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Log<Retreat>()) { Steps = sp.Get<StepScope>() });
 
         // The trips to town a find or her gear starts (to sell, for repairs).
         services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(),
             sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
-        { Runner = sp.Get<RoutineRunner>(),
+        { Steps = sp.Get<StepScope>(),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Selling = sp.Get<SellPolicy>(),
             Wishes = sp.Get<IWishList>(),
@@ -91,7 +91,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>()) { Bus = sp.Get<IMessageBus>(), Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
-            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Log<TownPortalService>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 
@@ -104,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
             sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Get<IMessageBus>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
-            sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()) { Steps = sp.Get<StepScope>() });
 
         // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
         // Save and Exit, Play, and around it the handlers below.
@@ -122,7 +122,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Get<IMessageBus>(),
                 moment => proof.Proof(moment), sp.Log<GameSessionManager>())
             {
-                Runner = sp.Get<RoutineRunner>(),
+                Steps = sp.Get<StepScope>(),
                 StillLeavingForLife = () => sp.Get<GameReader>().ReadMainPlayer() is not { } her || sp.Get<SurvivalCheck>().StillLeaving(her),
             };
         });

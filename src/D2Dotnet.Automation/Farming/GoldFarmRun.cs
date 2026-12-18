@@ -99,7 +99,7 @@ public sealed class GoldFarmOptions
 /// easier one until she levels: what she can clear depends on her gear, her mercenary and her potions, not on the
 /// level alone. A new game between rounds brings the monsters back.
 /// </summary>
-public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
+public sealed partial class GoldFarmRun : IFundsActivity
 {
     private readonly StepScope _steps = new();
 
@@ -200,13 +200,9 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 
     /// <summary>One round: the spot cleared, the loot sold in town, a new game; cut short once the gold is there.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
-        _roles.Runner.RunAsync(Routines.Do("", Round), cancellationToken: cancellationToken);
+        Round(cancellationToken);
 
-    /// <summary>One round (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context) => Routines.Do("", Round);
-
-    // The round as a routine: the journeys, the exploring, the town visit and the new game nested.
+    // The round: the journeys, the exploring, the town visit and the new game awaited in its marks.
     private async Task Round(CancellationToken cancellationToken)
     {
         CountLastRound();
@@ -238,7 +234,7 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
             await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
             if (!Enough())
             {
-                await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
         finally

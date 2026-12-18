@@ -51,7 +51,7 @@ public sealed class EveOfDestruction : QuestActivity
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             q.Log("Eve of Destruction: to Baal's throne.");
-            await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.ThroneOfDestruction), cancellationToken).ConfigureAwait(false);
+            await bot.TravelAsync(AreaId.ThroneOfDestruction, cancellationToken).ConfigureAwait(false);
         }
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);

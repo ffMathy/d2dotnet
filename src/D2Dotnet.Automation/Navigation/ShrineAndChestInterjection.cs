@@ -14,16 +14,15 @@ namespace D2Dotnet.Automation.Navigation;
 // through Lazy: it walks to them), the same calls.
 
 /// <summary>Opens the chests and uses the shrines near the way; travelling by teleport, the shrines alone.</summary>
-public sealed class ShrineAndChestInterjection : IInterjectionSteps
+public sealed class ShrineAndChestInterjection : IInterjection
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly Lazy<INearbyObjects> _objects;
     private readonly IActivityReporter _reporter;
@@ -49,14 +48,11 @@ public sealed class ShrineAndChestInterjection : IInterjectionSteps
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 63: the chests and shrines awaited.)</remarks>
     /// <inheritdoc/>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Run(InterjectionContext context)
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do(context.TravellingByTeleport ? $"{context.Session.Words} (shrines)" : $"{context.Session.Words} (chests and shrines)", cancellationToken => RunCoreAsync(context, cancellationToken));
+        await Steps.MarkAsync(context.TravellingByTeleport ? $"{context.Session.Words} (shrines)" : $"{context.Session.Words} (chests and shrines)", cancellationToken).ConfigureAwait(false);
+        await RunCoreAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)

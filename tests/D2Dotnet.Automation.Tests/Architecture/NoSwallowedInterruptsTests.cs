@@ -61,9 +61,6 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
 
     private static readonly Regex CatchKeyword = new(@"\bcatch\b");
 
-    // A routine's catch (Routines.Catching<T>, .claude/rules/flow-and-interrupts.md) is a catch of T as well: counted as one.
-    private static readonly Regex RoutineCatch = new(@"\.Catching<([\w.]+)>\(");
-
     // A filter that accepts only named exceptions: "e is A or B or C".
     private static readonly Regex OnlyNamed = new(@"^\s*\w+\s+is\s+([\w.]+(?:\s+or\s+[\w.]+)*)\s*$");
 
@@ -77,13 +74,6 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
         {
             var code = CodeOnly(File.ReadAllText(file));
             var shownFile = ArchitectureRule.Shown(file);
-            foreach (Match routine in RoutineCatch.Matches(code))
-            {
-                catches++;
-                if (Interrupts.Contains(routine.Groups[1].Value.Split('.')[^1]))
-                    byName.Add((shownFile, $"{shownFile}:{LineOf(code, routine.Index)}", routine.Groups[1].Value.Split('.')[^1]));
-            }
-
             foreach (Match match in CatchKeyword.Matches(code))
             {
                 catches++;

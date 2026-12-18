@@ -24,16 +24,15 @@ namespace D2Dotnet.Automation.Navigation;
 // and the repairs trip the TownTripCheck's (through Lazy: its trips take the town portal, which walks).
 
 /// <summary>Explores a level: every room of it looked at (nearest first, or towards the monsters in sight), fighting what it meets.</summary>
-public sealed class LevelExplorer : ILevelExplorerSteps
+public sealed class LevelExplorer : ILevelExplorer
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
@@ -121,16 +120,15 @@ public sealed class LevelExplorer : ILevelExplorerSteps
     public D2Dotnet.Data.Localization? Names { get; init; }
 
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
-    public Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Explore(until), cancellationToken: cancellationToken);
+    public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => ExploreCoreAsync(until, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// <see cref="ExploreAsync"/> as a routine, the task "exploring …" of the panel's tree (.claude/rules/flow-and-interrupts.md):
-    /// a mark before each room or monster gone to, each place a monster was last seen, and the last look round.
-    /// </summary>
-    /// <param name="until">Ends the exploration once it holds.</param>
-    public Routine Explore(Func<bool>? until = null) =>
-        Routines.Under($"exploring {Name(Player().Area)}", Routines.Do("", cancellationToken => ExploreCore(until, cancellationToken)));
+    private async Task ExploreCoreAsync(Func<bool>? until, CancellationToken cancellationToken)
+    {
+        using (Steps.Task($"exploring {Name(Player().Area)}"))
+            await ExploreCore(until, cancellationToken).ConfigureAwait(false);
+    }
 
     // What a player calls an area, from the game's strings.
     private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
@@ -232,14 +230,27 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             _mercenary.Value.CheckMercenaryKind();
             var doing = spot is not null ? $"to the {leader!.Class}, {here.DistanceTo(leader.Position):F0} away"
                 : seen is not null ? $"looking through the room towards the {seen.Class}" : $"looking through room {visited.Count + 1} of {rooms.Count}";
-            var stuck = new StrongBox<NavigationStuckException?>();
-            var there = next is { } room
-                ? (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, rooms[room], ArriveWithin: 8, Fight: true, Until: until), ct))
-                : ((Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, spot!.Value, ArriveWithin: 3, Fight: true, Until: until, What: leader!.Class.ToString()), ct)))
-                    .Then((Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), ct)));
             // (The room as a task of the tree, the walk there and its errands under it.)
-            await Runner.Scope.PullAsync(Routines.Under(doing, there).Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
-            if (stuck.Value is { } stall)
+            NavigationStuckException? stuck = null;
+            try
+            {
+                using (Steps.Task(doing))
+                {
+                    if (next is { } room)
+                        await _bus.InvokeAsync(new Navigation.WalkTo(grid, rooms[room], ArriveWithin: 8, Fight: true, Until: until), cancellationToken).ConfigureAwait(false);
+                    else
+                    {
+                        await _bus.InvokeAsync(new Navigation.WalkTo(grid, spot!.Value, ArriveWithin: 3, Fight: true, Until: until, What: leader!.Class.ToString()), cancellationToken).ConfigureAwait(false);
+                        await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), cancellationToken).ConfigureAwait(false);
+                    }
+                }
+            }
+            catch (NavigationStuckException e)
+            {
+                stuck = e;
+            }
+
+            if (stuck is { } stall)
                 Log($"{stall.Message} Skipping the {(next is null ? leader!.Class.ToString() : "room")}.");
 
             roomDone = Now();
@@ -262,7 +273,8 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         _passed = null;
         if (until?.Invoke() != true)
         {
-            await Runner.Scope.PullAsync(Routines.Under("fighting what is left near her", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(30), ct))), cancellationToken).ConfigureAwait(false);
+            using (Steps.Task("fighting what is left near her"))
+                await _bus.InvokeAsync(new Combat.ClearAround(30), cancellationToken).ConfigureAwait(false);
         }
 
         if (ClearingAll && until is null)
@@ -303,11 +315,21 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             var (id, (kind, at)) = lost.MinBy(e => here.DistanceTo(e.Value.At));
             _seenAlive.Remove(id);
             Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
-            var stuck = new StrongBox<NavigationStuckException?>();
-            var back = Routines.Under($"back to where a {kind} was last seen", ((Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, at, ArriveWithin: 8, Fight: true), ct)))
-                .Then((Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), ct))));
-            await Runner.Scope.PullAsync(back.Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
-            if (stuck.Value is { } stall)
+            NavigationStuckException? stuck = null;
+            try
+            {
+                using (Steps.Task($"back to where a {kind} was last seen"))
+                {
+                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, at, ArriveWithin: 8, Fight: true), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (NavigationStuckException e)
+            {
+                stuck = e;
+            }
+
+            if (stuck is { } stall)
                 Log($"{stall.Message} Skipping the {kind}.");
         }
 

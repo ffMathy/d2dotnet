@@ -18,7 +18,7 @@ namespace D2Dotnet.Automation.Activities;
 /// A runeword made in town from the runes she owns (carried or stashed) and a base she carries: one asked for by name, or
 /// the best her runes and bases give.
 /// </summary>
-public sealed class ObtainRunewordActivity : IActivitySteps
+public sealed class ObtainRunewordActivity : IActivity
 {
     private readonly StepScope _steps = new();
 
@@ -79,17 +79,12 @@ public sealed class ObtainRunewordActivity : IActivitySteps
     }
 
     /// <summary>To town when she is out, then the runeword made.</summary>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => _bot.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <summary>The runeword made (<see cref="RunAsync"/>) as a routine: the journey to town nested.</summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context) => Routines.Do("", RunCore);
-
-    private async Task RunCore(CancellationToken cancellationToken)
+    // (The journey to town nested.)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         if (_bot.Player().Area != _bot.Town)
         {
-            await _steps.PullAsync(_bot.Travel(_bot.Town), cancellationToken).ConfigureAwait(false);
+            await _bot.TravelAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
         }
 
         await _steps.MarkAsync(_name is null ? "making the runewords she can" : $"making {_name}", cancellationToken).ConfigureAwait(false);

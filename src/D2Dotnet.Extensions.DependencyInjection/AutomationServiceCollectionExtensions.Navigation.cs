@@ -42,7 +42,7 @@ public static partial class AutomationServiceCollectionExtensions
         // On foot: along a path, or straight at a spot.
         services.TryAddSingleton(sp => new WalkMobility(sp.Get<HeartbeatPlayer>(), sp.Get<IScreenAim>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(),
             sp.Late<Walker>(), sp.Late<IFieldUpkeep>(), sp.Get<AreaArrivalGuard>(), sp.Get<IStallWatch>(), sp.Get<PanelCloser>(), sp.Get<IGameInput>(), sp.ReadKeys(),
-            sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<WalkMobility>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<WalkMobility>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<IStraightWalk, WalkMobility>();
         // Leap (stage 46): a Barbarian's jump, out of a danger and when a walk did not get her there; unused by a class
         // without the skill.
@@ -64,7 +64,7 @@ public static partial class AutomationServiceCollectionExtensions
         // does not have is skipped when the keys are bound); since stage 50 Blade Warp (a Warlock's, the same).
         services.TryAddSingleton<IReadOnlyList<IMobility>>(sp => [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>(), sp.Get<LeapMobility>(), sp.Get<WalkMobility>()]);
         // Moves with the best usable mobility: a teleport, else a walk.
-        services.TryAddSingleton(sp => new DefaultMovement(sp.Get<HeartbeatPlayer>(), sp.Get<IReadOnlyList<IMobility>>()) { Runner = sp.Get<RoutineRunner>() });
+        services.TryAddSingleton(sp => new DefaultMovement(sp.Get<HeartbeatPlayer>(), sp.Get<IReadOnlyList<IMobility>>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<IMovement, DefaultMovement>();
 
         // What she is doing on her feet, for the threats on the way and the clear (step 9).
@@ -78,18 +78,18 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
             new InterjectionRunner([
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
-                    sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() },
-                new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Runner = sp.Get<RoutineRunner>() },
-                new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Runner = sp.Get<RoutineRunner>() },
-                new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Runner = sp.Get<RoutineRunner>() },
-                new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Runner = sp.Get<RoutineRunner>() },
-            ]) { Runner = sp.Get<RoutineRunner>() },
+                    sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>() },
+                new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
+                new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>() },
+                new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>() },
+                new BeltRefillInterjection(sp.Get<IBeltRefill>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<BeltRefillInterjection>()) { Steps = sp.Get<StepScope>() },
+            ]),
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),
                 sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Get<IMessageBus>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
             sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()])
         {
-            Runner = sp.Get<RoutineRunner>(),
+            Steps = sp.Get<StepScope>(),
             Costs = her => sp.Get<HazardService>().Costs(her),
             Engagement = sp.Get<Engagement>(),
         });
@@ -97,7 +97,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The closed doors on her way.
         services.TryAddSingleton(sp => new DoorService(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(),
-            sp.Get<IGameClock>(), sp.Log<DoorService>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<IGameClock>(), sp.Log<DoorService>()) { Steps = sp.Get<StepScope>() });
 
         // The waits between areas, the waypoints she has and the cinematics skipped, under the roles that ask them.
         services.TryAddRole<IAreaTransitionWaiter, AreaTransitionWaiter>();
@@ -107,7 +107,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new WaypointTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<PanelCloser>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
             sp.Get<IMessageBus>(), sp.Late<INpcDialogOpener>(), sp.Get<ProofTrail>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IWaypointMenu>(),
             sp.Get<IAreaTransitionWaiter>(), sp.Get<IWaypointRegistry>(), sp.Get<NavigationMemory>(), sp.Log<WaypointTraveler>())
-            { Runner = sp.Get<RoutineRunner>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
+            { Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
         services.TryAddRole<IWaypointActivation, WaypointTraveler>();
 
         // The journeys from level to level and act to act, by the first leg of a hop that takes her on.
@@ -124,12 +124,12 @@ public static partial class AutomationServiceCollectionExtensions
             new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<NoRoutePortalHomeLeg>()),
             new WaypointHomeLeg(sp.Get<WaypointTraveler>()),
             new NewGameLeg(sp.Get<NewGameFallbackBudget>(), sp.Get<INewGames>(), sp.Log<NewGameLeg>()),
-        ], sp.Late<IWalker>(), sp.Get<IPlayerGrid>()) { Runner = sp.Get<RoutineRunner>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
+        ], sp.Late<IWalker>(), sp.Get<IPlayerGrid>()) { Steps = sp.Get<StepScope>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });
         services.TryAddRole<ITraveler, Traveler>();
 
         // Before each attempt at a warp: a potion when needed, and the monsters close by fought.
         services.TryAddSingleton(sp => new AroundClearer(sp.Get<IWalkState>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<MonsterQueries>(),
-            sp.Get<IMessageBus>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() });
+            sp.Get<IMessageBus>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>() });
         // The level warps (stairs, ladders, cave mouths), past what is in the way of them.
         services.TryAddSingleton(sp => new WarpTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<AroundClearer>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
             sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<IActivityReporter>(), [
@@ -138,14 +138,14 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IAreaTransitionWaiter>(), sp.Get<IPlayerGrid>(), sp.Get<IGameClock>(), sp.Log<CoverWarpObstacle>()),
                 new StandingOnWarpObstacle(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMessageBus>(), sp.Log<StandingOnWarpObstacle>()),
                 new PortalOverWarpObstacle(sp.Get<GameReader>(), sp.Log<PortalOverWarpObstacle>()),
-            ], sp.Log<WarpTraveler>()) { Runner = sp.Get<RoutineRunner>() });
+            ], sp.Log<WarpTraveler>()) { Steps = sp.Get<StepScope>() });
         // The walks over the borders between levels that touch.
-        services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Runner = sp.Get<RoutineRunner>() });
+        services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Steps = sp.Get<StepScope>() });
         // The exploring of a level, room by room.
         services.TryAddSingleton(sp => new LevelExplorer(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Late<IMercenaryKindCheck>(),
             sp.Late<TownTripCheck>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())
         {
-            Runner = sp.Get<RoutineRunner>(),
+            Steps = sp.Get<StepScope>(),
             Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp,
             Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
         });
@@ -153,11 +153,11 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The objects she uses: walked up to and clicked through the game's memory.
         services.TryAddSingleton(sp => new ObjectInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IWalkState>(),
-            sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Log<ObjectInteractor>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IGameClock>(), sp.Log<ObjectInteractor>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<IObjectUse, ObjectInteractor>();
         // The town NPCs: their dialogs opened and closed.
         services.TryAddSingleton(sp => new NpcInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
-            sp.Get<IMessageBus>(), sp.Get<ITraveler>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<NpcInteractor>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<IMessageBus>(), sp.Get<ITraveler>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<NpcInteractor>()) { Steps = sp.Get<StepScope>() });
         services.TryAddRole<INpcDialogOpener, NpcInteractor>();
         services.TryAddRole<INpcTalk, NpcInteractor>();
         // The pick-up, and what it picks up.
@@ -171,13 +171,13 @@ public static partial class AutomationServiceCollectionExtensions
         });
         services.TryAddSingleton(sp => new LootCollector(sp.Get<HeartbeatPlayer>(), sp.Get<IFieldUpkeep>(), sp.Get<IPlayerGrid>(), sp.Get<MonsterQueries>(), sp.Get<IScreenAim>(),
             sp.Get<IWalkState>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<IGameInput>(),
-            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Peril = sp.Get<PerilWatch>() });
+            sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<IPickupPolicy>(), sp.Get<TownTripCheck>(), sp.Log<LootCollector>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Peril = sp.Get<PerilWatch>() });
         services.TryAddRole<INearbyLoot, LootCollector>();
         services.TryAddRole<IQuestLoot, LootCollector>();
         services.TryAddRole<IPickupReach, LootCollector>();
         // The chests and shrines near her.
         services.TryAddSingleton(sp => new ShrineUser(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IWalkState>(), sp.Get<IActMap>(), sp.Get<IObjectUse>(),
-            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>(), Peril = sp.Get<PerilWatch>() });
+            sp.Get<INearbyLoot>(), sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Log<ShrineUser>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Field = sp.Get<FieldMode>(), Peril = sp.Get<PerilWatch>() });
         services.TryAddRole<INearbyObjects, ShrineUser>();
         services.TryAddRole<IObjectReach, ShrineUser>();
         return services;

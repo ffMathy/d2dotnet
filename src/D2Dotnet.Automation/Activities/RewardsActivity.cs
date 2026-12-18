@@ -77,7 +77,7 @@ public sealed class RewardsActivity : QuestActivity
         q.Log($"{_act}'s rewards waiting: {string.Join(", ", pending)}.");
         var town = Services.Data.Levels.Where(l => l.Act == _act).Select(l => l.Id).First(a => a is AreaId.RogueEncampment or AreaId.LutGholein
             or AreaId.KurastDocks or AreaId.PandemoniumFortress or AreaId.Harrogath);
-        await Services.Runner.Scope.PullAsync(bot.Travel(town), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(town, cancellationToken).ConfigureAwait(false);
         foreach (var quest in pending)
         {
             var forCharsi = quest == QuestId.Act1ToolsOfTheTrade ? Services.Acts.ImbueBases?.ForCharsi()?.Id : null;

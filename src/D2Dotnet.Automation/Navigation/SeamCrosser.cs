@@ -17,14 +17,13 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Walks over the border between two levels that touch (no warp between them).</summary>
 public sealed class SeamCrosser
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
@@ -93,18 +92,7 @@ public sealed class SeamCrosser
     /// the player is there. Throws the Stuck when no way leads in.
     /// </summary>
     /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): the walk's own marks are its checkpoints.</remarks>
-    public Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default) =>
-        Runner.Scope.InRun ? CrossCoreAsync(step, fight, cancellationToken) : Runner.RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// <see cref="CrossAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the walk into the next level, its
-    /// rounds' marks the crossing's, then the wait for the game to say she is there.
-    /// </summary>
-    /// <param name="step">The step of the route over the seam.</param>
-    /// <param name="fight">Whether to fight on the way.</param>
-    public Routine Cross(RouteStep step, bool fight) => Routines.Do("", cancellationToken => CrossCoreAsync(step, fight, cancellationToken));
-
-    private async Task CrossCoreAsync(RouteStep step, bool fight, CancellationToken cancellationToken)
+    public async Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default)
     {
         var grid = new MapGrid(step.From, step.To);
         // Into the level's main walkable part, not the nearest spot past the border: the Great Marsh's nearest is a

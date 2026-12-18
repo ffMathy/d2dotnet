@@ -56,16 +56,14 @@ public sealed class TheGuardian : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        var lured = new StrongBox<bool>();
-        await Services.Runner.Scope.PullAsync(KillMephisto(q, lured), cancellationToken).ConfigureAwait(false);
-        if (!lured.Value)
+        if (!await KillMephistoAsync(q, cancellationToken).ConfigureAwait(false))
             return;
 
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.DeckardCain3, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         q.Log(IsDone(q.Context) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
@@ -73,41 +71,38 @@ public sealed class TheGuardian : QuestActivity
 
     /// <summary>
     /// Mephisto killed: by the moat trick where she can, else (or when he will not be lured) the plain fight;
-    /// <paramref name="lured"/> true when the moat trick fought him. Also the Hell Gate's, in a game where he lives again.
+    /// true when the moat trick fought him. Also the Hell Gate's, in a game where he lives again.
     /// </summary>
     /// <param name="q">The quest's context.</param>
-    /// <param name="lured">Set when the moat trick fought him.</param>
-    public Routine KillMephisto(QuestContext q, StrongBox<bool> lured)
+    /// <param name="cancellationToken">Stops it.</param>
+    public async Task<bool> KillMephistoAsync(QuestContext q, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(q);
-        ArgumentNullException.ThrowIfNull(lured);
-        return Routines.Do("", ct => KillMephistoCore(q, lured, ct));
-    }
-
-    private async Task KillMephistoCore(QuestContext q, StrongBox<bool> lured, CancellationToken cancellationToken)
-    {
         var bot = Services;
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {
-            await Services.Runner.Scope.PullAsync(_plain.Run(q.Context), cancellationToken).ConfigureAwait(false);
-            return;
+            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
+            return false;
         }
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.DuranceOfHateLevel3), cancellationToken).ConfigureAwait(false);
-        var outcome = new StrongBox<MoatOutcome>(MoatOutcome.NotLured);
-        Routine AtTheMoat(Func<Monster, bool> alive, StrongBox<bool> dead) =>
-            _moat.FightAtTheMoat(new BossContext(alive, mephisto.Name, mephisto.Player), outcome)
-                .Then(Routines.Do("", _ => { dead.Value = outcome.Value == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive); return Task.CompletedTask; }));
-        await Services.Runner.Scope.PullAsync(bot.BossLoot.Kill(mephisto.IsBoss, mephisto.Name, AtTheMoat, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
-        if (outcome.Value == MoatOutcome.NotLured)
+        await bot.TravelAsync(AreaId.DuranceOfHateLevel3, cancellationToken).ConfigureAwait(false);
+        var outcome = MoatOutcome.NotLured;
+        async Task<bool> AtTheMoat(Func<Monster, bool> alive)
         {
-            await Services.Runner.Scope.PullAsync(_plain.Run(q.Context), cancellationToken).ConfigureAwait(false);
-            return;
+            outcome = await _moat.FightAtTheMoatAsync(new BossContext(alive, mephisto.Name, mephisto.Player), cancellationToken).ConfigureAwait(false);
+            return outcome == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive);
         }
 
-        lured.Value = true;
+        await bot.BossLoot.KillAsync(mephisto.IsBoss, mephisto.Name, AtTheMoat, cancellationToken).ConfigureAwait(false);
+        if (outcome == MoatOutcome.NotLured)
+        {
+            await _plain.RunAsync(q.Context, cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        return true;
     }
 }
 
@@ -158,7 +153,7 @@ public sealed class HellGate : QuestActivity
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.DuranceOfHateLevel3), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(AreaId.DuranceOfHateLevel3, cancellationToken).ConfigureAwait(false);
         // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
         // she pressed Space for a cinematic in Durance 3 until the stuck watch stopped her, 18 December 2026.)
         bool Through() => bot.ReadPlayer() is { } p && (p.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen);
@@ -167,8 +162,7 @@ public sealed class HellGate : QuestActivity
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
-            await Services.Runner.Scope.PullAsync(bot.Walk(gate, arriveWithin: 8,
-                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate"), cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(gate, arriveWithin: 8, until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: her
         // click on it took her through, Mephisto not killed in that game). Should none be there, he is killed first (the
@@ -178,15 +172,15 @@ public sealed class HellGate : QuestActivity
         if (!Through() && !GateInSight() && _guardian is not null)
         {
             q.Log("The Hell Gate is closed in this game: Mephisto first.");
-            await Services.Runner.Scope.PullAsync(_guardian.KillMephisto(q, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+            await _guardian.KillMephistoAsync(q, cancellationToken).ConfigureAwait(false);
             if (bot.PresetPosition(ObjectId.HellGate) is { } opened)
             {
-                await Services.Runner.Scope.PullAsync(bot.Walk(opened, arriveWithin: 8, until: () => Through() || GateInSight(), what: "the Hell Gate"), cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(opened, arriveWithin: 8, until: () => Through() || GateInSight(), what: "the Hell Gate", cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!Through())
-            await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through), cancellationToken).ConfigureAwait(false);
+            await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
         // (The cinematic is waited through only once she went through: with no gate taken, Space was pressed for five minutes.)
         q.Log($"At the Hell Gate: {Seen()}.");
         if (!Through())

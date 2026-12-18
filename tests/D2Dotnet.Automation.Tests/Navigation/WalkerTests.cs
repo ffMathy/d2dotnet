@@ -560,7 +560,7 @@ public sealed class WalkerTests
         new LootInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyLoot>(legacy), reporter, clock),
         new ShrineAndChestInterjection(new Lazy<D2Dotnet.Automation.Interaction.INearbyObjects>(legacy), reporter, clock),
         new BeltRefillInterjection(legacy, reporter, clock),
-    ]) { Runner = new D2Dotnet.Automation.Steps.Routines.RoutineRunner(reporter) };
+    ]);
 
     // The oncoming threat's errand over the world's monsters (none immune), the library's threats and blacklist, and the
     // errands' fight and travel flag.

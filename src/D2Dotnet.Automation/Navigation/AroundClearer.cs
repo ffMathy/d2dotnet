@@ -16,14 +16,13 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Before each attempt at a warp: a potion when needed, and the monsters close by fought (nothing on a retreat).</summary>
 public sealed class AroundClearer
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly IWalkState _walk;
     private readonly HeartbeatPlayer _player;
@@ -59,38 +58,23 @@ public sealed class AroundClearer
     /// <param name="cancellationToken">Ends the waits early.</param>
     // (A way in is a landing too. Travincal, Nightmare, 2026-12-14, 19:22:39: the stairs clicked with the council round them, 220%
     // of her life by the assessment's own word, and she died between the click and the stairs.)
-    public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default)
-    {
-        var left = new StrongBox<ThreatReport>(ThreatReport.None);
-        await Runner.RunAsync(ClearWayIn(spot, left), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return left.Value ?? ThreatReport.None;
-    }
+    // (A mark before each fight with what guards the way in.)
+    public async Task<ThreatReport> ClearWayInAsync(Point spot, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => ClearWayInCoreAsync(spot, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
-    /// <summary>
-    /// <see cref="ClearWayInAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark before each fight with what
-    /// guards the way in; <paramref name="left"/> says at its end what is left of it.
-    /// </summary>
-    /// <param name="spot">Where the way in is.</param>
-    /// <param name="left">Set at the end: what is left round it.</param>
-    public Routine ClearWayIn(Point spot, StrongBox<ThreatReport> left)
+    private async Task<ThreatReport> ClearWayInCoreAsync(Point spot, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(left);
-        return Routines.Do("", cancellationToken => ClearWayInCore(spot, left, cancellationToken));
-    }
-
-    private async Task ClearWayInCore(Point spot, StrongBox<ThreatReport> left, CancellationToken cancellationToken)
-    {
-        left.Value = ThreatReport.None;
         if (Engagement is not { } engagement || _walk.Retreating)
-            return;
+            return ThreatReport.None;
         for (var fights = 0; ; fights++)
         {
             var me = _player.Player();
             var there = engagement.At(me, spot, RoundWayIn, ThreatStay.Passing);
-            left.Value = there;
             if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
-                return;
-            await Runner.Scope.PullAsync(Routines.Under("fighting what guards the way in", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), ct))), cancellationToken).ConfigureAwait(false);
+                return there;
+            using (Steps.Task("fighting what guards the way in"))
+                await _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -101,23 +85,23 @@ public sealed class AroundClearer
     /// <param name="cancellationToken">Ends the waits early.</param>
     // While searching the screen for a warp (seconds of cursor moves): a potion when needed (and out of the game when it
     // is too much), and the monsters close by fought.
-    public Task ClearAroundAsync(CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(ClearAround(), cancellationToken: cancellationToken);
+    // (A safe point before the potion, a mark before the fight.)
+    public async Task ClearAroundAsync(CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => ClearAroundCoreAsync(ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="ClearAroundAsync"/> as a routine: a safe point before the potion, a mark before the fight.</summary>
-    public Routine ClearAround() => Routines.Do("", ClearAroundCore);
-
-    private async Task ClearAroundCore(CancellationToken cancellationToken)
+    private async Task ClearAroundCoreAsync(CancellationToken cancellationToken)
     {
         if (_walk.Retreating)
             return;
         var me = _player.Player();
         // (The potion tells the panel itself, if one is drunk.)
-        await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
         {
-            await Runner.Scope.PullAsync(Routines.Under("fighting what is close by", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(10), ct))), cancellationToken).ConfigureAwait(false);
+            using (Steps.Task("fighting what is close by"))
+                await _bus.InvokeAsync(new Combat.ClearAround(10), cancellationToken).ConfigureAwait(false);
         }
     }
 }

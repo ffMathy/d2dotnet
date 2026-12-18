@@ -115,7 +115,7 @@ him potions from her belt when his life falls: he is looked after at every wait,
   shots at one about to die (at 60% of its life or less), she steps well beyond the nova's reach (some 16 subtiles, from
   the game's missile table, and 6 more for its walk and her landing), to a spot out of reach of every such monster
   about to die, and shoots from there.
-- **A routine breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
+- **A pick-up or a chest breaks off on peril**: picking up, opening a chest or a shrine stops the moment her life falls a tenth within
   a second or monsters that are a danger come near (`PerilWatch`), and the fight or the flight takes over. She stops at
   the next safe point of it: on the way to the item, between the looks for it to leave the ground, in the wait for a
   chest's lid and its drop; a click already sent is let finish.

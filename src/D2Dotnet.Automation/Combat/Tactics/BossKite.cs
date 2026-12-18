@@ -13,12 +13,12 @@ namespace D2Dotnet.Automation.Combat;
 // comments; the move is the IMovement's (stage 29).
 
 /// <summary>A boss within 7, or one that comes that near within two of her casts: away from it before anything else, up to 40 times a fight.</summary>
-public sealed class BossKite : IFightTacticSteps
+public sealed class BossKite : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs the tactic when it is not nested in a fight's routine: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly MonsterQueries _monsters;
     private readonly IMovement _movement;
@@ -58,13 +58,7 @@ public sealed class BossKite : IFightTacticSteps
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -106,7 +100,7 @@ public sealed class BossKite : IFightTacticSteps
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
-            await Runner.Scope.MarkAsync($"away from the boss, fighting the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"away from the boss, fighting the {name}", cancellationToken).ConfigureAwait(false);
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,
@@ -119,9 +113,9 @@ public sealed class BossKite : IFightTacticSteps
             if (moved == MobilityKind.Blink)
                 Said(teleported: true);
 
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
-        { result.Value = TacticResult.Pass; return; }
+        return TacticResult.Pass;
     }
 }

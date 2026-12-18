@@ -33,7 +33,7 @@ public sealed record SocketWays(bool Larzuk, IReadOnlyDictionary<ItemId, int> Ge
 /// waits there, and back. What has the sockets already is taken first; a plain one only while there is a way to give it exactly
 /// the sockets wanted (see <see cref="Choose"/>).
 /// </summary>
-public sealed partial class LowerDifficultyBases : IActivitySteps
+public sealed partial class LowerDifficultyBases : IActivity
 {
     /// <summary>What the runeword must add to her set for a trip of some minutes.</summary>
     public const double WorthTheTrip = 50;
@@ -197,20 +197,16 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
     }
 
     /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when his reward waits, and a game in this one again.</summary>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <summary>Runs the trip's routine (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
-
-    private RoutineRunner? _runner;
-
-    /// <summary>The trip (<see cref="RunAsync"/>) as a routine: the new games, the journeys to the shops nested.</summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("", ct => RunCore(context, ct));
+        return RunCore(context, cancellationToken);
     }
+
+    /// <summary>The trip's checkpoints (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
+
+    private StepScope? _steps;
 
     private async Task RunCore(ActivityContext context, CancellationToken cancellationToken)
     {
@@ -224,10 +220,11 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
         using var reason = context.Reporter.Because($"{home}'s shops have only magic gear, and {target.Runeword.Name} needs a plain base: {lower}'s shops have those");
         try
         {
-            await Runner.Scope.PullAsync(NewGames.Of(_games, lower), cancellationToken).ConfigureAwait(false);
+            await _games.NewGameAsync(lower, cancellationToken).ConfigureAwait(false);
             if (_reader.ReadMapContext()?.Difficulty != lower)
                 return;
-            await Runner.Scope.PullAsync(Shop(target, lower), cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
+            await ShopCore(target, lower, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -235,8 +232,6 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
                 await _games.NewGameOnAsync(home, cancellationToken).ConfigureAwait(false);
         }
     }
-
-    private Routine Shop(BaseTripTarget target, Difficulty difficulty) => Routines.Do("", ct => ShopCore(target, difficulty, ct));
 
     private async Task ShopCore(BaseTripTarget target, Difficulty difficulty, CancellationToken cancellationToken)
     {
@@ -255,7 +250,7 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
             await _roles.Bus.InvokeAsync(new Navigation.TravelTo(town.Key.Town), cancellationToken).ConfigureAwait(false);
             foreach (var (_, act, vendor) in town)
             {
-                await Runner.Scope.MarkAsync($"looking for a base for {target.Runeword.Name} at {_data.Localization[vendor] ?? vendor.ToString()}'s", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"looking for a base for {target.Runeword.Name} at {_data.Localization[vendor] ?? vendor.ToString()}'s", cancellationToken).ConfigureAwait(false);
                 var open = vendor == ShopService.PotionVendor(town.Key.Town)
                     ? await _shops.OpenPotionShopAsync(ui, vendor, cancellationToken).ConfigureAwait(false)
                     : await _shops.OpenTradeAsync(vendor, cancellationToken).ConfigureAwait(false);
@@ -290,7 +285,7 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forHim)
                 {
                     await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
-                    await Runner.Scope.MarkAsync($"Larzuk's sockets in the {forHim.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"Larzuk's sockets in the {forHim.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
                     var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken).ConfigureAwait(false);
                     Log(_logger, given ? $"Larzuk put sockets in the {forHim.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
                     _roles.Proof.Proof("Larzuk's sockets");

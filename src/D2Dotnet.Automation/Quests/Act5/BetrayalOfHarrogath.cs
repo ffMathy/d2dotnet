@@ -38,32 +38,32 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
         {
             // No way on foot from Harrogath: the red portal to his temple, which Anya opens by her once she is told
             // in town (the travel stopped with "No route from Harrogath to HallsOfVaught").
-            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Drehya, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!bot.ReadObjects().Any(o => o.IsRedPortal))
                 throw new NavigationStuckException("Anya opened no red portal to Nihlathak's Temple.");
             q.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
-            var through = new StrongBox<bool>();
-            await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.PermanentTownPortal, through, until: () => bot.ReadPlayer()?.Area == AreaId.NihlathaksTemple), cancellationToken).ConfigureAwait(false);
-            if (!through.Value)
+            bool through = default;
+            through = await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.NihlathaksTemple, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!through)
                 throw new NavigationStuckException("The red portal did not take her to Nihlathak's Temple.");
         }
 
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.HallsOfVaught), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(AreaId.HallsOfVaught, cancellationToken).ConfigureAwait(false);
         if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
         {
-            await Services.Runner.Scope.PullAsync(bot.Walk(spot, arriveWithin: 20, until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), what: "Nihlathak's hall"), cancellationToken).ConfigureAwait(false);
+            await bot.WalkAsync(spot, arriveWithin: 20, until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), what: "Nihlathak's hall", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            await Services.Runner.Scope.PullAsync(bot.Explore(() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak)), cancellationToken).ConfigureAwait(false);
+            await bot.ExploreAsync(() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        await Services.Runner.Scope.PullAsync(bot.KillBoss(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+        await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Drehya, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Drehya, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");

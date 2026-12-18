@@ -13,16 +13,15 @@ namespace D2Dotnet.Automation.Navigation;
 // item. A build without buffs or summons (every built-in one before Frozen Armor) is never interrupted.
 
 /// <summary>Puts her buffs back on, and her summons back up, at a step of a walk.</summary>
-public sealed class BuffInterjection : IInterjectionSteps
+public sealed class BuffInterjection : IInterjection
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly IBuffStrategy _buffs;
     private readonly ISummonStrategy? _summons;
@@ -70,14 +69,11 @@ public sealed class BuffInterjection : IInterjectionSteps
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the buffs' and the summons' casts awaited.)</remarks>
     /// <inheritdoc/>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Run(InterjectionContext context)
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("putting her buffs back on", cancellationToken => RunCoreAsync(context, cancellationToken));
+        await Steps.MarkAsync("putting her buffs back on", cancellationToken).ConfigureAwait(false);
+        await RunCoreAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)

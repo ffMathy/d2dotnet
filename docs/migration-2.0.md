@@ -46,3 +46,17 @@ middleware, chosen by markers on the command.
 | `CubeUpgrades.RunAsync`, `TownVisitEnds.PickUpCorpseInTownAsync` | `UpgradeInCube`, `PickUpCorpseInTown` |
 | `GearWearer.SellLoot` | the wearer sends `SellLoot` itself |
 | `BeltStocker` taking `RestockService`; `TownServiceRoles` | `BeltStocker` takes `IMessageBus`; `TownServiceRoles` takes and gives it (`Bus`) |
+| `Routine`, `RoutineRunner`, `RoutineResult`, `Routines` (`Do`, `Then`, `Each`, `Until`, `Under`, `Catching`), `StepScope.PullAsync` | plain async code that awaits `StepScope.MarkAsync` where it may be stopped; `StepScope.RunAsync`/`RunForAsync` for a run with a break-off (its end is a `RunResult`), `StepScope.StepAsync` for one step, `using (steps.Task("..."))` for a task of the panel's tree, `try`/`catch` for a caught interrupt |
+| `IBetweenSteps`, `StepPoint`, `StepScope.Offer`, `Urgency`; `StepScope`'s `between` parameter | gone: what runs between steps is the walk's interjections and the fight's tactics; a command's middleware for what runs around an action |
+| The `...Steps` twins: `IActivitySteps` (`ActivityRuns`), `IActivityPreparationSteps` (`Preparations`), `ITravelerSteps`, `ITravelLegSteps`, `IWaypointActivationSteps`, `ILevelExplorerSteps`, `INewGamesSteps` (`NewGames.Of`), `INpcTalkSteps`, `IObjectUseSteps`, `IMonsterFightSteps`, `INearbyFightSteps`, `IBossFightSteps`, `IBossTacticSteps`, `IFightTacticSteps` (`TacticTries`), `IInterjectionSteps`, `IStuckHandlerSteps` (`StuckHandlerSteps`), `IWarpObstacleHandlerSteps` (`WarpObstacleSteps`) | the interface they doubled: its `...Async` method, which marks its own checkpoints in the run it is awaited in |
+| Every `Routine` member (`LevellingActivity.Run`/`LevelUp`/`Rounds`, `BossRun.Run`, `GoldFarmRun.Run`, `LowerDifficultyBases.Run`, `TownRoutine.Visit`, `TownTripCheck.EmptyTheBag`, `InventoryKeeper.MakeRoomFor`, `Retreat.ToTown`, `DeathRecovery.Respawn`/`RecoverAtStart`, `DefaultMovement.Move`, `WalkMobility.FollowPath`, `InterjectionRunner.Run`, `StuckChain.Resolve`, `QuestSteps.Run`, the quest services' routines) | its `...Async` method (`TownRoutine.VisitAsync`, `Retreat.ToTownAsync`, `WalkMobility.FollowPathAsync`, `StuckChain.ResolveAsync`...) |
+| The `Runner` property (`RoutineRunner`) of every role, `FarmRoles.Runner` | `Steps` (`StepScope`), the one of dependency injection |
+| `LevellingRoles.EmptyTheBag` as a `Routine` | a `Func<CancellationToken, Task>` |
+| `StrongBox<double>` of `CastBlinkMobility.TimedHopAsync` and `TeleportMobility.TimedTeleportAsync` | `TripCastTime` |
+| `Traveler.GoToAsync(Point, int, string, ...)` | `Traveler.GoToNamedAsync` (one `GoToAsync` overload with optional parameters) |
+| `CommandMiddleware.TaskTree.Before(command, RoutineRunner)` | `Before(command, StepScope)` |
+
+## The baseline
+
+`PublicAPI.Shipped.txt` of `D2Dotnet.Automation` is the 2.0 surface; from here the promise of the architecture holds
+again: a new capability is a new command, and nothing gains a twin.

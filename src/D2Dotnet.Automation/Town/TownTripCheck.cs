@@ -32,10 +32,10 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 public sealed partial class TownTripCheck
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its trips when they are not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IActMap _act;
@@ -170,32 +170,26 @@ public sealed partial class TownTripCheck
     // were left lying after it).
     private async Task<bool> SellingTripAsync(string why, Item? find, CancellationToken cancellationToken)
     {
-        var done = new StrongBox<bool>();
-        await Runner.RunAsync(SellingTrip(why, find, done), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return done.Value;
+        return await SellingTripCore(why, find, cancellationToken).ConfigureAwait(false);
     }
 
-    // The trip as a routine (.claude/rules/flow-and-interrupts.md): home by a portal, the sale, room for the find, and back,
-    // each nested, so the panel tells each and the trip ends between them when asked.
-    private Routine SellingTrip(string why, Item? find, StrongBox<bool> done) => Routines.Do("", cancellationToken => SellingTripCore(why, find, done, cancellationToken));
-
-    private async Task SellingTripCore(string why, Item? find, StrongBox<bool> done, CancellationToken cancellationToken)
+    // The trip (.claude/rules/flow-and-interrupts.md): home by a portal, the sale, room for the find, and back, each a
+    // command awaited, so the panel tells each and the trip ends between them when asked.
+    private async Task<bool> SellingTripCore(string why, Item? find, CancellationToken cancellationToken)
     {
         var area = _player.Player().Area;
         Log(_logger, $"{why}: to town to sell, and back by the portal.");
         using var spent = new Diagnostics.SpentTime(_clock.Time, "a trip to town to sell");
         if (area == Town)
-            return;
-        var home = new StrongBox<bool>();
-        home.Value = await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: to sell"), cancellationToken).ConfigureAwait(false);
-        if (!home.Value)
-            return;
+            return false;
+        if (!await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: to sell"), cancellationToken).ConfigureAwait(false))
+            return false;
         await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         if (find is not null && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
-            await Runner.Scope.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
             // (Kept items too for a quest item, as the pick-up itself makes room: InventoryKeeper.)
             await _bus.InvokeAsync(new Items.MakeRoom(width, height, DropKept: find.IsQuestItem, KeepPotions: true), cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
@@ -203,12 +197,10 @@ public sealed partial class TownTripCheck
         }
 
         _keptAtLastTrip = CarriedIds();
-        var back = new StrongBox<bool>();
-        back.Value = await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false);
-        if (!back.Value)
+        if (!await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false))
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
-        done.Value = true;
+        return true;
     }
 
     /// <summary>
@@ -218,10 +210,7 @@ public sealed partial class TownTripCheck
     /// </summary>
     // (2026-12-14, 23:22:56: a new round begun with four pieces not even identified; three seconds into her best area there was
     // no room for a rune, back to town, and the area lost. Not at every round: they last 80 s, and this visit 20.)
-    public Task EmptyTheBagAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(EmptyTheBag(), cancellationToken: cancellationToken);
-
-    /// <summary>The bag emptied before she goes out (<see cref="EmptyTheBagAsync"/>) as a routine, the selling visit nested.</summary>
-    public Routine EmptyTheBag() => Routines.Do("", EmptyTheBagCore);
+    public Task EmptyTheBagAsync(CancellationToken cancellationToken = default) => EmptyTheBagCore(cancellationToken);
 
     private async Task EmptyTheBagCore(CancellationToken cancellationToken)
     {

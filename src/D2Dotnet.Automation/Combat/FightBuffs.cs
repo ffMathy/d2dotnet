@@ -23,10 +23,10 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class FightBuffs : IAttackTactics
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly SkillMana _mana;
     private readonly SkillCast _cast;
@@ -89,7 +89,7 @@ public sealed class FightBuffs : IAttackTactics
         var name = SkillWords.Of(buff.Skill);
         _notBefore[buff.Skill] = now + RetryAfter;
         var cast = false;
-        await Runner.StepAsync($"putting on {name}", async ct => cast = await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", ct).ConfigureAwait(false),
+        await Steps.StepAsync($"putting on {name}", async ct => cast = await _cast.AtSelfAsync(player, buff.Skill, "FightBuffs.BeforeAttack", ct).ConfigureAwait(false),
             $"{name} is not round her, and the fight is on", cancellationToken).ConfigureAwait(false);
         if (!cast)
             return false;

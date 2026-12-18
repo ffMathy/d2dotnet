@@ -32,10 +32,10 @@ public sealed partial class GoalRunner
     private readonly IActivityPreparation _preparation;
     private readonly ILogger _logger;
 
-    /// <summary>Runs the activities' routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>A runner picking with <paramref name="selector"/> and handling interrupts with <paramref name="handlers"/>, in order.</summary>
     /// <param name="selector">Picks the next activity.</param>
@@ -189,7 +189,7 @@ public sealed partial class GoalRunner
 
             try
             {
-                await Runner.RunAsync(Preparations.Prepare(_preparation, activity, choresDone), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Steps.RunAsync(ct => _preparation.PrepareAsync(activity, choresDone, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
                 choresDone = false;
                 // The chores can put something first (gold farming for the mercenary's resurrection): that, not the quest
                 // picked before them (run2254 at 02:30 and run2403 at 03:04: "Gold farming first: a mercenary", then
@@ -212,14 +212,18 @@ public sealed partial class GoalRunner
                 if (_preparation.Level() < wanted)
                 {
                     using (_reporter.Because(((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first"))
-                        await Runner.RunAsync(Preparations.LevelUp(_preparation, wanted), cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await Steps.RunAsync(async ct =>
+                        {
+                            await Steps.MarkAsync($"levelling to {wanted}", ct).ConfigureAwait(false);
+                            await _preparation.LevelUpAsync(wanted, ct).ConfigureAwait(false);
+                        }, cancellationToken: cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
                 _preparation.Starting(activity);
-                // (Through the runner: an activity that is a routine shows each journey, walk, fight and talk under it.)
+                // (In a run of its own: each journey, walk, fight and talk it awaits shows under it, and marks in it.)
                 using (_reporter.Because(choice.Reason))
-                    await Runner.RunAsync(ActivityRuns.Of(activity, context), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await Steps.RunAsync(ct => activity.RunAsync(context, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
                 state.StuckInRow = 0;
                 if (activity.IsDone(context))
                     _preparation.Completed(activity);

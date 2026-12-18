@@ -51,6 +51,6 @@ public abstract class FetchQuest : QuestActivity
     protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await Services.Runner.Scope.PullAsync(q.Steps.Travel(_area).FetchFrom(_container, _item, _options).Run(), cancellationToken).ConfigureAwait(false);
+        await q.Steps.Travel(_area).FetchFrom(_container, _item, _options).RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

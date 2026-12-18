@@ -36,6 +36,6 @@ public sealed class HoradricStaff(QuestServices services) : QuestActivity(servic
     protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await Services.Runner.Scope.PullAsync(q.Steps.Transmute(CubeRecipes.HoradricStaff).Run(), cancellationToken).ConfigureAwait(false);
+        await q.Steps.Transmute(CubeRecipes.HoradricStaff).RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

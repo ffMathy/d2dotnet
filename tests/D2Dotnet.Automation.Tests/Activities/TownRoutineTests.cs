@@ -124,7 +124,7 @@ public sealed class TownRoutineTests
         var profile = new TownVisitProfile("test", [new("A", "first"), new("B"), new("C")]);
         var context = new TownContext(profile, new TownVisitState());
 
-        var ran = await new D2Dotnet.Automation.Steps.Routines.RoutineRunner().RunAsync(h.Routine().Visit(context), () => h.Log.Count >= 2 ? "a higher wish" : null);
+        var ran = await new D2Dotnet.Automation.Steps.Routines.StepScope().RunAsync(ct => h.Routine().VisitAsync(context, ct), () => h.Log.Count >= 2 ? "a higher wish" : null);
 
         Assert.True(ran.BrokenOff);
         Assert.Equal(["A [first]", "B"], h.Log);

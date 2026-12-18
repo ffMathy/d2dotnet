@@ -50,7 +50,7 @@ the scope flows with the call (`AsyncLocal`), so a method awaited inside a run m
 A run (`StepScope.RunAsync`/`RunForAsync`) gives a break-off rule, asked at every checkpoint of every run it is in, the
 outermost first; `finally` blocks leave nothing held (the cursor, a panel). `using (scope.Task("fighting Mephisto"))` opens a
 task of the panel's tree (at most ten levels shown, the step at the tip). The marks are the only writer of the panel's
-step. Where this is going: `actions-as-commands.md` (the routines' combinators and twins go; the checkpoint stays).
+step. `StepScope.StepAsync` runs one step as a run of its own. The routines' combinators and twins are gone (`actions-as-commands.md`).
 
 ## Scopes, and when the class is known
 

@@ -7,8 +7,8 @@ namespace D2Dotnet.Automation.Navigation;
 
 // Stage 4 of the commands (.claude/rules/actions-as-commands.md): her ways through the world as commands. The roles that
 // go them (IWalker, ITraveler, IWaypointActivation, ILevelExplorer) are what the handlers take, so a role a user registers
-// still goes the way; the panel's task is the role's own ("walking to Akara", "the way into the Tower Cellar"). Until the
-// routines go (stage 6), each handler runs the role's routine in the sender's run, so its marks nest as they did.
+// still goes the way; the panel's task is the role's own ("walking to Akara", "the way into the Tower Cellar"). Each
+// handler awaits the role's method in the sender's run, so its marks nest there.
 
 /// <summary>A walk (or teleports) on the level's grid to <paramref name="Target"/>.</summary>
 /// <param name="Grid">The level's walkable grid.</param>
@@ -48,51 +48,47 @@ public static class NavigationHandler
     /// <summary>Walks.</summary>
     /// <param name="command">The command.</param>
     /// <param name="walker">The walk.</param>
-    /// <param name="runner">The one runner: the role's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(WalkTo command, IWalker walker, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task Handle(WalkTo command, IWalker walker, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        return runner.Scope.PullAsync(Walks.To(walker, command.Grid, command.Target, command.ArriveWithin, command.Fight, command.Until, command.What), cancellationToken);
+        ArgumentNullException.ThrowIfNull(walker);
+        return walker.WalkToAsync(command.Grid, command.Target, command.ArriveWithin, command.Fight, command.Until, command.What, cancellationToken);
     }
 
     /// <summary>Travels.</summary>
     /// <param name="command">The command.</param>
     /// <param name="traveler">The journeys.</param>
-    /// <param name="runner">The one runner: the role's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(TravelTo command, ITraveler traveler, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task Handle(TravelTo command, ITraveler traveler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        return runner.Scope.PullAsync(Journeys.To(traveler, command.Area, command.Fight), cancellationToken);
+        ArgumentNullException.ThrowIfNull(traveler);
+        return traveler.TravelToAsync(command.Area, command.Fight, cancellationToken);
     }
 
     /// <summary>Goes.</summary>
     /// <param name="command">The command.</param>
     /// <param name="traveler">The journeys.</param>
-    /// <param name="runner">The one runner: the role's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(GoTo command, ITraveler traveler, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task Handle(GoTo command, ITraveler traveler, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        return runner.Scope.PullAsync(Journeys.GoTo(traveler, command.Target, command.ArriveWithin, command.What, command.Until), cancellationToken);
+        ArgumentNullException.ThrowIfNull(traveler);
+        return traveler is Traveler mine
+            ? mine.GoToNamedAsync(command.Target, command.ArriveWithin, command.What, command.Until, cancellationToken)
+            : traveler.GoToAsync(command.Target, command.ArriveWithin, command.Until, cancellationToken);
     }
 
     /// <summary>Activates it.</summary>
     /// <param name="command">The command.</param>
     /// <param name="waypoints">The waypoints' activation.</param>
-    /// <param name="runner">The one runner: the role's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static async Task<bool> Handle(ActivateWaypoint command, IWaypointActivation waypoints, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task<bool> Handle(ActivateWaypoint command, IWaypointActivation waypoints, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        var activated = new StrongBox<bool>();
-        await runner.Scope.PullAsync(WaypointActivations.Activate(waypoints, command.Force, activated), cancellationToken).ConfigureAwait(false);
-        return activated.Value;
+        ArgumentNullException.ThrowIfNull(waypoints);
+        return waypoints.ActivateWaypointAsync(command.Force, cancellationToken);
     }
 
     /// <summary>Activates it.</summary>
@@ -109,12 +105,11 @@ public static class NavigationHandler
     /// <summary>Explores.</summary>
     /// <param name="command">The command.</param>
     /// <param name="explorer">The exploring.</param>
-    /// <param name="runner">The one runner: the role's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static Task Handle(ExploreLevel command, ILevelExplorer explorer, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task Handle(ExploreLevel command, ILevelExplorer explorer, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        return runner.Scope.PullAsync(Explorations.Of(explorer, command.Until), cancellationToken);
+        ArgumentNullException.ThrowIfNull(explorer);
+        return explorer.ExploreAsync(command.Until, cancellationToken);
     }
 }

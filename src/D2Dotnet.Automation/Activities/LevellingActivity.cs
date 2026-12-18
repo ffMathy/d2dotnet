@@ -39,16 +39,15 @@ public interface ILevellingProgress
 /// hardest one she is ready for that this game has not explored yet, else the next one up; a new game when all are
 /// explored; points spent as she levels.
 /// </summary>
-public sealed partial class LevellingActivity : IActivity, ILevellingProgress, IActivitySteps
+public sealed partial class LevellingActivity : IActivity, ILevellingProgress
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_roles.Reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_roles.Reporter); init => _steps = value; }
 
     private readonly LevellingRoles _roles;
     private readonly ILevellingAreaSelector _areas;
@@ -119,48 +118,32 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
     public int MinimumLevel(ActivityContext context) => 1;
 
     /// <inheritdoc/>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <summary>The levelling to <see cref="TargetLevel"/> (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context)
+    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return cancellationToken =>
-        {
-            _context = context;
-            return LevelUp(TargetLevel)(cancellationToken);
-        };
+        _context = context;
+        return LevelUpAsync(TargetLevel, cancellationToken);
     }
-
-    /// <summary><see cref="LevelUpAsync"/> as a routine: the rounds nested, the flight out of it the levelling's.</summary>
-    /// <param name="level">The level wanted.</param>
-    public Routine LevelUp(int level) => cancellationToken =>
-    {
-        TargetLevel = level;
-        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
-        // quest loop's catch, which must not count it.)
-        Levelling = true;
-        return Rounds(level)(cancellationToken);
-    };
 
     /// <summary>An activity starts: a flight from now on is its own, not the levelling's.</summary>
     public void ActivityStarting() => Levelling = false;
 
     // Explores the act's levelling areas until the character reaches the level: the hardest one it is ready for that
     // this game has not been explored yet, else the next one up; points are spent as it levels.
-    /// <summary>Levels until her level is <paramref name="level"/>.</summary>
-    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) =>
-        // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
-        Runner.RunAsync(LevelUp(level), cancellationToken: cancellationToken);
-
     /// <summary>
-    /// The levelling until her level is <paramref name="level"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark
-    /// at the start of each round (the errands, the choice of an area, the trip there, the points spent), where it may be
-    /// stopped cleanly.
+    /// Levels until her level is <paramref name="level"/>: a mark at the start of each round (the errands, the choice of an
+    /// area, the trip there, the points spent), where it may be stopped cleanly (.claude/rules/flow-and-interrupts.md); the
+    /// flight out of it is the levelling's.
     /// </summary>
-    /// <param name="level">The level wanted.</param>
-    public Routine Rounds(int level) => Routines.Do("", cancellationToken => RoundsAsync(level, cancellationToken));
+    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default)
+    {
+        TargetLevel = level;
+        // (Cleared only when the quest itself runs again: a flight out of the levelling passes here on its way to the
+        // quest loop's catch, which must not count it.)
+        Levelling = true;
+        // (The panel's tree: each trip a task, its travel and exploring the steps under it.)
+        return Steps.InRun ? RoundsAsync(level, cancellationToken) : Steps.RunAsync(ct => RoundsAsync(level, ct), cancellationToken: cancellationToken);
+    }
 
     private async Task RoundsAsync(int level, CancellationToken cancellationToken)
     {
@@ -168,13 +151,14 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         while (_roles.Player.Player().Level < level)
         {
             // (The errands their own step: their clicks were told as "choosing where to level", 928 ms of it, 12:55:58.)
-            await Runner.Scope.MarkAsync("the errands before levelling", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("the errands before levelling", cancellationToken).ConfigureAwait(false);
             await DoErrandsAsync(cancellationToken).ConfigureAwait(false);
             if (_roles.EmptyTheBag is { } empty)
             {
-                await Runner.Scope.PullAsync(empty, cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
+                await empty(cancellationToken).ConfigureAwait(false);
             }
-            await Runner.Scope.MarkAsync($"choosing where to level up to {level}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"choosing where to level up to {level}", cancellationToken).ConfigureAwait(false);
             var characterLevel = _roles.Player.Player().Level;
             _memory.Recall(characterLevel, Now());
             // The areas whose monsters give the most experience for the level; when they are cleared, a new game
@@ -203,15 +187,15 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
                 // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where she
                 // stands: it begins in town anyway. (The way to town first, its loading screen of 7 s with it, was 9 of the 70 s
                 // of a round, 20 rounds in half an hour. 14 December 2026.)
-                await Runner.Scope.PullAsync(Session.NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);
+                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
                 _explored.Clear();
                 continue;
             }
             var area = Best(fresh);
-            var drivenOut = new StrongBox<bool>();
-            var trip = Routines.Under($"levelling to {level} in {area}", Routines.Do("", ct => TripAsync(area, level, drivenOut, ct)));
-            await Runner.Scope.PullAsync(trip, cancellationToken).ConfigureAwait(false);
-            if (drivenOut.Value)
+            bool drivenOut;
+            using (Steps.Task($"levelling to {level} in {area}"))
+                drivenOut = await TripAsync(area, level, cancellationToken).ConfigureAwait(false);
+            if (drivenOut)
                 continue;
 
             if (_roles.Player.Player().Level < level)
@@ -225,8 +209,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
     // One trip of a round, as marks between its parts (the way there, the clearing, a lair's boss: .claude/rules/
     // flow-and-interrupts.md): to the area and through it, its experience counted. drivenOut is set when a danger drove her out
     // (out by portal, and the area is done for this game).
-    private async Task TripAsync(AreaId area, int level, StrongBox<bool> drivenOut,
-        CancellationToken cancellationToken)
+    private async Task<bool> TripAsync(AreaId area, int level, CancellationToken cancellationToken)
     {
         LevellingIn = area;
         // (What an area is worth: the experience it gave for the time, its flights and the way there included.)
@@ -234,13 +217,12 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         _memory.TripBegins(area, started);
         try
         {
-            await Runner.Scope.MarkAsync($"on the way to level in {area}", cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.PullAsync(OrDrivenOut(area, drivenOut, area == AreaId.Tristram
-                    ? Routines.Do("", ct => _roles.Quests.EnterTristramAsync(cancellationToken: ct)) // through the Cairn Stones' portal, not on foot
+            await Steps.MarkAsync($"on the way to level in {area}", cancellationToken).ConfigureAwait(false);
+            if (await OrDrivenOutAsync(area, area == AreaId.Tristram
+                    ? ct => _roles.Quests.EnterTristramAsync(cancellationToken: ct) // through the Cairn Stones' portal, not on foot
                     // (Not fighting on the way to Baal's waves: only they are worth the time there.)
-                    : ct => _roles.Bus.InvokeAsync(new Navigation.TravelTo(area, Fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null), ct)), cancellationToken).ConfigureAwait(false);
-            if (drivenOut.Value)
-                return;
+                    : ct => _roles.Bus.InvokeAsync(new Navigation.TravelTo(area, Fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null), ct), cancellationToken).ConfigureAwait(false))
+                return true;
             // (For the monsters in it: they are fought, not hopped past.)
             if (_roles.Field is { } field)
                 field.Clearing = true;
@@ -250,18 +232,20 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
             var onWaves = area == AreaId.ThroneOfDestruction && _roles.Waves is not null;
             using var why = onWaves ? null : OnlyThoseWorthIt(area);
             var gone = why is null ? null : PacksGone(area);
-            await Runner.Scope.MarkAsync($"levelling in {area}", cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.PullAsync(OrDrivenOut(area, drivenOut, onWaves && _roles.Waves is { } waves
-                    ? Routines.Do("", ct => waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, ct))
-                    : ct => _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Player.Player().Level >= level || gone?.Invoke() == true), ct)), cancellationToken).ConfigureAwait(false);
-            if (drivenOut.Value)
-                return;
+            await Steps.MarkAsync($"levelling in {area}", cancellationToken).ConfigureAwait(false);
+            if (await OrDrivenOutAsync(area, onWaves && _roles.Waves is { } waves
+                    ? ct => waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, ct)
+                    : ct => _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Player.Player().Level >= level || gone?.Invoke() == true), ct), cancellationToken).ConfigureAwait(false))
+                return true;
             // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
             if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
             {
-                await Runner.Scope.MarkAsync($"{lairBoss.Name} in {area}", cancellationToken).ConfigureAwait(false);
-                await Runner.Scope.PullAsync(OrDrivenOut(area, drivenOut, Routines.Do("", ct => KillLairBoss(lairBoss, ct))), cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"{lairBoss.Name} in {area}", cancellationToken).ConfigureAwait(false);
+                if (await OrDrivenOutAsync(area, ct => KillLairBoss(lairBoss, ct), cancellationToken).ConfigureAwait(false))
+                    return true;
             }
+
+            return false;
         }
         finally
         {
@@ -275,21 +259,26 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         }
     }
 
-    // A part of a trip, nested; when a danger drove her out of the area (drivenOut set): out by portal, the retreat nested,
-    // and the area is done for this game.
-    private Routine OrDrivenOut(AreaId area, StrongBox<bool> drivenOut, Routine part) => Routines.Do("", ct => OrDrivenOutCore(area, drivenOut, part, ct));
-
-    private async Task OrDrivenOutCore(AreaId area, StrongBox<bool> drivenOut, Routine part,
-        CancellationToken cancellationToken)
+    // A part of a trip; true when a danger drove her out of the area: out by portal, the retreat awaited, and the area is
+    // done for this game.
+    private async Task<bool> OrDrivenOutAsync(AreaId area, Func<CancellationToken, Task> part, CancellationToken cancellationToken)
     {
-        var danger = new StrongBox<TooDangerousException?>();
-        await Runner.Scope.PullAsync(part.Catching<TooDangerousException>(danger), cancellationToken).ConfigureAwait(false);
-        if (danger.Value is not { } driven)
-            return;
-        await Runner.Scope.PullAsync(_roles.Retreat.ToTown(driven.Message), cancellationToken).ConfigureAwait(false);
+        TooDangerousException driven;
+        try
+        {
+            await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
+            await part(cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+        catch (TooDangerousException danger)
+        {
+            driven = danger;
+        }
+
+        await _roles.Retreat.ToTownAsync(driven.Message, cancellationToken).ConfigureAwait(false);
         _roles.Portals.Forget(); // its portal leads back to the danger
         _explored.Add(area);
-        drivenOut.Value = true;
+        return true;
     }
 
     // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
@@ -307,11 +296,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
             return;
         }
 
-        var killed = new StrongBox<bool>();
-        killed.Value = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(boss.IsBoss, boss.Name), cancellationToken).ConfigureAwait(false);
-        if (killed.Value && _roles.Loot is not null)
+        bool killed = default;
+        killed = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(boss.IsBoss, boss.Name), cancellationToken).ConfigureAwait(false);
+        if (killed && _roles.Loot is not null)
         {
-            await Runner.Scope.MarkAsync($"picking up what {boss.Name} dropped", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"picking up what {boss.Name} dropped", cancellationToken).ConfigureAwait(false);
             await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
         }
     }

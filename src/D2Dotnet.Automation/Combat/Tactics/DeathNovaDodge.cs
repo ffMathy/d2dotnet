@@ -23,12 +23,12 @@ namespace D2Dotnet.Automation.Combat;
 /// cast Frost Nova"; Fandom's Cold Enchanted page says the same). For a build that fights from afar only: a melee build
 /// has to stand at the monster to strike it.
 /// </remarks>
-public sealed class DeathNovaDodge : IFightTacticSteps
+public sealed class DeathNovaDodge : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     // The mods whose monsters cast a missile where they die, and that missile (missiles.txt's Missile column).
     private static readonly FrozenDictionary<MonsterMod, string> DeathMissiles = new Dictionary<MonsterMod, string>
@@ -86,17 +86,11 @@ public sealed class DeathNovaDodge : IFightTacticSteps
     public int Order => 150;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (_reach.Count == 0)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         var me = context.Player.Position;
         // Every one about to die whose nova would reach her (the target or ones beside it), the nearest first: the spot she
         // steps to is beyond them all.
@@ -109,15 +103,15 @@ public sealed class DeathNovaDodge : IFightTacticSteps
             .OrderBy(d => me.DistanceTo(d.Monster.Position))
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         if (Beyond(context, danger.Position, reach + Margin, [.. dying.Select(d => (d.Monster.Position, d.Reach))]) is not { } spot)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         context.Session.DeathNovaSteps++;
         // (The target by the fight's name for it; another by its kind.)
         var name = danger.Id == context.Session.Id ? context.Session.Name : danger.Class.ToString();
-        await Runner.Scope.MarkAsync($"stepping out of reach of the frost nova the dying {name} will cast", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"stepping out of reach of the frost nova the dying {name} will cast", cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"{name} {danger.Id.Value} is cold enchanted at {danger.LifePercent}% life, {me.DistanceTo(danger.Position):0} away: out of its death nova's reach ({reach:0.0}) to {spot} first.");
-        { result.Value = await _movement.MoveToAsync(spot, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass; return; }
+        return await _movement.MoveToAsync(spot, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass;
     }
 
     // (Six a fight: a pack of them all dying apart would otherwise keep her stepping instead of shooting.)

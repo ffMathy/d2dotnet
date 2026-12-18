@@ -29,12 +29,12 @@ public static partial class CommandMiddleware
     {
         /// <summary>Opens the command's task in the run it is sent in.</summary>
         /// <param name="command">The command.</param>
-        /// <param name="runner">The one runner, whose scope marks in the run the sender is in.</param>
-        public static OpenTask Before(ITellsPanel command, RoutineRunner runner)
+        /// <param name="steps">The one step scope, which opens it in the run the sender is in.</param>
+        public static OpenTask Before(ITellsPanel command, StepScope steps)
         {
             ArgumentNullException.ThrowIfNull(command);
-            ArgumentNullException.ThrowIfNull(runner);
-            return new OpenTask(runner.Scope.Task(command.Doing));
+            ArgumentNullException.ThrowIfNull(steps);
+            return new OpenTask(steps.Task(command.Doing));
         }
 
         /// <summary>Closes it, however the command ended.</summary>

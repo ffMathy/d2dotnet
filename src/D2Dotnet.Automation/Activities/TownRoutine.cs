@@ -18,14 +18,13 @@ namespace D2Dotnet.Automation.Activities;
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
 public sealed class TownRoutine
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly Dictionary<string, ITownTask> _tasks;
     private readonly IVisitedTown _town;
@@ -61,50 +60,34 @@ public sealed class TownRoutine
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
     public async Task<TownContext> RunAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
     {
-        var made = new StrongBox<TownContext?>();
-        await Runner.RunAsync(Of(profile, made), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return made.Value ?? new TownContext(profile, State);
-    }
-
-    // The visit, its task "the town chores" with the steps under it; the visit as it went put in made.
-    private Routine Of(TownVisitProfile profile, StrongBox<TownContext?> made) => Routines.Do("", cancellationToken => OfCore(profile, made, cancellationToken));
-
-    private async Task OfCore(TownVisitProfile profile, StrongBox<TownContext?> made, CancellationToken cancellationToken)
-    {
         ArgumentNullException.ThrowIfNull(profile);
-        ArgumentNullException.ThrowIfNull(made);
         if (profile.InTownOnly && !_town.InTown)
-        {
-            made.Value = new TownContext(profile, State);
-            return;
-        }
+            return new TownContext(profile, State);
 
         // Back from a hit-and-run fight: the quick visit, unless her corpse lies in town.
         if (profile.WithCorpseInTown is { } instead && _town.CorpseInTown)
             profile = instead;
-        var context = made.Value = new TownContext(profile, State);
+        var context = new TownContext(profile, State);
         // (A task of the panel's tree, "the town chores", its chores under it: the visit ran with no task of its own, and
         // the tree showed the quest's last task over the shops, 17 December 2026.)
-        await Runner.Scope.PullAsync(Routines.Under("the town chores", Visit(context)), cancellationToken).ConfigureAwait(false);
+        using (Steps.Task("the town chores"))
+            await VisitAsync(context, cancellationToken).ConfigureAwait(false);
+        return context;
     }
 
     /// <summary>
-    /// The visit of <paramref name="context"/>'s profile as a routine (.claude/rules/flow-and-interrupts.md): a mark before
-    /// each task that runs, named by the step's <see cref="TownStep.Doing"/> or else its task; the visit's end (the dialog,
-    /// the panels, the cursor) however it ends, broken off at a mark included.
+    /// The visit of <paramref name="context"/>'s profile (.claude/rules/flow-and-interrupts.md): a mark before each task that
+    /// runs, named by the step's <see cref="TownStep.Doing"/> or else its task; the visit's end (the dialog, the panels, the
+    /// cursor) however it ends, broken off at a mark included.
     /// </summary>
     /// <param name="context">The visit, made for the profile it runs.</param>
+    /// <param name="cancellationToken">The host's token.</param>
     /// <exception cref="InvalidOperationException">A step names a task the routine does not have.</exception>
-    public Routine Visit(TownContext context)
+    public async Task VisitAsync(TownContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (Missing(context.Profile.Steps).FirstOrDefault() is { } missing)
             throw new InvalidOperationException($"The {context.Profile.Name} town visit has a step \"{missing}\", and no town task of that name.");
-        return Routines.Do("", cancellationToken => VisitAsync(context, cancellationToken));
-    }
-
-    private async Task VisitAsync(TownContext context, CancellationToken cancellationToken)
-    {
         try
         {
             await StepsAsync(context.Profile.Steps, context, 0, cancellationToken).ConfigureAwait(false);
@@ -135,7 +118,7 @@ public sealed class TownRoutine
                 // (The panel named the walk before for as long as a step stood at the stash or the cube: told by the runner from
                 // this mark, and the step before it given back by the runner when the visit ends.)
                 // (A step with no words of its own is a safe point only: its task's name is no player's words.)
-                await Runner.Scope.MarkAsync(step.Doing ?? "", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync(step.Doing ?? "", cancellationToken).ConfigureAwait(false);
                 var result = await task.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 context.Record(new TownStepRun(step.Task, result, reason, depth));
                 if (result == TownTaskResult.Changed)

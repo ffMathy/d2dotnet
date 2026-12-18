@@ -58,10 +58,10 @@ public sealed class CollectWaypointsActivity : QuestActivity
         // The nearest first (in the act's order, which is the way through it).
         foreach (var area in missing)
         {
-            await Services.Runner.Scope.PullAsync(Services.Travel(area), cancellationToken).ConfigureAwait(false);
-            var activated = new StrongBox<bool>();
-            await Services.Runner.Scope.PullAsync(Services.ActivateWaypoint(activated, force: true), cancellationToken).ConfigureAwait(false);
-            if (!activated.Value)
+            await Services.TravelAsync(area, cancellationToken).ConfigureAwait(false);
+            bool activated = default;
+            activated = await Services.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!activated)
             {
                 _failed.Add(area);
                 Services.Failure($"The {area} waypoint could not be activated.");

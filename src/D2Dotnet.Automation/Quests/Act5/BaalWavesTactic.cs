@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// Baal: his five waves of minions fought in the Throne of Destruction from beside his throne until he has gone
 /// through his portal, the portal taken, and Baal fought in the Worldstone Chamber.
 /// </summary>
-public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevelling
+public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 {
     private readonly StepScope _steps = new();
 
@@ -71,30 +71,21 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
-        var killed = new StrongBox<bool>();
-        await _services.Runner.RunAsync(Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return killed.Value;
+        return await FightCore(context, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc/>
-    public Routine Fight(BossContext context, StrongBox<bool> killed)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(killed);
-        return Routines.Do("", ct => FightCore(context, killed, ct));
-    }
 
-    private async Task FightCore(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
+    private async Task<bool> FightCore(BossContext context, CancellationToken cancellationToken)
     {
         var bot = _services;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
-            await BeatTheWaves(null, cancellationToken).ConfigureAwait(false);
+            await BeatTheWavesAsync(cancellationToken).ConfigureAwait(false);
         }
 
         bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
-        await _steps.PullAsync(bot.Explore(BaalNear), cancellationToken).ConfigureAwait(false);
-        await _steps.PullAsync(bot.KillBoss(m => m.IsEnemy && context.IsBoss(m), context.Name, killed), cancellationToken).ConfigureAwait(false);
+        await bot.ExploreAsync(BaalNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+        return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -107,12 +98,9 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
     // The waves fought in the Throne of Destruction until Baal's portal is open; then through it.
-    private Task BeatTheWavesAsync(CancellationToken cancellationToken, Func<bool>? levelling = null) =>
-        _services.Runner.RunAsync(Routines.Do("", ct => BeatTheWaves(levelling, ct)), cancellationToken: cancellationToken);
-
-    // The waves as a routine (.claude/rules/flow-and-interrupts.md): her walks, fights and pick-ups nested, the wait between
-    // waves told as one, so the panel says she waits, not the walk before.
-    private async Task BeatTheWaves(Func<bool>? levelling, CancellationToken cancellationToken)
+    // (Her walks, fights and pick-ups nested, the wait between waves told as one, so the panel says she waits, not the walk
+    // before.)
+    private async Task BeatTheWavesAsync(CancellationToken cancellationToken, Func<bool>? levelling = null)
     {
         var bot = _services;
         var clock = _services.Clock;
@@ -148,7 +136,7 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
             ?? bot.PresetMonster(MonsterId.BaalThrone);
         Log($"Eve of Destruction: Baal's throne at {throne?.ToString() ?? "no known spot"}.");
         if (throne is null)
-            await _steps.PullAsync(bot.Explore(() => bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone)), cancellationToken).ConfigureAwait(false);
+            await bot.ExploreAsync(() => bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone), cancellationToken: cancellationToken).ConfigureAwait(false);
         // Only the monsters of the throne room, where the waves come out: the rest of the level is not worth the time (the
         // user, 15 December 2026).
         static bool Between(Point from, Point to, Point m) =>
@@ -193,7 +181,7 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
             {
                 var from = bot.Player().Position;
                 // (Within 10: closer, at the platform's edge, the last steps went nowhere, 5 to 7 s at a time.)
-                await _steps.PullAsync(bot.Walk(aside, arriveWithin: AsideWithin, until: PortalOpen), cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(aside, arriveWithin: AsideWithin, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Told when it ends short: where, how far off, and from where, to find what holds her there.)
                 if (bot.Player().Position is var stood && stood.DistanceTo(aside) > AsideWithin && !PortalOpen())
                 {
@@ -216,7 +204,7 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
                     Log($"Eve of Destruction: {leader.Class} came out at {Math.Round(leader.Position.X - (double)t.X)} east, {Math.Round(leader.Position.Y - (double)t.Y)} south of the throne.");
                 }
             }
-            await _steps.PullAsync(_services.FightNearby(40, InTheRoom), cancellationToken).ConfigureAwait(false);
+            await _services.FightNearbyAsync(40, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves over (none about, Baal not in sight): up to his throne, where his portal is seen to be open. (It
             // is taken for open only from within 30 of it: after the fifth wave she stood 40 off, waiting in silence.)
             // (From beyond those 30 only: from beyond 20 it took her off her waiting spot, 27 from the throne, and back,
@@ -227,7 +215,7 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
                 && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
             {
                 Log($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {seat}.");
-                await _steps.PullAsync(bot.Walk(seat, arriveWithin: 15, until: PortalOpen), cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(seat, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
                 throneSeen ??= seat;
             }
             if (!_services.Enemies(bot.Player().Position, 30).Any())
@@ -252,15 +240,15 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
                 // (Before the waves only: between them the loot lies before the throne, where the next comes
                 // out; she went for it after Baal Subject 4 and wave 5's minions killed her there in a second.)
                 if (!wavesBegun)
-                    await _steps.PullAsync(bot.PickUp(25), cancellationToken).ConfigureAwait(false);
+                    await bot.PickUpAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // Quiet for a while: the waves wait for the throne room's own monsters to die, some out of reach
                 // of the spot beside it (she stood there 80 s with no wave): the room before the throne cleared.
                 // (Only before the first wave: between waves, before the throne is where the next one comes out.)
                 if (!wavesBegun && Now() - lastFight > TimeSpan.FromSeconds(8) && throne is { } room)
                 {
                     Log("Eve of Destruction: no wave yet; clearing the throne room.");
-                    await _steps.PullAsync(bot.Walk(new Point(room.X, room.Y + 18), arriveWithin: 6, until: PortalOpen), cancellationToken).ConfigureAwait(false);
-                    await _steps.PullAsync(_services.FightNearby(45, InTheRoom), cancellationToken).ConfigureAwait(false);
+                    await bot.WalkAsync(new Point(room.X, room.Y + 18), arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(45, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
                 // Begun, and quiet for 20 s: the wave's stragglers are elsewhere (wave 5's minions followed her to
@@ -271,8 +259,8 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
                              .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is { } straggler)
                 {
                     Log($"Eve of Destruction: no wave for 20 s; after a straggler, {straggler.Class} at {straggler.Position}.");
-                    await _steps.PullAsync(bot.Walk(straggler.Position, arriveWithin: 15, until: PortalOpen), cancellationToken).ConfigureAwait(false);
-                    await _steps.PullAsync(_services.FightNearby(30, InTheRoom), cancellationToken).ConfigureAwait(false);
+                    await bot.WalkAsync(straggler.Position, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await _services.FightNearbyAsync(30, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                     lastFight = Now();
                 }
             }
@@ -294,8 +282,8 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
                 var me = bot.Player();
                 Log($"Eve of Destruction: no input for 8 s beside {untouched.Class} at {untouched.Position} ({me.Position.DistanceTo(untouched.Position):F0} from her, "
                     + $"{(InTheRoom(untouched) ? "in" : "out of")} the throne room, {(_services.Acts.Monsters.IsImmune(me, untouched) ? "immune to her skills" : "not immune")}, life {untouched.LifePercent}%); up to it.");
-                await _steps.PullAsync(bot.Walk(untouched.Position, arriveWithin: 6, until: PortalOpen), cancellationToken).ConfigureAwait(false);
-                await _steps.PullAsync(_services.FightNearby(20, InTheRoom), cancellationToken).ConfigureAwait(false);
+                await bot.WalkAsync(untouched.Position, arriveWithin: 6, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _services.FightNearbyAsync(20, InTheRoom, cancellationToken: cancellationToken).ConfigureAwait(false);
                 lastFight = Now();
             }
 
@@ -308,19 +296,19 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
         if (levelling is not null)
         {
             Log(Over() ? "Eve of Destruction: the waves beaten, for the experience." : "Eve of Destruction: levelled on the waves.");
-            await _steps.PullAsync(bot.PickUp(40), cancellationToken).ConfigureAwait(false);
+            await bot.PickUpAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
             // The waves beaten, Baal himself tried: past them she is ready for him whatever the place's forecast said
             // (the user, 16 December 2026; she levelled on the waves an hour with his portal open and never went in).
             if (!PortalOpen())
                 return;
             Log("Eve of Destruction: the waves beaten; through his portal, to try Baal.");
-            var through = new StrongBox<bool>();
-            await _steps.PullAsync(bot.UseObject(ObjectId.BaalsPortal, through, until: () => bot.Player().Area == AreaId.WorldstoneChamber), cancellationToken).ConfigureAwait(false);
-            if (!through.Value)
+            bool through = default;
+            through = await bot.UseObjectAsync(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (!through)
                 return;
             bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.BaalCrab);
-            await _steps.PullAsync(bot.Explore(BaalNear), cancellationToken).ConfigureAwait(false);
-            await _steps.PullAsync(bot.KillBoss(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+            await bot.ExploreAsync(BaalNear, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -328,10 +316,10 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
             throw new NavigationStuckException("Baal's portal did not open.");
         bot.Proof("the waves beaten");
         // The waves' loot, left lying until now.
-        await _steps.PullAsync(bot.PickUp(40), cancellationToken).ConfigureAwait(false);
-        var taken = new StrongBox<bool>();
-        await _steps.PullAsync(bot.UseObject(ObjectId.BaalsPortal, taken, until: () => bot.Player().Area == AreaId.WorldstoneChamber), cancellationToken).ConfigureAwait(false);
-        if (!taken.Value)
+        await bot.PickUpAsync(40, cancellationToken: cancellationToken).ConfigureAwait(false);
+        bool taken = default;
+        taken = await bot.UseObjectAsync(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!taken)
             throw new NavigationStuckException("Could not take Baal's portal.");
         await bot.WaitForAreaAsync(AreaId.WorldstoneChamber, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
     }

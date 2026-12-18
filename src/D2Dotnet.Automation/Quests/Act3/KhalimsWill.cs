@@ -131,7 +131,7 @@ public sealed class KhalimsFlail : QuestActivity
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Khalim's Will: the flail from the High Council at Travincal.");
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.Travincal), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(AreaId.Travincal, cancellationToken).ConfigureAwait(false);
         await _council.FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.KhalimsFlail))
             throw new NavigationStuckException("No Khalim's Flail after the council.");
@@ -175,10 +175,12 @@ public sealed class CompellingOrb : QuestActivity
         var chain = q.Steps
             .Say("Khalim's Will: to the Compelling Orb.")
             .Travel(AreaId.Travincal)
-            .Do(ct => bot.Walk(
-                    bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
-                    arriveWithin: 6, what: "the Compelling Orb")
-                .Then(bot.FightNearby(25))(ct))
+            .Do(async ct =>
+            {
+                await bot.WalkAsync(bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb."),
+                    arriveWithin: 6, what: "the Compelling Orb", cancellationToken: ct).ConfigureAwait(false);
+                await bot.FightNearbyAsync(25, cancellationToken: ct).ConfigureAwait(false);
+            })
             // (Act3.WearWill: the old weapon remembered, here on disk too.)
             .Wield(ItemId.KhalimsWill)
             .Do(async _ =>
@@ -194,6 +196,6 @@ public sealed class CompellingOrb : QuestActivity
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon();
-        await Services.Runner.Scope.PullAsync(chain.Run(), cancellationToken).ConfigureAwait(false);
+        await chain.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

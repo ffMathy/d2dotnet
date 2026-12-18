@@ -59,22 +59,22 @@ public sealed class PrisonOfIce : QuestActivity
                 q.Log("Prison of Ice: to Anya in the Frozen River.");
                 await GoToAnya(q, cancellationToken: cancellationToken).ConfigureAwait(false);
                 var seen = bot.QuestState(Quest);
-                await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.FrozenAnya, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+                await bot.UseObjectAsync(ObjectId.FrozenAnya, cancellationToken: cancellationToken).ConfigureAwait(false);
                 // (Until the quest log moves on, Anya seen; 3 s, the fixed wait it was, caps it.)
                 await clock.UntilAsync(() => bot.QuestState(Quest) != seen, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
-                await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-                await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Malah, new StrongBox<bool>(), 5), cancellationToken).ConfigureAwait(false);
+                await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+                await bot.TalkToAsync(MonsterId.Malah, 5, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (!bot.HasItem(ItemId.MalahsPotion))
                     throw new NavigationStuckException("Malah gave no thawing potion.");
             }
 
             q.Log("Prison of Ice: Anya thawed with Malah's potion.");
             await GoToAnya(q, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.FrozenAnya, new StrongBox<bool>(), until: () => !bot.HasItem(ItemId.MalahsPotion)), cancellationToken).ConfigureAwait(false);
+            await bot.UseObjectAsync(ObjectId.FrozenAnya, until: () => !bot.HasItem(ItemId.MalahsPotion), cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Until the goal is met, Anya thawed; 3 s, the fixed wait it was, caps it.)
             await clock.UntilAsync(GoalMet, TimeSpan.FromSeconds(3), "PrisonOfIceQuest.Run", cancellationToken).ConfigureAwait(false);
             bot.Proof(bot.HasItem(ItemId.MalahsPotion) ? "Anya still frozen" : "Anya thawed");
-            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+            await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         }
 
         if (!bot.HasItem(ItemId.ScrollOfResistance))
@@ -85,13 +85,13 @@ public sealed class PrisonOfIce : QuestActivity
     private async Task GoToAnya(QuestContext q, CancellationToken cancellationToken)
     {
         var bot = Services;
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.FrozenRiver), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(AreaId.FrozenRiver, cancellationToken).ConfigureAwait(false);
         // The map places her as Drehya's wilderness start (object 460), not as Frozen Anya (558): by any of them.
         var anya = bot.PresetPosition(ObjectId.FrozenAnya) ?? bot.PresetPosition(ObjectId.DrehyaWildernessStartPosition)
             ?? bot.PresetMonster(MonsterId.Drehya2) ?? bot.PresetMonster(MonsterId.Drehya)
             ?? throw new NavigationStuckException("The Frozen River places no Anya.");
         q.Log($"Prison of Ice: Anya is placed at {anya}.");
-        await Services.Runner.Scope.PullAsync(bot.Walk(anya, arriveWithin: 6, what: "Anya"), cancellationToken).ConfigureAwait(false);
-        await Services.Runner.Scope.PullAsync(bot.FightNearby(25), cancellationToken).ConfigureAwait(false);
+        await bot.WalkAsync(anya, arriveWithin: 6, what: "Anya", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }

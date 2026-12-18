@@ -1,5 +1,4 @@
 using D2Dotnet.Automation.Steps.Routines;
-using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Data;
@@ -77,7 +76,7 @@ public sealed partial class QuestSteps
     private readonly EquipmentService? _equipment;
     private readonly ILogger _logger;
     private readonly string _name;
-    private readonly List<Routine> _steps = [];
+    private readonly List<Func<CancellationToken, Task>> _steps = [];
     private readonly StepScope _scope = new();
     private Func<string, Exception> _fail = reason => new NavigationStuckException(reason);
 
@@ -106,10 +105,10 @@ public sealed partial class QuestSteps
     }
 
     /// <summary>To <paramref name="area"/> (waypoint, warps or walking), fighting on the way.</summary>
-    public QuestSteps Travel(AreaId area) => Add(QuestServices.Later(() => _bot.Travel(area)));
+    public QuestSteps Travel(AreaId area) => Add(ct => _bot.TravelAsync(area, ct));
 
     /// <summary>To the town of the act she is in.</summary>
-    public QuestSteps TravelToTown() => Add(QuestServices.Later(() => _bot.Travel(_bot.Town)));
+    public QuestSteps TravelToTown() => Add(ct => _bot.TravelAsync(_bot.Town, ct));
 
     /// <summary>
     /// Where the level she is in places <paramref name="objectClass"/> (or the first of <paramref name="others"/> it
@@ -136,7 +135,7 @@ public sealed partial class QuestSteps
         Add(ct => DoInteract(objectClass, until, failure, ct));
 
     /// <summary>Picks up what is worth it (the quest items kept among it) within <paramref name="range"/>.</summary>
-    public QuestSteps PickUp(int range = 15) => Add(_bot.PickUp(range));
+    public QuestSteps PickUp(int range = 15) => Add(ct => _bot.PickUpAsync(range, ct));
 
     /// <summary>
     /// A quest item from a container (the Horadric Cube's chest, the Staff of Kings' chest, the Tainted Sun altar, a Khalim
@@ -246,34 +245,30 @@ public sealed partial class QuestSteps
     /// Runs the steps in order, each awaited. A step that throws ends the chain there (a quest weapon then stays worn, for
     /// <see cref="EquipmentService.PutBackAsync"/>); once they all went through, a weapon still wielded is put back.
     /// </summary>
-    public Task RunAsync(CancellationToken cancellationToken = default) => _bot.Runner.RunAsync(Run(), cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// The chain as one routine (.claude/rules/flow-and-interrupts.md): each step nested in turn, what it does (the journey,
-    /// the walk, the fights, the clicks, the talks) shown under the quest's task; then a weapon still wielded put back.
-    /// </summary>
-    public Routine Run() => Routines.Do("", RunCore);
-
-    private async Task RunCore(CancellationToken cancellationToken)
+    // (Each step nested in turn, what it does (the journey, the walk, the fights, the clicks, the talks) shown under the
+    // quest's task: .claude/rules/flow-and-interrupts.md.)
+    public async Task RunAsync(CancellationToken cancellationToken = default)
     {
         foreach (var step in _steps)
-        {
-            await _scope.PullAsync(step, cancellationToken).ConfigureAwait(false);
-        }
+            await step(cancellationToken).ConfigureAwait(false);
 
         if (_wield is { } worn)
             await worn.DisposeAsync().ConfigureAwait(false);
         _wield = null;
     }
 
-    private QuestSteps Add(Routine step)
+    private QuestSteps Add(Func<CancellationToken, Task> step)
     {
         _steps.Add(step);
         return this;
     }
 
     // A leaf of the chain: one step with its words (none: the step before it still tells what she does).
-    private QuestSteps Add(string doing, Func<CancellationToken, Task> step) => Add(Routines.Do(doing, step));
+    private QuestSteps Add(string doing, Func<CancellationToken, Task> step) => Add(async ct =>
+    {
+        await _scope.MarkAsync(doing, ct).ConfigureAwait(false);
+        await step(ct).ConfigureAwait(false);
+    });
 
     private Exception Fail(string reason) => _fail(reason);
 
@@ -293,16 +288,16 @@ public sealed partial class QuestSteps
     private async Task DoClearAround(int radius, int arriveWithin, CancellationToken cancellationToken)
     {
         var (_, placed, spot) = Located();
-        await _scope.PullAsync(_bot.Walk(spot, arriveWithin, what: $"the {_bot.NameOf(placed)}"), cancellationToken).ConfigureAwait(false);
-        await _scope.PullAsync(_bot.FightNearby(radius), cancellationToken).ConfigureAwait(false);
+        await _bot.WalkAsync(spot, arriveWithin, what: $"the {_bot.NameOf(placed)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.FightNearbyAsync(radius, cancellationToken: cancellationToken).ConfigureAwait(false);
         _cleared = true;
     }
 
     private async Task DoInteract(ObjectId objectClass, Func<bool>? until, string? failure, CancellationToken cancellationToken)
     {
-        var used = new StrongBox<bool>();
-        await _scope.PullAsync(_bot.UseObject(objectClass, used, until), cancellationToken).ConfigureAwait(false);
-        if (!used.Value && failure is not null)
+        bool used = default;
+        used = await _bot.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!used && failure is not null)
             throw Fail(failure);
     }
 
@@ -333,7 +328,7 @@ public sealed partial class QuestSteps
         bool Dropped() => _bot.ReadItems().Any(i => i.Class == item);
         if (!Dropped())
         {
-            await _scope.PullAsync(_bot.UseObject(shown, new StrongBox<bool>(), until: Dropped), cancellationToken).ConfigureAwait(false);
+            await _bot.UseObjectAsync(shown, until: Dropped, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         if (o.FightWhatItCalls)
         {
@@ -349,16 +344,16 @@ public sealed partial class QuestSteps
                 var here = _bot.Player().Position;
                 var near = _bot.ReadMonsters().Count(m => m.IsEnemy && here.DistanceTo(m.Position) <= 30);
                 quiet = near == 0 ? quiet + 1 : 0;
-                await _scope.PullAsync(_bot.FightNearby(30), cancellationToken).ConfigureAwait(false);
-                await _scope.PullAsync(_bot.PickUp(30), cancellationToken).ConfigureAwait(false);
+                await _bot.FightNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
         }
         else
         {
             // (The item falls out of the container: picked up once it lies. 1.3 s were lost at Khalim's chest, 13:24.)
             await _bot.UntilLandedAsync(cancellationToken).ConfigureAwait(false);
-            await _scope.PullAsync(_bot.FightNearby(15), cancellationToken).ConfigureAwait(false);
-            await _scope.PullAsync(_bot.PickUp(15), cancellationToken).ConfigureAwait(false);
+            await _bot.FightNearbyAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.PickUpAsync(15, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!_bot.HasItem(item))
@@ -380,8 +375,8 @@ public sealed partial class QuestSteps
             var next = left.MinBy(s => here.DistanceTo(s.Spot));
             left.Remove(next);
             Log(_logger, $"{_name}: to {next.Object}.");
-            await _scope.PullAsync(_bot.Walk(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}"), cancellationToken).ConfigureAwait(false);
-            await _scope.PullAsync(_bot.FightNearby(o.ClearRadius), cancellationToken).ConfigureAwait(false);
+            await _bot.WalkAsync(next.Spot, o.ArriveWithin, what: $"the {_bot.NameOf(next.Object)}", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _bot.FightNearbyAsync(o.ClearRadius, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Not in sight at all is not open: "All" over none said every seal was, and one never clicked held Diablo back, the
             // Grand Vizier never called. Run 2793.)
             bool Seen() => _bot.ReadObjects().Any(x => x.Class == next.Object);
@@ -389,7 +384,7 @@ public sealed partial class QuestSteps
             if (o.Operate && o.CallsABossAt is { } calls && Idle())
             {
                 await _scope.MarkAsync($"clearing round the {_bot.NameOf(next.Object)} before it calls its boss", cancellationToken).ConfigureAwait(false);
-                await _scope.PullAsync(_bot.ClearBeforeCalling([next.Spot, .. calls(next.Spot)], new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+                await _bot.ClearBeforeCallingAsync([next.Spot, .. calls(next.Spot)], cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             if (o.Operate)
             {
@@ -397,7 +392,7 @@ public sealed partial class QuestSteps
                 bool Opened() => Seen() && _bot.ReadObjects().Where(x => x.Class == next.Object).All(x => x.Mode != 0);
                 if (!Opened())
                 {
-                    await _scope.PullAsync(_bot.UseObject(next.Object, new StrongBox<bool>(), until: Opened), cancellationToken).ConfigureAwait(false);
+                    await _bot.UseObjectAsync(next.Object, until: Opened, cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
                 Log(_logger, Opened() ? $"{next.Object} is open." : $"{next.Object} did not open"
                     + $" (in sight: {string.Join(", ", _bot.ReadObjects().Where(x => x.Class == next.Object).Select(x => $"{x.Position.DistanceTo(_bot.Player().Position):F0} off, mode {x.Mode}").DefaultIfEmpty("none"))}).");
@@ -414,7 +409,7 @@ public sealed partial class QuestSteps
     private async Task DoTransmute(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken)
     {
         Log(_logger, $"{_name}: {string.Join(", ", inputs.Distinct())} into the cube.");
-        await _scope.PullAsync(_bot.Travel(_bot.Town), cancellationToken).ConfigureAwait(false);
+        await _bot.TravelAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
         await _scope.MarkAsync($"making the {_bot.NameOf(output)} in the cube", cancellationToken).ConfigureAwait(false);
         await _bot.TransmuteAsync(inputs, output, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!_bot.HasItem(output))
@@ -432,17 +427,17 @@ public sealed partial class QuestSteps
         if (!InSight() && _bot.PresetMonster(boss) is { } lair)
         {
             Log(_logger, $"{name} is placed at {lair}: going there.");
-            await _scope.PullAsync(_bot.GoTo(lair, arriveWithin: 20, name, until: InSight), cancellationToken).ConfigureAwait(false);
+            await _bot.GoToAsync(lair, arriveWithin: 20, name, until: InSight, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         if (!InSight())
         {
-            await _scope.PullAsync(_bot.Explore(until: InSight), cancellationToken).ConfigureAwait(false);
+            await _bot.ExploreAsync(until: InSight, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var killed = new StrongBox<bool>();
-        await _scope.PullAsync(_bot.KillBoss(IsBoss, name, killed), cancellationToken).ConfigureAwait(false);
-        if (killed.Value)
+        bool killed = default;
+        killed = await _bot.KillBossAsync(IsBoss, name, cancellationToken).ConfigureAwait(false);
+        if (killed)
             return;
         if (required)
         {
@@ -461,27 +456,27 @@ public sealed partial class QuestSteps
             return;
         if (_bot.PresetPosition(portal) is { } spot)
         {
-            await _scope.PullAsync(_bot.Walk(spot, arriveWithin: 6, what: $"the {_bot.NameOf(portal)} to {_bot.NameOf(to)}"), cancellationToken).ConfigureAwait(false);
+            await _bot.WalkAsync(spot, arriveWithin: 6, what: $"the {_bot.NameOf(portal)} to {_bot.NameOf(to)}", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
-        var used = new StrongBox<bool>();
-        await _scope.PullAsync(_bot.UseObject(portal, used, until: There), cancellationToken).ConfigureAwait(false);
-        if (!used.Value)
+        bool used = default;
+        used = await _bot.UseObjectAsync(portal, until: There, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!used)
             throw Fail($"Could not take the {portal} to {to}.");
         await _bot.WaitForAreaAsync(to, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         // (A journey by portal is not by travelling, which takes waypoints on the way: the one by the landing is taken.)
         if (takeWaypoint)
         {
             await _scope.MarkAsync("the waypoint by the landing", cancellationToken).ConfigureAwait(false);
-            await _scope.PullAsync(_bot.ActivateWaypoint(new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+            await _bot.ActivateWaypointAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
     }
 
     private async Task DoDeliverTo(MonsterId npc, int speech, Func<bool>? done, CancellationToken cancellationToken)
     {
         Log(_logger, $"{_name}: to {npc}.");
-        await _scope.PullAsync(_bot.Travel(TownNpcs.NpcTown(npc) ?? _bot.Town), cancellationToken).ConfigureAwait(false);
-        await _scope.PullAsync(_bot.TalkTo(npc, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);
+        await _bot.TravelAsync(TownNpcs.NpcTown(npc) ?? _bot.Town, cancellationToken).ConfigureAwait(false);
+        await _bot.TalkToAsync(npc, speech, cancellationToken: cancellationToken).ConfigureAwait(false);
         _bot.Proof($"talked to {npc}");
         if (done is not null && !done())
             Log(_logger, $"{_name}: the quest log has not moved on.");

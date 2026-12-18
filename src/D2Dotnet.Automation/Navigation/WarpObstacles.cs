@@ -73,42 +73,11 @@ public interface IWarpObstacleHandler
     Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IWarpObstacleHandler"/> as a routine: a mark before what it does (.claude/rules/flow-and-interrupts.md).</summary>
-/// <remarks>
-/// <see cref="IWarpObstacleHandler"/> shipped, so its routine is this interface's. The <see cref="WarpTraveler"/> nests
-/// <see cref="Clear"/> into the way into the level, so the panel's tree shows "pulling the lever" under it.
-/// </remarks>
-/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IWarpObstacleHandlerSteps"/></example>
-public interface IWarpObstacleHandlerSteps : IWarpObstacleHandler
-{
-    /// <summary>Clears the obstacle (or goes through it) as a routine; <paramref name="outcome"/> says at its end what became of the attempt.</summary>
-    /// <param name="context">The attempt.</param>
-    /// <param name="outcome">Set at the end.</param>
-    Routine Clear(WarpContext context, StrongBox<WarpObstacleOutcome> outcome);
-}
-
-/// <summary>Runs an <see cref="IWarpObstacleHandlerSteps"/>' routine to its end, for its <see cref="IWarpObstacleHandler.ClearAsync"/>.</summary>
-public static class WarpObstacleSteps
-{
-    /// <summary>Runs <paramref name="handler"/>'s <see cref="IWarpObstacleHandlerSteps.Clear"/> to its end and gives what became of the attempt.</summary>
-    /// <param name="handler">The handler.</param>
-    /// <param name="context">The attempt.</param>
-    /// <param name="cancellationToken">Ends the waits early.</param>
-    public static async Task<WarpObstacleOutcome> RunAsync(IWarpObstacleHandlerSteps handler, WarpContext context, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(handler);
-        var outcome = new StrongBox<WarpObstacleOutcome>(WarpObstacleOutcome.Cleared);
-        await new RoutineRunner().RunAsync(handler.Clear(context, outcome), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return outcome.Value;
-    }
-}
-
-
 /// <summary>
 /// A lever that opens the way (the Kurast Sewers' first level: its stairs down stay shut until it is pulled): pulled
 /// first, wherever in sight it is.
 /// </summary>
-public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
+public sealed class LeverWarpObstacle : IWarpObstacleHandler
 {
     private readonly StepScope _steps = new();
 
@@ -137,29 +106,22 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
 
     /// <inheritdoc />
     public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default) =>
-        WarpObstacleSteps.RunAsync(this, context, cancellationToken);
+        ClearCore(context, cancellationToken);
 
-    /// <inheritdoc />
-    public Routine Clear(WarpContext context, StrongBox<WarpObstacleOutcome> outcome)
+    private async Task<WarpObstacleOutcome> ClearCore(WarpContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(outcome);
-        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
-    }
-
-    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
-    {
-        outcome.Value = WarpObstacleOutcome.Cleared;
         if (Lever() is not { } lever)
-            return;
+            return WarpObstacleOutcome.Cleared;
         var destination = context.Destination;
         NavigationLog.Line(_logger, $"Pulling the lever at {lever.Position} that opens the way to {destination}.");
-        var moved = new StrongBox<bool>();
-        await _steps.PullAsync(Routines.Under("pulling the lever that opens the way", (Routine)(async ct => moved.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(lever.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), Only: lever.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
-        if (!moved.Value)
+        bool moved = default;
+        using (_steps.Task("pulling the lever that opens the way"))
+            moved = await _bus.InvokeAsync<bool>(new Interaction.UseObject(lever.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == lever.Id && o.IsSelectable), Only: lever.Id), cancellationToken).ConfigureAwait(false);
+        if (!moved)
             NavigationLog.Line(_logger, $"The lever at {lever.Position} did not move.");
         // (Until the stairs it opens are open, their mode 2; 1.5 s, the fixed wait it was, caps it.)
         await _clock.OpenedAsync(_reader.ReadObjects, o => o.OpensWarp, TimeSpan.FromMilliseconds(1500), "EnterWarp", cancellationToken).ConfigureAwait(false);
+        return WarpObstacleOutcome.Cleared;
     }
 }
 
@@ -167,7 +129,7 @@ public sealed class LeverWarpObstacle : IWarpObstacleHandlerSteps
 /// A trap door or stairs over the warp (the Ancient Tunnels', the sewers'): opened, then clicked again, which takes her
 /// down (the warp tile under it takes no click). After a click on the warp that took her nowhere: a door on it.
 /// </summary>
-public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
+public sealed class CoverWarpObstacle : IWarpObstacleHandler
 {
     private readonly StepScope _steps = new();
 
@@ -243,28 +205,20 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
 
     /// <inheritdoc />
     public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default) =>
-        WarpObstacleSteps.RunAsync(this, context, cancellationToken);
+        ClearCore(context, cancellationToken);
 
-    /// <inheritdoc />
-    public Routine Clear(WarpContext context, StrongBox<WarpObstacleOutcome> outcome)
+    private async Task<WarpObstacleOutcome> ClearCore(WarpContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(outcome);
-        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
-    }
-
-    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
-    {
-        outcome.Value = WarpObstacleOutcome.Cleared;
         if (Cover(_reader.ReadObjects(), context.Warp.Position, context.Attempt) is not { } cover)
-            return;
+            return WarpObstacleOutcome.Cleared;
         var (destination, start) = (context.Destination, context.Start);
         if (cover.IsSelectable)
         {
             Log($"Opening the {cover.Class} at {cover.Position} over the warp to {destination}.");
-            var opened = new StrongBox<bool>();
-            await _steps.PullAsync(Routines.Under($"opening the {Name(cover.Class)} over the way in", (Routine)(async ct => opened.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(cover.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), Only: cover.Id), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
-            if (!opened.Value)
+            bool opened = default;
+            using (_steps.Task($"opening the {Name(cover.Class)} over the way in"))
+                opened = await _bus.InvokeAsync<bool>(new Interaction.UseObject(cover.Class, Until: () => !_reader.ReadObjects().Any(o => o.Id == cover.Id && o.IsSelectable), Only: cover.Id), cancellationToken).ConfigureAwait(false);
+            if (!opened)
                 Log($"The {cover.Class} at {cover.Position} did not open.");
             // (Until it is open, its mode 2; 500 ms, the fixed wait it was, caps it.)
             await _clock.OpenedAsync(_reader.ReadObjects, o => o.Id == cover.Id, TimeSpan.FromMilliseconds(500), "EnterWarp", cancellationToken).ConfigureAwait(false);
@@ -277,7 +231,8 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
         if (_grid.GridHere() is var grid && StepsOff(grid, me, cover.Position) is { } off)
         {
             Log($"{me.DistanceTo(cover.Position):0.0} from the {cover.Class}: {off.Count - 1} steps off it before the click.");
-            await _steps.PullAsync(Routines.Under($"stepping off the {Name(cover.Class)}", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, off[^1], ArriveWithin: 1, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
+            using (_steps.Task($"stepping off the {Name(cover.Class)}"))
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, off[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
         }
 
         await _steps.MarkAsync($"going down through the {Name(cover.Class)}", cancellationToken).ConfigureAwait(false);
@@ -292,12 +247,11 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
             {
                 if (now != destination)
                     WarpTraveler.LogOther(_logger, now, destination);
-                outcome.Value = WarpObstacleOutcome.Entered;
-                return;
+                return WarpObstacleOutcome.Entered;
             }
         }
 
-        outcome.Value = WarpObstacleOutcome.AttemptOver;
+        return WarpObstacleOutcome.AttemptOver;
     }
 
     // What a player calls it ("the Trap Door"), from the game's strings.
@@ -308,7 +262,7 @@ public sealed class CoverWarpObstacle : IWarpObstacleHandlerSteps
 /// After a click that took her nowhere, standing on the warp: a few steps off it, below it on the screen, so her own
 /// figure does not cover it.
 /// </summary>
-public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
+public sealed class StandingOnWarpObstacle : IWarpObstacleHandler
 {
     private readonly StepScope _steps = new();
 
@@ -362,24 +316,17 @@ public sealed class StandingOnWarpObstacle : IWarpObstacleHandlerSteps
 
     /// <inheritdoc />
     public Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default) =>
-        WarpObstacleSteps.RunAsync(this, context, cancellationToken);
+        ClearCore(context, cancellationToken);
 
-    /// <inheritdoc />
-    public Routine Clear(WarpContext context, StrongBox<WarpObstacleOutcome> outcome)
+    private async Task<WarpObstacleOutcome> ClearCore(WarpContext context, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(outcome);
-        return Routines.Do("", cancellationToken => ClearCore(context, outcome, cancellationToken));
-    }
-
-    private async Task ClearCore(WarpContext context, StrongBox<WarpObstacleOutcome> outcome, CancellationToken cancellationToken)
-    {
-        outcome.Value = WarpObstacleOutcome.Cleared;
         if (Off(context) is not { } found)
-            return;
+            return WarpObstacleOutcome.Cleared;
         var (offGrid, off) = found;
         NavigationLog.Line(_logger, $"Standing on the warp to {context.Destination}: stepping {off.Count - 1} off it, to {off[^1]}.");
-        await _steps.PullAsync(Routines.Under("stepping off the way in, to click it", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(offGrid, off[^1], ArriveWithin: 1, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
+        using (_steps.Task("stepping off the way in, to click it"))
+            await _bus.InvokeAsync(new Navigation.WalkTo(offGrid, off[^1], ArriveWithin: 1, Fight: true), cancellationToken).ConfigureAwait(false);
+        return WarpObstacleOutcome.Cleared;
     }
 }
 

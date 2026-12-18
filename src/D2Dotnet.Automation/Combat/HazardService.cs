@@ -28,10 +28,10 @@ internal static partial class CombatLog
 /// <summary>The hazards near her: fire on the ground stepped out of, lightning dodged, beams (rays) kept off.</summary>
 public sealed partial class HazardService
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its steps out of harm: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly HeartbeatPlayer _player;
@@ -194,8 +194,11 @@ public sealed partial class HazardService
             // own on the runner: the step she was at comes back when she is out; in town the panel still told "stepping
             // out of the fire".)
             // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-            await Runner.RunAsync(Routines.Do($"stepping out of {under.Words.The}", ct => _movement.EscapeAsync(to, cancellationToken: ct)),
-                cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Steps.RunAsync(async ct =>
+            {
+                await Steps.MarkAsync($"stepping out of {under.Words.The}", ct).ConfigureAwait(false);
+                await _movement.EscapeAsync(to, cancellationToken: ct).ConfigureAwait(false);
+            }, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -332,8 +335,11 @@ public sealed partial class HazardService
         _lastLightningDodge = Now();
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
         // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
-        await Runner.RunAsync(Routines.Do("out of the lightning", ct => _movement.EscapeAsync(way[^1], cancellationToken: ct)),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.RunAsync(async ct =>
+        {
+            await Steps.MarkAsync("out of the lightning", ct).ConfigureAwait(false);
+            await _movement.EscapeAsync(way[^1], cancellationToken: ct).ConfigureAwait(false);
+        }, cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;
     }
 }

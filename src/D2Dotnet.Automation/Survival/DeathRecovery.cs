@@ -34,10 +34,10 @@ namespace D2Dotnet.Automation.Survival;
 /// </summary>
 public sealed partial class DeathRecovery
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs the recoveries when they are not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly IGameInput _input;
@@ -126,14 +126,14 @@ public sealed partial class DeathRecovery
     /// After a death: presses Esc to come back to life in the act's town, then a new game for the corpse to come to
     /// town, the corpse picked up, and healed.
     /// </summary>
-    public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Respawn(death), cancellationToken: cancellationToken);
+    public async Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => RespawnCoreAsync(death, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="RespawnAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark at each part, for the panel.</summary>
-    public Routine Respawn(CharacterDiedException death)
+    private async Task RespawnCoreAsync(CharacterDiedException death, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(death);
-        return Routines.Do("", cancellationToken => RespawnCore(death, cancellationToken));
+        await RespawnCore(death, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RespawnCore(CharacterDiedException death, CancellationToken cancellationToken)
@@ -149,7 +149,7 @@ public sealed partial class DeathRecovery
         {
             // (Read while the game shows the death: nothing this time.)
         }
-        await Runner.Scope.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
         if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false) || _reader.ReadMainPlayer() is not { } back)
             throw new AutomationStoppedException("Pressing Esc did not bring the character back.");
         await _transitions.WaitForAreaAsync(back.Area, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -158,10 +158,10 @@ public sealed partial class DeathRecovery
         // lost): quicker and safer than going back through what killed the character.
         Log(_logger, "A new game, for the corpse to come to town.");
         // (A new game, for her corpse to come to town.)
-        await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.MarkAsync("picking up her corpse", cancellationToken).ConfigureAwait(false);
+        await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("picking up her corpse", cancellationToken).ConfigureAwait(false);
         await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new HealInTown(Below: 100), cancellationToken).ConfigureAwait(false);
     }
 
@@ -195,11 +195,14 @@ public sealed partial class DeathRecovery
     /// (<see cref="AutomationStoppedException"/>) when the corpse cannot be got back rather than playing on without the
     /// gear.
     /// </summary>
-    public Task RecoverAtStartAsync(CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(RecoverAtStart(), cancellationToken: cancellationToken);
+    public async Task RecoverAtStartAsync(CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => RecoverAtStartCoreAsync(ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="RecoverAtStartAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark at each part, for the panel.</summary>
-    public Routine RecoverAtStart() => Routines.Do("", cancellationToken => RecoverAtStartCore(cancellationToken));
+    private async Task RecoverAtStartCoreAsync(CancellationToken cancellationToken)
+    {
+        await RecoverAtStartCore(cancellationToken).ConfigureAwait(false);
+    }
 
     private async Task RecoverAtStartCore(CancellationToken cancellationToken)
     {
@@ -209,7 +212,7 @@ public sealed partial class DeathRecovery
         if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Log(_logger, "Dead at the start: back to life first.");
-            await Runner.Scope.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);
             _corpses.Died(dead.Area);
             if (!await ComeBackAsync(cancellationToken).ConfigureAwait(false))
                 throw new AutomationStoppedException("Dead at the start, and Esc did not bring her back.");
@@ -219,9 +222,9 @@ public sealed partial class DeathRecovery
         if (!corpse && !_corpses.Pending)
             return;
         Log(_logger, corpse ? "Her corpse lies here: picking it up before anything else." : $"A corpse is marked ({_corpses.PendingDescription}): a new game, to bring it to town.");
-        await Runner.Scope.MarkAsync(corpse ? "picking up her corpse" : "a new game, for her corpse to come to town", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(corpse ? "picking up her corpse" : "a new game, for her corpse to come to town", cancellationToken).ConfigureAwait(false);
         if (!corpse || _player().Area != _traveler.Value.Town)
-            await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
+            await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         else
             await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         // Not taken in this game (the click on it was taken for an attack, "Not in town", seven tries, two runs in a
@@ -229,8 +232,8 @@ public sealed partial class DeathRecovery
         for (var game = 0; game < 2 && _corpses.CorpseHere; game++)
         {
             Log(_logger, $"The corpse was not taken in this game: a new game for it ({game + 1} of 2).");
-            await Runner.Scope.MarkAsync("a new game, for her corpse to come to town again", cancellationToken).ConfigureAwait(false);
-            await Runner.Scope.PullAsync(NewGames.Of(_session()), cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("a new game, for her corpse to come to town again", cancellationToken).ConfigureAwait(false);
+            await _session().NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_corpses.CorpseHere)
                 await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         }

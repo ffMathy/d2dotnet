@@ -137,7 +137,7 @@ public sealed class ActivityPreparationRoles
 /// What comes before each try of an activity, and the ways out of it: the first look at the game, the town chores, the
 /// rewards and books, the proofs, the new game, the retreat and the way back to life.
 /// </summary>
-public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILifeExit
+public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExit
 {
     private readonly ActivityPreparationRoles _roles;
     private readonly IReadOnlyList<IActivity> _activities;
@@ -187,9 +187,9 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     private readonly HashSet<QuestId> _rewardsAsked = [];
 
     /// <inheritdoc />
-    public Task CollectRewardsAsync(CancellationToken cancellationToken = default) => Runner.RunAsync(Routines.Do("", CollectRewards), cancellationToken: cancellationToken);
+    public Task CollectRewardsAsync(CancellationToken cancellationToken = default) => CollectRewards(cancellationToken);
 
-    // The rewards waiting asked for, as a routine: each talk nested.
+    // The rewards waiting asked for: each talk awaited.
     private async Task CollectRewards(CancellationToken cancellationToken)
     {
         if (Player().Area != Town)
@@ -206,7 +206,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");
             foreach (var giver in quest.RewardGivers)
             {
-                await Runner.Scope.PullAsync(_roles.Rewards.Talk(giver), cancellationToken).ConfigureAwait(false);
+                await _roles.Rewards.TalkAsync(giver, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
             _roles.QuestLog.Take($"{quest.Quest} reward");
         }
@@ -238,18 +238,12 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
 
     /// <inheritdoc />
     public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Prepare(activity, choresDone), cancellationToken: cancellationToken);
+        PrepareCore(choresDone, cancellationToken);
 
-    /// <summary>Runs the preparation's routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
-    private RoutineRunner? _runner;
-
-    /// <inheritdoc />
-    public Routine Prepare(IActivity activity, bool choresDone) => Routines.Do("", cancellationToken => PrepareCore(choresDone, cancellationToken));
-
-    /// <inheritdoc />
-    public Routine LevelUp(int level) => _roles.Levelling.LevelUp(level);
+    private StepScope? _steps;
 
     private async Task PrepareCore(bool choresDone, CancellationToken cancellationToken)
     {
@@ -273,13 +267,13 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         if (!_startChecked)
         {
             var startArea = Player().Area;
-            var home = new StrongBox<bool>();
+            bool home = default;
             if (startArea != Town)
             {
-                home.Value = await _roles.Bus.InvokeAsync<bool>(new TakePortalHome("started out of town: to town for the chores first"), cancellationToken).ConfigureAwait(false);
+                home = await _roles.Bus.InvokeAsync<bool>(new TakePortalHome("started out of town: to town for the chores first"), cancellationToken).ConfigureAwait(false);
             }
 
-            if (startArea != Town && !home.Value)
+            if (startArea != Town && !home)
             {
                 Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
                 await _roles.Bus.InvokeAsync(new Navigation.TravelTo(Town), cancellationToken).ConfigureAwait(false);
@@ -363,7 +357,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)
         {
-            await Runner.Scope.PullAsync(loot.GoBack(), cancellationToken).ConfigureAwait(false);
+            await loot.GoBackAsync(cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -375,7 +369,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     }
 
     /// <inheritdoc />
-    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) => Runner.RunAsync(LevelUp(level), cancellationToken: cancellationToken);
+    public Task LevelUpAsync(int level, CancellationToken cancellationToken = default) => _roles.Levelling.LevelUpAsync(level, cancellationToken);
 
     /// <inheritdoc />
     public void Starting(IActivity activity)

@@ -307,25 +307,7 @@ public sealed partial class QuestServices
     /// </summary>
     public async Task<bool> ClearBeforeCallingAsync(IReadOnlyList<Point> spots, Func<Monster, bool>? called = null, CancellationToken cancellationToken = default)
     {
-        var cleared = new StrongBox<bool>();
-        await Runner.RunAsync(ClearBeforeCalling(spots, cleared, called), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return cleared.Value;
-    }
-
-    /// <summary><see cref="ClearBeforeCallingAsync"/> as a routine: the fights nested; whether none is left she could fight put in <paramref name="cleared"/>.</summary>
-    /// <param name="spots">The object, and where what it calls comes out.</param>
-    /// <param name="cleared">Set true when none is left that she could fight.</param>
-    /// <param name="called">What the object calls itself, not fought before.</param>
-    public Routine ClearBeforeCalling(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called = null)
-    {
         ArgumentNullException.ThrowIfNull(spots);
-        ArgumentNullException.ThrowIfNull(cleared);
-        return Routines.Do("", cancellationToken => ClearBeforeCallingCore(spots, cleared, called, cancellationToken));
-    }
-
-    private async Task ClearBeforeCallingCore(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called,
-        CancellationToken cancellationToken)
-    {
         bool About(Monster m) => LeftAbout([m], spots, called).Count > 0;
         for (var round = 0; ; round++)
         {
@@ -339,7 +321,7 @@ public sealed partial class QuestServices
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
                     // (Her mercenary's fight: she only stands by, so one step.)
-                    await Runner.Scope.MarkAsync($"her mercenary at the {NameOf(immune.Class)} by the seal", cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"her mercenary at the {NameOf(immune.Class)} by the seal", cancellationToken).ConfigureAwait(false);
                     if (!await his.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
                         break;
                 }
@@ -352,13 +334,12 @@ public sealed partial class QuestServices
                 if (left.Count > 0)
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
                                            + (fightable.Count == 0 ? " (none she can hurt)." : $" after {round} rounds."));
-                cleared.Value = fightable.Count == 0;
-                return;
+                return fightable.Count == 0;
             }
 
             QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
             var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
-            await Runner.Scope.PullAsync(FightNearby(reach, About), cancellationToken).ConfigureAwait(false);
+            await FightNearbyAsync(reach, About, cancellationToken).ConfigureAwait(false);
             // One the fight passed over (given up on a moment ago, no clear shot from where she stood): at it by itself, the
             // nearest first. (Run 2794: three rounds within a second, a Storm Caster just given up on, the seal opened by it.)
             var me2 = Player();
@@ -388,25 +369,12 @@ public sealed partial class QuestServices
     /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once he is dead picks up his drop where he fell; false while he lives.</summary>
     public async Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
     {
-        var killed = new StrongBox<bool>();
-        await Runner.RunAsync(KillUnit(boss, name, seconds, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return killed.Value;
-    }
-
-    /// <summary><see cref="KillUnitAsync"/> as a routine: the fight and the pick-up of his drop nested.</summary>
-    /// <param name="boss">The boss.</param>
-    /// <param name="name">His name, as a player says it.</param>
-    /// <param name="seconds">How long he is fought at most.</param>
-    /// <param name="killed">Set true once he is dead.</param>
-    public Routine KillUnit(Monster boss, string name, int seconds, StrongBox<bool> killed)
-    {
         ArgumentNullException.ThrowIfNull(boss);
-        return BossLoot.Kill(m => m.IsEnemy && m.Id == boss.Id, name, (alive, dead) =>
-            ((Routine)(ct => Bus.InvokeAsync(new Combat.FightMonster(boss.Id, seconds), ct))).Then(Routines.Do("", _ =>
-            {
-                dead.Value = !ReadMonsters().Any(alive);
-                return Task.CompletedTask;
-            })), killed);
+        return await BossLoot.KillAsync(m => m.IsEnemy && m.Id == boss.Id, name, async alive =>
+        {
+            await Bus.InvokeAsync(new Combat.FightMonster(boss.Id, seconds), cancellationToken).ConfigureAwait(false);
+            return !ReadMonsters().Any(alive);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Leaves the game and starts a new one on the same difficulty.</summary>
@@ -537,7 +505,7 @@ public sealed class QuestContext
 /// A quest the goal runner can choose (template method): <see cref="RunAsync"/> keeps the quest's items, then runs
 /// <see cref="RunQuestAsync"/>. A quest says which it is, its items and its steps; the rest has the old IQuest's defaults.
 /// </summary>
-public abstract class QuestActivity : IQuestActivity, IActivitySteps
+public abstract class QuestActivity : IQuestActivity
 {
     /// <summary>A quest whose steps are taken with <paramref name="services"/>.</summary>
     protected QuestActivity(QuestServices services)
@@ -601,23 +569,13 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     /// <summary>Whether the quest was taken up again (<see cref="QuestServices.Reopened"/>): not done whatever the log says.</summary>
     protected bool IsReopened => !IsErrand && Services.Reopened.Contains(Quest);
 
-    /// <summary>Keeps the quest's items, then runs its steps.</summary>
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
-        Services.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
     /// <summary>
-    /// The quest as a routine (<see cref="IActivitySteps"/>): its items kept, its log line shown, and <see cref="Steps"/>
-    /// nested, so the goal's panel shows each journey, walk, fight and talk under the quest.
+    /// Keeps the quest's items, then runs its steps: its log line shown, and <see cref="Steps"/> nested, so the goal's panel
+    /// shows each journey, walk, fight and talk under the quest.
     /// </summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context)
+    public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("", cancellationToken => RunCore(context, cancellationToken));
-    }
-
-    private async Task RunCore(ActivityContext context, CancellationToken cancellationToken)
-    {
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
         using (LogLine(LogLineShown))
@@ -638,7 +596,7 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     protected abstract Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The quest as a routine (.claude/rules/flow-and-interrupts.md): its journeys, walks, fights, clicks and talks nested, so
+    /// The quest's steps (.claude/rules/flow-and-interrupts.md): its journeys, walks, fights, clicks and talks nested, so
     /// the panel's tree shows each under the quest. A quest written as one overrides it and runs it from
     /// <see cref="RunQuestAsync"/> with <see cref="RunStepsAsync"/>; by default, one step that awaits <see cref="RunQuestAsync"/>.
     /// </summary>
@@ -646,9 +604,9 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     /// <param name="cancellationToken">The host's token.</param>
     protected virtual Task Steps(QuestContext q, CancellationToken cancellationToken) => RunQuestAsync(q, cancellationToken);
 
-    /// <summary>Runs <see cref="Steps"/> on the quests' runner: <see cref="RunQuestAsync"/> of a quest written as a routine.</summary>
+    /// <summary>Runs <see cref="Steps"/> in a run of the quests' step scope (or the run it is already in): <see cref="RunQuestAsync"/> of a quest written as steps.</summary>
     /// <param name="q">The quest's context.</param>
     /// <param name="cancellationToken">The host's token.</param>
     protected Task RunStepsAsync(QuestContext q, CancellationToken cancellationToken) =>
-        Services.Runner.Scope.InRun ? Steps(q, cancellationToken) : Services.Runner.RunAsync(Routines.Do("", ct => Steps(q, ct)), cancellationToken: cancellationToken);
+        Services.Steps.InRun ? Steps(q, cancellationToken) : Services.Steps.RunAsync(ct => Steps(q, ct), cancellationToken: cancellationToken);
 }

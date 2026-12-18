@@ -32,16 +32,15 @@ internal static partial class InteractionLog
 }
 
 /// <summary>The objects she uses: walked up to, clicked through the game's memory, and what the click should do waited for.</summary>
-public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
+public sealed class ObjectInteractor : IObjectUse, IObjectTouch
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IFieldUpkeep _upkeep;
@@ -106,21 +105,6 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, UnitId? only = null, CancellationToken cancellationToken = default) =>
         UseAsync(objectClass, until, only, Sides, ClicksFromOneSide, cancellationToken);
 
-    /// <summary>
-    /// <see cref="UseObjectAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark before the walk to where the
-    /// level places it, before each side she comes at it from and before each click; <paramref name="used"/> says at its end
-    /// whether it did what <paramref name="until"/> waits for.
-    /// </summary>
-    /// <param name="objectClass">The kind of object.</param>
-    /// <param name="used">Set at the end: true when it was used.</param>
-    /// <param name="until">What using it brings about; null: the click is enough.</param>
-    /// <param name="only">That one object of the kind, when given.</param>
-    public Routine Use(ObjectId objectClass, StrongBox<bool> used, Func<bool>? until = null, UnitId? only = null)
-    {
-        ArgumentNullException.ThrowIfNull(used);
-        return Routines.Do("", cancellationToken => UseCore(objectClass, until, only, Sides, ClicksFromOneSide, used, cancellationToken));
-    }
-
     // (Run to its end: the marks tell nobody, as the walk and the clicks tell the panel their own steps.)
 
     // What a player calls it ("the Waypoint", "the Chest"), from the game's strings; its kind's name without them.
@@ -142,13 +126,10 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
 
     private async Task<bool> UseAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
-        var used = new StrongBox<bool>();
-        await Runner.RunAsync(Routines.Do("", ct => UseCore(objectClass, until, only, sides, clicksFromOneSide, used, ct)), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return used.Value;
+        return await UseCore(objectClass, until, only, sides, clicksFromOneSide, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, StrongBox<bool> used,
-        CancellationToken cancellationToken)
+    private async Task<bool> UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
         var name = NameOf(objectClass);
         var walked = false;
@@ -163,30 +144,30 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                 // (The walk is not one of the sides: looked again from the same first side.)
                 if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
                 {
-                    await Runner.Scope.MarkAsync($"walking to where the {name} stands", cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"walking to where the {name} stands", cancellationToken).ConfigureAwait(false);
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), preset, ArriveWithin: 6, Fight: !_walk.Retreating, Until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15)), cancellationToken).ConfigureAwait(false);
                     (walked, attempt) = (true, -1);
                     continue;
                 }
 
                 _proof.Failure($"No {objectClass} in sight.");
-                return;
+                return false;
             }
             if (attempt > 0)
             {
-                await Runner.Scope.MarkAsync($"coming at the {name} from another side", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"coming at the {name} from another side", cancellationToken).ConfigureAwait(false);
                 // Something (an NPC, a monster) stood in front of it: come at it from another side.
                 await ToAnotherSideAsync(target, attempt - 1, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                await Runner.Scope.MarkAsync($"going up to the {name}", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"going up to the {name}", cancellationToken).ConfigureAwait(false);
                 await UpToAsync(target, player, cancellationToken).ConfigureAwait(false);
             }
 
             for (var click = 0; click < clicksFromOneSide; click++)
             {
-                await Runner.Scope.MarkAsync($"clicking the {name}", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"clicking the {name}", cancellationToken).ConfigureAwait(false);
                 await StandAsync(cancellationToken).ConfigureAwait(false);
                 var (began, before) = (Now(), Player());
                 if (!await ClickAsync(target, cancellationToken).ConfigureAwait(false))
@@ -197,8 +178,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
 
                 if (until is null || await UsedAsync(until, began, cancellationToken).ConfigureAwait(false) is not { } nothing)
                 {
-                    used.Value = true;
-                    return;
+                    return true;
                 }
                 // (What the click met, to tell why it did nothing.)
                 var (after, menus) = (Player(), _reader.ReadMenus());
@@ -207,6 +187,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
                     + $"{(menus.IsAnyPanelOpen ? "a panel open" : "no panel open")}, the {target.Class}'s mode {target.Mode} -> {_reader.ReadObjects().FirstOrDefault(o => o.Id == target.Id)?.Mode.ToString() ?? "gone"}.");
             }
         }
+        return false;
     }
 
     // Until she stands, the steps of the walk here over: clicked while she still ran, Lut Gholein's waypoint was only run
@@ -214,12 +195,12 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
     // click opened it at once. (Half a second at the most: a blow or a curse can hold her in another mode.)
     private async Task StandAsync(CancellationToken cancellationToken)
     {
-        var until = Now() + Steps;
+        var until = Now() + StandAtMost;
         while (!Player().IsIdle && Now() < until)
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(15), "UseObject.Stand", cancellationToken).ConfigureAwait(false);
     }
 
-    private static readonly TimeSpan Steps = TimeSpan.FromMilliseconds(500);
+    private static readonly TimeSpan StandAtMost = TimeSpan.FromMilliseconds(500);
 
     // The clicks one spot gets before she comes at it from another side.
     private const int ClicksFromOneSide = 2;

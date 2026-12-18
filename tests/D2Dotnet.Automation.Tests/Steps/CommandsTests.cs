@@ -28,14 +28,14 @@ public sealed class CommandsTests
     public static class ProbeHandler
     {
         /// <summary>The tasks open as it runs; an interrupt when asked.</summary>
-        public static string Handle(Probe probe, RoutineRunner runner) =>
-            probe.Interrupt ? throw new AutomationInterruptedException("low life") : string.Join(" / ", runner.Scope.Tasks);
+        public static string Handle(Probe probe, StepScope runner) =>
+            probe.Interrupt ? throw new AutomationInterruptedException("low life") : string.Join(" / ", runner.Tasks);
     }
 
-    private static async Task<(IMessageBus Bus, RoutineRunner Runner, ServiceProvider Provider)> BusAsync()
+    private static async Task<(IMessageBus Bus, StepScope Runner, ServiceProvider Provider)> BusAsync()
     {
-        var runner = new RoutineRunner(new ActivityReporter());
-        var provider = new ServiceCollection().AddLogging().AddSingleton(runner).AddSingleton(runner.Scope).AddCommands(typeof(CommandsTests).Assembly)
+        var runner = new StepScope(new ActivityReporter());
+        var provider = new ServiceCollection().AddLogging().AddSingleton(runner).AddCommands(typeof(CommandsTests).Assembly)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         await provider.StartCommandsAsync();
         return (provider.GetRequiredService<IMessageBus>(), runner, provider);
@@ -47,18 +47,18 @@ public sealed class CommandsTests
         var (bus, runner, provider) = await BusAsync();
         await using var _ = provider;
         var seen = "";
-        await runner.Scope.RunAsync(async ct =>
+        await runner.RunAsync(async ct =>
         {
-            using (runner.Scope.Task("the town chores"))
+            using (runner.Task("the town chores"))
                 seen = await bus.InvokeAsync<string>(new Probe(), ct);
         });
         // (The sender's task, then the command's, opened by its middleware in the run the sender is in.)
         Assert.Equal("the town chores / probing the bus", seen);
-        Assert.Empty(runner.Scope.Tasks);
+        Assert.Empty(runner.Tasks);
 
         // An interrupt is the sender's to see, the command's task closed on the way out; nothing retried it.
         var tasksAfter = "";
-        var thrown = await Assert.ThrowsAsync<AutomationInterruptedException>(() => runner.Scope.RunAsync(async ct =>
+        var thrown = await Assert.ThrowsAsync<AutomationInterruptedException>(() => runner.RunAsync(async ct =>
         {
             try
             {
@@ -66,7 +66,7 @@ public sealed class CommandsTests
             }
             finally
             {
-                tasksAfter = string.Join(" / ", runner.Scope.Tasks);
+                tasksAfter = string.Join(" / ", runner.Tasks);
             }
         }));
         Assert.Equal("low life", thrown.Message);

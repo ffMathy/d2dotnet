@@ -57,7 +57,7 @@ public sealed class TravelEast : QuestActivity
         var bot = Services;
         var (guide, nextTown) = (_guide, _nextTown);
         q.Log($"To {nextTown} with {guide}.");
-        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         // The act's closing cinematic plays once the way is picked (three and a half minutes for Act 1's): skipped with
         // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
         async Task<bool> ArrivedAsync(CancellationToken cancellationToken) => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen

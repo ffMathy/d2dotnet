@@ -32,7 +32,7 @@ public sealed class TransmuteKhalimsWill(QuestServices services) : QuestActivity
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Khalim's Will: the four parts into the cube.");
-        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         await bot.TransmuteAsync(CubeRecipes.KhalimsWill.Inputs, CubeRecipes.KhalimsWill.Output, cancellationToken: cancellationToken).ConfigureAwait(false);
         q.Log("Khalim's Will is made.");
         bot.Proof("Khalim's Will");

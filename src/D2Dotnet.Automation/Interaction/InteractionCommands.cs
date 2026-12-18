@@ -6,8 +6,8 @@ namespace D2Dotnet.Automation.Interaction;
 
 // Stage 4 of the commands (.claude/rules/actions-as-commands.md): her interactions with the world as commands. The roles
 // that do them (INpcTalk, IObjectUse, IQuestLoot, INearbyObjects) are what the handlers take, so a role a user registers
-// still does the work; the panel's task is the role's own ("talking to Akara"), so no ITellsPanel here. Until the
-// routines go (stage 6), the talk and the use run the role's routine in the sender's run, so their marks nest as they did.
+// still does the work; the panel's task is the role's own ("talking to Akara"), so no ITellsPanel here. The talk
+// and the use await the role's method in the sender's run, so their marks nest there.
 
 /// <summary>A talk with an NPC, his speech sat through: true when his dialog opened.</summary>
 /// <param name="Npc">Whom to talk to.</param>
@@ -48,29 +48,23 @@ public static class InteractionHandler
     /// <summary>Talks.</summary>
     /// <param name="command">The command.</param>
     /// <param name="npcs">The talks.</param>
-    /// <param name="runner">The one runner: the talk's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static async Task<bool> Handle(TalkTo command, INpcTalk npcs, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task<bool> Handle(TalkTo command, INpcTalk npcs, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        var talked = new StrongBox<bool>();
-        await runner.Scope.PullAsync(NpcTalks.To(npcs, command.Npc, talked, command.Speech), cancellationToken).ConfigureAwait(false);
-        return talked.Value;
+        ArgumentNullException.ThrowIfNull(npcs);
+        return npcs.TalkToAsync(command.Npc, command.Speech, cancellationToken);
     }
 
     /// <summary>Uses it.</summary>
     /// <param name="command">The command.</param>
     /// <param name="objects">The objects' use.</param>
-    /// <param name="runner">The one runner: the use's routine runs in the sender's run.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    public static async Task<bool> Handle(UseObject command, IObjectUse objects, RoutineRunner runner, CancellationToken cancellationToken)
+    public static Task<bool> Handle(UseObject command, IObjectUse objects, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(command);
-        ArgumentNullException.ThrowIfNull(runner);
-        var used = new StrongBox<bool>();
-        await runner.Scope.PullAsync(ObjectUses.Use(objects, command.Object, used, command.Until, command.Only), cancellationToken).ConfigureAwait(false);
-        return used.Value;
+        ArgumentNullException.ThrowIfNull(objects);
+        return objects.UseObjectAsync(command.Object, command.Until, command.Only, cancellationToken);
     }
 
     /// <summary>Touches it: clicked once and waited on, where the objects' use can (<see cref="IObjectTouch"/>), else used as usual.</summary>

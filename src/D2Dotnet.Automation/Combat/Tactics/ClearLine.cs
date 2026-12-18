@@ -19,12 +19,12 @@ namespace D2Dotnet.Automation.Combat;
 /// Another monster in the line of an attack that stops at the first hit: to where the line is free (4 times a fight),
 /// else the one in front hit.
 /// </summary>
-public sealed class ClearLine : IFightTacticSteps
+public sealed class ClearLine : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly MonsterQueries _monsters;
     private readonly RangedPositioning _positioning;
@@ -61,13 +61,7 @@ public sealed class ClearLine : IFightTacticSteps
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -87,23 +81,23 @@ public sealed class ClearLine : IFightTacticSteps
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
-                await Runner.Scope.MarkAsync($"past the one in the way to the {name}", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"past the one in the way to the {name}", cancellationToken).ConfigureAwait(false);
                 await _walk.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
-                { result.Value = TacticResult.Handled; return; }
+                return TacticResult.Handled;
             }
 
             // (Never one that none of her attacks hurts: the Chaos Sanctuary, 2026-12-14 12:10:01, the staff at a Doom Knight, 3 s
             // in the middle of his pack, 69% life to 58%. Another target, or on.)
             if (_monsters.IsImmune(player, blocker))
-                { result.Value = TacticResult.End("one she cannot hurt in the way"); return; }
+                return TacticResult.End("one she cannot hurt in the way");
 
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, blocker, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
-        { result.Value = TacticResult.Pass; return; }
+        return TacticResult.Pass;
     }
 
     private bool Matters(Monster monster) =>

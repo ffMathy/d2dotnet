@@ -25,14 +25,13 @@ namespace D2Dotnet.Automation.Items;
 /// </summary>
 public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -159,23 +158,14 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
     {
         if (InventoryRoom.Fits(_reader.ReadInventory().Items, width, height))
             return;
-        await Runner.RunAsync(MakeRoomFor(width, height, dropKept, keepPotions), cancellationToken: cancellationToken).ConfigureAwait(false);
+        using (Steps.Task($"making room for a {width}x{height} find"))
+            await MakingRoom(width, height, dropKept, keepPotions, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>What the panel says she is doing (the tree's task "making room"); null, nothing is said.</summary>
     public IActivityReporter? Reporter { get; init; }
 
-    /// <summary>
-    /// <see cref="MakeRoomForAsync"/> as a routine: the task "making room for a find", a step for each item dropped.
-    /// </summary>
-    /// <param name="width">The item's width, in cells.</param>
-    /// <param name="height">The item's height, in cells.</param>
-    /// <param name="dropKept">Kept items may go too (for a quest item).</param>
-    /// <param name="keepPotions">No potion goes.</param>
-    /// <returns>The routine.</returns>
-    public Routine MakeRoomFor(int width, int height, bool dropKept = false, bool keepPotions = false) =>
-        Routines.Under($"making room for a {width}x{height} find", Routines.Do("", cancellationToken => MakingRoom(width, height, dropKept, keepPotions, cancellationToken)));
-
+    // The task "making room for a find", a step for each item dropped.
     private async Task MakingRoom(int width, int height, bool dropKept, bool keepPotions,
         CancellationToken cancellationToken)
     {
@@ -187,7 +177,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, ICarriedItems
             var drop = GivenUpFor(width, height, dropKept, keepPotions);
             if (drop is null || !_guard.MayDrop(drop, dropKept))
                 return;
-            await Runner.Scope.MarkAsync($"dropping the {WantedGuard.NameOf(drop)}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"dropping the {WantedGuard.NameOf(drop)}", cancellationToken).ConfigureAwait(false);
             await _panel.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             _ui.ClickRightPanel(_panel.CentreOf(drop));
             // (Until it is on the cursor, 2 s capping a click the game did not take; then until it left it, 400 ms

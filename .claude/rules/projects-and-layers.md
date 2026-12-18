@@ -32,7 +32,7 @@ which input is registered depends on whether the hook went in.
   `IActMap`, `IWaypointRegistry`, `ThreatTracker`, `TargetBlacklist`, `MonsterQueries`.
 - **Steps (L2)**: `IGameInput`, `IUnitTargeter`, `IUnitClicks`, `IScreenAim`, `IInputHook`, `ISkillCaster`, `ISkillHotkeys`; the
   panels (`GameUi`, `InventoryPanel`, `StashPanel`, `VendorPanel`, `WaypointPanel`, `CubePanel`, `NpcDialog`...); the
-  step scope (`Routines`) and the commands' markers and middleware (`Commands`).
+  step scope (`Routines.StepScope`) and the commands' markers and middleware (`Commands`).
 - **Actions (L3)**: `Movement` (`IMobility`s, `IMovement`, `TeleportPlanner`), `Navigation` (`ITraveler`, `IWalker`,
   `IInterjection`, `IStuckHandler`, `WarpTraveler`, `DoorService`, `LevelExplorer`), `Interaction` (`ObjectInteractor`,
   `NpcInteractor`, `LootCollector`, `ShrineUser`, `Cinematics`), `Combat` (`FightEngine` + `IFightTactic` in `Tactics/`,

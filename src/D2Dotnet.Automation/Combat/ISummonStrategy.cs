@@ -40,10 +40,10 @@ public interface ISummonStrategy
 /// <summary>The profile's summons, cast at her side while fewer than their count stand.</summary>
 public sealed class ProfileSummons : ISummonStrategy
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -133,7 +133,7 @@ public sealed class ProfileSummons : ISummonStrategy
                      s => CanCastNow(player, s)))
         {
             var name = SkillWords.Of(spec.Skill);
-            await Runner.StepAsync($"casting {name}", async ct =>
+            await Steps.StepAsync($"casting {name}", async ct =>
             {
                 for (var n = 0; n < missing; n++)
                 {

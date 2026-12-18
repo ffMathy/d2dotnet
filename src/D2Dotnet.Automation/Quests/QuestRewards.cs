@@ -37,19 +37,12 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
     /// Talks to <paramref name="giver"/> for a reward: room for it first (Qual-Kehk's three runes, Malah's scroll), and after
     /// it what was handed over looked for, picked up when it lies at her feet, and told.
     /// </summary>
-    public Task TalkAsync(MonsterId giver, int speech = 5, CancellationToken cancellationToken = default) =>
-        services.Runner.RunAsync(Talk(giver, speech), cancellationToken: cancellationToken);
-
-    /// <summary><see cref="TalkAsync"/> as a routine: the talk nested (the walk to the giver under it).</summary>
-    /// <param name="giver">Who gives the reward.</param>
-    /// <param name="speech">The speech line to wait for.</param>
-    public Routine Talk(MonsterId giver, int speech = 5) => Routines.Do("", ct => TalkCore(giver, speech, ct));
-
-    private async Task TalkCore(MonsterId giver, int speech, CancellationToken cancellationToken)
+    // (The talk nested, the walk to the giver under it.)
+    public async Task TalkAsync(MonsterId giver, int speech = 5, CancellationToken cancellationToken = default)
     {
         if (Handed(giver) is not { } handed)
         {
-            await _steps.PullAsync(services.TalkTo(giver, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);
+            await services.TalkToAsync(giver, speech, cancellationToken: cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -59,11 +52,11 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
             await bus.InvokeAsync(new Items.MakeRoom(handed.Width, handed.Height), cancellationToken).ConfigureAwait(false);
         var had = services.ReadItems().Where(handed.Is).Select(i => i.Id).ToHashSet();
         List<Item> Came() => services.ReadItems().Where(i => handed.Is(i) && !had.Contains(i.Id)).ToList();
-        await _steps.PullAsync(services.TalkTo(giver, new StrongBox<bool>(), speech), cancellationToken).ConfigureAwait(false);
+        await services.TalkToAsync(giver, speech, cancellationToken: cancellationToken).ConfigureAwait(false);
         await services.Clock.UntilAsync(() => Came().Count >= handed.Count, Comes, "QuestRewards.Comes", cancellationToken).ConfigureAwait(false);
         if (Came().Any(i => i.Location == ItemLocation.Ground))
         {
-            await _steps.PullAsync(services.PickUp(10), cancellationToken).ConfigureAwait(false);
+            await services.PickUpAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
         }
         var came = Came();
         var left = came.Count(i => i.Location == ItemLocation.Ground);

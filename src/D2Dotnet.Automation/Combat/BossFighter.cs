@@ -68,7 +68,7 @@ public interface IBossTactic
 }
 
 /// <summary>A boss fought until dead, by the first of its tactics that can be used.</summary>
-public sealed class BossFighter : IBossFightSteps
+public sealed class BossFighter : IBossFight
 {
     private readonly HeartbeatPlayer _player;
     private readonly IBuffStrategy? _buffs;
@@ -99,43 +99,34 @@ public sealed class BossFighter : IBossFightSteps
     /// 0.9 s"), so back to where it was last seen, and again; in an act boss's level with her own town portal standing.
     /// False when it is still alive (or never seen).
     /// </summary>
-    public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default)
-    {
-        var killed = new StrongBox<bool>();
-        await Runner.RunAsync(Fight(isBoss, name, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return killed.Value;
-    }
+    // (Her buffs first, then the tactic's fight nested.)
+    public async Task<bool> FightAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => FightCoreAsync(isBoss, name, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
-    /// <summary>Runs the fights' routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
-
-    private RoutineRunner? _runner;
-
-    /// <summary><see cref="FightAsync"/> as a routine: her buffs first, then the tactic's fight nested.</summary>
-    /// <param name="isBoss">Which monster is the boss.</param>
-    /// <param name="name">His name, as a player says it.</param>
-    /// <param name="killed">Set true once he is dead.</param>
-    public Routine Fight(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) => Routines.Do("", ct => FightCore(isBoss, name, killed, ct));
-
-    private async Task FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed,
-        CancellationToken cancellationToken)
+    private async Task<bool> FightCoreAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken)
     {
         // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
-        await Runner.Scope.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
         if (_buffs is not null)
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         if (_summons is not null)
             await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         var context = new BossContext(isBoss, name, _player.Player());
         if (For(context) is not { } tactic)
-            return;
-        await Runner.Scope.MarkAsync($"fighting {name}", cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.PullAsync(BossTactics.Fight(tactic, context, killed), cancellationToken).ConfigureAwait(false);
+            return false;
+        await Steps.MarkAsync($"fighting {name}", cancellationToken).ConfigureAwait(false);
+        return await tactic.FightAsync(context, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>The step scope its checkpoints are told in; the one from dependency injection shares the panel's tree.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
+
+    private StepScope? _steps;
 }
 
 /// <summary>Every boss: found, walked up to, fought until dead (Boss.Fight).</summary>
-public sealed class PlainBossTactic : IBossTacticSteps
+public sealed class PlainBossTactic : IBossTactic
 {
     private readonly BossRounds _rounds;
 
@@ -181,21 +172,15 @@ public sealed class PlainBossTactic : IBossTacticSteps
     public bool CanUse(BossContext context) => true;
 
     /// <inheritdoc/>
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => BossRounds.RunAsync(this, context, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Fight(BossContext context, StrongBox<bool> killed)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return _rounds.Fight(context, whenFound: null, killed);
-    }
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) =>
+        _rounds.FightAsync(context, whenFound: null, cancellationToken);
 }
 
 /// <summary>
 /// A boss in an act boss's level (Duriel's, the Council's...): the plain fight, with a town portal opened where the boss is
 /// first seen, out of its reach, to walk into when life runs low and come back with the boss still hurt.
 /// </summary>
-public sealed class PortalFirstBossTactic : IBossTacticSteps
+public sealed class PortalFirstBossTactic : IBossTactic
 {
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -237,20 +222,17 @@ public sealed class PortalFirstBossTactic : IBossTacticSteps
 
     /// <inheritdoc/>
     // (Stage 63: the portal opened where the boss is first seen is awaited, as the town portal is asynchronous.)
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => BossRounds.RunAsync(this, context, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Fight(BossContext context, StrongBox<bool> killed)
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.Fight(context, whenFound: async token =>
+        return _rounds.FightAsync(context, whenFound: async token =>
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
             // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
             if (await _portals.OpenPortalHereAsync(token).ConfigureAwait(false))
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
-        }, killed);
+        }, cancellationToken);
     }
 }
 
@@ -296,23 +278,7 @@ internal sealed class BossRounds
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    public Routine Fight(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(killed);
-        return Routines.Do("", ct => FightCore(context, whenFound, killed, ct));
-    }
-
-    // The Task form of a tactic's fight, for a caller outside a routine: run on a runner of its own (no panel steps).
-    public static async Task<bool> RunAsync(IBossTacticSteps tactic, BossContext context, CancellationToken cancellationToken)
-    {
-        var killed = new StrongBox<bool>();
-        await new RoutineRunner().RunAsync(tactic.Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return killed.Value;
-    }
-
-    private async Task FightCore(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed,
-        CancellationToken cancellationToken)
+    public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
     {
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
@@ -446,7 +412,7 @@ internal sealed class BossRounds
                         continue;
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
                     _proof.Proof($"{name} immune", true);
-                    return;
+                    return false;
                 }
 
                 await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
@@ -467,9 +433,9 @@ internal sealed class BossRounds
         if (lastSeen is null)
         {
             Log($"{name} was not seen.");
-            return;
+            return false;
         }
 
-        killed.Value = _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
+        return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
     }
 }

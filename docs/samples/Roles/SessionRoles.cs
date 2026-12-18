@@ -16,12 +16,6 @@ internal static class SessionRoles
         games.NewGameAsync(cancellationToken: cancellationToken);
     #endregion
 
-    #region INewGamesSteps
-    // A fresh map and a word once in it, as one routine: "a new game" and its phases show under whatever nests it.
-    public static Routine FreshMapThenSay(INewGames games) =>
-        NewGames.Of(games).Then(Routines.Do("in a fresh game", _ => Task.CompletedTask));
-    #endregion
-
     #region IPointSpender
     public static Task LevelledUpAsync(IPointSpender points, CancellationToken cancellationToken) => points.SpendPointsAsync(cancellationToken);
     #endregion

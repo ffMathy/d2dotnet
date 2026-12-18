@@ -52,10 +52,9 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ActivityReporter>();
         services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
-        // The one runner of routines: whoever runs a routine that is not nested in another's runs it here, so the panel's
-        // step and the tree of tasks come from the routines' marks alone, whichever class began it (.claude/rules/flow-and-interrupts.md).
-        services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>(), sp.GetServices<IBetweenSteps>()));
-        services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()) { Scope = sp.GetRequiredService<StepScope>() });
+        // The one step scope: whatever runs outside another run runs in it, so the panel's
+        // step and the tree of tasks come from the checkpoints alone, whichever class began it (.claude/rules/flow-and-interrupts.md).
+        services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>()));
         // Her actions as commands on the bus, with their middleware (.claude/rules/actions-as-commands.md): always there, started
         // on the first command sent.
         AddTheCommands(services);
@@ -259,7 +258,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.GetRequiredService<IWaypointStore>(), player.Player);
         });
         services.TryAddSingleton(sp => new Cinematics(sp.GetRequiredService<GameReader>(), sp.GetRequiredService<IGameInput>(),
-            sp.GetRequiredService<IGameClock>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.GetRequiredService<IGameClock>()) { Steps = sp.Get<StepScope>() });
 
         // The teleport path to a target, landing by landing (stage 69, step 8: was hand-built by Bot), measured on the
         // game's window (the IClientArea AddWindowsGameInput registers), her read as Bot.Player() read her.

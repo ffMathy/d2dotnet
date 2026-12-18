@@ -39,10 +39,10 @@ namespace D2Dotnet.Automation.Town;
 /// </summary>
 public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHere
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its trips when they are not nested in a journey: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
@@ -168,7 +168,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
         }
 
-        await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
         await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         // Out among a pack that waits at the portal: clear of them, at once. (Never back through it: her own portal closes
         // as she comes back by it, diablowiki's Portals; a second was spent looking for it among 9 monsters, and in each of
@@ -190,7 +190,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
         if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing)
         {
-            await Runner.Scope.MarkAsync("into her standing town portal", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("into her standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -212,7 +212,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // run3375 02:06:05: a portal opened among four of the High Council at full life; back through it at 02:06:41 she lost
         // 57 % under the loading screen and left the game, the ninth try driven out.)
         await ClearOfPackCore("away from them before the town portal", "Before the town portal", cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("opening a town portal", cancellationToken).ConfigureAwait(false);
         var from = Player().Area;
         await _roles.Upkeep.Value.DrinkIfNeededAsync(Player(), cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Cursor.ClearCursorAsync(cancellationToken).ConfigureAwait(false);
@@ -260,7 +260,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return false;
 
         var beset = BesetAt(Player().Position);
-        await Runner.Scope.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("through the town portal", cancellationToken).ConfigureAwait(false);
         if (!await EnterTownPortalAsync(from, reach: 12, openAnother: false, which: New, cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not go through the town portal.");
@@ -590,7 +590,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             return;
         }
 
-        await Runner.Scope.MarkAsync(doing, cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(doing, cancellationToken).ConfigureAwait(false);
         // (Stage 29 of the architecture's migration: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])

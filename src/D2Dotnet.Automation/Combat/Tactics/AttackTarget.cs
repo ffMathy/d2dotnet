@@ -10,12 +10,12 @@ namespace D2Dotnet.Automation.Combat;
 // the clock's.
 
 /// <summary>Nothing else to do first: the target attacked. It always handles the tick.</summary>
-public sealed class AttackTarget : IFightTacticSteps
+public sealed class AttackTarget : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly IAttackStrategy _attack;
     private readonly IActivityReporter _reporter;
@@ -37,22 +37,16 @@ public sealed class AttackTarget : IFightTacticSteps
     public int Order => 1700;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-        await Runner.Scope.MarkAsync($"attacking the {session.Name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"attacking the {session.Name}", cancellationToken).ConfigureAwait(false);
         await _attack.AttackAsync(context.Player, context.Target, cancellationToken: cancellationToken).ConfigureAwait(false);
         session.Attacks++;
         session.CastsWithoutDamage++;
         session.MovesWithoutAttack = 0;
-        { result.Value = TacticResult.Handled; return; }
+        return TacticResult.Handled;
     }
 }

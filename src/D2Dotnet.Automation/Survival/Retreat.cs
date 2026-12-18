@@ -29,10 +29,10 @@ namespace D2Dotnet.Automation.Survival;
 /// </summary>
 public sealed partial class Retreat
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs the retreat when it is not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly RetreatOptions _options;
     private readonly IGameClock _clock;
@@ -79,18 +79,14 @@ public sealed partial class Retreat
     /// To town for <paramref name="reason"/>: by town portal, else on foot (none: <see cref="LowLifeException"/>, out of
     /// the game), then healed.
     /// </summary>
-    public Task ToTownAsync(string reason, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(ToTown(reason), cancellationToken: cancellationToken);
+    public async Task ToTownAsync(string reason, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => ToTownCoreAsync(reason, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// <see cref="ToTownAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the portal home (its task <paramref name="reason"/>)
-    /// or the journey on foot nested, then the healer.
-    /// </summary>
-    /// <param name="reason">Why she leaves, in a player's words.</param>
-    public Routine ToTown(string reason)
+    private async Task ToTownCoreAsync(string reason, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(reason);
-        return Routines.Do("", cancellationToken => ToTownCore(reason, cancellationToken));
+        await ToTownCore(reason, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task ToTownCore(string reason, CancellationToken cancellationToken)
@@ -114,13 +110,13 @@ public sealed partial class Retreat
         try
         {
             Log(_logger, $"{reason} Leaving for town.");
-            var home = new StrongBox<bool>();
+            bool home = default;
             if (_player().Area != _traveler.Value.Town)
             {
-                home.Value = await _bus.InvokeAsync<bool>(new TakePortalHome(reason.TrimEnd('.')), cancellationToken).ConfigureAwait(false);
+                home = await _bus.InvokeAsync<bool>(new TakePortalHome(reason.TrimEnd('.')), cancellationToken).ConfigureAwait(false);
             }
 
-            if (home.Value)
+            if (home)
             {
                 Log(_logger, "Back in town through a town portal.");
             }
@@ -138,7 +134,7 @@ public sealed partial class Retreat
             Retreating = false;
         }
 
-        await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
         await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
     }
 

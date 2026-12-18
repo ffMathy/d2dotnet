@@ -18,12 +18,12 @@ namespace D2Dotnet.Automation.Combat;
 // in 4 s while she shot from afar and walked to a shrine. Every such death is 30,720 gold at her level. Maxroll's mercenary guide: her
 // Teleport takes him to where she lands; by players' reports a very short one does not call off one already fighting, so the
 // hop goes the farthest there is, and the line says where he was after it.)
-public sealed class MercenaryRescue : IFightTacticSteps
+public sealed class MercenaryRescue : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     /// <summary>The life (percent) he is taken out below, how many round him are a pack, and how near they count.</summary>
     public const int Below = 50, Pack = 4, Round = 8;
@@ -67,34 +67,28 @@ public sealed class MercenaryRescue : IFightTacticSteps
     public int Order => 560;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, now) = (context.Player, _time.GetUtcNow().UtcDateTime);
         if (now < _notBefore || player.Area.IsTown() || Mercenary() is not { LifePercent: > 0 and < Below } mercenary
             || _monsters.Enemies(mercenary.Position, Round).Count() is var pack && pack < Pack
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player)))
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         var enemies = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Concat(_monsters.Enemies(mercenary.Position, 20)).Select(m => m.Position).Distinct().ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, enemies, _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         _notBefore = now + Between;
-        await Runner.Scope.MarkAsync($"teleporting her mercenary out of {pack} monsters round him", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"teleporting her mercenary out of {pack} monsters round him", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         var off = Mercenary() is { } after ? after.Position.DistanceTo(to) : (double?)null;
         if (off is not <= Beside)
             _notBefore = now + AfterLeft;
         CombatLog.Line(_logger, $"Teleported out for the mercenary (his life {mercenary.LifePercent}%, {pack} monsters round him): "
                                 + (off is { } steps ? steps <= Beside ? "he came along." : $"he is {steps:0} steps from her still." : "he is out of sight."));
-        { result.Value = TacticResult.End("the mercenary out of the pack"); return; }
+        return TacticResult.End("the mercenary out of the pack");
     }
 
     private Monster? Mercenary() => _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);

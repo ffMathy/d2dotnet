@@ -36,13 +36,6 @@ internal static class InteractionRoles
         npcs.TalkToAsync(MonsterId.Akara, speech: 2, cancellationToken);
     #endregion
 
-    #region INpcTalkSteps
-    // A talk to Akara and a word after it, as one routine: "talking to Akara" and its steps show under whatever nests it.
-    public static Routine AkaraThenSay(INpcTalk talk) =>
-        NpcTalks.To(talk, MonsterId.Akara, new System.Runtime.CompilerServices.StrongBox<bool>())
-            .Then(Routines.Do("Akara heard", _ => Task.CompletedTask));
-    #endregion
-
     #region IObjectReach
     // Chests gone for from further off, as a gold run wants.
     public static void Greedy(IObjectReach reach) => reach.ObjectReach = 40;
@@ -51,13 +44,6 @@ internal static class InteractionRoles
     #region IObjectUse
     public static Task<bool> OpenTheCubeChestAsync(IObjectUse objects, IGameState state, CancellationToken cancellationToken) =>
         objects.UseObjectAsync(ObjectId.HoradricCubeChest, until: () => state.Inventory.Find(ItemId.HoradricCube) is not null, cancellationToken: cancellationToken);
-    #endregion
-
-    #region IObjectUseSteps
-    // The same as a routine, a task of the panel's tree with the walk up to the chest and the clicks under it.
-    public static Routine OpenTheCubeChest(IObjectUse objects, IGameState state, StrongBox<bool> opened) =>
-        Routines.Under("opening the chest with the Horadric Cube", ObjectUses.Use(objects, ObjectId.HoradricCubeChest, opened,
-            until: () => state.Inventory.Find(ItemId.HoradricCube) is not null));
     #endregion
 
     #region IObjectTouch

@@ -25,17 +25,3 @@ public interface IInterjection
     /// <summary>Does the errand.</summary>
     Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default);
 }
-
-/// <summary>An <see cref="IInterjection"/> as a routine: a mark before each of its steps (.claude/rules/flow-and-interrupts.md).</summary>
-/// <remarks>
-/// <see cref="IInterjection"/> shipped, so its routine is this interface's. The <see cref="InterjectionRunner"/> nests
-/// <see cref="Run"/> into the walk's own routine, so the panel's tree shows the errand under the walk ("picking up on the way")
-/// and the walk can be ended between two of its steps; <see cref="IInterjection.RunAsync"/> runs it to its end.
-/// </remarks>
-/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="IInterjectionSteps"/></example>
-public interface IInterjectionSteps : IInterjection
-{
-    /// <summary>The errand, a mark before each of its steps.</summary>
-    /// <param name="context">The walk it runs in.</param>
-    Routine Run(InterjectionContext context);
-}

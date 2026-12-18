@@ -17,12 +17,12 @@ namespace D2Dotnet.Automation.Combat;
 // Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
 /// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, a teleport sideways off his line.</summary>
-public sealed class DiabloBeamDodge : IFightTacticSteps
+public sealed class DiabloBeamDodge : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly HazardService _hazards;
     private readonly VitalsHistory _vitals;
@@ -61,13 +61,7 @@ public sealed class DiabloBeamDodge : IFightTacticSteps
     private DateTime Now() => _time.GetUtcNow().UtcDateTime;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -92,13 +86,13 @@ public sealed class DiabloBeamDodge : IFightTacticSteps
             session.LastBeamDodge = Now();
             var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
             Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
-            await Runner.Scope.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
             if (session.BeamDodges == 1)
                 _proof.Proof("out of Diablo's lightning", log: true);
             await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
-        { result.Value = TacticResult.Pass; return; }
+        return TacticResult.Pass;
     }
 }

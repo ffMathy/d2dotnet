@@ -12,16 +12,15 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the refill is the IBeltRefill's (the BeltRefiller), the same call.
 
 /// <summary>Refills the belt from the inventory when no monster is near; not between the hops of a trip by teleport.</summary>
-public sealed class BeltRefillInterjection : IInterjectionSteps
+public sealed class BeltRefillInterjection : IInterjection
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly IBeltRefill _belt;
     private readonly IActivityReporter _reporter;
@@ -53,14 +52,11 @@ public sealed class BeltRefillInterjection : IInterjectionSteps
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it; stage 64: the refill, which opens the inventory, awaited.)</remarks>
     /// <inheritdoc/>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Run(InterjectionContext context)
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do($"{context.Session.Words} (refilling the belt)", cancellationToken => RunCoreAsync(context, cancellationToken));
+        await Steps.MarkAsync($"{context.Session.Words} (refilling the belt)", cancellationToken).ConfigureAwait(false);
+        await RunCoreAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunCoreAsync(InterjectionContext context, CancellationToken cancellationToken)

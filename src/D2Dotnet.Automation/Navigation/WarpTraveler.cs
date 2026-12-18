@@ -33,14 +33,13 @@ namespace D2Dotnet.Automation.Navigation;
 /// <summary>Takes the level warps (stairs, ladders, cave mouths): walked up to and clicked, past what is in the way.</summary>
 public sealed class WarpTraveler
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
@@ -104,18 +103,16 @@ public sealed class WarpTraveler
     /// <param name="fight">Whether to fight on the way.</param>
     /// <param name="entry">Where she came into the level (of two warps, the one away from it is taken).</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Take(step, fight, entry), cancellationToken: cancellationToken);
+    // (The task "the way into …" of the panel's tree: a mark before the walk to the warp and before going through it.)
+    public async Task TakeAsync(RouteStep step, bool fight, Point? entry = null, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => TakeCoreAsync(step, fight, entry, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// <see cref="TakeAsync"/> as a routine, the task "the way into …" of the panel's tree: a mark before the walk to the
-    /// warp and before going through it.
-    /// </summary>
-    /// <param name="step">The route's step: from, to and the map's exits.</param>
-    /// <param name="fight">Whether to fight on the way.</param>
-    /// <param name="entry">Where she came into the level.</param>
-    public Routine Take(RouteStep step, bool fight, Point? entry = null) =>
-        Routines.Under($"the way into {Name(step.To.Id)}", Routines.Do("", cancellationToken => TakeCore(step, fight, entry, cancellationToken)));
+    private async Task TakeCoreAsync(RouteStep step, bool fight, Point? entry, CancellationToken cancellationToken)
+    {
+        using (Steps.Task($"the way into {Name(step.To.Id)}"))
+            await TakeCore(step, fight, entry, cancellationToken).ConfigureAwait(false);
+    }
 
     // What a player calls an area, from the game's strings.
     private string Name(AreaId area) => _data.Localization.NameOf(area);
@@ -132,18 +129,26 @@ public sealed class WarpTraveler
         var tookBeside = false;
         if (!_reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40))
         {
-            var stuck = new StrongBox<NavigationStuckException?>();
+            NavigationStuckException? stuck = null;
             LevelWarp? beside = null;
-            await Runner.Scope.PullAsync(Routines.Under($"walking to the way into {Name(step.To.Id)}", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight), ct)))
-                               .Catching<NavigationStuckException>(stuck, _ => (beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
-                                   .MinBy(w => w.Position.DistanceTo(Player().Position))) is not null), cancellationToken).ConfigureAwait(false);
-            if (stuck.Value is not null && beside is not null)
+            try
+            {
+                using (Steps.Task($"walking to the way into {Name(step.To.Id)}"))
+                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight), cancellationToken).ConfigureAwait(false);
+            }
+            catch (NavigationStuckException e) when ((beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
+                                   .MinBy(w => w.Position.DistanceTo(Player().Position))) is not null)
+            {
+                stuck = e;
+            }
+
+            if (stuck is not null && beside is not null)
             {
                 // No way to the map's spot, a warp beside her (she has just come through it): the stairs from the
                 // Durance of Hate's first level back to Travincal are where she arrives, but the map placed them 180 away
                 // behind walls, and three new games in a row went on it.
                 Log($"No way to {step.To.Id}'s warp at {warp}: taking the one beside her at {beside.Value.Position}.");
-                await Runner.Scope.PullAsync(EnterWarp(beside.Value.Position, step.To.Id, entry), cancellationToken).ConfigureAwait(false);
+                await EnterWarpAsync(beside.Value.Position, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
                 // (One that led elsewhere is not taken again: the Durance's stairs down, five times in a row.)
                 if (Player().Area != step.To.Id)
                     _failedWarps.Add((step.From.Id, beside.Value.Position));
@@ -153,13 +158,15 @@ public sealed class WarpTraveler
 
         if (tookBeside)
             return;
-        await Runner.Scope.MarkAsync($"going through the way into {Name(step.To.Id)}", cancellationToken).ConfigureAwait(false);
-        var failed = new StrongBox<NavigationStuckException?>();
-        await Runner.Scope.PullAsync(EnterWarp(warp, step.To.Id, entry).Catching<NavigationStuckException>(failed, _ => step.Exits.Count > 1), cancellationToken).ConfigureAwait(false);
-        if (failed.Value is { } stall)
+        await Steps.MarkAsync($"going through the way into {Name(step.To.Id)}", cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await EnterWarpAsync(warp, step.To.Id, entry, cancellationToken).ConfigureAwait(false);
+        }
+        catch (NavigationStuckException) when (step.Exits.Count > 1)
         {
             _failedWarps.Add((step.From.Id, warp));
-            ExceptionDispatchInfo.Throw(stall);
+            throw;
         }
     }
 
@@ -169,25 +176,17 @@ public sealed class WarpTraveler
     /// one away from where the player came in, <paramref name="entry"/>: the Forgotten Tower's ladder and stairs),
     /// walked up to and clicked at its selection box (lvlwarp.txt).
     /// </summary>
-    public Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
+    // (Each attempt's fight round her, walk up, obstacles and click, a mark before each.)
+    public async Task EnterWarpAsync(Point around, AreaId destination, Point? entry = null, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => EnterWarpCoreAsync(around, destination, entry, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// <see cref="EnterWarpAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): each attempt's fight round her, walk up,
-    /// obstacles and click, a mark before each.
-    /// </summary>
-    /// <param name="around">Where the map places the warp.</param>
-    /// <param name="destination">Where it leads.</param>
-    /// <param name="entry">Where she came into the level.</param>
-    public Routine EnterWarp(Point around, AreaId destination, Point? entry = null) =>
-        Routines.Do("", cancellationToken => EnterWarpCore(around, destination, entry, cancellationToken));
-
-    private async Task EnterWarpCore(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
+    private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
     {
         var start = Player().Area;
         for (var attempt = 0; attempt < 5; attempt++)
         {
-            await Runner.Scope.PullAsync(_around.ClearAround(), cancellationToken).ConfigureAwait(false);
+            await _around.ClearAroundAsync(cancellationToken).ConfigureAwait(false);
             var grid = _grid.GridHere();
             var warps = _reader.ReadWarps().Where(w => w.Position.DistanceTo(around) <= 40).ToList();
             if (warps.Count == 0)
@@ -231,17 +230,8 @@ public sealed class WarpTraveler
             {
                 if (!obstacle.Applies(context))
                     continue;
-                if (obstacle is IWarpObstacleHandlerSteps steps)
-                {
-                    var cleared = new StrongBox<WarpObstacleOutcome>(WarpObstacleOutcome.Cleared);
-                    await Runner.Scope.PullAsync(steps.Clear(context, cleared), cancellationToken).ConfigureAwait(false);
-                    outcome = cleared.Value;
-                }
-                else
-                {
-                    await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
-                    outcome = await obstacle.ClearAsync(context, cancellationToken).ConfigureAwait(false);
-                }
+                await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
+                outcome = await obstacle.ClearAsync(context, cancellationToken).ConfigureAwait(false);
 
                 if (outcome != WarpObstacleOutcome.Cleared)
                     break;
@@ -268,7 +258,7 @@ public sealed class WarpTraveler
             // (Her mode at the click, for the clicks that take her nowhere: 83 first clicks at the Forgotten Tower's door,
             // each from 8 off just after a teleport, runs 2929 to 2934.)
             var modeAtClick = Player().Mode;
-            await Runner.Scope.MarkAsync($"clicking the way into {Name(destination)}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"clicking the way into {Name(destination)}", cancellationToken).ConfigureAwait(false);
             var clicked = await _clicks.ClickAsync(new UnitRef(UnitType.Tile, warp.Id, aimAt, $"Warp:{warp.Class}", aimAt == warp.Position && box is { IsEmpty: false } b ? b.Centre : null, (0, -40)), cancellationToken: cancellationToken).ConfigureAwait(false);
             if (clicked)
             {
@@ -298,9 +288,7 @@ public sealed class WarpTraveler
     // 2026: "we should never chicken out just based on predictions"; she leaves on what is taken from her, not on a forecast).
     private async Task WayIn(Point warp, AreaId destination, CancellationToken cancellationToken = default)
     {
-        var left = new StrongBox<ThreatReport>(ThreatReport.None);
-        await Runner.Scope.PullAsync(_around.ClearWayIn(warp, left), cancellationToken).ConfigureAwait(false);
-        if (left.Value is { Grade: ThreatGrade.Deadly } guarded)
+        if (await _around.ClearWayInAsync(warp, cancellationToken).ConfigureAwait(false) is { Grade: ThreatGrade.Deadly } guarded)
             NavigationLog.Line(_logger, $"The way into {destination} is still guarded ({guarded.Reason}): taking it all the same.");
     }
 

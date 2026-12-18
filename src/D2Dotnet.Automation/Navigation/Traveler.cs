@@ -29,8 +29,8 @@ public sealed class TravelState
 {
     private readonly Traveler _traveler;
 
-    // The journey's runner: a leg run on its own runs on it, so the panel hears its steps as when it is nested in the journey.
-    internal RoutineRunner Runner => _traveler.Runner;
+    // The journey's step scope: a leg's checkpoints and tasks are told in it, as the journey's.
+    internal StepScope Steps => _traveler.Steps;
 
     /// <summary>A hop of <paramref name="traveler"/>'s journey to <paramref name="area"/>.</summary>
     /// <param name="traveler">The journey (its town, and the journey to another level first).</param>
@@ -71,12 +71,6 @@ public sealed class TravelState
     public Task TravelFirstToAsync(AreaId area, CancellationToken cancellationToken = default) =>
         _traveler.TravelAsync(area, Fight, cancellationToken);
 
-    /// <summary>
-    /// <see cref="TravelFirstToAsync"/> as a routine: the journey to <paramref name="area"/>, a task under this one in the
-    /// panel's tree ("going to the Rogue Encampment"), its hops' marks coming through.
-    /// </summary>
-    /// <param name="area">Where to go first.</param>
-    public Routine TravelFirstTo(AreaId area) => _traveler.Travel(area, Fight);
 }
 
 /// <summary>
@@ -98,52 +92,16 @@ public interface ITravelLeg
     Task<bool> TryTravelAsync(TravelState state, CancellationToken cancellationToken = default);
 }
 
-/// <summary>
-/// A leg of a journey as a routine (<see cref="Routine"/>): a mark before each of its steps, so the journey can be ended
-/// between two and the panel's tree shows what the leg is doing under "going to …".
-/// </summary>
-/// <remarks>
-/// <see cref="ITravelLeg"/> shipped, so a leg made of steps implements this beside it; <see cref="ITravelLeg.TryTravelAsync"/>
-/// then runs <see cref="Take"/> to its end (<see cref="TravelLegSteps.RunAsync"/>). The <see cref="Traveler"/> takes a leg's
-/// routine when it has one, so its marks are the journey's.
-/// </remarks>
-/// <example><code source="../../../docs/samples/Roles/MovementRoles.cs" region="ITravelLegSteps"/></example>
-public interface ITravelLegSteps : ITravelLeg
-{
-    /// <summary>The leg as a routine: <paramref name="took"/> is set when it took her on (the hop is done).</summary>
-    /// <param name="state">The hop.</param>
-    /// <param name="took">Set to true when the leg took her on; left false to try the next leg.</param>
-    Routine Take(TravelState state, StrongBox<bool> took);
-}
-
-/// <summary>Runs a leg's routine for its <see cref="ITravelLeg.TryTravelAsync"/>.</summary>
-public static class TravelLegSteps
-{
-    /// <summary>Runs <paramref name="leg"/>'s routine to its end: true when it took her on.</summary>
-    /// <param name="leg">The leg.</param>
-    /// <param name="state">The hop.</param>
-    /// <param name="cancellationToken">The host's token.</param>
-    public static async Task<bool> RunAsync(ITravelLegSteps leg, TravelState state, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(leg);
-        ArgumentNullException.ThrowIfNull(state);
-        var took = new StrongBox<bool>();
-        await state.Runner.RunAsync(leg.Take(state, took), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return took.Value;
-    }
-}
-
 /// <summary>Goes from level to level, act to act, by the first leg of a hop that takes her on.</summary>
-public sealed class Traveler : ITravelerSteps
+public sealed class Traveler : ITraveler
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
     /// <summary>The hops a journey may take before it is given up.</summary>
     public const int MaxHops = 40;
@@ -158,8 +116,8 @@ public sealed class Traveler : ITravelerSteps
     /// <param name="player">Her, read afresh at a safe point (stage 69, step 8: was the ILegacyMovement seam's).</param>
     /// <param name="act">The act's map (its town).</param>
     /// <param name="legs">The kinds of leg.</param>
-    /// <param name="walker">The walk <see cref="GoToAsync"/> takes (late: the walk asks the travel's flag); none when it is not asked.</param>
-    /// <param name="grid">The level's grid round her, for <see cref="GoToAsync"/>.</param>
+    /// <param name="walker">The walk <see cref="GoToNamedAsync(Point, int, string, Func{bool}?, CancellationToken)"/> takes (late: the walk asks the travel's flag); none when it is not asked.</param>
+    /// <param name="grid">The level's grid round her, for <see cref="GoToNamedAsync(Point, int, string, Func{bool}?, CancellationToken)"/>.</param>
     public Traveler(HeartbeatPlayer player, IActMap act, IEnumerable<ITravelLeg> legs, Lazy<IWalker>? walker = null, IPlayerGrid? grid = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -212,57 +170,48 @@ public sealed class Traveler : ITravelerSteps
     // (Stage 69, step 15: the SampleBot's Bot.GoToAsync, moved verbatim: the walk with the fight on the way, in the grid of
     // her level (the bot's GridHere, the IPlayerGrid's), under the travel flag.)
     public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(GoTo(target, arriveWithin, "", until), cancellationToken: cancellationToken);
+        GoToNamedAsync(target, arriveWithin, "", until, cancellationToken);
 
-    /// <inheritdoc/>
-    public Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null)
+    /// <summary><see cref="GoToAsync(Point, int, Func{bool}?, CancellationToken)"/>, the spot named by <paramref name="what"/> on the panel.</summary>
+    /// <param name="target">Where to.</param>
+    /// <param name="arriveWithin">How near counts as there.</param>
+    /// <param name="what">What is there, by name; empty: what stands at the spot.</param>
+    /// <param name="until">Ends the walk early when it holds.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    /// <exception cref="InvalidOperationException">The traveller was made without a walk or a grid.</exception>
+    public async Task GoToNamedAsync(Point target, int arriveWithin, string what, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => GoToNamedCoreAsync(target, arriveWithin, what, until, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    private async Task GoToNamedCoreAsync(Point target, int arriveWithin, string what, Func<bool>? until, CancellationToken cancellationToken)
     {
         var walker = _walker?.Value ?? throw new InvalidOperationException("GoTo needs the traveller's walk.");
         var grid = _grid ?? throw new InvalidOperationException("GoTo needs the traveller's grid.");
-        return Routines.Do("", cancellationToken => GoToCore(walker, grid, target, arriveWithin, what, until, cancellationToken));
-    }
-
-    private async Task GoToCore(IWalker walker, IPlayerGrid grid, Point target, int arriveWithin, string what, Func<bool>? until,
-        CancellationToken cancellationToken)
-    {
         // (Stage 32: the travel flag is the Traveler's.)
         using (AsTraveller())
         {
-            await Runner.Scope.PullAsync(Walks.To(walker, grid.GridHere(), target, arriveWithin, fight: true, until, what is { Length: > 0 } ? what : null), cancellationToken).ConfigureAwait(false);
+            await walker.WalkToAsync(grid.GridHere(), target, arriveWithin, fight: true, until, what is { Length: > 0 } ? what : null, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>Goes to <paramref name="area"/> through the act's exits, fighting what comes near on the way when asked.</summary>
-    public async Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
+    public async Task TravelToAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        await Steps.RunAsync(ct => TravelToCoreAsync(area, fight, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+    private async Task TravelToCoreAsync(AreaId area, bool fight, CancellationToken cancellationToken)
     {
         using (AsTraveller())
             await TravelAsync(area, fight, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc/>
-    public Routine TravelTo(AreaId area, bool fight = true) => Routines.Do("", cancellationToken => TravelToCore(area, fight, cancellationToken));
-
-    private async Task TravelToCore(AreaId area, bool fight, CancellationToken cancellationToken)
+    // The journey itself (the flag already set), the task "going to …" of the panel's tree: a mark at each hop, the legs'
+    // own steps under it. A leg's journey to another level first comes back here, as a task under the outer one.
+    internal async Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default)
     {
-        using (AsTraveller())
-        {
-            await Runner.Scope.PullAsync(Travel(area, fight), cancellationToken).ConfigureAwait(false);
-        }
+        using (Steps.Task($"going to {Name(area)}"))
+            await TravelCore(area, fight, cancellationToken).ConfigureAwait(false);
     }
-
-    // The journey itself (the flag already set): a leg's journey to another level first comes back here, as a task under
-    // the outer one.
-    internal Task TravelAsync(AreaId area, bool fight = true, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Travel(area, fight), cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// The journey to <paramref name="area"/> as a routine, the task "going to …" of the panel's tree: a mark at each hop,
-    /// the legs' own steps under it. (Without the travel flag: <see cref="TravelToAsync"/> sets it.)
-    /// </summary>
-    /// <param name="area">Where to.</param>
-    /// <param name="fight">Whether what comes near on the way is fought.</param>
-    public Routine Travel(AreaId area, bool fight = true) =>
-        Routines.Under($"going to {Name(area)}", Routines.Do("", cancellationToken => TravelCore(area, fight, cancellationToken)));
 
     private async Task TravelCore(AreaId area, bool fight, CancellationToken cancellationToken)
     {
@@ -272,7 +221,7 @@ public sealed class Traveler : ITravelerSteps
             if (++hops > MaxHops)
                 throw new AutomationStoppedException($"Travelling to {area} takes too many steps.");
             // (A hop is a safe point: the journey can be ended between two.)
-            await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
             var here = _player.Player().Area;
             var entry = _player.Player().Position; // where the player came into the level (the way back is there)
             var state = new TravelState(this, area, fight, here, entry, hops);
@@ -280,15 +229,8 @@ public sealed class Traveler : ITravelerSteps
             var took = false;
             foreach (var leg in _legs)
             {
-                // (A leg made of steps: its marks are the journey's, so it can be ended between two.)
-                if (leg is ITravelLegSteps steps)
-                {
-                    var taken = new StrongBox<bool>();
-                    await Runner.Scope.PullAsync(steps.Take(state, taken), cancellationToken).ConfigureAwait(false);
-                    took = taken.Value;
-                }
-                else
-                    took = await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false);
+                // (Its marks are the journey's, so it can be ended between two.)
+                took = await leg.TryTravelAsync(state, cancellationToken).ConfigureAwait(false);
                 if (took)
                     break;
             }

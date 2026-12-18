@@ -49,10 +49,10 @@ public interface IBuffStrategy
 /// <summary>The profile's buffs, each cast on herself when its state is missing.</summary>
 public sealed class ProfileBuffs : IBuffStrategy
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly SkillMana _mana;
@@ -154,7 +154,7 @@ public sealed class ProfileBuffs : IBuffStrategy
                 _ => $"{name} wore off",
             };
             var cast = false;
-            await Runner.StepAsync($"putting on {name}", async ct =>
+            await Steps.StepAsync($"putting on {name}", async ct =>
             {
                 if (cast = await _cast.AtSelfAsync(_player.Player(), buff.Skill, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false))
                     await _clock.UntilAsync(() => _player.Player().HasState(buff.State), TakeHold, "ProfileBuffs.KeepUp", ct).ConfigureAwait(false);
@@ -187,7 +187,7 @@ public sealed class ProfileBuffs : IBuffStrategy
             return;
         var name = SkillWords.Of(aura);
         var held = false;
-        await Runner.StepAsync($"holding {name}", async ct => held = await _cast.HoldAsync(me, aura, ct).ConfigureAwait(false),
+        await Steps.StepAsync($"holding {name}", async ct => held = await _cast.HoldAsync(me, aura, ct).ConfigureAwait(false),
             $"{name} is her aura, up only while it is her right skill", cancellationToken).ConfigureAwait(false);
         if (held)
         {

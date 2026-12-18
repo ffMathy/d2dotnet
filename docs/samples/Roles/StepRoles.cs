@@ -16,21 +16,6 @@ internal static class StepRoles
     public static void AfterResize(IAimCalibration aim) => aim.Calibrate();
     #endregion
 
-    #region IBetweenSteps
-    // Between two steps: before a walk, a look at the belt; when it wants filling, the refill is offered as a step of its own.
-    public sealed class BeltBetweenSteps(Func<bool> beltWantsFilling, Func<CancellationToken, Task> refill) : IBetweenSteps
-    {
-        public int Order => 10;
-
-        public ValueTask AtAsync(StepPoint point, CancellationToken cancellationToken)
-        {
-            if (point.Next.Kind == StepKind.Walk && beltWantsFilling())
-                point.Offer("filling the belt", refill, Urgency.AfterTask);
-            return ValueTask.CompletedTask;
-        }
-    }
-    #endregion
-
     #region IClientArea
     public static (int X, int Y) CentreOf(IClientArea window)
     {

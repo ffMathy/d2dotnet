@@ -29,7 +29,7 @@ namespace D2Dotnet.Automation.Navigation;
 // hidden wall, the mercenary, a side step, giving up), the else-ifs after a failed step, is the StuckChain's handlers,
 // moved verbatim; the spots teleported over a hidden wall from are the session's OverWalls (was a local here).
 // Stage 61: the walk is asynchronous (WalkToAsync): the interjections, the hops, the steps on foot and the stuck chain
-// awaited, a token passed down; the trip's time in casts is a StrongBox the hops add to (an async method takes no ref).
+// awaited, a token passed down; the trip's time in casts is a TripCastTime the hops add to (an async method takes no ref).
 // What it still called synchronously then was not that stage's (the fight on the way and the doors' object click, seams).
 // Stage 69 (step 11): the ILegacyWalk seam is retired. The spot's name is the ISpotDescriber's (the SpotDescriber), the
 // cursor the ICursorClearer's (the InventoryKeeper), the spots passed the LevelExplorer's (through Lazy: it walks with
@@ -43,16 +43,15 @@ namespace D2Dotnet.Automation.Navigation;
 /// Walks along the level's paths to a spot, a few subtiles at a time (or by teleport along the teleport path), running
 /// the interjections at each step when fighting, and getting round what blocks her.
 /// </summary>
-public sealed partial class Walker : IWalkerSteps
+public sealed partial class Walker : IWalker
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
 
@@ -191,17 +190,9 @@ public sealed partial class Walker : IWalkerSteps
     /// <param name="cancellationToken">Ends the waits early.</param>
     public Task WalkToAsync(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null,
         CancellationToken cancellationToken = default) =>
-        // (The until both inside the rounds, as ever, and as the runner's reason to end at a mark.)
-        Runner.RunAsync(Routines.Do("", ct => WalkCore(grid ?? throw new ArgumentNullException(nameof(grid)), target, arriveWithin, fight, until, what, ct)),
+        // (The until both inside the rounds, as ever, and as the run's reason to end at a mark.)
+        Steps.RunAsync(ct => WalkCore(grid ?? throw new ArgumentNullException(nameof(grid)), target, arriveWithin, fight, until, what, ct),
             until is null ? null : () => until() ? "what the walk was for came about" : null, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Walk(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until = null, string? what = null)
-    {
-        ArgumentNullException.ThrowIfNull(grid);
-        Routine walk = Routines.Do("", cancellationToken => WalkCore(grid, target, arriveWithin, fight, until, what, cancellationToken));
-        return until is null ? walk : walk.Until(until);
-    }
 
     private async Task WalkCore(MapGrid grid, Point target, int arriveWithin, bool fight, Func<bool>? until, string? what,
         CancellationToken cancellationToken)
@@ -313,13 +304,13 @@ public sealed partial class Walker : IWalkerSteps
         return next;
     }
 
-    // The walk's rounds as a routine (.claude/rules/flow-and-interrupts.md): a mark at the head of each, where the RoutineRunner asks
+    // The walk's rounds (.claude/rules/flow-and-interrupts.md): a mark at the head of each, where the walk's run asks
     // whether the walk ends early (its until). A round is a look round, the path, and a hop or a few steps.
     private async Task WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         CancellationToken cancellationToken)
     {
         var target = session.Target;
-        await Runner.Scope.MarkAsync(session.Words, cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync(session.Words, cancellationToken).ConfigureAwait(false);
         await _cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         _panels.ClosePanels();
         var near = 0;
@@ -333,7 +324,7 @@ public sealed partial class Walker : IWalkerSteps
         // (The spots she teleported over a wall the map does not show from, the Flayer Jungle's 90 minutes of it: the
         // session's OverWalls, stage 31.)
         var hops = 0;
-        var teleportMs = new StrongBox<double>(0.0);
+        var teleportMs = new TripCastTime();
         DateTime? hopsSince = null;
         // (Stage 50: the blink that hopped on this trip, whose line sums it up.)
         var hopper = _teleport;
@@ -341,12 +332,12 @@ public sealed partial class Walker : IWalkerSteps
         {
             while (Player().Position.DistanceTo(target) > arriveWithin)
             {
-                await Runner.Scope.MarkAsync(session.Words, cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync(session.Words, cancellationToken).ConfigureAwait(false);
                 // (Stage 69, step 11: was ILegacyWalk.NotePassing's body in Bot.Walker.cs.)
                 if (_explorer.Value.Exploring)
                     _explorer.Value.NotePassing(Player().Position);
                 hopper?.NotePart("the round before it over");
-                await Runner.Scope.MarkAsync($"{session.Words} (looking round)", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"{session.Words} (looking round)", cancellationToken).ConfigureAwait(false);
                 // A click near an NPC can open their dialog, which then takes the clicks: close it.
                 if (_reader.ReadMenus().IsAnyPanelOpen)
                     _panels.ClosePanels();
@@ -364,14 +355,14 @@ public sealed partial class Walker : IWalkerSteps
                 {
                     using var aside = hopper?.Aside("pick-ups, chests and fights on the way");
                     // (Their marks are the walk's: the tree shows the errand under the walk.)
-                    await Runner.Scope.PullAsync(_interjections.Run(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player()))), cancellationToken).ConfigureAwait(false);
+                    await _interjections.RunAsync(new InterjectionContext(this, session, () => _walkState.Travelling && TeleportTravel(Player())), cancellationToken).ConfigureAwait(false);
                 }
 
                 hopper?.NotePart("looking round");
                 // A click can take a portal or stairs on the way (a town portal left standing): the walk is over.
                 if (grid.LevelAt(Player().Position) is null)
                     return;
-                await Runner.Scope.MarkAsync($"{session.Words} (finding the path)", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"{session.Words} (finding the path)", cancellationToken).ConfigureAwait(false);
 
                 // Doors in sight count as passable (the map holds a closed door as solid; it is opened on the way).
                 foreach (var door in _reader.ReadObjects().Where(o => o.IsDoor))
@@ -461,7 +452,7 @@ public sealed partial class Walker : IWalkerSteps
 
                 // Travelling with Teleport and the mana for it: hops along the path past the packs (walking, every pack on the
                 // way was fought, and those of the Outer Steppes and the Plains of Despair sent her to town every try).
-                await Runner.Scope.MarkAsync($"{session.Words} (teleporting)", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"{session.Words} (teleporting)", cancellationToken).ConfigureAwait(false);
                 // Her life looked at before every hop, as at every step on foot. (The walk on foot and the fights looked, the
                 // hops never: in the Plains of Despair three Burning Souls took her from 100% to nothing in 5 s of hops, with
                 // not a potion drunk and the game not left.)
@@ -534,7 +525,7 @@ public sealed partial class Walker : IWalkerSteps
                 if (fight && path.Count > TeleportHop && TeleportTravel(Player()) && _rest?.Value is { } rest)
                 {
                     hopper?.NotePart("the landing looked at");
-                    await Runner.Scope.MarkAsync($"{session.Words} (filling up before the next hop)", cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"{session.Words} (filling up before the next hop)", cancellationToken).ConfigureAwait(false);
                     if (await rest.RestBeforeHopAsync(Hopper().Skill, cancellationToken).ConfigureAwait(false))
                     {
                         hopper?.NotePart("a rest", stop: true);
@@ -542,7 +533,7 @@ public sealed partial class Walker : IWalkerSteps
                     }
 
                     hopper?.NotePart("whether to rest");
-                    await Runner.Scope.MarkAsync($"{session.Words} (teleporting)", cancellationToken).ConfigureAwait(false);
+                    await Steps.MarkAsync($"{session.Words} (teleporting)", cancellationToken).ConfigureAwait(false);
                 }
 
                 // Along the teleport path first (over walls, water and the void: the hops a cast reaches); a hop that
@@ -601,17 +592,14 @@ public sealed partial class Walker : IWalkerSteps
 
                 var step = path[Math.Min(WalkMobility.StepLength, path.Count - 1)];
                 using (Timed("a door on the way"))
-                    await Runner.Scope.PullAsync(_doors.OpenInWay(path), cancellationToken).ConfigureAwait(false);
+                    await _doors.OpenInWayAsync(path, cancellationToken).ConfigureAwait(false);
                 hopper?.NotePart("a door on the way");
                 // (The panel tells the walk in words; the spot and the steps left are for the hang probe.)
-                await Runner.Scope.MarkAsync($"{session.Words}{(session.Round is { } round ? $", round {round}" : "")}", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"{session.Words}{(session.Round is { } round ? $", round {round}" : "")}", cancellationToken).ConfigureAwait(false);
                 _reporter.Where = $"moving to {step}, {path.Count} steps left, at {Player().Position}";
                 refusal = hops > 0 ? WhyOnFoot() : "";
                 // (Its strides come through as safe points: a walk is stopped between two of them, not only between rounds.)
-                var moved = new StrongBox<bool>();
-                var strides = _walk.FollowPath(path, WalkMobility.StepLength, moved, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null);
-                await Runner.Scope.PullAsync(strides, cancellationToken).ConfigureAwait(false);
-                if (moved.Value)
+                if (await _walk.FollowPathAsync(path, WalkMobility.StepLength, fight && (!_walkState.Travelling || !TeleportTravel(Player())) ? _threats.MonsterToFight : null, cancellationToken).ConfigureAwait(false))
                 {
                     session.Failures = 0;
                     hopper?.NotePart("steps on foot");
@@ -622,7 +610,7 @@ public sealed partial class Walker : IWalkerSteps
                     // (Stage 31: a closed door, a hidden wall, the mercenary, a side step, and at the tenth failed step
                     // giving up: the StuckChain's handlers, as the else-ifs here were.)
                     ++session.Failures;
-                    await Runner.Scope.PullAsync(_stuck.Resolve(new StuckContext(grid, session, path), new StrongBox<StuckResolution>()), cancellationToken).ConfigureAwait(false);
+                    await _stuck.ResolveAsync(new StuckContext(grid, session, path), cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a step that failed");
                 }
             }
@@ -632,7 +620,7 @@ public sealed partial class Walker : IWalkerSteps
             if (hops > 0 && hopsSince is not null)
             {
                 // (Stage 28: the line and the telemetry are the TeleportMobility's; stage 50: the blink's that hopped.)
-                hopper.EndTrip(target, hops, teleportMs.Value);
+                hopper.EndTrip(target, hops, teleportMs.Ms);
             }
         }
     }

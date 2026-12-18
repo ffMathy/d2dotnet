@@ -19,63 +19,15 @@ internal static class CombatRoles
         bosses.FightAsync(m => m.IsEnemy && m.Type == MonsterType.SuperUnique, "the Countess", cancellationToken);
     #endregion
 
-    #region IBossFightSteps
-    // The Countess and her drop as one routine: the tactic's walks and rounds show under "fighting the Countess".
-    public static Routine KillTheCountessThenLoot(IBossFight bosses, INearbyLoot loot, StrongBox<bool> killed) =>
-        BossFights.Of(bosses, m => m.IsEnemy && m.Type == MonsterType.SuperUnique, "the Countess", killed)
-            .Then(Routines.Do("picking up her runes", cancellationToken => loot.PickUpNearbyAsync(cancellationToken)));
-    #endregion
-
     #region IMonsterFight
     public static Task FightForAMinuteAsync(IMonsterFight fight, Monster target, CancellationToken cancellationToken) =>
         fight.FightAsync(target.Id, seconds: 60, cancellationToken);
-    #endregion
-
-    #region IMonsterFightSteps
-    // The same minute as a routine: "fighting the Flayer" with a mark a round, then the pick-up, both under one task.
-    public static Routine FightThenLoot(IMonsterFight fight, INearbyLoot loot, Monster target) =>
-        Routines.Under("the Flayer by the waypoint", Fights.With(fight, target.Id, seconds: 60)
-            .Then(Routines.Do("picking up what it dropped", loot.PickUpNearbyAsync)));
     #endregion
 
     #region INearbyFight
     // What is within 25 subtiles, the elites only.
     public static Task ElitesAsync(INearbyFight fight, CancellationToken cancellationToken) =>
         fight.FightNearbyAsync(25, worth: m => m.IsElite, cancellationToken);
-    #endregion
-
-    #region IFightTacticSteps
-    // A tactic of two steps: away from a monster that is too close, then a breath for her mana. Each step is a checkpoint, so
-    // the panel says what she does and the fight can be ended between the two.
-    public sealed class StepBackThenBreathe(IMovement movement, IGameClock clock) : IFightTacticSteps
-    {
-        private readonly StepScope _steps = new();
-
-        public int Order => 1700;
-
-        public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-            TacticTries.RunAsync(this, context, new RoutineRunner(), cancellationToken);
-
-        public Routine Try(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result) => cancellationToken => Steps(context, result, cancellationToken);
-
-        private async Task Steps(FightContext context, System.Runtime.CompilerServices.StrongBox<TacticResult> result, CancellationToken cancellationToken)
-        {
-            var (player, target) = (context.Player, context.Target);
-            if (player.Position.DistanceTo(target.Position) > 5)
-                return;
-            await _steps.MarkAsync($"stepping back from the {context.Session.Name}", cancellationToken);
-            var away = new Point(player.Position.X * 2 - target.Position.X, player.Position.Y * 2 - target.Position.Y);
-            await movement.MoveToAsync(away, cancellationToken: cancellationToken);
-            await _steps.MarkAsync("a breath for her mana", cancellationToken);
-            await clock.DelayAsync(TimeSpan.FromMilliseconds(200), "breath", cancellationToken);
-            result.Value = TacticResult.Handled;
-        }
-    }
-    #endregion
-
-    #region INearbyFightSteps
-    // The same as a routine: each elite's fight a task of the tree, the whole ended between two of them when asked.
-    public static Routine Elites(INearbyFight fight) => NearbyFights.Within(fight, 25, worth: m => m.IsElite);
     #endregion
 
     #region ICharacterProfileProvider
@@ -158,33 +110,6 @@ public sealed class AndarielTactic(IMonsterFight fight, IGameState state) : IBos
         while (state.Monsters.FirstOrDefault(m => m.IsEnemy && context.IsBoss(m)) is { } boss)
             await fight.FightAsync(boss.Id, seconds: 60, cancellationToken);
         return true;
-    }
-}
-#endregion
-
-#region IBossTacticSteps
-// Andariel's tactic as a routine: a mark a round, so the panel shows each and she may be broken off between them.
-public sealed class AndarielSteps(IMonsterFight fight, IGameState state) : IBossTacticSteps
-{
-    public int Priority => 20;
-
-    public bool CanUse(BossContext context) => context.Player.Area == AreaId.CatacombsLevel4;
-
-    public Routine Fight(BossContext context, StrongBox<bool> killed) => cancellationToken => Rounds(context, killed, cancellationToken);
-
-    public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
-    {
-        var killed = new StrongBox<bool>();
-        await new RoutineRunner().RunAsync(Fight(context, killed), cancellationToken: cancellationToken);
-        return killed.Value;
-    }
-
-    private async Task Rounds(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
-    {
-        while (state.Monsters.FirstOrDefault(m => m.IsEnemy && context.IsBoss(m)) is { } boss)
-            await Fights.With(fight, boss.Id, seconds: 60)(cancellationToken);
-
-        killed.Value = true;
     }
 }
 #endregion

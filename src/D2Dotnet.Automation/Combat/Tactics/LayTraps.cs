@@ -17,12 +17,12 @@ namespace D2Dotnet.Automation.Combat;
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>A trapper lays her traps by the target and waits nearby.</summary>
-public sealed class LayTraps : IFightTacticSteps
+public sealed class LayTraps : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly SkillMana _mana;
@@ -60,36 +60,30 @@ public sealed class LayTraps : IFightTacticSteps
     public static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(150);
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var profile = _profiles.For(context.Player);
         if (profile.Style.Kind != CombatKind.Trapper)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (TrapPlacement.SkillFrom(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
                 && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)) is not { } trap
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var missing = TrapPlacement.Missing(trap, spot, _reader.ReadMonsters(), profile.Style.Traps);
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {
-            await Runner.Scope.MarkAsync($"laying {name} traps by the {session.Name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"laying {name} traps by the {session.Name}", cancellationToken).ConfigureAwait(false);
             var laid = 0;
             while (laid < missing && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
                 laid++;
             // (Stage 49: none laid, the cast refused: the attack's own rules, not an attack counted for nothing, fight after
             // fight.)
             if (laid == 0)
-                { result.Value = TacticResult.Pass; return; }
+                return TacticResult.Pass;
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it.");
         }
         else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
@@ -97,17 +91,17 @@ public sealed class LayTraps : IFightTacticSteps
         {
             // (Stage 49: her traps all laid, an attack besides them thrown while they work, the trap Assassin's Fire Blast
             // beside her Wake of Fire: AttackTarget's, whose choice leaves the traps out.)
-            { result.Value = TacticResult.Pass; return; }
+            return TacticResult.Pass;
         }
         else
         {
-            await Runner.Scope.MarkAsync($"waiting by her {name} traps while they hit the {session.Name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"waiting by her {name} traps while they hit the {session.Name}", cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(Wait, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         session.FirstCast ??= (_clock.Time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
         session.Attacks++;
         session.MovesWithoutAttack = 0;
-        { result.Value = TacticResult.Handled; return; }
+        return TacticResult.Handled;
     }
 }

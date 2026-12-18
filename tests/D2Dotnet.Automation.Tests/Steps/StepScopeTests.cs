@@ -77,77 +77,11 @@ public sealed class StepScopeTests
     }
 
     [Fact]
-    public async Task A_routine_s_until_ends_the_awaited_steps_inside_it_at_their_next_checkpoint()
+    public async Task A_run_of_the_scope_breaks_off_from_a_checkpoint_of_another_scope_inside_it()
     {
         var scope = new StepScope();
-        var arrived = false;
-        var after = false;
-        var next = false;
-        var walk = Routines.Do("", async ct =>
-        {
-            await scope.MarkAsync("walking", ct);
-            arrived = true;
-            await scope.MarkAsync("still walking", ct);
-            after = true;
-        }).Until(() => arrived).Then(Routines.Do("", _ => { next = true; return Task.CompletedTask; }));
-
-        var marks = await scope.RunAsync(ct => scope.PullAsync(walk, ct));
-
-        Assert.True(marks.Done);
-        Assert.False(after);
-        Assert.True(next);
-    }
-
-    [Fact]
-    public async Task What_runs_between_steps_runs_at_each_checkpoint_and_not_inside_itself()
-    {
-        var done = new List<string>();
-        StepScope? scope = null;
-        var potion = new Between(async (point, ct) =>
-        {
-            done.Add($"potion before {point.Next.Doing}");
-            // Its own checkpoint does not drink again.
-            await scope!.MarkAsync("drinking", ct);
-        });
-        scope = new StepScope(null, [potion]);
-        await scope.RunAsync(async ct =>
-        {
-            await scope.MarkAsync(new Checkpoint("casting") { Kind = StepKind.Attack }, ct);
-            done.Add("cast");
-        });
-        Assert.Equal(["potion before casting", "cast"], done);
-    }
-
-    [Fact]
-    public async Task An_offered_step_runs_at_the_next_checkpoint_or_after_its_task()
-    {
-        var done = new List<string>();
-        var scope = new StepScope();
-        await scope.RunAsync(async ct =>
-        {
-            using (scope.Task("walking to the boss"))
-            {
-                scope.Offer("opening the chest", _ => Add(done, "chest"), Urgency.AfterTask);
-                scope.Offer("picking up the Ring", _ => Add(done, "ring"));
-                await scope.MarkAsync("a stride", ct);
-                done.Add("stride");
-                await scope.MarkAsync("another stride", ct);
-                done.Add("another");
-            }
-
-            await scope.MarkAsync("fighting the boss", ct);
-            done.Add("fight");
-        });
-        Assert.Equal(["ring", "stride", "another", "chest", "fight"], done);
-    }
-
-    [Fact]
-    public async Task A_routine_run_in_the_scope_breaks_off_from_a_checkpoint_of_another_scope_inside_it()
-    {
-        var scope = new StepScope();
-        var runner = new RoutineRunner { Scope = scope };
         var stop = false;
-        var result = await runner.RunAsync(ct => Marks(scope, () => stop = true, ct), () => stop ? "a higher wish" : null);
+        var result = await scope.RunAsync(ct => Marks(scope, () => stop = true, ct), () => stop ? "a higher wish" : null);
         Assert.True(result.BrokenOff);
         Assert.Equal("a higher wish", result.Why);
     }
@@ -159,19 +93,6 @@ public sealed class StepScopeTests
         // A scope of its own inside the run: its checkpoint is the run's.
         await new StepScope().MarkAsync("a stride", cancellationToken);
         throw new InvalidOperationException("ran past the break-off");
-    }
-
-    private static Task Add(List<string> done, string what)
-    {
-        done.Add(what);
-        return Task.CompletedTask;
-    }
-
-    private sealed class Between(Func<StepPoint, CancellationToken, Task> at) : IBetweenSteps
-    {
-        public int Order => 0;
-
-        public async ValueTask AtAsync(StepPoint point, CancellationToken cancellationToken) => await at(point, cancellationToken);
     }
 
     private sealed class Reporter(List<string> told) : D2Dotnet.Automation.Diagnostics.IActivityReporter

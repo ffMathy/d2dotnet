@@ -82,6 +82,6 @@ public sealed class TeleportMobility : CastBlinkMobility
     /// <param name="ms">The trip's time in casts that moved her, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public Task<bool> TimedTeleportAsync(Point to, StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default) =>
+    public Task<bool> TimedTeleportAsync(Point to, TripCastTime ms, bool raw = false, CancellationToken cancellationToken = default) =>
         TimedHopAsync(to, ms, raw, cancellationToken);
 }

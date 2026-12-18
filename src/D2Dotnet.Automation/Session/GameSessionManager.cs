@@ -36,12 +36,12 @@ namespace D2Dotnet.Automation.Session;
 /// pauselayouthd.json: the buttons are a table at the window's centre from 340 above it, rows 140 high: Options, Save and
 /// Exit Game (130 above the centre), Return to Game.
 /// </remarks>
-public sealed partial class GameSessionManager : INewGamesSteps
+public sealed partial class GameSessionManager : INewGames
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs the new games when they are not nested in another routine: the one runner from dependency injection; left unset, one of its own.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly GameEntry _entry;
     private readonly GameReader _reader;
@@ -106,54 +106,46 @@ public sealed partial class GameSessionManager : INewGamesSteps
         await StartNewGameAsync(difficulty, stillLeaving: null, cancellationToken).ConfigureAwait(false);
 
     // A new game; false when stillLeaving, asked with the menu open, called the leaving off.
+    // (The task "a new game" of the panel's tree: a mark at each phase.)
     private async Task<bool> StartNewGameAsync(Difficulty? difficulty, Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
-        var started = new StrongBox<bool>();
-        await Runner.RunAsync(StartNewGame(difficulty, stillLeaving, started), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return started.Value;
+        using (Steps.Task("a new game"))
+            return await StartNewGameCore(difficulty, stillLeaving, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <inheritdoc/>
-    public Routine NewGame(Difficulty? difficulty = null) => StartNewGame(difficulty, stillLeaving: null, new StrongBox<bool>());
-
-    // The new game as a routine (.claude/rules/flow-and-interrupts.md), the task "a new game": a mark at each phase.
-    private Routine StartNewGame(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started) =>
-        Routines.Under("a new game", Routines.Do("", cancellationToken => StartNewGameCore(difficulty, stillLeaving, started, cancellationToken)));
-
-    private async Task StartNewGameCore(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started,
-        CancellationToken cancellationToken)
+    private async Task<bool> StartNewGameCore(Difficulty? difficulty, Func<bool>? stillLeaving, CancellationToken cancellationToken)
     {
         var playOn = difficulty ?? _reader.ReadMapContext()?.Difficulty ?? _entry.HighestOpen();
         var context = new GameLifecycleContext(GameEntryKind.NewGame, playOn);
         // (Before leaving: her corpse lying in town picked up first.)
-        await Runner.Scope.MarkAsync("before leaving the game", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("before leaving the game", cancellationToken).ConfigureAwait(false);
         foreach (var handler in _handlers)
             await handler.BeforeLeavingAsync(context, cancellationToken).ConfigureAwait(false);
 
         Log(_logger, difficulty is null ? "Starting a new game, so the monsters come back." : $"Starting a new game on {playOn}.");
         var phases = new PhaseTimes(_clock.Time);
-        await Runner.Scope.MarkAsync("leaving the game", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("leaving the game", cancellationToken).ConfigureAwait(false);
         if (!await LeaveGameAsync(stillLeaving, cancellationToken).ConfigureAwait(false))
-            return;
+            return false;
         phases.Ended("leaving");
-        await Runner.Scope.MarkAsync($"into a new game on {playOn}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"into a new game on {playOn}", cancellationToken).ConfigureAwait(false);
         await _entry.PlayAsync(playOn, cancellationToken: cancellationToken).ConfigureAwait(false);
         phases.Ended("the menus");
         if (!await _entry.WaitForGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             throw new AutomationStoppedException("The new game did not start.");
         phases.Ended("until she is in memory");
-        await Runner.Scope.MarkAsync("the new game loading", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("the new game loading", cancellationToken).ConfigureAwait(false);
         // The player is in memory before the loading screen goes: wait for it, and for the player to stand in town.
         await _entry.WaitForLoadAsync("GameSession.NewGame", cancellationToken: cancellationToken).ConfigureAwait(false);
         phases.Ended("the loading screen");
         Log(_logger, $"In a new game: seed 0x{_reader.ReadMapContext()!.Value.Seed:X8}.");
-        await Runner.Scope.MarkAsync("settling into the new game", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("settling into the new game", cancellationToken).ConfigureAwait(false);
         // (After entering: the skill keys bound again, a corpse brought to town picked up.)
         foreach (var handler in _handlers)
             await handler.AfterEnteringAsync(context, cancellationToken).ConfigureAwait(false);
         phases.Ended("settling in");
         Log(_logger, $"The new game took: {phases}.");
-        started.Value = true;
+        return true;
     }
 
     /// <summary>

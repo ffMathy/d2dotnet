@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Movement;
 // long a cast that has not moved her is waited on (Teleport's 0.8 and 1.5 s).
 // Stage 61: the cast and the hop are asynchronous (CastToAsync, TimedHopAsync), each wait awaited on the clock with the
 // same duration and name, a token passed down; the caster's select awaited, not bridged. The trip's time a hop adds to is
-// a StrongBox (an async method takes no ref); nothing else changed.
+// a TripCastTime (an async method takes no ref); nothing else changed.
 
 /// <summary>
 /// A blink cast as the right skill (.claude/rules/class-profiles.md): the skill selected by its key, the cursor on the
@@ -352,7 +352,7 @@ public abstract partial class CastBlinkMobility : IMobility
     /// <param name="ms">The trip's time in casts that moved her, added to.</param>
     /// <param name="raw">The cursor where the landing is, on screen or not.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
-    public async Task<bool> TimedHopAsync(Point to, StrongBox<double> ms, bool raw = false, CancellationToken cancellationToken = default)
+    public async Task<bool> TimedHopAsync(Point to, TripCastTime ms, bool raw = false, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(ms);
         _arrival.NoteFirstMove(_player.Player().Area, Moving);
@@ -383,7 +383,7 @@ public abstract partial class CastBlinkMobility : IMobility
         var took = (Now() - start).TotalMilliseconds;
         if (moved)
         {
-            ms.Value += took;
+            ms.Add(took);
             (_trip.LastHopEnd, _trip.PartSince) = (Now(), null);
         }
         else

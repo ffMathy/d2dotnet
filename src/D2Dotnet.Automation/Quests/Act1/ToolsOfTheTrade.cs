@@ -49,6 +49,6 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
         }
 
         steps.Say("Taking the Horadric Malus to Charsi.").DeliverTo(MonsterId.Charsi, speech: 5);
-        await Services.Runner.Scope.PullAsync(steps.Run(), cancellationToken).ConfigureAwait(false);
+        await steps.RunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

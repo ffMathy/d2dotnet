@@ -372,15 +372,15 @@ public sealed class MovementTests
         var clock = new FakeClock();
         var (teleport, legacy, input, log) = Teleport(clock: clock);
         input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
-        var ms = new StrongBox<double>(0.0);
+        var ms = new TripCastTime();
         Assert.True(await teleport.TimedTeleportAsync(new Point(110, 100), ms));
         Assert.DoesNotContain("TimedTeleport", clock.Waits);
         Assert.True(await teleport.TimedTeleportAsync(new Point(120, 100), ms));
         // (The first cast's 15 ms waited for her to move: 535 ms more of its animation, a Sorceress at 0% faster cast rate.)
         Assert.Contains("TimedTeleport", clock.Waits);
         Assert.Equal(teleport.LastCastStart, clock.Time.GetUtcNow().UtcDateTime - TimeSpan.FromMilliseconds(15));
-        Assert.Equal(30, ms.Value);
-        teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms.Value);
+        Assert.Equal(30, ms.Ms);
+        teleport.EndTrip(new Point(120, 100), hops: 2, teleportMs: ms.Ms);
         Assert.Equal($"Teleported 2 times on the way to {new Point(120, 100)}: a cast {0.015:F2} s, between hops {0.535:F2} s, 0 casts that did not move her ({0.0:F1} s)"
             + "; between them, ms: the last cast's end 535.", log.Lines[^1]);
     }
@@ -391,13 +391,13 @@ public sealed class MovementTests
         var clock = new FakeClock();
         var (teleport, legacy, input, log) = Teleport(clock: clock);
         input.OnRightClick = () => legacy.At = new Point(legacy.At.X + 10, 100);
-        var ms = new StrongBox<double>(0.0);
+        var ms = new TripCastTime();
         await teleport.TimedTeleportAsync(new Point(110, 100), ms);
         clock.Fake.Advance(TimeSpan.FromSeconds(3));
         teleport.NotePart("a fight", stop: true);
         await teleport.TimedTeleportAsync(new Point(120, 100), ms);
         await teleport.TimedTeleportAsync(new Point(130, 100), ms);
-        teleport.EndTrip(new Point(130, 100), hops: 3, teleportMs: ms.Value);
+        teleport.EndTrip(new Point(130, 100), hops: 3, teleportMs: ms.Ms);
         Assert.Contains($"between hops {0.535:F2} s", log.Lines[^1], StringComparison.Ordinal);
         Assert.Contains($", 1 stops of {3.0:F1} s; between them, ms: a fight 3000, the last cast's end 535.", log.Lines[^1], StringComparison.Ordinal);
     }
@@ -576,11 +576,11 @@ public sealed class MovementTests
         Assert.Contains("BladeWarpMobility.Cooldown", clock.Waits);
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(800));
         // On a trip, a hop waits out the cooldown (longer than the cast's animation), and the trip's line says she warped.
-        var ms = new StrongBox<double>(0.0);
+        var ms = new TripCastTime();
         Assert.True(await warp.TimedHopAsync(new Point(130, 100), ms));
         Assert.Equal(warp.LastCastStart, FakeClockStart.UtcDateTime + TimeSpan.FromMilliseconds(1600));
         Assert.Contains("first move warping", legacy.Calls);
-        warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms.Value);
+        warp.EndTrip(new Point(130, 100), hops: 1, teleportMs: ms.Ms);
         Assert.StartsWith("Warped once on the way to", log.Lines[^1], StringComparison.Ordinal);
     }
 

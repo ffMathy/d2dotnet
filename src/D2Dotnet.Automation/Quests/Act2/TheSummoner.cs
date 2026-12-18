@@ -24,60 +24,45 @@ public static class ArcaneSanctuary
     /// To the Canyon of the Magi through the Arcane Sanctuary, the Summoner killed on the way with
     /// <paramref name="killSummoner"/>; the sanctuary's and the canyon's waypoints taken. Lines start with <paramref name="name"/>.
     /// </summary>
-    public static Task ToCanyonAsync(QuestServices services, string name, bool killSummoner, CancellationToken cancellationToken = default)
+    // (Its journeys, walks, fights and clicks nested.)
+    public static async Task ToCanyonAsync(QuestServices services, string name, bool killSummoner, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(services);
-        return services.Runner.RunAsync(ToCanyon(services, name, killSummoner), cancellationToken: cancellationToken);
-    }
-
-    /// <summary>The way to the Canyon of the Magi (<see cref="ToCanyonAsync"/>) as a routine: its journeys, walks, fights and clicks nested.</summary>
-    /// <param name="services">The quests' services.</param>
-    /// <param name="name">What the log's lines start with.</param>
-    /// <param name="killSummoner">Whether the Summoner is killed on the way.</param>
-    public static Routine ToCanyon(QuestServices services, string name, bool killSummoner)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-        return Routines.Do("", ct => ToCanyonCore(services, name, killSummoner, ct));
-    }
-
-    private static async Task ToCanyonCore(QuestServices services, string name, bool killSummoner,
-        CancellationToken cancellationToken)
-    {
         var bot = services;
         if (bot.Player().Area != AreaId.ArcaneSanctuary)
         {
-            await services.Runner.Scope.PullAsync(new QuestSteps(services, name)
+            await new QuestSteps(services, name)
                 .Travel(AreaId.PalaceCellarLevel3)
                 .TakeObjectPortal(ObjectId.ArcaneSanctuaryPortal, AreaId.ArcaneSanctuary)
-                .Run(), cancellationToken).ConfigureAwait(false);
+                .RunAsync(cancellationToken).ConfigureAwait(false);
         }
 
         // Its waypoint stands by the portal's landing: taken (the journey here was by portal, not by travelling, which
         // takes waypoints on the way, so it was never activated).
-        await services.Runner.Scope.MarkAsync("the waypoint by the sanctuary's landing", cancellationToken).ConfigureAwait(false);
-        await services.Runner.Scope.PullAsync(bot.ActivateWaypoint(new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+        await services.Steps.MarkAsync("the waypoint by the sanctuary's landing", cancellationToken).ConfigureAwait(false);
+        await bot.ActivateWaypointAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         var journal = bot.PresetPosition(ObjectId.YetAnotherTome) ?? throw new NavigationStuckException("The Arcane Sanctuary has no journal.");
         QuestSteps.Log(services.Logger, $"To Horazon's Journal at {journal}.");
-        await services.Runner.Scope.PullAsync(bot.Walk(journal, arriveWithin: 12, what: "Horazon's Journal"), cancellationToken).ConfigureAwait(false);
+        await bot.WalkAsync(journal, arriveWithin: 12, what: "Horazon's Journal", cancellationToken: cancellationToken).ConfigureAwait(false);
         if (killSummoner && bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Summoner && m.IsEnemy) is { } summoner)
         {
             QuestSteps.Log(services.Logger, "The Summoner found.");
             bot.Proof("the Summoner found");
-            await services.Runner.Scope.MarkAsync("fighting the Summoner", cancellationToken).ConfigureAwait(false);
-            await services.Runner.Scope.PullAsync(services.KillUnit(summoner, "the Summoner", 120, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+            await services.Steps.MarkAsync("fighting the Summoner", cancellationToken).ConfigureAwait(false);
+            await services.KillUnitAsync(summoner, "the Summoner", 120, cancellationToken).ConfigureAwait(false);
         }
 
-        await services.Runner.Scope.PullAsync(bot.FightNearby(20), cancellationToken).ConfigureAwait(false);
-        await services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.YetAnotherTome, new StrongBox<bool>(), until: () => bot.ReadObjects().Any(o => o.IsRedPortal)), cancellationToken).ConfigureAwait(false);
+        await bot.FightNearbyAsync(20, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.UseObjectAsync(ObjectId.YetAnotherTome, until: () => bot.ReadObjects().Any(o => o.IsRedPortal), cancellationToken: cancellationToken).ConfigureAwait(false);
         // (Until the portal has risen, its mode 2; 1.5 s, the fixed wait it was, caps it.)
         await services.Clock.OpenedAsync(bot.ReadObjects, o => o.IsRedPortal, TimeSpan.FromMilliseconds(1500), "Act2.ToCanyon", cancellationToken).ConfigureAwait(false);
-        var through = new StrongBox<bool>();
-        await services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.PermanentTownPortal, through, until: () => bot.ReadPlayer()?.Area == AreaId.CanyonOfTheMagi), cancellationToken).ConfigureAwait(false);
-        if (!through.Value)
+        bool through = default;
+        through = await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.CanyonOfTheMagi, cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!through)
             throw new NavigationStuckException("Could not take the journal's portal to the Canyon of the Magi.");
         await bot.WaitForAreaAsync(AreaId.CanyonOfTheMagi, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
-        await services.Runner.Scope.MarkAsync("the canyon's waypoint", cancellationToken).ConfigureAwait(false);
-        await services.Runner.Scope.PullAsync(bot.ActivateWaypoint(new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+        await services.Steps.MarkAsync("the canyon's waypoint", cancellationToken).ConfigureAwait(false);
+        await bot.ActivateWaypointAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -113,7 +98,7 @@ public sealed class TheSummoner : QuestActivity
     protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await Services.Runner.Scope.PullAsync(ArcaneSanctuary.ToCanyon(Services, LogName, killSummoner: true), cancellationToken).ConfigureAwait(false);
+        await ArcaneSanctuary.ToCanyonAsync(Services, LogName, killSummoner: true, cancellationToken).ConfigureAwait(false);
         Services.Proof("in the Canyon of the Magi");
     }
 }

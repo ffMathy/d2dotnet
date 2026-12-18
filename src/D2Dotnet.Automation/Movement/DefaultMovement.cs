@@ -17,14 +17,13 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed class DefaultMovement : IMovement
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IReadOnlyList<IMobility> _mobilities;
@@ -72,31 +71,19 @@ public sealed class DefaultMovement : IMovement
         await MoveAsync(new MoveRequest(to) { Fleeing = true }, cancellationToken).ConfigureAwait(false) is not null;
 
     /// <inheritdoc/>
-    public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default)
+    public async Task<MobilityKind?> MoveAsync(MoveRequest request, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => MoveCoreAsync(request, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
+
+    private async Task<MobilityKind?> MoveCoreAsync(MoveRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        var used = new StrongBox<MobilityKind?>();
-        await Runner.RunAsync(Move(request, used), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return used.Value;
+        return await MoveCore(request, cancellationToken).ConfigureAwait(false);
     }
 
-    // (No panel of its own: the move is a step of what tells it.)
-
-    /// <summary>
-    /// <see cref="MoveAsync"/> as a routine: a mark (with no words of its own) before each way of moving tried;
-    /// <paramref name="used"/> is set to the one that got her there, null when none did.
-    /// </summary>
-    /// <param name="request">Where to, and how.</param>
-    /// <param name="used">Set to the way that got her there; null when none did.</param>
-    public Routine Move(MoveRequest request, StrongBox<MobilityKind?> used)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(used);
-        return Routines.Do("", cancellationToken => MoveCore(request, used, cancellationToken));
-    }
-
-    private async Task MoveCore(MoveRequest request, StrongBox<MobilityKind?> used,
-        CancellationToken cancellationToken)
+    // (No panel of its own: the move is a step of what tells it. A mark with no words of its own before each way of moving
+    // tried; the one that got her there, null when none did.)
+    private async Task<MobilityKind?> MoveCore(MoveRequest request, CancellationToken cancellationToken)
     {
         var first = new MoveContext(_player.Player(), request.Fleeing, request.Quick, request.Straight);
         var order = request.OnFootFirst
@@ -117,14 +104,15 @@ public sealed class DefaultMovement : IMovement
             if (!mobility.CanUse(context))
                 continue;
             tried = true;
-            await Runner.Scope.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
             request.Trying?.Invoke(mobility);
             if (await mobility.MoveToAsync(context, request.TargetFor(mobility), cancellationToken).ConfigureAwait(false))
             {
-                used.Value = mobility.Kind;
-                return;
+                return mobility.Kind;
             }
         }
+
+        return null;
     }
 
     /// <summary>The mobilities that can be used to <paramref name="to"/>, best first.</summary>

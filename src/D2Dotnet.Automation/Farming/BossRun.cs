@@ -78,7 +78,7 @@ public sealed class BossRunState
 /// <see cref="BossRunOptions.Between"/> before more. The base is bought by the shop hunt, the runeword made by the town
 /// chores.
 /// </summary>
-public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
+public sealed partial class BossRun : IDeferrableActivity
 {
     private readonly StepScope _steps = new();
 
@@ -153,18 +153,10 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _roles.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
+        return Run(context, cancellationToken);
     }
 
-    /// <summary>One run (<see cref="RunAsync"/>) as a routine, for the goal to nest.</summary>
-    /// <param name="context">The run's context.</param>
-    public Routine Run(ActivityContext context)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        return Routines.Do("", ct => Run(context, ct));
-    }
-
-    // The run as a routine (.claude/rules/flow-and-interrupts.md): the journey, the exploring and the new game nested.
+    // The run (.claude/rules/flow-and-interrupts.md): the journey, the exploring and the new game awaited in its marks.
     private async Task Run(ActivityContext context, CancellationToken cancellationToken)
     {
         if (_state.Target is not { } target)
@@ -199,7 +191,7 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
             Log(_logger, $"Countess runes: {runsInARow} runs done; on with the game, three more in {_options.Between.TotalMinutes:F0} minutes if still wanted.");
         }
 
-        await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);
+        await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

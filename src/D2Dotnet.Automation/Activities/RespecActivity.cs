@@ -81,7 +81,7 @@ public sealed class RespecActivity : QuestActivity
         var bot = Services;
         var time = Services.Clock.Time;
         q.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana)}).");
-        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.RogueEncampment), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(AreaId.RogueEncampment, cancellationToken).ConfigureAwait(false);
         var before = bot.Player().GetStat(StatId.StatPoints) ?? 0;
         var nextEnter = time.GetUtcNow().AddSeconds(1);
         bool Reset()

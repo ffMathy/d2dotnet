@@ -17,12 +17,12 @@ namespace D2Dotnet.Automation.Combat;
 // WalkMobility's, which the seam forwarded to), the same call.
 
 /// <summary>Too far for a bolt to reach: closer, to casting range, never into a crowd; given up after two walks that did not move her.</summary>
-public sealed class Approach : IFightTacticSteps
+public sealed class Approach : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -76,13 +76,7 @@ public sealed class Approach : IFightTacticSteps
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -98,16 +92,16 @@ public sealed class Approach : IFightTacticSteps
             // range a walk closer is measured by). (Mephisto across the moat, 23 off: walked round to him, into the Blood
             // Lords, dead; Durance of Hate, 18 December 2026.)
             if (Ground is not null && !Ground.Allows(nearer[Math.Min(nearer.Count - 1, 6)]))
-                { result.Value = TacticResult.Pass; return; }
+                return TacticResult.Pass;
 
             // One on its way to her is in range in a moment: every step towards it is taken off the time she has to shoot it.
             // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
             {
-                await Runner.Scope.MarkAsync($"letting the {name} come into range", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"letting the {name} come into range", cancellationToken).ConfigureAwait(false);
                 // (A frame of the game, and the fight looks again.)
                 await Clock.DelayAsync(GameFrames.One, "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
-                { result.Value = TacticResult.Handled; return; }
+                return TacticResult.Handled;
             }
 
             // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
@@ -117,13 +111,13 @@ public sealed class Approach : IFightTacticSteps
                     && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
-                { result.Value = TacticResult.End("another in range"); return; }
+                return TacticResult.End("another in range");
             }
 
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= castRange - 1).i;
-            await Runner.Scope.MarkAsync($"closer to the {name}, still out of range", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"closer to the {name}, still out of range", cancellationToken).ConfigureAwait(false);
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.
@@ -137,11 +131,11 @@ public sealed class Approach : IFightTacticSteps
                 {
                     session.SpotTried = true;
                     Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}); to {spot} instead, {spot.DistanceTo(monster.Position):F0} from it and clear of them.");
-                    { result.Value = TacticResult.Handled; return; }
+                    return TacticResult.Handled;
                 }
 
                 Log($"Closer to {name}: {others.Count} monsters by where the way leads ({closer}), {others.Count(m => m.Type is MonsterType.Unique or MonsterType.Champion or MonsterType.SuperUnique)} of them unique or champion; not walking into them.");
-                { result.Value = TacticResult.End("no shot"); return; }
+                return TacticResult.End("no shot");
             }
 
             await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -155,16 +149,16 @@ public sealed class Approach : IFightTacticSteps
                     && (await _movement.MoveAsync(new MoveRequest(hopTo) { Only = MobilityKind.Blink, Quick = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) is not null)
                 {
                     Log($"Could not walk closer to {name}: teleported to {hopTo}.");
-                    { result.Value = TacticResult.Handled; return; }
+                    return TacticResult.Handled;
                 }
 
                 Log($"Could not get closer to {name} ({_player.Player().Position.DistanceTo(monster.Position):F0} away): giving it up.");
-                { result.Value = TacticResult.End("no shot"); return; }
+                return TacticResult.End("no shot");
             }
 
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
-        { result.Value = TacticResult.Pass; return; }
+        return TacticResult.Pass;
     }
 }

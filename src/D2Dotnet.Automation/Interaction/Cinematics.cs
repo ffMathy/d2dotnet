@@ -13,14 +13,13 @@ namespace D2Dotnet.Automation.Interaction;
 /// <summary>The game's cinematics (an act's close, the end), skipped while she waits to be where they lead.</summary>
 public sealed class Cinematics : ICinematics
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private const int Space = 0x20;
 
@@ -115,5 +114,4 @@ public sealed class Cinematics : ICinematics
     }
 
     // The checkpoints' scope: the runner's (the one of dependency injection).
-    private StepScope Steps => Runner.Scope;
 }

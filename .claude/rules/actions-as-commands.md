@@ -9,8 +9,7 @@ paths:
 
 The user, 18 December 2026: "go more back to the way of having services, but the atomic reusable parts like walking,
 selling, making space could turn into Wolverine commands and queries, with middlewares that handle cross-cutting concerns
-based on interfaces of the commands." Adopted; the spike is in (commit ce15dd4e: `OpenStash`). New and reworked actions
-follow it; the routines are migrated away stage by stage.
+based on interfaces of the commands." Adopted, and done: the six stages below are in, and the routines are gone.
 
 ## Three kinds of code, one shape each
 
@@ -91,10 +90,11 @@ Middleware never catches an `AutomationInterruptedException`: it passes through 
 ## What stays of the step scope
 
 Middleware wraps a whole command and cannot stop a walk between two strides, so the ambient checkpoint stays
-(`StepScope.MarkAsync`, throwing `StepBrokenOffException`) along with the tree's open and close. Going, as each part
-moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until`, `Under`, `Catching`), `PullAsync`, `Offer`,
-`IBetweenSteps`, the `...Steps` twin interfaces, the `...Core` twins and their `StrongBox` results, and the `Late<>` and
-`init`-property wiring they need. Don't add to any of them.
+(`StepScope.MarkAsync`, throwing `StepBrokenOffException`), with the run that gives a break-off (`RunAsync`, `RunForAsync`,
+`StepAsync` for one step) and the tree's open and close (`using (steps.Task("..."))`). Gone at stage 6, and never brought
+back: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until`, `Under`, `Catching`), `PullAsync`,
+`Offer`, `IBetweenSteps`, the `...Steps` twin interfaces, the `...Core` twins and their `StrongBox` results. A caught
+interrupt is a `try`/`catch`; a result is returned, never put in a box.
 
 ## Migration, each stage built, swapped and watched live
 
@@ -111,7 +111,7 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
 4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up (the commands are in:
    `WalkTo`, `TravelTo`, `GoTo`, `ActivateWaypoint(Here)`, `ExploreLevel` beside the roles in `Navigation`; `TalkTo`,
    `UseObject`, `TouchObject`, `StrikeObject`, `PickUpNearby`, `RecoverQuestItems`, `UseNearbyObjects` in `Interaction`;
-   each handler takes the role and, until stage 6, runs its routine in the sender's run. Sent by the quests, the
+   each handler takes the role and awaits its method in the sender's run. Sent by the quests, the
    activities, the farming runs, the preparation, the retreat, the town services, and the navigation's and
    interaction's own parts: the doors, seams, warps and their obstacles, waypoints, legs, exploring, objects, NPCs,
    loot and the corpse; the walk's own mobility keeps its `Walker`, as a command sent from inside the walk would
@@ -120,16 +120,18 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
    in `Combat/CombatCommands.cs`, their handlers taking `IMonsterFight`, `INearbyFight`, `IBossFight`; sent by the quests,
    the levelling, the boss runs, the agent, the walk's fight on the way, the explorer, the upkeep, the portal, the area clear
    and the boss tactics. The fight's ticks and tactics, and the mercenary's boss fight a quest's seal asks, stay roles).
-6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.
+6. Activities and quests send commands; the routine machinery and twins are deleted (done: every `Routine` member is its
+   awaited method, each role's `Runner` is the DI's `StepScope` as `Steps`, the walk's errands, stuck handlers and warp
+   obstacles their plain interfaces, the goal runs an activity, its preparation and the levelling in a run of the step
+   scope; `PublicAPI.Shipped.txt` reset to 2.0, every removal named in `docs/migration-2.0.md`).
 
 Each stage is its own commits: the move first, then any change of behaviour.
 
 ## The API promise, broken once
 
-Nothing outside this repository uses the library yet. The public API is reset to the new shape during stages 3 to 6, as
-each part moves: a `Routine` member becomes the awaited method that sends the command, its old shape removed in the same
+Nothing outside this repository used the library yet. The public API was reset to the new shape during stages 3 to 6, as
+each part moved: a `Routine` member becomes the awaited method that sends the command, its old shape removed in the same
 commit and named in the migration note (`docs/migration-2.0.md`). (Changed 18 December 2026, when stage 3 began: keeping
 every `Routine` member as a public adapter until stage 6 would write each twice and delete it again.) At stage 6 the
-`PublicAPI.Shipped.txt` baseline becomes 2.0, and from then on the promise of `architecture.md` holds again, with commands
-as the stable surface: a new capability is a new command, nothing gains a twin. Outside the parts being moved, keep the
-promise meanwhile.
+`PublicAPI.Shipped.txt` baseline became 2.0, and from now on the promise of `architecture.md` holds again, with commands
+as the stable surface: a new capability is a new command, nothing gains a twin.

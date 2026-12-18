@@ -24,32 +24,3 @@ public interface INewGames
     /// <summary>From the character selection, a game on <paramref name="difficulty"/> started; false when none was.</summary>
     Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default);
 }
-
-/// <summary>An <see cref="INewGames"/> whose new game is a routine (.claude/rules/flow-and-interrupts.md).</summary>
-/// <remarks>
-/// <see cref="INewGames"/> shipped, so the routine is this interface's (the <see cref="GameSessionManager"/> is one). What
-/// starts a new game as part of something larger (the recovery after a death) nests it through <see cref="NewGames.Of"/>,
-/// so "a new game" and its phases show under it.
-/// </remarks>
-/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="INewGamesSteps"/></example>
-public interface INewGamesSteps : INewGames
-{
-    /// <summary><see cref="INewGames.NewGameAsync"/> as a routine.</summary>
-    /// <param name="difficulty">The difficulty; null: that of the game left.</param>
-    Routine NewGame(Difficulty? difficulty = null);
-}
-
-/// <summary>New games as routines, of any <see cref="INewGames"/>.</summary>
-public static class NewGames
-{
-    /// <summary>A new game: <paramref name="games"/>' routine, or one step that awaits its task.</summary>
-    /// <param name="games">Who starts it.</param>
-    /// <param name="difficulty">The difficulty; null: that of the game left.</param>
-    public static Routine Of(INewGames games, Difficulty? difficulty = null)
-    {
-        ArgumentNullException.ThrowIfNull(games);
-        return games is INewGamesSteps steps
-            ? steps.NewGame(difficulty)
-            : Routines.Do("a new game", cancellationToken => games.NewGameAsync(difficulty, cancellationToken));
-    }
-}

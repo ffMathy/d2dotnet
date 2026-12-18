@@ -19,12 +19,12 @@ namespace D2Dotnet.Automation.Combat;
 /// Eight attacks that did not hurt the target (something the map does not show in the way): to another spot with a
 /// clear shot, else a few steps closer. A target being hurt is fought a while longer.
 /// </summary>
-public sealed class NoDamageReposition : IFightTacticSteps
+public sealed class NoDamageReposition : IFightTactic
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs <see cref="Try"/> when the tactic is tried on its own: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly MonsterQueries _monsters;
     private readonly IStraightWalk _walk;
@@ -57,13 +57,7 @@ public sealed class NoDamageReposition : IFightTacticSteps
     private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
     /// <inheritdoc/>
-    public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
-        TacticTries.RunAsync(this, context, Runner, cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
-
-    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -92,11 +86,11 @@ public sealed class NoDamageReposition : IFightTacticSteps
             var elsewhere = grid.FindPathTo(here, p =>
                 p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= context.Reach - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
-            await Runner.Scope.MarkAsync($"to another spot: her casts are not hurting the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"to another spot: her casts are not hurting the {name}", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
-            { result.Value = TacticResult.Handled; return; }
+            return TacticResult.Handled;
         }
 
-        { result.Value = TacticResult.Pass; return; }
+        return TacticResult.Pass;
     }
 }

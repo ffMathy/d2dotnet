@@ -16,16 +16,15 @@ namespace D2Dotnet.Automation.Navigation;
 // AreaClearer, through Lazy: it walks): the same calls in the same order.
 
 /// <summary>The fight on the way: what comes at her along the way ahead first, then what is near.</summary>
-public sealed class OncomingThreatInterjection : IInterjectionSteps
+public sealed class OncomingThreatInterjection : IInterjection
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly MonsterQueries _monsters;
@@ -78,20 +77,16 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the fights awaited.)</remarks>
     /// <inheritdoc/>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <inheritdoc/>
-    public Routine Run(InterjectionContext context)
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
         // (No words: each fight tells the panel itself, "fighting the Flayer".)
-        return Routines.Do("", cancellationToken => RunCore(context, cancellationToken));
+        await RunCore(context, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task RunCore(InterjectionContext context, CancellationToken cancellationToken)
     {
-        await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
         var walker = context.Walker;
         var session = context.Session;
         // Travelling: only monsters worth their experience, unless a crowd hems the character in or the way is

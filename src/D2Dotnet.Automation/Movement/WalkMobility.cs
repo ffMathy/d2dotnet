@@ -28,14 +28,13 @@ namespace D2Dotnet.Automation.Movement;
 /// </summary>
 public sealed partial class WalkMobility : IMobility, IStraightWalk
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
 
     /// <summary>Subtiles in a tile: how far ahead on the path each move aims.</summary>
     public const int TileSubtiles = 5;
@@ -160,30 +159,13 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(path);
-        var moved = new StrongBox<bool>();
-        await Runner.RunAsync(FollowPath(path, upTo, moved, interrupt), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return moved.Value;
+        return await FollowPathCore(path, upTo, interrupt, cancellationToken).ConfigureAwait(false);
     }
 
     // (Run with no panel of its own: the walk that follows a path tells its step.)
 
-    /// <summary>
-    /// <see cref="FollowPathAsync"/> as a routine: a mark (with no words of its own) before each stride, where whoever runs
-    /// it may stop it; <paramref name="moved"/> says at its end whether it got her on.
-    /// </summary>
-    /// <param name="path">The path.</param>
-    /// <param name="upTo">How far along it to go.</param>
-    /// <param name="moved">Set at its end: true when it got her on.</param>
-    /// <param name="interrupt">Ends it early when it holds (a monster to fight), once she moved.</param>
-    public Routine FollowPath(IReadOnlyList<Point> path, int upTo, StrongBox<bool> moved, Func<bool>? interrupt = null)
-    {
-        ArgumentNullException.ThrowIfNull(path);
-        ArgumentNullException.ThrowIfNull(moved);
-        return Routines.Do("", cancellationToken => FollowPathCore(path, upTo, moved, interrupt, cancellationToken));
-    }
-
-    private async Task FollowPathCore(IReadOnlyList<Point> path, int upTo, StrongBox<bool> moved, Func<bool>? interrupt,
-        CancellationToken cancellationToken)
+    // (A mark with no words of its own before each stride, where the run it is in may stop it.)
+    private async Task<bool> FollowPathCore(IReadOnlyList<Point> path, int upTo, Func<bool>? interrupt, CancellationToken cancellationToken)
     {
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
@@ -201,7 +183,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var reachedWithin = last < path.Count - 1 ? 4 : 2;
         while (Now() < deadline)
         {
-            await Runner.Scope.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
             var player = _player.Player();
             if (player.Position.DistanceTo(goal) <= reachedWithin)
             {
@@ -215,7 +197,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     _input.Press(_keys().ForceMove);
                 }
 
-                { moved.Value = true; return; }
+                return true;
             }
 
             // Hit on the way (life down, an enemy close): noted, and the walk fights back after this step. (The step goes
@@ -227,13 +209,13 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             // walked to its end first (a second or two before the first cast).
             _reporter.Where = "walking: looking for a fight";
             if (interrupt is not null && player.Position.DistanceTo(start) >= 2 && interrupt())
-                { moved.Value = true; return; }
+                return true;
 
             _reporter.Where = "walking: potions";
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
             // (Stepped out of fire meanwhile: the rest of this path may lead back into it. The walk looks again, round it.)
             if (_player.Player().Position.DistanceTo(player.Position) > 4)
-                { moved.Value = true; return; }
+                return true;
             _reporter.Where = "walking: the next move";
             // Where the player is on the path (never back; a few steps on at a time, so a later stretch close through a
             // wall at a bend does not count), and the point a tile on from there.
@@ -264,7 +246,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     // stalled under it three times and the game was left): Space closes every panel, and does nothing
                     // with none open.
                     _input.PressKey(0x20);
-                { moved.Value = false; return; }
+                return false;
             }
 
             _aim.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
@@ -272,7 +254,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             await _clock.DelayAsync(TimeSpan.FromMilliseconds(120), "FollowPath", cancellationToken).ConfigureAwait(false);
         }
 
-        moved.Value = _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
+        return _player.Player().Position.DistanceTo(goal) < start.DistanceTo(goal) - 2;
     }
 
     /// <summary>

@@ -74,11 +74,6 @@ internal static class GoalRoles
         preparation.PrepareAsync(activity, choresDone: false, cancellationToken);
     #endregion
 
-    #region IActivityPreparationSteps
-    // The preparation and the try as one routine: the way to town, the visit and the try's own steps show in one tree.
-    public static Routine GetReadyThenRun(IActivityPreparation preparation, IActivity activity, ActivityContext context) =>
-        Preparations.Prepare(preparation, activity, choresDone: false).Then(ActivityRuns.Of(activity, context));
-    #endregion
 }
 
 #region IActivity
@@ -101,32 +96,6 @@ public sealed class ClearColdPlains(QuestServices services) : IActivity
         await services.Bus.InvokeAsync(new ExploreLevel(), cancellationToken);
         _done = true;
     }
-}
-#endregion
-
-#region IActivitySteps
-// The Cold Plains cleared as a routine: the journey and the exploring nest, so the panel shows each hop and room under it.
-public sealed class ClearColdPlainsSteps(QuestServices services) : IActivitySteps
-{
-    private bool _done;
-
-    public string Title => "Clearing the Cold Plains";
-    public string LogName => "ColdPlains";
-    public IReadOnlyList<MonsterId> RewardGivers => [];
-
-    public bool IsDone(ActivityContext context) => _done;
-    public Readiness Readiness(ActivityContext context) => Automation.Activities.Readiness.Ready;
-    public int MinimumLevel(ActivityContext context) => 3;
-
-    public Routine Run(ActivityContext context) =>
-        services.Travel(AreaId.ColdPlains).Then(services.Explore()).Then(Routines.Do("", _ =>
-        {
-            _done = true;
-            return Task.CompletedTask;
-        }));
-
-    public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) =>
-        services.Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 }
 #endregion
 

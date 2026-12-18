@@ -36,16 +36,15 @@ namespace D2Dotnet.Automation.Navigation;
 public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
 
 /// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
-public sealed class WaypointTraveler : IWaypointActivationSteps
+public sealed class WaypointTraveler : IWaypointActivation
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel what
+    /// she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own with the reporter.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(Reporter); init => _steps = value; }
 
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
@@ -124,52 +123,33 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
     /// record yet. True when it is on record afterwards.
     /// </summary>
-    public async Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default)
-    {
-        var activated = new StrongBox<bool>();
-        await Runner.RunAsync(Activate(force, activated), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return activated.Value;
-    }
-
-    /// <inheritdoc/>
-    public Routine Activate(bool force, StrongBox<bool> activated)
-    {
-        ArgumentNullException.ThrowIfNull(activated);
-        return Routines.Do("", cancellationToken => ActivateCore(force, activated, cancellationToken));
-    }
-
     // (The forced activation and the one on the way were two copies of the walk and the click; one now, the forced one
     // only not stopped by a waypoint on record or a retreat.)
-    private async Task ActivateCore(bool force, StrongBox<bool> activated, CancellationToken cancellationToken)
+    public async Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => ActivateWaypointCoreAsync(force, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
+
+    private async Task<bool> ActivateWaypointCoreAsync(bool force, CancellationToken cancellationToken)
     {
         var player = Player();
         if (player.Area.IsTown() || !WaypointPanel.HasWaypoint(player.Area) || (!force && (_walk.Retreating || _registry.Has(player, player.Area)))
             || PresetWaypoint() is not { } spot)
-        {
-            activated.Value = _registry.Has(Player(), player.Area);
-            return;
-        }
+            return _registry.Has(Player(), player.Area);
 
         Log($"Activating the {player.Area} waypoint.");
         await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 6, Fight: true, What: "the waypoint"), cancellationToken).ConfigureAwait(false);
-        var used = new StrongBox<bool>();
-        if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint)
-        {
-            await Runner.Scope.PullAsync((Routine)(async ct => used.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(waypoint, Until: () => _reader.ReadMenus().Waypoint), ct).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
-        }
-
-        if (used.Value)
+        var used = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
+            && await _bus.InvokeAsync<bool>(new Interaction.UseObject(waypoint, Until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);
+        if (used)
         {
             Remember(player.Area);
             // (Activated the moment its menu is up, which was waited for: closed at once; it was 400 ms more.)
             _panels.ClosePanels();
-            activated.Value = true;
+            return true;
         }
-        else
-        {
-            _proof.Failure($"Could not activate the {player.Area} waypoint.");
-            activated.Value = false;
-        }
+
+        _proof.Failure($"Could not activate the {player.Area} waypoint.");
+        return false;
     }
 
     /// <summary>
@@ -208,39 +188,16 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     /// Takes a waypoint towards <paramref name="area"/> when the player's level has one, the player has the waypoint
     /// that leaves the fewest levels to walk, and it saves at least two of them. True when it took one.
     /// </summary>
-    public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default)
-    {
-        var went = new StrongBox<bool>();
-        await Runner.RunAsync(TakeWaypointTowards(area, went), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return went.Value;
-    }
+    public async Task<bool> TakeWaypointTowardsAsync(AreaId area, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => TakeWaypointTowardsCoreAsync(area, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
 
-    /// <summary>
-    /// <see cref="TakeWaypointTowardsAsync"/> as a routine: the waypoint's own task ("taking the waypoint to …") when there is
-    /// one worth taking; <paramref name="went"/> is true when it took her there.
-    /// </summary>
-    /// <param name="area">Where she is going.</param>
-    /// <param name="went">Set when a waypoint took her on.</param>
-    public Routine TakeWaypointTowards(AreaId area, StrongBox<bool> went)
-    {
-        ArgumentNullException.ThrowIfNull(went);
-        return Routines.Do("", cancellationToken => TakeWaypointTowardsCore(area, went, cancellationToken));
-    }
-
-    private async Task TakeWaypointTowardsCore(AreaId area, StrongBox<bool> went, CancellationToken cancellationToken)
+    private async Task<bool> TakeWaypointTowardsCoreAsync(AreaId area, CancellationToken cancellationToken)
     {
         if (WaypointTowards(area) is not { } best)
-            return;
+            return false;
         Log($"Taking the waypoint to {best.Area} ({best.Left} levels from {area}, instead of {best.Walking} on foot).");
-        await Runner.Scope.PullAsync(UseWaypoint(best.Area, went), cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have.</summary>
-    public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default)
-    {
-        var went = new StrongBox<bool>();
-        await Runner.RunAsync(UseWaypoint(destination, went), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return went.Value;
+        return await UseWaypointAsync(best.Area, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>Where a waypoint taken is a task of the panel's tree ("taking the waypoint to the Catacombs"); null: none.</summary>
@@ -253,62 +210,69 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
     private string Name(AreaId area) => Names?.NameOf(area) ?? area.ToString();
 
     /// <summary>
-    /// <see cref="UseWaypointAsync"/> as a routine, the task "taking the waypoint to …" of the panel's tree: a mark before the
-    /// walk to it, its opening, the choice and the wait to arrive; <paramref name="went"/> is true when she got there.
+    /// Uses the level's waypoint to go to <paramref name="destination"/>, which the player must have: the task "taking the
+    /// waypoint to …" of the panel's tree, a mark before the walk to it, its opening, the choice and the wait to arrive.
+    /// True when she got there.
     /// </summary>
     /// <param name="destination">Where to (she must have its waypoint).</param>
-    /// <param name="went">Set when she arrived.</param>
-    public Routine UseWaypoint(AreaId destination, StrongBox<bool> went)
+    /// <param name="cancellationToken">The host's token.</param>
+    public async Task<bool> UseWaypointAsync(AreaId destination, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before it comes back after it.)
+        (await Steps.RunForAsync(ct => UseWaypointCoreAsync(destination, ct), cancellationToken: cancellationToken).ConfigureAwait(false)).Value!;
+
+    private async Task<bool> UseWaypointCoreAsync(AreaId destination, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(went);
-        return Routines.Under($"taking the waypoint to {Name(destination)}", Routines.Do("", cancellationToken => UseWaypointCore(destination, went, cancellationToken)));
+        using (Steps.Task($"taking the waypoint to {Name(destination)}"))
+            return await UseWaypointCore(destination, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task UseWaypointCore(AreaId destination, StrongBox<bool> went, CancellationToken cancellationToken)
+    private async Task<bool> UseWaypointCore(AreaId destination, CancellationToken cancellationToken)
     {
         if (!WaypointPanel.HasWaypoint(destination))
-            return;
+            return false;
 
         var waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         if (waypoint is null)
         {
             if (PresetWaypoint() is { } spot)
             {
-                await Runner.Scope.PullAsync(Routines.Under("walking to the waypoint", (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, ArriveWithin: 6, Fight: true), ct))), cancellationToken).ConfigureAwait(false);
+                using (Steps.Task("walking to the waypoint"))
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, ArriveWithin: 6, Fight: true), cancellationToken).ConfigureAwait(false);
             }
 
             waypoint = _reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class;
         }
 
-        var open = new StrongBox<bool>();
+        var open = false;
         if (waypoint is { } wp)
         {
-            await Runner.Scope.PullAsync(Routines.Under("opening the waypoint", (Routine)(async ct => open.Value = await _bus.InvokeAsync<bool>(new Interaction.UseObject(wp, Until: () => _reader.ReadMenus().Waypoint), ct).ConfigureAwait(false))), cancellationToken).ConfigureAwait(false);
+            using (Steps.Task("opening the waypoint"))
+                open = await _bus.InvokeAsync<bool>(new Interaction.UseObject(wp, Until: () => _reader.ReadMenus().Waypoint), cancellationToken).ConfigureAwait(false);
         }
 
-        if (!open.Value)
+        if (!open)
         {
             _proof.Failure("Could not open the waypoint.");
-            return;
+            return false;
         }
 
-        await Runner.Scope.MarkAsync($"choosing {Name(destination)} on the waypoint", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"choosing {Name(destination)} on the waypoint", cancellationToken).ConfigureAwait(false);
         await _menu.ChooseAsync(destination, cancellationToken).ConfigureAwait(false);
-        await Runner.Scope.MarkAsync($"on the way to {Name(destination)}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"on the way to {Name(destination)}", cancellationToken).ConfigureAwait(false);
         if (await _transitions.WaitForAreaAsync(destination, seconds: 10, cancellationToken).ConfigureAwait(false))
         {
             Remember(destination);
-            went.Value = true;
-            return;
+            return true;
         }
 
         Log($"The waypoint did not take the player to {destination}.");
         _memory.FailedWaypoints.Add(destination); // not activated after all: not tried again
         if (_registry.Forget(destination))
             Log($"Forgetting the {destination} waypoint.");
-        await Runner.Scope.MarkAsync("closing the waypoint", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync("closing the waypoint", cancellationToken).ConfigureAwait(false);
         await _dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _menu.CloseIfOpenAsync(cancellationToken).ConfigureAwait(false);
+        return false;
     }
 
     // She has the waypoint: known from here on, whatever it did before.

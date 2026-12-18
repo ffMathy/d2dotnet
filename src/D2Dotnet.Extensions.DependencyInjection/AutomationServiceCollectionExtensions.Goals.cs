@@ -64,7 +64,7 @@ public static partial class AutomationServiceCollectionExtensions
                     sp.Get<IQuestPanels>(), sp.Get<ICursorClearer>(), sp.Get<IManaTopUp>()) { SocketBases = sp.Get<ISocketBases>(), ImbueBases = sp.Get<IImbueBases>(), Field = sp.Get<FieldMode>(), Sanctuary = sp.Get<ChaosSanctuaryProgress>(), ByMercenary = sp.Get<MercenaryBossFight>(), Owed = sp.Get<OwedLoot>(), Bus = sp.Get<IMessageBus>(), Precast = sp.Get<AreaPrecast>(), Belt = sp.Get<IBeltRefill>(), Held = sp.Get<HeldGround>(), Reporter = sp.GetService<IActivityReporter>(),
                         Folder = sp.Get<DataFolder>(),
                     },
-                sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Runner = sp.Get<RoutineRunner>(), Names = sp.Get<GameDatabase>().Localization };
+                sp.Get<EquipmentService>(), sp.Log<QuestActivity>()) { Steps = sp.Get<StepScope>(), Names = sp.Get<GameDatabase>().Localization };
         });
         // The catalogue of the quests (shared by the run and the agent).
         services.TryAddSingleton(sp => QuestCatalog.Build(sp.Get<QuestServices>(), sp.Get<IQuestProgressStore>(), sp.Get<IItemEvaluator>(), sp.Get<IMovement>(),
@@ -73,7 +73,7 @@ public static partial class AutomationServiceCollectionExtensions
         // What the farm runs (GoldFarmRun, BossRun) ask: the activities themselves, with their options, are the host's choice,
         // each registered as a PlacedActivity (in the order they are to be placed).
         services.TryAddSingleton(sp => new FarmRoles(sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(), sp.Get<IQuestLoot>(),
-            sp.Get<INewGames>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
+            sp.Get<INewGames>()) { Steps = sp.Get<StepScope>(), Bus = sp.Get<IMessageBus>() });
         services.TryAddSingleton(sp => new FarmingMode(sp.Get<FieldMode>(), sp.Get<IObjectReach>(), sp.Get<IPickupReach>()));
 
         // Where she levels (the guide's areas for her level, the best of the act's), the levelling below the level an activity
@@ -94,13 +94,13 @@ public static partial class AutomationServiceCollectionExtensions
             {
                 Bus = sp.Get<IMessageBus>(), Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
                 LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(),
-                EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBag()(cancellationToken),
+                EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,
             }, sp.Get<ILevellingAreaSelector>(),
             sp.Get<AreaDifficultyMemory>(), sp.Log<LevellingActivity>(), sp.Get<IGameClock>().Time)
         {
-            Runner = sp.Get<RoutineRunner>(),
+            Steps = sp.Get<StepScope>(),
             Errands = () => sp.Get<QuestCatalog>().Rewards, Reporter = sp.Get<IActivityReporter>(),
             ErrandDone = () => sp.Get<IAutomationEvents>().Publish(new RewardsWaiting([.. sp.Get<QuestServices>().Rewards.Waiting().Select(QuestRewards.NameOf)])),
         });
@@ -151,7 +151,7 @@ public static partial class AutomationServiceCollectionExtensions
                 QuestLog = sp.Get<IQuestLogProof>(),
                 Screenshots = sp.Get<IScreenshots>(),
                 Events = sp.Get<IAutomationEvents>(),
-            }, RunActivities(sp), sp.Log<ActivityPreparation>()) { Runner = sp.Get<RoutineRunner>() };
+            }, RunActivities(sp), sp.Log<ActivityPreparation>()) { Steps = sp.Get<StepScope>() };
         });
         services.TryAddRole<IActivityPreparation, ActivityPreparation>();
         services.TryAddRole<ILifeExit, ActivityPreparation>();
@@ -165,7 +165,7 @@ public static partial class AutomationServiceCollectionExtensions
             return new GoalRunner(sp.Get<IActivitySelector>(),
                 GoalRunner.DefaultHandlers(preparation, levels, sp.Log<NeedTownInterruptHandler>(), sp.Log<StuckInterruptHandler>()),
                 new UnexpectedErrorHandler(preparation, logger: sp.Log<UnexpectedErrorHandler>()),
-                levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>()) { Runner = sp.Get<RoutineRunner>() };
+                levels, sp.Get<IActivityReporter>(), preparation, sp.Log<GoalRunner>()) { Steps = sp.Get<StepScope>() };
         });
         services.TryAddSingleton(sp => new QuestRunner(sp.Get<GoalRunner>(), sp.Get<IGoal>(), sp.Get<QuestCatalog>(), RunActivities(sp), sp.Get<IActivityPreparation>(),
             sp.Get<ActivityContext>(), sp.Log<QuestRunner>()));

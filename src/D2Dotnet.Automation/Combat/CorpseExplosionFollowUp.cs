@@ -30,10 +30,10 @@ namespace D2Dotnet.Automation.Combat;
 /// </summary>
 public sealed class CorpseExplosionFollowUp : IAttackTactics
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
-    /// <summary>Runs its casts as steps of the panel: the one runner from dependency injection; left unset, one with the reporter.</summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    /// <summary>Its checkpoints (.claude/rules/flow-and-interrupts.md): the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
@@ -123,7 +123,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
         if (Usable(player) is not { } skill || PickFor(player, skill, near: null) is not { } pick)
             return false;
         var cast = false;
-        await Runner.StepAsync($"a {SkillWords.Of(skill)} among the monsters",
+        await Steps.StepAsync($"a {SkillWords.Of(skill)} among the monsters",
             async ct => cast = await _cast.AtUnitAsync(player, pick.Corpse, skill, "CorpseExplosionFollowUp", ct).ConfigureAwait(false),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!cast)

@@ -27,16 +27,15 @@ namespace D2Dotnet.Automation.Combat;
 // (the attack's Selected: Bot.Combat.Selected); the same calls in the same order.
 
 /// <summary>Fights one monster: its tactics, in order, each tick, until it dies, leaves, or the time is up.</summary>
-public sealed class FightEngine : IMonsterFightSteps
+public sealed class FightEngine : IMonsterFight
 {
-    private RoutineRunner? _runner;
+    private StepScope? _steps;
 
     /// <summary>
-    /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
-    /// its own with the reporter.
+    /// The step scope its checkpoints and tasks are told in: the one from dependency injection, which tells the panel
+    /// what she does (.claude/rules/flow-and-interrupts.md). Left unset, one of its own.
     /// </summary>
-    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
 
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -116,25 +115,6 @@ public sealed class FightEngine : IMonsterFightSteps
     public async Task<(IFightTactic? By, TacticResult Result)> TickAsync(FightContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
-        await Runner.RunAsync(Tick(context, ticked), cancellationToken: cancellationToken).ConfigureAwait(false);
-        return ticked.Value;
-    }
-
-    /// <summary>
-    /// <see cref="TickAsync"/> as a routine: each tactic tried in turn (a tactic of steps nested, its steps the fight's), until
-    /// one does not pass; which one, and what it came to, put in <paramref name="ticked"/>.
-    /// </summary>
-    /// <param name="context">The fight's moment.</param>
-    /// <param name="ticked">Where the tactic that acted and its result go.</param>
-    public Routine Tick(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked) =>
-        Routines.Do("", cancellationToken => TickCore(context, ticked, cancellationToken));
-
-    private async Task TickCore(FightContext context, StrongBox<(IFightTactic? By, TacticResult Result)> ticked,
-        CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(context);
-        ArgumentNullException.ThrowIfNull(ticked);
         // (The time the tactics that passed took: they act on nothing, so it is all thinking. A tick's over 150 ms is logged with
         // each one's share: idles of 1 to 3 s in fights named no wait, run3536 13:04:49, "fighting Hephasto (1194 ms)".)
         var passed = new List<(string Tactic, long Ms)>();
@@ -144,24 +124,15 @@ public sealed class FightEngine : IMonsterFightSteps
             foreach (var tactic in Tactics)
             {
                 watch.Restart();
-                var result = new StrongBox<TacticResult>(TacticResult.Pass);
-                if (tactic is IFightTacticSteps)
-                {
-                    await Runner.Scope.PullAsync(TacticTries.Tried(tactic, context, result), cancellationToken).ConfigureAwait(false);
-                }
-                else
-                    result.Value = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
-
-                if (result.Value.Verdict != TacticVerdict.Pass)
-                {
-                    ticked.Value = (tactic, result.Value);
-                    return;
-                }
+                // (Its steps the fight's: what it does shows under the fight, which can be ended between them.)
+                var result = await tactic.TryAsync(context, cancellationToken).ConfigureAwait(false);
+                if (result.Verdict != TacticVerdict.Pass)
+                    return (tactic, result);
 
                 passed.Add((tactic.GetType().Name, watch.ElapsedMilliseconds));
             }
 
-            ticked.Value = (null, TacticResult.Pass);
+            return (null, TacticResult.Pass);
         }
         finally
         {
@@ -177,18 +148,12 @@ public sealed class FightEngine : IMonsterFightSteps
     public CastReach? Reach { get; init; }
 
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
-    public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
+    // (The task "fighting the Flayer" of the panel's tree, a mark before each round: .claude/rules/flow-and-interrupts.md.)
+    public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
+        // (A run of its own: the step shown before the fight comes back after it.)
+        await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    /// <summary>
-    /// <see cref="FightAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the task "fighting the Flayer", a mark
-    /// before each round; what is noted before and after the rounds (the pictures, the log line, a give-up) as before.
-    /// </summary>
-    /// <param name="id">The monster.</param>
-    /// <param name="seconds">The longest the fight lasts.</param>
-    public Routine Fight(UnitId id, int seconds = 12) => Routines.Do("", cancellationToken => FightCore(id, seconds, cancellationToken));
-
-    private async Task FightCore(UnitId id, int seconds, CancellationToken cancellationToken)
+    private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
@@ -212,14 +177,13 @@ public sealed class FightEngine : IMonsterFightSteps
         var nextPicture = Now().AddSeconds(5);
         session.LastAttackAt = Now();
         var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
-        var outcome = new StrongBox<string>("gave up");
-        // (A routine, the task "fighting the Flayer" of the panel's tree: .claude/rules/flow-and-interrupts.md, every action a routine.)
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
-        await Runner.Scope.PullAsync(Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
-                           Routines.Do("", ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct))), cancellationToken).ConfigureAwait(false);
+        string outcome;
+        using (Steps.Task($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}"))
+            outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken).ConfigureAwait(false);
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
-        if (outcome.Value is "gave up" or "no shot")
+        if (outcome is "gave up" or "no shot")
         {
             // (Stage 34: the monsters given up on are the library's TargetBlacklist.)
             // (One that raises the others, not shot at: a few seconds only, she may reach it from the next place.)
@@ -237,24 +201,24 @@ public sealed class FightEngine : IMonsterFightSteps
             }
         }
         // (One of the kind killed: it can be hit here after all.)
-        if (outcome.Value == "killed" && first is not null)
+        if (outcome == "killed" && first is not null)
         {
             _blacklist.NoteKilled(_player.Player().Area, first.Class);
         }
         if (session.Notable)
-            _proof.Proof($"{name} {outcome.Value}", log: true);
-        Log($"{name} {id.Value}: {outcome.Value} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
+            _proof.Proof($"{name} {outcome}", log: true);
+        Log($"{name} {id.Value}: {outcome} after {(Now() - started).TotalSeconds:F1} s, {session.Attacks} attacks"
             + (session.FirstCast is { } firstMs ? $" (the first {firstMs:F0} ms in, the loop {loopStarts:F0})" : "")
             + (_attack.Selected is { } used ? $" with {used}" : "") + ", " +
-            $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome.Value == "killed" ? 0 : endLife)}%."
+            $"mana {startMana} -> {_player.Player().GetStat(StatId.Mana)}, its life {startLife}% -> {(outcome == "killed" ? 0 : endLife)}%."
             // (The modes of one that hides under the water, to tell when it does.)
             + (first is { CanSubmerge: true } ? $" Modes seen: {string.Join(", ", session.ModesSeen)}." : ""));
     }
 
 
     // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
-    private async Task RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
-        StrongBox<string> outcome, CancellationToken cancellationToken)
+    private async Task<string> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
+        CancellationToken cancellationToken)
     {
             while (true)
             {
@@ -266,14 +230,12 @@ public sealed class FightEngine : IMonsterFightSteps
 
                 if (_leave?.Now == true)
                 {
-                    outcome.Value = "left, with the mana to hop on";
-                    return;
+                    return "left, with the mana to hop on";
                 }
 
                 if (Now() >= session.Deadline)
                 {
-                    outcome.Value = "gave up";
-                    return;
+                    return "gave up";
                 }
 
                 // No attack 4 s in, or none for 4 s later on (no shot: a door that will not open, a wall between, a locust
@@ -284,8 +246,7 @@ public sealed class FightEngine : IMonsterFightSteps
                 if (session.Attacks == 0 ? Now() - session.Started > TimeSpan.FromSeconds(4)
                         : !session.Notable && Now() - session.LastAttackAt > TimeSpan.FromSeconds(4))
                 {
-                    outcome.Value = "no shot";
-                    return;
+                    return "no shot";
                 }
 
                 var player = _player.Player();
@@ -297,21 +258,15 @@ public sealed class FightEngine : IMonsterFightSteps
                     session.ModesSeen.Add(now.Mode);
                 if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == id) is not { IsEnemy: true } monster)
                 {
-                    outcome.Value = _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
-                    return;
+                    return _reader.ReadCorpses().Any(m => m.Id == id) ? "killed" : "lost";
                 }
 
                 _mercenary.Value.CheckMercenaryKind();
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
-                await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
-                var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
-                await Runner.Scope.PullAsync(Tick(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, ticked), cancellationToken).ConfigureAwait(false);
-                var result = ticked.Value.Result;
+                await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
+                var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, cancellationToken).ConfigureAwait(false);
                 if (result.Verdict == TacticVerdict.End)
-                {
-                    outcome.Value = result.Outcome ?? "gave up";
-                    return;
-                }
+                    return result.Outcome ?? "gave up";
             }
     }
 }

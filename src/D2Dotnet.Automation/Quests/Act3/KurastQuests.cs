@@ -61,11 +61,11 @@ public sealed class LamEsensTome : QuestActivity
             var temple = Temples.Where(t => bot.PresetPosition(ObjectId.LamEsensTome, t) is not null).Select(t => (AreaId?)t).FirstOrDefault()
                 ?? throw new AutomationStoppedException("No Kurast temple places Lam Esen's Tome.");
             q.Log($"Lam Esen's Tome: in {temple}.");
-            await Services.Runner.Scope.PullAsync(q.Steps.Travel(temple).FetchFrom(ObjectId.LamEsensTome, ItemId.LamEsensTome, Fetch()).Run(), cancellationToken).ConfigureAwait(false);
+            await q.Steps.Travel(temple).FetchFrom(ObjectId.LamEsensTome, ItemId.LamEsensTome, Fetch()).RunAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+        await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
@@ -103,7 +103,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
         // Tried first when the Gidbinn is not carried (it may be given already); cheap, she is in town.
         if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
         {
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4), cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (IsDone(q.Context))
             {
                 Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
@@ -119,20 +119,20 @@ public sealed class BladeOfTheOldReligion : QuestActivity
             if (bot.QuestState(Quest) == QuestStatus.None)
             {
                 q.Log("The Blade of the Old Religion is not started: Ormus first.");
-                await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-                await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+                await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+                await bot.TalkToAsync(MonsterId.Ormus, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
                 q.Log($"The Blade of the Old Religion after Ormus: {bot.QuestState(Quest)}.");
             }
 
             bot.KeepQuestItem(ItemId.TheGidbinn);
             q.Log("The Blade of the Old Religion: the Gidbinn in the Flayer Jungle.");
             // (The level may place another class of it: the Flayer Jungle's map has the Gidbinn's altar as its "decoy", 252.)
-            await Services.Runner.Scope.PullAsync(q.Steps.Travel(AreaId.FlayerJungle).FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, LamEsensTome.Fetch(ObjectId.GidbinnAltarDecoy)).Run(), cancellationToken).ConfigureAwait(false);
+            await q.Steps.Travel(AreaId.FlayerJungle).FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, LamEsensTome.Fetch(ObjectId.GidbinnAltarDecoy)).RunAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
-        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
-        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
+        await bot.TalkToAsync(MonsterId.Ormus, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await bot.TalkToAsync(MonsterId.Asheara, 4, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
@@ -177,14 +177,14 @@ public sealed class GoldenBird : QuestActivity
             foreach (var area in Hunting)
             {
                 q.Log($"The Golden Bird: hunting unique monsters for the Jade Figurine in {area}.");
-                await Services.Runner.Scope.PullAsync(bot.Travel(area), cancellationToken).ConfigureAwait(false);
+                await bot.TravelAsync(area, cancellationToken).ConfigureAwait(false);
                 // (The uniques alone: the rest drop none, and are passed by.)
                 var field = bot.Acts.Field;
                 if (field is not null)
                     field.OnlyWorth = Engagement.IsPrize;
                 try
                 {
-                    await Services.Runner.Scope.PullAsync(bot.Explore(() => bot.HasItem(ItemId.AJadeFigurine)), cancellationToken).ConfigureAwait(false);
+                    await bot.ExploreAsync(() => bot.HasItem(ItemId.AJadeFigurine), cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -192,7 +192,7 @@ public sealed class GoldenBird : QuestActivity
                         field.OnlyWorth = null;
                 }
 
-                await Services.Runner.Scope.PullAsync(bot.PickUp(30), cancellationToken).ConfigureAwait(false);
+                await bot.PickUpAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
                 if (bot.HasItem(ItemId.AJadeFigurine))
                     break;
             }
@@ -201,13 +201,13 @@ public sealed class GoldenBird : QuestActivity
                 throw new NavigationStuckException("No Jade Figurine yet.");
         }
 
-        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+        await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
         if (bot.HasItem(ItemId.AJadeFigurine))
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Meshif2, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Meshif2, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         for (var talk = 0; talk < 3 && bot.HasItem(ItemId.TheGoldenBird); talk++)
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.PotionOfLife))
-            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+            await bot.TalkToAsync(MonsterId.Alkor, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.PotionOfLife && i.Location == ItemLocation.Inventory) is { } potion)
         {
             await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
