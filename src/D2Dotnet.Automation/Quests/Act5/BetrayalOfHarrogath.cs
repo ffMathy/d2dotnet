@@ -45,19 +45,28 @@ public sealed class BetrayalOfHarrogath(QuestServices services) : QuestActivity(
             if (!bot.ReadObjects().Any(o => o.IsRedPortal))
                 throw new NavigationStuckException("Anya opened no red portal to Nihlathak's Temple.");
             q.Log("Betrayal of Harrogath: through Anya's red portal to Nihlathak's Temple.");
-            if (!await bot.UseObjectAsync(ObjectId.PermanentTownPortal, until: () => bot.ReadPlayer()?.Area == AreaId.NihlathaksTemple, cancellationToken: cancellationToken).ConfigureAwait(false))
+            var through = new StrongBox<bool>();
+            await foreach (var mark in bot.UseObject(ObjectId.PermanentTownPortal, through, until: () => bot.ReadPlayer()?.Area == AreaId.NihlathaksTemple)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (!through.Value)
                 throw new NavigationStuckException("The red portal did not take her to Nihlathak's Temple.");
         }
 
         await foreach (var mark in bot.Travel(AreaId.HallsOfVaught)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
         if (bot.PresetPosition(ObjectId.NihlathakWildernessStartPositionName) is { } spot)
-            await bot.WalkToAsync(spot, arriveWithin: 20,
-                until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in bot.Walk(spot, arriveWithin: 20, until: () => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak), what: "Nihlathak's hall")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         else
+        {
             await foreach (var mark in bot.Explore(() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.Nihlathak))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
-        await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        await foreach (var mark in bot.KillBoss(m => m.IsEnemy && m.Class == MonsterId.Nihlathak, "Nihlathak", new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (!IsDone(q.Context))
         {
             await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))

@@ -204,7 +204,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
                 // The monsters of every levelling area are dead in this game: a new one brings them back. Left from where she
                 // stands: it begins in town anyway. (The way to town first, its loading screen of 7 s with it, was 9 of the 70 s
                 // of a round, 20 rounds in half an hour. 14 December 2026.)
-                await _roles.NewGames.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Session.NewGames.Of(_roles.NewGames)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 _explored.Clear();
                 continue;
             }
@@ -264,7 +265,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
             if (!onWaves && _roles.LairBosses.FirstOrDefault(b => b.Lair == area) is { } lairBoss)
             {
                 yield return new RoutineMark($"{lairBoss.Name} in {area}");
-                await foreach (var mark in OrDrivenOut(area, drivenOut, Routines.Do("", ct => KillLairBossAsync(lairBoss, ct)))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                await foreach (var mark in OrDrivenOut(area, drivenOut, ct => KillLairBoss(lairBoss, ct))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                     yield return mark;
             }
         }
@@ -300,22 +301,29 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
     }
 
     // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
-    private async Task KillLairBossAsync(Farming.BossRunPreset boss, CancellationToken cancellationToken)
+    private async IAsyncEnumerable<RoutineMark> KillLairBoss(Farming.BossRunPreset boss, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         if (_roles.Bosses is not { } fight)
-            return;
+            yield break;
         var why = $"{boss.Name} lives here: killed too, for her drop";
         Log(_logger, $"Levelling in {boss.Lair}: {why}.");
         using var told = _roles.Reporter?.Because(why);
-        await _roles.Explorer.ExploreAsync(until: () => _roles.Reader.ReadMonsters().Any(boss.IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in Explorations.Of(_roles.Explorer, () => _roles.Reader.ReadMonsters().Any(boss.IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         if (!_roles.Reader.ReadMonsters().Any(boss.IsBoss))
         {
             Log(_logger, $"{boss.Name} not found in {boss.Lair}: dead already in this game, or out of sight.");
-            return;
+            yield break;
         }
 
-        if (await fight.FightAsync(boss.IsBoss, boss.Name, cancellationToken).ConfigureAwait(false) && _roles.Loot is { } loot)
+        var killed = new StrongBox<bool>();
+        await foreach (var mark in BossFights.Of(fight, boss.IsBoss, boss.Name, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (killed.Value && _roles.Loot is { } loot)
+        {
+            yield return new RoutineMark($"picking up what {boss.Name} dropped");
             await loot.PickUpNearbyAsync(30, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // Where every ordinary monster is too low to give her experience they are passed by, unless they are a danger to her or in
