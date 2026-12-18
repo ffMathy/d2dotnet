@@ -97,11 +97,17 @@ public static partial class AutomationServiceCollectionExtensions
             Monsters = sp.Get<MonsterQueries>(),
             Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty ?? Difficulty.Normal,
         });
-        services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()));
+        // How far she casts: the reach of the skill she would use, from the game's tables (the attack asked late: it is made after the fight's parts).
+        services.TryAddSingleton(sp =>
+        {
+            var attack = sp.Late<IAttackStrategy>();
+            return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value);
+        });
+        services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });
         // The clear of the enemies near her, the summoners first.
         services.TryAddSingleton<ITargetSelector>(sp => new SummonersFirstSelector(sp.Get<MonsterQueries>()) { Reach = sp.Get<RaiserReach>(), Blasts = sp.Get<SkillCooldowns>(), Shots = sp.Get<ShotsInFlight>() });
         services.TryAddSingleton(sp => new AreaClearer(sp.Get<MonsterQueries>(), sp.Get<TargetBlacklist>(), sp.Get<ITargetSelector>(), sp.Get<HeartbeatPlayer>(),
-            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>() });
+            sp.Get<IPlayerGrid>(), sp.Get<IWalkState>(), sp.Get<IMonsterFight>(), sp.Get<IActivityReporter>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), Mercenary = sp.GetService<MercenaryState>(), Movement = sp.Get<IMovement>(), Logger = sp.Log<AreaClearer>(), Clock = sp.Get<IGameClock>(), Reach = sp.Get<CastReach>() });
         services.TryAddRole<INearbyFight, AreaClearer>();
 
         // One cast at herself, a unit or a spot (a buff, a curse, a summon, a trap; stage 43), and a curse cast from the
@@ -130,7 +136,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Log<SorceressMeteorTactics>()) { Cooldowns = sp.Get<SkillCooldowns>(), Line = sp.Get<SpotLine>(), Aims = sp.Get<AttackAims>() });
         services.TryAddSingleton(sp => new SpotLine(() => sp.Get<GameDatabase>().SkillTraits, sp.Get<IPlayerGrid>()));
         services.TryAddSingleton(sp => new SkillCooldowns(sp.Get<IGameClock>().Time, () => sp.Get<GameDatabase>().SkillTraits));
-        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()));
+        services.TryAddSingleton(sp => new AreaPrecast(sp.Get<HeartbeatPlayer>(), sp.Get<SkillTableAttack>(), sp.Get<CrowdBlast>()) { Reach = sp.Get<CastReach>() });
         services.TryAddSingleton<CrowdBlastOptions>();
         services.TryAddSingleton(sp => new CrowdBlast(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<MonsterMotionTracker>(), sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(),
             sp.Get<ISkillCaster>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<SkillCooldowns>(), sp.Get<CrowdBlastOptions>(),
@@ -184,12 +190,13 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Runner = sp.Get<RoutineRunner>(),
             Names = sp.Get<GameDatabase>().Localization,
+            Reach = sp.Get<CastReach>(),
         });
         services.TryAddSingleton<FightLeave>();
         services.TryAddSingleton(sp =>
         {
             var (planner, movement) = (sp.Get<TeleportPlanner>(), sp.Get<IMovement>());
-            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches);
+            return new RaiserReach(sp.Get<MonsterQueries>(), sp.Get<HazardService>(), her => movement.Can(MobilityKind.Blink, new MoveContext(her)), planner.Reaches) { Reach = sp.Get<CastReach>() };
         });
         services.TryAddRole<IMonsterFight, FightEngine>();
 

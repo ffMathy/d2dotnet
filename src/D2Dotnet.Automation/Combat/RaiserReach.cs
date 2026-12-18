@@ -38,14 +38,14 @@ public sealed class RaiserReach
     public bool Reaches(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Free(player.Position, raiser, Others(player, raiser), grid) || Landing(player, raiser, grid) is not null;
+        return Free(player.Position, raiser, Others(player, raiser), grid, ReachAt(player, raiser)) || Landing(player, raiser, grid) is not null;
     }
 
     /// <summary>True when a bolt from where she stands meets neither a wall nor another monster on its way to it.</summary>
     public bool ShotFrom(MainPlayer player, Monster raiser, MapGrid grid)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return Free(player.Position, raiser, Others(player, raiser), grid);
+        return Free(player.Position, raiser, Others(player, raiser), grid, ReachAt(player, raiser));
     }
 
     /// <summary>The landing within a hop with a free line to it that is the farthest from the others; null when there is none, or she cannot hop.</summary>
@@ -54,7 +54,7 @@ public sealed class RaiserReach
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(raiser);
         ArgumentNullException.ThrowIfNull(grid);
-        if (player.Position.DistanceTo(raiser.Position) > Hop + RangedPositioning.CastRange || !_canHop(player))
+        if (player.Position.DistanceTo(raiser.Position) > Hop + ReachAt(player, raiser) || !_canHop(player))
             return null;
         var others = Others(player, raiser);
         var fire = _hazards.GroundFire();
@@ -62,23 +62,28 @@ public sealed class RaiserReach
         // Hellforge closed 7 before her second shot, 97 % to 57 % of her life in 2 s (18 December 2026, run3509).
         var casts = 2 * player.CastingFrames / 25.0;
         var comes = others.ToDictionary(o => o.Id, o => _monsters.Comes(o, casts));
-        const int range = RangedPositioning.CastRange - 2;
+        var range = ReachAt(player, raiser) - 2;
         var spots = from x in Enumerable.Range(-range / 2, range + 1)
                     from y in Enumerable.Range(-range / 2, range + 1)
                     let p = new Point(raiser.Position.X + 2 * x, raiser.Position.Y + 2 * y)
-                    where p.DistanceTo(raiser.Position) is >= Nearest and <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
+                    where p.DistanceTo(raiser.Position) is >= Nearest && p.DistanceTo(raiser.Position) <= range && p.DistanceTo(player.Position) is >= 6 and <= Hop
                           && grid.IsWalkable(p) && _castReaches(player.Position, p)
                     let off = others.Select(o => o.Position.DistanceTo(p) - comes[o.Id]).DefaultIfEmpty(Hop).Min()
                     where off >= Clear
                     orderby Math.Min(off, 14) descending, p.DistanceTo(player.Position)
                     select p;
-        return spots.Where(p => !HazardService.InFire(p, fire) && Free(p, raiser, others, grid)).Select(p => (Point?)p).FirstOrDefault();
+        return spots.Where(p => !HazardService.InFire(p, fire) && Free(p, raiser, others, grid, range + 2)).Select(p => (Point?)p).FirstOrDefault();
     }
 
-    private List<Monster> Others(MainPlayer player, Monster raiser) =>
-        _monsters.Enemies(player.Position, Hop + RangedPositioning.CastRange + Clear).Where(m => m.Id != raiser.Id).ToList();
+    /// <summary>How far she casts at the raiser with the skill she would use on it (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    public CastReach? Reach { get; init; }
 
-    private static bool Free(Point from, Monster raiser, List<Monster> others, MapGrid grid) =>
-        from.DistanceTo(raiser.Position) <= RangedPositioning.CastRange && grid.IsLineClear(from, raiser.Position, RangedPositioning.MissileHalfWidth)
+    private int ReachAt(MainPlayer player, Monster raiser) => Reach?.For(player, raiser) ?? RangedPositioning.CastRange;
+
+    private List<Monster> Others(MainPlayer player, Monster raiser) =>
+        _monsters.Enemies(player.Position, Hop + ReachAt(player, raiser) + Clear).Where(m => m.Id != raiser.Id).ToList();
+
+    private static bool Free(Point from, Monster raiser, List<Monster> others, MapGrid grid, int reach) =>
+        from.DistanceTo(raiser.Position) <= reach && grid.IsLineClear(from, raiser.Position, RangedPositioning.MissileHalfWidth)
         && MonsterQueries.InTheWay(from, raiser, others) is null;
 }

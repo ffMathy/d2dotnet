@@ -83,7 +83,7 @@ public sealed class ClearLine : IFightTacticSteps
             && _monsters.Enemies(player.Position, 40).ToList() is var around
             && MonsterQueries.InTheWay(player.Position, monster, around) is { } blocker)
         {
-            if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around) is { Count: > 1 } way)
+            if (session.Repositions < 4 && (Matters(monster) && !Matters(blocker) || _monsters.IsImmune(player, blocker)) && _positioning.WayToClearShot(context.Grid, monster, around, context.Reach - 1) is { Count: > 1 } way)
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");

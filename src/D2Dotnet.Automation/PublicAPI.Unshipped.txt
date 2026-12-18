@@ -2819,3 +2819,22 @@ D2Dotnet.Automation.Town.IBeltUse
 D2Dotnet.Automation.Town.IBeltUse.Observe(D2Dotnet.Game.Belt! belt) -> string?
 D2Dotnet.Automation.Town.ProfileRestockPlan.ManaColumnsSpared.get -> int
 D2Dotnet.Automation.Town.ProfileRestockPlan.Observe(D2Dotnet.Game.Belt! belt) -> string?
+D2Dotnet.Automation.Combat.AreaClearer.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
+D2Dotnet.Automation.Combat.AreaClearer.Reach.init -> void
+D2Dotnet.Automation.Combat.AreaPrecast.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
+D2Dotnet.Automation.Combat.AreaPrecast.Reach.init -> void
+D2Dotnet.Automation.Combat.CastReach
+D2Dotnet.Automation.Combat.CastReach.CastReach(D2Dotnet.Automation.Characters.ICharacterProfileProvider! profiles, System.Func<D2Dotnet.Data.SkillTraits!>! traits, System.Func<D2Dotnet.Automation.Combat.IAttackStrategy?>! attack) -> void
+const D2Dotnet.Automation.Combat.CastReach.Least = 3 -> int
+D2Dotnet.Automation.Combat.CastReach.For(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster? target = null) -> int
+D2Dotnet.Automation.Combat.CastReach.Of(D2Dotnet.SkillId skill, int cap) -> int
+static D2Dotnet.Automation.Combat.CastReach.Of(D2Dotnet.Data.SkillTrait? trait, int cap) -> int
+static D2Dotnet.Automation.Combat.CastReach.FlightOf(int velocity, int frames) -> double
+D2Dotnet.Automation.Combat.FightEngine.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
+D2Dotnet.Automation.Combat.FightEngine.Reach.init -> void
+D2Dotnet.Automation.Combat.FightContext.Reach.get -> int
+D2Dotnet.Automation.Combat.FightContext.Reach.init -> void
+D2Dotnet.Automation.Combat.RaiserReach.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
+D2Dotnet.Automation.Combat.RaiserReach.Reach.init -> void
+D2Dotnet.Automation.Combat.RangedPositioning.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
+D2Dotnet.Automation.Combat.RangedPositioning.Reach.init -> void

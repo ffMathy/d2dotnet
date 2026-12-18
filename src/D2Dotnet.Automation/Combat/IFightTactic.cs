@@ -211,6 +211,12 @@ public sealed class FightContext
     /// shot), null when none: one it could not try blocks the line for <c>LineOfSight</c> (stage 36: the old loop's local).
     /// </summary>
     public GameObject? ClosedDoor { get; set; }
+
+    /// <summary>
+    /// How far she casts at the target this tick: the reach of the skill she would use on it (<see cref="CastReach"/>, a Frozen
+    /// Orb's 14 subtiles), at most her build's range. <see cref="RangedPositioning.CastRange"/> when no reach was given.
+    /// </summary>
+    public int Reach { get; init; } = RangedPositioning.CastRange;
 }
 
 /// <summary>An <see cref="IFightTactic"/> whose try is a routine: a tactic of more than one step (docs/architecture/supervisor.md 7.4).</summary>

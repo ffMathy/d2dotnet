@@ -78,7 +78,8 @@ public sealed class BossKite : IFightTacticSteps
         // further than that in two casts is not run from early: she could only flee it, never shoot (a fast Jungle Hunter
         // fled from at 20 every half second, run3511, 11:03), so it counts within 7 only, as before.
         var casts = 2 * player.CastingFrames / 25.0;
-        const int keepBeyond = 3, farthest = RangedPositioning.CastRange - 2;
+        const int keepBeyond = 3;
+        var farthest = context.Reach - 2;
         double Reach(Monster b) => NearestStand + _monsters.Comes(b, casts) is var r && r + keepBeyond <= farthest ? r : NearestStand;
         double Keep(Monster b) => Math.Clamp(Reach(b) + keepBeyond, 11, farthest);
         if (session.BossKites < 40
@@ -95,7 +96,7 @@ public sealed class BossKite : IFightTacticSteps
             // boss with a clear line back at it, else where the walk would have gone.
             // Back where she came from first, clear of the others too: what lies ahead is not seen yet. (2026-12-14, 09:06:39:
             // from the Chaos Sanctuary's entrance she hopped 70 steps into it, away from its first unique.)
-            bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= Math.Clamp(Keep(b) + 5, 16, RangedPositioning.CastRange))
+            bool Far(Point p) => bosses.All(b => p.DistanceTo(b.Position) >= Math.Clamp(Keep(b) + 5, Math.Min(16, context.Reach), context.Reach))
                 && p.DistanceTo(player.Position) <= 24 && (_casts?.Reaches(player.Position, p) ?? true) && grid.IsLineClear(p, bosses[0].Position, RangedPositioning.MissileHalfWidth);
             var here = Walked?.Since(player.Area, player.Position) ?? int.MaxValue;
             var far = (Walked is null ? null : grid.FindPathTo(player.Position, p => Far(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))

@@ -118,7 +118,7 @@ internal sealed class HazardReader
         // (A hydra's bolt: speed 16 for 30 frames, about 22 from it. The guides kite the Council round the temple, away from its
         // hydras, which do not move: Maxroll's Travincal farming guide, d2emu's Travincal guide.)
         var shot = _reader.Database.Missiles.Values.FirstOrDefault(m => m.Name.Equals(missile, StringComparison.OrdinalIgnoreCase));
-        var sight = shot is { Velocity: > 0, Frames: > 0 } ? (int)Math.Round(shot.Velocity * ShotLead.SubtilesPerVelocity * shot.Frames / 25.0) : 0;
+        var sight = shot is { Velocity: > 0, Frames: > 0 } ? (int)Math.Round(CastReach.FlightOf(shot.Velocity, shot.Frames)) : 0;
         return new Hazard(sentry.Class.ToString(), sentry.Position, SentryReach, words) { PerStep = Math.Max(Unknown, priced), Sight = sight };
     }
 

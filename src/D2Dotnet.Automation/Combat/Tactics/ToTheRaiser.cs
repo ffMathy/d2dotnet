@@ -64,7 +64,7 @@ public sealed class ToTheRaiser : IFightTacticSteps
         var (player, raiser, grid, session) = (context.Player, context.Target, context.Grid, context.Session);
         if (session.RaiserHops >= MostHops || !_monsters.IsSummoner(raiser) || _reach.ShotFrom(player, raiser, grid))
             { result.Value = TacticResult.Pass; return; }
-        var inRange = player.Position.DistanceTo(raiser.Position) <= RangedPositioning.CastRange && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
+        var inRange = player.Position.DistanceTo(raiser.Position) <= context.Reach && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
             { result.Value = TacticResult.Pass; return; }
         session.RaiserHops++;

@@ -1,0 +1,65 @@
+using D2Dotnet.Automation.Characters;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Memory;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// How far she casts from: the reach of the skill she would use now, read from the game's tables (how fast its missile flies
+/// and for how long), never more than her build's <see cref="CombatStyle.CastRange"/> (an aim much further is off the screen).
+/// </summary>
+/// <remarks>
+/// A Frozen Orb's orb flies 10 for 30 frames, about 14 subtiles: cast at one 20 away, it bursts before it gets there. A skill
+/// that comes down where it is aimed (a Meteor, a Blizzard) or that has no missile reaches as far as her build casts.
+/// (The user, 18 December 2026: "trying to cast frozen orb further than what's possible".)
+/// </remarks>
+public sealed class CastReach
+{
+    private readonly ICharacterProfileProvider _profiles;
+    private readonly Func<SkillTraits> _traits;
+    private readonly Func<IAttackStrategy?> _attack;
+
+    /// <summary>The reach of the skills <paramref name="attack"/> chooses, capped by the build's range from <paramref name="profiles"/>.</summary>
+    /// <param name="profiles">Her build.</param>
+    /// <param name="traits">The skills' traits from the game's tables.</param>
+    /// <param name="attack">What she casts now; asked late, as the attack is made after the fight's parts.</param>
+    public CastReach(ICharacterProfileProvider profiles, Func<SkillTraits> traits, Func<IAttackStrategy?> attack)
+    {
+        ArgumentNullException.ThrowIfNull(profiles);
+        ArgumentNullException.ThrowIfNull(traits);
+        ArgumentNullException.ThrowIfNull(attack);
+        (_profiles, _traits, _attack) = (profiles, traits, attack);
+    }
+
+    /// <summary>The fewest subtiles a reach is: a melee swing's.</summary>
+    public const int Least = 3;
+
+    /// <summary>How far she casts at <paramref name="target"/> (or at all, when none) with the skill she would use now.</summary>
+    /// <param name="player">Her.</param>
+    /// <param name="target">What she casts at; null for her reach in general.</param>
+    public int For(MainPlayer player, Monster? target = null)
+    {
+        ArgumentNullException.ThrowIfNull(player);
+        var cap = _profiles.For(player).Style.CastRange;
+        return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap) : cap;
+    }
+
+    /// <summary>How far <paramref name="skill"/> reaches, at most <paramref name="cap"/>.</summary>
+    /// <param name="skill">The skill.</param>
+    /// <param name="cap">The build's range.</param>
+    public int Of(SkillId skill, int cap) => Of(_traits().Find(skill), cap);
+
+    /// <summary>How far a skill of <paramref name="trait"/> reaches, at most <paramref name="cap"/>: <paramref name="cap"/> when none of its missiles flies.</summary>
+    /// <param name="trait">The skill's traits; null when unknown.</param>
+    /// <param name="cap">The build's range.</param>
+    public static int Of(SkillTrait? trait, int cap) =>
+        trait is { MissileVelocity: > 0 and var velocity, MissileFrames: > 0 and var frames }
+            ? Math.Clamp((int)Math.Floor(FlightOf(velocity, frames)), Math.Min(Least, cap), cap)
+            : cap;
+
+    /// <summary>How far a missile flies, in subtiles: its speed (missiles.txt's <c>Vel</c>) times its life (<c>Range</c>, frames of 40 ms).</summary>
+    /// <param name="velocity">Its <c>Vel</c>.</param>
+    /// <param name="frames">Its <c>Range</c>.</param>
+    public static double FlightOf(int velocity, int frames) => velocity * ShotLead.SubtilesPerVelocity * frames / 25.0;
+}

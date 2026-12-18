@@ -65,6 +65,9 @@ public sealed class AreaClearer : INearbyFightSteps
     /// </summary>
     public Engagement? Engagement { get; init; }
 
+    /// <summary>How far she casts with the skill she would use (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    public CastReach? Reach { get; init; }
+
     /// <summary>The hunt for gold its fights are told to (null: none).</summary>
     public D2Dotnet.Automation.Survival.GoldHunt? Hunt { get; init; }
 
@@ -178,7 +181,7 @@ public sealed class AreaClearer : INearbyFightSteps
             return false;
         var near = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         var grid = _grid.GridHere();
-        if ((OutOfThePack.Landing(grid, player.Position, near, reach: RangedPositioning.CastRange)
+        if ((OutOfThePack.Landing(grid, player.Position, near, reach: Reach?.For(player) ?? RangedPositioning.CastRange)
              ?? OutOfThePack.Landing(grid, player.Position, near, clear: ImmuneClose)) is not { } to)
             return false;
         await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true }, cancellationToken).ConfigureAwait(false);

@@ -24,6 +24,9 @@ public sealed class AreaPrecast
         ArgumentNullException.ThrowIfNull(blast);
     }
 
+    /// <summary>How far each area skill reaches (<see cref="CastReach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    public CastReach? Reach { get; init; }
+
     /// <summary>Casts her area skill at <paramref name="at"/>; false when she has none she can cast now, or it did not go.</summary>
     /// <param name="at">Where they will come out.</param>
     /// <param name="why">What for, in a player's words.</param>
@@ -31,7 +34,7 @@ public sealed class AreaPrecast
     public async Task<bool> LayAsync(Point at, string why, CancellationToken cancellationToken = default)
     {
         var her = _player.Player();
-        if (_skills.AreaSkillToLay(her) is not { } skill || her.Position.DistanceTo(at) > RangedPositioning.CastRange)
+        if (_skills.AreaSkillToLay(her) is not { } skill || her.Position.DistanceTo(at) > (Reach?.Of(skill, RangedPositioning.CastRange) ?? RangedPositioning.CastRange))
             return false;
         return await _blast.CastAsync(her, skill, at, why, cancellationToken).ConfigureAwait(false);
     }

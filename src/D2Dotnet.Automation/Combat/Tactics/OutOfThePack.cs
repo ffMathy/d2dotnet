@@ -195,7 +195,7 @@ public sealed class OutOfThePack : IFightTacticSteps
             // (A deadly crowd with no landing 13 clear of all: the clearest there is, on the side they are not on, rather than none.
             // In the replay of run2739 06:37:38 none was 13 clear, and she stayed among them.)
             return blast ? ClearOfBlasts(context.Grid, player.Position, enemies, reached, known, beside)
-                : Landing(context.Grid, player.Position, enemies, reached, known, reach: RangedPositioning.CastRange) ?? (deadly || outpaced ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
+                : Landing(context.Grid, player.Position, enemies, reached, known, reach: context.Reach) ?? (deadly || outpaced ? Landing(context.Grid, player.Position, enemies, reached, null, DeadlyClear, RangedPositioning.CastRange) : null);
         }
 
         _last = now;

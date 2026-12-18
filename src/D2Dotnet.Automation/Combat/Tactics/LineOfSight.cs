@@ -85,7 +85,7 @@ public sealed class LineOfSight : IFightTacticSteps
             { result.Value = TacticResult.Pass; return; }
 
         session.MovesWithoutAttack++;
-        if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
+        if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList(), context.Reach - 1) is { Count: > 1 } shot)
         {
             await Runner.Scope.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported

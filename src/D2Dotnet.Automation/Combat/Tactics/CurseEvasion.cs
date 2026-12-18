@@ -110,7 +110,7 @@ public sealed class CurseEvasion : IFightTacticSteps
         var fire = _hazards.GroundFire();
         var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
-                _walked is null ? null : p => _walked.Since(player.Area, p), reach: RangedPositioning.CastRange) is not { } to)
+                _walked is null ? null : p => _walked.Since(player.Area, p), reach: context.Reach) is not { } to)
             { result.Value = TacticResult.Pass; return; }
         _hopped = true;
         session.CurseHops++;

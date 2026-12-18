@@ -57,7 +57,7 @@ public sealed class LetThemRun : IFightTactic
         var (player, monster) = (context.Player, context.Target);
         if (monster.Type == MonsterType.SuperUnique || DefaultSurvivalPolicy.ActBosses.Contains(monster.Class))
             return new(TacticResult.Pass);
-        var reach = _profiles.For(player).Style.Kind == CombatKind.Melee ? MeleeReach : RangedPositioning.CastRange;
+        var reach = _profiles.For(player).Style.Kind == CombatKind.Melee ? MeleeReach : context.Reach;
         var off = player.Position.DistanceTo(monster.Position);
         if (_seen is not { } known || known.Id != monster.Id || known.Her.DistanceTo(player.Position) >= Hop || player.Position.DistanceTo(known.At) > off)
             _seen = known = (monster.Id, monster.Position, player.Position);

@@ -53,7 +53,6 @@ public sealed class NoDamageReposition : IFightTacticSteps
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    private const int CastRange = RangedPositioning.CastRange;
 
     private const float MissileHalfWidth = RangedPositioning.MissileHalfWidth;
 
@@ -91,7 +90,7 @@ public sealed class NoDamageReposition : IFightTacticSteps
             // Another spot with a clear shot (not this one), else a few steps closer.
             var here = player.Position;
             var elsewhere = grid.FindPathTo(here, p =>
-                p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
+                p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= context.Reach - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
             await Runner.Scope.MarkAsync($"to another spot: her casts are not hurting the {name}", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);

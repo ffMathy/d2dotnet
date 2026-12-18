@@ -173,6 +173,9 @@ public sealed class FightEngine : IMonsterFightSteps
     /// <summary>The game's names of the monsters, for the panel's "fighting the Flayer"; null: their ids.</summary>
     public Localization? Names { get; init; }
 
+    /// <summary>How far she casts at the target with the skill she would use (each tick's <see cref="FightContext.Reach"/>); null: <see cref="RangedPositioning.CastRange"/>.</summary>
+    public CastReach? Reach { get; init; }
+
     /// <summary>Attacks one monster with the class's combat until it dies, leaves, or <paramref name="seconds"/> pass.</summary>
     public Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
         Runner.RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
@@ -302,7 +305,7 @@ public sealed class FightEngine : IMonsterFightSteps
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
                 await Runner.Scope.MarkAsync("", cancellationToken).ConfigureAwait(false);
                 var ticked = new StrongBox<(IFightTactic? By, TacticResult Result)>((null, TacticResult.Pass));
-                await Runner.Scope.PullAsync(Tick(new FightContext(session, player, monster, _grid.GridHere), ticked), cancellationToken).ConfigureAwait(false);
+                await Runner.Scope.PullAsync(Tick(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, ticked), cancellationToken).ConfigureAwait(false);
                 var result = ticked.Value.Result;
                 if (result.Verdict == TacticVerdict.End)
                 {

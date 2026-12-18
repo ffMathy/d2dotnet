@@ -75,8 +75,6 @@ public sealed class Approach : IFightTacticSteps
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    private const int CastRange = RangedPositioning.CastRange;
-
     /// <inheritdoc/>
     public ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default) =>
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
@@ -90,9 +88,10 @@ public sealed class Approach : IFightTacticSteps
         var session = context.Session;
         var (player, monster, grid) = (context.Player, context.Target, context.Grid);
         var (id, name) = (session.Id, session.Name);
+        var castRange = context.Reach;
         // Too far for a bolt to reach (summoners are gone for from further than the fight range, and an aim off
         // the screen is pulled in): walk closer first.
-        if (player.Position.DistanceTo(monster.Position) > CastRange
+        if (player.Position.DistanceTo(monster.Position) > castRange
             && grid.FindPath(player.Position, monster.Position) is { Count: > 1 } nearer)
         {
             // The ground held (HeldGround): no step towards it, the cast goes from here (a Fire Ball flies further than the
@@ -114,7 +113,7 @@ public sealed class Approach : IFightTacticSteps
             // Not a step towards one out of range while another she can hurt is in range with a line to it: that one is fought
             // first, the fight picks again. (Travincal, 17 December 2026, 19:45:42-47: four seconds walking at a Council
             // member out of range, not a cast, while the Zealots came up, 96% to 51%.)
-            if (_monsters.Enemies(player.Position, CastRange).FirstOrDefault(m => m.Id != id && !_monsters.IsImmune(player, m)
+            if (_monsters.Enemies(player.Position, castRange).FirstOrDefault(m => m.Id != id && !_monsters.IsImmune(player, m)
                     && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
@@ -123,7 +122,7 @@ public sealed class Approach : IFightTacticSteps
 
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
-            var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= CastRange - 1).i;
+            var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= castRange - 1).i;
             await Runner.Scope.MarkAsync($"closer to the {name}, still out of range", cancellationToken).ConfigureAwait(false);
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];

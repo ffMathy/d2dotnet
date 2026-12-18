@@ -33,6 +33,11 @@ public sealed class RangedPositioning : IPositioning
     // (Stage 43 of docs/architecture.md: the IPositioning of a ranged build, answered from the clear shot below; the
     // fight's tactics still ask WayToClearShot itself.)
 
+    /// <summary>How far she casts with the skill she would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>
+    public CastReach? Reach { get; init; }
+
+    private int ReachAt(MainPlayer player, Monster target) => Reach?.For(player, target) ?? CastRange;
+
     private IReadOnlyList<Monster> EnemiesNear(MainPlayer player) =>
         _monsters?.Enemies(player.Position, CastRange + 10).ToList() ?? [];
 
@@ -43,7 +48,7 @@ public sealed class RangedPositioning : IPositioning
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(grid);
         var others = EnemiesNear(player).Where(e => e.Id != target.Id).ToList();
-        return player.Position.DistanceTo(target.Position) <= CastRange && grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
+        return player.Position.DistanceTo(target.Position) <= ReachAt(player, target) && grid.IsLineClear(player.Position, target.Position, MissileHalfWidth)
             && MonsterQueries.InTheWay(player.Position, target, others) is null;
     }
 
@@ -52,13 +57,14 @@ public sealed class RangedPositioning : IPositioning
     {
         if (HasShot(player, target, grid))
             return player.Position;
-        return WayToClearShot(grid, target, EnemiesNear(player)) is { Count: > 0 } way ? way[^1] : null;
+        return WayToClearShot(grid, target, EnemiesNear(player), ReachAt(player, target) - 1) is { Count: > 0 } way ? way[^1] : null;
     }
 
     /// <summary>
     /// How far a bolt is cast from, in subtiles: Fire Bolt and the like fade out further away, and an aim much further
     /// is off the screen.
     /// </summary>
+    /// <remarks>The most a build casts from; each skill's own reach, shorter for some (a Frozen Orb's), is <see cref="CastReach"/>'s.</remarks>
     public const int CastRange = 20;
 
     /// <summary>Half a missile's width, in subtiles: a bolt clips a wall's end or corner the thin line between centres misses.</summary>

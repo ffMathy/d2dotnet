@@ -75,7 +75,7 @@ public sealed class DeathNovaDodge : IFightTacticSteps
     public static double ReachOf(MissileInfo missile)
     {
         ArgumentNullException.ThrowIfNull(missile);
-        return missile.Velocity * ShotLead.SubtilesPerVelocity * missile.Frames / 25.0;
+        return CastReach.FlightOf(missile.Velocity, missile.Frames);
     }
 
     /// <summary>The reach of the nova <paramref name="mod"/>'s monsters cast where they die; null when none.</summary>
@@ -125,7 +125,7 @@ public sealed class DeathNovaDodge : IFightTacticSteps
     private const int MostSteps = 12;
 
     // The walkable spot nearest her at that distance from the monster, round from the way straight away from it; within
-    // her shot (RangedPositioning.CastRange) of it, so she shoots on from there.
+    // her shot (FightContext.Reach) of it, so she shoots on from there.
     private static Point? Beyond(FightContext context, Point from, double distance, IReadOnlyList<(Point At, double Reach)> others)
     {
         var me = context.Player.Position;
@@ -137,7 +137,7 @@ public sealed class DeathNovaDodge : IFightTacticSteps
         {
             var angle = away + turn * Math.PI / 180;
             var spot = new Point(from.X + (int)Math.Round(Math.Cos(angle) * distance), from.Y + (int)Math.Round(Math.Sin(angle) * distance));
-            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(RangedPositioning.CastRange, distance)
+            if (grid.IsWalkable(spot) && spot.DistanceTo(from) <= Math.Max(context.Reach, distance)
                 && others.All(o => spot.DistanceTo(o.At) > o.Reach))
                 return spot;
         }

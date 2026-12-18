@@ -57,6 +57,12 @@ public sealed record SkillTrait(SkillId Skill, Element? Element, IReadOnlyList<s
     public int MissileVelocity { get; init; }
 
     /// <summary>
+    /// How long that missile flies (missiles.txt's <c>Range</c>, in frames of 40 ms); with <see cref="MissileVelocity"/> how
+    /// far it goes, past which a cast reaches nothing (a Frozen Orb's orb: 30 frames). Zero when none flies.
+    /// </summary>
+    public int MissileFrames { get; init; }
+
+    /// <summary>
     /// For one that comes down on the spot it is cast at and hits all round it: how long that takes from the cast, or goes on
     /// (missiles.txt's <c>Range</c>, in frames of 40 ms, of its missile that does not fly: a Meteor's fall, a Blizzard's rain).
     /// Zero for every other skill.
@@ -153,6 +159,7 @@ public sealed partial class SkillTraits
                 Cooldown = TimeSpan.FromMilliseconds(40 * (delay >= 0 && !skills.IsEmpty(row, delay) ? skills.GetInt32(row, delay) : 0)),
                 Spray = rows.Select(missiles.SprayOf).FirstOrDefault(s => s is not null),
                 MissileVelocity = rows.Select(m => m.Velocity).FirstOrDefault(v => v > 0),
+                MissileFrames = rows.FirstOrDefault(m => m.Velocity > 0)?.Range ?? 0,
             });
             foreach (var missile in missiles.Tree(made))
                 Owners(missile).Add(skill);
