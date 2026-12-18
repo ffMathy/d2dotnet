@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
@@ -39,11 +40,19 @@ public sealed class ActivityLoggerProvider : ILoggerProvider
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            if (!IsEnabled(logLevel))
+            if (!IsEnabled(logLevel) || IsInterruptPassingThrough(state, exception))
                 return;
             ArgumentNullException.ThrowIfNull(formatter);
             var message = formatter(state, exception);
             log.Write(exception is null ? message : $"{message} {exception.Message}");
         }
+
+        // The bus's "Invocation of ... failed!" for an interrupt or a cancellation on its way through a command: the flow, not a
+        // failure; the interrupt is written once where it is taken. (Stage 6 of the commands: one flight to town wrote it for
+        // every command on the stack, four lines of "failed!" at a time, run3564 21:52:46.)
+        private static bool IsInterruptPassingThrough<TState>(TState state, Exception? exception) =>
+            exception is AutomationInterruptedException or OperationCanceledException
+            && state is IReadOnlyList<KeyValuePair<string, object?>> values
+            && values.Any(v => v.Key == "{OriginalFormat}" && v.Value is string format && format.StartsWith("Invocation of ", StringComparison.Ordinal));
     }
 }

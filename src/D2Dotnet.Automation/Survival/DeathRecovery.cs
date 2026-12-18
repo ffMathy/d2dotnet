@@ -208,8 +208,22 @@ public sealed partial class DeathRecovery
     {
         // A game still loading first (started during a new game's load, the old game's corpse still read: "could
         // not be picked up", and the bot stopped).
-        await _clock.UntilAsync(() => !_reader.ReadMenus().LoadingScreen, TimeSpan.FromSeconds(120), "CorpseGuard.Recover", cancellationToken).ConfigureAwait(false);
-        if (_reader.ReadMainPlayer() is { } dead && (dead.GetStat(StatId.Life) ?? 0) == 0)
+        // (The death guard held meanwhile: a death found here is this recovery's to answer, not the waits' heartbeat's. She had
+        // died on a flight to town and the run ended; each restart threw for the death from this wait and ended again, run3565
+        // to run3568, 21:55-21:56.)
+        _deathGuard.Suspended = true;
+        MainPlayer? dead;
+        try
+        {
+            await _clock.UntilAsync(() => !_reader.ReadMenus().LoadingScreen, TimeSpan.FromSeconds(120), "CorpseGuard.Recover", cancellationToken).ConfigureAwait(false);
+            dead = _reader.ReadMainPlayer();
+        }
+        finally
+        {
+            _deathGuard.Suspended = false;
+        }
+
+        if (dead is not null && (dead.GetStat(StatId.Life) ?? 0) == 0)
         {
             Log(_logger, "Dead at the start: back to life first.");
             await Steps.MarkAsync("back to life in town", cancellationToken).ConfigureAwait(false);

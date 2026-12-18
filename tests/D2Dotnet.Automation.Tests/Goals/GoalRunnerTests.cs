@@ -316,6 +316,27 @@ public sealed class GoalRunnerTests
     }
 
     [Fact]
+    public async Task Dying_on_the_way_to_town_she_is_brought_back_to_life_and_goes_on()
+    {
+        // (run3564 21:55:24: the death on the flight to town ended the run from inside the handler.)
+        var rig = new Rig();
+        var a = rig.Activity("Hephasto");
+        a.Runs.Enqueue(() => new NeedTownException("56% life: to town to heal.") { ForHerLife = true });
+        a.Runs.Enqueue(() => null);
+        var once = true;
+        rig.Preparation.RetreatThrows = () =>
+        {
+            if (!once)
+                return null;
+            once = false;
+            return Death;
+        };
+        await rig.Runner.RunAsync(new FakeGoal(a), rig.Context);
+        Assert.Single(rig.Log, l => l == $"respawn: {Death.Message}");
+        Assert.Equal(2, rig.Log.Count(l => l == "run Hephasto"));
+    }
+
+    [Fact]
     public async Task Hurt_on_the_way_to_town_she_leaves_the_game()
     {
         var rig = new Rig();

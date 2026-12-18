@@ -171,4 +171,22 @@ public sealed class DiagnosticsTests
         Assert.IsType<GameOffsetsFileStore>(provider.GetRequiredService<D2Dotnet.Memory.IGameOffsetsStore>());
         Assert.Same(folder, provider.GetRequiredService<DataFolder>());
     }
+
+    /// <summary>
+    /// The bus's "Invocation of ... failed!" is not written for an interrupt or a cancellation passing through a command (the
+    /// flow, written once where it is taken); a real failure still is. (run3564 21:52:46: one flight to town, four "failed!".)
+    /// </summary>
+    [Fact]
+    public void An_interrupt_through_a_command_is_not_written_as_a_failure()
+    {
+        using var output = new StringWriter();
+        var log = new ActivityLog(new ActivityReporter(), new AutomationEventBus(), output);
+        using var provider = new ActivityLoggerProvider(log);
+        var logger = provider.CreateLogger("Wolverine");
+        Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new D2Dotnet.Automation.World.NeedTownException("no healing potion left"), "Invocation of {Message} failed!", "FightMonster");
+        Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new OperationCanceledException(), "Invocation of {Message} failed!", "WalkTo");
+        Assert.Equal("", output.ToString());
+        Microsoft.Extensions.Logging.LoggerExtensions.LogError(logger, new InvalidOperationException("broken"), "Invocation of {Message} failed!", "WalkTo");
+        Assert.Contains("Invocation of WalkTo failed! broken", output.ToString(), StringComparison.Ordinal);
+    }
 }

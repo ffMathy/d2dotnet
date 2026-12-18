@@ -231,9 +231,9 @@ public sealed partial class GoalRunner
             catch (AutomationInterruptedException interrupt)
             {
                 var interrupted = new InterruptContext(activity, context, state);
-                if (_handlers.FirstOrDefault(h => h.CanHandle(interrupt)) is not { } handler)
-                    throw;
-                var resolution = await handler.HandleAsync(interrupt, interrupted, cancellationToken).ConfigureAwait(false);
+                // (An interrupt raised while one is handled, a death on the flight to town above all, is handed on in its turn:
+                // it once ended the run from inside the handler, and every restart met her dead, run3564 21:55:24.)
+                var resolution = await HandleAsync(interrupt, interrupted, cancellationToken).ConfigureAwait(false);
                 if (resolution.Kind == InterruptResolutionKind.Stop)
                     throw;
                 died = resolution.Died;
@@ -278,4 +278,24 @@ public sealed partial class GoalRunner
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]
     private static partial void Log(ILogger logger, string line);
+
+    // The first handler that claims it answers it; one raised while it does is handed on the same way (at most ten in a row),
+    // so a handler's own flight that meets a death or a new danger is answered as any other.
+    private async Task<InterruptResolution> HandleAsync(AutomationInterruptedException interrupt, InterruptContext interrupted, CancellationToken cancellationToken)
+    {
+        for (var raised = 0; ; raised++)
+        {
+            var handler = _handlers.FirstOrDefault(h => h.CanHandle(interrupt));
+            if (handler is null)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(interrupt);
+            try
+            {
+                return await handler.HandleAsync(interrupt, interrupted, cancellationToken).ConfigureAwait(false);
+            }
+            catch (AutomationInterruptedException next) when (raised < 10)
+            {
+                interrupt = next;
+            }
+        }
+    }
 }
