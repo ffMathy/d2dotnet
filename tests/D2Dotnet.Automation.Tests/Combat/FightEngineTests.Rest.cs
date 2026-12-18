@@ -260,16 +260,21 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
-    public async Task A_step_back_waits_a_second_and_a_half_between_steps()
+    public async Task A_step_back_waits_for_a_cast_between_steps_a_second_and_a_half_at_most()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
         var tactic = new Kite(f.Monsters, f.Hazards, new FlinchWatch(f.Clock.Time), f.Movement, f.Roles, f.Reporter, f.Clock);
         var target = Foe(1, new Point(102, 100));
         f.World.Monsters.AddRange([target, Foe(2, new Point(100, 102))]);
         var context = f.Context(target);
-        context.Session.LastKite = f.Now.AddSeconds(-1);
+        // (No cast since the last step back, a second ago: she casts first.)
+        (context.Session.LastKite, context.Session.Attacks, context.Session.AttacksAtKite) = (f.Now.AddSeconds(-1), 3, 3);
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
-        context.Session.LastKite = f.Now.AddSeconds(-1.6);
+        // (One cast since: the next step back, as soon as they are on her again.)
+        context.Session.Attacks = 4;
+        Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
+        // (No cast got off, but a second and a half has gone by.)
+        (context.Session.LastKite, context.Session.KiteFrom, context.Session.Attacks, context.Session.AttacksAtKite) = (f.Now.AddSeconds(-1.6), null, 4, 4);
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
     }
 

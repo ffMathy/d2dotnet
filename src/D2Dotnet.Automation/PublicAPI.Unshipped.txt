@@ -4,3 +4,5 @@ D2Dotnet.Automation.Combat.Kite.Teleport.init -> void
 D2Dotnet.Automation.Combat.SummonersFirstSelector.Waits(D2Dotnet.Game.MainPlayer! player, D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.SummonerPriority.Selector.get -> D2Dotnet.Automation.Combat.SummonersFirstSelector?
 D2Dotnet.Automation.Combat.SummonerPriority.Selector.init -> void
+D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.get -> int
+D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.set -> void

@@ -122,7 +122,11 @@ public sealed class Kite : IFightTactic
         // feet, then the cast at it): stepping back from each, 11 off and by Teleport, she spent fights moving.
         var danger = bossNear.Count > 0 || atArm.Any(m => m.Type == MonsterType.Champion) || atArm.Count + closing.Count >= 2
                      || (atArm.Count == 1 && (player.LifePercent < 70 || bossAbout || player.LifePercent < 90 && _flinches.FlinchedLately(player)));
-        var rested = bossNear.Count > 0 || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
+        // Rested once she has cast since the last step back: a step, a cast, a step (as a player kites). The time is only the cap,
+        // for when no cast gets off. (A fixed 1.5 s between them let two Doom Knights walk up to her again, cursed four times,
+        // 95 % to 44 %, the Chaos Sanctuary, run3586 22:34:38-22:34:41.)
+        var rested = bossNear.Count > 0 || session.Attacks > session.AttacksAtKite
+                     || Now() - session.LastKite >= TimeSpan.FromSeconds(bossAbout ? 0.75 : 1.5);
         // A step back that got her nowhere (hemmed in, a narrow corridor): no more of them this fight, she fights.
         if (session.KiteFrom is { } kitedFrom && session.Kites < kiteLimit && kitedFrom.DistanceTo(player.Position) < 3 && danger)
         {
@@ -141,6 +145,7 @@ public sealed class Kite : IFightTactic
             else
                 session.Kites++;
             session.LastKite = Now();
+            session.AttacksAtKite = session.Attacks;
             session.KiteFrom = drainerClose ? null : player.Position;
             await Steps.MarkAsync($"stepping back from the {name}", cancellationToken).ConfigureAwait(false);
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too

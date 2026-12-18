@@ -137,6 +137,9 @@ public sealed class FightSession
     /// <summary>When she last stepped back.</summary>
     public DateTime LastKite { get; set; } = DateTime.MinValue;
 
+    /// <summary>The attacks counted when she last stepped back (<see cref="Attacks"/> then).</summary>
+    public int AttacksAtKite { get; set; } = -1;
+
     /// <summary>Hops out of a pack round her.</summary>
     public int PackHops { get; set; }
 

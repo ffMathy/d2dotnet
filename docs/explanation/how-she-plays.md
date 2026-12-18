@@ -76,7 +76,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   spot with a clear shot. Monsters still running up count as beside her once they would be by the end of her next two
   casts, by how fast each kind runs, and she steps back clear of where they will be by her next cast, not only of where
   they stand. She does not wait for a whole pack to arrive. With Teleport, or another hop, she looks for that spot as
-  far as one hop reaches and goes straight there; on foot, within a short run.
+  far as one hop reaches and goes straight there; on foot, within a short run. Between two steps back she casts once:
+  a step, a cast, a step.
 - **Away from a boss before it is on her**: a boss within 7, or one that would be before she is away (the cast she is in
   and the teleport after it), and she goes first a few steps past its reach, never further than she shoots from, with a
   clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto.
