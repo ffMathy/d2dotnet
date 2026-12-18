@@ -122,7 +122,18 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
             yield return mark;
         if (!opened.Value)
             yield break;
+        // Their menu up: no speech began, so there is none to let run (a quest the talk moves on moved at the click). Only a
+        // speech begun is listened to. (Cain's menu stood open 6 s at every one of 19 talks after the Blackened Temple,
+        // Hell, 18 December 2026; the 2 s of every plain talk likewise.)
+        if (_reader.ReadMenus().NpcInteract)
+        {
+            await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
+            talked.Value = true;
+            yield break;
+        }
+
         yield return new RoutineMark($"listening to {npc}");
+        // (How long a speech runs the game does not tell: speech caps it.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(speech * 1000), "TalkTo", cancellationToken: cancellationToken).ConfigureAwait(false);
         await CloseDialogAsync(cancellationToken).ConfigureAwait(false);
         talked.Value = true;
