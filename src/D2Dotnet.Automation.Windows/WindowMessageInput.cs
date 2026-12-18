@@ -15,8 +15,9 @@ namespace D2Dotnet.Automation.Windows;
 /// Window messages sent to the game, which acts on them while another window is in front (or the game is not focused).
 /// The game aims at the cursor (<c>GetCursorPos</c>) and reads Shift from the keyboard's state (<c>GetKeyState</c>), not
 /// from a message: the <see cref="InputHook"/> tells it the aim and Shift for each action, so the real mouse pointer is
-/// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a 50 ms
-/// rest lets the game see the unit under the aim before an attack (without it, clicks on monsters walked to them).
+/// never moved and the player keeps the mouse and keyboard. Each message waits until the game has handled it; a rest
+/// until the game has read the aim twice (at most 50 ms) lets it see the unit under the aim before an attack (without it,
+/// clicks on monsters walked to them).
 /// </summary>
 /// <remarks>
 /// The game looks at its messages once a frame, and while nobody can see its window (the session locked, the display off)
