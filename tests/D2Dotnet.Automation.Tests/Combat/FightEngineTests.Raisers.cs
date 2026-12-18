@@ -41,6 +41,26 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public async Task One_that_curses_her_is_hopped_to_as_one_that_raises_the_others_is()
+    {
+        // (The Chaos Sanctuary, run3594 23:47:16: "Hopped to ... for a shot at OblivionKnight 88, which curses her (it was out of
+        // reach, 24 away): 16 from it now". Before, only a summoner was hopped to, and the fights left for a curser out of reach
+        // ended at once.)
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var curser = Foe(1, new Point(114, 100), kind: MonsterId.OblivionKnight);
+        f.World.Monsters.AddRange([curser, Foe(2, new Point(107, 100), kind: MonsterId.DoomKnight), Foe(3, new Point(107, 102), kind: MonsterId.DoomKnight)]);
+        var tactic = new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack { StopsAtFirst = true }, f.Movement, f.Reporter, f.Lines);
+        f.Movement.Blink = true;
+
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(curser)));
+        var to = Assert.Single(f.Movement.Blinks).Point;
+        Assert.Null(D2Dotnet.Automation.World.MonsterQueries.InTheWay(to, curser, f.World.Monsters));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("which curses her", StringComparison.Ordinal));
+        // Not for one that neither curses nor raises.
+        Assert.Equal(TacticResult.Pass, await tactic.TryAsync(f.Context(f.World.Monsters[1])));
+    }
+
+    [GoldenFact]
     public async Task Another_fight_is_left_for_a_raiser_only_when_she_can_shoot_it_from_somewhere()
     {
         var f = new Fixture(GoldenGame.Install!.Data);
