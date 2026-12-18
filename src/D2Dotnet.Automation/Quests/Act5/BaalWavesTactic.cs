@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// Baal: his five waves of minions fought in the Throne of Destruction from beside his throne until he has gone
 /// through his portal, the portal taken, and Baal fought in the Worldstone Chamber.
 /// </summary>
-public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
+public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevelling
 {
     private readonly QuestServices _services;
 
@@ -69,14 +69,33 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
     /// </summary>
     public async Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
     {
+        var killed = new StrongBox<bool>();
+        await _services.Runner.RunAsync(Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    /// <inheritdoc/>
+    public Routine Fight(BossContext context, StrongBox<bool> killed)
+    {
         ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(killed);
+        return ct => FightCore(context, killed, ct);
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
         var bot = _services;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
-            await BeatTheWavesAsync(cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in BeatTheWaves(null, cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
 
         bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
-        await bot.ExploreLevelAsync(until: BaalNear, cancellationToken: cancellationToken).ConfigureAwait(false);
-        return await bot.KillBossAsync(m => m.IsEnemy && context.IsBoss(m), context.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.Explore(BaalNear)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        await foreach (var mark in bot.KillBoss(m => m.IsEnemy && context.IsBoss(m), context.Name, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 
     /// <inheritdoc/>
@@ -308,12 +327,16 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             if (!PortalOpen())
                 yield break;
             Log("Eve of Destruction: the waves beaten; through his portal, to try Baal.");
-            if (!await bot.UseObjectAsync(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber, cancellationToken: cancellationToken).ConfigureAwait(false))
+            var through = new StrongBox<bool>();
+            await foreach (var mark in bot.UseObject(ObjectId.BaalsPortal, through, until: () => bot.Player().Area == AreaId.WorldstoneChamber)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (!through.Value)
                 yield break;
             bool BaalNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Class == MonsterId.BaalCrab);
             await foreach (var mark in bot.Explore(BaalNear)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
-            await bot.KillBossAsync(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.KillBoss(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             yield break;
         }
 
@@ -323,7 +346,10 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         // The waves' loot, left lying until now.
         await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        if (!await bot.UseObjectAsync(ObjectId.BaalsPortal, until: () => bot.Player().Area == AreaId.WorldstoneChamber, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var taken = new StrongBox<bool>();
+        await foreach (var mark in bot.UseObject(ObjectId.BaalsPortal, taken, until: () => bot.Player().Area == AreaId.WorldstoneChamber)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!taken.Value)
             throw new NavigationStuckException("Could not take Baal's portal.");
         await bot.WaitForAreaAsync(AreaId.WorldstoneChamber, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
