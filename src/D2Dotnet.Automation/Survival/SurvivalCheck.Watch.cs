@@ -15,10 +15,16 @@ public sealed partial class SurvivalCheck
     // A flight the watch decided, for the bot's thread to take at its next beat (it cannot be thrown into another thread).
     private (SurvivalDecision Decision, SurvivalContext Context)? _pendingFlight;
 
+    // A flight the watch decided and has not yet handed over (PublishFlight): the bot's thread does not see it, so it does not
+    // start leaving before the watch has opened the game's menu. (run3536 12:54:20: the flow took the flight at once and
+    // opened the menu itself, the watch's Escape after it closed it again and held the flow's clicks, the Save and Exit
+    // click went nowhere, and 15 s later the leaving was thrown again outside any handler: the bot stopped.)
+    private (SurvivalDecision Decision, SurvivalContext Context)? _preparedFlight;
+
     /// <summary>
     /// The check made by the survival watch, on its own thread, while the bot's thread is busy elsewhere: decides on a read of
     /// her and the monsters, and drinks from the belt at once (the input takes one send at a time), or keeps the flight for
-    /// <see cref="TakePendingFlight"/> (the bot's thread acts on it at its next beat). A hop, a move the watch cannot make, is
+    /// <see cref="TakePendingFlight"/> (the bot's thread acts on it at its next beat, once handed over by <see cref="PublishFlight"/>). A hop, a move the watch cannot make, is
     /// decided again without it. Nothing while a check runs on the bot's thread, or a flight is under way or kept.
     /// </summary>
     /// <param name="player">Her, read by the watch.</param>
@@ -27,7 +33,7 @@ public sealed partial class SurvivalCheck
     {
         ArgumentNullException.ThrowIfNull(player);
         using var held = _gate.EnterScope();
-        if (_checking || _pendingFlight is not null || Now() < _underWayUntil)
+        if (_checking || _pendingFlight is not null || _preparedFlight is not null || Now() < _underWayUntil)
             return null;
         Checks++;
         var context = _reader.Read(player);
@@ -51,9 +57,20 @@ public sealed partial class SurvivalCheck
 
         if (decision.Action is not (SurvivalAction.Retreat or SurvivalAction.LeaveGame))
             return null;
-        _pendingFlight = (decision, full);
+        _preparedFlight = (decision, full);
         _logger.LogInformation("Seen while the bot was busy: {Action}, {Reason}", decision.Action, decision.Reason);
         return decision;
+    }
+
+    /// <summary>
+    /// Hands the flight <see cref="CheckOffThread"/> decided to the bot's thread (<see cref="TakePendingFlight"/>), once what goes
+    /// before it is done (the game's menu opened); nothing when none was decided.
+    /// </summary>
+    public void PublishFlight()
+    {
+        using var held = _gate.EnterScope();
+        if (_preparedFlight is { } prepared)
+            (_pendingFlight, _preparedFlight) = (prepared, null);
     }
 
     /// <summary>True while a flight decided off the bot's thread waits for it.</summary>
@@ -87,6 +104,6 @@ public sealed partial class SurvivalCheck
     public void ForgetPendingFlight()
     {
         using var held = _gate.EnterScope();
-        _pendingFlight = null;
+        (_pendingFlight, _preparedFlight) = (null, null);
     }
 }

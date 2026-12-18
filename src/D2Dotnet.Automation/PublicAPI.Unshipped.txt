@@ -2814,3 +2814,4 @@ D2Dotnet.Automation.Steps.Routines.StepScope.PullAsync(D2Dotnet.Automation.Steps
 D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.TheGuardian! guardian) -> void
 D2Dotnet.Automation.Quests.Act3.TheGuardian.KillMephisto(D2Dotnet.Automation.Quests.QuestContext! q, System.Runtime.CompilerServices.StrongBox<bool>! lured) -> D2Dotnet.Automation.Steps.Routines.Routine!
 virtual D2Dotnet.Automation.Steps.Routines.Routine.Invoke(System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Survival.SurvivalCheck.PublishFlight() -> void

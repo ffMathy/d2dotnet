@@ -79,11 +79,20 @@ public sealed class SurvivalWatch(Lazy<SurvivalCheck> check, Heartbeat heartbeat
         if (check.Value.CheckOffThread(her) is not { } acted)
             return;
         Interlocked.Increment(ref _acts);
-        if (acted.Action == SurvivalAction.LeaveGame && input.Value is { } sends)
+        try
         {
-            // The game stopped at once: the menu up, with nothing of the flow sent onto it till it leaves through it.
-            sends.SendThenHold(i => i.PressKey(VirtualKeys.Escape), HoldAtMost);
-            _logger.LogInformation("The game's menu opened while the bot was busy: the game stands still until she leaves it.");
+            if (acted.Action == SurvivalAction.LeaveGame && input.Value is { } sends)
+            {
+                // The game stopped at once: the menu up, with nothing of the flow sent onto it till it leaves through it.
+                sends.SendThenHold(i => i.PressKey(VirtualKeys.Escape), HoldAtMost);
+                _logger.LogInformation("The game's menu opened while the bot was busy: the game stands still until she leaves it.");
+            }
+        }
+        finally
+        {
+            // (Only now the flow sees the flight: had it seen it first, it would open the menu itself, and the Escape above
+            // close it again.)
+            check.Value.PublishFlight();
         }
     }
 }
