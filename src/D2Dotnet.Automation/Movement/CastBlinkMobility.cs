@@ -211,7 +211,9 @@ public abstract partial class CastBlinkMobility : IMobility
         _lastCastStart = Now();
         // (For a cast that does not move her: what was hovered when it went, and her modes while it was waited for: the
         // High Council's lightning took her from 76% to 20% beside them after one such cast, and why it failed is open.)
-        var hovered = _reader.ReadHover();
+        // (The ground, not a unit: GroundCasts.)
+        var hovered = await GroundCasts.UntilNoMonsterHoveredAsync(_reader.ReadHover, _clock, "TeleportTo.Hover", cancellationToken).ConfigureAwait(false);
+
         // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
         var busy = _player.Player().Mode.ToString() != Standing;
         var modes = new List<string>();

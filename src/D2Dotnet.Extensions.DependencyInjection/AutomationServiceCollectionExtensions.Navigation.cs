@@ -48,6 +48,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LeapMobility(sp.Get<HeartbeatPlayer>(), sp.Get<SkillMana>(), sp.Get<SkillKeyBinder>(), sp.Get<IScreenAim>(),
             sp.Get<AreaArrivalGuard>(), sp.Get<IPlayerGrid>(), sp.Get<ISkillCaster>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Log<LeapMobility>())
         {
+            Hovered = sp.Get<GameReader>().ReadHover,
             Landings = sp.Get<BlinkLandings>(),
             BeforeHop = BlastAhead(sp),
             ClearLanding = (from, to) => sp.Get<HazardService>().ClearLanding(to, p => p.DistanceTo(from) <= to.DistanceTo(from) && sp.Get<IPlayerGrid>().GridHere().IsWalkClear(from, p)),

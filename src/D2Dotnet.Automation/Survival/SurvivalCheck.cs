@@ -251,6 +251,12 @@ public sealed partial class SurvivalCheck
                     return true;
                 }
 
+                // The hop did not go: decided again without it (a potion, her portal, or out of the game as the rest of the rules say),
+                // not out of the game at once. (Travincal, Hell, run3378 02:27:42: one hop lost at 58 % with healing potions in the
+                // belt, and the game left.)
+                var instead = _policy.Evaluate(c with { SafeLanding = static () => null });
+                if (instead.Action != SurvivalAction.HopAway)
+                    return await ActAsync(instead with { Reason = $"{instead.Reason} (the hop did not go)" }, c, cancellationToken).ConfigureAwait(false);
                 Flee(new SurvivalDecision(SurvivalAction.LeaveGame, $"{decision.Reason} The hop did not go."), c);
                 return true;
             case SurvivalAction.WaitForMana:

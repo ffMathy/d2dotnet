@@ -79,6 +79,9 @@ public sealed partial class LeapMobility : IMobility
     /// </summary>
     public Func<Point, Point, Point>? ClearLanding { get; init; }
 
+    /// <summary>The game's hovered unit (<c>GameReader.ReadHover</c>): a leap waits until no monster is under its landing's aim.</summary>
+    public Func<HoveredUnit?>? Hovered { get; init; }
+
     /// <inheritdoc/>
     public MobilityKind Kind => MobilityKind.Dash;
 
@@ -188,6 +191,9 @@ public sealed partial class LeapMobility : IMobility
         _arrival.NoteFirstMove(player.Area, "leaping");
         var start = player.Position;
         _aim.Aim(start, landing, aimHeight: 0);
+        // (The ground, not a unit: GroundCasts.)
+        if (Hovered is { } hovered)
+            await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         _input.RightClick();
         // (A leap's flight is over in well under a second; slowed, longer: the second caps it. Until she moved, looked at as
         // the clock polls: every 60 ms before.)

@@ -2732,3 +2732,5 @@ D2Dotnet.Automation.Town.TownHeals
 static D2Dotnet.Automation.Town.TownHeals.Of(D2Dotnet.Automation.Town.ITownHealer! healer, int below = 90) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCalling(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Runtime.CompilerServices.StrongBox<bool>! cleared, System.Func<D2Dotnet.Game.Monster!, bool>? called = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.KillUnit(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Movement.LeapMobility.Hovered.get -> System.Func<D2Dotnet.Game.HoveredUnit?>?
+D2Dotnet.Automation.Movement.LeapMobility.Hovered.init -> void
