@@ -205,6 +205,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
 
     private Wish? Judge(Item item, Now now)
     {
+        // (The Pandemonium keys, organs and essences: kept like quest items, but for the event, not for a quest.)
+        if (item.IsCollectible)
+            return new Wish(WishKind.Quest, "kept for the Pandemonium event");
         if (item.IsQuestItem)
             return new Wish(WishKind.Quest, "needed for a quest");
         if (item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube)
