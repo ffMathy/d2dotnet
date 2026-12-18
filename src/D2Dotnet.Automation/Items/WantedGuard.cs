@@ -53,6 +53,13 @@ public sealed partial class WantedGuard
     }
 
     /// <summary>
+    /// A wanted item that gives way to a quest item: what a shop sells again (<see cref="GivesWay"/>), and a unique or set item
+    /// (not a runeword), dearly (InventoryKeeper's cost): a quest item comes once, gear she would wear comes again. (A Set Kite
+    /// Shield wished as gear held the Hellforge Hammer's place, run3542 13:18:38, and the kill of Hephasto was lost.)
+    /// </summary>
+    internal static bool YieldsToQuestItem(Item item) => GivesWay(item) || KeepPolicy.IsTreasure(item) && !item.IsRuneword && !item.IsQuestItem;
+
+    /// <summary>
     /// A healing or mana potion in her bag: dropped for a find's room though it is wanted, by the cube too. (With the cube's
     /// gems in the stash three potions always were, and no find of 2 by 3 had room any more.) A rejuvenation, which no shop
     /// sells, is none.
@@ -75,7 +82,7 @@ public sealed partial class WantedGuard
     private bool May(Item item, string deed, bool forQuestItem)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (_wishes.For(item) is not { } wish || (forQuestItem && GivesWay(item)) || (deed == "dropped" && IsSparePotion(item)))
+        if (_wishes.For(item) is not { } wish || (forQuestItem && YieldsToQuestItem(item)) || (deed == "dropped" && IsSparePotion(item)))
             return true;
         Log(_logger, $"The {NameOf(item)} is not {deed}: wanted, {wish.Reason}.");
         return false;

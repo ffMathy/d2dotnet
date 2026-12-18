@@ -113,6 +113,19 @@ public sealed class WishListTests
     }
 
     [GoldenFact]
+    public void A_set_item_gives_way_to_a_quest_item_alone_wished_as_gear_or_not()
+    {
+        // A bag of runes but for a Set Kite Shield, 2x3 (run3542 13:18:38: the Hellforge Hammer left lying by Hephasto).
+        var shield = Of("kit", 60) with { Quality = ItemQuality.Set, Location = ItemLocation.Inventory, Position = new Point(8, 0) };
+        var runes = Enumerable.Range(0, 40).Select(i => new Point(i % 10, i / 10)).Where(p => !(p.X >= 8 && p.Y <= 2))
+            .Select((p, i) => Runes(ItemId.TirRune)[0] with { Id = new UnitId(100 + (uint)i), Position = p });
+        var bank = new Bank([.. runes, shield]);
+        Assert.Null(bank.Get<InventoryKeeper>().GivenUpFor(2, 3));
+        Assert.Equal(shield.Id, bank.Get<InventoryKeeper>().GivenUpFor(2, 3, dropKept: true)?.Id);
+        Assert.True(bank.Get<WantedGuard>().MayDrop(shield, forQuestItem: true));
+    }
+
+    [GoldenFact]
     public void A_rune_of_the_runeword_aimed_at_is_not_cubed_up()
     {
         var owned = new Dictionary<ItemId, int> { [ItemId.TalRune] = 5 };

@@ -132,6 +132,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
   (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
+- **A quest item before any treasure**: with no room in the bag for a quest item (the Hellforge Hammer, Khalim's Flail),
+  she drops what costs least to lose right there, a unique or set item too, even one she meant to wear, but never a
+  runeword, a tome, the cube or another quest item.
 - **Cast speed by the frame**: faster cast rate counts only at the steps that take a frame off her cast, and each step
   is worth the casts a second it adds, so gear that would cost her a step must make up for it.
 - Stat points: Strength and Dexterity only for what her gear needs, her gear's own Strength counted; the rest Vitality,

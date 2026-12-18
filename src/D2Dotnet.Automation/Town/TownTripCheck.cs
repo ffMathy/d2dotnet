@@ -200,7 +200,8 @@ public sealed partial class TownTripCheck
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
             Log(_logger, $"The sale left no room for the {find.Quality} {find.Class} ({width}x{height}): making it.");
             await Runner.Scope.MarkAsync("making room for what she came to town for", cancellationToken).ConfigureAwait(false);
-            await room.Value.MakeRoomForAsync(width, height, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Kept items too for a quest item, as the pick-up itself makes room: InventoryKeeper.)
+            await room.Value.MakeRoomForAsync(width, height, dropKept: find.IsQuestItem, keepPotions: true, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
                 Log(_logger, $"Still no room for the {find.Quality} {find.Class}: only kept items left.");
         }

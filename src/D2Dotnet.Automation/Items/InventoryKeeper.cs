@@ -225,8 +225,13 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
         // items never.)
         // (Nothing on the wish list goes, but spare potions, and to a quest item what else a shop sells again: WantedGuard.GivesWay.)
         double? Cost(Item i) =>
-            _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.GivesWay(i)) && !WantedGuard.IsSparePotion(i) ? null
-            : i.IsQuestItem || KeepPolicy.IsTreasure(i) || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+            _guard.Wishes.For(i) is not null && !(dropKept && WantedGuard.YieldsToQuestItem(i)) && !WantedGuard.IsSparePotion(i) ? null
+            : i.IsQuestItem || i.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube ? null
+            // (A unique or set item gives way to a quest item alone, dearer than anything else that may go, a charm worn in the bag
+            // dearest: with the cube, the tomes, Mephisto's Soulstone, her charms and a Set Kite Shield the full stash would not
+            // take, no 2x3 place was free of what never went, and the Hellforge Hammer was left by Hephasto, the kill lost,
+            // run3542 13:18:38.)
+            : KeepPolicy.IsTreasure(i) ? (dropKept && !i.IsRuneword ? (_selling.IsKeptCharm(i, player, carried) ? 200 : 50) : null)
             : i.IsRuneword || (!dropKept && KeepPolicy.IsKept(i)) ? null
             : i.Class is ItemId.ScrollOfIdentify or ItemId.ScrollOfTownPortal ? 2
             : i.IsChippedGem || i.IsStandardGem || i.Class == ItemId.Key ? 15
