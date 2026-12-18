@@ -60,7 +60,10 @@ public sealed class CollectWaypointsActivity : QuestActivity
         {
             await foreach (var mark in Services.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
-            if (!await Services.ActivateWaypointAsync(force: true, cancellationToken: cancellationToken).ConfigureAwait(false))
+            var activated = new StrongBox<bool>();
+            await foreach (var mark in Services.ActivateWaypoint(activated, force: true)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+            if (!activated.Value)
             {
                 _failed.Add(area);
                 Services.Failure($"The {area} waypoint could not be activated.");

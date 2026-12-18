@@ -56,7 +56,8 @@ public static class ArcaneSanctuary
         // Its waypoint stands by the portal's landing: taken (the journey here was by portal, not by travelling, which
         // takes waypoints on the way, so it was never activated).
         yield return new RoutineMark("the waypoint by the sanctuary's landing");
-        await bot.ActivateWaypointHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.ActivateWaypoint(new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         var journal = bot.PresetPosition(ObjectId.YetAnotherTome) ?? throw new NavigationStuckException("The Arcane Sanctuary has no journal.");
         QuestSteps.Log(services.Logger, $"To Horazon's Journal at {journal}.");
         await foreach (var mark in bot.Walk(journal, arriveWithin: 12, what: "Horazon's Journal")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -82,7 +83,8 @@ public static class ArcaneSanctuary
             throw new NavigationStuckException("Could not take the journal's portal to the Canyon of the Magi.");
         await bot.WaitForAreaAsync(AreaId.CanyonOfTheMagi, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
         yield return new RoutineMark("the canyon's waypoint");
-        await bot.ActivateWaypointHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in bot.ActivateWaypoint(new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 

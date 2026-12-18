@@ -53,6 +53,12 @@ internal static class MovementRoles
         Journeys.To(traveler, AreaId.TowerCellarLevel5).Then(Routines.Do("at the Countess's floor", _ => Task.CompletedTask));
     #endregion
 
+    #region IWaypointActivationSteps
+    // The Cold Plains' waypoint taken on the way, and what came of it told: the walk to it and its click show on the panel.
+    public static Routine TakeTheWaypoint(ITraveler traveler, IWaypointActivation waypoints, StrongBox<bool> activated) =>
+        Journeys.To(traveler, AreaId.ColdPlains).Then(WaypointActivations.Activate(waypoints, force: false, activated));
+    #endregion
+
     #region IWalker
     public static Task WalkUpAsync(IWalker walker, IPlayerGrid grid, Point spot, CancellationToken cancellationToken) =>
         walker.WalkToAsync(grid.GridHere(), spot, arriveWithin: 3, fight: true, what: "the chest", cancellationToken: cancellationToken);

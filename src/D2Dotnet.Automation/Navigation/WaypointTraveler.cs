@@ -36,7 +36,7 @@ namespace D2Dotnet.Automation.Navigation;
 public readonly record struct WaypointChoice(AreaId Area, int Left, int Walking);
 
 /// <summary>The waypoints: activated on the way, and taken towards where she is going.</summary>
-public sealed class WaypointTraveler : IWaypointActivation
+public sealed class WaypointTraveler : IWaypointActivationSteps
 {
     private RoutineRunner? _runner;
 
@@ -119,11 +119,9 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// Activates the waypoint of the level the player is in when it is not activated yet and close by (40 subtiles):
     /// a click on it opens the waypoint menu, which is closed again.
     /// </summary>
-    public async Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default)
-    {
+    public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default) =>
         // A level with a waypoint the character lacks: that first, before going on (it saves the walk next time).
-        await ActivateWaypointAsync(force: false, cancellationToken).ConfigureAwait(false);
-    }
+        ActivateWaypointAsync(force: false, cancellationToken);
 
     /// <summary>
     /// Activates the waypoint of the level she stands in (walking to it and clicking it): unless forced, only one not on
@@ -131,43 +129,51 @@ public sealed class WaypointTraveler : IWaypointActivation
     /// </summary>
     public async Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default)
     {
-        var player = Player();
-        if (force && !player.Area.IsTown() && WaypointPanel.HasWaypoint(player.Area) && PresetWaypoint() is { } at)
-        {
-            Log($"Activating the {player.Area} waypoint.");
-            await _walker.WalkToAsync(_grid.GridHere(), at, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } wp && await _objects.Value.UseObjectAsync(wp, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
-            {
-                Remember(player.Area);
-                // (Activated the moment its menu is up, which was waited for: closed at once; it was 400 ms more.)
-                _panels.ClosePanels();
-                return true;
-            }
-
-            _proof.Failure($"Could not activate the {player.Area} waypoint.");
-            return false;
-        }
-
-        await ActivateWaypointHereOnceAsync(player, cancellationToken).ConfigureAwait(false);
-        return _registry.Has(Player(), player.Area);
+        var activated = new StrongBox<bool>();
+        await Runner.RunAsync(Activate(force, activated), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return activated.Value;
     }
 
-    private async Task ActivateWaypointHereOnceAsync(MainPlayer player, CancellationToken cancellationToken)
+    /// <inheritdoc/>
+    public Routine Activate(bool force, StrongBox<bool> activated)
     {
-        if (_walk.Retreating || player.Area.IsTown() || _registry.Has(player, player.Area)
-            || !WaypointPanel.HasWaypoint(player.Area) || PresetWaypoint() is not { } spot)
-            return;
+        ArgumentNullException.ThrowIfNull(activated);
+        return cancellationToken => ActivateCore(force, activated, cancellationToken);
+    }
+
+    // (The forced activation and the one on the way were two copies of the walk and the click; one now, the forced one
+    // only not stopped by a waypoint on record or a retreat.)
+    private async IAsyncEnumerable<RoutineMark> ActivateCore(bool force, StrongBox<bool> activated, [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        var player = Player();
+        if (player.Area.IsTown() || !WaypointPanel.HasWaypoint(player.Area) || (!force && (_walk.Retreating || _registry.Has(player, player.Area)))
+            || PresetWaypoint() is not { } spot)
+        {
+            activated.Value = _registry.Has(Player(), player.Area);
+            yield break;
+        }
+
         Log($"Activating the {player.Area} waypoint.");
-        await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 6, fight: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-        if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint
-            && await _objects.Value.UseObjectAsync(waypoint, until: () => _reader.ReadMenus().Waypoint, cancellationToken: cancellationToken).ConfigureAwait(false))
+        await foreach (var mark in Walks.To(_walker, _grid.GridHere(), spot, 6, fight: true, what: "the waypoint")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        var used = new StrongBox<bool>();
+        if (_reader.ReadObjects().FirstOrDefault(o => o.IsWaypoint)?.Class is { } waypoint)
+        {
+            await foreach (var mark in ObjectUses.Use(_objects.Value, waypoint, used, until: () => _reader.ReadMenus().Waypoint)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
+
+        if (used.Value)
         {
             Remember(player.Area);
+            // (Activated the moment its menu is up, which was waited for: closed at once; it was 400 ms more.)
             _panels.ClosePanels();
+            activated.Value = true;
         }
         else
         {
             _proof.Failure($"Could not activate the {player.Area} waypoint.");
+            activated.Value = false;
         }
     }
 

@@ -201,9 +201,9 @@ public sealed class ActivatePassingWaypointLeg : ITravelLegSteps
 
     private async IAsyncEnumerable<RoutineMark> TakeCore(TravelState state, StrongBox<bool> took, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
-        // (Never ends the hop: took stays false. A mark with no words: the activation tells the panel itself when it walks.)
-        yield return new RoutineMark("");
-        await _waypoints.ActivateWaypointHereAsync(cancellationToken).ConfigureAwait(false);
+        // (Never ends the hop: took stays false. The activation's walk and click nested, under the journey.)
+        await foreach (var mark in WaypointActivations.Activate(_waypoints, force: false, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 }
 
@@ -633,7 +633,8 @@ public sealed class NewGameLeg : ITravelLegSteps
             yield break;
         NavigationLog.Line(_logger, $"No way from {here} to {area}, no portal and no waypoint: a new game, in town.");
         yield return new RoutineMark($"a new game: no way to {state.NameOf(area)}, no portal and no waypoint");
-        await _session.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in Session.NewGames.Of(_session)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
         took.Value = true;
     }
 }

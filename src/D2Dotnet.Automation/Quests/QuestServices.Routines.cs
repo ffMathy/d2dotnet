@@ -40,6 +40,11 @@ public sealed partial class QuestServices
     public Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null) =>
         Journeys.GoTo(Traveler, target, arriveWithin, what, until);
 
+    /// <summary><see cref="ActivateWaypointAsync"/> as a routine: the walk to the waypoint and its click nested.</summary>
+    /// <param name="activated">Set true when it is on record afterwards.</param>
+    /// <param name="force">Whether one already on record is clicked again.</param>
+    public Routine ActivateWaypoint(StrongBox<bool> activated, bool force = false) => WaypointActivations.Activate(Waypoints, force, activated);
+
     /// <summary><see cref="ExploreLevelAsync"/> as a routine.</summary>
     /// <param name="until">Ends the exploring once it holds.</param>
     public Routine Explore(Func<bool>? until = null) => cancellationToken => Explorations.Of(Explorer, until)(cancellationToken);

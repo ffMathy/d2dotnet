@@ -498,7 +498,8 @@ public sealed partial class QuestSteps
         if (takeWaypoint)
         {
             yield return new RoutineMark("the waypoint by the landing");
-            await _bot.ActivateWaypointHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in _bot.ActivateWaypoint(new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
     }
 
