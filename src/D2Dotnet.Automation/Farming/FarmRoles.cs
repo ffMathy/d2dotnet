@@ -34,6 +34,9 @@ public sealed class FarmRoles
         (Reader, Act, Traveler, Explorer, Loot, NewGames) = (reader, act, traveler, explorer, loot, newGames);
     }
 
+    /// <summary>The commands' bus: the journeys, the exploring and the pick-up are sent on it.</summary>
+    public required Wolverine.IMessageBus Bus { get; init; }
+
     /// <summary>Her, her gold and the monsters as the memory has them (no safe point).</summary>
     public GameReader Reader { get; }
 

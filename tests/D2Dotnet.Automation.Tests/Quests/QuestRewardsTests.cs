@@ -12,7 +12,7 @@ public sealed class QuestRewardsTests
     private static (FakeQuestBot Bot, QuestServices Services, ListLogger Log) World(DataFolder? folder = null)
     {
         var bot = new FakeQuestBot(AreaId.Harrogath) { Folder = folder };
-        bot.Bus = RecordingBus.Of(command => { if (command is Automation.Items.MakeRoom room) bot.Calls.Add($"MakeRoom {room.Width}x{room.Height}"); });
+        bot.RecordsMakeRoom = true;
         var log = new ListLogger();
         return (bot, bot.Services(log), log);
     }

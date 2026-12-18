@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Game;
@@ -55,7 +57,7 @@ public sealed class RescueOnMountArreat : QuestActivity
             var near = bot.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
             foreach (var each in near)
             {
-                await Services.UseObjectUnitAsync(ObjectId.CagedWussie, each.Id, until: () => !bot.ReadObjects().Any(o => o.Id == each.Id && o.IsSelectable), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.Bus.InvokeAsync<bool>(new UseObject(ObjectId.CagedWussie, () => !bot.ReadObjects().Any(o => o.Id == each.Id && o.IsSelectable), each.Id), cancellationToken).ConfigureAwait(false);
                 opened++;
             }
             bot.Proof($"cage {opened} opened");

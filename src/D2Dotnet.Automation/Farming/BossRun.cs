@@ -184,8 +184,8 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
         Log(_logger, $"Countess runes for {target.Plan} (missing {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, "
                 + $"about {target.Runs:F0} runs; run {runsInARow - _state.RunsLeft + 1} of {runsInARow}).");
         using var reason = context.Reporter.Because($"{target.Plan} wants {string.Join(", ", target.Missing.Select(r => r.ToString().Replace("Rune", "")))}, which the Countess drops: run {runsInARow - _state.RunsLeft + 1} of {runsInARow}");
-        await _steps.PullAsync(Journeys.To(_roles.Traveler, _preset.Lair), cancellationToken).ConfigureAwait(false);
-        await _steps.PullAsync(Explorations.Of(_roles.Explorer, until: () => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new Navigation.TravelTo(_preset.Lair), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
         await _bosses.FightAsync(_preset.IsBoss, _preset.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
         // (What she drops lies once her body is down: until none of hers is still dying, 800 ms, the fixed wait it was,
@@ -193,7 +193,7 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
         await _clock.UntilAsync(() => !_roles.Reader.ReadMonsters().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),
             TimeSpan.FromMilliseconds(800), "CountessRunesQuest.Run", cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"picking up what {_preset.Name} dropped", cancellationToken).ConfigureAwait(false);
-        await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
         if (--_state.RunsLeft <= 0)
         {
             _state.RunsLeft = runsInARow;

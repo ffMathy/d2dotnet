@@ -342,7 +342,7 @@ public sealed class TownPortalTests
             new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
             new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
-            new Lazy<IWalker>(() => new PortalInSight(game))) { Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
+            new Lazy<IWalker>(() => new PortalInSight(game))) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);

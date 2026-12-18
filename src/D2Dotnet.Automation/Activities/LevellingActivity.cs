@@ -238,7 +238,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
             await Runner.Scope.PullAsync(OrDrivenOut(area, drivenOut, area == AreaId.Tristram
                     ? Routines.Do("", ct => _roles.Quests.EnterTristramAsync(cancellationToken: ct)) // through the Cairn Stones' portal, not on foot
                     // (Not fighting on the way to Baal's waves: only they are worth the time there.)
-                    : Journeys.To(_roles.Traveler, area, fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null)), cancellationToken).ConfigureAwait(false);
+                    : ct => _roles.Bus.InvokeAsync(new Navigation.TravelTo(area, Fight: area != AreaId.ThroneOfDestruction || _roles.Waves is null), ct)), cancellationToken).ConfigureAwait(false);
             if (drivenOut.Value)
                 return;
             // (For the monsters in it: they are fought, not hopped past.)
@@ -253,7 +253,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
             await Runner.Scope.MarkAsync($"levelling in {area}", cancellationToken).ConfigureAwait(false);
             await Runner.Scope.PullAsync(OrDrivenOut(area, drivenOut, onWaves && _roles.Waves is { } waves
                     ? Routines.Do("", ct => waves.LevelOnWavesAsync(() => _roles.Player.Player().Level >= level, ct))
-                    : Explorations.Of(_roles.Explorer, until: () => _roles.Player.Player().Level >= level || gone?.Invoke() == true)), cancellationToken).ConfigureAwait(false);
+                    : ct => _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Player.Player().Level >= level || gone?.Invoke() == true), ct)), cancellationToken).ConfigureAwait(false);
             if (drivenOut.Value)
                 return;
             // (In a boss's lair her boss too, the level reached or not: the Countess's runes. The user, 16 December 2026.)
@@ -300,7 +300,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         var why = $"{boss.Name} lives here: killed too, for her drop";
         Log(_logger, $"Levelling in {boss.Lair}: {why}.");
         using var told = _roles.Reporter?.Because(why);
-        await Runner.Scope.PullAsync(Explorations.Of(_roles.Explorer, () => _roles.Reader.ReadMonsters().Any(boss.IsBoss)), cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(boss.IsBoss)), cancellationToken).ConfigureAwait(false);
         if (!_roles.Reader.ReadMonsters().Any(boss.IsBoss))
         {
             Log(_logger, $"{boss.Name} not found in {boss.Lair}: dead already in this game, or out of sight.");
@@ -309,10 +309,10 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
 
         var killed = new StrongBox<bool>();
         await Runner.Scope.PullAsync(BossFights.Of(fight, boss.IsBoss, boss.Name, killed), cancellationToken).ConfigureAwait(false);
-        if (killed.Value && _roles.Loot is { } loot)
+        if (killed.Value && _roles.Loot is not null)
         {
             await Runner.Scope.MarkAsync($"picking up what {boss.Name} dropped", cancellationToken).ConfigureAwait(false);
-            await loot.PickUpNearbyAsync(30, cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
         }
     }
 

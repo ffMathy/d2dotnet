@@ -262,7 +262,7 @@ public sealed partial class StashService
     internal async Task<bool> OpenStashAsync(CancellationToken cancellationToken = default)
     {
         _roles.Panels.ClosePanels();
-        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not open the stash.");
             return false;

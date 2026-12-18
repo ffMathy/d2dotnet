@@ -387,7 +387,7 @@ public sealed class ActivityPreparationTests
         {
             Bot = new FakeQuestBot(area);
             Services = Bot.Services(Log.Logger, equipment: true);
-            Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), RecordingBus.Over(this), new Lazy<ITraveler>(Bot));
+            Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), RecordingBus.Over(this, Bot), new Lazy<ITraveler>(Bot));
             var events = new AutomationEventBus();
             events.Subscribe<ActivityStarted>(e => Titles.Add(e.Title));
             events.Subscribe<RewardsWaiting>(e => Rewards = e.Rewards);
@@ -402,7 +402,7 @@ public sealed class ActivityPreparationTests
                 Aim = this,
                 Dialogs = Bot,
                 Traveler = Bot,
-                Bus = RecordingBus.Over(this),
+                Bus = RecordingBus.Over(this, Bot),
                 Corpse = this,
                 Waypoints = this,
                 Points = this,

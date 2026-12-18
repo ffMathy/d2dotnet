@@ -1,3 +1,6 @@
+using Wolverine;
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Items;
@@ -423,12 +426,12 @@ public sealed class QuestShapesTests
         Assert.Equal([AreaId.CanyonOfTheMagi], services.WaypointsOf(ActId.Act2));
         Assert.False(services.HasWaypoint(services.Player(), AreaId.CanyonOfTheMagi));
 
-        await services.WalkWithoutFightingAsync(new Point(1010, 1000), arriveWithin: 2);
-        await services.UseObjectUnitAsync(ObjectId.CagedWussie, new UnitId(9));
+        await services.Bus.InvokeAsync(new WalkTo(services.Grid.GridHere(), new Point(1010, 1000), ArriveWithin: 2, Fight: false));
+        await services.Bus.InvokeAsync<bool>(new UseObject(ObjectId.CagedWussie, Only: new UnitId(9)));
         await services.FightAsync(new UnitId(7), seconds: 60);
         await services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone);
         await services.FightNearbyAsync(40);
-        await services.ActivateWaypointAsync(force: true);
+        await services.Bus.InvokeAsync<bool>(new ActivateWaypoint(Force: true));
         await services.OpenPortalHereAsync();
         await services.OpenInventoryAsync();
         services.RightClickInInventory(potion);
@@ -459,7 +462,7 @@ public sealed class QuestShapesTests
     [Fact]
     public async Task The_quest_steps_go_through_the_services_roles()
     {
-        // The real QuestServices over the fake's roles: each step the role's call, as the seam's members made it.
+        // The real QuestServices over the fake's roles: each step sent on its bus reaches the role's call, as the seam's members made it.
         var (bot, services, _) = World();
         bot.Presets[ObjectId.HoradricCubeChest] = new Point(1100, 1000);
         bot.MonsterPresets[MonsterId.Andariel] = new Point(1200, 1000);
@@ -468,16 +471,16 @@ public sealed class QuestShapesTests
         Assert.Equal(AreaId.BloodMoor, services.ReadPlayer()?.Area);
         Assert.Equal(new Point(1100, 1000), services.PresetPosition(ObjectId.HoradricCubeChest));
         Assert.Equal(new Point(1200, 1000), services.PresetMonster(MonsterId.Andariel));
-        await services.TravelToAsync(AreaId.ColdPlains);
-        await services.WalkToAsync(new Point(1010, 1000), 5);
-        await services.GoToAsync(new Point(1020, 1000), 6);
-        await services.ExploreLevelAsync();
+        await services.Bus.InvokeAsync(new TravelTo(AreaId.ColdPlains));
+        await services.Bus.InvokeAsync(new WalkTo(services.Grid.GridHere(), new Point(1010, 1000), 5, Fight: true));
+        await services.Bus.InvokeAsync(new GoTo(new Point(1020, 1000), 6));
+        await services.Bus.InvokeAsync(new ExploreLevel());
         await services.FightNearbyAsync(20);
-        await services.PickUpNearbyAsync(15);
+        await services.Bus.InvokeAsync(new PickUpNearby(15));
         services.KeepQuestItem(ItemId.HoradricCube);
-        await services.TalkToAsync(MonsterId.Akara, 3);
+        await services.Bus.InvokeAsync<bool>(new TalkTo(MonsterId.Akara, 3));
         await services.WaitForAreaAsync(AreaId.ColdPlains, 5);
-        await services.ActivateWaypointHereAsync();
+        await services.Bus.InvokeAsync(new ActivateWaypointHere());
         services.Proof("at the chest");
         Assert.Equal(
         [

@@ -46,6 +46,9 @@ public sealed class LevellingRoles
             (reader, player, traveler, explorer, quests, retreat, portals, newGames, points);
     }
 
+    /// <summary>The commands' bus: the journeys, the exploring and the pick-up are sent on it.</summary>
+    public required Wolverine.IMessageBus Bus { get; init; }
+
     /// <summary>Her as the memory has her (no safe point).</summary>
     public GameReader Reader { get; }
 

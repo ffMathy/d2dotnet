@@ -184,6 +184,12 @@ public sealed partial class QuestServices
     /// <summary>The town of the act she is in.</summary>
     public AreaId Town => Traveler.Town;
 
+    /// <summary>
+    /// The commands' bus: what the quests do is sent on it (<see cref="TravelTo"/>, <see cref="WalkTo"/>, <see cref="TalkTo"/>,
+    /// <see cref="UseObject"/>, <see cref="PickUpNearby"/>...).
+    /// </summary>
+    public Wolverine.IMessageBus Bus => Acts.Bus ?? throw new InvalidOperationException("The quests were made without the commands' bus.");
+
     /// <summary>Her, read anew (a safe point: the heartbeat's guards run).</summary>
     public MainPlayer Player() => PlayerRead.Player();
 
@@ -212,25 +218,11 @@ public sealed partial class QuestServices
     /// <summary>What the quest log says of <paramref name="quest"/> (none when it says nothing).</summary>
     public QuestStatus QuestState(QuestId quest) => _reader.ReadQuests().GetValueOrDefault(quest);
 
-    /// <summary>Travels to <paramref name="area"/> (waypoint, warps or walking), fighting on the way.</summary>
-    public Task TravelToAsync(AreaId area, CancellationToken cancellationToken = default) => Traveler.TravelToAsync(area, cancellationToken: cancellationToken);
-
     /// <summary>Where the level she is in (or <paramref name="area"/>) places an object of <paramref name="objectClass"/>, or null.</summary>
     public Point? PresetPosition(ObjectId objectClass, AreaId? area = null) => Presets.PresetPosition(area ?? Player().Area, objectClass);
 
     /// <summary>Where the level she is in places <paramref name="monster"/>, or null.</summary>
     public Point? PresetMonster(MonsterId monster) => Presets.PresetMonster(Player().Area, monster);
-
-    /// <summary>Walks to <paramref name="target"/>, fighting on the way, until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    public Task WalkToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Walker.WalkToAsync(Grid.GridHere(), target, arriveWithin, fight: true, until, cancellationToken: cancellationToken);
-
-    /// <summary>Goes to <paramref name="target"/> as a traveller (by teleport past the packs), until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Traveler.GoToAsync(target, arriveWithin, until, cancellationToken);
-
-    /// <summary>Explores the level she is in, until <paramref name="until"/> holds or it is all seen.</summary>
-    public Task ExploreLevelAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) => Explorer.ExploreAsync(until, cancellationToken);
 
     /// <summary>Fights the monsters within <paramref name="range"/> of her (those <paramref name="worth"/> picks, when given).</summary>
     public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default) => Fight.FightNearbyAsync(range, worth, cancellationToken);
@@ -238,55 +230,26 @@ public sealed partial class QuestServices
     /// <summary>Fights the monster <paramref name="isBoss"/> picks until it is dead; false when it is still alive or never seen.</summary>
     public Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => Bosses.FightAsync(isBoss, name, cancellationToken);
 
-    /// <summary>Clicks the nearest object of <paramref name="objectClass"/> until <paramref name="until"/> holds; false when it never did.</summary>
-    public Task<bool> UseObjectAsync(ObjectId objectClass, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Clicks the nearest object of <paramref name="objectClass"/> once and waits for <paramref name="until"/>: for one that
-    /// answers only in its turn (<see cref="IObjectTouch"/>; used as usual when the object use has no such touch).
-    /// </summary>
-    public Task<bool> TouchObjectAsync(ObjectId objectClass, Func<bool> until, CancellationToken cancellationToken = default) =>
-        Objects is IObjectTouch touch
-            ? touch.TouchObjectAsync(objectClass, until, cancellationToken)
-            : Objects.UseObjectAsync(objectClass, until, cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// Strikes the nearest object of <paramref name="objectClass"/> with the weapon in hand, blow after blow, until
-    /// <paramref name="done"/> holds; false when it never did.
-    /// </summary>
-    public Task<bool> StrikeObjectAsync(ObjectId objectClass, Func<bool> done, CancellationToken cancellationToken = default) =>
-        Objects.StrikeObjectAsync(objectClass, done, cancellationToken: cancellationToken);
-
-    /// <summary>Picks up what is worth it (the quest items kept among it) within <paramref name="range"/>.</summary>
-    public Task PickUpNearbyAsync(int range, CancellationToken cancellationToken = default) => Loot.PickUpNearbyAsync(range, cancellationToken);
-
     /// <summary>True when an item of <paramref name="item"/>'s class is carried, worn or on the cursor.</summary>
     public bool HasItem(ItemId item) => Carried.HasItem(item);
 
     /// <summary>Keeps <paramref name="item"/> as a quest item: picked up wherever it lies, never sold or dropped.</summary>
     public void KeepQuestItem(ItemId item) => Loot.KeepQuestItem(item);
 
-    /// <summary>Walks up to <paramref name="npc"/> and talks to them, sitting through <paramref name="speech"/> seconds of speech; false when no dialog opened.</summary>
-    public Task<bool> TalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default) => Npcs.TalkToAsync(npc, speech, cancellationToken);
-
     /// <summary>
-    /// <see cref="TalkToAsync"/> for a talk the quest cannot go on without: throws a <see cref="NavigationStuckException"/>
+    /// A talk (<see cref="TalkTo"/>) the quest cannot go on without: throws a <see cref="NavigationStuckException"/>
     /// when it did not take place, so the try is made again instead of ending as if it had (Jerhyn not found after Duriel,
     /// and the Seven Tombs counted as over, 17 December 2026).
     /// </summary>
     public async Task MustTalkToAsync(MonsterId npc, int speech, CancellationToken cancellationToken = default)
     {
-        if (!await TalkToAsync(npc, speech, cancellationToken).ConfigureAwait(false))
+        if (!await Bus.InvokeAsync<bool>(new TalkTo(npc, speech), cancellationToken).ConfigureAwait(false))
             throw new NavigationStuckException($"Could not talk to {npc}.");
     }
 
     /// <summary>Waits up to <paramref name="seconds"/> for her to be in <paramref name="area"/>; false when she is not.</summary>
     public Task<bool> WaitForAreaAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) =>
         Transitions.WaitForAreaAsync(area, seconds, cancellationToken);
-
-    /// <summary>The waypoint where she stands taken (activated), when there is one.</summary>
-    public Task ActivateWaypointHereAsync(CancellationToken cancellationToken = default) => Waypoints.ActivateWaypointHereAsync(cancellationToken);
 
     /// <summary>The items of <paramref name="inputs"/> (from the inventory) transmuted in the Horadric Cube into <paramref name="output"/>, which ends in the inventory.</summary>
     public Task TransmuteAsync(IReadOnlyList<ItemId> inputs, ItemId output, CancellationToken cancellationToken = default) =>
@@ -418,14 +381,6 @@ public sealed partial class QuestServices
                             && spots.Any(s => s.DistanceTo(m.Position) <= ThreatTracker.OncomingRange))
             .DistinctBy(m => m.Id).ToList();
 
-    /// <summary>Walks to <paramref name="target"/> without fighting, until within <paramref name="arriveWithin"/> or <paramref name="until"/> holds.</summary>
-    public Task WalkWithoutFightingAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Walker.WalkToAsync(Grid.GridHere(), target, arriveWithin, fight: false, until, cancellationToken: cancellationToken);
-
-    /// <summary>Clicks the object <paramref name="only"/> (of <paramref name="objectClass"/>) until <paramref name="until"/> holds; false when it never did.</summary>
-    public Task<bool> UseObjectUnitAsync(ObjectId objectClass, UnitId only, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
-        Objects.UseObjectAsync(objectClass, until, only, cancellationToken);
-
     /// <summary>Fights the monster <paramref name="monster"/> for up to <paramref name="seconds"/> or until it is dead.</summary>
     public Task FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken = default) => Acts.MonsterFight.FightAsync(monster, seconds, cancellationToken);
 
@@ -481,9 +436,6 @@ public sealed partial class QuestServices
 
     /// <summary>True when <paramref name="player"/> has the waypoint of <paramref name="area"/>.</summary>
     public bool HasWaypoint(MainPlayer player, AreaId area) => Acts.Waypoints.Has(player, area);
-
-    /// <summary>The waypoint where she stands activated (<paramref name="force"/>: even when it is on record); false when it could not be.</summary>
-    public Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default) => Waypoints.ActivateWaypointAsync(force, cancellationToken);
 
     /// <summary>Waits up to <paramref name="seconds"/> through a cinematic until she stands in <paramref name="area"/>, skipping it; true when she does.</summary>
     public Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds, CancellationToken cancellationToken = default) =>

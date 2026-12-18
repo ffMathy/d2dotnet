@@ -443,7 +443,7 @@ public sealed partial class BaseHunter
         var bought = false;
         foreach (var town in shops.Where(s => round.ContainsKey(s.Vendor)).GroupBy(s => s.Town))
         {
-            await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, town.Key), cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(town.Key), cancellationToken).ConfigureAwait(false);
             await Runner.Scope.MarkAsync($"looking for a runeword's base in {string.Join(", ", town.Select(s => s.Vendor))}'s shops", cancellationToken).ConfigureAwait(false);
             bought |= await InspectAsync(ui, now: true, town.Select(s => s.Vendor).ToList(), cancellationToken).ConfigureAwait(false);
         }
@@ -451,7 +451,7 @@ public sealed partial class BaseHunter
         _patience.Made(rounds, asks, bought, UtcNow);
         if (_roles.Town != home)
         {
-            await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, home), cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         }
         done(bought);
         return;

@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Farming;
 using D2Dotnet.Automation.Goals;
@@ -96,8 +97,8 @@ public sealed class ClearColdPlains(QuestServices services) : IActivity
 
     public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
-        await services.TravelToAsync(AreaId.ColdPlains, cancellationToken: cancellationToken);
-        await services.ExploreLevelAsync(cancellationToken: cancellationToken);
+        await services.Bus.InvokeAsync(new TravelTo(AreaId.ColdPlains), cancellationToken);
+        await services.Bus.InvokeAsync(new ExploreLevel(), cancellationToken);
         _done = true;
     }
 }

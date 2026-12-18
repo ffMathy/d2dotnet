@@ -38,16 +38,30 @@ internal static class RecordingBus
     /// </summary>
     public static IMessageBus Over(params object[] fakes) => Of((command, cancellationToken) =>
     {
+        // (As the real handlers do: an unforced activation is the one on the way, which tells nothing back; a touch is a use
+        // where the objects' use has no touch of its own.)
+        if (command is Automation.Navigation.ActivateWaypoint { Force: false })
+            command = new Automation.Navigation.ActivateWaypointHere();
+        if (command is Automation.Interaction.TouchObject touch && !fakes.Any(f => Find(f, "TouchObjectAsync", 3) is not null))
+            command = new Automation.Interaction.UseObject(touch.Object, touch.Until);
         var name = Methods.TryGetValue(command.GetType().Name, out var known) ? known
             : throw new InvalidOperationException($"No fake takes {command}.");
-        object?[] arguments = [.. Values(command), cancellationToken];
+        // (The way's words are the panel's, which the role's own method has no place for.)
+        object?[] arguments = command is Automation.Navigation.GoTo go
+            ? [go.Target, go.ArriveWithin, go.Until, cancellationToken]
+            : [.. Values(command), cancellationToken];
         foreach (var fake in fakes)
-            foreach (var method in fake.GetType().GetMethods().Concat(fake.GetType().GetInterfaces().SelectMany(i => i.GetMethods())))
-                if (method.Name == name && method.GetParameters().Length == arguments.Length
-                    && method.GetParameters()[^1].ParameterType == typeof(CancellationToken))
-                    return method.Invoke(fake, arguments);
+            if (Find(fake, name, arguments.Length) is { } method)
+                // (A fake's throw reaches the sender as itself, as a handler's would.)
+                return method.Invoke(fake, BindingFlags.DoNotWrapExceptions, null, arguments, null);
         throw new InvalidOperationException($"No fake has {name} for {command}.");
     });
+
+    // The fake's method of that name taking so many arguments, the token last: its own or one of its interfaces'.
+    private static MethodInfo? Find(object fake, string name, int arguments) =>
+        fake.GetType().GetMethods().Concat(fake.GetType().GetInterfaces().SelectMany(i => i.GetMethods()))
+            .FirstOrDefault(m => m.Name == name && m.GetParameters().Length == arguments
+                                 && m.GetParameters()[^1].ParameterType == typeof(CancellationToken));
 
     /// <summary>Each command's method before it was a command, by the command's name.</summary>
     public static IReadOnlyDictionary<string, string> Methods { get; } = new Dictionary<string, string>
@@ -105,6 +119,10 @@ internal static class RecordingBus
                 if (returns.IsGenericType && returns.GetGenericTypeDefinition() == typeof(Task<>))
                 {
                     var type = returns.GetGenericArguments()[0];
+                    // (A fake's task with no answer: awaited, and the answer is the type's default.)
+                    if (answer is Task plain)
+                        return typeof(Proxy).GetMethod(nameof(AfterAsync), BindingFlags.NonPublic | BindingFlags.Static)!.MakeGenericMethod(type)
+                            .Invoke(null, [plain]);
                     return typeof(Task).GetMethod(nameof(Task.FromResult))!.MakeGenericMethod(type)
                         .Invoke(null, [answer ?? (type.IsValueType ? Activator.CreateInstance(type) : null)]);
                 }
@@ -115,6 +133,12 @@ internal static class RecordingBus
             if (returns == typeof(ValueTask))
                 return ValueTask.CompletedTask;
             return returns.IsValueType && returns != typeof(void) ? Activator.CreateInstance(returns) : null;
+        }
+
+        private static async Task<T?> AfterAsync<T>(Task task)
+        {
+            await task.ConfigureAwait(false);
+            return default;
         }
     }
 }

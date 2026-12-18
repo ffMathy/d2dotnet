@@ -220,10 +220,10 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
         {
             foreach (var area in spot)
             {
-                await _steps.PullAsync(Journeys.To(_roles.Traveler, area), cancellationToken).ConfigureAwait(false);
-                await _steps.PullAsync(Explorations.Of(_roles.Explorer, until: Enough), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.TravelTo(area), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.ExploreLevel(Enough), cancellationToken).ConfigureAwait(false);
                 await _steps.MarkAsync("picking up what lies about", cancellationToken).ConfigureAwait(false);
-                await _roles.Loot.PickUpNearbyAsync(30, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Interaction.PickUpNearby(30), cancellationToken).ConfigureAwait(false);
                 // (What she farms for is paid for: no further. Looked at after the round only, she cleared two more levels of
                 // the Sewers with 43,000 of the 26,230 wanted, and left the game on low life there.)
                 if (Enough())
@@ -234,7 +234,7 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
 
             using var town = Hunt?.Doing(HuntWork.Town);
             // Loot sold in town, and the monsters back with a new game.
-            await _steps.PullAsync(Journeys.To(_roles.Traveler, _roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Navigation.TravelTo(_roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
             await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
             if (!Enough())
             {

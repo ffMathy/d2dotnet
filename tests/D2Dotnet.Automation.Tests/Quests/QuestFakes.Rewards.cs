@@ -17,6 +17,17 @@ internal sealed partial class FakeQuestBot
     /// <summary>The commands' bus: the room made for a reward; null: none is.</summary>
     public Wolverine.IMessageBus? Bus { get; set; }
 
+    /// <summary>Whether the room made before a reward falls is among the calls.</summary>
+    public bool RecordsMakeRoom { get; set; }
+
+    /// <summary>The room made in the bag, sent as <see cref="Automation.Items.MakeRoom"/>: recorded when asked to.</summary>
+    public Task MakeRoomForAsync(int width, int height, bool dropKept, bool keepPotions, CancellationToken cancellationToken)
+    {
+        if (RecordsMakeRoom)
+            Calls.Add($"MakeRoom {width}x{height}");
+        return Task.CompletedTask;
+    }
+
     /// <summary>Where what the quests remember is kept; null: nowhere.</summary>
     public Automation.Persistence.DataFolder? Folder { get; set; }
 

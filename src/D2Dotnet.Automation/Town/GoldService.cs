@@ -154,7 +154,7 @@ public sealed partial class GoldService
 
         if (movement == 0)
             return;
-        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not open the stash.");
             return;
@@ -207,7 +207,7 @@ public sealed partial class GoldService
         var amount = purse.StashGold.Count < 2 ? 0 : ToHerPage(purse.Gold, purse.StashGold[0], purse.StashGold.Skip(1).Sum(), level);
         if (amount <= 0)
             return;
-        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
             return;
         // (The stash's flag is seen up; its tabs take a click once drawn.)
         await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.GatherGold", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -237,7 +237,7 @@ public sealed partial class GoldService
 
     private async Task WithdrawAsync(GameUi ui, int? amount, bool sharedOnly, CancellationToken cancellationToken)
     {
-        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (_reader.ReadInventory().StashGold.Sum() <= 0 || !await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
             return;
         // (The stash's flag is seen up; its tabs take a click once drawn.)
         await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.WithdrawGold", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -330,7 +330,7 @@ public sealed partial class GoldService
             BeltNeeds.Of(inventory.Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) + _plan.SpareMana);
         if (needed <= 0 || WithinReach(inventory) >= needed || inventory.StashGold.Skip(1).Sum() <= 0)
             return;
-        if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))
+        if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
         {
             _roles.Proof.Failure("Could not open the stash to take gold out.");
             return;

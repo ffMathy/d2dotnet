@@ -282,7 +282,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             if (startArea != Town && !home.Value)
             {
                 Log($"Started out of town in {startArea}, and no town portal took her: to {Town} by waypoint or on foot for the town chores first.");
-                await Runner.Scope.PullAsync(Journeys.To(_roles.Traveler, Town), cancellationToken).ConfigureAwait(false);
+                await _roles.Bus.InvokeAsync(new Navigation.TravelTo(Town), cancellationToken).ConfigureAwait(false);
             }
             if (Player().Area != startArea)
                 Log($"Started out of town: in {Player().Area} for the town chores first.");

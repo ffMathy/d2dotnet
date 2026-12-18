@@ -9,9 +9,9 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Quests;
 
 // .claude/rules/flow-and-interrupts.md: the quests' actions as routines, so a quest's steps nest what they do (the journey,
-// the walk, the exploring, the fights, the clicks, the talks) and the panel's tree shows each under the quest. Each is the
-// routine of the role it asks (Journeys.To, Walks.To, Explorations.Of, NearbyFights.Within, ObjectUses.Use, NpcTalks.To),
-// or one step that awaits the role's task where the role has no routine of its own.
+// the walk, the exploring, the fights, the clicks, the talks) and the panel's tree shows each under the quest. The ways and
+// the interactions are sent as commands (actions-as-commands.md, stage 4), whose handlers run the role's routine in the
+// sender's run; the fights are still the role's routines (stage 5). These Routine members go with the routines (stage 6).
 
 public sealed partial class QuestServices
 {
@@ -20,17 +20,17 @@ public sealed partial class QuestServices
     /// <summary>Runs the quests' steps: the one runner from dependency injection; left unset, one with the acts' reporter.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Acts.Reporter); init => _runner = value; }
 
-    /// <summary><see cref="TravelToAsync"/> as a routine.</summary>
+    /// <summary><see cref="TravelTo"/> as a routine.</summary>
     /// <param name="area">Where to.</param>
-    public Routine Travel(AreaId area) => Journeys.To(Traveler, area);
+    public Routine Travel(AreaId area) => cancellationToken => Bus.InvokeAsync(new TravelTo(area), cancellationToken);
 
-    /// <summary><see cref="WalkToAsync"/> as a routine (the level's grid read when it starts).</summary>
+    /// <summary><see cref="WalkTo"/> as a routine (the level's grid read when it starts).</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>
     /// <param name="until">Ends the walk once it holds.</param>
     /// <param name="what">What she walks to, for the panel.</param>
     public Routine Walk(Point target, int arriveWithin, Func<bool>? until = null, string? what = null) =>
-        cancellationToken => Walks.To(Walker, Grid.GridHere(), target, arriveWithin, fight: true, until, what)(cancellationToken);
+        cancellationToken => Bus.InvokeAsync(new WalkTo(Grid.GridHere(), target, arriveWithin, Fight: true, until, what), cancellationToken);
 
     /// <summary>
     /// <see cref="Walk"/> to a spot a boss guards (the Hellforge, the Tree of Inifuss, the Cairn Stones): ended as soon as a
@@ -51,43 +51,46 @@ public sealed partial class QuestServices
     /// <summary>How far from the spot it guards a boss stands (<see cref="WalkToGuarded"/>).</summary>
     public const int GuardReach = 25;
 
-    /// <summary><see cref="GoToAsync"/> as a routine: the walk nested.</summary>
+    /// <summary><see cref="Navigation.GoTo"/> as a routine: the walk nested.</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>
     /// <param name="what">What she goes to, for the panel.</param>
     /// <param name="until">Ends the way once it holds.</param>
     public Routine GoTo(Point target, int arriveWithin, string what, Func<bool>? until = null) =>
-        Journeys.GoTo(Traveler, target, arriveWithin, what, until);
+        cancellationToken => Bus.InvokeAsync(new Navigation.GoTo(target, arriveWithin, what, until), cancellationToken);
 
-    /// <summary><see cref="ActivateWaypointAsync"/> as a routine: the walk to the waypoint and its click nested.</summary>
+    /// <summary><see cref="Navigation.ActivateWaypoint"/> as a routine: the walk to the waypoint and its click nested.</summary>
     /// <param name="activated">Set true when it is on record afterwards.</param>
     /// <param name="force">Whether one already on record is clicked again.</param>
-    public Routine ActivateWaypoint(StrongBox<bool> activated, bool force = false) => WaypointActivations.Activate(Waypoints, force, activated);
+    public Routine ActivateWaypoint(StrongBox<bool> activated, bool force = false) =>
+        async cancellationToken => activated.Value = await Bus.InvokeAsync<bool>(new Navigation.ActivateWaypoint(force), cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="ExploreLevelAsync"/> as a routine.</summary>
+    /// <summary><see cref="ExploreLevel"/> as a routine.</summary>
     /// <param name="until">Ends the exploring once it holds.</param>
-    public Routine Explore(Func<bool>? until = null) => cancellationToken => Explorations.Of(Explorer, until)(cancellationToken);
+    public Routine Explore(Func<bool>? until = null) => cancellationToken => Bus.InvokeAsync(new ExploreLevel(until), cancellationToken);
 
     /// <summary><see cref="FightNearbyAsync"/> as a routine.</summary>
     /// <param name="range">How far round her.</param>
     /// <param name="worth">Which are fought (all, when null).</param>
     public Routine FightNearby(int range, Func<Monster, bool>? worth = null) => NearbyFights.Within(Fight, range, worth);
 
-    /// <summary><see cref="UseObjectAsync"/> as a routine: whether <paramref name="until"/> came put in <paramref name="used"/>.</summary>
+    /// <summary><see cref="Interaction.UseObject"/> as a routine: whether <paramref name="until"/> came put in <paramref name="used"/>.</summary>
     /// <param name="objectClass">The object.</param>
     /// <param name="used">Whether it was used.</param>
     /// <param name="until">What using it brings.</param>
-    public Routine UseObject(ObjectId objectClass, StrongBox<bool> used, Func<bool>? until = null) => ObjectUses.Use(Objects, objectClass, used, until);
+    public Routine UseObject(ObjectId objectClass, StrongBox<bool> used, Func<bool>? until = null) =>
+        async cancellationToken => used.Value = await Bus.InvokeAsync<bool>(new Interaction.UseObject(objectClass, until), cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="TalkToAsync"/> as a routine: whether a dialog opened put in <paramref name="talked"/>.</summary>
+    /// <summary><see cref="Interaction.TalkTo"/> as a routine: whether a dialog opened put in <paramref name="talked"/>.</summary>
     /// <param name="npc">Whom to talk to.</param>
     /// <param name="talked">Whether the dialog opened.</param>
     /// <param name="speech">The seconds of speech sat through.</param>
-    public Routine TalkTo(MonsterId npc, StrongBox<bool> talked, int speech = 2) => NpcTalks.To(Npcs, npc, talked, speech);
+    public Routine TalkTo(MonsterId npc, StrongBox<bool> talked, int speech = 2) =>
+        async cancellationToken => talked.Value = await Bus.InvokeAsync<bool>(new Interaction.TalkTo(npc, speech), cancellationToken).ConfigureAwait(false);
 
-    /// <summary><see cref="PickUpNearbyAsync"/> as one step.</summary>
+    /// <summary><see cref="PickUpNearby"/> as one step.</summary>
     /// <param name="range">How far round her.</param>
-    public Routine PickUp(int range) => Routines.Do("picking up what lies about", cancellationToken => PickUpNearbyAsync(range, cancellationToken));
+    public Routine PickUp(int range) => Routines.Do("picking up what lies about", cancellationToken => Bus.InvokeAsync(new PickUpNearby(range), cancellationToken));
 
     /// <summary><see cref="KillBossAsync"/> as a routine (the fight and the pick-up of his drop nested): whether he died put in <paramref name="killed"/>.</summary>
     /// <param name="isBoss">Tells the boss.</param>

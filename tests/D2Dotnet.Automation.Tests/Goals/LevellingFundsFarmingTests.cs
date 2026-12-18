@@ -110,7 +110,7 @@ public sealed class LevellingFundsFarmingTests
         public GameReader Reader => _game.Reader;
 
         /// <summary>The levelling's roles, over this fake.</summary>
-        public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this) { Field = Field };
+        public LevellingRoles Roles => new(Reader, Heart, this, this, this, Retreat, Portals, this, this) { Bus = RecordingBus.Over(this), Field = Field };
 
         public FieldMode Field { get; } = new();
 
@@ -666,7 +666,7 @@ public sealed class LevellingFundsFarmingTests
         var reporter = new ActivityReporter();
         var roles = new LevellingRoles(bot.Reader, bot.Heart, bot, bot, bot, bot.Retreat, bot.Portals, bot, bot)
         {
-            Field = bot.Field, Reporter = reporter,
+            Bus = RecordingBus.Over(bot), Field = bot.Field, Reporter = reporter,
             TooLow = (area, _) => area == AreaId.TamoeHighland ? [MonsterId.Zombie, MonsterId.Skeleton] : [],
             Engagement = new Engagement(new Combat.EngagementTests.Says(() => ThreatGrade.Harmless), new MoveWorld().Queries(hurts: true), bot.Field, new WalkErrands()),
         };
@@ -947,7 +947,7 @@ public sealed class LevellingFundsFarmingTests
             }
         }
 
-        private FarmRoles Roles => new(_game.Reader, this, this, this, this, this);
+        private FarmRoles Roles => new(_game.Reader, this, this, this, this, this) { Bus = RecordingBus.Over(this) };
 
         public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null) =>
             new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };

@@ -130,7 +130,7 @@ public sealed partial class Retreat
                 if (!_traveler.Value.HasRouteToTown(_player().Area))
                     throw new LowLifeException($"{reason} No town portal, and no way to town on foot from {_player().Area}.");
                 Log(_logger, $"{reason} Running back to town.");
-                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, _traveler.Value.Town, fight: false), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.TravelTo(_traveler.Value.Town, Fight: false), cancellationToken).ConfigureAwait(false);
             }
         }
         finally

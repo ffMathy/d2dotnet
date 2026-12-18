@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -36,7 +38,7 @@ public sealed class TheEnd
         {
             Log("The end: talking to Tyrael.");
             bot.Proof("Tyrael");
-            if (!await bot.TalkToAsync(MonsterId.Tyrael3, speech: 6, cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await bot.Bus.InvokeAsync<bool>(new TalkTo(MonsterId.Tyrael3, Speech: 6), cancellationToken).ConfigureAwait(false))
                 Log("The end: Tyrael's dialog did not open.");
         }
         else
@@ -54,7 +56,7 @@ public sealed class TheEnd
         bot.Proof("the red portal");
         try
         {
-            await _services.UseObjectUnitAsync(portal.Class, portal.Id, until: () => !_services.IsInGame(), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _services.Bus.InvokeAsync<bool>(new UseObject(portal.Class, () => !_services.IsInGame(), portal.Id), cancellationToken).ConfigureAwait(false);
         }
         catch (AutomationStoppedException)
         {

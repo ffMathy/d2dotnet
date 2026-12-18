@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
@@ -185,7 +186,7 @@ public sealed class SearchForCain : QuestActivity
             {
                 if (bot.ReadObjects().Any(o => o.IsRedPortal))
                     break;
-                lit |= await bot.TouchObjectAsync(stone, until: () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }, cancellationToken: cancellationToken).ConfigureAwait(false);
+                lit |= await bot.Bus.InvokeAsync<bool>(new TouchObject(stone, () => bot.ReadObjects().FirstOrDefault(o => o.Class == stone) is { Mode: not 0 }), cancellationToken).ConfigureAwait(false);
             }
         }
 

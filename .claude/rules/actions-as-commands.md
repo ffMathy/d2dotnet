@@ -108,7 +108,12 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
    belt, the cube and the item chores (done: one `...Commands.cs` beside each service, its `...Handler` taking the service
    and the singleton `GameUi`; `TownServiceRoles.Bus` for one service's action sent by another; the visit's chores send);
    make room (done: `MakeRoom`, the role `IRoomMaker` gone; `InventoryKeeper.GivenUpFor` stays its decision).
-4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up.
+4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up (the commands are in:
+   `WalkTo`, `TravelTo`, `GoTo`, `ActivateWaypoint(Here)`, `ExploreLevel` beside the roles in `Navigation`; `TalkTo`,
+   `UseObject`, `TouchObject`, `StrikeObject`, `PickUpNearby`, `RecoverQuestItems`, `UseNearbyObjects` in `Interaction`;
+   each handler takes the role and, until stage 6, runs its routine in the sender's run. Sent by the quests, the
+   activities, the farming runs, the preparation, the retreat and the town services; next, by the navigation's and
+   interaction's own parts). The walk's interjections stay roles run at each step, like the fight's tactics.
 5. Combat at the action level: fight a monster, clear around, boss fights.
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.
 

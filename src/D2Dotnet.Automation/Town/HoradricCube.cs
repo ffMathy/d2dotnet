@@ -138,7 +138,7 @@ public sealed partial class HoradricCube : ITransmuter, IItemTransmuter
 
         _roles.Panels.ClosePanels();
         await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _roles.Loot.Value.PickUpNearbyAsync(10, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync(new Interaction.PickUpNearby(10), cancellationToken).ConfigureAwait(false);
         return made;
     }
 

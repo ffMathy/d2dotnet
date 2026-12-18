@@ -1163,7 +1163,6 @@ D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCallingAsync(System.Collecti
 D2Dotnet.Automation.Quests.QuestServices.KillBossAsync(System.Func<D2Dotnet.Game.Monster!, bool>! isBoss, string! name, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.QuestServices.KillUnitAsync(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.QuestServices.Rewards.get -> D2Dotnet.Automation.Quests.QuestRewards!
-D2Dotnet.Automation.Quests.QuestServices.StrikeObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! done, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.get -> System.Func<D2Dotnet.Point, System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>!>?
 D2Dotnet.Automation.Quests.VisitOptions.CallsABossAt.init -> void
 D2Dotnet.Automation.Steps.IGameInput.AimAtWorld((int X, int Y) screen) -> void
@@ -2187,7 +2186,6 @@ static D2Dotnet.Automation.Diagnostics.IdleMonitor.MostOfIt(System.Collections.G
 D2Dotnet.Automation.Interaction.IObjectTouch
 D2Dotnet.Automation.Interaction.IObjectTouch.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Interaction.ObjectInteractor.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Quests.QuestServices.TouchObjectAsync(D2Dotnet.ObjectId objectClass, System.Func<bool>! until, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.PerilWatch.BreakOff(System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Func<System.DateTime>! now, System.Func<bool>? threat) -> System.Func<string?>!
 D2Dotnet.Automation.Survival.PerilWatch.Why(D2Dotnet.Game.MainPlayer! player, System.DateTime now, System.Func<bool>? threat) -> string?
 D2Dotnet.Automation.Activities.TownRoutine.Visit(D2Dotnet.Automation.Activities.TownContext! context) -> D2Dotnet.Automation.Steps.Routines.Routine!
@@ -3520,3 +3518,205 @@ static D2Dotnet.Automation.Town.WithdrawForPotions.operator !=(D2Dotnet.Automati
 static D2Dotnet.Automation.Town.WithdrawForPotions.operator ==(D2Dotnet.Automation.Town.WithdrawForPotions? left, D2Dotnet.Automation.Town.WithdrawForPotions? right) -> bool
 static D2Dotnet.Automation.Town.WithdrawGold.operator !=(D2Dotnet.Automation.Town.WithdrawGold? left, D2Dotnet.Automation.Town.WithdrawGold? right) -> bool
 static D2Dotnet.Automation.Town.WithdrawGold.operator ==(D2Dotnet.Automation.Town.WithdrawGold? left, D2Dotnet.Automation.Town.WithdrawGold? right) -> bool
+D2Dotnet.Automation.Activities.LevellingRoles.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Activities.LevellingRoles.Bus.init -> void
+D2Dotnet.Automation.Farming.FarmRoles.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Farming.FarmRoles.Bus.init -> void
+D2Dotnet.Automation.Interaction.InteractionHandler
+D2Dotnet.Automation.Interaction.PickUpNearby
+D2Dotnet.Automation.Interaction.PickUpNearby.<Clone>$() -> D2Dotnet.Automation.Interaction.PickUpNearby!
+D2Dotnet.Automation.Interaction.PickUpNearby.Deconstruct(out int Range) -> void
+D2Dotnet.Automation.Interaction.PickUpNearby.Equals(D2Dotnet.Automation.Interaction.PickUpNearby? other) -> bool
+D2Dotnet.Automation.Interaction.PickUpNearby.PickUpNearby(int Range = 15) -> void
+D2Dotnet.Automation.Interaction.PickUpNearby.Range.get -> int
+D2Dotnet.Automation.Interaction.PickUpNearby.Range.init -> void
+D2Dotnet.Automation.Interaction.RecoverQuestItems
+D2Dotnet.Automation.Interaction.RecoverQuestItems.<Clone>$() -> D2Dotnet.Automation.Interaction.RecoverQuestItems!
+D2Dotnet.Automation.Interaction.RecoverQuestItems.Equals(D2Dotnet.Automation.Interaction.RecoverQuestItems? other) -> bool
+D2Dotnet.Automation.Interaction.RecoverQuestItems.RecoverQuestItems() -> void
+D2Dotnet.Automation.Interaction.StrikeObject
+D2Dotnet.Automation.Interaction.StrikeObject.<Clone>$() -> D2Dotnet.Automation.Interaction.StrikeObject!
+D2Dotnet.Automation.Interaction.StrikeObject.Deconstruct(out D2Dotnet.ObjectId Object, out System.Func<bool>! Done, out int MostStrikes) -> void
+D2Dotnet.Automation.Interaction.StrikeObject.Done.get -> System.Func<bool>!
+D2Dotnet.Automation.Interaction.StrikeObject.Done.init -> void
+D2Dotnet.Automation.Interaction.StrikeObject.Equals(D2Dotnet.Automation.Interaction.StrikeObject? other) -> bool
+D2Dotnet.Automation.Interaction.StrikeObject.MostStrikes.get -> int
+D2Dotnet.Automation.Interaction.StrikeObject.MostStrikes.init -> void
+D2Dotnet.Automation.Interaction.StrikeObject.Object.get -> D2Dotnet.ObjectId
+D2Dotnet.Automation.Interaction.StrikeObject.Object.init -> void
+D2Dotnet.Automation.Interaction.StrikeObject.StrikeObject(D2Dotnet.ObjectId Object, System.Func<bool>! Done, int MostStrikes = 8) -> void
+D2Dotnet.Automation.Interaction.TalkTo
+D2Dotnet.Automation.Interaction.TalkTo.<Clone>$() -> D2Dotnet.Automation.Interaction.TalkTo!
+D2Dotnet.Automation.Interaction.TalkTo.Deconstruct(out D2Dotnet.MonsterId Npc, out int Speech) -> void
+D2Dotnet.Automation.Interaction.TalkTo.Equals(D2Dotnet.Automation.Interaction.TalkTo? other) -> bool
+D2Dotnet.Automation.Interaction.TalkTo.Npc.get -> D2Dotnet.MonsterId
+D2Dotnet.Automation.Interaction.TalkTo.Npc.init -> void
+D2Dotnet.Automation.Interaction.TalkTo.Speech.get -> int
+D2Dotnet.Automation.Interaction.TalkTo.Speech.init -> void
+D2Dotnet.Automation.Interaction.TalkTo.TalkTo(D2Dotnet.MonsterId Npc, int Speech = 2) -> void
+D2Dotnet.Automation.Interaction.TouchObject
+D2Dotnet.Automation.Interaction.TouchObject.<Clone>$() -> D2Dotnet.Automation.Interaction.TouchObject!
+D2Dotnet.Automation.Interaction.TouchObject.Deconstruct(out D2Dotnet.ObjectId Object, out System.Func<bool>! Until) -> void
+D2Dotnet.Automation.Interaction.TouchObject.Equals(D2Dotnet.Automation.Interaction.TouchObject? other) -> bool
+D2Dotnet.Automation.Interaction.TouchObject.Object.get -> D2Dotnet.ObjectId
+D2Dotnet.Automation.Interaction.TouchObject.Object.init -> void
+D2Dotnet.Automation.Interaction.TouchObject.TouchObject(D2Dotnet.ObjectId Object, System.Func<bool>! Until) -> void
+D2Dotnet.Automation.Interaction.TouchObject.Until.get -> System.Func<bool>!
+D2Dotnet.Automation.Interaction.TouchObject.Until.init -> void
+D2Dotnet.Automation.Interaction.UseNearbyObjects
+D2Dotnet.Automation.Interaction.UseNearbyObjects.<Clone>$() -> D2Dotnet.Automation.Interaction.UseNearbyObjects!
+D2Dotnet.Automation.Interaction.UseNearbyObjects.Deconstruct(out bool ShrinesOnly) -> void
+D2Dotnet.Automation.Interaction.UseNearbyObjects.Equals(D2Dotnet.Automation.Interaction.UseNearbyObjects? other) -> bool
+D2Dotnet.Automation.Interaction.UseNearbyObjects.ShrinesOnly.get -> bool
+D2Dotnet.Automation.Interaction.UseNearbyObjects.ShrinesOnly.init -> void
+D2Dotnet.Automation.Interaction.UseNearbyObjects.UseNearbyObjects(bool ShrinesOnly = false) -> void
+D2Dotnet.Automation.Interaction.UseObject
+D2Dotnet.Automation.Interaction.UseObject.<Clone>$() -> D2Dotnet.Automation.Interaction.UseObject!
+D2Dotnet.Automation.Interaction.UseObject.Deconstruct(out D2Dotnet.ObjectId Object, out System.Func<bool>? Until, out D2Dotnet.Game.UnitId? Only) -> void
+D2Dotnet.Automation.Interaction.UseObject.Equals(D2Dotnet.Automation.Interaction.UseObject? other) -> bool
+D2Dotnet.Automation.Interaction.UseObject.Object.get -> D2Dotnet.ObjectId
+D2Dotnet.Automation.Interaction.UseObject.Object.init -> void
+D2Dotnet.Automation.Interaction.UseObject.Only.get -> D2Dotnet.Game.UnitId?
+D2Dotnet.Automation.Interaction.UseObject.Only.init -> void
+D2Dotnet.Automation.Interaction.UseObject.Until.get -> System.Func<bool>?
+D2Dotnet.Automation.Interaction.UseObject.Until.init -> void
+D2Dotnet.Automation.Interaction.UseObject.UseObject(D2Dotnet.ObjectId Object, System.Func<bool>? Until = null, D2Dotnet.Game.UnitId? Only = null) -> void
+D2Dotnet.Automation.Navigation.ActivateWaypoint
+D2Dotnet.Automation.Navigation.ActivateWaypoint.<Clone>$() -> D2Dotnet.Automation.Navigation.ActivateWaypoint!
+D2Dotnet.Automation.Navigation.ActivateWaypoint.ActivateWaypoint(bool Force = false) -> void
+D2Dotnet.Automation.Navigation.ActivateWaypoint.Deconstruct(out bool Force) -> void
+D2Dotnet.Automation.Navigation.ActivateWaypoint.Equals(D2Dotnet.Automation.Navigation.ActivateWaypoint? other) -> bool
+D2Dotnet.Automation.Navigation.ActivateWaypoint.Force.get -> bool
+D2Dotnet.Automation.Navigation.ActivateWaypoint.Force.init -> void
+D2Dotnet.Automation.Navigation.ActivateWaypointHere
+D2Dotnet.Automation.Navigation.ActivateWaypointHere.<Clone>$() -> D2Dotnet.Automation.Navigation.ActivateWaypointHere!
+D2Dotnet.Automation.Navigation.ActivateWaypointHere.ActivateWaypointHere() -> void
+D2Dotnet.Automation.Navigation.ActivateWaypointHere.Equals(D2Dotnet.Automation.Navigation.ActivateWaypointHere? other) -> bool
+D2Dotnet.Automation.Navigation.ExploreLevel
+D2Dotnet.Automation.Navigation.ExploreLevel.<Clone>$() -> D2Dotnet.Automation.Navigation.ExploreLevel!
+D2Dotnet.Automation.Navigation.ExploreLevel.Deconstruct(out System.Func<bool>? Until) -> void
+D2Dotnet.Automation.Navigation.ExploreLevel.Equals(D2Dotnet.Automation.Navigation.ExploreLevel? other) -> bool
+D2Dotnet.Automation.Navigation.ExploreLevel.ExploreLevel(System.Func<bool>? Until = null) -> void
+D2Dotnet.Automation.Navigation.ExploreLevel.Until.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.ExploreLevel.Until.init -> void
+D2Dotnet.Automation.Navigation.GoTo
+D2Dotnet.Automation.Navigation.GoTo.<Clone>$() -> D2Dotnet.Automation.Navigation.GoTo!
+D2Dotnet.Automation.Navigation.GoTo.ArriveWithin.get -> int
+D2Dotnet.Automation.Navigation.GoTo.ArriveWithin.init -> void
+D2Dotnet.Automation.Navigation.GoTo.Deconstruct(out D2Dotnet.Point Target, out int ArriveWithin, out string! What, out System.Func<bool>? Until) -> void
+D2Dotnet.Automation.Navigation.GoTo.Equals(D2Dotnet.Automation.Navigation.GoTo? other) -> bool
+D2Dotnet.Automation.Navigation.GoTo.GoTo(D2Dotnet.Point Target, int ArriveWithin, string! What = "", System.Func<bool>? Until = null) -> void
+D2Dotnet.Automation.Navigation.GoTo.Target.get -> D2Dotnet.Point
+D2Dotnet.Automation.Navigation.GoTo.Target.init -> void
+D2Dotnet.Automation.Navigation.GoTo.Until.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.GoTo.Until.init -> void
+D2Dotnet.Automation.Navigation.GoTo.What.get -> string!
+D2Dotnet.Automation.Navigation.GoTo.What.init -> void
+D2Dotnet.Automation.Navigation.NavigationHandler
+D2Dotnet.Automation.Navigation.TravelTo
+D2Dotnet.Automation.Navigation.TravelTo.<Clone>$() -> D2Dotnet.Automation.Navigation.TravelTo!
+D2Dotnet.Automation.Navigation.TravelTo.Area.get -> D2Dotnet.AreaId
+D2Dotnet.Automation.Navigation.TravelTo.Area.init -> void
+D2Dotnet.Automation.Navigation.TravelTo.Deconstruct(out D2Dotnet.AreaId Area, out bool Fight) -> void
+D2Dotnet.Automation.Navigation.TravelTo.Equals(D2Dotnet.Automation.Navigation.TravelTo? other) -> bool
+D2Dotnet.Automation.Navigation.TravelTo.Fight.get -> bool
+D2Dotnet.Automation.Navigation.TravelTo.Fight.init -> void
+D2Dotnet.Automation.Navigation.TravelTo.TravelTo(D2Dotnet.AreaId Area, bool Fight = true) -> void
+D2Dotnet.Automation.Navigation.WalkTo
+D2Dotnet.Automation.Navigation.WalkTo.<Clone>$() -> D2Dotnet.Automation.Navigation.WalkTo!
+D2Dotnet.Automation.Navigation.WalkTo.ArriveWithin.get -> int
+D2Dotnet.Automation.Navigation.WalkTo.ArriveWithin.init -> void
+D2Dotnet.Automation.Navigation.WalkTo.Deconstruct(out D2Dotnet.Maps.MapGrid! Grid, out D2Dotnet.Point Target, out int ArriveWithin, out bool Fight, out System.Func<bool>? Until, out string? What) -> void
+D2Dotnet.Automation.Navigation.WalkTo.Equals(D2Dotnet.Automation.Navigation.WalkTo? other) -> bool
+D2Dotnet.Automation.Navigation.WalkTo.Fight.get -> bool
+D2Dotnet.Automation.Navigation.WalkTo.Fight.init -> void
+D2Dotnet.Automation.Navigation.WalkTo.Grid.get -> D2Dotnet.Maps.MapGrid!
+D2Dotnet.Automation.Navigation.WalkTo.Grid.init -> void
+D2Dotnet.Automation.Navigation.WalkTo.Target.get -> D2Dotnet.Point
+D2Dotnet.Automation.Navigation.WalkTo.Target.init -> void
+D2Dotnet.Automation.Navigation.WalkTo.Until.get -> System.Func<bool>?
+D2Dotnet.Automation.Navigation.WalkTo.Until.init -> void
+D2Dotnet.Automation.Navigation.WalkTo.WalkTo(D2Dotnet.Maps.MapGrid! Grid, D2Dotnet.Point Target, int ArriveWithin, bool Fight, System.Func<bool>? Until = null, string? What = null) -> void
+D2Dotnet.Automation.Navigation.WalkTo.What.get -> string?
+D2Dotnet.Automation.Navigation.WalkTo.What.init -> void
+D2Dotnet.Automation.Quests.QuestServices.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Town.TownPortalRoles.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Town.TownPortalRoles.Bus.init -> void
+override D2Dotnet.Automation.Interaction.PickUpNearby.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.PickUpNearby.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.PickUpNearby.ToString() -> string!
+override D2Dotnet.Automation.Interaction.RecoverQuestItems.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.RecoverQuestItems.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.RecoverQuestItems.ToString() -> string!
+override D2Dotnet.Automation.Interaction.StrikeObject.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.StrikeObject.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.StrikeObject.ToString() -> string!
+override D2Dotnet.Automation.Interaction.TalkTo.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.TalkTo.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.TalkTo.ToString() -> string!
+override D2Dotnet.Automation.Interaction.TouchObject.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.TouchObject.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.TouchObject.ToString() -> string!
+override D2Dotnet.Automation.Interaction.UseNearbyObjects.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.UseNearbyObjects.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.UseNearbyObjects.ToString() -> string!
+override D2Dotnet.Automation.Interaction.UseObject.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Interaction.UseObject.GetHashCode() -> int
+override D2Dotnet.Automation.Interaction.UseObject.ToString() -> string!
+override D2Dotnet.Automation.Navigation.ActivateWaypoint.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.ActivateWaypoint.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.ActivateWaypoint.ToString() -> string!
+override D2Dotnet.Automation.Navigation.ActivateWaypointHere.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.ActivateWaypointHere.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.ActivateWaypointHere.ToString() -> string!
+override D2Dotnet.Automation.Navigation.ExploreLevel.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.ExploreLevel.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.ExploreLevel.ToString() -> string!
+override D2Dotnet.Automation.Navigation.GoTo.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.GoTo.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.GoTo.ToString() -> string!
+override D2Dotnet.Automation.Navigation.TravelTo.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.TravelTo.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.TravelTo.ToString() -> string!
+override D2Dotnet.Automation.Navigation.WalkTo.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Navigation.WalkTo.GetHashCode() -> int
+override D2Dotnet.Automation.Navigation.WalkTo.ToString() -> string!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.PickUpNearby! command, D2Dotnet.Automation.Interaction.IQuestLoot! loot, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.RecoverQuestItems! command, D2Dotnet.Automation.Interaction.LootCollector! loot, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.StrikeObject! command, D2Dotnet.Automation.Interaction.IObjectUse! objects, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.TalkTo! command, D2Dotnet.Automation.Interaction.INpcTalk! npcs, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.TouchObject! command, D2Dotnet.Automation.Interaction.IObjectUse! objects, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.UseNearbyObjects! command, D2Dotnet.Automation.Interaction.INearbyObjects! objects, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Interaction.InteractionHandler.Handle(D2Dotnet.Automation.Interaction.UseObject! command, D2Dotnet.Automation.Interaction.IObjectUse! objects, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Interaction.PickUpNearby.operator !=(D2Dotnet.Automation.Interaction.PickUpNearby? left, D2Dotnet.Automation.Interaction.PickUpNearby? right) -> bool
+static D2Dotnet.Automation.Interaction.PickUpNearby.operator ==(D2Dotnet.Automation.Interaction.PickUpNearby? left, D2Dotnet.Automation.Interaction.PickUpNearby? right) -> bool
+static D2Dotnet.Automation.Interaction.RecoverQuestItems.operator !=(D2Dotnet.Automation.Interaction.RecoverQuestItems? left, D2Dotnet.Automation.Interaction.RecoverQuestItems? right) -> bool
+static D2Dotnet.Automation.Interaction.RecoverQuestItems.operator ==(D2Dotnet.Automation.Interaction.RecoverQuestItems? left, D2Dotnet.Automation.Interaction.RecoverQuestItems? right) -> bool
+static D2Dotnet.Automation.Interaction.StrikeObject.operator !=(D2Dotnet.Automation.Interaction.StrikeObject? left, D2Dotnet.Automation.Interaction.StrikeObject? right) -> bool
+static D2Dotnet.Automation.Interaction.StrikeObject.operator ==(D2Dotnet.Automation.Interaction.StrikeObject? left, D2Dotnet.Automation.Interaction.StrikeObject? right) -> bool
+static D2Dotnet.Automation.Interaction.TalkTo.operator !=(D2Dotnet.Automation.Interaction.TalkTo? left, D2Dotnet.Automation.Interaction.TalkTo? right) -> bool
+static D2Dotnet.Automation.Interaction.TalkTo.operator ==(D2Dotnet.Automation.Interaction.TalkTo? left, D2Dotnet.Automation.Interaction.TalkTo? right) -> bool
+static D2Dotnet.Automation.Interaction.TouchObject.operator !=(D2Dotnet.Automation.Interaction.TouchObject? left, D2Dotnet.Automation.Interaction.TouchObject? right) -> bool
+static D2Dotnet.Automation.Interaction.TouchObject.operator ==(D2Dotnet.Automation.Interaction.TouchObject? left, D2Dotnet.Automation.Interaction.TouchObject? right) -> bool
+static D2Dotnet.Automation.Interaction.UseNearbyObjects.operator !=(D2Dotnet.Automation.Interaction.UseNearbyObjects? left, D2Dotnet.Automation.Interaction.UseNearbyObjects? right) -> bool
+static D2Dotnet.Automation.Interaction.UseNearbyObjects.operator ==(D2Dotnet.Automation.Interaction.UseNearbyObjects? left, D2Dotnet.Automation.Interaction.UseNearbyObjects? right) -> bool
+static D2Dotnet.Automation.Interaction.UseObject.operator !=(D2Dotnet.Automation.Interaction.UseObject? left, D2Dotnet.Automation.Interaction.UseObject? right) -> bool
+static D2Dotnet.Automation.Interaction.UseObject.operator ==(D2Dotnet.Automation.Interaction.UseObject? left, D2Dotnet.Automation.Interaction.UseObject? right) -> bool
+static D2Dotnet.Automation.Navigation.ActivateWaypoint.operator !=(D2Dotnet.Automation.Navigation.ActivateWaypoint? left, D2Dotnet.Automation.Navigation.ActivateWaypoint? right) -> bool
+static D2Dotnet.Automation.Navigation.ActivateWaypoint.operator ==(D2Dotnet.Automation.Navigation.ActivateWaypoint? left, D2Dotnet.Automation.Navigation.ActivateWaypoint? right) -> bool
+static D2Dotnet.Automation.Navigation.ActivateWaypointHere.operator !=(D2Dotnet.Automation.Navigation.ActivateWaypointHere? left, D2Dotnet.Automation.Navigation.ActivateWaypointHere? right) -> bool
+static D2Dotnet.Automation.Navigation.ActivateWaypointHere.operator ==(D2Dotnet.Automation.Navigation.ActivateWaypointHere? left, D2Dotnet.Automation.Navigation.ActivateWaypointHere? right) -> bool
+static D2Dotnet.Automation.Navigation.ExploreLevel.operator !=(D2Dotnet.Automation.Navigation.ExploreLevel? left, D2Dotnet.Automation.Navigation.ExploreLevel? right) -> bool
+static D2Dotnet.Automation.Navigation.ExploreLevel.operator ==(D2Dotnet.Automation.Navigation.ExploreLevel? left, D2Dotnet.Automation.Navigation.ExploreLevel? right) -> bool
+static D2Dotnet.Automation.Navigation.GoTo.operator !=(D2Dotnet.Automation.Navigation.GoTo? left, D2Dotnet.Automation.Navigation.GoTo? right) -> bool
+static D2Dotnet.Automation.Navigation.GoTo.operator ==(D2Dotnet.Automation.Navigation.GoTo? left, D2Dotnet.Automation.Navigation.GoTo? right) -> bool
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.ActivateWaypoint! command, D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.ActivateWaypointHere! command, D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.ExploreLevel! command, D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.GoTo! command, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.TravelTo! command, D2Dotnet.Automation.Navigation.ITraveler! traveler, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Navigation.NavigationHandler.Handle(D2Dotnet.Automation.Navigation.WalkTo! command, D2Dotnet.Automation.Navigation.IWalker! walker, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+static D2Dotnet.Automation.Navigation.TravelTo.operator !=(D2Dotnet.Automation.Navigation.TravelTo? left, D2Dotnet.Automation.Navigation.TravelTo? right) -> bool
+static D2Dotnet.Automation.Navigation.TravelTo.operator ==(D2Dotnet.Automation.Navigation.TravelTo? left, D2Dotnet.Automation.Navigation.TravelTo? right) -> bool
+static D2Dotnet.Automation.Navigation.WalkTo.operator !=(D2Dotnet.Automation.Navigation.WalkTo? left, D2Dotnet.Automation.Navigation.WalkTo? right) -> bool
+static D2Dotnet.Automation.Navigation.WalkTo.operator ==(D2Dotnet.Automation.Navigation.WalkTo? left, D2Dotnet.Automation.Navigation.WalkTo? right) -> bool

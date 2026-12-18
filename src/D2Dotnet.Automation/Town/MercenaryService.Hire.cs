@@ -185,7 +185,7 @@ public sealed partial class MercenaryService
             if (Hireling(home) is null || (swap && home != hireIn))
             {
                 Log(_logger, swap ? $"To {TownWords(hireIn)} for another {kind} one." : $"No mercenary: to {TownWords(hireIn)}, to bring him back or hire one.");
-                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, hireIn), cancellationToken).ConfigureAwait(false);
+                await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
             }
 
             // A dead one brought back, its gear with it: the menu's second option is Resurrect when one is dead, else
@@ -226,7 +226,7 @@ public sealed partial class MercenaryService
                     return;
                 }
 
-                await Runner.Scope.PullAsync(Journeys.To(_traveler.Value, hireIn), cancellationToken).ConfigureAwait(false);
+                await _roles.Bus.InvokeAsync(new Navigation.TravelTo(hireIn), cancellationToken).ConfigureAwait(false);
             }
 
             // All the gold on her for a new one (what is left over 25,000 goes back at the visit's end).
@@ -267,7 +267,7 @@ public sealed partial class MercenaryService
         {
             await _roles.Dialogs.Value.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             if (_roles.Town != home)
-                await _traveler.Value.TravelToAsync(home, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _roles.Bus.InvokeAsync(new Navigation.TravelTo(home), cancellationToken).ConfigureAwait(false);
         }
 
         done(mercenaryWantsGold);

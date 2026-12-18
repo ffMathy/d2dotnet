@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Interaction;
+using D2Dotnet.Automation.Navigation;
 using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Automation.Goals;
@@ -173,7 +175,7 @@ public sealed class AgentTravel
     public async Task ToAsync(AreaId area, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await _bot.TravelToAsync(area, cancellationToken).ConfigureAwait(false);
+        await _bot.Bus.InvokeAsync(new TravelTo(area), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -185,7 +187,7 @@ public sealed class AgentTravel
         cancellationToken.ThrowIfCancellationRequested();
         var at = _bot.ReadMonsters().FirstOrDefault(m => m.Class == who)?.Position ?? _bot.PresetMonster(who)
             ?? throw new InvalidOperationException($"{who} is neither in sight nor placed in {_bot.Player().Area}.");
-        await _bot.WalkToAsync(at, arriveWithin: 5, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.Bus.InvokeAsync(new WalkTo(_bot.Grid.GridHere(), at, ArriveWithin: 5, Fight: true), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -196,7 +198,7 @@ public sealed class AgentTravel
     public async Task WalkUpToAsync(Point target, int arriveWithin = 3, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await _bot.WalkToAsync(target, arriveWithin, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.Bus.InvokeAsync(new WalkTo(_bot.Grid.GridHere(), target, arriveWithin, Fight: true), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -218,8 +220,8 @@ public sealed class AgentNpcs
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (TownNpcs.NpcTown(npc) is { } town && _bot.Player().Area != town)
-            await _bot.TravelToAsync(town, cancellationToken).ConfigureAwait(false);
-        return await _bot.TalkToAsync(npc, Speech, cancellationToken).ConfigureAwait(false);
+            await _bot.Bus.InvokeAsync(new TravelTo(town), cancellationToken).ConfigureAwait(false);
+        return await _bot.Bus.InvokeAsync<bool>(new TalkTo(npc, Speech), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -259,7 +261,7 @@ public sealed class AgentItems
     public async Task PickUpNearbyAsync(int range = 15, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await _bot.PickUpNearbyAsync(range, cancellationToken).ConfigureAwait(false);
+        await _bot.Bus.InvokeAsync(new PickUpNearby(range), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -287,7 +289,7 @@ public sealed class AgentTown
         // (Stage 69, step 20: the SampleBot's ILegacyAgent.VisitTownAsync, as its --town run makes the visit, moved.)
         var bus = Given(_bus);
         if (_bot.Player().Area != _bot.Town)
-            await _bot.TravelToAsync(_bot.Town, cancellationToken).ConfigureAwait(false);
+            await _bot.Bus.InvokeAsync(new TravelTo(_bot.Town), cancellationToken).ConfigureAwait(false);
         await bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         await bus.InvokeAsync(new VisitTown(profile), cancellationToken).ConfigureAwait(false);
     }

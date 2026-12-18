@@ -19,6 +19,9 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>The roles the town portals ask: her, the act, the clicks, the potions, the panels, the monsters, the fight, the fire.</summary>
 public sealed class TownPortalRoles
 {
+    /// <summary>The commands' bus: the walk back to her portal and the portal's use are sent on it.</summary>
+    public required Wolverine.IMessageBus Bus { get; init; }
+
     /// <summary>The roles the town portals ask.</summary>
     /// <param name="player">Her, read afresh at a safe point (was the seam's Player).</param>
     /// <param name="act">The act's map: its town and the routes between levels (was the seam's Town and RouteLength).</param>

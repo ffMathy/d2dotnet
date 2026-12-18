@@ -27,6 +27,10 @@ middleware, chosen by markers on the command.
 | `BaseHunter.InspectShopsAsync`, `HuntBasesAsync`; `BeltRefiller.RefillBeltAsync` | `InvokeAsync<bool>` of `InspectShops(now)`, `HuntBases`; `InvokeAsync<int>(new RefillBelt())` |
 | `GameAgent`'s `crafter`, `ObtainRunewordActivity` taking `RunewordCrafter` | the agent's runewords and the activity send through the bus |
 | `ITownTaskSteps`, `TownTaskRuns`; the routine twins `MercenaryService.HireMercenary`/`HireWithSaleGold`, `BaseHunter.HuntBases` | an `ITownTask`'s `RunAsync` only; `HireMercenary`, `HireWithSaleGold`, `HuntBases` commands |
+| `QuestServices.TravelToAsync`, `WalkToAsync`, `WalkWithoutFightingAsync`, `GoToAsync`, `ExploreLevelAsync` | `bot.Bus.InvokeAsync(new TravelTo(area))`, `new WalkTo(bot.Grid.GridHere(), target, within, Fight: true/false)`, `new GoTo(target, within)`, `new ExploreLevel(until)` |
+| `QuestServices.UseObjectAsync`, `UseObjectUnitAsync`, `TouchObjectAsync`, `StrikeObjectAsync` | `InvokeAsync<bool>` of `UseObject(kind, until, only)`, `TouchObject(kind, until)`, `StrikeObject(kind, done)` |
+| `QuestServices.TalkToAsync`, `PickUpNearbyAsync`, `ActivateWaypointAsync`, `ActivateWaypointHereAsync` | `InvokeAsync<bool>(new TalkTo(npc, speech))`, `new PickUpNearby(range)`, `InvokeAsync<bool>(new ActivateWaypoint(force))`, `new ActivateWaypointHere()` |
+| `LevellingRoles`, `FarmRoles`, `TownPortalRoles` without a bus | each has a required `Bus`, on which its journeys, exploring, pick-up and object use are sent |
 | `IRoomMaker` (`MakeRoomForAsync`), `InventoryKeeper.MakeRoomForAsync`, `ActQuestRoles.Room`, `TownTripCheck.Room` | `await bus.InvokeAsync(new MakeRoom(width, height, DropKept, KeepPotions), cancellationToken)`; what goes first stays `InventoryKeeper.GivenUpFor`; `ActQuestRoles.Bus`; `LootCollector` and `QuestWeapons` take `IMessageBus`; `TownServiceRoles.Room` is the `InventoryKeeper` |
 | `TownSeller.SellAsync`, `SellForReserveAsync`, `IdentifyLeftoversAsync` | `SellLoot`, `SellForReserve`, `IdentifyLeftovers` |
 | `LootSale.SellLootToSmithAsync`, `SellInOpenShopAsync` | `InvokeAsync<int>(new SellLootToSmith())`, `SellItems(items)` |

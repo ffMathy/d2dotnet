@@ -16,7 +16,7 @@ public sealed partial class Act4QuestsTests
         var (bot, _, _) = World();
         ForgeWorld(bot);
         bot.Carry(ItemId.MephistosSoulstone);
-        bot.Bus = RecordingBus.Of(command => { if (command is Automation.Items.MakeRoom room) bot.Calls.Add($"MakeRoom {room.Width}x{room.Height}"); });
+        bot.RecordsMakeRoom = true;
         var fight = bot.OnFight!;
         bot.OnFight = range =>
         {

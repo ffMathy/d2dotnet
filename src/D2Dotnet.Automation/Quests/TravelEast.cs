@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Navigation;
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Activities;
@@ -70,9 +72,9 @@ public sealed class TravelEast : QuestActivity
             // Walking onto it takes her through; the walk stops the moment the area changes (inside UseObject's walk the
             // closing cinematic played out all 7.5 minutes, the area already Harrogath, nothing skipping it).
             bool Through() => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen;
-            await Services.WalkWithoutFightingAsync(portal.Position, arriveWithin: 2, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await Services.Bus.InvokeAsync(new WalkTo(Services.Grid.GridHere(), portal.Position, ArriveWithin: 2, Fight: false, Through), cancellationToken).ConfigureAwait(false);
             if (!Through())
-                await Services.UseObjectUnitAsync(portal.Class, portal.Id, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await Services.Bus.InvokeAsync<bool>(new UseObject(portal.Class, Through, portal.Id), cancellationToken).ConfigureAwait(false);
             if (Through())
             {
                 // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the

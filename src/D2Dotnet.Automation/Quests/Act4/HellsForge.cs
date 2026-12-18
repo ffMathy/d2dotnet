@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
@@ -89,7 +90,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
                 lying = RunesLying(forge);
                 try
                 {
-                    await bot.StrikeObjectAsync(ObjectId.HellForge, () => IsDone(q.Context), cancellationToken).ConfigureAwait(false);
+                    await bot.Bus.InvokeAsync<bool>(new StrikeObject(ObjectId.HellForge, () => IsDone(q.Context)), cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {

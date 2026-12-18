@@ -73,7 +73,7 @@ public static partial class AutomationServiceCollectionExtensions
         // What the farm runs (GoldFarmRun, BossRun) ask: the activities themselves, with their options, are the host's choice,
         // each registered as a PlacedActivity (in the order they are to be placed).
         services.TryAddSingleton(sp => new FarmRoles(sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(), sp.Get<IQuestLoot>(),
-            sp.Get<INewGames>()) { Runner = sp.Get<RoutineRunner>() });
+            sp.Get<INewGames>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
         services.TryAddSingleton(sp => new FarmingMode(sp.Get<FieldMode>(), sp.Get<IObjectReach>(), sp.Get<IPickupReach>()));
 
         // Where she levels (the guide's areas for her level, the best of the act's), the levelling below the level an activity
@@ -92,7 +92,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new LevellingActivity(new LevellingRoles(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<ITraveler>(), sp.Get<ILevelExplorer>(),
             sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
             {
-                Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
+                Bus = sp.Get<IMessageBus>(), Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
                 LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(),
                 EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBag()(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),

@@ -252,7 +252,7 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
         var ui = _ui();
         foreach (var town in towns)
         {
-            await Runner.Scope.PullAsync(Journeys.To(_traveler, town.Key.Town), cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new Navigation.TravelTo(town.Key.Town), cancellationToken).ConfigureAwait(false);
             foreach (var (_, act, vendor) in town)
             {
                 await Runner.Scope.MarkAsync($"looking for a base for {target.Runeword.Name} at {_data.Localization[vendor] ?? vendor.ToString()}'s", cancellationToken).ConfigureAwait(false);
@@ -289,7 +289,7 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
                 var mine = Carried().Where(i => bought.Contains(i.Class) && before.TrueForAll(b => b.Id != i.Id)).ToList();
                 if (ways.Larzuk && mine.Find(i => !i.IsSocketed && _data.SocketRules.Cap(i.Info!, ShopItemLevel(difficulty, act, level)) == sockets) is { } forHim)
                 {
-                    await Runner.Scope.PullAsync(Journeys.To(_traveler, AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
+                    await _roles.Bus.InvokeAsync(new Navigation.TravelTo(AreaId.Harrogath), cancellationToken).ConfigureAwait(false);
                     await Runner.Scope.MarkAsync($"Larzuk's sockets in the {forHim.Info?.Name?.Trim()}", cancellationToken).ConfigureAwait(false);
                     var given = await _anvil.AnvilAsync(QuestId.Act5SiegeOnHarrogath, MonsterId.Larzuk, "Larzuk's sockets", i => i.Id == forHim.Id, cancellationToken).ConfigureAwait(false);
                     Log(_logger, given ? $"Larzuk put sockets in the {forHim.Info?.Name?.Trim()} for {target.Runeword.Name}." : "Larzuk took no base.");
