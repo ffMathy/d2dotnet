@@ -202,6 +202,7 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     public async ValueTask MarkAsync(Checkpoint next, CancellationToken cancellationToken = default)
     {
         // (No throw on a cancelled token here: the waits observe it, measured, as the yielded marks left it to them.)
+        StepUntils.ThrowIfDone();
         if (_frame.Value is not { } frame)
         {
             Tell(next.Doing);
@@ -404,5 +405,42 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
             if (Tasks.Count > 0)
                 Close(Tasks[0], reporter);
         }
+    }
+}
+
+/// <summary>
+/// The routines' <see cref="Routines.Until"/> ends around the flow of the code: the awaited steps' checkpoints inside such a
+/// routine ask them, the outermost first, and throw for the one that is done.
+/// </summary>
+internal static class StepUntils
+{
+    // (The flow's own: set around one pull of the routine and put back after it, as a [ThreadStatic] is around one call.)
+    private static readonly AsyncLocal<Link?> Current = new();
+
+    private sealed record Link(Func<bool> Done, object Owner, Link? Parent);
+
+    public static IDisposable Push(Func<bool> done, object owner)
+    {
+        var before = Current.Value;
+        Current.Value = new Link(done, owner, before);
+        return new Restore(before);
+    }
+
+    public static void ThrowIfDone()
+    {
+        Link? outermost = null;
+        for (var link = Current.Value; link is not null; link = link.Parent)
+        {
+            if (link.Done())
+                outermost = link;
+        }
+
+        if (outermost is not null)
+            throw new StepBrokenOffException("", outermost.Owner);
+    }
+
+    private sealed class Restore(Link? before) : IDisposable
+    {
+        public void Dispose() => Current.Value = before;
     }
 }

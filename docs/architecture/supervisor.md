@@ -97,6 +97,7 @@ off (her life falls fast, a danger comes near, a higher wish), and if so stops p
   off is for what the routine's caller decides to do instead, not for what ends the activity.
 - **Migration**: the pick-up and the chests first (replacing `PerilScope`'s token), then the town visit's tasks, the
   levelling round, the walker's hops.
+- **A routine's `Until`** reaches into the awaited steps inside it: each of their checkpoints asks every `Until` around it, the outermost first, and the one that is done ends there.
 - **Moved so far**: the pick-up of one item (`LootCollector`) and the opening of a chest or shrine (`ShrineUser`) are
   routines run by a `RoutineRunner`, the break-off `PerilWatch.BreakOff` (her life falling fast, or the routine's threat
   near; once it has said why it keeps saying it). It is also the stop condition of the long steps not yet routines: the
@@ -238,6 +239,7 @@ runner could stop a routine but never fit something in between its steps. 7.5 re
   its marks is a checkpoint, so its break-off reaches a step awaited inside it, and what runs between steps runs at its marks.
 - **Migration**: innermost first, the leaves (a click, a cast), the walk, the fight, the town, the quests; a routine's
   `Routine` member and its `...Steps` twin are retired once no caller is left. Done when `Routine` is gone.
+- **A routine's `Until`** reaches into the awaited steps inside it: each of their checkpoints asks every `Until` around it, the outermost first, and the one that is done ends there.
 - **Moved so far**: the `SeamCrosser` (its walk pulled into the run), the `Cinematics` (a checkpoint at each look and key), the `InterjectionRunner` (each errand awaited after a checkpoint; a routine errand pulled into the walk's
   run with `StepScope.PullAsync`, which opens its tasks under those open now). Every `RoutineRunner` has a scope: the one of
   dependency injection, or one of its own with its reporter.

@@ -181,11 +181,29 @@ public static class Routines
     {
         if (done())
             yield break;
-        await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+        // (The awaited steps inside it (supervisor.md 7.5) see the end too: each of their checkpoints asks it, and the one
+        // that finds it done throws back to here. A yielded Until saw only the marks it pulled.)
+        var owner = new object();
+        var marks = routine(cancellationToken).GetAsyncEnumerator(cancellationToken);
+        await using (marks.ConfigureAwait(false))
         {
-            if (done())
-                yield break;
-            yield return mark;
+            while (true)
+            {
+                bool more;
+                try
+                {
+                    using (StepUntils.Push(done, owner))
+                        more = await marks.MoveNextAsync().ConfigureAwait(false);
+                }
+                catch (StepBrokenOffException e) when (ReferenceEquals(e.Run, owner))
+                {
+                    yield break;
+                }
+
+                if (!more || done())
+                    yield break;
+                yield return marks.Current;
+            }
         }
     }
 }

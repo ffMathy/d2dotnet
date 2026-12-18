@@ -56,6 +56,28 @@ public sealed class StepScopeTests
     }
 
     [Fact]
+    public async Task A_routine_s_until_ends_the_awaited_steps_inside_it_at_their_next_checkpoint()
+    {
+        var scope = new StepScope();
+        var arrived = false;
+        var after = false;
+        var next = false;
+        var walk = Routines.Do("", async ct =>
+        {
+            await scope.MarkAsync("walking", ct);
+            arrived = true;
+            await scope.MarkAsync("still walking", ct);
+            after = true;
+        }).Until(() => arrived).Then(Routines.Do("", _ => { next = true; return Task.CompletedTask; }));
+
+        var marks = await scope.RunAsync(ct => scope.PullAsync(walk, ct));
+
+        Assert.True(marks.Done);
+        Assert.False(after);
+        Assert.True(next);
+    }
+
+    [Fact]
     public async Task What_runs_between_steps_runs_at_each_checkpoint_and_not_inside_itself()
     {
         var done = new List<string>();
