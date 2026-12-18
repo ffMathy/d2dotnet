@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the SampleBot's Bot.TalkTo, OpenDialog and CloseDialog (Bot.Objects.cs), with the
+// Stage 33 of the architecture's migration: the SampleBot's Bot.TalkTo, OpenDialog and CloseDialog (Bot.Objects.cs), with the
 // town of each town NPC (Bot.Tables.cs's NpcTowns, the facts' TownNpcs.NpcTown since stage 9), moved verbatim with their comments. The
 // walk is the Walker's, the journey to another act's town the Traveler's, the click through memory was the seam's
 // ClickUnit then, the trail's screenshot the seam's Proof. The NPC menu (Steps.Panels.NpcDialog, L2) opens and closes a dialog through
@@ -35,7 +35,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -149,7 +149,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
     }
 
     /// <summary>
-    /// <see cref="OpenDialogAsync"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark before the way to the
+    /// <see cref="OpenDialogAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark before the way to the
     /// NPC's town, each walk towards or up to them, and each click; <paramref name="opened"/> says at its end whether their
     /// dialog opened (or their speech began, when that is enough).
     /// </summary>

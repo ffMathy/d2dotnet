@@ -5,7 +5,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Automation.Quests.Act2;
 
-// Stage 55 of docs/architecture.md, a behaviour change of its own: the SampleBot's TransmuteStaffQuest (QuestsAct2.cs) put
+// Stage 55 of the architecture's migration, a behaviour change of its own: the SampleBot's TransmuteStaffQuest (QuestsAct2.cs) put
 // the shaft and the amulet into the cube by hand at fixed cells (the shaft in the first column, the amulet in the last),
 // pressed Transmute and took the staff out of the first column. It is now QuestSteps.Transmute with
 // CubeRecipes.HoradricStaff: the same trip to town, the same room made for the staff (a free column of four, the kept

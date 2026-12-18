@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 // Moved verbatim from the SampleBot's Bot.BindSkillKeysAsync, SkillKeyFailedAsync and _keysCheckedAt (Bot.Core.cs) and
-// its SkillKeysOnEntry handler (Bot.Session.cs) at stage 69 of docs/architecture.md (step 2), with their comments. The
+// its SkillKeysOnEntry handler (Bot.Session.cs) at stage 69 of the architecture's migration (step 2), with their comments. The
 // hotkeys, the key bindings, her profile and her movement (read at each ask: they are built after this) are given to it;
 // the time is the TimeProvider's (the system's in the bot, so the same as DateTime.UtcNow), the line goes through ILogger
 // in the same words.

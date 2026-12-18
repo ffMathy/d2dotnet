@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 7) of docs/architecture.md: what the retreat, the death and the corpse's pickup ask of the travel, which
+// Stage 69 (step 7) of the architecture's migration: what the retreat, the death and the corpse's pickup ask of the travel, which
 // they asked of the SampleBot's bot through ILegacyRetreat and ILegacyDeath (Bot.Town, Bot.TravelToAsync and the act
 // map's HasRouteToTown, all the Traveler's or over the act it reads). A role, so the survival roles take the travel late
 // (Lazy: the travel's legs portal home, start a new game and talk to NPCs, which come back to the retreat and the death)
@@ -35,7 +35,7 @@ public interface ITraveler
     Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ITraveler"/> whose journey is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ITraveler"/> whose journey is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ITraveler"/> shipped, so the routine is this interface's (the <see cref="Traveler"/> is one). What travels
 /// as part of something larger (a retreat to town) nests it through <see cref="Journeys.To"/>, so "going to …" and each

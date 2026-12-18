@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Survival;
 
-// Moved at stage 25 of docs/architecture.md: the SampleBot's _lifeSeen queue (Bot.Survival), read by the survival check
+// Moved at stage 25 of the architecture's migration: the SampleBot's _lifeSeen queue (Bot.Survival), read by the survival check
 // (how fast her life falls) and by the Diablo fight (his lightning). The potion controllers follow it since 2026-12-14.
 
 /// <summary>Her life and mana as read at the survival checks of the last seconds, in one area: what the potion controllers follow.</summary>

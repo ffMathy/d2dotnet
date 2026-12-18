@@ -3,7 +3,7 @@ namespace D2Dotnet.Automation.Persistence;
 /// <summary>
 /// The folder the bot keeps what it learns in: <c>%LOCALAPPDATA%\D2Dotnet</c>, or the folder <c>D2DOTNET_DATA</c>
 /// names (the tests point it at a copy of their own). The file stores of this namespace read and write their files in
-/// it, each at the path and in the format the SampleBot's own file had before stage 13 of docs/architecture.md, so no
+/// it, each at the path and in the format the SampleBot's own file had before stage 13 of the architecture's migration, so no
 /// learned data is lost.
 /// </summary>
 public sealed class DataFolder

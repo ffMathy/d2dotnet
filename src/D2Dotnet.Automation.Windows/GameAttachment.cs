@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Stage 69 (step 22) of docs/architecture.md: moved verbatim from the SampleBot's GoalHost.Run.cs (Program.cs's until
+// Stage 69 (step 22) of the architecture's migration: moved verbatim from the SampleBot's GoalHost.Run.cs (Program.cs's until
 // stage 65) with its comments: one bot at a time, the game started when it does not run, its process attached, the
 // offsets, the recording, the hook. The SampleBot's name is an option now; the steps' order and their lines are as they were.
 

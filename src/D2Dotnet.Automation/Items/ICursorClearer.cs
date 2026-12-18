@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Items;
 
-// Stage 69 (step 11) of docs/architecture.md: the cursor emptied at the start of a walk, which the walk asked of the
+// Stage 69 (step 11) of the architecture's migration: the cursor emptied at the start of a walk, which the walk asked of the
 // SampleBot's bot through ILegacyWalk.ClearCursorAsync (Bot.ClearCursorAsync, the InventoryKeeper's). A role, so the
 // walk's tests note it rather than read the inventory.
 

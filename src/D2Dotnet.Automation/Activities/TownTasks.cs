@@ -9,7 +9,7 @@ using Names = D2Dotnet.Automation.Town.TownTaskNames;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 37 of docs/architecture.md: the town visit is the library's Activities.TownRoutine, and its tasks are these, each
+// Stage 37 of the architecture's migration: the town visit is the library's Activities.TownRoutine, and its tasks are these, each
 // wrapping a TownChores method then (or the call TownChores.Run made: the stash's, the cube's, the shop's), with the
 // conditions the old Run asked before a call as the task's ShouldRun. TownChores' statics became the tasks' state: when no
 // repair is tried again and the gold she had when one last failed (RepairTask), when no hire is tried again

@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 51 of docs/architecture.md, sections 5.6 and 7.2: an interrupt that ends a try is handed to the first handler
+// Stage 51 of the architecture's migration (.claude/rules/roles-and-registration.md): an interrupt that ends a try is handed to the first handler
 // that claims it. Departures from the plan's shape, and why: HandleAsync takes an InterruptContext (stage 64 made it
 // asynchronous, as the plan has it, with the runner); the
 // handler is given the activity and the run's state beside the context (the level policy counts the activity's tries,

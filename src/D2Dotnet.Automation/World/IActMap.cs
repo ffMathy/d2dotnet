@@ -2,7 +2,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 69 of docs/architecture.md (step 9): the ILegacyCombat seam's Act and KnownAct, which the SampleBot's Bot answered
+// Stage 69 of the architecture's migration (step 9): the ILegacyCombat seam's Act and KnownAct, which the SampleBot's Bot answered
 // with its ActMapCache. A role of its own, as IPlayerGrid is for the grid (step 8), so the monster reads' and the fight's
 // tests give an act (its difficulty, its levels) without the game's files and map context the ActMapCache generates
 // from; the ActMapCache implements it.

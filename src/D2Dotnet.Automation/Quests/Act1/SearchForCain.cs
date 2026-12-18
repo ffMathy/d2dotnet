@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act1;
 
-// Stage 54 of docs/architecture.md: the SampleBot's SearchForCainQuest (Quests.cs), moved verbatim onto QuestActivity:
+// Stage 54 of the architecture's migration: the SampleBot's SearchForCainQuest (Quests.cs), moved verbatim onto QuestActivity:
 // the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Session.NewGame is NewGame), the static
 // BotStores.QuestProgress the IQuestProgressStore given, Bot.Log the quest's logger, BotStopped its library name
 // (AutomationStoppedException), Clock.Sleep the services' clock with the same names.

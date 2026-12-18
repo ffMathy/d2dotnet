@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the waves and Baal of the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved
+// Stage 58 of the architecture's migration: the waves and Baal of the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved
 // verbatim into BaalWavesTactic, an encounter-specific IBossTactic beside the quest that uses it (section 3): Baal's five
 // waves fought from beside his throne until his portal is open, the waves' loot picked up, the portal taken, and Baal
 // found in the Worldstone Chamber and fought. The bot's calls became the seams' (Boss.Fight the FightBoss of
@@ -110,7 +110,7 @@ public sealed class BaalWavesTactic : IBossTacticSteps, Activities.IWaveLevellin
     private Task BeatTheWavesAsync(CancellationToken cancellationToken, Func<bool>? levelling = null) =>
         _services.Runner.RunAsync(Routines.Do("", ct => BeatTheWaves(levelling, ct)), cancellationToken: cancellationToken);
 
-    // The waves as a routine (docs/architecture/supervisor.md 7.4): her walks, fights and pick-ups nested, the wait between
+    // The waves as a routine (.claude/rules/flow-and-interrupts.md): her walks, fights and pick-ups nested, the wait between
     // waves told as one, so the panel says she waits, not the walk before.
     private async Task BeatTheWaves(Func<bool>? levelling, CancellationToken cancellationToken)
     {

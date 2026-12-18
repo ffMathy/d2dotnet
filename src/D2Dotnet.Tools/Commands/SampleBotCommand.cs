@@ -1,4 +1,4 @@
-// The commands that play the game, as the tool runs them (stage 67 of docs/architecture.md): `d2dotnet run ...` and the
+// The commands that play the game, as the tool runs them (stage 67 of the architecture's migration): `d2dotnet run ...` and the
 // raw probes of `d2dotnet re ...` that send input. Until stage 69 only the SampleBot can make what they play with (the
 // GameAgent and the steps under it are built round its bot), so the tool starts the SampleBot with the command as its
 // D2_RUN script and waits for it, its output on this console and its exit code the command's. The tool itself sends the

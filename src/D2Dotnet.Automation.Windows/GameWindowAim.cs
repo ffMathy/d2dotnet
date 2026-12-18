@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved verbatim from the SampleBot's Bot at stage 69 of docs/architecture.md (step 2), with their comments: Aim (the
+// Moved verbatim from the SampleBot's Bot at stage 69 of the architecture's migration (step 2), with their comments: Aim (the
 // halfway retry, Bot.Core.cs), AimHeightFor, _aimHeights, _aimMisses, AimHeights and Calibrate (Bot.Monsters.cs), and
 // ILegacyAttack.AimHeightFor's rule (the window's AimHeight when the hover override is in, else the probe: Bot.Combat.cs).
 // The input, window, reader, player and targeter are given to it; the lines go through ILogger in the same words. The

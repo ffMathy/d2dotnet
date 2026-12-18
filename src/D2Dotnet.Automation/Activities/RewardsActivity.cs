@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 54 of docs/architecture.md: the SampleBot's RewardsQuest (RewardsQuest.cs), moved verbatim onto QuestActivity
+// Stage 54 of the architecture's migration: the SampleBot's RewardsQuest (RewardsQuest.cs), moved verbatim onto QuestActivity
 // (bot.Items is the IItemEvaluator given, the library's GearEvaluator since stage 39): which rewards wait, the town, the talk and which anvil each reward takes are here; the anvil's clicks (the inventory
 // panel's, the worn item taken off, the panel's drop region and button) are the Items.IRewardAnvil's (the
 // QuestWeapons; until stage 69, step 15, the SampleBot's behind the ILegacyActQuests seam's Anvil). The rewards that

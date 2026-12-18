@@ -13,7 +13,7 @@ using System.Runtime.CompilerServices;
 namespace D2Dotnet.Automation.Tests.Movement;
 
 /// <summary>
-/// Stage 28 of docs/architecture.md: the movement moved out of the SampleBot (Bot.Teleport.cs's NextTeleport and
+/// Stage 28 of the architecture's migration: the movement moved out of the SampleBot (Bot.Teleport.cs's NextTeleport and
 /// CanTeleportBy into <see cref="TeleportPlanner"/>, TeleportTo and TimedTeleport into <see cref="TeleportMobility"/>,
 /// Bot.Walk.cs's FollowPath and MoveTo into <see cref="WalkMobility"/>), and the <see cref="DefaultMovement"/> stage 29
 /// swaps the copies of "teleport, else walk" for. The golden test of NextTeleport over the recorded moments is

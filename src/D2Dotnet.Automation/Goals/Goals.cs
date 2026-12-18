@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Quests;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 59 of docs/architecture.md, section 9: the goals a bot writer names. CompleteGame is the SampleBot's quest list as
+// Stage 59 of the architecture's migration (.claude/rules/projects-and-layers.md): the goals a bot writer names. CompleteGame is the SampleBot's quest list as
 // QuestRunner.Run ran it (the catalogue a difficulty at a time, then the next difficulty), CompleteDifficulty the same
 // without the next difficulty, CompleteAct one act's part of the list, ReachLevel the levelling to a level, ObtainRuneword
 // a runeword made with what helps it (the Countess runs for its runes) behind it. Departures from section 9's sketch, and

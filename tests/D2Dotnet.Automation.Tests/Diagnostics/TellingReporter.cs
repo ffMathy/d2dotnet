@@ -4,7 +4,7 @@ namespace D2Dotnet.Automation.Tests.Diagnostics;
 
 /// <summary>
 /// The <see cref="ActivityReporter"/>, keeping every step the panel was told: a routine's runner puts back the step from
-/// before it when it ends (docs/architecture/supervisor.md 7.4), so a test asks what was shown, not what is left.
+/// before it when it ends (.claude/rules/flow-and-interrupts.md), so a test asks what was shown, not what is left.
 /// </summary>
 internal sealed class TellingReporter(TimeProvider? time = null) : IActivityReporter
 {

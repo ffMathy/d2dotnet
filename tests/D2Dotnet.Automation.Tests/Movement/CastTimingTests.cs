@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Movement;
 
 /// <summary>
-/// Stage 41 of docs/architecture.md (a behaviour: commit): the time between casts is her faster cast rate's breakpoint,
+/// Stage 41 of the architecture's migration (a behaviour: commit): the time between casts is her faster cast rate's breakpoint,
 /// not 550 ms whatever her gear. A Sorceress at 0% is as before.
 /// </summary>
 public sealed class CastTimingTests

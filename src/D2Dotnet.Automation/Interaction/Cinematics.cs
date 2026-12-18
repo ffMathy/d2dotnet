@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the cinematics skipped, moved verbatim with their comments from the SampleBot:
+// Stage 33 of the architecture's migration: the cinematics skipped, moved verbatim with their comments from the SampleBot:
 // Bot.WaitThroughCinematic (Bot.Travel.cs), the Space presses after Tyrael's portal east (TravelEastQuest.Run, Quests.cs)
 // and the end cinematic's Esc (TheEnd.Enter, QuestsAct5.cs). The times are the clock's TimeProvider (the system's in the
 // bot, so the same as DateTime.UtcNow).
@@ -17,7 +17,7 @@ public sealed class Cinematics : ICinematics
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -47,7 +47,7 @@ public sealed class Cinematics : ICinematics
     /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
     /// four minutes while the bot tried to walk on.
     /// </summary>
-    /// <remarks>Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): one at each look, with words when it skips.</remarks>
+    /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): one at each look, with words when it skips.</remarks>
     public async Task<bool> WaitThroughCinematicAsync(AreaId area, int seconds = 300, Func<bool>? done = null, CancellationToken cancellationToken = default)
     {
         await Steps.MarkAsync(new Checkpoint($"waiting to be in {area}") { Kind = StepKind.Wait }, cancellationToken).ConfigureAwait(false);

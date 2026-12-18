@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace D2Dotnet.Overlay;
 
 // Moved verbatim from the SampleBot's Overlay.OverlayForm (the fonts, Draw and every Draw*, Panel, Bar, Tree) at stage 68
-// of docs/architecture.md. What it drew from the lines it kept (the quest, the step and why joined by \u0001, the
+// of the architecture's migration. What it drew from the lines it kept (the quest, the step and why joined by \u0001, the
 // status's pipe strings) it draws from the scene's typed parts; the drawing is unchanged.
 
 /// <summary>
@@ -294,7 +294,7 @@ public sealed partial class OverlayRenderer : IDisposable
 
     /// <summary>
     /// A tree's name and colour: the sorceress's by skilldesc SkillPage (1 fire, 2 lightning, 3 cold); other classes
-    /// by number, in gold. (Stage 42 of docs/architecture.md: the name the game's for every class, given with the line
+    /// by number, in gold. (Stage 42 of the architecture's migration: the name the game's for every class, given with the line
     /// (charstats' StrSkillTab: "Poison and Bone", "Offensive Auras"), the sorceress's colours kept; by number only
     /// when the game's tables have none.)
     /// </summary>

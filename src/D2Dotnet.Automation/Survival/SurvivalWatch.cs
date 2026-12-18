@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Survival;
 /// beat). It drinks from the belt at once; a flight out of the game it starts by opening the game's menu, which stops a
 /// single-player game at once, and holds the flow's other sends back until the flow takes the flight at its next beat
 /// (<see cref="SurvivalGuard"/>); a flight to town is only kept for it. While the flow beats, it does nothing: the heartbeat's
-/// own check looks then (docs/architecture/supervisor.md 7.2).
+/// own check looks then (.claude/rules/flow-and-interrupts.md).
 /// </summary>
 /// <param name="check">The survival check (its lock shared with the flow's checks).</param>
 /// <param name="heartbeat">The flow's heartbeat, whose last beat tells whether the flow looks itself.</param>

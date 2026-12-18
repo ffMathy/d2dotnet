@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Build;
 
-// Stage 69 (step 17) of docs/architecture.md, section 3.2: the SampleBot's CharacterBuild.SpendPointsAsync, NextStat,
+// Stage 69 (step 17) of the architecture's migration (.claude/rules/projects-and-layers.md): the SampleBot's CharacterBuild.SpendPointsAsync, NextStat,
 // StrengthFor, NextSkill and Spendable (CharacterBuild.cs), moved verbatim. The bot they took is the library's roles: her
 // read at a safe point, the act's map (the difficulty), the profile she plays with, the gear's wish for Strength, the
 // equipped items over the reader, the skill table and whether Akara's respec was used. The panels' clicks are the caller's

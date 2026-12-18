@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The heartbeat at clock waits of stage 23 of docs/architecture.md: with <see cref="ClockOptions.BeatOnWait"/> a wait
+/// The heartbeat at clock waits of stage 23 of the architecture's migration: with <see cref="ClockOptions.BeatOnWait"/> a wait
 /// on a thread given a heartbeat beats it (after the wait, and every <see cref="ClockOptions.BeatEvery"/> within a
 /// longer one, never more often, never inside a beat, never on another thread), a guard's exception ends the wait;
 /// <see cref="WaitHeartbeat"/> beats the bot's heartbeat on one read, checks only the stop key out of a game and while

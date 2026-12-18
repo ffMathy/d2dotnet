@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Stage 21 of docs/architecture.md: the positions the SampleBot's panels held as constants (GameUi.cs:30-41, the
+// Stage 21 of the architecture's migration: the positions the SampleBot's panels held as constants (GameUi.cs:30-41, the
 // inventory grid of InventoryPanel in TownChores.cs, the stash grid and tabs of StashPanel.cs:12-13, the gold buttons of
 // TownChores.cs:23 and 475), in one immutable layout the panels are given. The numbers are unchanged; they come from the
 // game's HD layout files (data/global/ui/layouts/*hd.json), in reference pixels of a 3840 by 2160 screen.

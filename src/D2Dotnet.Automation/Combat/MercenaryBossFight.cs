@@ -114,7 +114,7 @@ public sealed class MercenaryBossFight
     }
 
     /// <summary>
-    /// <see cref="FightAsync"/> as a routine (docs/architecture/supervisor.md 7.4): her walks and her fights with the guards
+    /// <see cref="FightAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): her walks and her fights with the guards
     /// nested, a mark at each look; whether the boss died put in <paramref name="won"/>.
     /// </summary>
     /// <param name="isBoss">Tells the boss.</param>

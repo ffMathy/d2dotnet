@@ -27,7 +27,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers D2Dotnet.Automation (docs/architecture.md, section 3.1). Everything is added with <c>TryAdd</c>, so what a
+/// Registers D2Dotnet.Automation (.claude/rules/projects-and-layers.md). Everything is added with <c>TryAdd</c>, so what a
 /// bot registered first (its own store, its own reporter) is kept. So far: the process singletons of stage 14 (the
 /// time, the reporter, the input counts, the event bus), the game clock of stage 15 (and its options of stage 23), the game state's generation of
 /// stage 16 and the persistent stores of
@@ -53,7 +53,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ActivityReporter>();
         services.TryAddSingleton<IActivityReporter>(sp => sp.GetRequiredService<ActivityReporter>());
         // The one runner of routines: whoever runs a routine that is not nested in another's runs it here, so the panel's
-        // step and the tree of tasks come from the routines' marks alone, whichever class began it (docs/architecture/supervisor.md 7.4).
+        // step and the tree of tasks come from the routines' marks alone, whichever class began it (.claude/rules/flow-and-interrupts.md).
         services.TryAddSingleton(sp => new StepScope(sp.GetRequiredService<IActivityReporter>(), sp.GetServices<IBetweenSteps>()));
         services.TryAddSingleton(sp => new RoutineRunner(sp.GetRequiredService<IActivityReporter>()) { Scope = sp.GetRequiredService<StepScope>() });
         services.TryAddSingleton<InputStats>();

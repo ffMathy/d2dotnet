@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: the visit's sale (SellAsync)
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: the visit's sale (SellAsync)
 // and the items still unidentified identified and sold. What they asked of the bot is given to it: the reader, the gear
 // rules and the sell policy, the wish list (what is kept), the stash (the treasures a better one replaced), the shops, the sale in the open shop (the LootSale's), the identify and the town's roles. The
 // visit's panels' clicks are passed in. The log lines go through ILogger in the same words.

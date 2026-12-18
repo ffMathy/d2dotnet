@@ -6,7 +6,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's Shop.cs, what was left of it as a shop (the purse, the trade opened,
+// Stage 38 of the architecture's migration: the SampleBot's Shop.cs, what was left of it as a shop (the purse, the trade opened,
 // the buys with the repair reserve kept, the town's sellers of potions, scrolls and keys), moved verbatim with its comments.
 // The shop's clicks are the VendorPanel's (stage 22): the bot's own, or one over the GameUi a town visit clicks through
 // (Bot.VendorOn, as before). Whether the mercenary is dead, for a hireling's menu, was the bot's (ILegacyTownServices'

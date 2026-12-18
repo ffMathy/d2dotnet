@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Session;
 
 /// <summary>
-/// Stage 26 of docs/architecture.md: the corpse (CorpseGuard moved into <see cref="CorpseRecovery"/>), its pickup around
+/// Stage 26 of the architecture's migration: the corpse (CorpseGuard moved into <see cref="CorpseRecovery"/>), its pickup around
 /// a new game (<see cref="CorpsePickupHandler"/>, out of GameSession.NewGame), the way back to life and the corpse at the
 /// start of a run (<see cref="DeathRecovery"/>), and the order of the new game's handlers.
 /// </summary>

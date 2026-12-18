@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: Diablo's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comments.
+// Stage 35 of the architecture's migration: Diablo's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comments.
 // How fast her life falls is the survival check's VitalsHistory (stage 25), read through it (section 8.3), the time the
 // clock's. Stage 41: the dodge is a blink of the movement's (IMovement.Can(Blink), then Move with only a blink), not a
 // Teleport asked of the seam by name.

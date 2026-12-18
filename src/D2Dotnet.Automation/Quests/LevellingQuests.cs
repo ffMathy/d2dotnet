@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Quests.Act5;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 69 (step 17) of docs/architecture.md: the SampleBot's QuestRunner's ILegacyLevelling.QuestDone and EnterTristramAsync
+// Stage 69 (step 17) of the architecture's migration: the SampleBot's QuestRunner's ILegacyLevelling.QuestDone and EnterTristramAsync
 // (Quests.cs), moved verbatim. The list they looked the quests up in is the QuestCatalog's (the two activities the runner
 // placed beside it, the gold farming and the Countess runs, count by no quest, so the answers are the same).
 

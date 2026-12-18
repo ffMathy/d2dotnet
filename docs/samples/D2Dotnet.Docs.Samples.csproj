@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The code samples of the documentation site (docs/architecture.md, section 11, stage 70). The articles and the API
+    The code samples of the documentation site (.claude/rules/docs-current.md, stage 70). The articles and the API
     reference (an interface's example) include the #regions of these files, so a sample that no longer compiles fails the
     build. DocsTests (tests/D2Dotnet.Automation.Windows.Tests) resolves their registrations.
   -->

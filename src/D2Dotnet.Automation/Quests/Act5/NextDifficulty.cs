@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md, section 9's CompleteGameGoal: the difficulty's end of the SampleBot's QuestRunner.Run
+// Stage 58 of the architecture's migration, .claude/rules/projects-and-layers.md's CompleteGameGoal: the difficulty's end of the SampleBot's QuestRunner.Run
 // (Quests.cs) moved verbatim into an activity: Hell is the last; else Tyrael and his red portal (TheEnd.Enter), then a game
 // on the next difficulty, from the character selection when the portal left her there, else by a new game. The bot's calls
 // became the seams' (Session.StartFromCharacterSelection and NewGameOn ILegacyActQuests', bot.Act.Difficulty its

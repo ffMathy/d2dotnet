@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Windows;
 
-/// <summary>Registers an attached game (stage 69 of docs/architecture.md, step 22; was the SampleBot's GoalHost.Run.cs's).</summary>
+/// <summary>Registers an attached game (stage 69 of the architecture's migration, step 22; was the SampleBot's GoalHost.Run.cs's).</summary>
 public static class GameAttachmentServiceCollectionExtensions
 {
     /// <summary>

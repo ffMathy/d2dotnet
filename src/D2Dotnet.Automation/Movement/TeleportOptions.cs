@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the SampleBot's Bot.TeleportHop, TeleportReach and TeleportAcross, and the numbers of
+// Stage 28 of the architecture's migration: the SampleBot's Bot.TeleportHop, TeleportReach and TeleportAcross, and the numbers of
 // NextTeleport (the 4 within which she is at a landing, the 10 s without a path, the last hop under 8 walked), with their
 // comments.
 

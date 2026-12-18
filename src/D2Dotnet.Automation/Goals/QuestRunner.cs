@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 69 (step 20) of docs/architecture.md: the SampleBot's QuestRunner (Quests.cs), what was left of it: the run a
+// Stage 69 (step 20) of the architecture's migration: the SampleBot's QuestRunner (Quests.cs), what was left of it: the run a
 // difficulty at a time (RunAsync), the next quest (Next) and the list, moved verbatim with their comments. Its history:
 // stage 51 moved the loop of Run and NextAlive to the GoalRunner, the catch ladder to its interrupt handlers and Next to the
 // PriorityActivitySelector; stage 52 the level wanted to the EscalatingLevelPolicy and the levelling to the

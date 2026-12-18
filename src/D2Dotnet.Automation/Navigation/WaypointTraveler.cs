@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 32 of docs/architecture.md: the SampleBot's Bot.Waypoints.cs (ActivateWaypointHere, ActivateWaypoint,
+// Stage 32 of the architecture's migration: the SampleBot's Bot.Waypoints.cs (ActivateWaypointHere, ActivateWaypoint,
 // ActivateWaypointHereOnce, TakeWaypointTowards, UseWaypoint and PresetWaypoint; Bot.cs:491-680 before the split), moved
 // verbatim with their comments. What the character has is the IWaypointRegistry's (World), the waypoints and warps that
 // failed her the NavigationMemory's, the panel's clicks the IWaypointMenu's (Steps.Panels.WaypointPanel). Departures:
@@ -42,7 +42,7 @@ public sealed class WaypointTraveler : IWaypointActivationSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }

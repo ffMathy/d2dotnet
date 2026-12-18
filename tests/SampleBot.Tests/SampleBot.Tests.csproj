@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The SampleBot's own tests (docs/architecture.md, section 12, stage 69): its options and host, its choices
+    The SampleBot's own tests (.claude/rules/architecture.md, stage 69): its options and host, its choices
     (SampleBotServices), the golden tests of its goal, its composition root resolved whole, its size, and the one rule read
     over every assembly (NoMutableStaticsTests: all of them are beside the SampleBot). Everything else is in
     D2Dotnet.Automation.Tests (no Windows needed) and D2Dotnet.Automation.Windows.Tests. The golden files are in

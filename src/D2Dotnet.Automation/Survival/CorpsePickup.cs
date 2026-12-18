@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Survival;
 
 // Moved verbatim from the SampleBot's Bot.PickUpCorpseAsync (Bot.Survival.cs) at stage 69 (step 5) of
-// docs/architecture.md, with its comments: seven tries, a few steps off the corpse (the walk, else a plain step off), the
+// .claude/rules/design.md, with its comments: seven tries, a few steps off the corpse (the walk, else a plain step off), the
 // click on it through memory, and on the fifth try searched for on the screen. What it asked of the bot is given to it: the
 // reader, the grid of her level, her (Player), the left skill made Attack (the skill selection, was SkillBinder), the walk
 // and the step, the clock, the clicks on units, the corpse's recovery and the failure picture. Its lines go through ILogger

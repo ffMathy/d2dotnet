@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md, section 5.3: the SampleBot's Boss.Fight (Quests.cs) is the BossFighter, which asks its
+// Stage 36 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's Boss.Fight (Quests.cs) is the BossFighter, which asks its
 // IBossTactics, the highest Priority whose CanUse holds first: PlainBossTactic for every boss (Boss.Fight's loop, moved
 // verbatim with its comments) and PortalFirstBossTactic in an act boss's level (Bot.HitAndRun: Duriel's, the Council's...),
 // the same loop with the town portal opened where the boss is first seen. The walk is the Walker's (Bot.WalkTo), the
@@ -106,7 +106,7 @@ public sealed class BossFighter : IBossFightSteps
         return killed.Value;
     }
 
-    /// <summary>Runs the fights' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    /// <summary>Runs the fights' routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
 
     private RoutineRunner? _runner;

@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Persistence;
 
 namespace D2Dotnet.Automation.Quests.Act1;
 
-// Stage 54 of docs/architecture.md: Act 1's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order, without
+// Stage 54 of the architecture's migration: Act 1's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order, without
 // what the list puts among them that is not the act's (the gold farming, the Countess runs): the quests, Akara's respec
 // after the Den of Evil, the rewards, the waypoints and Warriv's way east. The CompleteAct goal of stage 57 builds on it.
 

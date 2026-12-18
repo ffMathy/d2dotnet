@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Registration of D2Dotnet.Automation in Microsoft.Extensions.DependencyInjection (docs/architecture.md, section 3.1):
+    Registration of D2Dotnet.Automation in Microsoft.Extensions.DependencyInjection (.claude/rules/projects-and-layers.md):
     AddD2Dotnet, AddD2Automation, AddCharacterProfiles and AddCharacterProfile, what goes round a run (AddRunLog,
     AddGameEntrance, AddGameWatchers, AddProofTrail), GameScopeFactory and CurrentGame. The options are plain records in
     the container, not M.E.Options. Never references Microsoft.Extensions.Hosting.

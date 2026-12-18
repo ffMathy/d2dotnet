@@ -2,7 +2,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the attack on one at arm's length, of what stage 35 left as the SampleBot's
+// Stage 36 of the architecture's migration: the attack on one at arm's length, of what stage 35 left as the SampleBot's
 // LegacyFightTail (Bot.Fight.cs), moved verbatim; the attack is the IAttackStrategy's, the time the clock's. Not one of
 // the plan's named tactics: the old loop hit the one at arm's length there, after the step back (Kite: "step back out of
 // reach first, then deal with it") and before the line, so it is one of the chain, in the same place.

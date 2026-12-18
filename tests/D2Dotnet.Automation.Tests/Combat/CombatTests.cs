@@ -15,7 +15,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// Stage 34 of docs/architecture.md: the first part of the combat moved out of the SampleBot: the monster reads
+/// Stage 34 of the architecture's migration: the first part of the combat moved out of the SampleBot: the monster reads
 /// (<see cref="MonsterQueries"/>), the monsters given up on (<see cref="TargetBlacklist"/>), the threats on the way
 /// (<see cref="ThreatTracker"/>), the fire, lightning and rays (<see cref="HazardService"/>), the clear shot
 /// (<see cref="RangedPositioning"/>), the monsters' stillness (<see cref="MonsterMotionTracker"/>), the choice of the

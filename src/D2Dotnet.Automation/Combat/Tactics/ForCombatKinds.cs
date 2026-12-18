@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Characters;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, sections 5.3 and 6.3: section 5.3's IFightTactic.AppliesTo(profile), as a wrapper
+// Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): section 5.3's IFightTactic.AppliesTo(profile), as a wrapper
 // round a tactic rather than a member of each (the tactics of before stay as they were moved): a ranged build's tactics
 // (AvoidRetaliation, LineOfSight, Kite, ClearLine) are turned off for a melee and a stationary build. Every built-in
 // profile is ranged today, so nothing changes for them.

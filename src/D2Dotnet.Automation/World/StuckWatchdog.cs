@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-/// <summary>How <see cref="StuckWatchdog"/> tells she is stuck (docs/architecture.md, section 5.8).</summary>
+/// <summary>How <see cref="StuckWatchdog"/> tells she is stuck (.claude/rules/roles-and-registration.md).</summary>
 public sealed record StuckWatchdogOptions
 {
     /// <summary>Subtiles either way from where she settled: 25, 10 tiles across.</summary>

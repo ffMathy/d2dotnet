@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 47 of docs/architecture.md: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on her
+// Stage 47 of the architecture's migration: the Lower Resist wand rule. The Amazon carries a Wand of Lower Resistance on her
 // weapon swap (the research: bought from Akara or Drognan in Nightmare at levels 30 to 35) and curses with its charges a
 // monster her javelins do not hurt: the swap key pressed (a window message, as every key), the charges' skill read in her
 // skill list once the wand is in her hands, bound to a free key through the game's memory if it has none, cast at the

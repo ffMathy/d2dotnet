@@ -4,7 +4,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: a trap Assassin's attack. Five traps is the game's cap, laid at one spot
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a trap Assassin's attack. Five traps is the game's cap, laid at one spot
 // for their fire to meet (research: Maxroll's Trapsin, "place 5 Lightning Sentries in one spot"), by the target, between
 // it and her; then she waits nearby while they fight. Proven live with the Assassin (stage 49).
 

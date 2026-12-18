@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-/// <summary>Routines (docs/architecture/supervisor.md 7.4 and 7.5): composed, run, broken off at a checkpoint, cleaned up.</summary>
+/// <summary>Routines (.claude/rules/flow-and-interrupts.md and 7.5): composed, run, broken off at a checkpoint, cleaned up.</summary>
 public sealed class RoutineTests
 {
     [Fact]

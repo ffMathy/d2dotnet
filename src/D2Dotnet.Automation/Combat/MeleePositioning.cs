@@ -4,7 +4,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: a melee build's place to stand, reach and reachability instead of a line
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a melee build's place to stand, reach and reachability instead of a line
 // of fire. New: a melee build has never been played live (stage 44 proves it on the Paladin).
 
 /// <summary>A melee build's place to stand: within the reach of a swing, with nothing but walkable ground between.</summary>

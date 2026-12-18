@@ -3,7 +3,7 @@ using System.Globalization;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// The watchdog of section 7.1 of docs/architecture.md (stage 23): it only reads. Asked at a steady pace by a thread of
+/// The watchdog of section 7.1 of the architecture's migration (stage 23): it only reads. Asked at a steady pace by a thread of
 /// its own, it notes when the heartbeat's <see cref="IHeartbeat.LastBeat"/> falls more than <see cref="Threshold"/>
 /// behind while she is in play, and when the next beat comes gives the line to log: "No heartbeat for 1.2 s in Step
 /// "..."." (the step the bot was in when the beat went missing). Such a gap is a stretch in which nothing could be

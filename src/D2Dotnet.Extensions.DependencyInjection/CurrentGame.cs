@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Moved verbatim from the SampleBot's Bot.Character.cs at stage 69 of docs/architecture.md (step 2), with its comments:
+// Moved verbatim from the SampleBot's Bot.Character.cs at stage 69 of the architecture's migration (step 2), with its comments:
 // _gameScope, OpenGameScope with its "Playing X as a Y" line, GameScope, Profile with the provider fallback, and the
 // GameScopeOnEntry handler. It lives here because GameScopeFactory does. The reader, the factory, the provider and how
 // she is read are given to it; the line goes through ILogger in the same words.

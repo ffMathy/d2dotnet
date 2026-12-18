@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 42 of docs/architecture.md: the class checks of items and town are the profile's: the caster predicates are
+/// Stage 42 of the architecture's migration: the class checks of items and town are the profile's: the caster predicates are
 /// <see cref="CharacterProfile.UsesMana"/>, the gear's spell element comes from the build's main attacks
 /// (<see cref="SkillTraits"/>) and the life and mana a point from the profile, the belt and spares from
 /// <see cref="CharacterProfile.Belt"/>, the mercenary from <see cref="CharacterProfile.Mercenary"/>, the respec gate from

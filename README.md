@@ -222,8 +222,7 @@ pages here:
 [Maps](docs/maps.md) ·
 [Memory](docs/memory.md) ·
 [Game files](src/D2Dotnet/Files/README.md) ·
-[Design](docs/design.md) ·
-[Architecture](docs/architecture.md)
+[Design](docs/design.md)
 
 ## Building
 

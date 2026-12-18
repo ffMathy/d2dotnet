@@ -1,7 +1,7 @@
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// A command that plays the game (stage 67 of docs/architecture.md): <c>d2dotnet run ...</c> (travel, a visit, the way
+/// A command that plays the game (stage 67 of the architecture's migration): <c>d2dotnet run ...</c> (travel, a visit, the way
 /// home, the town chores, a quest, an act...) and the raw probes of <c>d2dotnet re ...</c> that send input. It runs in a
 /// <see cref="GameSession"/>, inside whatever plays the game (the SampleBot, under its single-instance lock), never
 /// beside a playing bot.

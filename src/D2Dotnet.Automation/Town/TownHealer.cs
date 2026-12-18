@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim from the SampleBot's Bot.HealInTownAsync (Bot.Survival.cs) at stage 69 (step 5) of docs/architecture.md,
+// Moved verbatim from the SampleBot's Bot.HealInTownAsync (Bot.Survival.cs) at stage 69 (step 5) of the architecture's migration,
 // with its comments. Its table, Bot.Healers (Bot.Tables.cs, a forwarder to the facts' TownNpcs since stage 9), is
 // TownNpcs.Of(town).Healer. What it asked of the bot is given to it: her (Player), the talk (the INpcTalk, the
 // NpcInteractor) and the failure picture. Its lines go through ILogger in the same words.

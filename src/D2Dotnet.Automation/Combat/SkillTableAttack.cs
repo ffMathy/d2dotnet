@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the SampleBot's ClassCombat (Combat.cs), moved verbatim with its comments, the
+// Stage 36 of the architecture's migration: the SampleBot's ClassCombat (Combat.cs), moved verbatim with its comments, the
 // Sorceress table unchanged. The Bot parameter became constructor dependencies: the monster reads (MonsterQueries), her read
 // (ILegacyCombat), the casts' mana and the survival check in a burst (ILegacyFight), the aim, the hover held and the
 // skill key's failure (the new seam ILegacyAttack); the select is the SkillCaster's as before, the clicks the IGameInput's.
@@ -66,11 +66,11 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     private SkillId? _selected;
 
-    // (Stage 43 of docs/architecture.md: a melee build's swing, MeleeSwing, for a profile whose style is Melee; null for
+    // (Stage 43 of the architecture's migration: a melee build's swing, MeleeSwing, for a profile whose style is Melee; null for
     // the bot of before.)
     private readonly MeleeSwing? _melee;
 
-    // (Stage 47 of docs/architecture.md: the Amazon's bows and javelins. A skill her weapon cannot cast, an arrow with
+    // (Stage 47 of the architecture's migration: the Amazon's bows and javelins. A skill her weapon cannot cast, an arrow with
     // javelins in her hands, is not usable; null for the bot of before.)
     private readonly WeaponSkills? _weapons;
 
@@ -130,7 +130,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     /// <summary>
     /// Where each monster was seen lately (the last two seconds), for telling which stand still. (Stage 34 of
-    /// docs/architecture.md: ClassCombat's _seen, Observe and StandsStill are the library's MonsterMotionTracker.)
+    /// .claude/rules/design.md: ClassCombat's _seen, Observe and StandsStill are the library's MonsterMotionTracker.)
     /// </summary>
     public MonsterMotionTracker Motion { get; }
 
@@ -203,7 +203,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         [SkillId.MiasmaBolt] = StatId.MagicResist, [SkillId.MiasmaChains] = StatId.MagicResist, [SkillId.Abyss] = StatId.MagicResist,
     }.ToFrozenDictionary();
 
-    // (Stage 46 of docs/architecture.md: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
+    // (Stage 46 of the architecture's migration: the War Cry Barbarian's.) Skills whose damage is physical, which physical immunes
     // stop (their damage resistance). Apart from Elements, which holds what skills.txt's EType says (SkillTraitsTests):
     // a physical skill has none there.
     // (Stage 48: the Wind Druid's Tornado, whose damage is physical.)
@@ -235,7 +235,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         SkillId.MiasmaBolt, SkillId.MiasmaChains, SkillId.Abyss,
     ]).ToFrozenSet();
 
-    // (Stage 50 of docs/architecture.md: the Abyss Warlock's Abyss.) A skill the game will not cast again for a while after a
+    // (Stage 50 of the architecture's migration: the Abyss Warlock's Abyss.) A skill the game will not cast again for a while after a
     // cast (its cooldown, read from skills.txt: SkillTrait.Cooldown) is cast once, not in a burst (the clicks after the first
     // do nothing until it is over), and left out of the choice until it is, so the next burst is of a skill she can cast.
 
@@ -416,7 +416,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     }
 
     // The right skill made the one given, by its key: pressed until it is (polled every 15 ms, at most 150 ms). (Stage 20
-    // of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
+    // of the architecture's migration: the select is the library's SkillCaster, SkillSelectTiming.InFight.)
     internal static async Task SelectAsync(ISkillCaster caster, SkillKeyBinder keys, MainPlayer player, SkillId chosen, CancellationToken cancellationToken)
     {
         // The key selected something else: the game's hotkeys changed under the bot (a new game loads the saved ones).
@@ -572,7 +572,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     }
 
     /// <summary>
-    /// The one list of skills the bot binds to hotkeys (stage 20 of docs/architecture.md, replacing the three of
+    /// The one list of skills the bot binds to hotkeys (stage 20 of the architecture's migration, replacing the three of
     /// Bot.BindSkillKeys, the quests' town visit and D2_BIND): the class's attack skills, Teleport (the one way of moving
     /// that needs a skill today) and the Tome of Town Portal. A skill she does not have is skipped when bound.
     /// </summary>
@@ -581,7 +581,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         SkillsToBind(characterClass, [SkillId.Teleport]);
 
     /// <summary>
-    /// The one list of skills to bind (stage 41 of docs/architecture.md): the class's attack skills, the skills her ways
+    /// The one list of skills to bind (stage 41 of the architecture's migration): the class's attack skills, the skills her ways
     /// of moving cast (<paramref name="mobilitySkills"/>, the movement's RequiredSkills: Teleport only when a mobility
     /// needs it, none when she only walks) and the Tome of Town Portal.
     /// </summary>
@@ -589,7 +589,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
         SkillsToBind(CharacterProfileProvider.Default.For(characterClass), mobilitySkills);
 
     /// <summary>
-    /// The one list of skills to bind for <paramref name="profile"/> (stage 43 of docs/architecture.md): what the build
+    /// The one list of skills to bind for <paramref name="profile"/> (stage 43 of the architecture's migration): what the build
     /// casts (<see cref="CharacterProfile.SkillsToBind"/>: the attack skills, then the buffs and the summons), the skills
     /// her ways of moving cast and the Tome of Town Portal. For a build without buffs or summons, the attack skills as
     /// before.

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's Shop (Shop.cs: Purse, OpenTrade, IsHireling, TradeOption, BuyThis, Buy, IsOpen,
-// AllGoods, OpenPotionShop) at stage 22 of docs/architecture.md: the reader, the panels' clicks, the NPC menu and the clock
+// AllGoods, OpenPotionShop) at stage 22 of the architecture's migration: the reader, the panels' clicks, the NPC menu and the clock
 // given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
 // deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
 // dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for

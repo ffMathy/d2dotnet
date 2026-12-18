@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the monster reads, the threats, the casts, the class's attack, the fight with
+// Stage 69 (step 21) of the architecture's migration: the monster reads, the threats, the casts, the class's attack, the fight with
 // its tactics in their order and the boss fight, as the SampleBot's Bot.Combat.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {

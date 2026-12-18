@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the rule of Bot.Fight's loop for a monster that throws lightning when hit
+// Stage 35 of the architecture's migration: the rule of Bot.Fight's loop for a monster that throws lightning when hit
 // (Bot.Fight.cs), moved verbatim with its comments: first whether a step off can be done at all, then the step.
 // Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the
 // WalkMobility's, which the seam forwarded to), the same call.

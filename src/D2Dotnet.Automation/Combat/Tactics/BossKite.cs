@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
+// Stage 35 of the architecture's migration: the boss's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
 // comments; the move is the IMovement's (stage 29).
 
 /// <summary>A boss within 7, or one that comes that near within two of her casts: away from it before anything else, up to 40 times a fight.</summary>
@@ -102,7 +102,7 @@ public sealed class BossKite : IFightTacticSteps
             var far = (Walked is null ? null : grid.FindPathTo(player.Position, p => Far(p) && all.All(m => p.DistanceTo(m.Position) >= 10) && Walked.Since(player.Area, p) <= here, maxLength: 40))
                 ?? grid.FindPathTo(player.Position, Far, maxLength: 40);
             var to = far is { Count: > 1 } ? far[^1] : escape[^1];
-            // (Stage 29 of docs/architecture.md: IMovement.Move, a teleport to the far spot with the fight's mana too
+            // (Stage 29 of the architecture's migration: IMovement.Move, a teleport to the far spot with the fight's mana too
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");

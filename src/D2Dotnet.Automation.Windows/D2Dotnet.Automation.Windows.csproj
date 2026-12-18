@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The only Win32 input code (docs/architecture.md, section 3.1): the game's input hook (InputHook.cs, the same file
+    The only Win32 input code (.claude/rules/projects-and-layers.md): the game's input hook (InputHook.cs, the same file
     name, so NoRealInputTests' exemption holds), window-message input, the hovered-unit override and the memory
     targeter, the game window and its projection.
-    Created empty at stage 7 of the migration (section 12.2); later stages move code in.
+    Created empty at stage 7 of the migration (.claude/rules/architecture.md); later stages move code in.
   -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>

@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the second of WalkToCore's chores, the pick-up on the way (the pick-up itself was
+// Stage 30 of the architecture's migration: the second of WalkToCore's chores, the pick-up on the way (the pick-up itself was
 // the bot's then, the LootCollector's since stage 33).
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the pick-up is the INearbyLoot's (the LootCollector, through Lazy:
 // it walks to what it picks up), the same call.
@@ -19,7 +19,7 @@ public sealed class LootInterjection : IInterjectionSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }

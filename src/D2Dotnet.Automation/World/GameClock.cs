@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// The <see cref="IGameClock"/> on a <see cref="TimeProvider"/> (stage 15 of docs/architecture.md). On the system's
+/// The <see cref="IGameClock"/> on a <see cref="TimeProvider"/> (stage 15 of the architecture's migration). On the system's
 /// clock a <see cref="Sleep"/> is the very wait the SampleBot made with <c>Thread.Sleep</c> (it sets the timer period
 /// to 1 ms, so both wake on the same millisecond); on any other provider (a test's fake time) it waits on that
 /// provider's timer. Every wait is noted for its thread while it runs (<see cref="WaitOn"/>: the idle log names the

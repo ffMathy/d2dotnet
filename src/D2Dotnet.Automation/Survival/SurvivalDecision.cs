@@ -89,7 +89,7 @@ public sealed record SurvivalDecision(SurvivalAction Action, string? Reason = nu
 }
 
 /// <summary>
-/// The survival decision at a check (docs/architecture.md, section 5.4): what to drink, and when to leave. Pure: it reads only
+/// The survival decision at a check (.claude/rules/roles-and-registration.md): what to drink, and when to leave. Pure: it reads only
 /// the context.
 /// </summary>
 /// <remarks>

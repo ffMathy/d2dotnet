@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved from the SampleBot's Bot.UseWaypoint (Bot.Waypoints.cs:161-205, Bot.cs:491 and 680 before stage 5) at stage 22 of
-// docs/architecture.md: the panel's clicks once the waypoint is open (the act's tab, then the waypoint's row) and the Esc
+// .claude/rules/design.md: the panel's clicks once the waypoint is open (the act's tab, then the waypoint's row) and the Esc
 // that closes it, given the panels, input, reader and clock; the tabs and rows are HdLayout's. The tab and row are now the
 // library's Areas.Waypoints table (tab and row from 1) instead of levels.txt's Waypoint column counted from the act's
 // first (the same places: D2GoGameOracleTests pins the table against d2go's, and WaypointPanelTests against the levels'

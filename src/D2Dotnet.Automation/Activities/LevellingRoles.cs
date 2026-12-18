@@ -10,7 +10,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 69 (step 17) of docs/architecture.md: what the levelling borrowed from the SampleBot's QuestRunner through the
+// Stage 69 (step 17) of the architecture's migration: what the levelling borrowed from the SampleBot's QuestRunner through the
 // ILegacyLevelling seam, now the roles that do it, handed to the LevellingActivity together (as the ActQuestRoles are to
 // the quests' services).
 

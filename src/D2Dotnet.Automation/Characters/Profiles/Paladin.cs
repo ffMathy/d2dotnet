@@ -12,7 +12,7 @@ public static partial class Profiles
     /// Holy Shield from 24. [Preview] until a live run proves it (stage 44's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 44 of docs/architecture.md. Departures from section 6.1's sketch, and why: the attack table is today's shape,
+    /// (Stage 44 of the architecture's migration. Departures from section 6.1's sketch, and why: the attack table is today's shape,
     /// a list strongest first (the hammers have no points before the respec, Zeal and Sacrifice none after it, so the list
     /// picks the right one), with the hammers' standing in a <see cref="CombatPhase"/> from her first point in Blessed
     /// Hammer; the auras are a list held on the right button between attacks (the left skill cannot be set without the

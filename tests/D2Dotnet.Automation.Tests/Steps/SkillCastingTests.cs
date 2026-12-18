@@ -5,7 +5,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// Stage 20 of docs/architecture.md: casting and binding. The one bind list (<see cref="D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.CharacterClass)"/>)
+/// Stage 20 of the architecture's migration: casting and binding. The one bind list (<see cref="D2Dotnet.Automation.Combat.SkillTableAttack.SkillsToBind(D2Dotnet.CharacterClass)"/>)
 /// is, for the Sorceress, the list the bot bound before; the select of <see cref="SkillCaster"/> keeps ClassCombat.Select's
 /// and TeleportTo's timings (the presses counted on a clock the test moves); the key of a binding and its press are the
 /// <see cref="VirtualKeys"/> extensions.

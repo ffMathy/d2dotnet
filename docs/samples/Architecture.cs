@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Docs.Samples;
 
-/// <summary>The code of docs/architecture.md, section 4, compiled (its bot is GettingStarted's, its quests are Quests.cs's).</summary>
+/// <summary>The code of the architecture's migration, .claude/rules/roles-and-registration.md, compiled (its bot is GettingStarted's, its quests are Quests.cs's).</summary>
 internal static class ArchitectureTour
 {
     public static async Task AgentAsync(ServiceProvider bot, CancellationToken ct)

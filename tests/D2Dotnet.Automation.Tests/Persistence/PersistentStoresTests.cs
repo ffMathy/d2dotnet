@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Persistence;
 
 /// <summary>
-/// The stores of D2Dotnet.Automation.Persistence (stage 13 of docs/architecture.md) read and write the files the
+/// The stores of D2Dotnet.Automation.Persistence (stage 13 of the architecture's migration) read and write the files the
 /// SampleBot kept before, at the same paths and in the same formats, so no learned data is lost. Each test works on a
 /// copy of <c>Persistence/data</c>: files in today's formats (the waypoints, click points, Trade heights, socket counts,
 /// the corpse marker and gear, the chosen difficulty, the interface's calibration, the Cairn Stones and respec markers,

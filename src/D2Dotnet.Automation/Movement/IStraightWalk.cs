@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 69 (step 10) of docs/architecture.md: the walk straight at a spot the fight's tactics (Approach, AvoidRetaliation,
+// Stage 69 (step 10) of the architecture's migration: the walk straight at a spot the fight's tactics (Approach, AvoidRetaliation,
 // ClearLine, NoDamageReposition) asked of the SampleBot's bot through ILegacyFight.MoveToAsync (Bot.Walking.MoveToAsync,
 // the WalkMobility's). A role, so their tests and the golden replay of the tactics note the walk rather than press keys.
 

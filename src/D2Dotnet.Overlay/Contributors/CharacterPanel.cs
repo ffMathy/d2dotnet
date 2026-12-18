@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay.Contributors;
 
-// Moved at stage 68 of docs/architecture.md: the status GoalHost.Run.cs made (Overlay.Status, read once a second by
+// Moved at stage 68 of the architecture's migration: the status GoalHost.Run.cs made (Overlay.Status, read once a second by
 // Overlay.StatusLines), the life and mana (Overlay.Vitals), the step and why (Bot.Step and Bot.Why, the reporter's) and
 // the quest (Overlay.Quest, set by the SampleBot's goal runner; now its ActivityStarted event).
 
@@ -74,7 +74,7 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
 
     /// <summary>
     /// The skills she has, each with the points spent and what items add (<see cref="SkillLevels"/>), by skill tree
-    /// (skilldesc SkillPage), the trees in order and the highest first in each. (Stage 42 of docs/architecture.md: the tree's name the game's for every class, charstats' StrSkillTab of the
+    /// (skilldesc SkillPage), the trees in order and the highest first in each. (Stage 42 of the architecture's migration: the tree's name the game's for every class, charstats' StrSkillTab of the
     /// page: "Fire", "Poison and Bone", "Offensive Auras".)
     /// </summary>
     public IReadOnlyList<SkillLine> Skills(MainPlayer me)

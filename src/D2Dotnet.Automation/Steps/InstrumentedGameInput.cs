@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Steps;
 
 /// <summary>
-/// The input, each send moving the game state's generation on (stage 16 of docs/architecture.md): after a click or a
+/// The input, each send moving the game state's generation on (stage 16 of the architecture's migration): after a click or a
 /// key the game may have changed, so <see cref="IGameState"/>'s next read is fresh. Each member forwards to the input
 /// that sends it, and moves the generation on once it is sent. (Moved with <see cref="IGameInput"/> into the
 /// library at stage 17; the input counts stay where they were taken, in the input that sends, so they count as before.)
@@ -13,7 +13,7 @@ public sealed class InstrumentedGameInput(IGameInput input, GameStateGeneration 
     private int _underWay;
 
     // One send at a time: the bot's flow sends, and the survival watch a belt key or the game's menu while the flow is busy
-    // elsewhere (docs/architecture/supervisor.md 7.2). A send is whole under it: a Shift held for it is let go of before the next.
+    // elsewhere (.claude/rules/flow-and-interrupts.md). A send is whole under it: a Shift held for it is let go of before the next.
     private readonly Lock _gate = new();
 
     // Who holds the gate and since when, and how many wait for it: for the watchdog's line on a hang (17 December 2026: the

@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Characters;
 
-// Stage 40 of docs/architecture.md (section 6.1): a build as data. The records hold today's tables as they are, not
+// Stage 40 of the architecture's migration (.claude/rules/class-profiles.md): a build as data. The records hold today's tables as they are, not
 // yet the kolbot-shaped slots the section sketches: the attack table is today's list strongest first (SkillTableAttack),
 // the build plan today's stat targets and skill steps with the Strength that follows the gear (the library's Build.
 // CharacterBuild since stage 69), the respec today's Energy rule (RespecQuest), the mercenary today's KindFor, the belt today's caster
@@ -37,7 +37,7 @@ public enum CombatKind
 /// <param name="MeleeIsFallback">True when a swing is only what she does without a castable skill (a caster's staff).</param>
 public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileHalfWidth, bool MeleeIsFallback = false)
 {
-    // (Stage 43 of docs/architecture.md: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
+    // (Stage 43 of the architecture's migration: section 6.1's AttackRange, the reach of a swing, read by MeleePositioning and
     // MeleeSwing. An init property beside the positional ones, so the profiles of before need no change.)
 
     /// <summary>True for a build that keeps away from those who swing.</summary>
@@ -46,7 +46,7 @@ public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileH
     /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
     public int AttackRange { get; init; } = 3;
 
-    // (Stage 49 of docs/architecture.md: the trap Assassin's two Wake of Fire traps before her sentries' five.)
+    // (Stage 49 of the architecture's migration: the trap Assassin's two Wake of Fire traps before her sentries' five.)
 
     /// <summary>
     /// How many traps a trapper lays at one spot (5, the game's cap, by default; the trap Assassin's Wake of Fire phase lays
@@ -79,7 +79,7 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
 /// <param name="UpTo">The value (hard points) it is raised to.</param>
 public sealed record StatTarget(StatId Stat, int UpTo)
 {
-    // (Stage 44 of docs/architecture.md: the Hammerdin's Energy at levels 12 and 13, for Zeal's and Charge's mana.)
+    // (Stage 44 of the architecture's migration: the Hammerdin's Energy at levels 12 and 13, for Zeal's and Charge's mana.)
 
     /// <summary>The level from which the target is spent on (before it, the points go on to the next ones).</summary>
     public int FromLevel { get; init; } = 1;
@@ -90,7 +90,7 @@ public sealed record StatTarget(StatId Stat, int UpTo)
 /// <param name="Level">The level it is raised to.</param>
 public sealed record SkillStep(SkillId Skill, int Level)
 {
-    // (Stage 44 of docs/architecture.md: section 6.1's "save" entry, so two skills arrive together: the Hammerdin's
+    // (Stage 44 of the architecture's migration: section 6.1's "save" entry, so two skills arrive together: the Hammerdin's
     // points of levels 10 and 11 kept for Zeal and Charge at 12.)
 
     /// <summary>
@@ -128,7 +128,7 @@ public sealed record StrengthRamp(Difficulty Difficulty, int From, int To, int F
 /// <param name="Above">The hard points in it from which the reset is worth it.</param>
 public sealed record RespecTrigger(QuestId Reward, StatId? Stat, int Above)
 {
-    // (Stage 44 of docs/architecture.md, section 6.1's RespecTrigger(Level, Difficulty): the Hammerdin's respec at 19 in
+    // (Stage 44 of the architecture's migration, .claude/rules/class-profiles.md's RespecTrigger(Level, Difficulty): the Hammerdin's respec at 19 in
     // Normal, from the leveling skills to the hammers. Init properties beside the Sorceress's stat rule, which is unchanged.)
 
     /// <summary>The level from which the reset is asked for (none: any level).</summary>
@@ -173,7 +173,7 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
 
     /// <summary>
     /// The plan her points are spent by once the reset of <see cref="Respec"/> was used (none: this plan all along). (Stage
-    /// 44 of docs/architecture.md: section 6.1's After, the Hammerdin's hammers after her leveling skills.)
+    /// 44 of the architecture's migration: section 6.1's After, the Hammerdin's hammers after her leveling skills.)
     /// </summary>
     public BuildPlan? AfterRespec { get; init; }
 
@@ -230,7 +230,7 @@ public sealed record MercenaryPlan(MercenaryKind Normal, MercenaryKind Nightmare
 /// <param name="RejuvenationColumns">Columns of rejuvenation potions.</param>
 public sealed record BeltLayout(int HealingColumns, int ManaColumns, int RejuvenationColumns)
 {
-    // (Stage 42 of docs/architecture.md: the spares of ProfileRestockPlan's SpareHealing and SpareMana, the same numbers
+    // (Stage 42 of the architecture's migration: the spares of ProfileRestockPlan's SpareHealing and SpareMana, the same numbers
     // for every class, as before.)
 
     /// <summary>How many healing potions to carry in the inventory besides the belt: none, the belt is filled at every town visit.</summary>
@@ -269,7 +269,7 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
     /// </summary>
     public IReadOnlyList<MonsterId> Units { get; init; } = [];
 
-    // (Stage 50 of docs/architecture.md: the Warlock's demons. Summon Goatman, Summon Tainted and Summon Defiler share
+    // (Stage 50 of the architecture's migration: the Warlock's demons. Summon Goatman, Summon Tainted and Summon Defiler share
     // skills.txt's pettype "demon", whose petmax is 1 until Demonic Mastery's fifth point: a second demon sends the first
     // away, so the three are one summon kept up with the best she has, not three.)
 
@@ -293,7 +293,7 @@ public sealed record SummonSpec(SkillId Skill, int Count = 1, int From = 1)
 /// <param name="Mercenary">True when it is left to the mercenary (she goes on, he kills it); else, with nothing of the above to cast, it is left alone (what every build did before stage 43).</param>
 public sealed record ImmunityFallback(SkillId? Secondary = null, IReadOnlyList<SkillId>? Curses = null, bool Mercenary = false)
 {
-    // (Stage 45 of docs/architecture.md: section 5.9's "Corpse Explosion (magic immunes)" for the Bone Necromancer, whose
+    // (Stage 45 of the architecture's migration: section 5.9's "Corpse Explosion (magic immunes)" for the Bone Necromancer, whose
     // Teeth and Bone Spear are magic. An init property beside the positional ones, so the profiles of before need no change.)
 
     /// <summary>
@@ -323,7 +323,7 @@ public sealed record CombatPhase(SkillId When, CombatStyle Style, SkillTable Ski
     public IReadOnlyList<SkillId>? MobilityManaReserve { get; init; }
 }
 
-/// <summary>A build as data (docs/architecture.md, section 6.1). The default roles read it; only unusual mechanics need code.</summary>
+/// <summary>A build as data (.claude/rules/class-profiles.md). The default roles read it; only unusual mechanics need code.</summary>
 public sealed record CharacterProfile
 {
     /// <summary>The class played.</summary>
@@ -394,7 +394,7 @@ public sealed record CharacterProfile
     /// </summary>
     public SkillId? LifeShare { get; init; }
 
-    // (Stage 44 of docs/architecture.md: the phases, the auras and the preview mark, for the Hammerdin.)
+    // (Stage 44 of the architecture's migration: the phases, the auras and the preview mark, for the Hammerdin.)
 
     /// <summary>
     /// The later stages of her fighting, in order (none: <see cref="Style"/> and <see cref="Skills"/> all along). The last
@@ -408,7 +408,7 @@ public sealed record CharacterProfile
     /// </summary>
     public IReadOnlyList<SkillId> Auras { get; init; } = [];
 
-    // (Stage 45 of docs/architecture.md: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
+    // (Stage 45 of the architecture's migration: section 5.9's CorpseExplosionFollowUp, for the Bone Necromancer.)
 
     /// <summary>
     /// A skill cast at a corpse among living monsters before an attack (the Necromancer's Corpse Explosion: a kill's corpse
@@ -416,7 +416,7 @@ public sealed record CharacterProfile
     /// </summary>
     public SkillId? CorpseFollowUp { get; init; }
 
-    // (Stage 48 of docs/architecture.md: the Wind Druid's Hurricane.)
+    // (Stage 48 of the architecture's migration: the Wind Druid's Hurricane.)
 
     /// <summary>
     /// Buffs cast on herself as a fight begins (before an attack) when their state is missing, not on the way: a storm

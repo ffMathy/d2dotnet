@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Quests;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 54 of docs/architecture.md: the SampleBot's WaypointsQuest (Quests.cs), moved verbatim onto QuestActivity: the
+// Stage 54 of the architecture's migration: the SampleBot's WaypointsQuest (Quests.cs), moved verbatim onto QuestActivity: the
 // bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (the WaypointRegistry's WaypointsOf and HasWaypoint,
 // the WaypointTraveler's ActivateWaypoint, Failure). The waypoints that could not be activated in the run are the set
 // given, else this activity's own (as the quest's field was).

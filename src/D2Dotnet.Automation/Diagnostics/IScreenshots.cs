@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 3) of docs/architecture.md: what the SampleBot's Bot.Diagnostics did with the game's picture
+// Stage 69 (step 3) of the architecture's migration: what the SampleBot's Bot.Diagnostics did with the game's picture
 // (Screenshot, Save, ScreenshotFolder, KeepWithinBudget, FlushScreenshots), behind an interface so the cross-cutting
 // diagnostics (the proof trail, the quest log's picture) use it without the Windows capture: D2Dotnet.Automation.Windows'
 // GameScreenshots implements it.

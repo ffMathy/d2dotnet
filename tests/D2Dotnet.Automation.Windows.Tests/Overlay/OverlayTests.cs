@@ -11,7 +11,7 @@ using Point = D2Dotnet.Point;
 namespace D2Dotnet.Automation.Tests.Overlays;
 
 /// <summary>
-/// The overlay of stage 68 (docs/architecture.md): the contributors fill the scene as the SampleBot's Overlay and the
+/// The overlay of stage 68 (.claude/rules/design.md): the contributors fill the scene as the SampleBot's Overlay and the
 /// Funcs GoalHost.Run.cs gave it did (the events from the log, the act's quests, her halo and the monsters near her, the
 /// paths, the panel), each frame reads the game afresh, a contributor that throws leaves only its part out, and a frame
 /// is drawn again only when the scene changed.

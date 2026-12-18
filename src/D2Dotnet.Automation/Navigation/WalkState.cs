@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 of docs/architecture.md (step 9): the ILegacyCombat seam's Travelling, Retreating and CurrentWalk as the
+// Stage 69 of the architecture's migration (step 9): the ILegacyCombat seam's Travelling, Retreating and CurrentWalk as the
 // SampleBot's Bot answered them (Traveler.Travelling, Bot.Retreating = the Retreat's flag, and Walker.Current's target and
 // path), for the L1 threats on the way (World.ThreatTracker) and the clear of an area. Each is taken through Lazy: the
 // traveller, the retreat and the walker take the monster reads and the threats this serves (convention (c)).

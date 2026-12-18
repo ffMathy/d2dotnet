@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the step back, of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: the step back, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the fire is the HazardService's, her flinches the FlinchWatch's
 // (Bot.FlinchedLately), the move the IMovement's (stage 29), the town the act's (as the Traveler's Town reads it), the
 // times the clock's. Stage 41: whether a hop away is cheap is the movement's Can(Blink), not Teleport's mana by name.
@@ -149,7 +149,7 @@ public sealed class Kite : IFightTacticSteps
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
             // slow); it lands where the cursor points, within its reach.
             var stepWatch = System.Diagnostics.Stopwatch.StartNew();
-            // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
+            // (Stage 29 of the architecture's migration: IMovement.Move, a quick teleport (not fleeing) 16 steps on for a way
             // longer than 4 steps, else a straight run to its end; canHop is the teleport's own CanUse there.)
             var hopped = await _movement.MoveAsync(new MoveRequest(away[^1])
                 { CastTo = away[Math.Min(away.Count - 1, 16)], Cast = away.Count - 1 > 4, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;

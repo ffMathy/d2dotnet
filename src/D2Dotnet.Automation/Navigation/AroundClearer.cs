@@ -6,7 +6,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 12) of docs/architecture.md: the SampleBot's Bot.ClearAroundAsync (Bot.Travel.cs), which the
+// Stage 69 (step 12) of the architecture's migration: the SampleBot's Bot.ClearAroundAsync (Bot.Travel.cs), which the
 // WarpTraveler asked through ILegacyNavigation.ClearAroundAsync before each attempt at a warp, moved verbatim with its
 // comment. What changed: the retreat is the IWalkState's (was Bot.Retreating), her the HeartbeatPlayer's (Bot.Player()),
 // the drink the IFieldUpkeep's (Bot.DrinkIfNeededAsync's), the enemies the MonsterQueries' (Bot.Enemies) and the fight
@@ -20,7 +20,7 @@ public sealed class AroundClearer
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -67,7 +67,7 @@ public sealed class AroundClearer
     }
 
     /// <summary>
-    /// <see cref="ClearWayInAsync"/> as a routine (docs/architecture/supervisor.md 7.4): a mark before each fight with what
+    /// <see cref="ClearWayInAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark before each fight with what
     /// guards the way in; <paramref name="left"/> says at its end what is left of it.
     /// </summary>
     /// <param name="spot">Where the way in is.</param>

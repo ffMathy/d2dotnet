@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot at stage 17 of docs/architecture.md: public, the clock and the log (the bot's static Clock
+// Moved from the SampleBot at stage 17 of the architecture's migration: public, the clock and the log (the bot's static Clock
 // and Bot.Log) given to it, Native now Interop; otherwise unchanged. Stage 21: it is the panels' IClientArea.
 
 /// <summary>

@@ -15,7 +15,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Navigation;
 
 /// <summary>
-/// Stage 30 of docs/architecture.md: the SampleBot's WalkTo and WalkToCore moved into <see cref="Walker"/>, its state
+/// Stage 30 of the architecture's migration: the SampleBot's WalkTo and WalkToCore moved into <see cref="Walker"/>, its state
 /// into a <see cref="WalkSession"/> per call, and its chores at each step into the interjections, run by the
 /// <see cref="InterjectionRunner"/> in the same order and never inside themselves (was the _usingObject flag).
 /// </summary>

@@ -7,7 +7,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 11) of docs/architecture.md: what the walk borrowed from the SampleBot's bot through the ILegacyWalk seam,
+// Stage 69 (step 11) of the architecture's migration: what the walk borrowed from the SampleBot's bot through the ILegacyWalk seam,
 // now the roles that do it, handed to the Walker together. The walk sits in the middle of the big cycle (walk -> fight ->
 // move -> walk; walk -> loot -> walk): the edges back to what walks (the explorer, the movement, the fight on the way and
 // the Meteor) are Lazy, so no role is made before the walker it takes.

@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Characters;
 
-// Stage 40 of docs/architecture.md (section 6.2): FireSorceress is today's build, its tables copied from where they were:
+// Stage 40 of the architecture's migration (.claude/rules/class-profiles.md): FireSorceress is today's build, its tables copied from where they were:
 // the attack skills from SkillTableAttack's AttackSkills (was Combat.cs's), the build from the SampleBot's
 // CharacterBuild.ByClass[Sorceress] with SorceressStrength, the respec from RespecQuest.IsDone, the mercenary from
 // MercenaryService.KindFor, the belt from ProfileRestockPlan.BeltLayout, the caster flag from the three copies of the
@@ -60,7 +60,7 @@ public static partial class Profiles
     /// mercenary; three columns of healing and one of mana.
     /// </summary>
     /// <remarks>
-    /// (Stage 43 of docs/architecture.md. The classes the library names never play it: they kept <see cref="Generic"/>,
+    /// (Stage 43 of the architecture's migration. The classes the library names never play it: they kept <see cref="Generic"/>,
     /// the old answers per class, until their own profiles came at stages 44 to 50, <see cref="Builtin"/>.)
     /// </remarks>
     public static CharacterProfile GenericProfile(CharacterClass characterClass) => new()

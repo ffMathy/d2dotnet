@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Moved verbatim from the SampleBot's InventoryPanel (TownChores.cs:1547-1597) at stage 21 of docs/architecture.md: its
+// Moved verbatim from the SampleBot's InventoryPanel (TownChores.cs:1547-1597) at stage 21 of the architecture's migration: its
 // geometry (the grid is HdLayout's), Open, Close and FreePlace, with the bot's reader, input, key bindings and clock
 // given to it; the deadlines read the clock's time. Drinking a potion from it is Survival.PotionDrinker's (stage 25);
 // refilling the belt is Survival.BeltRefiller's (stage 69).

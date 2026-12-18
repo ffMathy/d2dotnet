@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md: the SampleBot's doors, moved verbatim with their comments: Bot.OpenDoorInWay and
+// Stage 31 of the architecture's migration: the SampleBot's doors, moved verbatim with their comments: Bot.OpenDoorInWay and
 // ClosedDoorOnLine (Bot.Objects.cs), the door that blocks a walk (Bot.Walker.cs's OpenBlockingDoor, from WalkToCore) and
 // the door between her and a monster (Bot.Fight's), with the doors that would not open (_stuckDoors) and the flag of a
 // door being opened (_openingDoor, Opening here). The click was still the bot's UseObject then (the seam's).
@@ -29,7 +29,7 @@ public sealed class DoorService
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

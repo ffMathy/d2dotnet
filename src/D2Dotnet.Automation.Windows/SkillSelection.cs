@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved verbatim from the SampleBot's SkillBinder (SkillBinder.cs) at stage 69 (step 5) of docs/architecture.md, with its
+// Moved verbatim from the SampleBot's SkillBinder (SkillBinder.cs) at stage 69 (step 5) of the architecture's migration, with its
 // comments: Open, FindIcons and MakeLeftAttack. What they asked of the bot is given to it: the window, the input, the
 // reader, her (Player), the panels closed, the clock. Its lines go through ILogger in the same words. Departure: the 2 s
 // deadlines read the clock's time (the system's in the bot, as DateTime.UtcNow was). The icons are found in pictures of
@@ -59,7 +59,7 @@ public sealed partial class SkillSelection : ISkillSelection
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
-    // (Stage 20 of docs/architecture.md: BindAsync is the library's SkillHotkeys.EnsureBoundAsync; its forwarder went at
+    // (Stage 20 of the architecture's migration: BindAsync is the library's SkillHotkeys.EnsureBoundAsync; its forwarder went at
     // stage 69.)
 
     /// <summary>

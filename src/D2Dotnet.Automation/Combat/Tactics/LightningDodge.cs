@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the first rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comment;
+// Stage 35 of the architecture's migration: the first rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its comment;
 // the dodge itself is the HazardService's (stage 34).
 
 /// <summary>Lightning coming at her: out of its way first, up to 40 times a fight.</summary>

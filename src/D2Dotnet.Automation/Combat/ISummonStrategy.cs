@@ -9,14 +9,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, sections 5.3 and 6.5: the summons kept up (a Necromancer's Clay Golem, a Druid's
+// Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): the summons kept up (a Necromancer's Clay Golem, a Druid's
 // Grizzly, the Warlock's demons). New: nothing summoned before. ProfileSummons casts each of the profile's SummonSpecs at
 // her side while fewer than its count stand, when no monster is within 15 of her, and before a boss whatever is near.
 // Hers are told by the monsters the skill brings (SummonSpec.Units) among the player summons (Monster.IsPet), which no
 // target selector ever takes (Monster.IsEnemy leaves them out). Departures, and why: synchronous (stage 28's departure),
 // so Maintain, not MaintainAsync, with the moment it is asked at; Wants beside it for the interjection's question.
 // (Stage 62: MaintainAsync, as section 5.3 has it, with the moment it is asked at: the casts awaited, a token passed down.)
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>Keeps the profile's summons up and tells them apart.</summary>

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 34 of docs/architecture.md: the fire on the ground and the lightning (Bot.Fight.cs: OwnFire, _fireSeen,
+// Stage 34 of the architecture's migration: the fire on the ground and the lightning (Bot.Fight.cs: OwnFire, _fireSeen,
 // GroundFire, FromRay, InFire, StepOutOfFire, _lastLightningDodge, DodgeLightning), moved verbatim with their comments.
 // The way out is the movement's Escape (stage 29), the step the reporter's, the times the clock's (the system's in the
 // bot, so the same as DateTime.UtcNow). The bot's members forwarded here until stage 69. Stage 41: her own fire (OwnFire, and the class
@@ -193,7 +193,7 @@ public sealed partial class HazardService
             // Teleported out when she can (at once; a walk through burning ground burns on), else walked. (A step of its
             // own on the runner: the step she was at comes back when she is out; in town the panel still told "stepping
             // out of the fire".)
-            // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
+            // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
             await Runner.RunAsync(Routines.Do($"stepping out of {under.Words.The}", ct => _movement.EscapeAsync(to, cancellationToken: ct)),
                 cancellationToken: cancellationToken).ConfigureAwait(false);
         }
@@ -331,7 +331,7 @@ public sealed partial class HazardService
             return false;
         _lastLightningDodge = Now();
         Log($"Lightning at her ({string.Join(", ", bolts.Select(b => b.Name).Distinct())}, the nearest {bolts[0].Position.DistanceTo(player.Position):F0} off): out of its way to {way[^1]}.");
-        // (Stage 29 of docs/architecture.md: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
+        // (Stage 29 of the architecture's migration: IMovement.Escape, a quick teleport with the fight's mana too, else a straight run.)
         await Runner.RunAsync(Routines.Do("out of the lightning", ct => _movement.EscapeAsync(way[^1], cancellationToken: ct)),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         return true;

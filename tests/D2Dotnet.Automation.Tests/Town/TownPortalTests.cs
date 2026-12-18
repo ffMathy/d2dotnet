@@ -21,7 +21,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Town;
 
 /// <summary>
-/// Stage 27 of docs/architecture.md: the town portals (Bot.Portals.cs moved verbatim into <see cref="TownPortalService"/>),
+/// Stage 27 of the architecture's migration: the town portals (Bot.Portals.cs moved verbatim into <see cref="TownPortalService"/>),
 /// the area of the portal left standing (<see cref="PortalTracker"/>, was Bot._portalArea, forgotten with every new game)
 /// and the arrival's rules (<see cref="ArrivalOptions"/>: the step clear of the portal).
 /// </summary>

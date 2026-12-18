@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md (section 5.5): the way out of a stall, WalkToCore's chain of else-ifs after a step
+// Stage 31 of the architecture's migration (.claude/rules/roles-and-registration.md): the way out of a stall, WalkToCore's chain of else-ifs after a step
 // that did not get her on (stage 30's Walker kept it inline), as handlers tried in Order, each moved verbatim with its
 // comments and lines: a closed door (DoorStuckHandler), a wall the map does not show (HiddenWallStuckHandler, by
 // teleport), her own mercenary in a doorway (MercenaryInWayStuckHandler, keeping its 800 ms), something else in the way
@@ -82,7 +82,7 @@ public interface IStuckHandler
     Task<StuckResolution> TryAsync(StuckContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IStuckHandler"/> as a routine: a mark before what it does about the stall (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IStuckHandler"/> as a routine: a mark before what it does about the stall (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IStuckHandler"/> shipped, so its routine is this interface's. The <see cref="StuckChain"/> nests
 /// <see cref="Try"/> into the walk's rounds, so the panel's tree shows "opening the door that blocks her" under the walk.
@@ -237,7 +237,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandlerSteps
 
     /// <summary>
     /// A handler that crosses the wall with the first of <paramref name="mobilities"/> that crosses hidden walls and can be
-    /// used (stage 41 of docs/architecture.md: was Teleport by name; none, as for a class without Teleport, and the wall
+    /// used (stage 41 of the architecture's migration: was Teleport by name; none, as for a class without Teleport, and the wall
     /// is left to the handlers after it).
     /// </summary>
     public HiddenWallStuckHandler(HeartbeatPlayer player, IScreenshots screenshots, IEnumerable<IMobility> mobilities, ILogger<HiddenWallStuckHandler>? logger = null)

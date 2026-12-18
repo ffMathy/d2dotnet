@@ -4,7 +4,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 27 of docs/architecture.md (section 8.3): the SampleBot's Bot._portalArea and ForgetPortal, and the lifecycle
+// Stage 27 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's Bot._portalArea and ForgetPortal, and the lifecycle
 // handler ForgetPortalOnNewGame of stage 26's behaviour commit (order 0: forgotten before leaving and after entering, on
 // every new-game path), in one place. Game-scoped: a portal never outlives its game.
 

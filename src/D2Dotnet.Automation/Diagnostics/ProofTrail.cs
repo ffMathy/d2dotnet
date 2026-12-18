@@ -4,13 +4,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 3) of docs/architecture.md: the SampleBot's ProofTrail moved here verbatim (its comments with it),
+// Stage 69 (step 3) of the architecture's migration: the SampleBot's ProofTrail moved here verbatim (its comments with it),
 // taking the screenshots (IScreenshots) and the arrival guard (the area she is in) rather than the bot; with it the
 // bot's Proof (the key moment published), Failure (logged with a picture) and TrailFolder (Folder). Its lines go
 // through ILogger in the same words.
 
 /// <summary>
-/// The run's screenshot trail (<c>--trail</c>), moved out of Bot.Diagnostics.cs (stage 16 of docs/architecture.md):
+/// The run's screenshot trail (<c>--trail</c>), moved out of Bot.Diagnostics.cs (stage 16 of the architecture's migration):
 /// one every few seconds, and one at each key moment, now taken on the bot's events rather than called for:
 /// <see cref="KeyMoment"/> (what <see cref="Proof"/> publishes), <see cref="AreaEntered"/> ("arrived in ...") and
 /// <see cref="CharacterDied"/> ("died"), as Bot.Player() took them. Nothing is taken until <see cref="Start"/>.

@@ -12,7 +12,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 48 of docs/architecture.md: <see cref="Profiles.WindDruid"/>, the Druid's build. Its decisions: ranged, Firestorm
+/// Stage 48 of the architecture's migration: <see cref="Profiles.WindDruid"/>, the Druid's build. Its decisions: ranged, Firestorm
 /// (Molten Boulder behind it), then Fissure from its first point, then Tornado after the respec at 38 in Nightmare; the cast
 /// range of each phase; Cyclone Armor kept up and Hurricane cast as a fight begins (<see cref="FightBuffs"/>); the bind
 /// list; the belt, mana, mercenary and immunity; Molten Boulder's trail of fire hers; the points and stats level by level.

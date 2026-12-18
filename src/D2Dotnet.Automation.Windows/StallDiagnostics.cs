@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved verbatim from the SampleBot at stage 69 (step 3) of docs/architecture.md, with its comments: Bot.Walk's
+// Moved verbatim from the SampleBot at stage 69 (step 3) of the architecture's migration, with its comments: Bot.Walk's
 // StallInput, and ILegacyMovement.WatchInput's snapshot of the hook's call counts at a step's start (Bot.Teleport.cs).
 // The reader, input, aim, window, hook and key bindings are given to it.
 

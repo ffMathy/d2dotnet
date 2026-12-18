@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Moved verbatim from the SampleBot's GameUi.cs at stage 21 of docs/architecture.md: the bot's reader, data, input,
+// Moved verbatim from the SampleBot's GameUi.cs at stage 21 of the architecture's migration: the bot's reader, data, input,
 // window, player, key bindings, clock, calibration store and failure screenshot given to it; the constants are
 // HdLayout's; its log lines in the same words through [LoggerMessage]; BotStopped is AutomationStoppedException (BotStopped
 // was the SampleBot's alias of it); the deadlines read the clock's time (DateTime.UtcNow on the system clock, as before).

@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 26 of docs/architecture.md: the SampleBot's Bot.ComeBackFromDeath and Bot.Respawn, and CorpseGuard.Recover (the
+// Stage 26 of the architecture's migration: the SampleBot's Bot.ComeBackFromDeath and Bot.Respawn, and CorpseGuard.Recover (the
 // corpse at the start of a run), moved verbatim. After a death: back to life with Esc, then a new game, which brings the
 // corpse to town (the default of section 5.4's IDeathPolicy, the only one today: the policy waits for a second, by
 // principle 6).
@@ -26,7 +26,7 @@ namespace D2Dotnet.Automation.Survival;
 // The town and the healer are taken late (Lazy): the travel and the healer's talk end in the new game, which comes back here.
 
 /// <summary>
-/// After a death (docs/architecture.md, section 5.4): Esc until she is alive again in town, then a new game, which brings
+/// After a death (.claude/rules/roles-and-registration.md): Esc until she is alive again in town, then a new game, which brings
 /// her corpse with all its gear to town (only the gold dropped is lost), and the corpse picked up: quicker and safer than
 /// going back through what killed her. At the start of a run, a corpse left by an earlier one is got back first.
 /// </summary>
@@ -127,7 +127,7 @@ public sealed partial class DeathRecovery
     public Task RespawnAsync(CharacterDiedException death, CancellationToken cancellationToken = default) =>
         Runner.RunAsync(Respawn(death), cancellationToken: cancellationToken);
 
-    /// <summary><see cref="RespawnAsync"/> as a routine (docs/architecture/supervisor.md 7.4): a mark at each part, for the panel.</summary>
+    /// <summary><see cref="RespawnAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark at each part, for the panel.</summary>
     public Routine Respawn(CharacterDiedException death)
     {
         ArgumentNullException.ThrowIfNull(death);
@@ -196,7 +196,7 @@ public sealed partial class DeathRecovery
     public Task RecoverAtStartAsync(CancellationToken cancellationToken = default) =>
         Runner.RunAsync(RecoverAtStart(), cancellationToken: cancellationToken);
 
-    /// <summary><see cref="RecoverAtStartAsync"/> as a routine (docs/architecture/supervisor.md 7.4): a mark at each part, for the panel.</summary>
+    /// <summary><see cref="RecoverAtStartAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark at each part, for the panel.</summary>
     public Routine RecoverAtStart() => Routines.Do("", cancellationToken => RecoverAtStartCore(cancellationToken));
 
     private async Task RecoverAtStartCore(CancellationToken cancellationToken)

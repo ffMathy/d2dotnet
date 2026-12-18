@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 18 of docs/architecture.md: what the SampleBot's ClickTargets did, behind one role. With the hook in the game a
+// Stage 18 of the architecture's migration: what the SampleBot's ClickTargets did, behind one role. With the hook in the game a
 // unit is clicked through its memory (D2Dotnet.Automation.Windows.MemoryUnitTargeter, was ClickTargets.Interact);
 // without one it is searched for on the screen (ScreenSearchTargeter, was ClickTargets.Click's search), and only then.
 // Asynchronous from stage 60 (InteractAsync, as section 5.2 has it): the click's waits are awaited on the clock.

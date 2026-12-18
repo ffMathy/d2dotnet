@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// Stage 69 of docs/architecture.md (step 2): the SampleBot's BindSkillKeysAsync, SkillKeyFailedAsync and its
+/// Stage 69 of the architecture's migration (step 2): the SampleBot's BindSkillKeysAsync, SkillKeyFailedAsync and its
 /// SkillKeysOnEntry handler are the library's <see cref="SkillKeyBinder"/>. A key that did not select its skill binds the
 /// keys anew at most every 10 s, with the same line; each game entered binds them (order 100).
 /// </summary>

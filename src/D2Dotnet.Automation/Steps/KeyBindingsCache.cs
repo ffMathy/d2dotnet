@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Steps;
 
 // Moved verbatim from the SampleBot's Bot.Keys, _keys and RefreshKeys (Bot.Core.cs) at stage 69 (step 1) of
-// docs/architecture.md.
+// .claude/rules/design.md.
 
 /// <summary>The game's key bindings, read once and again after <see cref="Refresh"/> (after binding skills).</summary>
 public sealed class KeyBindingsCache

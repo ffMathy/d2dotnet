@@ -3,7 +3,7 @@ namespace D2Dotnet.Tools;
 /// <summary>
 /// Picks the command the words name (the longest name that the first words spell), parses the rest as its arguments,
 /// and runs it. The single-instance lock is taken exactly when the command sends input (stage 66 of
-/// docs/architecture.md): a read-only look runs beside a playing bot, a command that sends input never does.
+/// .claude/rules/design.md): a read-only look runs beside a playing bot, a command that sends input never does.
 /// </summary>
 public sealed class DiagnosticCommandRunner
 {

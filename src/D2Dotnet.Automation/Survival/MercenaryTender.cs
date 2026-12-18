@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of docs/architecture.md, with
+// Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of the architecture's migration, with
 // its comments: TendMercenary and its five fields, the FieldUpkeep's part at each step. What it asked of the bot is given
 // to it: the reader, the input and the key bindings (the belt's keys), the clock, the mercenary's state (the town
 // routine's, MercenaryDead), the monsters near her, the trail's key moments (Proof) and the belt's surplus (the restock

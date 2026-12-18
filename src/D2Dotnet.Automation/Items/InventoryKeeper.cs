@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Moved verbatim at stage 69 (step 4) of docs/architecture.md from the SampleBot's Bot.Loot (ClearCursorAsync, SwapPlace,
+// Moved verbatim at stage 69 (step 4) of the architecture's migration from the SampleBot's Bot.Loot (ClearCursorAsync, SwapPlace,
 // MakeRoomForAsync with its cost table, LowestDurability and HasItem) and Bot.Portals (KeysCarried, TownPortals). What
 // they asked of the bot is given to it: the reader, the clock, the inventory panel and the panels' clicks, her
 // (the bot's Player, which beats the heartbeat), the guard of what is wanted (the drop at her feet), the pick-up (to leave a dropped item lying) and the
@@ -29,7 +29,7 @@ public sealed partial class InventoryKeeper : ICursorClearer, IRoomMaker, ICarri
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }

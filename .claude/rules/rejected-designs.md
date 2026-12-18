@@ -1,0 +1,33 @@
+---
+paths:
+  - "src/**"
+  - "tests/**"
+---
+
+# Designs weighed and turned down: don't bring them back
+
+Each was proposed and rejected for the reason given; a change that wants one back changes this rule first, with a new
+reason.
+
+- **A parallel reflex thread or a second input writer.** One flow sends input; the survival watch acts beside it only while
+  the flow has not beaten for 100 ms, and only with a belt key or the game's menu (`flow-and-interrupts.md`).
+- **Reactions inside a read** (`IGameState.Refresh()` that drinks, throws, screenshots): reads are pure; reactions are the
+  heartbeat's guards at named safe points.
+- **Nested DI lifetimes or an activity scope**: one game scope of her context and profile only; character state in a
+  singleton or a store; per-call state as plain objects.
+- **A utility AI to pick the next activity**: one `IActivitySelector`, `PriorityActivitySelector`, the only one built.
+- **Screen search for a unit while the hook is in**: `ScreenSearchTargeter` only without a hook (`input.md`).
+- **`AppliesTo(CombatStyle)`**: too coarse; a role applies to a `CharacterProfile`.
+- **An interface per role sketch** (about 50, several with one implementation): an interface only where it earns one
+  (`architecture.md`); the sketched ones that stayed classes are in `roles-and-registration.md`.
+- **Exceptions replaced by result codes for interrupts**: hundreds of fixes are written around throwing them from deep
+  inside walks and fights; they stay exceptions, never swallowed (`NoSwallowedInterruptsTests`).
+- **The god class under another name, or an `InternalsVisibleTo` bridge into the SampleBot**: the library's types are public
+  behind role interfaces; nothing reaches into the SampleBot.
+- **Caching reads across calls on evidence of the idle log alone**: the read generation moves on every clock wait, so a
+  cached read is never older than the last input or pause.
+- **Routines as `IAsyncEnumerable` of marks** (supervisor 7.4, 17 December 2026): 366 loops that only passed marks up, a
+  `StrongBox` for every result, no `catch`, every role twice. Replaced by awaited checkpoints, and those in turn are being
+  replaced by commands (`actions-as-commands.md`).
+- **One command for everything, tactics included**: the fight's tactics run every tick and stay strategy roles; a bus per
+  tick buys nothing.

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's GameInput.cs (BackgroundInput) at stage 17 of docs/architecture.md: renamed
+// Moved from the SampleBot's GameInput.cs (BackgroundInput) at stage 17 of the architecture's migration: renamed
 // WindowMessageInput, public, given what it reached through the bot's statics (the clock, Bot.Step's reporter, the
 // input counts, Bot.Log's logger), Native now Interop; otherwise unchanged. IGameInput and NoInput went to
 // D2Dotnet.Automation.Steps.

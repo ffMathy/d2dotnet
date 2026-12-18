@@ -56,7 +56,7 @@ public sealed partial class AreaArrivalGuard : IHeartbeatGuard
         }
     }
 
-    // Stage 69 (step 3) of docs/architecture.md: the SampleBot's Bot.NoteFirstMove (Bot.Diagnostics.cs), moved here
+    // Stage 69 (step 3) of the architecture's migration: the SampleBot's Bot.NoteFirstMove (Bot.Diagnostics.cs), moved here
     // verbatim, its line through ILogger in the same words.
 
     /// <summary>

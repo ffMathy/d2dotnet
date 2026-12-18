@@ -1,5 +1,5 @@
 <Project>
-  <!-- The packages' README on NuGet (docs/architecture.md, section 11): the repository's has a mermaid diagram and relative
+  <!-- The packages' README on NuGet (.claude/rules/docs-current.md): the repository's has a mermaid diagram and relative
        links, which NuGet shows neither of. -->
   <PropertyGroup Condition="'$(IsPackable)' != 'false'">
     <PackageReadmeFile>README.md</PackageReadmeFile>

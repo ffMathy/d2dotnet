@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 32 of docs/architecture.md: the branches of the SampleBot's Bot.Travel loop (Bot.Travel.cs), each moved verbatim
+// Stage 32 of the architecture's migration: the branches of the SampleBot's Bot.Travel loop (Bot.Travel.cs), each moved verbatim
 // with its comments and log lines into an ITravelLeg, in the same precedence (Order). A leg that went on with the loop
 // ("continue") returns true; one that fell through to the next branch returns false; the throws are the same.
 // Stage 61: TryTravelAsync, the walks, waypoints, warps, seams and waits awaited, a token passed down; a leg that waits
@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Navigation;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map is the IActMap (the ActMapCache), the retreat
 // the IWalkState's, the click on the Arcane Sanctuary's portal and on a red portal the ObjectInteractor's (IObjectUse,
 // through Lazy: it walks, and the walk's way out of a stall travels).
-// Every leg a routine (docs/architecture/supervisor.md 7.4, the user, 17 December 2026: "every single action ... is
+// Every leg a routine (.claude/rules/flow-and-interrupts.md, the user, 17 December 2026: "every single action ... is
 // actually yield returned"): ITravelLegSteps.Take marks a checkpoint before each step, a journey or a waypoint taken first
 // nested whole (its marks the journey's); TryTravelAsync runs it to its end. What the leg decides and logs is unchanged.
 

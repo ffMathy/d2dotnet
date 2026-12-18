@@ -34,7 +34,7 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <!--
-    Real input is banned at compile time in every project (docs/architecture.md, principle 3, stage 4; .claude/rules,
+    Real input is banned at compile time in every project (.claude/rules/architecture.md; .claude/rules,
     "Input: never the real mouse or keyboard"): BannedApiAnalyzers bans the framework members in BannedSymbols.txt
     (RS0030), and the repository's own analyzer bans a P/Invoke of any API in BannedNativeImports.txt (D2D0001), which
     a documentation id cannot name. Both are errors (TreatWarningsAsErrors).
@@ -47,7 +47,7 @@
                       OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
   </ItemGroup>
   <!--
-    One wait primitive in the automation projects (docs/architecture.md, principle 3, stage 15): Thread.Sleep and a
+    One wait primitive in the automation projects (.claude/rules/architecture.md): Thread.Sleep and a
     Task.Delay without a TimeProvider are banned there (BannedSymbols.Waits.txt, RS0030); every wait goes through
     IGameClock, which measures and names it. The core library (the launcher's wait) and the tests are not concerned.
   -->

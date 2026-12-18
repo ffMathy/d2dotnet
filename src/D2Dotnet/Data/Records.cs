@@ -276,7 +276,7 @@ public sealed record ItemInfo(
 
     /// <summary>
     /// The <c>maxstack</c> column: the most a stack of it holds (a quiver's arrows, a javelin's throws); 0 for an item
-    /// that does not stack. (Stage 47 of docs/architecture.md.)
+    /// that does not stack. (Stage 47 of the architecture's migration.)
     /// </summary>
     public int MaxStack { get; init; }
 }
@@ -311,7 +311,7 @@ public sealed record ItemTypeInfo(int Index, string Name, string Code, string Eq
     /// <summary>
     /// The type of the ammunition a weapon of this type shoots (the <c>Shoots</c> column: <c>bowq</c> for a bow's quiver
     /// of arrows, <c>xboq</c> for a crossbow's bolts), worn in the other hand; empty for a weapon that needs none. (Stage
-    /// 47 of docs/architecture.md.)
+    /// 47 of the architecture's migration.)
     /// </summary>
     public string Shoots { get; init; } = "";
 
@@ -372,7 +372,7 @@ public sealed record SkillInfo(SkillId Id, string Name, string CharacterClass, s
     /// <summary>
     /// The item types the weapon in her hand must be of to cast the skill: the <c>itypea1</c> to <c>itypea3</c> columns
     /// (<c>miss</c> for a bow's arrows, <c>jave</c> for a javelin's, <c>mele</c> for a swing); empty when any weapon, or
-    /// none, will do (a spell). (Stage 47 of docs/architecture.md: the Amazon's bows and javelins.)
+    /// none, will do (a spell). (Stage 47 of the architecture's migration: the Amazon's bows and javelins.)
     /// </summary>
     public IReadOnlyList<string> Weapons { get; init; } = Array.Empty<string>();
 

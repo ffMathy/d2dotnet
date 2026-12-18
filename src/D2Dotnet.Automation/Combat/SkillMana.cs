@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Moved verbatim from the SampleBot's Bot.CanCast and Bot.ManaCostOf (Bot.Fight.cs) at stage 69 of docs/architecture.md
+// Moved verbatim from the SampleBot's Bot.CanCast and Bot.ManaCostOf (Bot.Fight.cs) at stage 69 of the architecture's migration
 // (step 2), with their comments. The game data, her ways of moving (the bot's Mobilities, read at each ask: they are
 // built after this) and whose profile is read (the game scope's, else her class's, as Bot read it) are given to it.
 
@@ -52,7 +52,7 @@ public sealed class SkillMana
     /// Not when <paramref name="fleeing"/>: the hop out of a danger (fire, lightning, a curse, a boss beside her) comes
     /// before the casts the reserve keeps the mana for (run2254: "No Teleport: not the mana for it (42)" three times
     /// beside a Council member, she walked away from it instead, and died).
-    /// (Stage 41 of docs/architecture.md: the skills whose mana is kept are her profile's MobilityManaReserve, Fire Ball
+    /// (Stage 41 of the architecture's migration: the skills whose mana is kept are her profile's MobilityManaReserve, Fire Ball
     /// and Meteor for the Fire Sorceress, and they are kept for a skill one of her ways of moving casts, Teleport.)
     /// </summary>
     /// <param name="player">Her.</param>

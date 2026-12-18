@@ -12,7 +12,7 @@ namespace D2Dotnet.Automation.Tests.Steps;
 using D2Dotnet.Automation.Steps.Panels;
 
 /// <summary>
-/// Stage 21 of docs/architecture.md: the panels in <c>D2Dotnet.Automation.Steps.Panels</c>. The layout holds the numbers
+/// Stage 21 of the architecture's migration: the panels in <c>D2Dotnet.Automation.Steps.Panels</c>. The layout holds the numbers
 /// the SampleBot's GameUi, InventoryPanel, StashPanel and TownChores held; the clicks land where they landed (the
 /// left and right panels' anchors, the scale by the window's height when no calibration is kept, the kept one when it
 /// is); the stash's slots parse from its layout file; the gold dialog presses and types what TownChores did, its

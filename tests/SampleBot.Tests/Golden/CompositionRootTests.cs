@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// The composition root of stage 69's step 21 (docs/architecture.md): the registrations are factories, which
+/// The composition root of stage 69's step 21 (.claude/rules/design.md): the registrations are factories, which
 /// <c>ValidateOnBuild</c> does not look into, so each is resolved here; and what the Bot held once is held once still.
 /// </summary>
 public sealed class CompositionRootTests

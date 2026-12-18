@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md: the SampleBot's ItemRules (ItemRules.cs), what an item is worth to her and to the
+// Stage 39 of the architecture's migration: the SampleBot's ItemRules (ItemRules.cs), what an item is worth to her and to the
 // mercenary, moved verbatim with its comments: SlotOf, CanWear, IsForClass, NeedsOf, Score, Gain, ValueOf, SetBonus,
 // GainOf, SetGroup, IsWorthPickingUp, the mercenary's slot, wear, score and upgrade, IsUpgrade and Replaces. What else
 // ItemRules held went to its own place: the Strength a clear upgrade asks for (StrengthWanted, set inside IsUpgrade) is
@@ -92,7 +92,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     public static GearEvaluator FromProfiles(GameDatabase data, ICharacterProfileProvider profiles, GearStrengthGoal? strength = null)
     {
         ArgumentNullException.ThrowIfNull(profiles);
-        // (Stage 44 of docs/architecture.md: a build that changes on the way is weighed by where it goes: the plan after its
+        // (Stage 44 of the architecture's migration: a build that changes on the way is weighed by where it goes: the plan after its
         // respec and the attacks of its last phase, the Hammerdin's hammers; the Fire Sorceress has neither, as before.)
         // (A reset of a later difficulty is not weighed for before that difficulty: BuildPlan.ForGear.)
         GearEvaluator? gear = null;
@@ -215,7 +215,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
     // Bolt too, and resistances past the cap as much as below it: three lightning rings looked better than a fire one.)
     private GearNeeds NeedsOf(CharacterClass characterClass, IEnumerable<SkillId> attacks, Dictionary<SkillId, int> points, double life)
     {
-        // (Stage 42 of docs/architecture.md: her profile's UsesMana; was a Sorceress, a Necromancer or a Warlock.)
+        // (Stage 42 of the architecture's migration: her profile's UsesMana; was a Sorceress, a Necromancer or a Warlock.)
         var profile = _profiles.For(characterClass);
         var ranks = Ranks(characterClass, profile);
         var main = attacks.Where(a => ranks.GetValueOrDefault(a) == MainAttack).ToList();
@@ -305,7 +305,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         bool Feeds(SkillId skill, SkillId attack) => _data.SkillTraits.Find(attack)?.Synergies.Contains(skill) == true;
     }
 
-    // Her spell element (stage 42 of docs/architecture.md): the element (SkillTraits, skills.txt's EType) of the main
+    // Her spell element (stage 42 of the architecture's migration): the element (SkillTraits, skills.txt's EType) of the main
     // attacks of her build, the maxed ones she casts all the time, the one most of them share (the
     // first of the build's order on a tie); none without a build, or when they have no element. With it, the skill tabs
     // those attacks are on (class × 3 + page − 1), whose levels a "+1 to the element's skills" raises.
@@ -363,7 +363,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         return Score(item, Needs(characterClass));
     }
 
-    // (Stage 46 of docs/architecture.md: Score by the needs given, so the mercenary's weighing keeps a fighter's with no
+    // (Stage 46 of the architecture's migration: Score by the needs given, so the mercenary's weighing keeps a fighter's with no
     // build, as the Barbarian's needs were before he had one.)
     private double? Score(Item item, GearNeeds needs)
     {
@@ -703,7 +703,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
 
     /// <summary>How good the item is for a mercenary: a fighter's weighing (damage, defence, life, resistances, leech).</summary>
     /// <remarks>
-    /// (Stage 46 of docs/architecture.md: a Barbarian's with no build, the needs that weighing borrowed before the Barbarian
+    /// (Stage 46 of the architecture's migration: a Barbarian's with no build, the needs that weighing borrowed before the Barbarian
     /// had a build of his own (his War Cry Barbarian's skills are not the mercenary's), from <see cref="Profiles.Generic"/>.)
     /// </remarks>
     public double? MercenaryScore(Item item) =>

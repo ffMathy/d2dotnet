@@ -8,14 +8,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, sections 5.3 and 6.5: the buffs kept up. New: nothing cast a buff before. ProfileBuffs
+// Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): the buffs kept up. New: nothing cast a buff before. ProfileBuffs
 // casts each of the profile's BuffSpecs on herself (SkillCast.AtSelf) when its state is missing, at her arrival in an
 // area, before a boss, and when one lapsed (the Buffs interjection asks at each step of a walk). Departures, and why:
 // synchronous like every step round it (stage 28's departure), so KeepUp, not KeepUpAsync; Wants beside it, for the
 // interjection's question at each step without a cast. A cast whose state does not show is not tried again for 10
 // seconds (a skill the game refuses where she stands is not clicked at every step).
 // (Stage 62: KeepUpAsync, as section 5.3 has it: the casts and the wait for the state awaited, a token passed down.)
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>When the buffs are looked at.</summary>
@@ -110,7 +110,7 @@ public sealed class ProfileBuffs : IBuffStrategy
     /// <summary>
     /// The aura <paramref name="profile"/> holds that is not held on <paramref name="player"/>: the best she has points in
     /// (<see cref="CharacterProfile.AuraFor"/>), out of town, not her right skill now, and one she can select now
-    /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of docs/architecture.md: a
+    /// (<paramref name="canSelect"/>: its key). Null when there is none to hold. (Stage 44 of the architecture's migration: a
     /// Paladin's aura is up only while it is the right skill, so it is held again after an attack took the button.)
     /// </summary>
     public static SkillId? AuraDue(CharacterProfile profile, MainPlayer player, Func<SkillId, bool> canSelect)

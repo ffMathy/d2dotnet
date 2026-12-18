@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
-// docs/architecture/supervisor.md 7.4: the quests' actions as routines, so a quest's steps nest what they do (the journey,
+// .claude/rules/flow-and-interrupts.md: the quests' actions as routines, so a quest's steps nest what they do (the journey,
 // the walk, the exploring, the fights, the clicks, the talks) and the panel's tree shows each under the quest. Each is the
 // routine of the role it asks (Journeys.To, Walks.To, Explorations.Of, NearbyFights.Within, ObjectUses.Use, NpcTalks.To),
 // or one step that awaits the role's task where the role has no routine of its own.

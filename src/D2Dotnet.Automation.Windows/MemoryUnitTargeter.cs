@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's ClickTargets.Interact at stage 18 of docs/architecture.md: the bot's
+// Moved from the SampleBot's ClickTargets.Interact at stage 18 of the architecture's migration: the bot's
 // input, reader, window, player and clock given to it; the hover held for casts (Bot.Hover) made here too, so one
 // HoveredUnitOverride serves both. Otherwise unchanged. At stage 19 it writes through the hook's IProcessMemoryWriter
 // (the same write) rather than the hook, which it no longer sees. At stage 60 Interact became InteractAsync: its two waits

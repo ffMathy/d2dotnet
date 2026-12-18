@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 69 of docs/architecture.md (step 8): ILegacyMovement.WatchInput, the snapshot the walk takes at a step's start of
+// Stage 69 of the architecture's migration (step 8): ILegacyMovement.WatchInput, the snapshot the walk takes at a step's start of
 // what the game reads of the input; D2Dotnet.Automation.Windows' StallDiagnostics implements it (over the hook's counts
 // and the window), registered by AddWindowsGameInput.
 

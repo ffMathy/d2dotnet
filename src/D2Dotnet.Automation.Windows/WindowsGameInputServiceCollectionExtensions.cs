@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Windows;
 
 /// <summary>
-/// Registers the Windows side of the game's input (stage 69 of docs/architecture.md, step 2; was AddUnitTargeting of
+/// Registers the Windows side of the game's input (stage 69 of the architecture's migration, step 2; was AddUnitTargeting of
 /// stage 18, principle 5): how units are clicked, with the hook in the game <see cref="MemoryUnitTargeter"/> (and
 /// nothing that searches the screen), without one <see cref="ScreenSearchTargeter"/>; the clicks on units
 /// (<see cref="UnitClicks"/>) and the aim at the window (<see cref="GameWindowAim"/>). Since step 3 also the stop key

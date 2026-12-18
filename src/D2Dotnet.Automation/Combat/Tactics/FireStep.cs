@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the second rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim; the step out is
+// Stage 35 of the architecture's migration: the second rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim; the step out is
 // the HazardService's (stage 34).
 
 /// <summary>Standing in fire (a fire wall, burning ground): out of it before anything else, up to 30 times a fight.</summary>

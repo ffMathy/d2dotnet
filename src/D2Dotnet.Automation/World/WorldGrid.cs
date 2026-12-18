@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.World;
 
 // Moved verbatim from the SampleBot's Bot.GridHere, _grid (ILegacyCombat.KnownGrid), _liveRead, _liveLogged,
 // OverlayLiveCollision and StallFlags (Bot.Walk.cs), with NearestWalkable (Bot.Quests.cs's ILegacyActQuests body), at
-// stage 69 (step 1) of docs/architecture.md. What changed: the level she stands in (Bot.Player().Area, read through the
+// stage 69 (step 1) of the architecture's migration. What changed: the level she stands in (Bot.Player().Area, read through the
 // heartbeat) is the caller's, passed in; the time of the last live read is the registered TimeProvider's (the system's,
 // as DateTime.UtcNow was); the differing room's line goes through ILogger in the same words.
 

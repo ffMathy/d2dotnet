@@ -9,11 +9,11 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: a trapper's attack (TrapPlacement): the traps missing at the spot by the
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a trapper's attack (TrapPlacement): the traps missing at the spot by the
 // target laid there, then she waits nearby while they fight, the traps' hits counted as her attacks (the fight is not
 // given up for "no shot" while they work). Only for a Trapper build; it comes before AttackTarget, which a trapper
 // reaches only without a trap skill she can lay.
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>A trapper lays her traps by the target and waits nearby.</summary>

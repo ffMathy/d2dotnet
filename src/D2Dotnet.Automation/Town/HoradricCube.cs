@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's HoradricCube (QuestsAct3.cs: Transmute and EmptyCube, used by
+// Stage 38 of the architecture's migration: the SampleBot's HoradricCube (QuestsAct3.cs: Transmute and EmptyCube, used by
 // Khalim's Will, the rune upgrades, the rejuvenations and Program's tools), moved verbatim with its comments. The cube's
 // clicks are the CubePanel's (stage 22), the inventory's the InventoryPanel's; the room made for the output, the pickups
 // and the cursor were the bot's (ILegacyTownServices), the TownServiceRoles' since stage 69 (step 14). A failure throws NavigationStuckException (the bot's Stuck),

@@ -23,7 +23,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Docs;
 
 /// <summary>
-/// The documentation site's rules that its build does not check (docs/architecture.md, section 11, stage 70): every public
+/// The documentation site's rules that its build does not check (.claude/rules/docs-current.md): every public
 /// interface of the automation says its summary, its default and an example; every sample shown is a region of the compiled
 /// samples, and none is left unused; the samples' registrations resolve. And the README's (stage 71): its code is compiled
 /// too, its links resolve, and its diagram is the architecture's, of types that exist.
@@ -110,13 +110,6 @@ public sealed partial class DocsTests
             AssertCompiled(Path.GetFileName(readme), Read(readme));
     }
 
-    // (Section 4 is what a bot writer is shown: it once had Add methods that were never built and a call that did nothing.)
-    [Fact]
-    public void The_architectures_public_API_is_compiled_too()
-    {
-        AssertCompiled("architecture/public-api.md", Read(Path.Combine(Docs, "architecture", "public-api.md")));
-    }
-
     private static void AssertCompiled(string name, string text)
     {
         var samples = Directory.EnumerateFiles(Path.Combine(Docs, "samples"), "*.cs", SearchOption.AllDirectories)
@@ -164,7 +157,6 @@ public sealed partial class DocsTests
     public void The_diagram_of_the_whole_system_is_one_and_names_types_that_exist()
     {
         var diagram = Assert.Single(Diagram.Matches(Read(Readme))).Groups[1].Value;
-        Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "architecture", "whole-system.md"))), m => m.Groups[1].Value == diagram);
         Assert.Contains(Diagram.Matches(Read(Path.Combine(Docs, "explanation", "layers.md"))), m => m.Groups[1].Value == diagram);
 
         var sources = Path.Combine(ArchitectureRule.RepositoryRoot(), "src");
@@ -243,33 +235,20 @@ public sealed partial class DocsTests
     public void The_README_says_how_a_member_of_a_fixed_list_is_added() =>
         Assert.Contains("docs/explanation/layers.md#roles", Read(Readme), StringComparison.Ordinal);
 
-    // Section 5 is the first sketch: what it names is there, or its table says what came of it.
+    // The architecture lives in the rules (.claude/rules): the options records and the events they name are there.
     [Fact]
-    public void What_the_architectures_section_5_sketches_is_there_or_its_table_says_what_is()
+    public void The_architecture_rules_name_options_and_events_that_exist()
     {
-        var section = Read(Path.Combine(Docs, "architecture", "strategy-interfaces.md"));
+        var rules = Path.Combine(ArchitectureRule.RepositoryRoot(), ".claude", "rules");
         var known = DeclaredTypes();
-        var table = SketchedRow.Matches(section).Select(m => m.Groups[1].Value).ToHashSet();
-        Assert.NotEmpty(table);
-        Assert.Empty(Declared.Matches(section).Select(m => m.Groups[1].Value).Where(n => n.Length > 2 && n[0] == 'I' && char.IsUpper(n[1]))
-            .Except(known).Except(table));
-        Assert.Empty(table.Intersect(known)); // (a role made after all has no row)
 
-        var options = OptionsName.Matches(Between(section, "\n## 5.8 ", "\n## 5.9 ")).Select(m => m.Value).ToHashSet();
-        Assert.NotEmpty(options);
+        var options = OptionsName.Matches(Between(Read(Path.Combine(rules, "roles-and-registration.md")), "\n## Options records", "\n## Roles that")).Select(m => m.Value).ToHashSet();
+        Assert.True(options.Count > 5);
         Assert.Empty(options.Except(known));
 
-        var events = Backticked.Matches(Between(Read(Path.Combine(Docs, "architecture", "principles.md")), "\n12. **Observability", "`ProofTrail`")).Select(m => m.Groups[1].Value).ToList();
+        var events = Backticked.Matches(Between(Read(Path.Combine(rules, "architecture.md")), "Typed events", "what she does and why")).Select(m => m.Groups[1].Value).ToList();
         Assert.True(events.Count > 3);
         Assert.Empty(events.Except(known));
-    }
-
-    [Fact]
-    public void Every_stage_of_the_architecture_says_what_was_done()
-    {
-        var stages = Directory.EnumerateFiles(Path.Combine(Docs, "architecture", "log"), "*.md").SelectMany(f => Stage.Split(Read(f)).Skip(1)).ToList();
-        Assert.True(stages.Count >= 71, $"Only {stages.Count} stages found.");
-        Assert.Empty(stages.Where(s => !StageDone.IsMatch(s)).Select(s => s.Split('\n')[0]));
     }
 
     private static string Between(string text, string from, string to)
@@ -284,8 +263,6 @@ public sealed partial class DocsTests
 
     // ---- What the tests are written with ----
 
-    [GeneratedRegex(@"^> \| `(I[A-Z]\w+)` \|", RegexOptions.Multiline)]
-    private static partial Regex SketchedRow { get; }
 
     [GeneratedRegex(@"\b[A-Z]\w+Options\b")]
     private static partial Regex OptionsName { get; }
@@ -293,12 +270,7 @@ public sealed partial class DocsTests
     [GeneratedRegex(@"`([A-Z]\w+)`")]
     private static partial Regex Backticked { get; }
 
-    [GeneratedRegex(@"\n(?=## Stage \d+: )")]
-    private static partial Regex Stage { get; }
 
-    // "*Done:*", "*Done.*", "Done:": the paragraph that begins so.
-    [GeneratedRegex(@"^\**Done\b", RegexOptions.Multiline)]
-    private static partial Regex StageDone { get; }
 
     [GeneratedRegex(@"^ *href: (\S+)$", RegexOptions.Multiline)]
     private static partial Regex TocPage { get; }
@@ -331,7 +303,7 @@ public sealed partial class DocsTests
     private static string Read(string file) => File.ReadAllText(file).ReplaceLineEndings("\n");
 
     private static IEnumerable<string> Articles() => Directory.EnumerateFiles(Docs, "*.md", SearchOption.AllDirectories)
-        .Where(f => Path.GetRelativePath(Docs, f).Split(Path.DirectorySeparatorChar)[0] is not ("_site" or "api" or "architecture" or "architecture.md"));
+        .Where(f => Path.GetRelativePath(Docs, f).Split(Path.DirectorySeparatorChar)[0] is not ("_site" or "api"));
 
     private static HashSet<string> Regions(string file) =>
         [.. Read(file).Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("#region ", StringComparison.Ordinal)).Select(l => l["#region ".Length..])];

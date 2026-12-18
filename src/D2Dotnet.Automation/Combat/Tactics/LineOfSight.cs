@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the wall between them, of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: the wall between them, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the closed door the DoorOnLine found (and could not try) is the
 // tick's (FightContext.ClosedDoor), the move the IMovement's (stage 29), the teleport's hop the planner's options.
 
@@ -90,7 +90,7 @@ public sealed class LineOfSight : IFightTacticSteps
             await Runner.Scope.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
             // straight to the spot with the shot.
-            // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
+            // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport.)
             if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
                 == MobilityKind.Blink)
                 Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
@@ -112,7 +112,7 @@ public sealed class LineOfSight : IFightTacticSteps
         }
 
         await Runner.Scope.MarkAsync($"round the wall to the {name}", cancellationToken).ConfigureAwait(false);
-        // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
+        // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
         if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])

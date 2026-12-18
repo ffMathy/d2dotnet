@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 69 (step 16) of docs/architecture.md: a role of its own so the act quests' tests fake it (convention (d), as at
+// Stage 69 (step 16) of the architecture's migration: a role of its own so the act quests' tests fake it (convention (d), as at
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>The cinematics skipped: an act's closing one, the arrival in a new act, and the end.</summary>

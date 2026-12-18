@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 50 of docs/architecture.md (sections 5.9 and 6.4): the Warlock's Blade Warp as a way of moving. New: nothing
+// Stage 50 of the architecture's migration (.claude/rules/roles-and-registration.md): the Warlock's Blade Warp as a way of moving. New: nothing
 // warped before. The skill (skills.txt's row 390, read from the installed game) throws a blade (missiles.txt's bladewarp:
 // lobbed, 20 frames at a speed of 36, so about three quarters of a Fire Ball's 50 at 20) and warps her to where it lands,
 // as a Teleport does to the spot clicked: so it is a Blink, cast as Teleport is (CastBlinkMobility), and the walk's hops,

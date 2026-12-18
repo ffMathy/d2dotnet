@@ -9,7 +9,7 @@ namespace D2Dotnet.Game;
 public static class SavedCharacters
 {
     /// <summary>The game's save folder (<c>%USERPROFILE%\Saved Games\Diablo II Resurrected</c>).</summary>
-    // (Stage 69 of docs/architecture.md: read only, no mutable static; another folder is given to the overloads that take one.)
+    // (Stage 69 of the architecture's migration: read only, no mutable static; another folder is given to the overloads that take one.)
     public static string Folder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Saved Games", "Diablo II Resurrected");
 

@@ -5,7 +5,7 @@ using D2Dotnet.Tools;
 using D2Dotnet.Tools.Commands;
 
 /// <summary>
-/// The diagnostic commands of stage 66 (docs/architecture.md): the <c>d2dotnet</c> tool picks a command by its words,
+/// The diagnostic commands of stage 66 (.claude/rules/design.md): the <c>d2dotnet</c> tool picks a command by its words,
 /// takes the single-instance lock exactly when the command sends input, and holds the SampleBot's offline probes and
 /// read-only live ones, which the SampleBot no longer reads from the environment.
 /// </summary>

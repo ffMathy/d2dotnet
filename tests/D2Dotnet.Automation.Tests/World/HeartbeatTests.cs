@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The game state and the heartbeat of stage 16 of docs/architecture.md: the state caches each part for one generation
+/// The game state and the heartbeat of stage 16 of the architecture's migration: the state caches each part for one generation
 /// (moved on by a clock wait, an input sent, an invalidation); the heartbeat runs its guards in order on one read of
 /// the player; each guard does what its part of Bot.Player() did (End, the death, the arrival, the stuck watchdog,
 /// whose rule is checked against Bot.cs's WatchForStuck, kept verbatim here).

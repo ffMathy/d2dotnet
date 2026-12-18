@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the SampleBot's BetrayalOfHarrogathQuest (QuestsAct5.cs) moved verbatim onto
+// Stage 58 of the architecture's migration: the SampleBot's BetrayalOfHarrogathQuest (QuestsAct5.cs) moved verbatim onto
 // QuestActivity: the bot's calls became the ILegacyQuestSteps seam's (Boss.Fight its FightBoss, the walk's fight on the way its
 // WalkTo's), Bot.Log the quest's logger, Stuck a NavigationStuckException, IsDone (Act3.GoalMet) QuestActivity's default.
 

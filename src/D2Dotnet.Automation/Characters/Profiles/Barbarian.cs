@@ -14,7 +14,7 @@ public static partial class Profiles
     /// [Preview] until a live run proves it (stage 46's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 46 of docs/architecture.md. Departures from the guide, and why: the guide levels with two weapons (Double
+    /// (Stage 46 of the architecture's migration. Departures from the guide, and why: the guide levels with two weapons (Double
     /// Swing at 6, Frenzy at 24, Double Throw) and Mace Mastery for its scepters; the gear here is one weapon and a shield
     /// of any kind (GearEvaluator has no off-hand weapon, nor a weapon's kind), so those points go into Bash, the guide's
     /// attack before Double Swing, and the table is War Cry then Bash; the respec is the Den of Evil's reset at Akara at 31

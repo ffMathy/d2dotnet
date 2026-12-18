@@ -10,7 +10,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 44 of docs/architecture.md: <see cref="Profiles.Hammerdin"/>, the Paladin's build. Its decisions: the phase she
+/// Stage 44 of the architecture's migration: <see cref="Profiles.Hammerdin"/>, the Paladin's build. Its decisions: the phase she
 /// fights in (Zeal's swings before the respec, the hammers' standing after it), the aura she holds, the respec at 19 in
 /// Normal and the plan after it, the points as the plan spends them level by level (the game's skill table, the reset at
 /// 19), the stats, the bind list, the belt, the mercenary and the immunity. The live run is the stage's deferred check.

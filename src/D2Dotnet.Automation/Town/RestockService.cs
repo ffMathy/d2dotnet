@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's Shop.cs purchases (BuyPotions with its tabs and the Trade row's
+// Stage 38 of the architecture's migration: the SampleBot's Shop.cs purchases (BuyPotions with its tabs and the Trade row's
 // fallback, BuyScrolls, BuyKeysAtKeyVendor and BuyKeys) and the cube's rejuvenations (CubeRejuvenations), moved verbatim
 // with their comments. What to buy is the IRestockPlan's; the shop is the ShopService's; the cube the HoradricCube's.
 // Departures: the waits are the game clock's (the same clock the bot's Clock.Sleep was), the log lines go through

@@ -9,7 +9,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// Stage 43 of docs/architecture.md: the new roles' decisions. <see cref="Profiles.GenericProfile"/> and the provider's
+/// Stage 43 of the architecture's migration: the new roles' decisions. <see cref="Profiles.GenericProfile"/> and the provider's
 /// fallback; <see cref="MeleePositioning"/> (reach and reachability), <see cref="HammerPositioning"/> (the spiral's first
 /// turn, in the open) and <see cref="RangedPositioning"/>'s place among them; <see cref="TrapPlacement"/> (the spot, the
 /// count, the skill); <see cref="ProfileBuffs"/> and <see cref="ProfileSummons"/> (what is due, when);

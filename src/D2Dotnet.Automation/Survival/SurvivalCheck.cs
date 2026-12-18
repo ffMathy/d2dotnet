@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 25 of docs/architecture.md (section 7.1): the survival switch. The SampleBot's DrinkIfNeeded decided and acted in
+// Stage 25 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the survival switch. The SampleBot's DrinkIfNeeded decided and acted in
 // one tree (Bot.Survival); the decision is the policy's since stage 24 (DefaultSurvivalPolicy, the same tree), and this is
 // the acting left over, verbatim: the life seen, the big blow's and the states' log lines, each drink through the
 // PotionDrinker with the old log line and the old times marked, the wait for mana, and LowLife and NeedTown thrown. A
@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Survival;
 // Bot.Enemies forwarded), a big blow's surroundings (the SceneDescriber) and its picture (the ProofTrail, Bot.Proof).
 
 /// <summary>
-/// A survival check (docs/architecture.md, section 7.1): evaluates the <see cref="ISurvivalPolicy"/> and acts on its
+/// A survival check (.claude/rules/flow-and-interrupts.md): evaluates the <see cref="ISurvivalPolicy"/> and acts on its
 /// decision: drinks through the <see cref="PotionDrinker"/>, waits for mana, or throws <see cref="LowLifeException"/>
 /// (out of the game) or <see cref="NeedTownException"/> (to town by portal).
 /// </summary>

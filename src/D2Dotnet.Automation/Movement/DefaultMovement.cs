@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the default IMovement. Its two forms are the two shapes the copies of "teleport, else
+// Stage 28 of the architecture's migration: the default IMovement. Its two forms are the two shapes the copies of "teleport, else
 // walk" took then: QuestsAct3's MoveTo (already within 3: nothing; a teleport there, else a walk along the paths) and the
 // fight's escapes (Bot.Fight's "CanCast(Teleport, fleeing) && TeleportTo(quick, fleeing), else MoveTo"); Move takes the
 // fight's other shapes (stage 29, which swapped the copies for it one per commit).
@@ -21,7 +21,7 @@ public sealed class DefaultMovement : IMovement
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

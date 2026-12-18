@@ -2,7 +2,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
 /// Something that happened in the automation, published on <see cref="IAutomationEvents"/> for whoever shows or keeps
-/// it (the overlay, the proof trail, the log): library code never draws or takes a screenshot itself (docs/architecture.md,
+/// it (the overlay, the proof trail, the log): library code never draws or takes a screenshot itself (.claude/rules/design.md,
 /// principle 12).
 /// </summary>
 public abstract record AutomationEvent;
@@ -41,7 +41,7 @@ public sealed record KeyMoment(string Moment, bool LogScreenshot = true) : Autom
 
 /// <summary>
 /// She took up an activity (a quest, an errand, gold farming): the overlay's panel names it at its top (stage 68 of
-/// docs/architecture.md: the SampleBot's static Overlay.Quest, set where its goal runner tried and started one).
+/// .claude/rules/design.md: the SampleBot's static Overlay.Quest, set where its goal runner tried and started one).
 /// </summary>
 /// <param name="Title">The activity's title, as a player would say it.</param>
 public sealed record ActivityStarted(string Title) : AutomationEvent;

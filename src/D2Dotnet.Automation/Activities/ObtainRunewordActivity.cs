@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 59 of docs/architecture.md, section 4.2: a runeword obtained, as the GameAgent's Runewords.ObtainAsync and
+// Stage 59 of the architecture's migration (.claude/rules/roles-and-registration.md): a runeword obtained, as the GameAgent's Runewords.ObtainAsync and
 // ObtainBestAsync and the ObtainRuneword goal ask it. The making is the RunewordCrafter's, as the town chores make the
 // runewords (Make for one asked by name, MakeAll for the best her runes and bases give); this activity says when it can
 // run (the runes owned, a base carried) and goes to town for it. Wearing what is made stays the town visit's (its usual

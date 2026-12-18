@@ -9,7 +9,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation;
 
-// Stage 59 of docs/architecture.md, section 4.2: the facade a bot writer types "agent." into, grouped by noun. Each method
+// Stage 59 of the architecture's migration (.claude/rules/roles-and-registration.md): the facade a bot writer types "agent." into, grouped by noun. Each method
 // is a thin call into what the goal runner uses (the quests' steps, the catalogue's activities, the goals, the runeword
 // crafter), so a script does what the bot does. Departures from section 4.2, and why: (stage 64) each method awaits the
 // step under it, the token looked at first and handed down (the synchronous steps' Step wrappers of stage 59 went); the facade is made round the quests' services (the act quests' seams until stage 69, steps 15 and 16),

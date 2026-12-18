@@ -2,7 +2,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the first rule of what stage 35 left as the SampleBot's LegacyFightTail (Bot.Fight.cs),
+// Stage 36 of the architecture's migration: the first rule of what stage 35 left as the SampleBot's LegacyFightTail (Bot.Fight.cs),
 // moved verbatim with its comments; the attack is the IAttackStrategy's (ICombat.Attack), the time the clock's.
 
 /// <summary>Hit at arm's length by another while the target is further: the one beside her first.</summary>

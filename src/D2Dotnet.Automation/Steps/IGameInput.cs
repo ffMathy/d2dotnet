@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Steps;
 
-// Moved verbatim from the SampleBot's GameInput.cs at stage 17 of docs/architecture.md (namespace and visibility only;
+// Moved verbatim from the SampleBot's GameInput.cs at stage 17 of the architecture's migration (namespace and visibility only;
 // the window-message input that implements it is D2Dotnet.Automation.Windows.WindowMessageInput). Its Hook was removed
 // at stage 19: code that needs the hover takes IUnitTargeter, the aim or Shift IInputHook, a write into the game
 // D2Dotnet.Memory.IProcessMemoryWriter.

@@ -54,7 +54,7 @@ public sealed partial class GameReader
     /// <summary>Diagnostics: every unit of the first tables, by table and bucket.</summary>
     /// <param name="tables">How many unit tables to scan.</param>
     /// <param name="next">The offset of the next-unit pointer in a unit, followed through each bucket (was the static
-    /// <c>ScanNext</c>, a parameter of the scan since stage 13 of docs/architecture.md).</param>
+    /// <c>ScanNext</c>, a parameter of the scan since stage 13 of the architecture's migration).</param>
     public IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)> ScanUnitTables(int tables, int next = DefaultScanNext) =>
         Source is { } source
             ? source.Read<IReadOnlyList<(int Table, int Bucket, uint Type, int Class, uint Id)>>("UnitTables")

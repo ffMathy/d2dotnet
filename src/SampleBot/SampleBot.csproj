@@ -28,7 +28,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <!-- The composition root (Program.cs, stage 14 of docs/architecture.md; the Generic Host from stage 65). -->
+      <!-- The composition root (Program.cs, stage 14 of the architecture's migration; the Generic Host from stage 65). -->
       <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.16" />
       <!-- The Generic Host (stage 65): BotOptions from the configuration, the GoalHost as its service. -->
       <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.16" />
@@ -39,10 +39,10 @@
       <ProjectReference Include="..\D2Dotnet.Automation\D2Dotnet.Automation.csproj" />
       <ProjectReference Include="..\D2Dotnet.Automation.Windows\D2Dotnet.Automation.Windows.csproj" />
       <ProjectReference Include="..\D2Dotnet.Extensions.DependencyInjection\D2Dotnet.Extensions.DependencyInjection.csproj" />
-      <!-- The commands that play the game (stage 67 of docs/architecture.md): `d2dotnet run` and `re` start the SampleBot
+      <!-- The commands that play the game (stage 67 of the architecture's migration): `d2dotnet run` and `re` start the SampleBot
            with one as its D2_RUN, and it runs it in a GameSession over the game's provider (D2Dotnet.Tools' IGameCommand). -->
       <ProjectReference Include="..\D2Dotnet.Tools\D2Dotnet.Tools.csproj" />
-      <!-- The overlay over the game (stage 68 of docs/architecture.md: was Overlay.cs). -->
+      <!-- The overlay over the game (stage 68 of the architecture's migration: was Overlay.cs). -->
       <ProjectReference Include="..\D2Dotnet.Overlay\D2Dotnet.Overlay.csproj" />
     </ItemGroup>
 

@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Session;
 
-// Stage 26 of docs/architecture.md: what the six direct exits did around a new game, each on its own (the corpse picked
+// Stage 26 of the architecture's migration: what the six direct exits did around a new game, each on its own (the corpse picked
 // up before leaving and after entering, the skill keys bound again), is now a handler the one new-game path runs.
 
 /// <summary>How she came into the game a handler is told about.</summary>
@@ -21,7 +21,7 @@ public enum GameEntryKind
 public sealed record GameLifecycleContext(GameEntryKind Kind, Difficulty Difficulty);
 
 /// <summary>
-/// Something done around a new game (docs/architecture.md, section 5): before leaving the old one and after entering the
+/// Something done around a new game (.claude/rules/roles-and-registration.md): before leaving the old one and after entering the
 /// new one, by <see cref="Order"/> (lower first). A <see cref="GameSessionManager.NewGameAsync"/> runs
 /// <see cref="BeforeLeavingAsync"/> and <see cref="AfterEnteringAsync"/>; a start from the character selection only
 /// <see cref="AfterEnteringAsync"/>.

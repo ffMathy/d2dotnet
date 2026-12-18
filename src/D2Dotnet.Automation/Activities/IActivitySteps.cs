@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Activities;
 
-/// <summary>An <see cref="IActivity"/> whose run is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IActivity"/> whose run is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IActivity"/> shipped, so the routine is this interface's (every quest is one). The goal runs an activity
 /// through <see cref="ActivityRuns.Of"/>, so the journeys, walks, fights and talks it nests show on the panel under it, and

@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Moved verbatim at stage 69 (step 14) of docs/architecture.md from the SampleBot's TownChores (StowCursorItemAsync, and
+// Moved verbatim at stage 69 (step 14) of the architecture's migration from the SampleBot's TownChores (StowCursorItemAsync, and
 // its ClosePanelsAsync, which the town services asked through ILegacyTownServices.StowCursorAndClosePanelsAsync and the
 // mercenary through ILegacyMercenary.StowCursorItemAsync). What they asked of the bot is given to it: the reader, the
 // inventory panel, her (Bot.Player, which beats the heartbeat), the aim at her feet and the click that drops, the panels'

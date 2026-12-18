@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Extensions.DependencyInjection;
 
 /// <summary>
-/// Registers what a run of a bot has round the automation's roles (stage 69 of docs/architecture.md, step 22; was the
+/// Registers what a run of a bot has round the automation's roles (stage 69 of the architecture's migration, step 22; was the
 /// SampleBot's): the install, the bot's log, the way into a game, and the watchers of the bot in play.
 /// </summary>
 public static class GameServiceCollectionExtensions

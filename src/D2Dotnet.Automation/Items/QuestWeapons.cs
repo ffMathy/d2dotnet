@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 69 (step 15) of docs/architecture.md: the SampleBot's QuestEquipment (what was left of the quest forwarders when
+// Stage 69 (step 15) of the architecture's migration: the SampleBot's QuestEquipment (what was left of the quest forwarders when
 // they went: RewardsQuest.Anvil, Act3's WearInHand and WearOldWeapon), moved verbatim with its wait names, its drop region
 // and accept button, and TownChores.SlotRects (the worn slots on the inventory panel), which the GearWearer reads
 // from here. The bot's static-free OldWeapon (stage 69: was Act3.OldWeapon) is this role's. What the bot gave it are the
@@ -219,7 +219,7 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
     /// Mephisto with it in hand); the will into the inventory, or dropped when it has no room, and left once its quest is
     /// done. True when a weapon of hers is in hand.
     /// </summary>
-    // (Stage 53 of docs/architecture.md: the library's EquipmentService passes the weapon it kept on disk as old. This role
+    // (Stage 53 of the architecture's migration: the library's EquipmentService passes the weapon it kept on disk as old. This role
     // kept it a second time, in OldWeapon, until the EquipmentService was the only one to ask for it back.)
     public async Task<bool> WearOldWeaponAsync(ItemId instead = ItemId.KhalimsWill, UnitId? old = null, CancellationToken cancellationToken = default)
     {

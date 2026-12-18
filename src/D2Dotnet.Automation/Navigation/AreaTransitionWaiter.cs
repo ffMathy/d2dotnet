@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md: the SampleBot's Bot.WaitWhileIn, WaitForArea and WaitWhileLoading (Bot.Travel.cs),
+// Stage 31 of the architecture's migration: the SampleBot's Bot.WaitWhileIn, WaitForArea and WaitWhileLoading (Bot.Travel.cs),
 // moved verbatim with their comments. What changed: the times come from the clock's TimeProvider (the system's in the
 // bot, so the same as DateTime.UtcNow); the waits were the clock's already.
 // Stage 61: the waits are asynchronous (WaitWhileInAsync, WaitForAreaAsync, WaitWhileLoadingAsync), each awaited on the

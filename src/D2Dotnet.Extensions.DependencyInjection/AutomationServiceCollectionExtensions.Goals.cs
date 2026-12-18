@@ -26,7 +26,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the quests' services and catalogue, the levelling, the goal and what runs it,
+// Stage 69 (step 21) of the architecture's migration: the quests' services and catalogue, the levelling, the goal and what runs it,
 // and the GameAgent, as the SampleBot's Bot.Interaction.cs and Bot.Goals.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {

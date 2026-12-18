@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 33 of docs/architecture.md: the trips to town that the pick-up and the walk start, moved verbatim with their
+// Stage 33 of the architecture's migration: the trips to town that the pick-up and the walk start, moved verbatim with their
 // comments from the SampleBot: the selling trip IsWanted made for a valuable item with no room (Bot.Loot.cs, with its
 // _nextSellingTrip, and Bot.Retreat.cs's SellingTrip), now asked by the LootCollector at the same moment, when the pure
 // DefaultPickupPolicy says NeedsRoom; the repairs trip of an exploring walk (Bot.Navigation.cs's RepairTripIfDue, with
@@ -179,7 +179,7 @@ public sealed partial class TownTripCheck
         return done.Value;
     }
 
-    // The trip as a routine (docs/architecture/supervisor.md 7.4): home by a portal, the sale, room for the find, and back,
+    // The trip as a routine (.claude/rules/flow-and-interrupts.md): home by a portal, the sale, room for the find, and back,
     // each nested, so the panel tells each and the trip ends between them when asked.
     private Routine SellingTrip(string why, Item? find, StrongBox<bool> done) => Routines.Do("", cancellationToken => SellingTripCore(why, find, done, cancellationToken));
 

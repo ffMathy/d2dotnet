@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 69 (step 15) of docs/architecture.md: where a level places an object or a monster (the ActMapCache's: the ObjectInteractor's PresetPosition
+// Stage 69 (step 15) of the architecture's migration: where a level places an object or a monster (the ActMapCache's: the ObjectInteractor's PresetPosition
 // and the bot's PresetMonster asked the act's map for them). A role of its own so the quests' tests fake it (convention (d), as
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 

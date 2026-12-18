@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// Goal G2 of docs/architecture.md: no file of the automation, the overlay, the tools or the bot is over 800 lines. (Not the
+/// Goal G2 of the architecture's migration: no file of the automation, the overlay, the tools or the bot is over 800 lines. (Not the
 /// core library: its map engine is a line-for-line port, kept as its source is to be compared with it.)
 /// </summary>
 public sealed class FileSizeTests

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 45 of docs/architecture.md, sections 5.9 and 6.2: the Bone Necromancer's Corpse Explosion. New: no build cast at a
+// Stage 45 of the architecture's migration (.claude/rules/roles-and-registration.md): the Bone Necromancer's Corpse Explosion. New: no build cast at a
 // corpse before. Before each attack, a corpse among living monsters (two or more caught in its blast, or one elite) is
 // blown up: Bone Spear or Teeth kills one or two, the blast clears the pack round them (Maxroll's Necromancer leveling
 // guide, read 2026-12-11: "Bone Spear kills 1-2 monsters, then Corpse Explosion on their corpses clears the pack"). The
@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Combat;
 // The blast's radius is the skill's description, 2.6 yards at level 1 and a third of a yard more each level; a subtile is
 // two thirds of a yard, so 4 subtiles at level 1 and half a subtile more a level. Unproven live (the stage's deferred
 // check: the pack round the corpse dies).
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>
@@ -179,7 +179,7 @@ public sealed class CorpseExplosionFollowUp : IAttackTactics
 }
 
 /// <summary>
-/// Several classes' own rules round the skill table's attack, as one (stage 45 of docs/architecture.md: the Sorceress's
+/// Several classes' own rules round the skill table's attack, as one (stage 45 of the architecture's migration: the Sorceress's
 /// Meteor and the Necromancer's Corpse Explosion side by side, each doing nothing for a build without its skill): a skill
 /// is allowed when every one allows it, and the first that casts before the aim does.
 /// </summary>

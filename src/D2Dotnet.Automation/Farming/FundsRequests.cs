@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Farming;
 
-// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's GoldFarmQuest kept a purchase waiting for gold
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's GoldFarmQuest kept a purchase waiting for gold
 // in statics (_requested, _target, _farming; GoldFarmQuest.cs), and QuestRunner.Next asked every quest twice over so that a
 // request made by a later quest's check was seen. They are this blackboard now, and the selector puts the gold farming
 // first while a request is open (Goals.PriorityActivitySelector). Departure, and why: it lives in Farming (L4), not Goals,

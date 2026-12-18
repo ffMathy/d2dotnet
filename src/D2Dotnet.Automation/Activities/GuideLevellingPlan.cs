@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of docs/architecture.md, section 5.6: the SampleBot's LevellingGuide (LevellingGuide.cs), moved verbatim behind
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's LevellingGuide (LevellingGuide.cs), moved verbatim behind
 // ILevellingPlan: the level wanted before each act boss, and where the guides level by difficulty, act and level.
 
 /// <summary>The levels to reach before the act bosses, and where to level for a level.</summary>

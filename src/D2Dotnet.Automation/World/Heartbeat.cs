@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.World;
 /// <summary>
 /// The <see cref="IHeartbeat"/>: runs its guards in <see cref="IHeartbeatGuard.Order"/> (those of the same order in the
 /// order given) on one <see cref="HeartbeatContext"/>. A guard's exception ends the beat there, as the throws inside
-/// <c>Bot.Player()</c> did (stage 16 of docs/architecture.md).
+/// <c>Bot.Player()</c> did (stage 16 of the architecture's migration).
 /// </summary>
 public sealed class Heartbeat : IHeartbeat
 {

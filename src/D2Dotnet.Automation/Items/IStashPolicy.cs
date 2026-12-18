@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.4, IStashPolicy): what the stash (Town.StashService, stage 38) asks of the
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, IStashPolicy): what the stash (Town.StashService, stage 38) asks of the
 // item rules to choose what it keeps, what it gives back and what a better treasure replaces: the questions of the seam
 // ILegacyItems, which goes. Departure from the plan's sketch (Decide(item, TownContext) -> StashDecision): the stash's
 // choices (StoreTreasures, TakeUpgrades, SwapOutWorse, Worth) moved verbatim at stage 38 and ask these questions; a

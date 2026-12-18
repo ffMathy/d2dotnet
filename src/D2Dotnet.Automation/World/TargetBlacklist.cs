@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 34 of docs/architecture.md: the monsters the fight gave up on (Bot._givenUp, GivenUp) and the kinds given up on
+// Stage 34 of the architecture's migration: the monsters the fight gave up on (Bot._givenUp, GivenUp) and the kinds given up on
 // unhurt in an area (Bot._unhurtGiveUps, Hopeless), moved verbatim with their comments, as the clear of an area and the
 // threats on the way ask them before the fight loop (stage 35) moves. The writes the fight made in place are
 // GiveUp, NoteUnhurt and NoteKilled. The times are the clock's (the system's in the bot, so the same as DateTime.UtcNow).

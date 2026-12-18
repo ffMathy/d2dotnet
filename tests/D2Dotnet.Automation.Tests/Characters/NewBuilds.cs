@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Characters;
 
-// Stage 44 of docs/architecture.md: the tests that hold "every class gives the old answers" hold them for the classes
+// Stage 44 of the architecture's migration: the tests that hold "every class gives the old answers" hold them for the classes
 // still playing Profiles.Generic; a class whose own build came since (the Paladin's Hammerdin, stage 44, and the next
 // stages' builds) has its own tests, and its old answers still live in Profiles.Generic, which these tests read for it.
 

@@ -7,7 +7,7 @@ using D2Dotnet.Automation.Diagnostics;
 namespace D2Dotnet.Automation.Tests.Activities;
 
 /// <summary>
-/// Stage 37 of docs/architecture.md: the town visit's pipeline (<see cref="TownRoutine"/>, TownChores.Run and SellingVisit
+/// Stage 37 of the architecture's migration: the town visit's pipeline (<see cref="TownRoutine"/>, TownChores.Run and SellingVisit
 /// moved): the steps of a profile in order, each within its reason, the follow-ups of one that changed something, the
 /// quick visit made full with her corpse in town, nothing out of town (but the selling visit), the close of the visit
 /// whatever happened, and the three default profiles in exactly the old order.

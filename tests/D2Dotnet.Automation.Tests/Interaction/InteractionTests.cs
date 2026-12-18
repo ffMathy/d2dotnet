@@ -21,7 +21,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Interaction;
 
 /// <summary>
-/// Stage 33 of docs/architecture.md: the objects, the NPCs, the cinematics, the pick-up and its policy, the chests and
+/// Stage 33 of the architecture's migration: the objects, the NPCs, the cinematics, the pick-up and its policy, the chests and
 /// shrines, and the town trips they start (Interaction.ObjectInteractor, NpcInteractor, Cinematics, LootCollector,
 /// DefaultPickupPolicy, ShrineUser; Town.TownTripCheck; Items.InventoryRoom), over a game read from settable parts, a
 /// clock whose waits move a fake time on and the seams recorded. Nothing walks: what is used stands beside her.

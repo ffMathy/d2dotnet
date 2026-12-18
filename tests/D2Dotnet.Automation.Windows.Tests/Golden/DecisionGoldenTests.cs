@@ -21,7 +21,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Golden tests of the SampleBot's decisions as they are before they move into the library (stage 3 of
-/// docs/architecture.md): each decision asked over the recorded moments (<see cref="GoldenMoments"/>), and over
+/// .claude/rules/design.md): each decision asked over the recorded moments (<see cref="GoldenMoments"/>), and over
 /// variations of them where the moments alone ask too little (other levels, quest states, towns), its answers pinned in
 /// <c>Golden/&lt;name&gt;.txt</c>. A move must leave every answer as it was; a decision changed on purpose writes its
 /// file anew (<see cref="GoldenFile.Updating"/>), the change seen in the diff.

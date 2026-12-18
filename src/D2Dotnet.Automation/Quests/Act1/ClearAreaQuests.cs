@@ -1,7 +1,7 @@
 
 namespace D2Dotnet.Automation.Quests.Act1;
 
-// Stage 54 of docs/architecture.md: Act 1's quests of the ClearAreaQuest shape, as QuestRunner.Quests listed them
+// Stage 54 of the architecture's migration: Act 1's quests of the ClearAreaQuest shape, as QuestRunner.Quests listed them
 // (Quests.cs), each its own class with the list's arguments.
 
 /// <summary>The Den of Evil: the den cleared from level 3, then Akara.</summary>

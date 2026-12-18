@@ -4,7 +4,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Tests.Diagnostics;
 
 /// <summary>
-/// The trail of stage 69's step 3 (docs/architecture.md; ProofTrail, over IScreenshots): its run folder, the old trails
+/// The trail of stage 69's step 3 (.claude/rules/design.md; ProofTrail, over IScreenshots): its run folder, the old trails
 /// pruned, its numbered pictures named after the area and the moment, the key moments, arrivals and deaths taken, a failure
 /// pictured in the trail or as a plain screenshot.
 /// </summary>

@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Persistence;
 
-// Stage 53 of docs/architecture.md, section 8.2: the weapon a quest weapon replaced (the SampleBot's static
+// Stage 53 of the architecture's migration (.claude/rules/state-lifetimes.md): the weapon a quest weapon replaced (the SampleBot's static
 // Act3.OldWeapon) is also kept on disk, so a restart mid-quest (the bot stopped and started again in the same game, whose
 // unit ids still hold) still puts the old weapon back.
 

@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 69 of docs/architecture.md (step 2): the aim of the SampleBot's Bot (Bot.Core's Aim, Bot.Monsters' AimHeightFor
+// Stage 69 of the architecture's migration (step 2): the aim of the SampleBot's Bot (Bot.Core's Aim, Bot.Monsters' AimHeightFor
 // and ILegacyAttack.AimHeightFor's rule) behind one role. The Windows implementation is
 // D2Dotnet.Automation.Windows.GameWindowAim: the game window's projection, the aim told through IGameInput.AimAt (the
 // hook answers the game's cursor reads with it; the real pointer never moves).

@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Town;
 
-// Stage 37 of docs/architecture.md: the three town visits of the SampleBot's TownChores, step by step in exactly the
+// Stage 37 of the architecture's migration: the three town visits of the SampleBot's TownChores, step by step in exactly the
 // order of TownChores.Run (the full visit and the quick one, TownChores.cs:35-188) and TownChores.SellingVisit, with the
 // reasons the panel shows (Bot.Because) as they were. A step whose task changed something (an item bought or made, a
 // set worn) runs its follow-ups (the upgrades worn, the mercenary geared), within the step's reason, as the old ifs did.

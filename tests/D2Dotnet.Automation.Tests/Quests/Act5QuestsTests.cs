@@ -13,7 +13,7 @@ using EndOfDifficulty = D2Dotnet.Automation.Quests.Act5.TheEnd;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 58 of docs/architecture.md: Act 5's quests in the library (Quests.Act5: Shenk, the cages, Anya, Nihlathak, the
+/// Stage 58 of the architecture's migration: Act 5's quests in the library (Quests.Act5: Shenk, the cages, Anya, Nihlathak, the
 /// Ancients through the AncientsTactic, Baal's waves and Baal through the BaalWavesTactic), the end of a difficulty
 /// (TheEnd) and the next one (NextDifficulty), each step the old code's, over a <see cref="FakeGameState"/> the fake bot
 /// reads and answers each step in.

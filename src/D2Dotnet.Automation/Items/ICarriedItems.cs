@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Items;
 
-// Stage 69 (step 14) of docs/architecture.md: what the town's services read of what she carries, which they asked of the
+// Stage 69 (step 14) of the architecture's migration: what the town's services read of what she carries, which they asked of the
 // SampleBot's bot through ILegacyTownServices (HasItem, KeysCarried, TownPortals, LowestDurability: the InventoryKeeper's).
 // A small role, as ICursorClearer and IRoomMaker are, so the restock plan's tests give what she carries without the
 // keeper's panels and clicks; the InventoryKeeper implements it.

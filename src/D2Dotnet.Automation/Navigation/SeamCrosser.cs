@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md: the SampleBot's Bot.CrossSeam, SeamWalkable, MainRegion and DistanceToOtherLevel
+// Stage 31 of the architecture's migration: the SampleBot's Bot.CrossSeam, SeamWalkable, MainRegion and DistanceToOtherLevel
 // (Bot.Travel.cs), with their caches (_walkableSeams, _mainRegions), moved verbatim with their comments. The seams that
 // found no way through on foot (_failedSeams) are the NavigationMemory's since stage 32, kept by the Traveler's RouteLeg.
 // What changed: the act's map was the seam's then (Bot.Act); the wait for the area is the IAreaTransitionWaiter's.
@@ -21,7 +21,7 @@ public sealed class SeamCrosser
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -92,12 +92,12 @@ public sealed class SeamCrosser
     /// border (searched outwards from the player, so a fenced town is entered through its gate), until the game says
     /// the player is there. Throws the Stuck when no way leads in.
     /// </summary>
-    /// <remarks>Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): the walk's own marks are its checkpoints.</remarks>
+    /// <remarks>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): the walk's own marks are its checkpoints.</remarks>
     public Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default) =>
         Runner.Scope.InRun ? CrossCoreAsync(step, fight, cancellationToken) : Runner.RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// <see cref="CrossAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the walk into the next level, its
+    /// <see cref="CrossAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the walk into the next level, its
     /// rounds' marks the crossing's, then the wait for the game to say she is there.
     /// </summary>
     /// <param name="step">The step of the route over the seam.</param>

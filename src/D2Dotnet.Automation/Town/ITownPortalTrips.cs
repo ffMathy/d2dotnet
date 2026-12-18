@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 32 of docs/architecture.md: what the travel (Navigation.Traveler's legs) asks of the town portals, which it
+// Stage 32 of the architecture's migration: what the travel (Navigation.Traveler's legs) asks of the town portals, which it
 // called on the SampleBot's bot (TownPortals, TownPortalHome, TakePortalBack and ForgetPortal). TownPortalService is it.
 // Stage 63: the trips are asynchronous (TownPortalHomeAsync, TakePortalBackAsync), as the portals' waits are.
 
@@ -35,7 +35,7 @@ public interface ITownPortalTrips
     void ForgetPortal();
 }
 
-/// <summary>An <see cref="ITownPortalTrips"/> whose trips are routines (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ITownPortalTrips"/> whose trips are routines (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ITownPortalTrips"/> shipped, so the routines are this interface's (the <see cref="TownPortalService"/> is
 /// one). A journey nests them through <see cref="PortalTrips"/>, so the trip's steps ("opening a town portal", "through the

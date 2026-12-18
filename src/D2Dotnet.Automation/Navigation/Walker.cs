@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the SampleBot's Bot.WalkTo and WalkToCore (Bot.Walk.cs), with the danger cost of a
+// Stage 30 of the architecture's migration: the SampleBot's Bot.WalkTo and WalkToCore (Bot.Walk.cs), with the danger cost of a
 // retreat (Danger), the way round monsters on the way (MonstersOnWay), the path kept while she is still on it and the
 // teleport path's next landing (Bot.NextTeleport, with its write of _walkPath), moved verbatim with their comments. What
 // changed: the walk's state is a WalkSession made by the call (was the bot's _walkTarget, _walkPath and _walkingToName,
@@ -49,7 +49,7 @@ public sealed partial class Walker : IWalkerSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -63,7 +63,7 @@ public sealed partial class Walker : IWalkerSteps
     private readonly IActivityReporter _reporter;
     private readonly TeleportPlanner _planner;
     private readonly CastBlinkMobility _teleport;
-    // (Stage 50 of docs/architecture.md: the blinks the walk hops with, the first she can use: Teleport, else the
+    // (Stage 50 of the architecture's migration: the blinks the walk hops with, the first she can use: Teleport, else the
     // Warlock's Blade Warp. Teleport alone when none is given, as before.)
     private readonly IReadOnlyList<CastBlinkMobility> _blinks;
     private readonly WalkMobility _walk;
@@ -135,7 +135,7 @@ public sealed partial class Walker : IWalkerSteps
     // exploring and levelling alike. (Levelling teleported only with no monster within 20, and walked most of each
     // trip; what is within reach of a fight is fought before every hop all the same, and what a landing shows is
     // gone after next.)
-    // (Stage 41 of docs/architecture.md: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
+    // (Stage 41 of the architecture's migration: the movement's Can(Blink), Teleport's CanUse: out of town with the mana for a cast.)
     // (Stage 69, step 11: was Bot.TeleportTravel, Bot.Teleport.cs, which the walk asked through ILegacyWalk; the retreat
     // is the walk state's, the movement the IMovement given.)
     /// <summary>True when she travels by teleport now: Teleport and the mana for it, not retreating, not in a town.</summary>
@@ -313,7 +313,7 @@ public sealed partial class Walker : IWalkerSteps
         return next;
     }
 
-    // The walk's rounds as a routine (docs/architecture/supervisor.md 7.4): a mark at the head of each, where the RoutineRunner asks
+    // The walk's rounds as a routine (.claude/rules/flow-and-interrupts.md): a mark at the head of each, where the RoutineRunner asks
     // whether the walk ends early (its until). A round is a look round, the path, and a hop or a few steps.
     private async Task WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
         CancellationToken cancellationToken)

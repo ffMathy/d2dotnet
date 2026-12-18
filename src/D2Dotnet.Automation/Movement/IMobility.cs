@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: section 5.3's IMobility, synchronous then like every step round it,
+// Stage 28 of the architecture's migration: section 5.3's IMobility, synchronous then like every step round it,
 // and without its Plan and StepAsync: a mobility here moves to a spot in one go
 // (a teleport, or a walk). The per-hop planning is the Walker's.
 // Stage 61: the move is asynchronous (MoveToAsync, its waits awaited on the clock, a token passed down); nothing else changed.
@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Movement;
 /// </param>
 public readonly record struct MoveContext(MainPlayer Player, bool Fleeing = false, bool? Quick = null, bool? Straight = null)
 {
-    // (Stage 29 of docs/architecture.md: the fight's copies of "teleport, else walk" cast quick without fleeing (the step
+    // (Stage 29 of the architecture's migration: the fight's copies of "teleport, else walk" cast quick without fleeing (the step
     // back from a pack, the way to a clear shot) and run straight without fleeing; fleeing alone said both before.)
 
     /// <summary>True when a cast that has not moved her soon failed.</summary>

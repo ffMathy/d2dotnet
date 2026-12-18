@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the summoner's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
+// Stage 35 of the architecture's migration: the summoner's rule of Bot.Fight's loop (Bot.Fight.cs), moved verbatim with its
 // comments: the fight ends, and the clear of the area (AreaClearer, its SummonersFirstSelector) picks the summoner next.
 
 /// <summary>

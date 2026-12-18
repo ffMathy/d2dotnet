@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 22) of docs/architecture.md: the SampleBot's hosted service moved here verbatim (its body was
+// Stage 69 (step 22) of the architecture's migration: the SampleBot's hosted service moved here verbatim (its body was
 // Bot.Diagnostics.cs's until stage 65); it takes its services from the container and is started by GameWatchers.
 
 /// <summary>
@@ -87,7 +87,7 @@ public sealed class Watchdog(GameReader reader, IActivityReporter reporter, Acti
     }
 
     /// <summary>
-    /// The watchdog of section 7.1 of docs/architecture.md (stage 23): a thread that only reads, ten times a second, and
+    /// The watchdog of section 7.1 of the architecture's migration (stage 23): a thread that only reads, ten times a second, and
     /// logs "No heartbeat for 1.2 s in Step "..."." when the bot's heartbeat (a read of the player, or a clock wait on the
     /// bot's thread) went missing for over 500 ms while she was in play (in a game, alive, no load): a stretch in which
     /// the stop key, a death or a potion to drink could not be noticed.

@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
+// Stage 31 of the architecture's migration: the SampleBot's Bot.ExploreLevel and RoomCentre (Bot.Walk.cs), with the spots she
 // stood on her way (_passed, noted by the walk at each step, through ILegacyWalk.NotePassing until stage 69), moved verbatim with their
 // comments. What changed: the times come from the clock's TimeProvider (the system's in the bot, so the same); the act's
 // map, the mercenary's kind and the repairs trip were the seam's then (ILegacyNavigation), the fight's range and the
@@ -30,7 +30,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }
@@ -128,7 +128,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         Runner.RunAsync(Explore(until), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// <see cref="ExploreAsync"/> as a routine, the task "exploring …" of the panel's tree (docs/architecture/supervisor.md 7.4):
+    /// <see cref="ExploreAsync"/> as a routine, the task "exploring …" of the panel's tree (.claude/rules/flow-and-interrupts.md):
     /// a mark before each room or monster gone to, each place a monster was last seen, and the last look round.
     /// </summary>
     /// <param name="until">Ends the exploration once it holds.</param>

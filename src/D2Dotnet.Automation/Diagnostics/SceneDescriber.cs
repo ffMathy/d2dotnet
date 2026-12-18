@@ -3,7 +3,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 3) of docs/architecture.md: the SampleBot's Bot.Surroundings (Bot.Fight.cs) moved here verbatim,
+// Stage 69 (step 3) of the architecture's migration: the SampleBot's Bot.Surroundings (Bot.Fight.cs) moved here verbatim,
 // reading the enemies through the World's MonsterQueries and the missiles through the game's reader, as the bot did.
 
 /// <summary>What is round a spot: the monsters and missiles near it, for finding out what hurt her.</summary>

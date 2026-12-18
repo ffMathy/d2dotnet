@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 22) of docs/architecture.md: the SampleBot's RunningBot and BotWatcher (hosted services since stage 65)
+// Stage 69 (step 22) of the architecture's migration: the SampleBot's RunningBot and BotWatcher (hosted services since stage 65)
 // made the library's, without the Generic Host (no package references Microsoft.Extensions.Hosting, section 3.1): the
 // watchers are services of the game's provider, started once she is in a game and stopped as the provider is disposed.
 

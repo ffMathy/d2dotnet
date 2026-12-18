@@ -15,7 +15,7 @@ using System.Runtime.CompilerServices;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the SampleBot's pick-up (Bot.Loot.cs): PickUpNearby, RecoverQuestItems, IgnoreItem
+// Stage 33 of the architecture's migration: the SampleBot's pick-up (Bot.Loot.cs): PickUpNearby, RecoverQuestItems, IgnoreItem
 // and QuestItems, with the items left for good (_unreachableItems, Ignored here) and the tries at each (_pickTries),
 // moved verbatim with their comments. Bot.IsWanted is the IPickupPolicy (DefaultPickupPolicy, pure) and, when it says
 // NeedsRoom, the TownTripCheck's selling trip, asked at the same moment as the code did (IsWanted below). The walk is the
@@ -33,7 +33,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -270,7 +270,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
 
             // (From the walk to it until it is in the bag, a peril breaks the pick-up off: the fight or the flight comes
             // first. 2026-12-16: picking up gold, monsters took her dangerously low, looked at only before each item.) The
-            // pick-up is a routine (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
+            // pick-up is a routine (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
             // walk to the item, and the pick-up stops at the next mark once it has said why.
             var quest = QuestItems.Contains(item.Class) || item.IsQuestItem;
             var breakOff = Peril?.BreakOff(Player, Now, quest ? null : () => !_walk.Retreating && Beset(Player(), Player().Position));

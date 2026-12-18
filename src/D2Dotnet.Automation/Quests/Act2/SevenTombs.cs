@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act2;
 
-// Stage 55 of docs/architecture.md: the SampleBot's SevenTombsQuest and Act2.TrueTomb (QuestsAct2.cs), moved verbatim onto
+// Stage 55 of the architecture's migration: the SampleBot's SevenTombsQuest and Act2.TrueTomb (QuestsAct2.cs), moved verbatim onto
 // QuestActivity: the bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act.Act the act she is in,
 // bot.Act.Find(tomb)'s presets LevelPlaces, bot.ImbueUi's clicks the Imbue members, InventoryPanel.Open
 // OpenInventory), Bot.Log the quest's logger, Stuck a NavigationStuckException, BotStopped its library name
@@ -105,7 +105,7 @@ public sealed class SevenTombs : QuestActivity
 
     // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel)
     // with the inventory; the staff picked up there and dropped into the region, then the button. (Stage 22 of
-    // docs/architecture.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
+    // .claude/rules/design.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
     private async Task PlaceStaff(CancellationToken cancellationToken)
     {
         var bot = Services;

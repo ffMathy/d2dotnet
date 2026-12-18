@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's Native.cs at stage 17 of docs/architecture.md (renamed Interop, made public; unchanged).
+// Moved from the SampleBot's Native.cs at stage 17 of the architecture's migration (renamed Interop, made public; unchanged).
 
 /// <summary>
 /// The user32 calls the bot needs: the game window and its messages. No real mouse or keyboard input (no SendInput, no

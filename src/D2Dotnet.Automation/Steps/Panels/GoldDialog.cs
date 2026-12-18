@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's TownChores.StashGold, WithdrawGold and WithdrawForPotions (TownChores.cs:436-470,
-// 698-760) at stage 21 of docs/architecture.md: the dialog's steps (its buttons, now HdLayout's, the amount typed over
+// 698-760) at stage 21 of the architecture's migration: the dialog's steps (its buttons, now HdLayout's, the amount typed over
 // the one offered, Enter), with the panels, input and clock given to it. Each wait keeps the name its caller gave it,
 // so the idle log reads as before. When gold moves and how much stays with the town chores (GoldService later).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token

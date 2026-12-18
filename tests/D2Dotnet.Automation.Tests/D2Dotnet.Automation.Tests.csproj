@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The tests of the automation layers (docs/architecture.md, section 12) that need no Windows: net10.0, so they run on
+    The tests of the automation layers (.claude/rules/architecture.md) that need no Windows: net10.0, so they run on
     Linux too (stage 69). The ones over the input stack, the overlay and the diagnostic commands, and the golden tests over
     the whole provider, are in D2Dotnet.Automation.Windows.Tests, the SampleBot's own in SampleBot.Tests (both
     net10.0-windows); the golden files of all three are here, in Golden.

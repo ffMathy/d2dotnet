@@ -10,7 +10,7 @@ namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
 /// The SampleBot's own choices (<c>SampleBotServices</c>; its goal is <c>QuestRunnerGoldenTests</c>'), and that nothing of
-/// the library's work is left in it (stage 69 of docs/architecture.md).
+/// the library's work is left in it (stage 69 of the architecture's migration).
 /// </summary>
 public sealed class SampleBotServicesTests
 {

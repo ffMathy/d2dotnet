@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 13) of docs/architecture.md: the town visit as the town's roles ask it (was ILegacyInteraction's
+// Stage 69 (step 13) of the architecture's migration: the town visit as the town's roles ask it (was ILegacyInteraction's
 // SellingVisitAsync, the SampleBot's VisitTownAsync(TownVisitProfile.Selling, NewUi())). The one call left from L3 up to
 // the town routine (L4): a role interface of the town that the routine's side implements, a plugin the layering rule
 // allows. Step 18: the library's town visit implements it (Activities.TownTasks, registered by the host that builds it).
@@ -21,7 +21,7 @@ public interface ITownVisits
     Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ITownVisits"/> whose visit is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ITownVisits"/> whose visit is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ITownVisits"/> shipped, so the routine is this interface's (the library's town visit is one). What goes to
 /// town for a visit (a trip to sell) nests it through <see cref="TownVisits.Of"/>, so "the town chores" and each chore

@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 39 of docs/architecture.md: the SampleBot's mercenary (TownChores.cs: KindFor, IsKind, CheckMercenaryKind,
+// Stage 39 of the architecture's migration: the SampleBot's mercenary (TownChores.cs: KindFor, IsKind, CheckMercenaryKind,
 // HireMercenary with HiredSettled, ResurrectionCostAtMost, Hired, ListOpen, Hireling, Confirm and HireFirst,
 // HireWithSaleGold, and GearMercenary with its slots and the refused sets), moved verbatim with its comments. The statics
 // _refusedByMercenary and _refusedKinds are this service's state (one bot, one service: as long-lived as the statics); so
@@ -192,7 +192,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     // The guides (icy-veins fireball sorceress, gameslikefinder's mercenary guide, maxroll; read 2026-11-30): the Act 2
     // mercenary for nearly every build; Holy Freeze (Defensive, Nightmare) the safe choice for a caster who stays back,
-    // Might (Offensive) for those who fight up close. (Stage 42 of docs/architecture.md: the profile's MercenaryPlan holds
+    // Might (Offensive) for those who fight up close. (Stage 42 of the architecture's migration: the profile's MercenaryPlan holds
     // it, Profiles.Generic the old class table: a Sorceress or a Necromancer the Defensive guard, the others the Offensive.)
     /// <summary>The kind of mercenary her class's profile takes on <paramref name="difficulty"/>.</summary>
     public MercenaryKind KindFor(CharacterClass characterClass, Difficulty difficulty) => _profiles.For(characterClass).Mercenary.For(difficulty);
@@ -200,7 +200,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>
     /// A Rogue's kind (Act 1: Fire Arrow or Cold Arrow) by the arrows he shoots: true when one of his element flies by him
     /// (within <paramref name="within"/>), false when one of the other's does, null when neither does (not shooting yet).
-    /// Not a Rogue: false (another act's mercenary is not of an Act 1 kind). (Stage 46 of docs/architecture.md: a Rogue puts
+    /// Not a Rogue: false (another act's mercenary is not of an Act 1 kind). (Stage 46 of the architecture's migration: a Rogue puts
     /// no aura on her, so <see cref="IsKind"/> cannot tell; her own arrows are not hers to count, a Barbarian shoots none.)
     /// </summary>
     public static bool? IsRogueKind(Monster mercenary, IEnumerable<Missile> missiles, MercenaryKind kind, double within = 5)

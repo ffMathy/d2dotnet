@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Extensions.DependencyInjection;
 
 /// <summary>
-/// The log of a run, the first of the process's singletons (docs/architecture.md, stage 14): made before the game's
+/// The log of a run, the first of the process's singletons (.claude/rules/design.md, stage 14): made before the game's
 /// provider, so that what is logged before it (the hook's installation) and after is one log, its lines the overlay's last
 /// events from the start. <see cref="GameServiceCollectionExtensions.AddRunLog"/> gives it to the provider.
 /// </summary>

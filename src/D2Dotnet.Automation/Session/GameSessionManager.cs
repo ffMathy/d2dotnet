@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Session;
 
-// Stage 26 of docs/architecture.md: the SampleBot's GameSession.NewGame, moved verbatim, as the one new-game path. The
+// Stage 26 of the architecture's migration: the SampleBot's GameSession.NewGame, moved verbatim, as the one new-game path. The
 // six direct exits (the route's fallback, ExitAndRetry, Respawn, the corpse's recovery, the Countess's runs, gold
 // farming, --new-game) and the quests' new games all call it; what each did around it is an IGameLifecycleHandler (the
 // corpse picked up before leaving and after entering, the skill keys bound again, the portal forgotten).
@@ -114,7 +114,7 @@ public sealed partial class GameSessionManager : INewGamesSteps
     /// <inheritdoc/>
     public Routine NewGame(Difficulty? difficulty = null) => StartNewGame(difficulty, stillLeaving: null, new StrongBox<bool>());
 
-    // The new game as a routine (docs/architecture/supervisor.md 7.4), the task "a new game": a mark at each phase.
+    // The new game as a routine (.claude/rules/flow-and-interrupts.md), the task "a new game": a mark at each phase.
     private Routine StartNewGame(Difficulty? difficulty, Func<bool>? stillLeaving, StrongBox<bool> started) =>
         Routines.Under("a new game", Routines.Do("", cancellationToken => StartNewGameCore(difficulty, stillLeaving, started, cancellationToken)));
 

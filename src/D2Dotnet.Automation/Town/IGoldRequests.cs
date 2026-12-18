@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 14) of docs/architecture.md: gold farming asked for by the mercenary's hire (a resurrection or a hire she
+// Stage 69 (step 14) of the architecture's migration: gold farming asked for by the mercenary's hire (a resurrection or a hire she
 // cannot pay), which it asked of the SampleBot's bot through ILegacyMercenary.RequestGold (Bot.Funds.Request). The
 // funds requests are Farming's (L4), which the town (L3) may not use: this role of the town's is what it asks, and
 // Farming's FundsRequests implements it.

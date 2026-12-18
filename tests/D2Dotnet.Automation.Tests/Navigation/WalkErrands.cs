@@ -13,7 +13,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Navigation;
 
 /// <summary>
-/// What the walk asks of the other roles on the way, recorded. Stage 69 of docs/architecture.md (step 11): the ILegacyWalk
+/// What the walk asks of the other roles on the way, recorded. Stage 69 of the architecture's migration (step 11): the ILegacyWalk
 /// seam is retired, and the walk's tests' fakes of it (WalkerTests' Walk, the WalkSeams of the interaction's, the stuck
 /// handlers' and the traveller's tests) became this: fakes of the small roles the walk takes (the spot's name, the cursor,
 /// the fight, the pick-up, the chests and shrines, the belt, the screenshot, the travel flag and the Meteor), each noting

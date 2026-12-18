@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 5.3: what to do with a monster none of her attacks hurts, from the profile's
+// Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): what to do with a monster none of her attacks hurts, from the profile's
 // ImmunityFallback, in the section's order: a secondary skill, a curse that breaks the immunity, the mercenary, skip.
 // Departures, and why: the curse is cast once a fight whatever the monster's resistance after it (the game's curse
 // strength on an immune monster is not read yet: one try, then the next answer); the new game for a required boss
@@ -31,12 +31,12 @@ public enum ImmunityAction
 /// <param name="IsCurse">True when the skill is a curse (cast once a fight), false for a secondary attack.</param>
 public sealed record ImmunityPlan(ImmunityAction Action, SkillId? Skill = null, bool IsCurse = false)
 {
-    // (Stage 45 of docs/architecture.md: the Bone Necromancer's Corpse Explosion, cast at a corpse beside the target.)
+    // (Stage 45 of the architecture's migration: the Bone Necromancer's Corpse Explosion, cast at a corpse beside the target.)
 
     /// <summary>The corpse the skill is cast at (<see cref="ImmunityFallback.AtCorpse"/>), or none: at the target itself.</summary>
     public Monster? Corpse { get; init; }
 
-    // (Stage 47 of docs/architecture.md: the Amazon's Wand of Lower Resistance, worn on the weapon swap.)
+    // (Stage 47 of the architecture's migration: the Amazon's Wand of Lower Resistance, worn on the weapon swap.)
 
     /// <summary>True when the skill is cast from the weapon swap's charges (the hands swapped for the cast, then back).</summary>
     public bool OnSwap { get; init; }

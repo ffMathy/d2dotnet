@@ -10,7 +10,7 @@ using LibraryStashPanel = D2Dotnet.Automation.Steps.Panels.StashPanel;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's StashPanel.cs, what goes in the stash and what comes out
+// Stage 38 of the architecture's migration: the SampleBot's StashPanel.cs, what goes in the stash and what comes out
 // (TakeUpgrades, Take, StoreTreasures, StoreStacked, Open, FreePlace, SwapOutWorse and the treasures to sell), moved
 // verbatim with its comments. The panel's geometry, tabs and slots are the library's Steps.Panels.StashPanel (stage 21);
 // what an item is worth and to whom is the stash policy (Items.IStashPolicy, stage 39: the seam ILegacyItems before, over

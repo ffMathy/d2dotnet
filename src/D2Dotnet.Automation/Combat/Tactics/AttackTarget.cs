@@ -5,7 +5,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the last of what stage 35 left as the SampleBot's LegacyFightTail (Bot.Fight.cs), moved
+// Stage 36 of the architecture's migration: the last of what stage 35 left as the SampleBot's LegacyFightTail (Bot.Fight.cs), moved
 // verbatim: the attack on the target, the IAttackStrategy's (the plan's "the chain ends with IAttackStrategy"); the time
 // the clock's.
 

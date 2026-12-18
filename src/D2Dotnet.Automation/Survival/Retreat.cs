@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 26 of docs/architecture.md: the SampleBot's Bot.Retreat, IsAvoided, QuickReturn and the retreat under way
+// Stage 26 of the architecture's migration: the SampleBot's Bot.Retreat, IsAvoided, QuickReturn and the retreat under way
 // (_retreating, _lastRetreat, _avoided), moved verbatim. Section 5.4 names an IRetreatPolicy for the plan (portal or
 // walk, and the avoidance); by principle 6 it starts as these options and becomes an interface when a second policy
 // appears. Avoidance is per game today (the state of one Retreat); it stays so.
@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Survival;
 // 90%). The three are taken late (Lazy): the portal service takes this retreat, the travel and the healer come back to it.
 
 /// <summary>
-/// A retreat to town (docs/architecture.md, section 5.4): by town portal, else on foot, then healed. A second retreat
+/// A retreat to town (.claude/rules/roles-and-registration.md): by town portal, else on foot, then healed. A second retreat
 /// from the same area within <see cref="RetreatOptions.RepeatWithin"/> avoids the area for
 /// <see cref="RetreatOptions.AvoidFor"/> (never a town or a hit-and-run level); out of a hit-and-run level the next town
 /// visit is a quick one (<see cref="QuickReturn"/>).
@@ -83,7 +83,7 @@ public sealed partial class Retreat
         Runner.RunAsync(ToTown(reason), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// <see cref="ToTownAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the portal home (its task <paramref name="reason"/>)
+    /// <see cref="ToTownAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the portal home (its task <paramref name="reason"/>)
     /// or the journey on foot nested, then the healer.
     /// </summary>
     /// <param name="reason">Why she leaves, in a player's words.</param>

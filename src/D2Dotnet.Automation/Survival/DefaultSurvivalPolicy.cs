@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 /// <summary>
-/// Her survival (docs/architecture.md, section 5.4), decided by two potion controllers (<see cref="VitalController"/>), one of
+/// Her survival (.claude/rules/roles-and-registration.md), decided by two potion controllers (<see cref="VitalController"/>), one of
 /// her life and one of her mana. The life's says how many points a second she has to be given; the weakest potion in the belt
 /// that gives them is drunk, a rejuvenation when no potion over time can act before she is in danger, and when all she has
 /// cannot keep her alive for as long as the way out takes, she leaves: to town by portal while there is the time for it, else

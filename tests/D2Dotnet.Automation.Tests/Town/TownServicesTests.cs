@@ -13,7 +13,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Town;
 
 /// <summary>
-/// Stage 38 of docs/architecture.md: the town's services moved into <c>D2Dotnet.Automation.Town</c> (Shop.cs,
+/// Stage 38 of the architecture's migration: the town's services moved into <c>D2Dotnet.Automation.Town</c> (Shop.cs,
 /// StashPanel.cs, TownChores' gold, repair and identify, HoradricCube and RuneUpgrades, verbatim). The decisions they
 /// make without a click are pinned here: what the restock plan wants (the belt's layout by class and the boss ahead, the
 /// spares, the mana missing, the antidotes and thawings, the surplus column, a rejuvenation to make), the gold moved at

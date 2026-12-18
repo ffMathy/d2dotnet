@@ -7,7 +7,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's Shop.cs decisions of what to buy (PotionsWanted, ManaMissing,
+// Stage 38 of the architecture's migration: the SampleBot's Shop.cs decisions of what to buy (PotionsWanted, ManaMissing,
 // Antidotes, Thawings, BeltLayout, Surplus, the rejuvenations carried and wanted, and the numbers SpareHealing, SpareMana,
 // MinimumSpareMana, MinKeys and Rejuvenations), moved verbatim with their comments. The caster predicate (Sorceress,
 // Necromancer, Warlock: Shop.cs's three copies) became UsesMana here (the profile's since stage 42). The purse is the

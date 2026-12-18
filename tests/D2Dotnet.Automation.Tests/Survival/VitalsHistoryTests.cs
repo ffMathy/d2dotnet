@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Survival;
 
 namespace D2Dotnet.Automation.Tests.Survival;
 
-/// <summary>Stage 25 of docs/architecture.md: <see cref="VitalsHistory"/>, the SampleBot's _lifeSeen queue moved.</summary>
+/// <summary>Stage 25 of the architecture's migration: <see cref="VitalsHistory"/>, the SampleBot's _lifeSeen queue moved.</summary>
 public sealed class VitalsHistoryTests
 {
     private static readonly DateTime T0 = new(2026, 12, 11, 12, 0, 0, DateTimeKind.Utc);

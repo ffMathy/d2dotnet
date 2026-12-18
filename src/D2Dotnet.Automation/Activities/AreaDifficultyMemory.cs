@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Persistence;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of docs/architecture.md, section 8.2: the SampleBot's QuestRunner kept the areas that drove her out while
+// Stage 52 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's QuestRunner kept the areas that drove her out while
 // levelling (_tooHardToLevel, kept in too-hard-to-level.txt, and _drivenOutOnce, the first flight at a level, kept only
 // for the run). Moved verbatim here; the levelling's area choice and the level policy share one memory.
 

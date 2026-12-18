@@ -1,4 +1,4 @@
-// The raw reverse-engineering probes that only read (stage 67 of docs/architecture.md): the SampleBot's D2_UI_FLAGS
+// The raw reverse-engineering probes that only read (stage 67 of the architecture's migration): the SampleBot's D2_UI_FLAGS
 // (--ui-flags), --walls, D2_WARPS, D2_MERCS, D2_CURSOR, D2_QUESTS, D2_COLL, D2_LEVELS, D2_LEVELSCAN, D2_ROOM2 and
 // D2_ROOM, moved verbatim from Program.cs (GoalHost.Run.cs at stage 65) with their comments, as `d2dotnet re ...`. What
 // they read of the SampleBot's Bot (its Act, GridHere and Player, and --walls' screenshot) is the LiveGame's; the console

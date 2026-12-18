@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 47 of docs/architecture.md: <see cref="Profiles.Javazon"/>, the Amazon's build. Its decisions: ranged, Poison
+/// Stage 47 of the architecture's migration: <see cref="Profiles.Javazon"/>, the Amazon's build. Its decisions: ranged, Poison
 /// Javelin and Fire Arrow, then Exploding Arrow from its first point, then Lightning Fury after the respec at 38 in
 /// Nightmare; the weapon each attack is cast with (a bow and its quiver, javelins and their throws); the Lower Resist wand
 /// rule (wanted from Nightmare and 30 on the weapon swap, bought, worn, kept, cast at a monster her element does not hurt

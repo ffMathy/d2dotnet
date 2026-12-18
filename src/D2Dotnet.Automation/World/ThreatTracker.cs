@@ -3,7 +3,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 34 of docs/architecture.md: the SampleBot's Bot.Oncoming (Bot.Walk.cs, with OncomingRange and _lastSeenAt) and
+// Stage 34 of the architecture's migration: the SampleBot's Bot.Oncoming (Bot.Walk.cs, with OncomingRange and _lastSeenAt) and
 // Bot.MonsterToFight (Bot.Fight.cs), moved verbatim with their comments. The travel flag and the walk under way were
 // the seam's then (ILegacyCombat: the Traveler and the Walker are L3), the grid the one the bot last made (Bot._grid, not a
 // new one), the missile's half width given by the composition (RangedPositioning.MissileHalfWidth, L3). The times are

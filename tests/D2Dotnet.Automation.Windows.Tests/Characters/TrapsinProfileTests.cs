@@ -11,7 +11,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 49 of docs/architecture.md: <see cref="Profiles.Trapsin"/>, the Assassin's build. Its decisions: Fire Blast thrown
+/// Stage 49 of the architecture's migration: <see cref="Profiles.Trapsin"/>, the Assassin's build. Its decisions: Fire Blast thrown
 /// from afar, then from her first point in Wake of Fire two of its traps laid by the target with Fire Blast thrown while they
 /// burn, then after the respec at 38 in Nightmare five Lightning Sentries and a wait by them; Burst of Speed kept up; the
 /// bind list; the belt, mana, mercenary and immunity (a Death Sentry by a corpse, Lower Resist from the swap, the

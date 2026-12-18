@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 37 of docs/architecture.md, section 5.4: one step of a town visit, which TownRoutine runs in the order of a
+// Stage 37 of the architecture's migration (.claude/rules/roles-and-registration.md): one step of a town visit, which TownRoutine runs in the order of a
 // TownVisitProfile. Departures from the plan's shape, and why: RunAsync since stage 64 (synchronous before it, like
 // every step round it until the activities turned asynchronous); no Order, because the visit runs some
 // steps more than once (the repair before spending and again after it, the upgrades worn after each purchase): the
@@ -43,7 +43,7 @@ public interface ITownTask
     Task<TownTaskResult> RunAsync(TownContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ITownTask"/> whose run is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ITownTask"/> whose run is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ITownTask"/> shipped, so the routine is this interface's. <see cref="TownRoutine"/> nests it through
 /// <see cref="TownTaskRuns.Of"/>: a task that travels (the round of the shops of other towns for a runeword's base, the trip

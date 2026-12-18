@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// The input stack moved into the library at stage 17 of docs/architecture.md: <see cref="IGameInput"/> and its
+/// The input stack moved into the library at stage 17 of the architecture's migration: <see cref="IGameInput"/> and its
 /// OS-neutral wrappers in <c>D2Dotnet.Automation.Steps</c>, the Win32 side (the hook, the window-message input, the
 /// hovered-unit override, the game window, Interop) in <c>D2Dotnet.Automation.Windows</c>, none of it left in the
 /// SampleBot; the hook's file keeps its name, so NoRealInputTests' exemption for its lookups still applies to it alone.

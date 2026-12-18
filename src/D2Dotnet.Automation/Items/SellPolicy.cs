@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.4, ISellRule): the SampleBot's ItemRules.IsToSell, IsCharm and IsGoodCharm
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, ISellRule): the SampleBot's ItemRules.IsToSell, IsCharm and IsGoodCharm
 // and the SellingBelowGold mark, moved verbatim with their comments, over the GearEvaluator. The sale itself (what else is
 // sold: spare potions, loose scrolls, clutter, an unwearable runeword, a swapped treasure; the shop's clicks) is the
 // Town.TownSeller's (the SampleBot's TownChores.Sell until stage 69). Departure from the plan's sketch (ISellRule per rule over a

@@ -22,7 +22,7 @@ using AllGoals = D2Dotnet.Automation.Goals.Goals;
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>
-/// Stage 69 (step 20) of docs/architecture.md: what comes before each try (<see cref="ActivityPreparation"/>, the SampleBot's
+/// Stage 69 (step 20) of the architecture's migration: what comes before each try (<see cref="ActivityPreparation"/>, the SampleBot's
 /// QuestRunner's loop round the goal runner) in its order, with its one-time lines, and the run a difficulty at a time
 /// (<see cref="QuestRunner"/>).
 /// </summary>

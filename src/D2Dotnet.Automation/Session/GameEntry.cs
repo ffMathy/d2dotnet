@@ -8,12 +8,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Session;
 
-// Stage 26 of docs/architecture.md (section 7.3, step 2): getting into a game, moved verbatim from the SampleBot's
+// Stage 26 of the architecture's migration (.claude/rules/flow-and-interrupts.md, step 2): getting into a game, moved verbatim from the SampleBot's
 // GameSession (Play, the clicks, the waits, the offline character's selection, the start from the character selection)
 // and Program.cs (the title screen). The new game itself (Save and Exit, then Play) is GameSessionManager's.
 
 /// <summary>
-/// Getting into a game (docs/architecture.md, section 7.3): past the title screen, the offline character selected, Play
+/// Getting into a game (.claude/rules/flow-and-interrupts.md): past the title screen, the offline character selected, Play
 /// and the difficulty chosen, and the waits until she stands in the game. Positions are from the HD layouts (a
 /// 2160-pixel reference); each step is checked through memory, and where a layout leaves the position open the points
 /// are tried until the step works. In a running game the first points tried worked: Play at x -730, Normal at (-32, -170).

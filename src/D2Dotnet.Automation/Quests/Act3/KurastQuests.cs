@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act3;
 
-// Stage 56 of docs/architecture.md: the SampleBot's LamEsensTomeQuest, GidbinnQuest and GoldenBirdQuest (QuestsAct3.cs) moved
+// Stage 56 of the architecture's migration: the SampleBot's LamEsensTomeQuest, GidbinnQuest and GoldenBirdQuest (QuestsAct3.cs) moved
 // verbatim onto QuestActivity: the bot's calls became the seams' (InventoryPanel.Open and the right click on the potion
 // OpenInventory and RightClickInInventory), Bot.Log the quest's logger, Stuck a NavigationStuckException, BotStopped an
 // AutomationStoppedException, Clock.Sleep the services' clock with the same name. Act3.FetchFrom is QuestSteps.FetchFrom

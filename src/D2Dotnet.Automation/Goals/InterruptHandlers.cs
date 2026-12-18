@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 51 of docs/architecture.md: QuestRunner.Run's catch ladder (the SampleBot's Quests.cs), cut into one handler per
+// Stage 51 of the architecture's migration: QuestRunner.Run's catch ladder (the SampleBot's Quests.cs), cut into one handler per
 // catch, moved verbatim, in the ladder's order: low life or too dangerous, an errand in town, a death, stuck; then the
 // stop, which the ladder let pass (its last catch took every exception but a stop), and the unexpected error, which is
 // no interrupt (the runner's own catch). The catches of an interrupt by name inside a handler are the ladder's nested

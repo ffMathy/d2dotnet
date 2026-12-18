@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md, section 5.3: the SampleBot's ICombat (Combat.cs) is the IAttackStrategy, without the
+// Stage 36 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's ICombat (Combat.cs) is the IAttackStrategy, without the
 // Bot parameter and without MeteorAt (the IPackOpener's). Departures from the plan's shape, and why: synchronous like every
 // step round it (stage 28's departure), so Attack, not AttackAsync; the choice is the skill itself (null for the left
 // skill, as ClassCombat.Choose gave it), not an AttackChoice record, as nothing else is chosen yet; and the members take

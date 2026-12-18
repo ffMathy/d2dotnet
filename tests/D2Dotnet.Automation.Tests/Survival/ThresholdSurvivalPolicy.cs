@@ -183,7 +183,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
             && !c.Carried.Any(i => i.Location == ItemLocation.Inventory && i.IsHealingPotion);
         // A caster nearly out of mana cannot fight back at all: mana before healing while life holds (at 1% mana with
         // life near 70% she drank healing, walked up to the High Council without a spell, and died).
-        // (Stage 42 of docs/architecture.md: a build that lives on mana, her profile's UsesMana, the class's built-in
+        // (Stage 42 of the architecture's migration: a build that lives on mana, her profile's UsesMana, the class's built-in
         // profile when the context does not say; was a Sorceress, a Necromancer or a Warlock.)
         var caster = c.UsesMana ?? CharacterProfileProvider.Default.For(c.Class).UsesMana;
         // A mana potion fills over a few seconds too: not another in the first 3. (Not its ManaPotion state: that stays
@@ -202,7 +202,7 @@ public sealed class ThresholdSurvivalPolicy(ThresholdOptions options, Func<Monst
         // Out of mana with nothing to drink for it: a caster cannot fight. With no monster near, mana comes back on its
         // own (wait for it); with monsters within 10 subtiles, back to town (the healer restores mana).
         if (need == PotionType.Mana && belt.FindPotion(PotionType.Mana) is null && belt.FindPotion(PotionType.Rejuvenation) is null
-            // (Stage 41 of docs/architecture.md: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
+            // (Stage 41 of the architecture's migration: a build that lives on mana, her profile's UsesMana; was a Sorceress only.)
             && mana < 5 && !c.Retreating && !isTown && caster
             // (One in the inventory is drunk below instead, unless she is beset.)
             && !(!beset && c.Carried.Any(i => i.Location == ItemLocation.Inventory && (i.IsManaPotion || i.IsRejuvenationPotion))))

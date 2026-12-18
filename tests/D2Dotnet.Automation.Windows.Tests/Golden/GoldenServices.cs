@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// The game's provider for a golden test (stage 69, step 21, of docs/architecture.md: was TestBot round a Bot): the
+/// The game's provider for a golden test (stage 69, step 21, of the architecture's migration: was TestBot round a Bot): the
 /// library's roles (<c>AddRoles</c>, a part of each test project's own: the library as it registers itself in
 /// D2Dotnet.Automation.Windows.Tests, the SampleBot's choices with it in SampleBot.Tests) and <c>AddWindowsGameInput</c>
 /// without a hook (the screen search, the clicks on units and the aim), over a reader that answers from a <see cref="ReplaySource"/> (no game process

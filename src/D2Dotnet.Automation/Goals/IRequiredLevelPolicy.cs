@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Activities;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 51 of docs/architecture.md, section 5.6: the level an activity needs, and what a try's end tells it. The SampleBot's
+// Stage 51 of the architecture's migration (.claude/rules/roles-and-registration.md): the level an activity needs, and what a try's end tells it. The SampleBot's
 // QuestRunner implemented it (the guide's boss level, the beatings and the hard tries, Quests.cs) until stage 52 moved
 // that into EscalatingLevelPolicy, the default.
 

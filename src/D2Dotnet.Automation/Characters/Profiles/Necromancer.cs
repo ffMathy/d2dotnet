@@ -13,7 +13,7 @@ public static partial class Profiles
     /// among the monsters blown up before each attack. [Preview] until a live run proves it (stage 45's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 45 of docs/architecture.md. Departures from section 6.2's row, and why: the attack table is today's list
+    /// (Stage 45 of the architecture's migration. Departures from section 6.2's row, and why: the attack table is today's list
     /// shape, Bone Spear then Teeth (the table takes the strongest with 4 points, so Teeth until Bone Spear has them),
     /// with no boss skill of its own; Bone Prison and Bone Wall are in the plan (Bone Prison is the guide's, and needs Bone
     /// Wall) but are not cast: a wall round a boss is a placement no role makes yet; Iron Maiden and Amplify Damage are in

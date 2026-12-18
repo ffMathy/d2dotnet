@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.World;
 
-/// <summary>The clock's waits on the game state (docs/architecture.md, section 5.1).</summary>
+/// <summary>The clock's waits on the game state (.claude/rules/roles-and-registration.md).</summary>
 public static class GameStateWaits
 {
     /// <summary>

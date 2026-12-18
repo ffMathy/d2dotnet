@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's QuestRunner's level wanted (its
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's QuestRunner's level wanted (its
 // IRequiredLevelPolicy.RequiredLevel, HardTryLevel) and what a flight counts (CountBossBeating, CountHardTry), moved
 // verbatim with their state (_beatenByBoss, _hardTries, _hardTriedAt, _bossTriedAt, _lastBeating, _bossLifeSeen). Kept by
 // quest as before: an activity says its quest through IQuestActivity (another is keyed by its LogName and has no guide

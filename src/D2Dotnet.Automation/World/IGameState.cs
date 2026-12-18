@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// Reads the running game (docs/architecture.md, section 5.1). Pure: no input, no screenshots, no reaction to what it
+/// Reads the running game (.claude/rules/roles-and-registration.md). Pure: no input, no screenshots, no reaction to what it
 /// reads (the reactions are the <see cref="IHeartbeat"/>'s guards).
 /// </summary>
 /// <remarks>

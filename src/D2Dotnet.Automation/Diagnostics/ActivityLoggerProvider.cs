@@ -2,7 +2,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Moved verbatim from the SampleBot's BotLogger<T>.Log (BotClock.cs) at stage 69 (step 1) of docs/architecture.md: the
+// Moved verbatim from the SampleBot's BotLogger<T>.Log (BotClock.cs) at stage 69 (step 1) of the architecture's migration: the
 // library's ILogger lines go to the bot's log as its own lines do, Information and up, the message alone, an
 // exception's message appended.
 

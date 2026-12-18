@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the check of Bot.Fight's loop between the fire and the curse (Bot.Fight.cs), moved
+// Stage 35 of the architecture's migration: the check of Bot.Fight's loop between the fire and the curse (Bot.Fight.cs), moved
 // verbatim. Not one of the plan's named tactics: it ends the fight where the loop ended it, so it is one of the chain, in
 // the same place.
 //

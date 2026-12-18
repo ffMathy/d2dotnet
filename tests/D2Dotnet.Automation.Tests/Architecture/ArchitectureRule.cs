@@ -3,7 +3,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// What the architecture tests share (docs/architecture.md, sections 2 and 12): the repository's sources, and the
+/// What the architecture tests share (.claude/rules/architecture.md): the repository's sources, and the
 /// report of a rule's offences. A rule starts report-only (stage 4): it prints what it finds and passes, so the
 /// migration can see what is left. It is switched to enforcing by its stage (<c>NoSwallowedInterruptsTests</c> at stage
 /// 51, <c>NoMutableStaticsTests</c> and <c>LayeringTests</c> at stage 69), from which an offence fails the test.

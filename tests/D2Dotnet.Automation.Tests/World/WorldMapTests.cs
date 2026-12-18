@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The act's map and the grid of her level (stage 69 of docs/architecture.md: Bot.Act and Bot.GridHere moved into
+/// The act's map and the grid of her level (stage 69 of the architecture's migration: Bot.Act and Bot.GridHere moved into
 /// ActMapCache and WorldGrid): an act generated only on a new act, seed or difficulty; the game's live collision read at
 /// most every 500 ms, and each room that differs from the map logged once.
 /// </summary>

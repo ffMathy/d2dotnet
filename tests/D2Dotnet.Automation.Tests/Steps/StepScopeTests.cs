@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
-/// <summary>Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): told, broken off, between steps, offered.</summary>
+/// <summary>Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): told, broken off, between steps, offered.</summary>
 public sealed class StepScopeTests
 {
     [Fact]

@@ -2,7 +2,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 
 /// <summary>
 /// What she is doing and why, for the panel, the watchdog and the log (replaces the static Bot.Step, Why, Because,
-/// Reasons, Where and _lastLog of the SampleBot; docs/architecture.md, sections 5.7 and 8.1). Thread-safe.
+/// Reasons, Where and _lastLog of the SampleBot; .claude/rules/roles-and-registration.md). Thread-safe.
 /// </summary>
 /// <remarks>
 /// Default <see cref="ActivityReporter"/>. Register one of your own before <c>AddD2Automation</c>, and every

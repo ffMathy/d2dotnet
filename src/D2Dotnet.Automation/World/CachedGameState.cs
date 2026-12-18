@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.World;
 
 /// <summary>
 /// The <see cref="IGameState"/> over a <see cref="GameReader"/>, caching each part for one generation of
-/// <see cref="GameStateGeneration"/> (stage 16 of docs/architecture.md). Each part is read through the reader's own
+/// <see cref="GameStateGeneration"/> (stage 16 of the architecture's migration). Each part is read through the reader's own
 /// public read (<see cref="GameReader.ReadMainPlayer"/>, <see cref="GameReader.ReadMonsters"/>...), so a recorder
 /// (<see cref="GameReader.Observer"/>) sees the same reads, and a replay (<see cref="GameReader.Source"/>) answers them.
 /// Thread-safe: a cached part is one immutable entry (its generation and value), replaced whole.

@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Steps.Commands;
 /// The default is Wolverine's in-process bus (D2Dotnet.Extensions.DependencyInjection's <c>AddCommands</c>), in its
 /// mediator mode: no queue, no transport, the handler run in the sender's flow, so the step's scope and the host's token
 /// go with it and an interrupt reaches the sender as thrown. A class that sends commands runs the action itself when none
-/// is registered. (A spike of docs/architecture/supervisor.md's proposal, 18 December 2026.)
+/// is registered. (A spike of .claude/rules/flow-and-interrupts.md's proposal, 18 December 2026.)
 /// </remarks>
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="ICommands"/></example>
 public interface ICommands

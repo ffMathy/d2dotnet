@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The automation's tests that need Windows and not the SampleBot (docs/architecture.md, section 12, stage 69): the golden
+    The automation's tests that need Windows and not the SampleBot (.claude/rules/architecture.md, stage 69): the golden
     tests over the library's provider (Golden/GoldenServices.cs: the window and the aim are D2Dotnet.Automation.Windows'),
     the class profiles', the input stack and the hook, the overlay (WinForms) and the diagnostic commands
     (D2Dotnet.Tools). The ones that need no Windows are in D2Dotnet.Automation.Tests (net10.0), the SampleBot's own in

@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 41 of docs/architecture.md: the class checks of combat and movement are the profile's. The Sorceress's values
+/// Stage 41 of the architecture's migration: the class checks of combat and movement are the profile's. The Sorceress's values
 /// are the old ones, written out here as the code had them.
 /// </summary>
 public sealed class ClassChecksTests

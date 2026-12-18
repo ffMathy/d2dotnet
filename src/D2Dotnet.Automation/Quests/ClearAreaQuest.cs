@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 54 of docs/architecture.md: the SampleBot's ClearAreaQuest (Quests.cs), moved verbatim onto QuestActivity: the
+// Stage 54 of the architecture's migration: the SampleBot's ClearAreaQuest (Quests.cs), moved verbatim onto QuestActivity: the
 // bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (bot.Act[area].Presets' NPC presets are
 // NpcPresets(), already in the world), Bot.Log the quest's logger, Boss.Fight the library's
 // BossFighter. Act 1's Den of Evil, Burial Grounds, Forgotten Tower and Andariel are it (Quests.Act1), and the later

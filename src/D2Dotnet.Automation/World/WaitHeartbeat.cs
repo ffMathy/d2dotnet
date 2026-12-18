@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// The heartbeat a clock wait beats (stage 23 of docs/architecture.md: <see cref="ClockOptions.BeatOnWait"/>), over the
+/// The heartbeat a clock wait beats (stage 23 of the architecture's migration: <see cref="ClockOptions.BeatOnWait"/>), over the
 /// bot's own <see cref="Heartbeat"/>, so a beat at a wait is the beat a read of the player makes (the same guards, the
 /// same <see cref="IHeartbeat.LastBeat"/>), with the two cases a wait meets that a read of the player does not:
 /// <list type="bullet">

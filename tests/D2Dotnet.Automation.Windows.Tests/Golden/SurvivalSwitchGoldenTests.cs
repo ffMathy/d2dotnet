@@ -8,7 +8,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 25 of docs/architecture.md: the survival switch. Over every recorded moment, with her life and mana set to
+/// Stage 25 of the architecture's migration: the survival switch. Over every recorded moment, with her life and mana set to
 /// levels round each threshold and her life steady, falling fast (seen at 90% a moment before) or under a poison and a
 /// dangerous curse, the policy's decisions are the ones pinned in <c>Golden/Survival.txt</c> (pinned anew on 2026-12-14 for the
 /// potion controllers; the points lost and needed a second are left out of it, as they go with the milliseconds from one check

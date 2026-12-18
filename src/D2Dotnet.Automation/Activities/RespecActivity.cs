@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 54 of docs/architecture.md: the SampleBot's RespecQuest (Quests.cs), moved verbatim onto QuestActivity: the
+// Stage 54 of the architecture's migration: the SampleBot's RespecQuest (Quests.cs), moved verbatim onto QuestActivity: the
 // bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (Shop.ChooseOptionByKeys, bot.Input.PressKey,
 // CloseDialog and Failure), the static BotStores.QuestProgress the IQuestProgressStore given, DateTime the
 // services' clock. Interop.VkReturn is the library's VirtualKeys.Return.
@@ -39,7 +39,7 @@ public sealed class RespecActivity : QuestActivity
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1DenOfEvil;
 
-    // Stage 42 of docs/architecture.md: the gate is her profile's RespecTrigger (the Fire Sorceress's: the Den of Evil's
+    // Stage 42 of the architecture's migration: the gate is her profile's RespecTrigger (the Fire Sorceress's: the Den of Evil's
     // reward, Energy above 45), not a Sorceress's Energy alone; a build without one never respecs, as no other class did.
     // (Only the Den of Evil's reward is taken here: Akara's reset is the only one this quest knows.)
     /// <inheritdoc/>

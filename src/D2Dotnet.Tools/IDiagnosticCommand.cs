@@ -1,7 +1,7 @@
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// One diagnostic of the <c>d2dotnet</c> tool (docs/architecture.md, stage 66): a look at the game's files, its
+/// One diagnostic of the <c>d2dotnet</c> tool (.claude/rules/design.md, stage 66): a look at the game's files, its
 /// generated maps or the running game, run by its name's words (<c>d2dotnet probe stats</c>).
 /// </summary>
 public interface IDiagnosticCommand

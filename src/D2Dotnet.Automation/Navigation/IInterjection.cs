@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md, section 5.5: the chores WalkToCore ran inline at each step (the fight on the way,
+// Stage 30 of the architecture's migration (.claude/rules/roles-and-registration.md): the chores WalkToCore ran inline at each step (the fight on the way,
 // the pick-up, the chests and shrines, the belt) are interjections, run by the InterjectionRunner in the same order and
 // at the same point. Synchronous like every step round them (stage 28's departure), so Run, not RunAsync.
 // Stage 61: RunAsync, as section 5.5 has it, now that the walk that runs them is asynchronous.
@@ -26,7 +26,7 @@ public interface IInterjection
     Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IInterjection"/> as a routine: a mark before each of its steps (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IInterjection"/> as a routine: a mark before each of its steps (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IInterjection"/> shipped, so its routine is this interface's. The <see cref="InterjectionRunner"/> nests
 /// <see cref="Run"/> into the walk's own routine, so the panel's tree shows the errand under the walk ("picking up on the way")

@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Farming;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 51 of docs/architecture.md, section 5.6: a goal lists its activities in priority order, a selector picks the next
+// Stage 51 of the architecture's migration (.claude/rules/roles-and-registration.md): a goal lists its activities in priority order, a selector picks the next
 // one with a reason. PriorityActivitySelector is the SampleBot's QuestRunner.Next (Quests.cs), moved verbatim: the first
 // candidate not done, asked twice over (see Next). Levelling first is not the selector's: the runner
 // asks for the level after the town chores (as QuestRunner.Run did); gold farming is the first of the list.

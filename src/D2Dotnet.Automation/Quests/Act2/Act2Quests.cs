@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Items;
 
 namespace D2Dotnet.Automation.Quests.Act2;
 
-// Stage 55 of docs/architecture.md: Act 2's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order: Radament,
+// Stage 55 of the architecture's migration: Act 2's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order: Radament,
 // the three pieces of the Horadric Staff and the staff, the Summoner (and with him the Canyon of the Magi), the true tomb
 // and Duriel, the act's rewards and waypoints, then by boat to Act 3. The CompleteAct goal of stage 57 builds on it.
 

@@ -4,7 +4,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 34 of docs/architecture.md: the SampleBot's Bot.WayToClearShot, CastRange and MissileHalfWidth (Bot.Fight.cs),
+// Stage 34 of the architecture's migration: the SampleBot's Bot.WayToClearShot, CastRange and MissileHalfWidth (Bot.Fight.cs),
 // moved verbatim with their comments. The fire on the ground is the HazardService's, the monster in the way the
 // MonsterQueries', the difficulty the act's as last generated (was Bot._act, through the seam; the IActMap's since stage 69).
 // Departure: not section 5.4's IPositioning, which takes stage 35's FightContext.
@@ -30,7 +30,7 @@ public sealed class RangedPositioning : IPositioning
         (_hazards, _player, _acts, _monsters) = (hazards, player, acts, monsters);
     }
 
-    // (Stage 43 of docs/architecture.md: the IPositioning of a ranged build, answered from the clear shot below; the
+    // (Stage 43 of the architecture's migration: the IPositioning of a ranged build, answered from the clear shot below; the
     // fight's tactics still ask WayToClearShot itself.)
 
     /// <summary>How far she casts with the skill she would use on the target (<see cref="CastReach"/>); null: <see cref="CastRange"/>.</summary>

@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot: what a town visit begins and ends with,
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot: what a town visit begins and ends with,
 // TownChores' (her corpse in town and its pick-up, the quick visit announced, the close of a visit, the old Run's finally)
 // and, with whether she is in her act's town, the ILegacyTown seam's, which the bot implemented. What they asked of the bot
 // is given to it: the reader, her corpse's recovery and the town's roles (her, the act's town, the dialog and the panels

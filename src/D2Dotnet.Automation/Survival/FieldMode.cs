@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 69 (step 5) of docs/architecture.md: the field's mode, which the SampleBot kept on its Bot (NoPotions, set by the
+// Stage 69 (step 5) of the architecture's migration: the field's mode, which the SampleBot kept on its Bot (NoPotions, set by the
 // goal runner for a funds activity and by the gold farm run, Farming.FarmingMode) and on its funds requests (Funds.Farming, which
 // Bot.RepairsAffordable read). The farming flag lives here, in L3, because the town's RepairService (L3) reads it and the
 // FundsRequests (Farming, L4) cannot be read from below: the FundsRequests sets it as its own Farming changes.

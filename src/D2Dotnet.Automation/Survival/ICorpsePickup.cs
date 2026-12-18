@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 69 (step 7) of docs/architecture.md: the pickup the corpse's recovery asked of the SampleBot's bot through
+// Stage 69 (step 7) of the architecture's migration: the pickup the corpse's recovery asked of the SampleBot's bot through
 // ILegacyDeath (Bot.PickUpCorpseAsync, the CorpsePickup's since step 5). A role, so the recovery takes the pickup late
 // (Lazy: the pickup tells the recovery when the corpse is picked up) and its tests a fake of it.
 

@@ -8,7 +8,7 @@ namespace D2Dotnet.Overlay;
 /// <see cref="Walker"/> is taking her) and the teleports' (<see cref="TeleportPlanner.Route"/>).
 /// </summary>
 /// <remarks>
-/// Stage 69 (step 21) of docs/architecture.md: was the SampleBot's BotRouteSource over its Bot, which forwarded to these.
+/// Stage 69 (step 21) of the architecture's migration: was the SampleBot's BotRouteSource over its Bot, which forwarded to these.
 /// <c>AddOverlay</c> uses it where the automation is registered and no other <see cref="IRouteSource"/> is.
 /// </remarks>
 public sealed class WalkRouteSource : IRouteSource

@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 69 (step 11) of docs/architecture.md: the chests and shrines on the way the walk's errand asked of the SampleBot's
+// Stage 69 (step 11) of the architecture's migration: the chests and shrines on the way the walk's errand asked of the SampleBot's
 // bot through ILegacyWalk.UseNearbyObjectsAsync (the ShrineUser's). A role, so the walk's tests note them rather than use them.
 
 /// <summary>Opens the chests and uses the shrines near her.</summary>

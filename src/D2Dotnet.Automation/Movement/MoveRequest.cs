@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 29 of docs/architecture.md: the shapes the copies of "teleport, else walk" took, as one request. The fire and
+// Stage 29 of the architecture's migration: the shapes the copies of "teleport, else walk" took, as one request. The fire and
 // lightning dodges flee (a teleport with the fight's mana too, else a straight run); the boss kite teleports far off but
 // walks only to the near spot; the step back from a pack hops only when the way is longer than 4 steps; the way to a clear
 // shot and round a wall walk first and teleport only when the walk did not get her there.

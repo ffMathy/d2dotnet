@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 53 of docs/architecture.md: the quest shapes. QuestActivity's template (the quest items kept before the quest's
+/// Stage 53 of the architecture's migration: the quest shapes. QuestActivity's template (the quest items kept before the quest's
 /// steps; the old IQuest's defaults; the goal met from the quest log), QuestSteps' shapes (Travel, Locate, ClearAround,
 /// Interact, PickUp, FetchFrom merging FetchQuestItem, KhalimPartQuest and Act3.FetchFrom, VisitAllPresets as Terror's
 /// End's seals, Transmute, KillBoss, TakeObjectPortal, DeliverTo) and the quest weapon worn for a moment (WieldScope,

@@ -18,7 +18,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// Stage 35 of docs/architecture.md: the fight of one monster (<see cref="FightEngine"/>, its
+/// Stage 35 of the architecture's migration: the fight of one monster (<see cref="FightEngine"/>, its
 /// <see cref="FightSession"/> and <see cref="FightContext"/>) and its first tactics, moved out of the SampleBot's
 /// Bot.Fight: <see cref="LightningDodge"/>, <see cref="FireStep"/>, <see cref="ImmuneTarget"/>,
 /// <see cref="CurseEvasion"/>, <see cref="SummonerPriority"/>, <see cref="BossKite"/>, <see cref="DiabloBeamDodge"/>

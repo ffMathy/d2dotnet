@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 69 (step 20) of docs/architecture.md: the aim's calibration the goal's first preparation asks (was
+// Stage 69 (step 20) of the architecture's migration: the aim's calibration the goal's first preparation asks (was
 // Bot.Calibrate). The Windows implementation is D2Dotnet.Automation.Windows.GameWindowAim, which this OS-neutral project
 // cannot name.
 

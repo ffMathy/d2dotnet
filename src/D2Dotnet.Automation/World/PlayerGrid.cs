@@ -3,7 +3,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 69 of docs/architecture.md (step 8): the ILegacyMovement seam's GridHere and StallFlags, which the SampleBot's Bot
+// Stage 69 of the architecture's migration (step 8): the ILegacyMovement seam's GridHere and StallFlags, which the SampleBot's Bot
 // answered as WorldGrid.GridHere(Player().Area) and WorldGrid.StallFlags(Player().Area, from, to): the level she stands
 // in read afresh through the heartbeat, then the WorldGrid's grid of it. A role of its own (IPlayerGrid) so the
 // movement's, the navigation's and the interaction's tests give a grid without the game's files the WorldGrid's act map

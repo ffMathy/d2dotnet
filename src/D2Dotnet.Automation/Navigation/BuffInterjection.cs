@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 43 of docs/architecture.md, section 6.5: the Buffs interjection. At each step of a walk it asks whether one of
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): the Buffs interjection. At each step of a walk it asks whether one of
 // her buffs is missing (it lapsed, or she arrived in an area without it) or one of her summons is down with no enemy
 // near, and puts them back. After the fight on the way (100), before the pick-up (200): a buff is worth more than an
 // item. A build without buffs or summons (every built-in one before Frozen Armor) is never interrupted.
@@ -19,7 +19,7 @@ public sealed class BuffInterjection : IInterjectionSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

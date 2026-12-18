@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// Stage 18 of docs/architecture.md: units are clicked through an <see cref="IUnitTargeter"/>. With the hook in the
+/// Stage 18 of the architecture's migration: units are clicked through an <see cref="IUnitTargeter"/>. With the hook in the
 /// game that is <see cref="MemoryUnitTargeter"/> (was ClickTargets.Interact), and nothing that searches the screen can
 /// be resolved (principle 5); without one, <see cref="ScreenSearchTargeter"/> (was ClickTargets.Click's search). Since
 /// stage 69 (step 2) ClickTargets is <see cref="UnitClicks"/>, registered with them by <c>AddWindowsGameInput</c>.

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 53 of docs/architecture.md, section 8.2: the SampleBot's static Act3.OldWeapon (the weapon Khalim's Will or the
+// Stage 53 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's static Act3.OldWeapon (the weapon Khalim's Will or the
 // Hellforge Hammer replaced, worn again after the orb or the forge) becomes the WieldScope that EquipmentService.Wield
 // returns; the weapon's unit id is also kept in an IWieldStore, so a restart mid-quest still puts it back. The clicks
 // themselves (Act3.WearInHand, WearOldWeapon) stayed the SampleBot's behind ILegacyEquipment until stage 69.

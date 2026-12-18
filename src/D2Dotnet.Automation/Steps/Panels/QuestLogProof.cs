@@ -3,7 +3,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Stage 69 (step 3) of docs/architecture.md: the SampleBot's Bot.ProofQuestLog (Bot.Diagnostics.cs) moved here
+// Stage 69 (step 3) of the architecture's migration: the SampleBot's Bot.ProofQuestLog (Bot.Diagnostics.cs) moved here
 // verbatim. It presses a key and waits, which the cross-cutting diagnostics may not (they use only L1), so it is a
 // step over the panels, taking its pictures through the screenshots and the trail.
 

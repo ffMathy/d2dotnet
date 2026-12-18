@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The overlay over the game (docs/architecture.md, section 3.1; stage 68 of section 12.2): a layered, click-through
+    The overlay over the game (.claude/rules/projects-and-layers.md; stage 68 of section 12.2): a layered, click-through
     window owned by the game's (LayeredOverlayWindow), drawn by the OverlayRenderer from a scene the contributors fill
     each frame (WorldMarkers, MovementTrace, ActQuests, EventFeed, CharacterPanel), fed by the automation's events and
     the game's state. Moved from the SampleBot's Overlay.cs.

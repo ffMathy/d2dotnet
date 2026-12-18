@@ -2,7 +2,7 @@ namespace D2Dotnet.Overlay;
 
 /// <summary>
 /// A value read again at most once per <see cref="Interval"/> (the monsters ten times a second, the character and the
-/// quests once a second), shared by the contributors (docs/architecture.md, section 8.1). The read is given the last
+/// quests once a second), shared by the contributors (.claude/rules/state-lifetimes.md). The read is given the last
 /// value, which it may keep (a read while the game loads). Not thread-safe: one contributor's, on the overlay's thread.
 /// </summary>
 /// <typeparam name="T">The value.</typeparam>

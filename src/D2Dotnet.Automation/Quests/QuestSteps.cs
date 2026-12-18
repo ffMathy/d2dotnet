@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 53 of docs/architecture.md, section 4.3: the common shapes of the quests, as a chain of steps. It replaces the three
+// Stage 53 of the architecture's migration (.claude/rules/roles-and-registration.md): the common shapes of the quests, as a chain of steps. It replaces the three
 // copies of fetch-from-a-container (the SampleBot's FetchQuestItem in QuestsAct2.cs, KhalimPartQuest and Act3.FetchFrom in
 // QuestsAct3.cs: FetchFrom below is the three merged) and the hand-written visit-every-preset loop (Terror's End's seals
 // in QuestsAct4.cs: VisitAllPresets). Each step is the calls those quests made, in their order, with their reaches and
@@ -249,7 +249,7 @@ public sealed partial class QuestSteps
     public Task RunAsync(CancellationToken cancellationToken = default) => _bot.Runner.RunAsync(Run(), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// The chain as one routine (docs/architecture/supervisor.md 7.4): each step nested in turn, what it does (the journey,
+    /// The chain as one routine (.claude/rules/flow-and-interrupts.md): each step nested in turn, what it does (the journey,
     /// the walk, the fights, the clicks, the talks) shown under the quest's task; then a weapon still wielded put back.
     /// </summary>
     public Routine Run() => Routines.Do("", RunCore);

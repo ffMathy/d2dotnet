@@ -29,7 +29,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>
-/// Stage 52 of docs/architecture.md: the levelling, the funds and the farm runs, moved out of the SampleBot's QuestRunner,
+/// Stage 52 of the architecture's migration: the levelling, the funds and the farm runs, moved out of the SampleBot's QuestRunner,
 /// GoldFarmQuest and CountessRunesQuest. The level wanted (EscalatingLevelPolicy: the guide's boss level, raised every
 /// second beating by the boss, a level more every third hard try, the 60 s debounce, the 2% boss-progress rule, gold
 /// farming's flights not counted, the levelling's flights to the area memory); the guide (GuideLevellingPlan); the area

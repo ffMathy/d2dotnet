@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 /// <summary>
 /// <see cref="GameWindowAim.AimHeightFor"/> (was <c>Bot.AimHeightFor</c>, moved at stage 69's step 2; the probe is used
 /// only without the input hook): a kind of monster not found under the cursor at any height is looked for again on its
-/// next attacks, three in all, before it is kept low (stage 6c of docs/architecture.md; it was kept low after the first
+/// next attacks, three in all, before it is kept low (stage 6c of the architecture's migration; it was kept low after the first
 /// miss).
 /// </summary>
 public sealed class AimHeightTests

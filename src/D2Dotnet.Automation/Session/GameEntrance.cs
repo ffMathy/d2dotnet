@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Session;
 
-// Stage 69 (step 22) of docs/architecture.md: the run's way into a game, moved verbatim from the SampleBot's
+// Stage 69 (step 22) of the architecture's migration: the run's way into a game, moved verbatim from the SampleBot's
 // GoalHost.Run.cs (Program.cs's until stage 65) with its comments: the title screen, the offline character selected with
 // its pictures, the start from the character selection, the not-in-a-game and the online checks. What it plays on (the
 // window, its input) is asked of the IGameEntryWindows, so that it is OS-neutral; its console lines go through a writer.

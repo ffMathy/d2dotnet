@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Characters;
 // The Sorceress's build (Profiles.cs tells where the tables came from).
 public static partial class Profiles
 {
-    // (Stage 41 of docs/architecture.md: HazardService's OwnFire, the same names, matched ignoring case as before.
+    // (Stage 41 of the architecture's migration: HazardService's OwnFire, the same names, matched ignoring case as before.
     // First: the profiles below are built from it, and statics are set in the order they are written.)
     private static readonly IReadOnlyList<string> SorceressGroundFire = ["firewall", "firewallmaker", "blaze", "meteorfire"];
 

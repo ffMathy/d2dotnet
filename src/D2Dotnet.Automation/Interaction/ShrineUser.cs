@@ -12,7 +12,7 @@ using System.Runtime.CompilerServices;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the SampleBot's Bot.UseNearbyObjects (Bot.Objects.cs), the chests and shrines near
+// Stage 33 of the architecture's migration: the SampleBot's Bot.UseNearbyObjects (Bot.Objects.cs), the chests and shrines near
 // her, with the objects used already (_usedObjects) and the reaches (Bot.ObjectReach, ShrineReach), moved verbatim with
 // their comments. The click is the ObjectInteractor's, what a chest drops the LootCollector's. The walk's
 // ShrineAndChestInterjection runs it (stage 69, step 11: through INearbyObjects, which this implements; was the seam
@@ -28,7 +28,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -196,7 +196,7 @@ public sealed class ShrineUser : INearbyObjects, IObjectReach
         // of a day's runs gave her nothing). Then the drop waited for, counted from the lid, not from the click.
         // (2026-12-16: opening chests, monsters took her dangerously low: from the click until the drop is in, a peril breaks
         // it off, and the fight or the flight comes first.)
-        // The opening is a routine (docs/architecture/supervisor.md, 7.4): the peril is asked at each of its marks and by the
+        // The opening is a routine (.claude/rules/flow-and-interrupts.md): the peril is asked at each of its marks and by the
         // wait for the lid, and the opening stops at the next mark once it has said why.
         var breakOff = Peril?.BreakOff(_player.Player, Now, () => !_walk.Retreating && Beset(_player.Player(), _player.Player().Position, 8));
         var opened = new StrongBox<bool>(true);

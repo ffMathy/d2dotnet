@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Steps;
 
 /// <summary>
-/// Stage 19 of docs/architecture.md: the hook no longer leaks through the input. <see cref="IGameInput"/> has no
+/// Stage 19 of the architecture's migration: the hook no longer leaks through the input. <see cref="IGameInput"/> has no
 /// <c>Hook</c>; code that needs the hover takes <see cref="IUnitTargeter"/>, the aim or Shift <see cref="IInputHook"/>
 /// (narrowed to section 5.2's aim, Shift and blocked calls), and a write into the game
 /// <see cref="IProcessMemoryWriter"/> (the hook's <see cref="InputHook.Memory"/>).

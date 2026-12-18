@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 26 of docs/architecture.md: the SampleBot's CorpseGuard (the marker, the gear remembered, the check after a
+// Stage 26 of the architecture's migration: the SampleBot's CorpseGuard (the marker, the gear remembered, the check after a
 // pickup), moved verbatim over the ICorpseStore (corpse-pending.txt and gear.txt, still one for the bot, not per
 // character: that fix is its own behaviour: commit, section 8.2). The recovery at the start of a run is DeathRecovery's
 // (it needs the new game); the pickup itself was still the SampleBot's then (Bot.PickUpCorpse: a walk and a click).
@@ -17,7 +17,7 @@ namespace D2Dotnet.Automation.Survival;
 // corpse is picked up), the failure the ProofTrail's (Bot.Failure forwarded to it).
 
 /// <summary>
-/// Never losing the gear on her corpse (docs/architecture.md, section 5.4). A death leaves a marker on disk (when, where,
+/// Never losing the gear on her corpse (.claude/rules/roles-and-registration.md). A death leaves a marker on disk (when, where,
 /// and the gear she wore), so a run stopped or killed while the corpse lies anywhere is caught by the next one; after a
 /// pickup her gear is checked against what she wore.
 /// </summary>

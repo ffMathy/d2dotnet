@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>
-/// Stage 51 of docs/architecture.md: the goal runner (QuestRunner.Run moved) and its selector (QuestRunner.Next): the first
+/// Stage 51 of the architecture's migration: the goal runner (QuestRunner.Run moved) and its selector (QuestRunner.Next): the first
 /// activity not done and ready, asked twice over, with its reason; the catch ladder's handlers in order (low life or too
 /// dangerous out of the game, an errand to town and the same activity again, a death brought back, stuck three times in a
 /// row a new game, a stop goes on, an unexpected error out of the game and the fifth in ten minutes goes on); the

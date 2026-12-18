@@ -77,7 +77,7 @@ public sealed record VitalDemand
 }
 
 /// <summary>
-/// The potion controller of one vital (docs/architecture.md, section 5.4): follows the readings of the last seconds and the
+/// The potion controller of one vital (.claude/rules/roles-and-registration.md): follows the readings of the last seconds and the
 /// potions drunk through a <see cref="PidController"/>, and says how many points a second she needs. Pure: the same readings
 /// give the same answer, and the readings are forgotten on a new game, an area load and a death (<see cref="VitalsHistory"/>).
 /// </summary>

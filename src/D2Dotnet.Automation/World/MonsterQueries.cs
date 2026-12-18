@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 34 of docs/architecture.md: the SampleBot's monster reads (Bot.Monsters.cs: Enemies, LowExperienceGap,
+// Stage 34 of the architecture's migration: the SampleBot's monster reads (Bot.Monsters.cs: Enemies, LowExperienceGap,
 // DrainsMana, AttackUsesMana, GivesExperience, ShocksWhenHit, IsImmune, IsDeadly, DeadlyBelowLevel, Resistance,
 // SummonerReach, IsSummoner, InTheWay), moved verbatim with their comments. What they asked of the bot (the act's
 // difficulty, the class's attack) was the seam ILegacyCombat; the bot's members forwarded here. The aim heights and the

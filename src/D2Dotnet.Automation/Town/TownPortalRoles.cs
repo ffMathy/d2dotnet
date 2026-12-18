@@ -11,7 +11,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 13) of docs/architecture.md: what the town portals borrowed from the SampleBot's bot through the
+// Stage 69 (step 13) of the architecture's migration: what the town portals borrowed from the SampleBot's bot through the
 // ILegacyTownPortal seam, now the roles that do it, handed to the TownPortalService together (as WalkerRoles are to the
 // walk). The portals sit in a cycle (the survival check goes home by portal, the object click walks, the fight and the
 // teleport move): those edges are Lazy, so no role is made before the portals it takes.

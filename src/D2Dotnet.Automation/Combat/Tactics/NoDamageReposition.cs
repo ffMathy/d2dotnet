@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the casts that do nothing, of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: the casts that do nothing, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the walk was the seam's (Bot.MoveTo), the time the clock's. Its life
 // falling is noted (and the fight put off) on every tick that reaches it, as the old loop did, and passes on.
 // Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the

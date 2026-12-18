@@ -6,7 +6,7 @@ using Microsoft.Extensions.Hosting;
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// The Generic Host of stage 65 (docs/architecture.md, section 9): the SampleBot's options are bound from the
+/// The Generic Host of stage 65 (.claude/rules/projects-and-layers.md): the SampleBot's options are bound from the
 /// configuration with the old flag names, the run's exit codes, and (the library's since stage 69, step 22) the watchers
 /// started with the bot in their order. And its size.
 /// </summary>

@@ -1,4 +1,4 @@
-// The generated maps (stage 66 of docs/architecture.md): the SampleBot's offline probes D2_ACTMAP, D2_LEVELMAP, D2_ROOMS,
+// The generated maps (stage 66 of the architecture's migration): the SampleBot's offline probes D2_ACTMAP, D2_LEVELMAP, D2_ROOMS,
 // D2_RAW, D2_PRESETS and D2_ACT2, moved verbatim from Program.cs (GoalHost.Run.cs at stage 65) with their comments; the
 // environment variable's value is the command's argument, D2_SEED the option --seed, the console the context's output.
 using D2Dotnet.Game;

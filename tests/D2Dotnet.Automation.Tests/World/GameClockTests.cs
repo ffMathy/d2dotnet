@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The game clock of stage 15 of docs/architecture.md: a wait lasts what it was asked on the clock's time (a fake one
+/// The game clock of stage 15 of the architecture's migration: a wait lasts what it was asked on the clock's time (a fake one
 /// the test moves), is seen on its thread while it runs, is measured when it ends (an Idle line at Debug for a wait of
 /// 200 ms or more, a Slow line when it overran by more than 200 ms), observes cancellation, and on the system's clock
 /// is the same wait as Thread.Sleep (also its exception for a negative duration). The SampleBot waits only through it.

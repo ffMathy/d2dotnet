@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 37 of docs/architecture.md: one visit's context (section 5.4), the state the visit keeps between visits
+// Stage 37 of the architecture's migration: one visit's context (section 5.4), the state the visit keeps between visits
 // (TownVisitState, section 8.3: TownChores' statics of the mercenary's kind and death), and what a visit ran.
 
 /// <summary>A step of a visit as it went: the task, what it did, and why it ran or not.</summary>

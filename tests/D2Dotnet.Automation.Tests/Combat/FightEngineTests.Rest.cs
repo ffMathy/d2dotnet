@@ -15,7 +15,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Combat;
 
 /// <summary>
-/// Stage 36 of docs/architecture.md: the rest of the old fight loop (the SampleBot's LegacyFightTail) split into its
+/// Stage 36 of the architecture's migration: the rest of the old fight loop (the SampleBot's LegacyFightTail) split into its
 /// rules, each checked as the old loop had it (the same limits, spots, lines and counts): <see cref="PressingAttacker"/>,
 /// <see cref="DoorOnLine"/>, <see cref="LineOfSight"/>, <see cref="Approach"/>, <see cref="Kite"/>,
 /// <see cref="ArmsLengthAttacker"/>, <see cref="ClearLine"/>, <see cref="NoDamageReposition"/>,

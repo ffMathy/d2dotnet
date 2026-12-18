@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 69 (step 12) of docs/architecture.md: the object click the doors, the levers and trap doors over warps, the
+// Stage 69 (step 12) of the architecture's migration: the object click the doors, the levers and trap doors over warps, the
 // waypoints, the Arcane Sanctuary's portal and the red portals asked of the SampleBot's bot through
 // ILegacyNavigation.UseObjectAsync (the ObjectInteractor's). A role, so they take it late (Lazy: the walk opens doors with
 // it, and it walks) and their tests note the click rather than walk up to the object.
@@ -45,7 +45,7 @@ public interface IObjectUse
     }
 }
 
-/// <summary>An <see cref="IObjectUse"/> whose use of an object is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IObjectUse"/> whose use of an object is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IObjectUse"/> shipped, so the routine is this interface's (the <see cref="ObjectInteractor"/> is one). What
 /// uses an object as part of something bigger (a door on the way, a portal) nests it through <see cref="ObjectUses.Use"/>.

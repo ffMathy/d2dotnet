@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
-// Stage 62 of docs/architecture.md: the fight is asynchronous. The tick awaits each tactic in its order and hands it the
+// Stage 62 of the architecture's migration: the fight is asynchronous. The tick awaits each tactic in its order and hands it the
 // fight's token; a tactic that awaits ends the tick before the next is asked, as one that acted did; a cancelled fight
 // ends at its first wait; the attack's hooks before the aim are awaited in turn, the first that casts ending them.
 public sealed partial class FightEngineTests

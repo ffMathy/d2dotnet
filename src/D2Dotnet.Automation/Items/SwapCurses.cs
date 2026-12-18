@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 47 of docs/architecture.md: the Lower Resist wand rule (section 5.9's "Lower Resist wand" for the Amazon). The
+// Stage 47 of the architecture's migration: the Lower Resist wand rule (section 5.9's "Lower Resist wand" for the Amazon). The
 // research (Maxroll's leveling guides): a Wand of Lower Resistance bought from Akara or Drognan in Nightmare at levels 30
 // to 35, kept on the weapon swap, its charges cast at a monster the build's element does not hurt. Here as a rule over the
 // profile: a curse of its immunity fallback she has no points in is wanted on the swap, from Nightmare and level 30; a

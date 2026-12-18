@@ -6,7 +6,7 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.World;
 
 /// <summary>
-/// Stage 22 of docs/architecture.md: the shop, the waypoint panel, the NPC menu, the orifice's panel and the cube's
+/// Stage 22 of the architecture's migration: the shop, the waypoint panel, the NPC menu, the orifice's panel and the cube's
 /// panel in <c>D2Dotnet.Automation.Steps.Panels</c>. The layout holds the numbers Shop.cs, Bot.Waypoints.cs,
 /// QuestsAct2.cs and QuestsAct3.cs held; the clicks land where they landed and wait as long, under their callers' names;
 /// the waypoint panel's tab and row come from <see cref="Areas.Waypoints"/> as they came from levels.txt.

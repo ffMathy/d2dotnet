@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay.Contributors;
 
-// Moved from GoalHost.Run.cs (Overlay.Me, Overlay.Enemies and their InClient) at stage 68 of docs/architecture.md. The
+// Moved from GoalHost.Run.cs (Overlay.Me, Overlay.Enemies and their InClient) at stage 68 of the architecture's migration. The
 // monsters are the bot's Enemies(me.Position, 30) (MonsterQueries.Enemies), read from the overlay's own game state.
 
 /// <summary>

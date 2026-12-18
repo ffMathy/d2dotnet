@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.LevelUp and LevelUpUntil (Quests.cs), moved
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's QuestRunner.LevelUp and LevelUpUntil (Quests.cs), moved
 // verbatim, with the levelling state the level policy reads (_levelling, _levellingIn) and the areas explored in this game.
 // Departure, and why: the goal runner still calls it (through Goals.IActivityPreparation.LevelUpAsync) after the town chores (Prepare),
 // as QuestRunner.Run did; putting it first in the selector would run it before them (a behaviour change for its own
@@ -45,7 +45,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_roles.Reporter); init => _runner = value; }
@@ -155,7 +155,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         Runner.RunAsync(LevelUp(level), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// The levelling until her level is <paramref name="level"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark
+    /// The levelling until her level is <paramref name="level"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark
     /// at the start of each round (the errands, the choice of an area, the trip there, the points spent), where it may be
     /// stopped cleanly.
     /// </summary>
@@ -222,8 +222,8 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         LevellingIn = null; // levelled: no area to blame any more
     }
 
-    // One trip of a round, as marks between its parts (the way there, the clearing, a lair's boss: docs/architecture/
-    // supervisor.md 7.4): to the area and through it, its experience counted. drivenOut is set when a danger drove her out
+    // One trip of a round, as marks between its parts (the way there, the clearing, a lair's boss: .claude/rules/
+    // flow-and-interrupts.md): to the area and through it, its experience counted. drivenOut is set when a danger drove her out
     // (out by portal, and the area is done for this game).
     private async Task TripAsync(AreaId area, int level, StrongBox<bool> drivenOut,
         CancellationToken cancellationToken)

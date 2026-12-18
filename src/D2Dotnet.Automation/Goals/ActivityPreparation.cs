@@ -24,7 +24,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 69 (step 20) of docs/architecture.md: the SampleBot's QuestRunner's ILegacyGoalRunner members (QuestRunner.Run's
+// Stage 69 (step 20) of the architecture's migration: the SampleBot's QuestRunner's ILegacyGoalRunner members (QuestRunner.Run's
 // loop body round each try, Quests.cs, behind the seam since stage 51), with ReadBooksAsync, CollectRewardsAsync and their
 // state, moved verbatim with their comments. What it asked of the Bot is the ActivityPreparationRoles; Bot.Log is the
 // logger, in the same words; the waits keep their names. Departure, and why: the town visit is asked of the ITownVisits,
@@ -241,7 +241,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
     public Task PrepareAsync(IActivity activity, bool choresDone, CancellationToken cancellationToken = default) =>
         Runner.RunAsync(Prepare(activity, choresDone), cancellationToken: cancellationToken);
 
-    /// <summary>Runs the preparation's routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    /// <summary>Runs the preparation's routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
 
     private RoutineRunner? _runner;

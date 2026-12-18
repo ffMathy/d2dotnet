@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// What a command that plays the game works with (stage 67 of docs/architecture.md): the <see cref="GameAgent"/> of the
+/// What a command that plays the game works with (stage 67 of the architecture's migration): the <see cref="GameAgent"/> of the
 /// game she is in (L4: travel, the NPCs, fights, the town, the quests), the reader, the clock every wait goes through,
 /// her level's walkable grid, the gear's judgements, the screenshot, and the game's services (the input, the window,
 /// the process). It is made from the game's provider (<see cref="From"/>; until stage 69's step 21 round the

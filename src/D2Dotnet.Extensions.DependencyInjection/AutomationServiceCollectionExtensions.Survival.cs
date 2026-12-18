@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the potions, the upkeep, the retreat, the town portals, the death and the
+// Stage 69 (step 21) of the architecture's migration: the potions, the upkeep, the retreat, the town portals, the death and the
 // session, as the SampleBot's Bot.Survival.cs, Bot.SurvivalCheck.cs, Bot.Portals.cs and Bot.Session.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {
@@ -40,7 +40,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SurvivalCheck(sp.Get<ISurvivalPolicy>(), sp.Get<PotionDrinker>(), sp.Get<VitalsHistory>(), sp.Get<SurvivalContextReader>(),
             sp.ReadHer(), sp.Get<MonsterQueries>(), sp.Get<SceneDescriber>(), sp.Get<ProofTrail>(), sp.Get<IGameClock>(), sp.Log<SurvivalCheck>()) { Threats = sp.Get<IThreatAssessment>(), Movement = new(() => sp.Get<IMovement>()) });
         // Her life looked at on a thread of its own while the bot's flow is busy without a beat (a path searched): started with the
-        // other watchers (docs/architecture/supervisor.md 7.2).
+        // other watchers (.claude/rules/flow-and-interrupts.md).
         services.TryAddEnumerable(ServiceDescriptor.Singleton<GameWatcher, SurvivalWatch>(sp => new SurvivalWatch(new Lazy<SurvivalCheck>(sp.Get<SurvivalCheck>),
             sp.Get<Heartbeat>(), sp.Get<GameReader>(), new Lazy<InstrumentedGameInput?>(() => sp.GetService<IGameInput>() as InstrumentedGameInput), sp.Get<IGameClock>(),
             sp.Log<SurvivalWatch>())));

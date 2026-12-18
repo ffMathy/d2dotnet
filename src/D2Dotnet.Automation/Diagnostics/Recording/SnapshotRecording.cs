@@ -9,7 +9,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics.Recording;
 
-// Stage 69 (step 22) of docs/architecture.md: what a recording holds and how it is read back, moved verbatim from the
+// Stage 69 (step 22) of the architecture's migration: what a recording holds and how it is read back, moved verbatim from the
 // SampleBot's SnapshotRecorder.cs.
 
 /// <summary>An input sent to the game, as a recording holds it: what (the <c>IGameInput</c> member), where it aimed, the key, the text, and the unit made the hovered one.</summary>

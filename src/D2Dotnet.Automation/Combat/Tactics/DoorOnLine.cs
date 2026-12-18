@@ -7,7 +7,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the closed door of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: the closed door of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the door found is the tick's (FightContext.ClosedDoor), for
 // LineOfSight: a door that could not be tried blocks the line there, as the old loop's local did.
 

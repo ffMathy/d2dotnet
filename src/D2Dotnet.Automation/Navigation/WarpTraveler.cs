@@ -15,7 +15,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 31 of docs/architecture.md: the SampleBot's Bot.EnterWarp and TakeWarp (Bot.Travel.cs; Bot.cs:933-1097 before
+// Stage 31 of the architecture's migration: the SampleBot's Bot.EnterWarp and TakeWarp (Bot.Travel.cs; Bot.cs:933-1097 before
 // the split), with the ways in that would not take her (_failedWarps), moved verbatim with their comments. What is in
 // the way of a warp's click is the IWarpObstacleHandlers, tried in their order at the same point of each attempt: a
 // lever that opens it (Lever), a trap door or stairs over it (Cover), her standing on it (StandingOnWarp) and a town
@@ -37,7 +37,7 @@ public sealed class WarpTraveler
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -173,7 +173,7 @@ public sealed class WarpTraveler
         Runner.RunAsync(EnterWarp(around, destination, entry), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// <see cref="EnterWarpAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each attempt's fight round her, walk up,
+    /// <see cref="EnterWarpAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): each attempt's fight round her, walk up,
     /// obstacles and click, a mark before each.
     /// </summary>
     /// <param name="around">Where the map places the warp.</param>

@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 69 (step 16) of docs/architecture.md: a role of its own so the act quests' tests fake it (convention (d), as at
+// Stage 69 (step 16) of the architecture's migration: a role of its own so the act quests' tests fake it (convention (d), as at
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>Her mana topped up before something that needs a lot of it.</summary>

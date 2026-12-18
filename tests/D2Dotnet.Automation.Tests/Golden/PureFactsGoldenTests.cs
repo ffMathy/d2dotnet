@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 11 of docs/architecture.md: pure facts move from the SampleBot into the library: <see cref="CubeRecipes"/>
+/// Stage 11 of the architecture's migration: pure facts move from the SampleBot into the library: <see cref="CubeRecipes"/>
 /// (<c>RuneUpgrades</c>' recipes, the rejuvenation and Khalim's Will), <see cref="MonsterTraits.ShocksWhenHit"/>,
 /// <see cref="QuestStatusExtensions.IsGoalMet"/> (<c>Act3.GoalMet</c>) and the <see cref="InventoryExtensions"/>
 /// (<c>Bot.KeysCarried</c>, <c>Bot.TownPortals</c>, <c>Bot.LowestDurability</c>). The old code is kept here verbatim and

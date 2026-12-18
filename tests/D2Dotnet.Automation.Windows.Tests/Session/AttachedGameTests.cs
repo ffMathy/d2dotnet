@@ -11,7 +11,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Tests.Session;
 
 /// <summary>
-/// The attached game (stage 69 of docs/architecture.md, step 22; was the SampleBot's GoalHost.Run.cs): one program of a
+/// The attached game (stage 69 of the architecture's migration, step 22; was the SampleBot's GoalHost.Run.cs): one program of a
 /// name at a time, and what is registered of a game attached for a look only.
 /// </summary>
 public sealed class AttachedGameTests

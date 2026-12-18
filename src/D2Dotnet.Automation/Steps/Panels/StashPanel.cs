@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Moved verbatim from the SampleBot's StashPanel (StashPanel.cs) at stage 21 of docs/architecture.md: the geometry (the
+// Moved verbatim from the SampleBot's StashPanel (StashPanel.cs) at stage 21 of the architecture's migration: the geometry (the
 // personal tab's grid and the tabs are HdLayout's), the tabs (ShowTab, and the personal tab shown once the stash opened,
 // the clicks of StashPanel.Open after the stash object was used), the stacked slots (StashLayout's) and FreePlace, given
 // the panels and the clock. What goes in the stash and what comes out (StoreTreasures, TakeUpgrades, Take, the swap of a

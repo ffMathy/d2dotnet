@@ -14,7 +14,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Tests.Items;
 
 /// <summary>
-/// Stage 39 of docs/architecture.md: the items and the mercenary moved into the library (ItemRules as GearEvaluator,
+/// Stage 39 of the architecture's migration: the items and the mercenary moved into the library (ItemRules as GearEvaluator,
 /// GearStrengthGoal, KeepPolicy, SellPolicy and the stash's GearStashPolicy; Runewords as RunewordPlanner and
 /// RunewordCrafter; TownChores' look over the shops and hunt for bases as BaseHunter, its mercenary as
 /// MercenaryService). The golden <c>DecisionGoldenTests.ItemRules_decisions</c> and <c>Runewords_decisions</c> pin the

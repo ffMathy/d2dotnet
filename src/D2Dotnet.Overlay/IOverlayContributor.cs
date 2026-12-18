@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay;
 
 /// <summary>
-/// One part of what the overlay shows (docs/architecture.md, section 8.1: the SampleBot overlay's statics and Funcs
+/// One part of what the overlay shows (.claude/rules/state-lifetimes.md: the SampleBot overlay's statics and Funcs
 /// became contributors). Called on the overlay's thread once a frame (about 30 times a second) to fill its part of the
 /// scene; what it learns between frames it takes from the automation's events. A contributor that throws leaves its part
 /// out of that frame (a read while the game loads).

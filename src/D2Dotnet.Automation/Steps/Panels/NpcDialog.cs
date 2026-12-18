@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's Shop.ChooseOption and Shop.ChooseOptionByKeys (Shop.cs:43-133) at stage 22 of
-// docs/architecture.md: the reader, input, player, clock and the learned heights (BotStores.Clicks) given to it; opening
+// .claude/rules/design.md: the reader, input, player, clock and the learned heights (BotStores.Clicks) given to it; opening
 // and closing the dialog and the aim through the ILegacyNpcDialog seam (the bot's OpenDialog, CloseDialog and Aim) until
 // stage 69; its log line in the same words through [LoggerMessage]; the deadlines read the clock's time (DateTime.UtcNow
 // on the system clock, as before). Each wait keeps its old name ("Shop.ChooseOption", "Shop.ChooseOptionByKeys"), so the

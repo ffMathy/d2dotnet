@@ -11,7 +11,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Tests.Navigation;
 
 /// <summary>
-/// Stage 31 of docs/architecture.md: the way out of a stall (WalkToCore's else-ifs) as the <see cref="StuckChain"/>'s
+/// Stage 31 of the architecture's migration: the way out of a stall (WalkToCore's else-ifs) as the <see cref="StuckChain"/>'s
 /// handlers, the doors as the <see cref="DoorService"/>, what is in the way of a warp as the
 /// <see cref="IWarpObstacleHandler"/>s, the seams' and the exploring's pure parts, and the waits between areas
 /// (<see cref="AreaTransitionWaiter"/>), each as the SampleBot had it.

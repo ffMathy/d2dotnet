@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.World;
 
-// Moved verbatim from the SampleBot's Bot.Act and _act (Bot.Core.cs) at stage 69 (step 1) of docs/architecture.md, with
+// Moved verbatim from the SampleBot's Bot.Act and _act (Bot.Core.cs) at stage 69 (step 1) of the architecture's migration, with
 // the level queries spread over Bot: PresetMonster (Bot.Monsters.cs), NpcPresets, PresetPositions and LevelPlaces (the
 // bodies of Bot.Quests.cs's ILegacyActQuests members), RouteLength (Bot.Portals.cs) and HasRouteToTown
 // (Bot.Session.cs). What changed: the level she stands in (Bot.Player().Area, read through the heartbeat) and the act's

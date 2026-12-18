@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 69 (step 13) of docs/architecture.md: the room made in the inventory for an item, as the pick-up asks it for a
+// Stage 69 (step 13) of the architecture's migration: the room made in the inventory for an item, as the pick-up asks it for a
 // quest item (was ILegacyInteraction.MakeRoomForAsync, the SampleBot's InventoryKeeper.MakeRoomForAsync). A small role, as
 // ICursorClearer is, so the pick-up's tests note it rather than drop items; the InventoryKeeper implements it.
 

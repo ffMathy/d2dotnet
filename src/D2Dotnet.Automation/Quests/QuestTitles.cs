@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 53 of docs/architecture.md (section 5.6: an activity's Title is "what it is, as a player says it"): the quests'
+// Stage 53 of the architecture's migration (.claude/rules/roles-and-registration.md: an activity's Title is "what it is, as a player says it"): the quests'
 // names as the game's quest log shows them, for the panel. The log keeps the ids (QuestActivity.LogName).
 
 /// <summary>The quests' names as a player says them ("Sisters' Burial Grounds").</summary>

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the first of WalkToCore's chores, moved verbatim with its comments: the monsters
+// Stage 30 of the architecture's migration: the first of WalkToCore's chores, moved verbatim with its comments: the monsters
 // coming at her along the way ahead, fought first (the River of Flame fix), then the fight on the way (travelling, only
 // what is worth its experience unless she is hemmed in or hurt). Both stay one errand under the one Slow line ("looking
 // for a fight on the way") they shared.
@@ -22,7 +22,7 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

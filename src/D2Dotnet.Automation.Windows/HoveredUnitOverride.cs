@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's HoverOverride.cs at stage 17 of docs/architecture.md: renamed HoveredUnitOverride, public,
+// Moved from the SampleBot's HoverOverride.cs at stage 17 of the architecture's migration: renamed HoveredUnitOverride, public,
 // the hook taken as IInputHook (what the input's Hook gave then) and the clock (the bot's static Clock) given to it;
 // otherwise unchanged. At stage 19 it takes the hook's writer (IProcessMemoryWriter, the same write) instead of the hook.
 

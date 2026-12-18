@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md (sections 5.5 and 7.1): runs the interjections at a walk's step. "Never nested"
+// Stage 30 of the architecture's migration (.claude/rules/roles-and-registration.md): runs the interjections at a walk's step. "Never nested"
 // replaces the SampleBot's _usingObject flag: an interjection is never started again while it runs (the walk to a chest
 // ran the chests again, and four chests were clicked in one second, none waited for). The others still run in a walk
 // made inside one (the fight and the pick-up on the way to a chest, as before); the doors' _openingDoor is the
@@ -16,7 +16,7 @@ public sealed class InterjectionRunner
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -39,7 +39,7 @@ public sealed class InterjectionRunner
 
     /// <summary>Runs each interjection that is not running already and wants to, in order, a checkpoint before each.</summary>
     /// <remarks>
-    /// Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): each errand is awaited as it is, an
+    /// Steps with awaited checkpoints (.claude/rules/flow-and-interrupts.md): each errand is awaited as it is, an
     /// <see cref="IInterjectionSteps"/>'s marks told by its own run, nested in the walk's.
     /// </remarks>
     public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)

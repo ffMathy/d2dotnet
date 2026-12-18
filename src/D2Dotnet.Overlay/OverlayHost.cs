@@ -2,7 +2,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Overlay;
 
-// Stage 68 of docs/architecture.md: Overlay.Start of the SampleBot (its thread, STA, off the bot's flow), with the frame's
+// Stage 68 of the architecture's migration: Overlay.Start of the SampleBot (its thread, STA, off the bot's flow), with the frame's
 // parts asked of the contributors instead of the statics and Funcs.
 
 /// <summary>

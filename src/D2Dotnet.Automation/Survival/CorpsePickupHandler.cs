@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 26 of docs/architecture.md: the corpse's two parts of the SampleBot's GameSession.NewGame, moved verbatim into a
+// Stage 26 of the architecture's migration: the corpse's two parts of the SampleBot's GameSession.NewGame, moved verbatim into a
 // lifecycle handler of the one new-game path.
 // Stage 69 (step 7): ILegacyDeath retired: the town is the Traveler's (Bot.Town forwarded to it), taken late (the travel's
 // last leg is the new game this handler runs in).

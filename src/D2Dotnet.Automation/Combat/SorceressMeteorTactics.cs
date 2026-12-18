@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the Meteor of the SampleBot's ClassCombat (Combat.cs), moved verbatim with its
+// Stage 36 of the architecture's migration: the Meteor of the SampleBot's ClassCombat (Combat.cs), moved verbatim with its
 // comments: MeteorFits (the choice's rule, here Allows), MeteorOnHerself and MeteorAtMercenary (before the aim of each
 // attack, here BeforeAttack), MeteorAt (ICombat.MeteorAt, the walk's Meteor where a teleport lands: here the IPackOpener),
 // CastMeteor. The motion tracker is the attack's (SkillTableAttack.Motion), as ClassCombat held one for
@@ -14,7 +14,7 @@ namespace D2Dotnet.Automation.Combat;
 // (Stage 62: BeforeAttackAsync and OpenOnPackAsync, the Meteor's select and its wait for the cast awaited.)
 // (Stage 69, step 6: the ILegacyAttack seam retired: the aim is the IScreenAim's, the key that selected nothing the
 // SkillKeyBinder's, as the bot forwarded them.)
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>

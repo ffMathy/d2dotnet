@@ -11,7 +11,7 @@ using D2Dotnet.Automation.Quests.Act5;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 59 of docs/architecture.md, sections 3 and 9: the SampleBot's QuestRunner.Quests (Quests.cs) as the library's
+// Stage 59 of the architecture's migration (.claude/rules/projects-and-layers.md): the SampleBot's QuestRunner.Quests (Quests.cs) as the library's
 // catalogue: the acts' lists (Act1Quests.All to Act5Quests.All, stages 54 to 58) one after another, in the bot's order. What
 // the bot's list puts among them that is no act's (the gold farming first, the Countess runs after Akara's respec) is not
 // the catalogue's: the goals place those (Goals.PlacedActivity). The goals of stage 59 (CompleteGame, CompleteAct) and the

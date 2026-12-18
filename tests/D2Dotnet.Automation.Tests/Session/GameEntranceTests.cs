@@ -11,7 +11,7 @@ using D2Dotnet.Screen;
 namespace D2Dotnet.Automation.Tests.Session;
 
 /// <summary>
-/// The way into a game (stage 69 of docs/architecture.md, step 22; was the SampleBot's GoalHost.Run.cs): its steps in
+/// The way into a game (stage 69 of the architecture's migration, step 22; was the SampleBot's GoalHost.Run.cs): its steps in
 /// order, what is refused, the lines it says and its pictures.
 /// </summary>
 public sealed class GameEntranceTests : IDisposable

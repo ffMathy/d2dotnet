@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// Something happened in the game that ends what the automation was doing (docs/architecture.md, principle 11 and
+/// Something happened in the game that ends what the automation was doing (.claude/rules/architecture.md and
 /// section 7.2): thrown where it is noticed (a heartbeat guard, the survival check, a walk giving up), carrying the
 /// reason in plain words, and caught only where it is handled. A <c>catch (Exception</c> in automation code carries
 /// <c>when (e is not AutomationInterruptedException)</c>.

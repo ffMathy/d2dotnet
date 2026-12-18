@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 69 (step 16) of docs/architecture.md: the panels the act quests go through (the Horadric Orifice's staff in Act 2,
+// Stage 69 (step 16) of the architecture's migration: the panels the act quests go through (the Horadric Orifice's staff in Act 2,
 // the Potion of Life drunk in Act 3), which they took from the SampleBot's bot through ILegacyActQuests: the inventory
 // opened and an item of it right-clicked (the bot's InventoryUi and Ui), the panels closed (its PanelCloser) and the imbue
 // panel the orifice opens (its ImbueUi). Each member is the call the bot made, verbatim. A role of its own so the act

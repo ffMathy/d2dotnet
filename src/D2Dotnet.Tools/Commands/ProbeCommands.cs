@@ -1,4 +1,4 @@
-// The read-only looks at the running game (stage 66 of docs/architecture.md): the SampleBot's probes D2_STATS, D2_KEYS,
+// The read-only looks at the running game (stage 66 of the architecture's migration): the SampleBot's probes D2_STATS, D2_KEYS,
 // D2_GEAR, D2_RUNEWORDS, D2_PATH, D2_NEAR, D2_FLAGS and D2_SOCKETS, the ones its single-instance mutex let run beside a
 // playing bot, moved verbatim from Program.cs (GoalHost.Run.cs at stage 65) with their comments. What they read of the
 // SampleBot's Bot (its Act, GridHere, Items, Runewords and Player) is the LiveGame's, made from the same library types;

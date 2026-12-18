@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of docs/architecture.md: the level policy (Goals.EscalatingLevelPolicy) counts beatings and hard tries by quest
+// Stage 52 of the architecture's migration: the level policy (Goals.EscalatingLevelPolicy) counts beatings and hard tries by quest
 // and asks the guide's level by quest, as the SampleBot's QuestRunner did (by IQuest.Id). An activity that is a quest's
 // says which: the QuestActivity is one (the SampleBot's LegacyQuestActivity was, until the quests moved at stages 53 to 58).
 

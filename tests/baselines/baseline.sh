@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Turns a SampleBot run log (the bot's stdout, run with --trail) into a baseline file: the Idle and Slow lines and the
 # teleport hop telemetry, with a summary at the top, so a later stage's run can be compared with it
-# (docs/architecture.md, section 12.1: "a new stretch over 200 ms is a regression that blocks the stage").
+# (.claude/rules/architecture.md: "a new stretch over 200 ms is a regression that blocks the stage").
 #
 # Usage: tests/baselines/baseline.sh <run.log> [what the run did] > tests/baselines/<name>.txt
 #

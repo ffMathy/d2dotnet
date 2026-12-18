@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 33 of docs/architecture.md: the room in her inventory and belt, as the pick-up asks it, moved verbatim from the
+// Stage 33 of the architecture's migration: the room in her inventory and belt, as the pick-up asks it, moved verbatim from the
 // SampleBot (TownChores.FreeCellsOf, ReserveWidth/ReserveHeight, HasReserve, FitsKeepingReserve and Fits; Shop.LootRoom
 // and FitsColumn), so the library's DefaultPickupPolicy can ask it. The SampleBot's members forwarded here until stage 69.
 

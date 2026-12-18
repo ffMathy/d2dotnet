@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps.Routines;
 
-// docs/architecture/supervisor.md, 7.5: steps with awaited checkpoints. The user, 18 December 2026, of the yielded
+// .claude/rules/flow-and-interrupts.md: steps with awaited checkpoints. The user, 18 December 2026, of the yielded
 // routines: "seems awkward ... meant to make it easier to handle cross cutting concerns such as potions in between steps,
 // and also meant to make it easier for a step to randomly suggest sub steps". A step is plain async code that awaits
 // MarkAsync where it may be stopped; what the RoutineRunner did at a yielded mark happens there, and more: the

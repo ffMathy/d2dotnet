@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// How the <see cref="GameClock"/> waits (docs/architecture.md, sections 5.8 and 7.1). From stage 23 a wait can be a
+/// How the <see cref="GameClock"/> waits (.claude/rules/roles-and-registration.md). From stage 23 a wait can be a
 /// safe point: on a thread given a heartbeat (<see cref="IGameClock.BeatOn"/>), each wait beats it, so the stop key, a
 /// death, an arrival and a stall are noticed during long waits too, not only at the next read of the player.
 /// </summary>

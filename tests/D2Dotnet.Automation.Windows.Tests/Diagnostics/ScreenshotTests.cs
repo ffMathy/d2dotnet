@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Diagnostics;
 
 /// <summary>
-/// The screenshots of stage 69's step 3 (docs/architecture.md): the game window's picture saved as JPEG with the
+/// The screenshots of stage 69's step 3 (.claude/rules/design.md): the game window's picture saved as JPEG with the
 /// overlay's layer laid over it (GameScreenshots, was Bot.Save), the folder kept within its budget, the oldest going
 /// first and the empty trail folders with them (was Bot.KeepWithinBudget). The trail's are <c>ProofTrailTests</c>'.
 /// </summary>

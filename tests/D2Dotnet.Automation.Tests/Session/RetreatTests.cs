@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Session;
 
 /// <summary>
-/// Stage 26 of docs/architecture.md: the retreat (Bot.Retreat, IsAvoided, QuickReturn and the retreat under way, moved
+/// Stage 26 of the architecture's migration: the retreat (Bot.Retreat, IsAvoided, QuickReturn and the retreat under way, moved
 /// verbatim into <see cref="Retreat"/>): the portal else the walk, the avoidance of an area left twice within three
 /// minutes (never a town or a hit-and-run level), and out of the game when there is no way home.
 /// </summary>

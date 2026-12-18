@@ -13,7 +13,7 @@ using Microsoft.Extensions.Time.Testing;
 
 namespace D2Dotnet.Automation.Tests.Session;
 
-// Stage 26 of docs/architecture.md: fakes for the session's and the death's tests: a game read from settable parts, a
+// Stage 26 of the architecture's migration: fakes for the session's and the death's tests: a game read from settable parts, a
 // clock whose waits move a fake time on, the input kept, the corpse store in memory, and the seams recorded.
 
 /// <summary>A game whose reads are the parts set here (no process behind it).</summary>

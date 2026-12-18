@@ -4,7 +4,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 69 (step 20) of docs/architecture.md: the ILegacyGoalRunner seam, through which the goal runner (Goals.GoalRunner)
+// Stage 69 (step 20) of the architecture's migration: the ILegacyGoalRunner seam, through which the goal runner (Goals.GoalRunner)
 // and its interrupt handlers asked the SampleBot's QuestRunner what its loop did round each try since stage 51, is a role of
 // the library now: the same members, answered by ActivityPreparation over the library's roles. A role of its own so the
 // runner's tests fake it (convention (d)). BeginRun and CollectRewardsAsync joined it: what QuestRunner.Run did before and
@@ -65,7 +65,7 @@ public interface IActivityPreparation
     void Screenshot(string reason);
 }
 
-/// <summary>An <see cref="IActivityPreparation"/> whose preparation and levelling are routines (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IActivityPreparation"/> whose preparation and levelling are routines (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IActivityPreparation"/> shipped, so the routines are this interface's (the <see cref="ActivityPreparation"/> is
 /// one). The goal runs them through <see cref="Preparations"/>, so the way to town, the town visit and the levelling's

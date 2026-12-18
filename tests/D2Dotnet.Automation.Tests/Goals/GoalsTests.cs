@@ -16,7 +16,7 @@ using AllGoals = D2Dotnet.Automation.Goals.Goals;
 namespace D2Dotnet.Automation.Tests.Goals;
 
 /// <summary>
-/// Stage 59 of docs/architecture.md: the goals a bot writer names. CompleteGame over the library's catalogue, with the
+/// Stage 59 of the architecture's migration: the goals a bot writer names. CompleteGame over the library's catalogue, with the
 /// gold farming first and the Countess runs after Akara's respec, reproduces the SampleBot's quest list (QuestRunner.Quests)
 /// quest for quest, then the next difficulty below the last; the required quests keep each act's boss line and errands;
 /// CompleteAct is one act's part; the extras' places; ReachLevel, ObtainRuneword and Only.

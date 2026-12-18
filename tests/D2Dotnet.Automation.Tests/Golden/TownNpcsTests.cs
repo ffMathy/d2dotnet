@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 9 of docs/architecture.md: the SampleBot's tables of town NPCs (<c>Bot.NpcTowns</c>, <c>Bot.Healers</c>,
+/// Stage 9 of the architecture's migration: the SampleBot's tables of town NPCs (<c>Bot.NpcTowns</c>, <c>Bot.Healers</c>,
 /// <c>TownChores.Cains</c> and its Cain, smith, seller, gear vendor and hireling switches, <c>RewardsQuest.Givers</c>,
 /// <c>Shop</c>'s potion, scroll and key sellers) merge into the library's <see cref="TownNpcs"/>. Each old table is kept
 /// here verbatim, and the merged table (and the SampleBot's forwarders, which read it) must equal it on every key: every

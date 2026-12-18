@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the SampleBot's Bot.Walk.cs's FollowPath and MoveTo, with the path walked last for
+// Stage 28 of the architecture's migration: the SampleBot's Bot.Walk.cs's FollowPath and MoveTo, with the path walked last for
 // the overlay (Bot.Route and RouteAt) and the constants they use (Bot.TileSubtiles and StepLength), moved verbatim with
 // their comments. Departures: the times come from the clock's TimeProvider (the system's in the bot, so the same); the
 // place in the walk goes through IActivityReporter.Where, which Bot.Where already forwarded to; the log lines go through
@@ -23,7 +23,7 @@ namespace D2Dotnet.Automation.Movement;
 // duration and name, a token passed down; the walk along the paths was the seam's WalkToAsync (the Walker's); nothing else changed.
 
 /// <summary>
-/// On foot (docs/architecture.md, section 6.4): always there. Along a path a tile ahead at a time (force move), or
+/// On foot (.claude/rules/class-profiles.md): always there. Along a path a tile ahead at a time (force move), or
 /// straight at a spot; a step that does not move her ends early.
 /// </summary>
 public sealed partial class WalkMobility : IMobility, IStraightWalk
@@ -32,7 +32,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

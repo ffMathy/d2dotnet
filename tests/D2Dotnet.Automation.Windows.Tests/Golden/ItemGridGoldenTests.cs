@@ -7,7 +7,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// Golden tests of the SampleBot's inventory and stash grids before they merge into <c>D2Dotnet.Game.ItemGrid</c>
-/// (stage 10 of docs/architecture.md): over every recorded inventory and stash, and over thinned copies of them (the
+/// (stage 10 of the architecture's migration): over every recorded inventory and stash, and over thinned copies of them (the
 /// recordings are mostly full inventories and roomy stashes), where each grid function puts an item of each size, tie
 /// breaking included: <c>InventoryPanel.FreePlace</c> (by row), <c>InventoryRoom.FreeSpot</c> (the library's
 /// <c>CursorStower.FreeSpot</c> since stage 69, step 14, where StowCursorItemAsync moved), the places

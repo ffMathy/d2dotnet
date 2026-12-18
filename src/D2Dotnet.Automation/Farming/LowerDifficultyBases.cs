@@ -199,7 +199,7 @@ public sealed partial class LowerDifficultyBases : IActivitySteps
     /// <summary>The trip: a game in the difficulty below, its shops, Larzuk when his reward waits, and a game in this one again.</summary>
     public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
 
-    /// <summary>Runs the trip's routine (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    /// <summary>Runs the trip's routine (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
 
     private RoutineRunner? _runner;

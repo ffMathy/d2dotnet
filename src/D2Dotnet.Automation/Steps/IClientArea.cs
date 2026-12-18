@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 21 of docs/architecture.md: the panels (Steps.Panels) place their clicks within the game window's client area,
+// Stage 21 of the architecture's migration: the panels (Steps.Panels) place their clicks within the game window's client area,
 // which only the Windows project can read (GameWindow implements this). The OS-neutral panels take this instead.
 
 /// <summary>Where the game window's client area is on screen.</summary>

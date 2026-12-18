@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the SampleBot's Bot.UseObject and PresetPosition (Bot.Objects.cs), moved verbatim
+// Stage 33 of the architecture's migration: the SampleBot's Bot.UseObject and PresetPosition (Bot.Objects.cs), moved verbatim
 // with their comments. The walk up to the object is the Walker's, the click through memory, the act's map, the
 // retreat and the failure were the seam's, and the doors, warps, waypoints and town portals reached it through their seams'
 // UseObject (ILegacyNavigation, ILegacyTownPortal), which the bot forwarded here: the walk opens doors with it and this
@@ -38,7 +38,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
@@ -107,7 +107,7 @@ public sealed class ObjectInteractor : IObjectUseSteps, IObjectTouch
         UseAsync(objectClass, until, only, Sides, ClicksFromOneSide, cancellationToken);
 
     /// <summary>
-    /// <see cref="UseObjectAsync"/> as a routine (docs/architecture/supervisor.md, 7.4): a mark before the walk to where the
+    /// <see cref="UseObjectAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): a mark before the walk to where the
     /// level places it, before each side she comes at it from and before each click; <paramref name="used"/> says at its end
     /// whether it did what <paramref name="until"/> waits for.
     /// </summary>

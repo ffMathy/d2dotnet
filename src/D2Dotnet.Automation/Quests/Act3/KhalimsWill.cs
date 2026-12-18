@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act3;
 
-// Stage 56 of docs/architecture.md: the SampleBot's Khalim's Will quests (QuestsAct3.cs). KhalimPartQuest is the FetchQuest
+// Stage 56 of the architecture's migration: the SampleBot's Khalim's Will quests (QuestsAct3.cs). KhalimPartQuest is the FetchQuest
 // shape (QuestSteps.FetchFrom merges it and Act3.FetchFrom, stage 53): its run (the part kept, to the area, the first of the
 // three Khalim chests the level places walked up to within 8, fought round within 25, "at the <chest>", clicked until the
 // part drops, half a second, a fight within 15, the pick-up within 15, stopped when it is not carried) is Travel then

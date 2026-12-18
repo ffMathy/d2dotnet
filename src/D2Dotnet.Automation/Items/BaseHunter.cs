@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md: the SampleBot's look over the shops and the hunt for runeword bases (TownChores.cs:
+// Stage 39 of the architecture's migration: the SampleBot's look over the shops and the hunt for runeword bases (TownChores.cs:
 // InspectShops, ShopBudget, ShopGain, InspectFromGold, HuntBases, GearVendors and Describe), moved verbatim with their
 // comments. The state stage 37 gave the tasks (InspectShopsTask.LookedOverIn, HuntBasesTask.NextHunt: once TownChores'
 // statics) is this service's now. The shops go through the ShopService, the plans through the
@@ -338,7 +338,7 @@ public sealed partial class BaseHunter
         return bought;
     }
 
-    // (Stage 47 of docs/architecture.md: the Lower Resist wand rule.) A curse her build wants from a weapon on the swap (the
+    // (Stage 47 of the architecture's migration: the Lower Resist wand rule.) A curse her build wants from a weapon on the swap (the
     // Amazon's Lower Resist, from Nightmare and level 30) that she owns no charges of: the shop's weapon with the most
     // charges of it bought (the research: a Wand of Lower Resistance from Akara or Drognan), the repair reserve kept, past
     // the look's budget (it is what her immunity fallback casts). Put on the swap by the visit's next step.

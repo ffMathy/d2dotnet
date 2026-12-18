@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the SampleBot's Bot.LastFlinch and FlinchedLately (Bot.Fight.cs), moved verbatim
+// Stage 36 of the architecture's migration: the SampleBot's Bot.LastFlinch and FlinchedLately (Bot.Fight.cs), moved verbatim
 // with their comments: the attack's burst notes a flinch, the step back (Kite) asks for one lately. The times are the
 // TimeProvider's (the system's in the bot, so the same as DateTime.UtcNow).
 

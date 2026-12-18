@@ -15,7 +15,7 @@ public static partial class Profiles
     /// deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 48 of docs/architecture.md. Departures from the guide, and why: the attack table is today's list shape by
+    /// (Stage 48 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
     /// phase (the table takes the strongest she has 4 points in, or as many as the best has; in a pack the first that hits
     /// an area), so Firestorm leads with Molten Boulder after it, then from her first point in Fissure, Fissure; Molten
     /// Boulder's fire is all that is counted of it (skills.txt's EType), so it is no answer to a fire immune, which is left

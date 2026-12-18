@@ -3,7 +3,7 @@ using D2Dotnet.Tools.Commands;
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// The tool's commands (stage 66 of docs/architecture.md: the offline probes and the read-only live ones; stage 67: the
+/// The tool's commands (stage 66 of the architecture's migration: the offline probes and the read-only live ones; stage 67: the
 /// read-only raw probes, and the commands that play the game, which the SampleBot runs).
 /// </summary>
 public static class DiagnosticCommands

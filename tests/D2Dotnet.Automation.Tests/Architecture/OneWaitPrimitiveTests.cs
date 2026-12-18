@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// One wait primitive (docs/architecture.md, principle 3, stage 15): in the SampleBot and the automation projects no
+/// One wait primitive (.claude/rules/architecture.md): in the SampleBot and the automation projects no
 /// code waits but through the game clock. The build bans Thread.Sleep and a Task.Delay without a TimeProvider there
 /// (BannedSymbols.Waits.txt, RS0030, an error); this test reads the sources too, so a ban taken out of the build is
 /// seen, and checks the ban file still names them. The clock's own Thread.Sleep is the one allowed.

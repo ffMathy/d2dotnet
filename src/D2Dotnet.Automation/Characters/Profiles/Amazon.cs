@@ -15,7 +15,7 @@ public static partial class Profiles
     /// run proves it (stage 47's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 47 of docs/architecture.md. Departures from the guide, and why: the attack table is today's list shape by
+    /// (Stage 47 of the architecture's migration. Departures from the guide, and why: the attack table is today's list shape by
     /// phase (the table takes the strongest she has 4 points in, or as many as the best has, of those her weapon casts), so
     /// before Exploding Arrow her javelins throw Poison Javelin and a bow shoots Fire Arrow; the weapon she wants is the one
     /// her first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding

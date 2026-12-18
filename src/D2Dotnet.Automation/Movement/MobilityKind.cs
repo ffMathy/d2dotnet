@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Movement;
 
-/// <summary>What kind of move a mobility makes (docs/architecture.md, section 5.3).</summary>
+/// <summary>What kind of move a mobility makes (.claude/rules/roles-and-registration.md).</summary>
 public enum MobilityKind
 {
     /// <summary>On foot: always there.</summary>

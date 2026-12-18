@@ -20,7 +20,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the items and the town's services, the visits over them, as the SampleBot's
+// Stage 69 (step 21) of the architecture's migration: the items and the town's services, the visits over them, as the SampleBot's
 // Bot.TownServices.cs and Bot.Loot.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {

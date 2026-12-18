@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Bot.Player() after stage 16 of docs/architecture.md (the heartbeat and the cached state) against what it did before,
+/// Bot.Player() after stage 16 of the architecture's migration (the heartbeat and the cached state) against what it did before,
 /// over every recorded moment: it returns the moment's player from one read of the game per call (each call still
 /// reads afresh), notes the area she came into and publishes it, and a dead player throws <c>Died</c> (now the
 /// library's <see cref="CharacterDiedException"/>) with the same message, after a "died" key moment, unless she is

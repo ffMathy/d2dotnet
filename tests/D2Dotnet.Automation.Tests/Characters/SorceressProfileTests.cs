@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 40 of docs/architecture.md: <see cref="Profiles.FireSorceress"/> is today's build, its tables copied from where
+/// Stage 40 of the architecture's migration: <see cref="Profiles.FireSorceress"/> is today's build, its tables copied from where
 /// they were. The old tables are written out here as they stood before the move (SkillTableAttack's AttackSkills,
 /// CharacterBuild.ByClass[Sorceress] and SorceressStrength, RespecQuest's Energy rule, MercenaryService.KindFor, the
 /// caster predicate and belt layout of ProfileRestockPlan, Bot.CanCast's Teleport reserve, RangedPositioning's range and

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The automation layers (docs/architecture.md, sections 3 and 5): L1 World to L5 Goals, the role interfaces and their
+    The automation layers (.claude/rules/projects-and-layers.md): L1 World to L5 Goals, the role interfaces and their
     defaults, the class profiles and the quests. OS-neutral: input goes only through IGameInput, IUnitTargeter and
     IInputHook, so it builds and tests anywhere; the Win32 side is D2Dotnet.Automation.Windows. Created
-    empty at stage 7 of the migration (section 12.2); later stages move code in.
+    empty at stage 7 of the migration (.claude/rules/architecture.md); later stages move code in.
   -->
   <PropertyGroup>
     <AssemblyName>D2Dotnet.Automation</AssemblyName>

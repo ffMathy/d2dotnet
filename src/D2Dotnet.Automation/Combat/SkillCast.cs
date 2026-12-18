@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md: one cast of a skill that is not the attack's burst (section 5.2's ISkillCaster
+// Stage 43 of the architecture's migration: one cast of a skill that is not the attack's burst (section 5.2's ISkillCaster
 // CastAtSelfAsync, and a curse or a summon at a unit or a spot), for the new roles (ProfileBuffs, ProfileSummons, the
 // immunity's curse, the traps). The same steps as the attack's burst: the skill made the right skill by its key
 // (SkillTableAttack.Select's), a unit held as the game's hovered unit while the click goes (.claude/rules: units targeted
@@ -95,7 +95,7 @@ public sealed class SkillCast
 
     /// <summary>
     /// Makes <paramref name="skill"/> the right skill by its key, without a click (an aura, up while it is held there);
-    /// false when it could not be selected. (Stage 44 of docs/architecture.md.)
+    /// false when it could not be selected. (Stage 44 of the architecture's migration.)
     /// </summary>
     public Task<bool> HoldAsync(MainPlayer player, SkillId skill, CancellationToken cancellationToken = default)
     {

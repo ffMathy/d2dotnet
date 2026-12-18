@@ -1,6 +1,6 @@
 name: docs
 
-# The documentation site (docs/architecture.md, section 11): built for every push and pull request, so that a broken link
+# The documentation site (.claude/rules/docs-current.md): built for every push and pull request, so that a broken link
 # or sample is found before it is merged, and published to GitHub Pages from main. The repository's Pages must be set to
 # "GitHub Actions" (Settings, Pages, Source) once.
 on:

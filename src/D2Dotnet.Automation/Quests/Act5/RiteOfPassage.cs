@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the SampleBot's RiteOfPassageQuest (QuestsAct5.cs) moved verbatim onto QuestActivity,
+// Stage 58 of the architecture's migration: the SampleBot's RiteOfPassageQuest (QuestsAct5.cs) moved verbatim onto QuestActivity,
 // its altar and the Ancients' fight the AncientsTactic beside it; IsDone (Act3.GoalMet) QuestActivity's default.
 
 /// <summary>

@@ -14,7 +14,7 @@ using static D2Dotnet.Automation.Tests.GameAgentFakes;
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// Stage 59 of docs/architecture.md, section 4.2: the GameAgent's easy methods over the act quests' fake: each a thin call
+/// Stage 59 of the architecture's migration (.claude/rules/roles-and-registration.md): the GameAgent's easy methods over the act quests' fake: each a thin call
 /// into the quests' steps (the travel, the talk with the NPC's town first, the fights, the walk up to someone, the new
 /// game), its task complete when it returns, a throw the task's, a cancelled token no step; the catalogue's quests and acts
 /// and any activity run through the goal runner, an interrupt handled by its handlers; the nouns made without their

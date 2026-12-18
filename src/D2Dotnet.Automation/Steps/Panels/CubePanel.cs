@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Moved verbatim from the SampleBot's HoradricCube (QuestsAct3.cs:620-790) at stage 22 of docs/architecture.md: the
+// Moved verbatim from the SampleBot's HoradricCube (QuestsAct3.cs:620-790) at stage 22 of the architecture's migration: the
 // cube's panel (opened by a right click on the cube in the inventory, its grid, an item put in or taken out of a cell, the
 // Transmute button) and their waits, given the panels, reader and clock; the grid and the button are HdLayout's. Which
 // items go in, the room made for what comes out, what is done with a stray item and the checks that throw are

@@ -10,7 +10,7 @@ using LibraryStashPanel = D2Dotnet.Automation.Steps.Panels.StashPanel;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's TownChores gold (StashGold with CarryFloat, WithdrawGold and
+// Stage 38 of the architecture's migration: the SampleBot's TownChores gold (StashGold with CarryFloat, WithdrawGold and
 // WithdrawForPotions), moved verbatim with their comments. The gold dialog is the library's GoldDialog (stage 21); what
 // the potions want is the IRestockPlan's; the close of the panels is the town chores' (the cursor's item stowed first,
 // through the visit's GameUi), the bot's until stage 69 (step 14): now the CursorStower's, with the object click, the

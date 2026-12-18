@@ -16,7 +16,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 27 of docs/architecture.md: the SampleBot's Bot.Portals.cs (TownPortalHome, EnterTownPortal, OwnPortalHere,
+// Stage 27 of the architecture's migration: the SampleBot's Bot.Portals.cs (TownPortalHome, EnterTownPortal, OwnPortalHere,
 // OpenPortalHere, ReturnThroughPortal, TakePortalBack, ClearOfPortalArrival and CastTownPortal), moved verbatim with
 // their comments. The area of the portal left standing is the PortalTracker's (was Bot._portalArea); the ambush rule and
 // the step clear of the arrival are ArrivalOptions' numbers; the hit-and-run levels and the avoided areas are the
@@ -32,7 +32,7 @@ namespace D2Dotnet.Automation.Town;
 // same calls in the same order.
 
 /// <summary>
-/// Town portals (docs/architecture.md, section 3.2): home by one (cast from the tome's key, else a right click on it, or
+/// Town portals (.claude/rules/projects-and-layers.md): home by one (cast from the tome's key, else a right click on it, or
 /// into her own standing near), one left standing as a way out for a boss fight, and back through the one she came home
 /// by, clear of what waits at it.
 /// </summary>
@@ -628,7 +628,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
         }
 
         await Runner.Scope.MarkAsync(doing, cancellationToken).ConfigureAwait(false);
-        // (Stage 29 of docs/architecture.md: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
+        // (Stage 29 of the architecture's migration: IMovement.Move, a quick teleport to the far spot (not fleeing), else a straight
         // run some steps along the way; was CanCast(Teleport) && TeleportTo(quick), else MoveTo.)
         var teleported = await _movement.MoveAsync(new MoveRequest(to[Math.Min(to.Count - 1, _options.WalkSteps)])
             { CastTo = to[^1], Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false) == MobilityKind.Blink;
@@ -675,7 +675,7 @@ public sealed partial class TownPortalService : ITownPortalTripsSteps, ITownPort
                 continue;
             }
 
-            // (Stage 20 of docs/architecture.md: the key, or the aim at her and the click, is the library's SkillCaster.)
+            // (Stage 20 of the architecture's migration: the key, or the aim at her and the click, is the library's SkillCaster.)
             await _caster.PressOrCastAsync(me, SkillId.TomeOfTownPortal, key, () => _roles.Aim.Aim(me.Position, me.Position, aimHeight: 0), "CastTownPortal", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

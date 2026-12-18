@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the SampleBot's Bot.Teleport.cs's CanTeleportBy and NextTeleport, with the teleport
+// Stage 28 of the architecture's migration: the SampleBot's Bot.Teleport.cs's CanTeleportBy and NextTeleport, with the teleport
 // path followed (_teleportPath, _teleportTarget, _teleportArea, _teleportFrom), the target with no way by teleport
 // (_noTeleportPath) and the landings that did not move her (_badLandings), moved verbatim with their comments. The
 // numbers are TeleportOptions' (were TeleportReach, TeleportAcross and NextTeleport's literals). Departures: the times

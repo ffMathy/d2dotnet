@@ -6,7 +6,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Moved at stage 25 of docs/architecture.md: the one way a potion is drunk. The SampleBot's belt key presses (Bot.Survival:
+// Moved at stage 25 of the architecture's migration: the one way a potion is drunk. The SampleBot's belt key presses (Bot.Survival:
 // DrinkIfNeeded's belt column, DrinkRejuvenation, DrinkSpecial, TopUpMana's), InventoryPanel.Drink (TownChores.cs: the
 // right click in the opened inventory) and the times of the last potion of each kind (Bot.Core's _lastPotion,
 // _lastHealing, _lastMana, _lastAntidote, _lastThawing, _lifeAtHealing; Bot.Survival's _lastRejuvenation; Bot.Retreat's

@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 54 of docs/architecture.md: the SampleBot's TravelEastQuest (Quests.cs), moved verbatim onto QuestActivity: the
+// Stage 54 of the architecture's migration: the SampleBot's TravelEastQuest (Quests.cs), moved verbatim onto QuestActivity: the
 // bot's calls became the ILegacyQuestSteps and ILegacyActQuests seams' (the walk with fight: false is
 // WalkWithoutFighting, UseObject with only: UseObjectUnit, bot.Cinematics.SkipArrival and Shop.ChooseOption),
 // Stuck its library name (NavigationStuckException). Act 1's Warriv east (Quests.Act1's catalogue entry), and Act 2's

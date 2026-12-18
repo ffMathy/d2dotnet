@@ -11,7 +11,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 50 of docs/architecture.md: <see cref="Profiles.AbyssWarlock"/>, the Warlock's build. Its decisions: Miasma Bolt
+/// Stage 50 of the architecture's migration: <see cref="Profiles.AbyssWarlock"/>, the Warlock's build. Its decisions: Miasma Bolt
 /// thrown from afar, Miasma Chains from its first point at 12, Abyss from its first at 30 (cast once, then the others while
 /// it cools down); Blade Warp on the way to 18 (her blink, MovementTests); after the respec at 40 in Nightmare her best demon
 /// kept up, one at a time; the bind list; the belt, mana, mercenary and immunity (a magic immune left to the mercenary); the

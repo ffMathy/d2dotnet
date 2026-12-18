@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.4, IKeepPolicy): the SampleBot's static keep rules of ItemRules (IsBroken,
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, IKeepPolicy): the SampleBot's static keep rules of ItemRules (IsBroken,
 // IsSupply, TomeOf, IsLooseScroll, IsKept, IsTreasure, IsRune), moved verbatim with their comments. Pure and static as
 // they were; RuneUpgrades.IsGem was CubeRecipes.IsGem already. Departure from the plan's sketch (an IKeepPolicy with
 // Decide(item, KeepContext)): the keep rules are asked as plain predicates by the sale, the loot's room and the stash, and

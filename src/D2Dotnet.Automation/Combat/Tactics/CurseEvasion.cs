@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the curse's rule of Bot.Fight's loop (Bot.Fight.cs); whether she hopped for the curse is this tactic's (section 8.3), kept across fights. The
+// Stage 35 of the architecture's migration: the curse's rule of Bot.Fight's loop (Bot.Fight.cs); whether she hopped for the curse is this tactic's (section 8.3), kept across fights. The
 // curses are the survival policy's (DefaultSurvivalPolicy.DangerousCurses, as Bot.DangerousCurses was), the town the
 // act's (as the Traveler's Town reads it), the time the clock's. Stage 41: the hops away are blinks of the movement's
 // (IMovement.Can(Blink) fleeing, then Move with only a blink, no walk after it as before), not a Teleport by name.

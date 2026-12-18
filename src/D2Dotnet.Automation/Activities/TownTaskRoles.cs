@@ -7,7 +7,7 @@ using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 69 (step 18) of docs/architecture.md: the services the town visit's tasks call, which they reached through the
+// Stage 69 (step 18) of the architecture's migration: the services the town visit's tasks call, which they reached through the
 // SampleBot's Bot, handed to them together (as TownServiceRoles are to the town's services).
 
 /// <summary>The services the tasks of a town visit call: the town's, the items', the belt, her corpse's gear, the quests' weapons.</summary>

@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 69 (step 11) of docs/architecture.md: the fight on the way the walk, its oncoming threat's errand and the level's
+// Stage 69 (step 11) of the architecture's migration: the fight on the way the walk, its oncoming threat's errand and the level's
 // explorer asked of the SampleBot's bot through ILegacyWalk.FightNearbyAsync (the AreaClearer's). A role, so their tests
 // note the fight rather than run it.
 
@@ -23,7 +23,7 @@ public interface INearbyFight
     Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="INearbyFight"/> whose fight is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="INearbyFight"/> whose fight is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="INearbyFight"/> shipped, so the routine is this interface's (the <see cref="AreaClearer"/> is one). What
 /// fights as part of something bigger (the walk's fight on the way, a room explored) nests it through

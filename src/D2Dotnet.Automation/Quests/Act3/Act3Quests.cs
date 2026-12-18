@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Movement;
 
 namespace D2Dotnet.Automation.Quests.Act3;
 
-// Stage 56 of docs/architecture.md: Act 3's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order: Khalim's
+// Stage 56 of the architecture's migration: Act 3's part of the SampleBot's QuestRunner.Quests (Quests.cs), in its order: Khalim's
 // eye, brain and heart from their chests, the Gidbinn to Ormus, Lam Esen's Tome to Alkor, the Golden Bird, the flail from
 // the High Council (and with it the Blackened Temple), Khalim's Will transmuted and the Compelling Orb smashed with it,
 // Mephisto in the Durance of Hate, the act's rewards and waypoints, and his Hell Gate to Act 4. The CompleteAct goal of

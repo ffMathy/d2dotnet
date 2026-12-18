@@ -4,7 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.3, "GearStrengthGoal pulls Strength for gear out of ItemRules.IsUpgrade"):
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, "GearStrengthGoal pulls Strength for gear out of ItemRules.IsUpgrade"):
 // the SampleBot's ItemRules.StrengthWanted and the check at the top of ItemRules.IsUpgrade that raised it, moved verbatim
 // with its comments; GearEvaluator.IsUpgrade asks it first, as the old method did. The build's StrengthFor reads it
 // (Build.PointSpender.StrengthFor, since stage 69, step 17). The log line goes through

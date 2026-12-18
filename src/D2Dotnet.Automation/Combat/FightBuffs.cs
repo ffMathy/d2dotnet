@@ -7,14 +7,14 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 48 of docs/architecture.md, sections 6.2 and 6.5: the Wind Druid's Hurricane. New: no build cast a buff in a fight
+// Stage 48 of the architecture's migration (.claude/rules/class-profiles.md): the Wind Druid's Hurricane. New: no build cast a buff in a fight
 // before. Hurricane is a storm round her that lasts seconds (skills.txt's aurastate "hurricane") and costs much mana, so it
 // is not one of ProfileBuffs' (cast on arrival and whenever it wears off on the way, where nothing is there to hurt): it is
 // cast before an attack, when its state is missing. A hook of SkillTableAttack (IAttackTactics, first in the chain beside
 // the Sorceress's Meteor and the Necromancer's Corpse Explosion; each does nothing for a build without its skill), as the
 // corpse's was (stage 45's departure). The cast is not waited for (a wait in a fight is a stand): a cast whose state has
 // not shown is not tried again for a moment, by which time the attack's burst has given it time to show.
-// Stage 69 (step 10) of docs/architecture.md: the ILegacyFight seam retired; whether she has a skill's mana is the
+// Stage 69 (step 10) of the architecture's migration: the ILegacyFight seam retired; whether she has a skill's mana is the
 // SkillMana's CanCast (Bot.CanCast forwarded to it), the same call.
 
 /// <summary>

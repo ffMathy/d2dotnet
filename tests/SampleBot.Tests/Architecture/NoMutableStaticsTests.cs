@@ -10,7 +10,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// Explicit lifetimes, no mutable statics (docs/architecture.md, principle 10 and section 8): every piece of state is a
+/// Explicit lifetimes, no mutable statics (.claude/rules/architecture.md and section 8): every piece of state is a
 /// process singleton, character state, game-scoped or local to one call, never a static. An offence is a static field
 /// that is not readonly (a static auto-property with a setter, a static field-like event, a cache), or a static
 /// readonly field of a mutable collection type (an array, a list, a dictionary, a set...; the immutable and frozen

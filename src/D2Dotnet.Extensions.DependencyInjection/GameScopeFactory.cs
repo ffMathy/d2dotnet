@@ -5,7 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 40 of docs/architecture.md (section 7.3): the class is known only once she is in a game, so everything that
+// Stage 40 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the class is known only once she is in a game, so everything that
 // reads the profile is resolved from one scope per game, opened here after her class is read. Microsoft's scopes are
 // flat: one game, one scope, disposed with the game.
 

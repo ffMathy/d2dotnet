@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 14) of docs/architecture.md: what the town's services (the gold, the stash, the cube, the restock, the
+// Stage 69 (step 14) of the architecture's migration: what the town's services (the gold, the stash, the cube, the restock, the
 // repairs, the identify, the mercenary) and the items' (the runewords made, the base hunt) borrowed from the SampleBot's
 // bot through the ILegacyTownServices seam, now the roles that do it, handed to them together (as TownPortalRoles are to
 // the town portals). The object click, the NPC's dialog and the pick-up walk (and the walk comes back to the town): those

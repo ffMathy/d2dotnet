@@ -19,7 +19,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the movement, the walk, the travel, the objects and the NPCs, as the
+// Stage 69 (step 21) of the architecture's migration: the movement, the walk, the travel, the objects and the NPCs, as the
 // SampleBot's Bot.Teleport.cs, Bot.Walker.cs, Bot.Navigation.cs and Bot.Interaction.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {

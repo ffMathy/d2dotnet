@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 69 of docs/architecture.md (step 8): the SampleBot's Bot.Player() (Bot.Core.cs), the read the ILegacyMovement seam
+// Stage 69 of the architecture's migration (step 8): the SampleBot's Bot.Player() (Bot.Core.cs), the read the ILegacyMovement seam
 // gave the movement, the navigation and the interaction, moved here verbatim: the state invalidated, a beat, the beat's
 // player. (AddWindowsGameInput's HeartbeatPlayer does the same for the Windows roles.)
 

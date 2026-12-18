@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act1;
 
-// Stage 54 of docs/architecture.md: the SampleBot's ToolsOfTheTradeQuest (Quests.cs) on the quest shapes of stage 53:
+// Stage 54 of the architecture's migration: the SampleBot's ToolsOfTheTradeQuest (Quests.cs) on the quest shapes of stage 53:
 // its fetch (to the Barracks, walked up to the Malus's stand within 8, fought round within 25, "at the Malus", clicked
 // until the Malus drops, half a second, the pick-up, stopped when it is not carried) is QuestSteps.FetchFrom, which
 // does those steps in that order, with a fight within 15 after the click as every fetch had, and the pick-up within 15

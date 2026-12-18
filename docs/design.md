@@ -10,7 +10,7 @@ document records where it draws its lines, and why. It does not follow the shape
    program.** The facts (game files, data, maps, the snapshot of a running game) are one assembly, `D2Dotnet`, with
    no third-party dependencies; splitting it by origin (map generator, game files, d2go data, d2go memory) would
    mirror where the code came from, not how it is used: every part needs the same IDs, the same excel tables and the
-   same file access. Playing the game is opt-in, in packages beside it (`docs/architecture.md`, section 3):
+   same file access. Playing the game is opt-in, in packages beside it (their layers are described in [The layers](explanation/layers.md)):
    - `D2Dotnet.Automation`: the five layers (world, steps, actions, activities, goals), their strategy interfaces
      and defaults, the class profiles and the quests. OS-neutral; it depends on `D2Dotnet` and
      `Microsoft.Extensions.Logging.Abstractions` only.
@@ -103,7 +103,6 @@ tests/Fixtures.targets        downloads the pinned libd2 and d2go sources into .
 analyzers/D2Dotnet.Analyzers/ bans real input (D2D0001) in every project
 docs/                         the documentation site (DocFX): the articles, and docs/samples, their compiled code
 docs/design.md                this file
-docs/architecture.md          the automation packages: layers, strategies, migration plan
 ```
 
 ## Tests that carry over

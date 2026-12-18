@@ -8,7 +8,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act3;
 
-// Stage 56 of docs/architecture.md: the moat trick of the SampleBot's MephistoQuest (QuestsAct3.cs) moved verbatim into
+// Stage 56 of the architecture's migration: the moat trick of the SampleBot's MephistoQuest (QuestsAct3.cs) moved verbatim into
 // MephistoMoatTactic, an encounter-specific IBossTactic beside the Guardian's quest: its spots and pauses, its lure in up to
 // five rounds, its fight from the far side. The bot's calls became the seams' (bot.Movement.MoveTo the IMovement's, the blink
 // asked of the mobilities as stage 41 and 50 had it, TopUpMana, her portal and the fight by unit ILegacyActQuests'), Bot.Log
@@ -64,7 +64,7 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
     /// <summary>
     /// True when she has a blink that crosses the water (Teleport and the mana for it), wherever she stands.
     /// </summary>
-    // (Stage 41 of docs/architecture.md: the moat needs a blink, asked of the movement, in town too: Teleport and the
+    // (Stage 41 of the architecture's migration: the moat needs a blink, asked of the movement, in town too: Teleport and the
     // mana for it, as before; without one the plain fight, the quest's own fallback.)
     // (Stage 50: a blink that crosses the water, as the hidden walls ask: the Warlock's Blade Warp is not proven to.)
     public bool CanUse(BossContext context)
@@ -197,7 +197,7 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
     // A teleport there (across the water when need be), else a walk.
-    // (Stage 29 of docs/architecture.md: the one IMovement.MoveTo, which is this: already within 3 nothing, a teleport
+    // (Stage 29 of the architecture's migration: the one IMovement.MoveTo, which is this: already within 3 nothing, a teleport
     // there, else a walk along the paths to within 2, nothing fought.)
     private Task<bool> MoveToAsync(Point spot, CancellationToken cancellationToken) => _movement.MoveToAsync(spot, cancellationToken);
 }

@@ -3,7 +3,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Moved verbatim from the SampleBot's Bot.ClosePanels (Bot.Core.cs) at stage 69 of docs/architecture.md (step 2): the
+// Moved verbatim from the SampleBot's Bot.ClosePanels (Bot.Core.cs) at stage 69 of the architecture's migration (step 2): the
 // reader, input and clock given to it, the key the library's VirtualKeys.Escape (was Interop.VkEscape, the same 0x1B).
 // The wait keeps its name, so the idle log reads as before. (GameUi.ClosePanelsAsync is another rule: one Escape for the
 // character, skill tree or inventory panel, 200 ms.)

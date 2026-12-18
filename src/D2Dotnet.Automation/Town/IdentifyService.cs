@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's TownChores.Identify (Deckard Cain, else the tome or a scroll) with the
+// Stage 38 of the architecture's migration: the SampleBot's TownChores.Identify (Deckard Cain, else the tome or a scroll) with the
 // town's Cain (CainOf, CainIn), moved verbatim with its comments. Cain's menu is the NpcDialog's (through the ShopService);
 // the clicks on the tome and the item go through the visit's GameUi.
 

@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Survival;
 
 // A routine that neither fights nor flees (a pick-up, a chest, a shrine) is run by a RoutineRunner with a peril check as its
-// break-off (docs/architecture/supervisor.md, 7.4): at each of the routine's marks, and in the long steps between them that
+// break-off (.claude/rules/flow-and-interrupts.md): at each of the routine's marks, and in the long steps between them that
 // take a stop condition (the walk to an item, the wait for a chest's lid), it is asked whether her life fell fast or the
 // routine's own threat came near; once it says so, the routine stops at its next mark and the fight (or the flight) takes over.
 // (2026-12-16: picking up gold and opening chests, she let monsters take her dangerously low: the pick-up only looked at

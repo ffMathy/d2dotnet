@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Tests.World;
 
-// Stage 69 (step 3) of docs/architecture.md: the heartbeat as AddD2Automation registers it, BotHeartbeat's assembly in
+// Stage 69 (step 3) of the architecture's migration: the heartbeat as AddD2Automation registers it, BotHeartbeat's assembly in
 // the same order: the guards one ordered list (End, the death, the arrival, the stuck watchdog at five minutes), the
 // game state and the heartbeat the IGameState and IHeartbeat, the beat at waits over them, and the stuck watchdog's stop
 // logged with a picture; and the arrival guard's first move in an area, logged once (was Bot.NoteFirstMove).

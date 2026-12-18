@@ -2,7 +2,7 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 15) of docs/architecture.md: the WaypointTraveler's waypoint taken where she stands, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
+// Stage 69 (step 15) of the architecture's migration: the WaypointTraveler's waypoint taken where she stands, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The waypoint where she stands taken.</summary>
@@ -24,7 +24,7 @@ public interface IWaypointActivation
     Task<bool> ActivateWaypointAsync(bool force, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IWaypointActivation"/> whose activation is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IWaypointActivation"/> whose activation is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IWaypointActivation"/> shipped, so the routine is this interface's (the <see cref="WaypointTraveler"/> is
 /// one). A journey or a quest nests it through <see cref="WaypointActivations.Activate"/>: the walk to the waypoint and its

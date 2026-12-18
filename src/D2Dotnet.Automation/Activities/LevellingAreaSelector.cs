@@ -6,7 +6,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 52 of docs/architecture.md, section 5.6: the SampleBot's QuestRunner.GuideAreas, BestLevellingAreas, EasierElsewhere
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's QuestRunner.GuideAreas, BestLevellingAreas, EasierElsewhere
 // and PalaceOpen (Quests.cs), moved verbatim. The act she is in, her waypoints and the quest list's checks are read
 // through the act's map, the WaypointRegistry and the ILevellingQuests (stage 69, step 17: was the ILegacyLevelling seam);
 // the guide's places are the ILevellingPlan's; the areas too hard to level in are the

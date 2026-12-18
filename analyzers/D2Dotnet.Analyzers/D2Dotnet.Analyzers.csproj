@@ -3,7 +3,7 @@
     The repository's own Roslyn analyzers, run on every project of the solution (Directory.Build.props). Today one:
     BannedNativeImportAnalyzer (D2D0001), which fails the build on a P/Invoke of an API that moves the real pointer,
     sends real input or takes the focus (BannedNativeImports.txt). Banned framework members are BannedApiAnalyzers'
-    (BannedSymbols.txt). docs/architecture.md, principle 3 and stage 4.
+    (BannedSymbols.txt). .claude/rules/architecture.md.
   -->
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>

@@ -9,7 +9,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 55 of docs/architecture.md: Act 2's quests in the library (Quests.Act2: Radament, the Horadric Cube, the Staff of
+/// Stage 55 of the architecture's migration: Act 2's quests in the library (Quests.Act2: Radament, the Horadric Cube, the Staff of
 /// Kings, the Tainted Sun, the Horadric Staff, the Summoner and the Arcane Sanctuary's way to the canyon, the Seven Tombs
 /// with the staff placed and the way down to Duriel), each step the old quest's, over a <see cref="FakeGameState"/> the
 /// fake bot reads and answers each step in.

@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 69 (step 17) of docs/architecture.md: a role of its own so the levelling's tests fake it (convention (d), as at
+// Stage 69 (step 17) of the architecture's migration: a role of its own so the levelling's tests fake it (convention (d), as at
 // steps 15 and 16); the levelling took it from the SampleBot's QuestRunner through ILegacyLevelling. The quests' catalogue
 // answers it (Quests.LevellingQuests).
 

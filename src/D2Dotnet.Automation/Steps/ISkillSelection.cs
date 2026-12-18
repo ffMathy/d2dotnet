@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 69 of docs/architecture.md (step 5): the SampleBot's SkillBinder.MakeLeftAttack (section 5.2's SetLeftSkill)
+// Stage 69 of the architecture's migration (step 5): the SampleBot's SkillBinder.MakeLeftAttack (section 5.2's SetLeftSkill)
 // behind one role. The Windows implementation is D2Dotnet.Automation.Windows.SkillSelection: the skill selection opened
 // with a click on its button, its icons found in pictures of the window (what changed when it opened), each clicked in
 // turn until the left skill reads Attack.

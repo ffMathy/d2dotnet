@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md: the SampleBot's Bot.Fight (Bot.Fight.cs), moved verbatim with its comments: its
+// Stage 35 of the architecture's migration: the SampleBot's Bot.Fight (Bot.Fight.cs), moved verbatim with its comments: its
 // opening (the step, the reason, the picture of a notable one), the checks each tick that end the fight (no time left,
 // no attack, the target killed or lost), the survival check and the mercenary's kind at each tick, and its closing (the
 // give-up noted, the closing line). Each rule of the loop's body is an IFightTactic, run in Order: the first that handles
@@ -33,7 +33,7 @@ public sealed class FightEngine : IMonsterFightSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -181,7 +181,7 @@ public sealed class FightEngine : IMonsterFightSteps
         Runner.RunAsync(Fight(id, seconds), cancellationToken: cancellationToken);
 
     /// <summary>
-    /// <see cref="FightAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the task "fighting the Flayer", a mark
+    /// <see cref="FightAsync"/> as a routine (.claude/rules/flow-and-interrupts.md): the task "fighting the Flayer", a mark
     /// before each round; what is noted before and after the rounds (the pictures, the log line, a give-up) as before.
     /// </summary>
     /// <param name="id">The monster.</param>
@@ -213,7 +213,7 @@ public sealed class FightEngine : IMonsterFightSteps
         session.LastAttackAt = Now();
         var loopStarts = (Now() - started).TotalMilliseconds; // after the picture of a notable one
         var outcome = new StrongBox<string>("gave up");
-        // (A routine, the task "fighting the Flayer" of the panel's tree: docs/architecture/supervisor.md, every action a routine.)
+        // (A routine, the task "fighting the Flayer" of the panel's tree: .claude/rules/flow-and-interrupts.md, every action a routine.)
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         await Runner.Scope.PullAsync(Routines.Under($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}",
                            Routines.Do("", ct => RoundsAsync(id, first, name, session, nextPicture, outcome, ct))), cancellationToken).ConfigureAwait(false);

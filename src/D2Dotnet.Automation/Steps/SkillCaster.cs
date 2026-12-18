@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Steps;
 
-// Stage 20 of docs/architecture.md: the select-and-cast that the SampleBot wrote three times, behind one role. From
+// Stage 20 of the architecture's migration: the select-and-cast that the SampleBot wrote three times, behind one role. From
 // ClassCombat.Select and ClassCombat.KeyFor (Combat.cs:186-203, 351), the right skill made Teleport in Bot.TeleportTo
 // (Bot.Teleport.cs, 1878-1942 of the old Bot.cs) and the key-or-click step of Bot.CastTownPortal (Bot.Portals.cs,
 // 3480-3529 of the old Bot.cs), moved verbatim: the bot's input, key bindings, player and clock given to it. The two

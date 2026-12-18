@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 69 (step 21) of docs/architecture.md: the character and the panels, as the SampleBot's Bot.Core.cs and
+// Stage 69 (step 21) of the architecture's migration: the character and the panels, as the SampleBot's Bot.Core.cs and
 // Bot.Character.cs built them.
 public static partial class AutomationServiceCollectionExtensions
 {

@@ -4,7 +4,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 22) of docs/architecture.md: the SampleBot's hosted service moved here verbatim (its body was
+// Stage 69 (step 22) of the architecture's migration: the SampleBot's hosted service moved here verbatim (its body was
 // Bot.Diagnostics.cs's until stage 65); it takes its services from the container and is started by GameWatchers.
 
 /// <summary>

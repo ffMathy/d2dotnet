@@ -1,7 +1,7 @@
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// Starts a thread, a timer or pool work off the calling flow (stage 60 of docs/architecture.md): with the execution
+/// Starts a thread, a timer or pool work off the calling flow (stage 60 of the architecture's migration): with the execution
 /// context's flow suppressed, so what it runs does not carry the flow's safe point (<see cref="IGameClock.BeatOn"/>) and
 /// its clock waits never beat the bot's heartbeat from another thread (a guard's exception there would end a timer's
 /// callback, not the bot's step).

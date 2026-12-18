@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 
 namespace D2Dotnet.Automation.Steps.Routines;
 
-// docs/architecture/supervisor.md, 7.4 and 7.5: routines began as sequences (the user, 16 December 2026: "Perhaps we can
+// .claude/rules/flow-and-interrupts.md and 7.5: routines began as sequences (the user, 16 December 2026: "Perhaps we can
 // have more abstractions be based on yield return IEnumerables"); they are awaited code now, each safe point a checkpoint
 // of the step scope they run in (the user, 18 December 2026: "Go with the full redesign").
 
@@ -167,7 +167,7 @@ public sealed class RoutineRunner(IActivityReporter? reporter = null)
     }
 
     /// <summary>
-    /// The step scope the routines run in (docs/architecture/supervisor.md 7.5): each mark is one of its checkpoints. Left
+    /// The step scope the routines run in (.claude/rules/flow-and-interrupts.md): each mark is one of its checkpoints. Left
     /// unset, one of its own with the reporter (inside another scope's run, it marks in that run).
     /// </summary>
     public StepScope Scope { get => _scope ??= new StepScope(reporter); init => _scope = value; }

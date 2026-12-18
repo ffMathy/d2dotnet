@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: the staff past Normal, of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: the staff past Normal, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the difficulty is the act's as last generated (the bot's _act), the
 // melee the IAttackStrategy's. Stage 43: only for a build whose melee is a fallback (CombatStyle.MeleeIsFallback, section
 // 6.3), so it can no longer gut a melee build; every built-in profile's is, so nothing changes for them.

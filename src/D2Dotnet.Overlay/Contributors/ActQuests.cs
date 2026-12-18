@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay.Contributors;
 
-// Moved from GoalHost.Run.cs (Overlay.ActQuests) at stage 68 of docs/architecture.md.
+// Moved from GoalHost.Run.cs (Overlay.ActQuests) at stage 68 of the architecture's migration.
 
 /// <summary>
 /// The act she is in and its quests in order (the strip along the top): each done once rewarded or completed in the

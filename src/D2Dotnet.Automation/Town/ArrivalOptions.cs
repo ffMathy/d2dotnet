@@ -2,12 +2,12 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 27 of docs/architecture.md (section 5.8): the numbers of the arrival through a town portal, today's values (the
+// Stage 27 of the architecture's migration (.claude/rules/roles-and-registration.md): the numbers of the arrival through a town portal, today's values (the
 // SampleBot's Bot.TakePortalBack's ambush rule and Bot.ClearOfPortalArrival, with its table Bot.ActBosses;
 // stage 69, step 5: that table deleted, the bot passing these defaults).
 
 /// <summary>
-/// The rules of an arrival through a town portal (docs/architecture.md, section 5.8): the step clear of danger on
+/// The rules of an arrival through a town portal (.claude/rules/roles-and-registration.md): the step clear of danger on
 /// coming out of the portal (never back through it: her own portal closes as she comes back by it).
 /// </summary>
 public sealed class ArrivalOptions

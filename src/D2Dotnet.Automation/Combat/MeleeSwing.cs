@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: a melee build's swing. Today's melee is a bare left click and 250 ms
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a melee build's swing. Today's melee is a bare left click and 250 ms
 // (SkillTableAttack.Attack's staff, a caster's fallback), kept as it is for the builds whose melee is a fallback; a melee
 // build swings through this instead: the target held as the game's hovered unit for the swing (.claude/rules: never aimed by
 // screen position), the click not standing still so the game walks her into reach of it, the skill on the right button

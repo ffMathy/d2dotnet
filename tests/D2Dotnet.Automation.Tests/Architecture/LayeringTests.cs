@@ -4,7 +4,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// The layers' one rule (docs/architecture.md, principle 1 and section 3.2): L1 World, L2 Steps, L3 Actions, L4
+/// The layers' one rule (.claude/rules/architecture.md and section 3.2): L1 World, L2 Steps, L3 Actions, L4
 /// Activities, L5 Goals. A layer may use only its own layer and the layers below it, plus the cross-cutting namespaces
 /// (<c>Characters</c>, <c>Diagnostics</c>, <c>Persistence</c>), which themselves use nothing above L1. There is no
 /// exception. The facts library (the files of <c>src/D2Dotnet</c>, chosen by folder, not by namespace) uses no automation

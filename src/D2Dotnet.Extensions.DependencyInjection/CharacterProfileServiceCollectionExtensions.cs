@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Extensions.DependencyInjection;
 
-// Stage 40 of docs/architecture.md (sections 4.4 and 7.3): the profiles, the game scope's character, and the factory of
+// Stage 40 of the architecture's migration (.claude/rules/roles-and-registration.md): the profiles, the game scope's character, and the factory of
 // game scopes.
 
 /// <summary>Registers the character profiles and the game scope.</summary>

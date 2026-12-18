@@ -17,7 +17,7 @@ public static partial class Profiles
     /// [Preview] until a live run proves it (stage 50's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 50 of docs/architecture.md. Departures from the guide, and why: the guide's Miasma Bolt "for bosses" has no
+    /// (Stage 50 of the architecture's migration. Departures from the guide, and why: the guide's Miasma Bolt "for bosses" has no
     /// form (one table a phase, no boss skill), so the strongest she has the points for is cast at every monster, a boss's
     /// too, Abyss once it has 4 points (the table's rule), Miasma Chains before; Abyss has a cooldown (skills.txt's 30
     /// frames), so it is cast once, not in a burst, and Miasma Chains or Miasma Bolt meanwhile (SkillTableAttack's

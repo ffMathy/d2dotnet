@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 15) of docs/architecture.md: the HoradricCube's transmute, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
+// Stage 69 (step 15) of the architecture's migration: the HoradricCube's transmute, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>Items transmuted in the Horadric Cube.</summary>

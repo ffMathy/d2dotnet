@@ -14,7 +14,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: the carried upgrades worn, a
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: the carried upgrades worn, a
 // set's items worn together, the wand put on the weapon swap, whether something worn is broken. What they asked of the bot
 // is given to it: the reader, the game's tables, the keys (the hands swapped), the gear rules, the inventory panel, the
 // stash, the skills her weapon casts, the class's profile and the town's roles (her, the cursor's item stowed, the failures

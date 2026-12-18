@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Farming;
 
-// Stage 52 of docs/architecture.md, sections 5.6 and 9: the SampleBot's CountessRunesQuest (CountessRunesQuest.cs), moved
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's CountessRunesQuest (CountessRunesQuest.cs), moved
 // verbatim. Its constants are BossRunOptions', the boss and her lair the preset's (BossRuns.CountessForRunewordRunes), its
 // state (the runs left, the next round, the target and when it was worked out) a BossRunState the caller keeps, so the
 // run itself can be made anew each time. DateTime.UtcNow is the clock's TimeProvider.
@@ -167,7 +167,7 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
         return Routines.Do("", ct => Run(context, ct));
     }
 
-    // The run as a routine (docs/architecture/supervisor.md 7.4): the journey, the exploring and the new game nested.
+    // The run as a routine (.claude/rules/flow-and-interrupts.md): the journey, the exploring and the new game nested.
     private async Task Run(ActivityContext context, CancellationToken cancellationToken)
     {
         if (_state.Target is not { } target)

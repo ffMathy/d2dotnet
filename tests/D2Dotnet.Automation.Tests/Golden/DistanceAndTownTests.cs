@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 8 of docs/architecture.md: the SampleBot's own distance (<c>Bot.Distance</c>) and town test
+/// Stage 8 of the architecture's migration: the SampleBot's own distance (<c>Bot.Distance</c>) and town test
 /// (<c>Bot.Healers.ContainsKey</c>) give way to the library's <see cref="Point.DistanceTo"/> and
 /// <see cref="Areas.IsTown"/>. These tests prove the two agree with what they replace: the distance over every point of
 /// the recorded moments, the town test over every area.

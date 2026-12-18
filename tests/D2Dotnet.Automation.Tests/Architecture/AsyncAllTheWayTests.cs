@@ -6,7 +6,7 @@ using D2Dotnet.Automation.Goals;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// Async all the way (stage 64 of docs/architecture.md): the activities, quests and goals are asynchronous, and the one
+/// Async all the way (stage 64 of the architecture's migration): the activities, quests and goals are asynchronous, and the one
 /// sync-over-async of stages 60 to 63 (<c>SyncBridge</c>) is gone: no type of that name, no call to it in the sources,
 /// and the ban on blocking on a task (BannedSymbols.Waits.txt) no longer names an exception.
 /// </summary>

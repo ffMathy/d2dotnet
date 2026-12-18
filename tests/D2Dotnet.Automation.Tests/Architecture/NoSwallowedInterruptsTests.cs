@@ -5,7 +5,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// Interrupts stay exceptions, and are never swallowed (docs/architecture.md, principle 11). <c>LowLife</c>,
+/// Interrupts stay exceptions, and are never swallowed (.claude/rules/architecture.md). <c>LowLife</c>,
 /// <c>NeedTown</c>, <c>TooDangerous</c>, <c>Died</c>, <c>Stuck</c> and <c>Stopped</c> are thrown from deep inside walks
 /// and fights, and hundreds of fixes count on them reaching the code that handles them. A catch of every exception
 /// (<c>catch</c>, <c>catch (Exception)</c>) takes them too, unless its filter lets them pass: it must carry
@@ -61,7 +61,7 @@ public sealed class NoSwallowedInterruptsTests(ITestOutputHelper output)
 
     private static readonly Regex CatchKeyword = new(@"\bcatch\b");
 
-    // A routine's catch (Routines.Catching<T>, docs/architecture/supervisor.md 7.4) is a catch of T as well: counted as one.
+    // A routine's catch (Routines.Catching<T>, .claude/rules/flow-and-interrupts.md) is a catch of T as well: counted as one.
     private static readonly Regex RoutineCatch = new(@"\.Catching<([\w.]+)>\(");
 
     // A filter that accepts only named exceptions: "e is A or B or C".

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    The diagnostic commands (docs/architecture.md, section 3.1; stages 66 and 67 of section 12.2): the D2_* probes the
+    The diagnostic commands (.claude/rules/projects-and-layers.md; stages 66 and 67 of section 12.2): the D2_* probes the
     SampleBot's Program.cs ran on an environment variable, each an IDiagnosticCommand, run from the repository with
     dotnet run and this project (the README shows how). Not a package: a .NET tool cannot target net10.0-windows
     (NETSDK1146). `data ...` and `map ...` read the install alone, `probe ...` reads the running game and sends it

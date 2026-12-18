@@ -4,7 +4,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Build;
 
-// Stage 40 of docs/architecture.md: the tables are the profile's (Profiles.FireSorceress.Plan, copied from here with
+// Stage 40 of the architecture's migration: the tables are the profile's (Profiles.FireSorceress.Plan, copied from here with
 // their comments; SorceressProfileTests hold them equal). This record is the plan's runtime: ByClass is built from the
 // built-in profiles, the PointSpender reads the game scope's profile.
 // Stage 69 (step 17): moved verbatim out of the SampleBot's CharacterBuild.cs; what spends the points by it (SpendPointsAsync,
@@ -28,7 +28,7 @@ public sealed record CharacterBuild(
     Func<Difficulty, int, int>? StrengthGoal = null,
     int GearStrengthCap = 156)
 {
-    // (Stage 44 of docs/architecture.md: the Hammerdin's level a stat target starts at, and the skill steps the points are
+    // (Stage 44 of the architecture's migration: the Hammerdin's level a stat target starts at, and the skill steps the points are
     // saved for; none for the Fire Sorceress, whose spending is unchanged.)
 
     /// <summary>The level each stat target of <see cref="Stats"/> starts at (none: level 1 for every one).</summary>

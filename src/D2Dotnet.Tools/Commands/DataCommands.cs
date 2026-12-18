@@ -1,4 +1,4 @@
-// The game's files and tables (stage 66 of docs/architecture.md): the SampleBot's offline probes D2_LAYOUT, D2_FILES,
+// The game's files and tables (stage 66 of the architecture's migration): the SampleBot's offline probes D2_LAYOUT, D2_FILES,
 // D2_COLUMNS, D2_ROWS and D2_TYPES, moved verbatim from Program.cs (GoalHost.Run.cs at stage 65) with their comments; the
 // environment variable's value is the command's argument, the console the context's output.
 namespace D2Dotnet.Tools.Commands;

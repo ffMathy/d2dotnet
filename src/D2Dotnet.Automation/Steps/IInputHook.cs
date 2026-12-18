@@ -5,7 +5,7 @@ namespace D2Dotnet.Automation.Steps;
 /// answers the game's cursor and Shift reads with the bot's, and blocks the game's own cursor and focus calls.
 /// </summary>
 /// <remarks>
-/// Section 5.2's shape (stage 19 of docs/architecture.md): only the aim, Shift and the blocked calls. The writes into
+/// Section 5.2's shape (stage 19 of the architecture's migration): only the aim, Shift and the blocked calls. The writes into
 /// the game go through <see cref="D2Dotnet.Memory.IProcessMemoryWriter"/>, the hover through <see cref="IUnitTargeter"/>;
 /// the hook's counts of the game's reads and whether the aim is on (diagnostics) stay on the Windows type.
 /// </remarks>

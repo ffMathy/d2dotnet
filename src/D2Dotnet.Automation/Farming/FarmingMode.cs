@@ -4,7 +4,7 @@ using D2Dotnet.Automation.Survival;
 
 namespace D2Dotnet.Automation.Farming;
 
-// Stage 69 (step 17) of docs/architecture.md: the SampleBot's Bot.Farming.cs's FarmingMode, which the gold farm run set
+// Stage 69 (step 17) of the architecture's migration: the SampleBot's Bot.Farming.cs's FarmingMode, which the gold farm run set
 // through the ILegacyFarming seam, moved verbatim over the roles that hold the settings.
 
 /// <summary>

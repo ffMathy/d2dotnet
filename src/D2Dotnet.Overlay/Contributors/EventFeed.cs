@@ -3,7 +3,7 @@ using D2Dotnet.Automation.Diagnostics;
 
 namespace D2Dotnet.Overlay.Contributors;
 
-// Moved from the SampleBot's Overlay (Add, AsEvent, Events, RecentEvents) at stage 68 of docs/architecture.md: the lines
+// Moved from the SampleBot's Overlay (Add, AsEvent, Events, RecentEvents) at stage 68 of the architecture's migration: the lines
 // come from the LogWritten events (GoalHost.Run.cs subscribed Overlay.Add to them, the screenshots' lines left out).
 // The four recent lines Overlay.Add also kept (Recent, LastLog) are gone: nothing drew or read them.
 

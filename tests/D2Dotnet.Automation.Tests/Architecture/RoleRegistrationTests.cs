@@ -28,7 +28,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Architecture;
 
 /// <summary>
-/// Every role with one implementation is registered by its interface (docs/architecture.md, section 4, and stage 69's
+/// Every role with one implementation is registered by its interface (.claude/rules/roles-and-registration.md, and stage 69's
 /// step 24): the interface is the one instance of its class, a role registered before <c>AddD2Automation</c> reaches every
 /// consumer that takes the interface, and a role interface left out of the registrations is a failure here, unless it is
 /// one of <see cref="NotRegistered"/>, with its reason.

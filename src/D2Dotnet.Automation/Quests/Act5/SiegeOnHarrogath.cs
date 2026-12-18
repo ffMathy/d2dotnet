@@ -1,7 +1,7 @@
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the SampleBot's ClearAreaQuest entry for Shenk (Quests.cs) as the library's
+// Stage 58 of the architecture's migration: the SampleBot's ClearAreaQuest entry for Shenk (Quests.cs) as the library's
 // ClearAreaQuest shape (stage 54) with the list's arguments, as Act 1's, Radament's and Izual's are.
 
 /// <summary>Siege on Harrogath: Shenk the Overseer killed in the Bloody Foothills, then Larzuk (a socketing).</summary>

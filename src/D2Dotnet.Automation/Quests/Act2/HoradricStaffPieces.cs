@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act2;
 
-// Stage 55 of docs/architecture.md: the three fetches of the SampleBot's QuestRunner.Quests for the Horadric Staff and the
+// Stage 55 of the architecture's migration: the three fetches of the SampleBot's QuestRunner.Quests for the Horadric Staff and the
 // Tainted Sun (FetchQuestItem with the list's arguments, Quests.cs), each its own class on the FetchQuest shape, done as
 // the list's lambdas said; and the SampleBot's Act2.HasStaff, StaffPlaced and StaffDone (QuestsAct2.cs) moved verbatim
 // into StaffProgress over the ILegacyQuestSteps seam (the QuestServices' roles since stage 69).

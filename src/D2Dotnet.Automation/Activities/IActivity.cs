@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Diagnostics;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 51 of docs/architecture.md, section 5.6: the unit of work the goal runner chooses. Departures from the plan's
+// Stage 51 of the architecture's migration (.claude/rules/roles-and-registration.md): the unit of work the goal runner chooses. Departures from the plan's
 // shape, and why: RunAsync (asynchronous since stage 64, like every step round it: the walks, the fights, the town
 // tasks) returns no outcome (the runner asks IsDone after it, as QuestRunner.Run asked the quest, so a check that throws does
 // so where it did); a LogName beside the Title (the log's lines name a quest by its id: "Trying Act1DenOfEvil again.").

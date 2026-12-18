@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved from the SampleBot's StashPanel.Slots, LoadSlots and SlotCentre (StashPanel.cs:19-63) at stage 21 of
-// docs/architecture.md: the mutable static the bot set at start (Program.cs:79) is now an immutable layout read once
+// .claude/rules/design.md: the mutable static the bot set at start (Program.cs:79) is now an immutable layout read once
 // from the install and given to the stash panel (section 8.1: a StashLayout singleton built from the game's files).
 
 /// <summary>

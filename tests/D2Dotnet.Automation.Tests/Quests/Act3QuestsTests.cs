@@ -11,7 +11,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 56 of docs/architecture.md: Act 3's quests in the library (Quests.Act3: Khalim's eye, brain, heart and flail, his
+/// Stage 56 of the architecture's migration: Act 3's quests in the library (Quests.Act3: Khalim's eye, brain, heart and flail, his
 /// will transmuted and the Compelling Orb, the Blackened Temple through the CouncilTactic, Lam Esen's Tome, the Blade of
 /// the Old Religion, the Golden Bird, the Guardian with the MephistoMoatTactic, the Hell Gate), each step the old quest's,
 /// over a <see cref="FakeGameState"/> the fake bot reads and answers each step in.

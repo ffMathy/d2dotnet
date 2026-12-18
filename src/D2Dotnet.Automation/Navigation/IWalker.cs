@@ -4,7 +4,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 15) of docs/architecture.md: the Walker's walk, as the quests ask it (with the fight on the way). A role of its own so the quests' tests fake it (convention (d), as
+// Stage 69 (step 15) of the architecture's migration: the Walker's walk, as the quests ask it (with the fight on the way). A role of its own so the quests' tests fake it (convention (d), as
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The walk to a spot, a few subtiles at a time, fighting on the way when asked.</summary>
@@ -29,7 +29,7 @@ public interface IWalker
         CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IWalker"/> whose walk is a routine: a mark at the head of each of its rounds (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IWalker"/> whose walk is a routine: a mark at the head of each of its rounds (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IWalker"/> shipped, so the walk as a routine is this interface's (the <see cref="Walker"/> is one). What
 /// walks as part of something bigger nests <see cref="Walk"/> through <see cref="Walks.To"/>, so its marks are the

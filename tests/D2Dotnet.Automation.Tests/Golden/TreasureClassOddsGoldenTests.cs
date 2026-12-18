@@ -4,7 +4,7 @@ using D2Dotnet.Data;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 12 of docs/architecture.md: <see cref="TreasureClassOdds.CountessChance"/> answers as the SampleBot's
+/// Stage 12 of the architecture's migration: <see cref="TreasureClassOdds.CountessChance"/> answers as the SampleBot's
 /// <c>Runewords.CountessChance</c> did, kept here verbatim, for every rune at every difficulty of the installed game.
 /// </summary>
 public sealed class TreasureClassOddsGoldenTests

@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
-/// Stage 12 of docs/architecture.md: <see cref="RunewordCatalog"/> over the installed game's runes.txt and gems.txt
+/// Stage 12 of the architecture's migration: <see cref="RunewordCatalog"/> over the installed game's runes.txt and gems.txt
 /// (what <c>Runewords</c> forwards to; its decisions stay pinned by <c>DecisionGoldenTests.Runewords_decisions</c>).
 /// </summary>
 public sealed class RunewordCatalogTests

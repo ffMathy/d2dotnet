@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md: the third of WalkToCore's chores, the chests and shrines on the way (their use
+// Stage 30 of the architecture's migration: the third of WalkToCore's chores, the chests and shrines on the way (their use
 // was the bot's then, the ShrineUser's since stage 33). Never started again while it runs (the InterjectionRunner), which was
 // UseNearbyObjects's _usingObject flag.
 // Stage 69 (step 11): the ILegacyWalk seam is retired; the chests and shrines are the INearbyObjects' (the ShrineUser,
@@ -20,7 +20,7 @@ public sealed class ShrineAndChestInterjection : IInterjectionSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }

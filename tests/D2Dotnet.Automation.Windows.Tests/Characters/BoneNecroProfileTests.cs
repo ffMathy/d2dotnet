@@ -11,7 +11,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 45 of docs/architecture.md: <see cref="Profiles.BoneNecro"/>, the Necromancer's build. Its decisions: the attack
+/// Stage 45 of the architecture's migration: <see cref="Profiles.BoneNecro"/>, the Necromancer's build. Its decisions: the attack
 /// table (Teeth, then Bone Spear once it has its points), Bone Armor and the Clay Golem kept up, the corpse blown up among
 /// the monsters (<see cref="CorpseExplosionFollowUp.Pick"/>) and beside a magic immune (the immunity's order), the bind
 /// list, the respec at 26 in Nightmare and the plan after it, the points as the plan spends them level by level (the

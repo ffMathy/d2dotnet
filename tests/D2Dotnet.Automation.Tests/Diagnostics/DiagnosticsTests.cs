@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace D2Dotnet.Automation.Tests.Diagnostics;
 
 /// <summary>
-/// The process singletons of stage 14 of docs/architecture.md: the reporter keeps Bot.Step/Why/Because/Where's rules
+/// The process singletons of stage 14 of the architecture's migration: the reporter keeps Bot.Step/Why/Because/Where's rules
 /// (the reasons nested, the innermost and the outermost shown, a scope disposed takes the reasons after it), the input
 /// counts and the event bus hold what they are given, Bot's static members forward to the instances the composition
 /// root registers, and AddD2Automation keeps what was registered before it.

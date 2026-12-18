@@ -1,4 +1,4 @@
-// d2dotnet: the diagnostic commands (docs/architecture.md, stage 66). Usage: d2dotnet <command> [arguments]
+// d2dotnet: the diagnostic commands (.claude/rules/design.md, stage 66). Usage: d2dotnet <command> [arguments]
 // [--install <game folder>]; d2dotnet help lists them.
 //   d2dotnet data ...   the game's files and tables (the install alone)
 //   d2dotnet map ...    the generated maps of a seed (the install alone)

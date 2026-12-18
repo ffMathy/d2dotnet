@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Tests.Diagnostics;
 
 /// <summary>
-/// The foundations AddD2Automation registers at stage 69 of docs/architecture.md: <see cref="Lazy{T}"/> of a service
+/// The foundations AddD2Automation registers at stage 69 of the architecture's migration: <see cref="Lazy{T}"/> of a service
 /// (a construction cycle closed with it) resolves the service once, on first use; the log (Bot.Log's body) notes the
 /// line, publishes it and writes "[HH:mm:ss] message"; the library's ILogger lines go to it, Information and up, an
 /// exception's message appended.

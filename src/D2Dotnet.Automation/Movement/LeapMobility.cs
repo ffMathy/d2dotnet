@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 46 of docs/architecture.md (sections 5.9 and 6.4): the Barbarian's Leap as a way of moving. New: nothing leapt
+// Stage 46 of the architecture's migration (.claude/rules/roles-and-registration.md): the Barbarian's Leap as a way of moving. New: nothing leapt
 // before. A leap is a jump to a spot within its reach, over the monsters in between (it knocks those round the landing
 // back), but not through a wall: so it is a Dash (MobilityKind), not a Blink, and none of the rules that ask for a blink
 // (the moat, the curse's hops, the hops past packs on the way, Diablo's beam) take it, and it crosses no hidden wall. It

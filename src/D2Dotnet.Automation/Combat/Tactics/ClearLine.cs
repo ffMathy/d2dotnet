@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 36 of docs/architecture.md: another monster in the line, of what stage 35 left as the SampleBot's LegacyFightTail
+// Stage 36 of the architecture's migration: another monster in the line, of what stage 35 left as the SampleBot's LegacyFightTail
 // (Bot.Fight.cs), moved verbatim with its comments; the attack and whether it stops at the first hit are the
 // IAttackStrategy's, the way to a clear shot RangedPositioning's, the walk then the seam's (Bot.MoveTo), the time the clock's.
 // Stage 69 (step 10): the ILegacyFight seam retired; the walk is the IStraightWalk's (Bot.Walking.MoveToAsync, the

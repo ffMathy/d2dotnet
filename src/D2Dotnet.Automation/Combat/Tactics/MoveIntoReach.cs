@@ -9,7 +9,7 @@ using D2Dotnet.Automation.World;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: a melee build walks into the reach of a swing (MeleePositioning), a
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): a melee build walks into the reach of a swing (MeleePositioning), a
 // stationary one (the Hammerdin) to where the target is on the hammers' first turn, in the open (HammerPositioning).
 // Where a ranged build's LineOfSight and Approach stand, for the kinds they are turned off for. New: no melee or
 // stationary build has played live (stage 44 proves it on the Paladin).

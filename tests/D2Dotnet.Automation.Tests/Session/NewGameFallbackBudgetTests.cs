@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Session;
 
 namespace D2Dotnet.Automation.Tests.Session;
 
-/// <summary>Stage 26 of docs/architecture.md: the new game for want of a route, once per process (Bot._newGameForRoute).</summary>
+/// <summary>Stage 26 of the architecture's migration: the new game for want of a route, once per process (Bot._newGameForRoute).</summary>
 public sealed class NewGameFallbackBudgetTests
 {
     [Fact]

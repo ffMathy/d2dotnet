@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md: the SampleBot's RuneUpgrades (Run, Next, StashFreeCells, Reserve, FullBelow and the
+// Stage 38 of the architecture's migration: the SampleBot's RuneUpgrades (Run, Next, StashFreeCells, Reserve, FullBelow and the
 // most transmutes a visit), moved verbatim with its comments. The recipes are D2Dotnet.Data.CubeRecipes (stage 11); the
 // inputs come out of the stash through the StashService and go through the HoradricCube.
 

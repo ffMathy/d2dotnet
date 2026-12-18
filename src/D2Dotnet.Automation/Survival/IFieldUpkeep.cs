@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Stage 69 of docs/architecture.md (step 8): the ILegacyMovement seam's DrinkIfNeededAsync (the bot's
+// Stage 69 of the architecture's migration (step 8): the ILegacyMovement seam's DrinkIfNeededAsync (the bot's
 // Upkeep.DrinkIfNeededAsync), which the walk, the pick-up and the object click await between their steps. FieldUpkeep
 // implements it; a role of its own so their tests give the check without the survival's whole graph (the repairs trip,
 // the mercenary, the potion drinker, the fight near her).

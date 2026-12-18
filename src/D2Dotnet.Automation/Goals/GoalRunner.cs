@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Goals;
 
-// Stage 51 of docs/architecture.md, sections 5.6 and 7: the SampleBot's QuestRunner.Run loop and NextAlive (Quests.cs),
+// Stage 51 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's QuestRunner.Run loop and NextAlive (Quests.cs),
 // moved verbatim. The pick is the selector's (QuestRunner.Next), the catch ladder the interrupt handlers' (in its order),
 // the reasons go to the reporter. What the loop did round each try (the first look at the game,
 // the town chores, the levelling, the proofs, the ways out) was the ILegacyGoalRunner seam's, and is the
@@ -32,7 +32,7 @@ public sealed partial class GoalRunner
     private readonly IActivityPreparation _preparation;
     private readonly ILogger _logger;
 
-    /// <summary>Runs the activities' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    /// <summary>Runs the activities' routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
 
     private RoutineRunner? _runner;

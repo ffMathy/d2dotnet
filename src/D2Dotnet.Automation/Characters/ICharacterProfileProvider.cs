@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Characters;
 
-// Stage 40 of docs/architecture.md (section 5.3): the one place a class's profile is chosen. The roles that read the
+// Stage 40 of the architecture's migration (.claude/rules/roles-and-registration.md): the one place a class's profile is chosen. The roles that read the
 // class (the attack's table, the build, the gear's weights) ask it instead of a table of their own.
 
 /// <summary>The profile of the character being played. Resolved once per game scope, after the class is read.</summary>

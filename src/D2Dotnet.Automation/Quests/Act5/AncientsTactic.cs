@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the altar and the Ancients' fight of the SampleBot's RiteOfPassageQuest (QuestsAct5.cs)
+// Stage 58 of the architecture's migration: the altar and the Ancients' fight of the SampleBot's RiteOfPassageQuest (QuestsAct5.cs)
 // moved verbatim into AncientsTactic, an encounter-specific IBossTactic beside the quest that uses it (section 3): the
 // altar on Arreat Summit walked to and touched, the three Ancients waited for off their pedestals, then fought one at a
 // time, the nearest next, until the quest log says the goal is met (never leaving the area). The bot's calls became the

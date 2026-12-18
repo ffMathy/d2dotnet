@@ -22,7 +22,7 @@ namespace D2Dotnet.Automation.Tests.Movement;
 
 /// <summary>
 /// Her and what the movement, the navigation and the interaction ask of the world round her, in a test. Stage 69 of
-/// docs/architecture.md (step 8): the ILegacyMovement seam is retired, and its fake (MovementTests' Legacy) became this:
+/// .claude/rules/design.md (step 8): the ILegacyMovement seam is retired, and its fake (MovementTests' Legacy) became this:
 /// the library's own roles over her where they need no game (the <see cref="HeartbeatPlayer"/>, the
 /// <see cref="SkillMana"/> over a few skills' costs, the <see cref="SkillKeyBinder"/>, the <see cref="AreaArrivalGuard"/>,
 /// the <see cref="MonsterQueries"/> and the <see cref="PanelCloser"/>), and fakes of the aim, her level's grid, the

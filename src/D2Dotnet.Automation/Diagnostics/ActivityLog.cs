@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Moved verbatim from the SampleBot's static Bot.Log at stage 69 (step 1) of docs/architecture.md: the reporter's
+// Moved verbatim from the SampleBot's static Bot.Log at stage 69 (step 1) of the architecture's migration: the reporter's
 // "a line was logged" (the watchdog reads its time), the line published on the events (the overlay's last events take
 // it from there), and the console line, "[HH:mm:ss] message", byte for byte as before (the supervisor and the Idle and
 // Slow tooling read it), through the injected writer (the console's, in the bot).

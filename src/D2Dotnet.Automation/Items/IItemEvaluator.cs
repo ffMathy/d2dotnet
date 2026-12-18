@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.4): how good an item is for her, the questions the town, the loot and the
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md): how good an item is for her, the questions the town, the loot and the
 // runewords ask of the gear rules. The default is GearEvaluator (the SampleBot's ItemRules, moved). Departure from the
 // plan's sketch (Score(item, EquipTarget)): the old questions, with the player and what she wears passed in, as every
 // caller asks them today; an EquipTarget form waits for the profile (stage 40), whose needs replace NeedsOf.

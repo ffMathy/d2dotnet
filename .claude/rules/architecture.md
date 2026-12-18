@@ -2,14 +2,28 @@
 paths:
   - "src/**"
   - "tests/**"
-  - "docs/architecture.md"
+  - "docs/samples/**"
 ---
 
 # The architecture's promises
 
-Every addition keeps these. The reasons are in `docs/architecture.md`; a change that has to break one changes that
-document first, with the reason, in the same commit. Where a test is named, it fails the build on a breach: never
-weaken the test to get code in.
+Every addition keeps these; the other architecture rules are listed in `design.md`. A change that has to break one changes
+this rule first, with the reason, in the same commit. Where a test is named, it fails the build on a breach: never weaken
+the test to get code in.
+
+## What it is for
+
+- **The library knows HOW, the bot says WHAT**: a bot written on `D2Dotnet.Automation` states only what it wants (complete
+  every quest on every difficulty, any class); the library holds the methods that do it and the roles a user replaces
+  through dependency injection.
+- **One home for each piece of knowledge** (no copy of teleport-else-walk, of the NPC tables, of a caster test...).
+- **Easy to understand**: five layers and one rule; the folder tree is the architecture.
+- **Idiomatic .NET**: `TryAdd` defaults a user's registration wins over, `CancellationToken` last, waits through
+  `TimeProvider`/`IGameClock`, logs through `ILogger<T>`.
+- **Any class**, the Warlock included, through one `CharacterProfile` per build (`class-profiles.md`).
+- **The bot keeps playing throughout**: every change ends with a building solution and the bot playing.
+- Not goals: online play; a NIP pickit as the default; a utility AI that picks the next activity (one's own
+  `IActivitySelector` may be one).
 
 ## Where code goes
 
@@ -66,10 +80,18 @@ weaken the test to get code in.
   typed store), one game's or one call's. What holds for one game only, unit ids above all, is cleared by an
   `IGameLifecycleHandler` when a new one is entered.
 - The library publishes events and reasons in a player's words; it never takes a picture or draws. The overlay, the
-  proof trail and the log subscribe.
+  proof trail and the log subscribe. Typed events through `IAutomationEvents` (`AreaEntered`, `ActivityStarted`,
+  `CharacterDied`, `CharacterStuck`, `LogWritten`, and `KeyMoment` for what is worth a picture: a boss found or killed, a
+  quest done); what she does and why through `IActivityReporter` (`Step`, `Where`, `Because`). Every activity choice and
+  town task carries a reason in plain words.
+- Learned data lives in `IPersistentStore` (keyed, under `%LOCALAPPDATA%\D2Dotnet`; scopes Process, Character,
+  CharacterDifficulty) behind typed stores (`IWaypointStore`, `ICorpseStore`, `ISocketCountStore`, `ILearnedClickStore`,
+  `IGameOffsetsStore`); existing files keep their paths and formats.
 
 ## Changing it
 
+- A rewritten decision runs in shadow mode first where it can: it logs what it would have done beside what the old code
+  did, and takes over after a run in which they agree.
 - Moving code and changing what it does are separate commits; a change of behaviour is prefixed `behaviour:` and has its own
   proof (a test, and a live run with pictures where the game decides).
 - A pure decision is pinned by a golden test over recorded moments. A golden file changes only on purpose: say in the

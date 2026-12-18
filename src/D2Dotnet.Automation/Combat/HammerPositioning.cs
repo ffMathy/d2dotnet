@@ -3,7 +3,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 6.3: the Hammerdin's place to stand. Blessed Hammers spiral out from her
+// Stage 43 of the architecture's migration (.claude/rules/class-profiles.md): the Hammerdin's place to stand. Blessed Hammers spiral out from her
 // (clockwise from 9 o'clock) and vanish on walls (Maxroll's Blessed Hammer guide), so the target is kept close, on the
 // spiral's first turn, with open ground round her; koolo's Hammerdin asks the same with step.Distance(2, 2) (research:
 // koolo internal/character/hammerdin.go).

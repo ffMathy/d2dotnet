@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.World;
 
 /// <summary>
-/// The reactions that run at a safe point (docs/architecture.md, sections 5.1 and 7.1): what <c>Bot.Player()</c> did
+/// The reactions that run at a safe point (.claude/rules/roles-and-registration.md): what <c>Bot.Player()</c> did
 /// besides the read, each a <see cref="IHeartbeatGuard"/>, run in their <see cref="IHeartbeatGuard.Order"/>.
 /// </summary>
 /// <remarks>

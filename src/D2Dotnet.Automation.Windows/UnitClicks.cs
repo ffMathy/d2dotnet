@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's ClickTargets (ClickTargets.cs) at stage 69 of docs/architecture.md (step 2), with its
+// Moved from the SampleBot's ClickTargets (ClickTargets.cs) at stage 69 of the architecture's migration (step 2), with its
 // comments; Bot.Core's NewScreenSearch is its own search here. The targeter, input, reader, window, player, learned points
 // and log are given to it. A click by unit is a UnitRef (was the key, type, id, position, data point and fallback). The
 // --record input's Targeted call is ITargetObserver, called when the input is one.

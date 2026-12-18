@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the SampleBot's Bot.Teleport.cs's TeleportTo and TimedTeleport, with the hop
+// Stage 28 of the architecture's migration: the SampleBot's Bot.Teleport.cs's TeleportTo and TimedTeleport, with the hop
 // telemetry (_lastHopEnd, _lastCastStart, _hopGapMs, _failedHopMs, _failedHops) and Bot.Walk's line that sums a trip's
 // hops up, moved verbatim with their comments. CastMs is CastTiming's (550 ms, as before; since stage 41 her faster cast
 // rate's breakpoint, CastTiming.For). Departures: the times come
@@ -19,7 +19,7 @@ namespace D2Dotnet.Automation.Movement;
 // (Stage 61: TeleportToAsync and TimedTeleportAsync, over the base's asynchronous cast and hop.)
 
 /// <summary>
-/// Teleport (docs/architecture.md, section 6.4): the skill selected as the right one, the cursor on the spot, a right
+/// Teleport (.claude/rules/class-profiles.md): the skill selected as the right one, the cursor on the spot, a right
 /// click; each hop of a trip timed, and the trip's hops summed up.
 /// </summary>
 public sealed class TeleportMobility : CastBlinkMobility

@@ -83,7 +83,7 @@ internal sealed class NavWorld : IGameReadSource
 }
 
 /// <summary>
-/// What the doors, warps, seams and exploring ask of the other roles, recorded. Stage 69 of docs/architecture.md (step 12):
+/// What the doors, warps, seams and exploring ask of the other roles, recorded. Stage 69 of the architecture's migration (step 12):
 /// the ILegacyNavigation seam is retired, and this fake of it became fakes of the roles they take instead: the act's map
 /// (<see cref="IActMap"/>), the retreat (<see cref="IWalkState"/>), the object click (<see cref="IObjectUse"/>), the click
 /// on a unit (<see cref="IUnitClicks"/>), the dialog closed (<see cref="INpcDialogOpener"/>), the mercenary's kind

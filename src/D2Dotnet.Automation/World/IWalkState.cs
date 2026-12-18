@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.World;
 
-// Stage 69 of docs/architecture.md (step 9): the ILegacyCombat seam's Travelling, Retreating and CurrentWalk, which the
+// Stage 69 of the architecture's migration (step 9): the ILegacyCombat seam's Travelling, Retreating and CurrentWalk, which the
 // SampleBot's Bot answered with the Traveler's flag, the Retreat's flag and the Walker's walk under way. Those are L3
 // (Navigation, Survival), and the threats on the way (ThreatTracker) are L1, so it asks them through this role, the only
 // way ThreatTracker knows about the walk; Navigation.WalkState implements it over the three.

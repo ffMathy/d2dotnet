@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Session;
 
-// Stage 69 (step 16) of docs/architecture.md: a role of its own so the act quests' tests fake it (convention (d), as at
+// Stage 69 (step 16) of the architecture's migration: a role of its own so the act quests' tests fake it (convention (d), as at
 // step 15); the act quests took it from the SampleBot's bot through ILegacyActQuests.
 
 /// <summary>A new game started: from the game she is in, or from the character selection.</summary>
@@ -25,7 +25,7 @@ public interface INewGames
     Task<bool> StartFromCharacterSelectionAsync(Difficulty difficulty, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="INewGames"/> whose new game is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="INewGames"/> whose new game is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="INewGames"/> shipped, so the routine is this interface's (the <see cref="GameSessionManager"/> is one). What
 /// starts a new game as part of something larger (the recovery after a death) nests it through <see cref="NewGames.Of"/>,

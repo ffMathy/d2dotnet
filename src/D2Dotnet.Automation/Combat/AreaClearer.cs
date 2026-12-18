@@ -6,7 +6,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 34 of docs/architecture.md: the SampleBot's Bot.FightNearby (Bot.Fight.cs), moved verbatim with its comments.
+// Stage 34 of the architecture's migration: the SampleBot's Bot.FightNearby (Bot.Fight.cs), moved verbatim with its comments.
 // The choice of the next monster is the ITargetSelector's (SummonersFirstSelector, the same order), the reads the
 // MonsterQueries', the monsters given up on the TargetBlacklist's; the fight of one monster was still the
 // bot's (ILegacyCombat.Fight, stage 35's FightEngine), whose FightNearby forwarded here.
@@ -22,7 +22,7 @@ public sealed class AreaClearer : INearbyFightSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }

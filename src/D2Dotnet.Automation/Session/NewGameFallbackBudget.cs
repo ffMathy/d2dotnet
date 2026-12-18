@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Session;
 
-// Stage 26 of docs/architecture.md (section 8.1): the SampleBot's Bot._newGameForRoute. Kept once per process, as it was
+// Stage 26 of the architecture's migration (.claude/rules/state-lifetimes.md): the SampleBot's Bot._newGameForRoute. Kept once per process, as it was
 // (never reset); making it per game would be its own behaviour: commit.
 
 /// <summary>

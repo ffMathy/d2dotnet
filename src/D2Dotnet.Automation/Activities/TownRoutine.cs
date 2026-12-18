@@ -5,14 +5,14 @@ using D2Dotnet.Automation.Town;
 
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 37 of docs/architecture.md, section 5.4: the SampleBot's TownChores.Run and SellingVisit as a pipeline. The
+// Stage 37 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's TownChores.Run and SellingVisit as a pipeline. The
 // profile's steps run in order, each within its reason (Bot.Because, the reporter's); a step whose task changed something
 // runs its follow-ups; the visit ends, whatever happened, with the town's EndVisit (the old finally: the dialog, the
 // panels and the cursor). What happens only in town (the full and quick visits; the selling one wherever she is) and the
 // full visit in place of the quick one with her corpse in town are TownChores.Run's first two checks, as they were.
 // Stage 64: asynchronous (RunAsync), like the tasks it runs: each task and the visit's end awaited. Stage 69 (step 19): where
 // she is and the visit's end are the IVisitedTown's (the Town.TownVisitEnds), not the ILegacyTown seam's.
-// 16 December 2026 (docs/architecture/supervisor.md, 7.4): the visit is a routine (Visit), a mark before each task, so a
+// 16 December 2026 (.claude/rules/flow-and-interrupts.md): the visit is a routine (Visit), a mark before each task, so a
 // bigger routine can be made of it and stop it cleanly between two tasks; RunAsync runs it to its end, as before.
 
 /// <summary>A town visit: the steps of a <see cref="TownVisitProfile"/> run in order, by the tasks they name.</summary>
@@ -22,7 +22,7 @@ public sealed class TownRoutine
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
@@ -94,7 +94,7 @@ public sealed class TownRoutine
     }
 
     /// <summary>
-    /// The visit of <paramref name="context"/>'s profile as a routine (docs/architecture/supervisor.md, 7.4): a mark before
+    /// The visit of <paramref name="context"/>'s profile as a routine (.claude/rules/flow-and-interrupts.md): a mark before
     /// each task that runs, named by the step's <see cref="TownStep.Doing"/> or else its task; the visit's end (the dialog,
     /// the panels, the cursor) however it ends, broken off at a mark included.
     /// </summary>

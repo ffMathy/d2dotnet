@@ -11,7 +11,7 @@ using Xunit.Abstractions;
 namespace D2Dotnet.Automation.Tests;
 
 /// <summary>
-/// The SampleBot's <c>--record</c> (stage 2 of docs/architecture.md): what it writes replays into a
+/// The SampleBot's <c>--record</c> (stage 2 of the architecture's migration): what it writes replays into a
 /// <see cref="FakeGameState"/> equal to what was read, inputs included.
 /// </summary>
 // (On their own, never beside another test: one of them holds every thread of the pool, and a test beside it whose timer

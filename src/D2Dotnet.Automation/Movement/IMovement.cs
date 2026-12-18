@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: section 5.3's IMovement, synchronous then like every step round it
+// Stage 28 of the architecture's migration: section 5.3's IMovement, synchronous then like every step round it
 // (asynchronous since stage 61, below). Stage 29 replaced the copies of "teleport, else walk" with it: the
 // quest's MoveTo and the fire and lightning dodges with MoveTo and Escape, the fight's other shapes with Move. Stage 41
 // turned the Teleport branches into capability questions: Can(kind, context) for her as a rule read her (the fight's

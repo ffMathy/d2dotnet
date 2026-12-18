@@ -2,7 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 69 (step 15) of docs/architecture.md: the LevelExplorer's explore, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
+// Stage 69 (step 15) of the architecture's migration: the LevelExplorer's explore, as the quests ask it. A role of its own so the quests' tests fake it (convention (d), as
 // IRoomMaker and ICarriedItems at steps 13 and 14): the quests took it from the SampleBot's bot through ILegacyQuestSteps.
 
 /// <summary>The level she is in explored room by room.</summary>
@@ -18,7 +18,7 @@ public interface ILevelExplorer
     Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ILevelExplorer"/> whose exploring is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ILevelExplorer"/> whose exploring is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ILevelExplorer"/> shipped, so the routine is this interface's (the <see cref="LevelExplorer"/> is one). A
 /// quest nests it through <see cref="Explorations.Of"/>, so "exploring" and each room show under the quest's step.

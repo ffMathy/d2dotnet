@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Overlay;
 
 // Moved verbatim from the SampleBot's Overlay.OverlayForm (Pretty, Words, DropNameNumbers, Short) at stage 68 of
-// docs/architecture.md. The panel speaks to people (.claude/rules): no coordinates, no unit ids, names spaced out.
+// .claude/rules/design.md. The panel speaks to people (.claude/rules): no coordinates, no unit ids, names spaced out.
 
 /// <summary>The overlay's words: the game's names and the bot's steps said as a player would.</summary>
 public static class OverlayText

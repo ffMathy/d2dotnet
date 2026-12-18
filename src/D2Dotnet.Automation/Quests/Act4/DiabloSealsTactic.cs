@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act4;
 
-// Stage 57 of docs/architecture.md: the seals and Diablo of the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim
+// Stage 57 of the architecture's migration: the seals and Diablo of the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim
 // into DiabloSealsTactic, an encounter-specific IBossTactic beside the quest that uses it (section 3): the five seals
 // opened nearest first (QuestSteps.VisitAllPresets, which stage 53 lifted from this loop: the walk within 6, the fight
 // within 30, the click until no seal of its class is idle, "<seal> is open." or "did not open.", its lines named
@@ -400,7 +400,7 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
 /// Terror's End: the five seals of the Chaos Sanctuary opened a side at a time, Lord De Seis, the Infector of Souls and
 /// the Grand Vizier of Chaos killed as they come, then Diablo at the star's centre (<see cref="DiabloSealsTactic"/>).
 /// </summary>
-// Stage 57 of docs/architecture.md: the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim onto QuestActivity, its
+// Stage 57 of the architecture's migration: the SampleBot's TerrorsEndQuest (QuestsAct4.cs) moved verbatim onto QuestActivity, its
 // seals and Diablo the DiabloSealsTactic beside it.
 public sealed class TerrorsEnd : QuestActivity
 {

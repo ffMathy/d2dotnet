@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 39 of docs/architecture.md (section 5.4, IRunewordPlanner): the SampleBot's Runewords (Runewords.cs) but its
+// Stage 39 of the architecture's migration (.claude/rules/roles-and-registration.md, IRunewordPlanner): the SampleBot's Runewords (Runewords.cs) but its
 // MakeAll and Make (RunewordCrafter's now), moved verbatim with its comments. Its Plan record is RunewordPlan and its
 // CountessPlan CountessRunewordPlan, the same members and ToString. The socket counts' file (BotStores.Sockets, through
 // statics) is an injected ISocketCountStore, so Sockets and RememberSockets are instance members; Fingerprint, Planned

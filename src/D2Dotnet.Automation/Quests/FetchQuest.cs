@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 55 of docs/architecture.md: the SampleBot's FetchQuestItem (QuestsAct2.cs) on the quest shapes of stage 53: its
+// Stage 55 of the architecture's migration: the SampleBot's FetchQuestItem (QuestsAct2.cs) on the quest shapes of stage 53: its
 // run (the item kept, to the area, walked up to where the level places the container within 8, fought round within 25,
 // "at the <container>", clicked until the item drops, half a second, a fight within 15, the pick-up, stopped when it is not
 // carried) is QuestSteps.Travel then FetchFrom, which does those steps in that order with those reaches (the pick-up within

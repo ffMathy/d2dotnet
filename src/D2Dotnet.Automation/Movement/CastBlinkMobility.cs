@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 50 of docs/architecture.md: TeleportMobility's cast and its hop telemetry (stage 28's, from the SampleBot's
+// Stage 50 of the architecture's migration: TeleportMobility's cast and its hop telemetry (stage 28's, from the SampleBot's
 // Bot.Teleport.cs: TeleportTo, TimedTeleport, _lastHopEnd, _lastCastStart, _hopGapMs, _failedHopMs, _failedHops and the
 // line that sums a trip's hops up), moved verbatim with their comments into a base, so a second blink cast the same way
 // (the Warlock's Blade Warp) shares them. What a blink differs in is its own: the skill, its name and verbs in the log
@@ -20,7 +20,7 @@ namespace D2Dotnet.Automation.Movement;
 // a StrongBox (an async method takes no ref); nothing else changed.
 
 /// <summary>
-/// A blink cast as the right skill (docs/architecture.md, section 6.4): the skill selected by its key, the cursor on the
+/// A blink cast as the right skill (.claude/rules/class-profiles.md): the skill selected by its key, the cursor on the
 /// spot, a right click, her moving waited for; each hop of a trip timed, and the trip's hops summed up.
 /// </summary>
 public abstract partial class CastBlinkMobility : IMobility
@@ -195,7 +195,7 @@ public abstract partial class CastBlinkMobility : IMobility
         if (Cooldown > TimeSpan.Zero && _lastCastStart + Cooldown is var cooled && Now() < cooled)
             await _clock.DelayAsync(cooled - Now(), $"{GetType().Name}.Cooldown", cancellationToken).ConfigureAwait(false);
 
-        // (Stage 20 of docs/architecture.md: the select is the library's SkillCaster, SkillSelectTiming.Travel: up to
+        // (Stage 20 of the architecture's migration: the select is the library's SkillCaster, SkillSelectTiming.Travel: up to
         // 500 ms, the key again once in a while, as one lost to a stun or a frame changed nothing.)
         if (await _caster.SelectRightAsync(player, Skill, SkillSelectTiming.Travel, "TeleportTo", cancellationToken).ConfigureAwait(false) is not RightSkillSelection.Selected)
         {
@@ -358,7 +358,7 @@ public abstract partial class CastBlinkMobility : IMobility
         _arrival.NoteFirstMove(_player.Player().Area, Moving);
         // Not within the last cast's animation (13 frames at 0% cast rate, about half a second): a cast then is lost,
         // the hop counted failed after 0.8 s, and a walk step taken (2 to 3.6 s between hops).
-        // (Stage 41 of docs/architecture.md: the frames of her faster cast rate's breakpoint, read now.)
+        // (Stage 41 of the architecture's migration: the frames of her faster cast rate's breakpoint, read now.)
         // (Stage 50: nor within the skill's cooldown, when it has one longer than the animation.)
         NotePart("the rest");
         var ready = _lastCastStart + (Cooldown > _timing.For(_player.Player()) ? Cooldown : _timing.For(_player.Player()));

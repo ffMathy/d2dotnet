@@ -116,7 +116,7 @@ public readonly record struct GameOffsets(
     /// <exception cref="InvalidDataException">The scan misses a required pattern (see <see cref="Find"/>).</exception>
     public static GameOffsets LoadOrScan(GameProcess process, IGameOffsetsStore store)
     {
-        // (The SampleBot's OffsetCache.LoadOrScan, moved at stage 13 of docs/architecture.md: the store keeps the file.)
+        // (The SampleBot's OffsetCache.LoadOrScan, moved at stage 13 of the architecture's migration: the store keeps the file.)
         ArgumentNullException.ThrowIfNull(process);
         ArgumentNullException.ThrowIfNull(store);
         var build = process.ReadBuildTimestamp();

@@ -3,7 +3,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Items;
 
-// Stage 47 of docs/architecture.md: the Amazon's bows and javelins. A skill names the weapon it is cast with
+// Stage 47 of the architecture's migration: the Amazon's bows and javelins. A skill names the weapon it is cast with
 // (skills.txt's itypea and etypea columns: Fire Arrow and Exploding Arrow a missile weapon, Poison Javelin and Lightning
 // Fury a javelin, Charged Strike a spear, Bash and Zeal a melee weapon); a bow shoots the ammunition its type names
 // (itemtypes.txt's Shoots: a quiver of arrows, worn in the other hand). Read from the game's tables, so any class's skill

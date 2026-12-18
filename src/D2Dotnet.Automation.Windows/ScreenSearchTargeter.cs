@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot's ClickTargets.Click (its search on the screen) at stage 18 of docs/architecture.md: the
+// Moved from the SampleBot's ClickTargets.Click (its search on the screen) at stage 18 of the architecture's migration: the
 // bot's input, hover read, window, player, learned points and log given to it, the lines in the same words through
 // [LoggerMessage]. Otherwise unchanged. It is registered only when no hook is installed (AddWindowsGameInput, was AddUnitTargeting); with the
 // hook in, nothing searches the screen for a unit (principle 5), but for the SampleBot's last try at a corpse, which

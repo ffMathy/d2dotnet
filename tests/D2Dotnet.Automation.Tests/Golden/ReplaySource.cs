@@ -8,7 +8,7 @@ namespace D2Dotnet.Automation.Tests.Golden;
 
 /// <summary>
 /// The reads of a <see cref="GameReader"/> answered from a recorded <see cref="Moment"/> (stage 3 of
-/// docs/architecture.md): what the bot would have read then. <see cref="Menus"/>, <see cref="Quests"/> and
+/// .claude/rules/design.md): what the bot would have read then. <see cref="Menus"/>, <see cref="Quests"/> and
 /// <see cref="Player"/> can be put in its place, for a test that asks what the decision would be with them so.
 /// </summary>
 internal sealed class ReplaySource(Moment moment) : IGameReadSource

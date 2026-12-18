@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Movement;
 
-// Stage 28 of docs/architecture.md: the SampleBot's Bot.CastMs (550), the time a cast's animation takes before the next
+// Stage 28 of the architecture's migration: the SampleBot's Bot.CastMs (550), the time a cast's animation takes before the next
 // cast goes. Stage 41 (a behaviour: commit): the time is her faster cast rate's breakpoint, read from her stats at each
 // cast (MainPlayer.CastingFrames: the class's base cast animation and the effective FCR, capped at 75), at the game's 25
 // frames a second, plus the 30 ms the old 550 held over 13 frames (the game's tick and the read). A Sorceress at 0% is

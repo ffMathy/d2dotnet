@@ -7,7 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved from the SampleBot at stage 17 of docs/architecture.md, under the same file name (NoRealInputTests exempts the
+// Moved from the SampleBot at stage 17 of the architecture's migration, under the same file name (NoRealInputTests exempts the
 // hook's lookups of the functions it blocks by it): public, implementing IInputHook, its lines logged to the logger
 // Install is given (the bot's was Bot.Log), each with the same words; otherwise unchanged. At stage 19 IInputHook was
 // narrowed to the aim, Shift and Blocked (now a property, BlockedCalls), and WriteGame became Memory (a

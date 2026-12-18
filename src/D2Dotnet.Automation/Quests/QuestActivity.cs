@@ -17,7 +17,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 53 of docs/architecture.md, section 4.3: the quest as an activity, by template method. The SampleBot's IQuest
+// Stage 53 of the architecture's migration (.claude/rules/roles-and-registration.md): the quest as an activity, by template method. The SampleBot's IQuest
 // (Quests.cs) had an Id, a MinimumLevel, IsDone, RewardGivers, Title and Run, and each quest added its quest items to
 // bot.QuestItems at the start of Run; QuestActivity keeps the same defaults (level 1, no reward givers, done once the quest
 // log says the goal is met as ClearAreaQuest asked it) and does the quest items itself before the quest's own steps.
@@ -695,7 +695,7 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     protected abstract Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken);
 
     /// <summary>
-    /// The quest as a routine (docs/architecture/supervisor.md 7.4): its journeys, walks, fights, clicks and talks nested, so
+    /// The quest as a routine (.claude/rules/flow-and-interrupts.md): its journeys, walks, fights, clicks and talks nested, so
     /// the panel's tree shows each under the quest. A quest written as one overrides it and runs it from
     /// <see cref="RunQuestAsync"/> with <see cref="RunStepsAsync"/>; by default, one step that awaits <see cref="RunQuestAsync"/>.
     /// </summary>

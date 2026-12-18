@@ -6,7 +6,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Farming;
 
-// Stage 69 (step 17) of docs/architecture.md: what both farm runs borrowed from the SampleBot's bot through the
+// Stage 69 (step 17) of the architecture's migration: what both farm runs borrowed from the SampleBot's bot through the
 // ILegacyFarming seam, now the roles that do it, handed to each run together (as the ActQuestRoles are to the quests'
 // services). What only one run asks is in its constructor.
 
@@ -52,6 +52,6 @@ public sealed class FarmRoles
     /// <summary>A new game started (its monsters back).</summary>
     public INewGames NewGames { get; }
 
-    /// <summary>Runs the farm runs' routines (docs/architecture/supervisor.md 7.4); the one from DI shares the panel's tree.</summary>
+    /// <summary>Runs the farm runs' routines (.claude/rules/flow-and-interrupts.md); the one from DI shares the panel's tree.</summary>
     public Steps.Routines.RoutineRunner Runner { get; init; } = new();
 }

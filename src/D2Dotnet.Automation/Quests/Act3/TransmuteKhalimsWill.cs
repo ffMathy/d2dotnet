@@ -5,7 +5,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Automation.Quests.Act3;
 
-// Stage 56 of docs/architecture.md: the SampleBot's TransmuteWillQuest (QuestsAct3.cs) moved verbatim onto QuestActivity:
+// Stage 56 of the architecture's migration: the SampleBot's TransmuteWillQuest (QuestsAct3.cs) moved verbatim onto QuestActivity:
 // HoradricCube.Transmute is the ITransmuter's (Town.HoradricCube; through the seam until stage 69), Bot.Log the quest's logger.
 
 /// <summary>Khalim's Will: the eye, brain, heart and flail transmuted in the Horadric Cube.</summary>

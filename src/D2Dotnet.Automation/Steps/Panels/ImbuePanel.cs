@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Automation.Steps.Panels;
 
 // Moved verbatim from the SampleBot's SevenTombsQuest.PlaceStaff (QuestsAct2.cs:199-231) at stage 22 of
-// docs/architecture.md: the panel's clicks (the item picked up from the inventory, dropped into the region, the button)
+// .claude/rules/design.md: the panel's clicks (the item picked up from the inventory, dropped into the region, the button)
 // and their waits, given the panels, reader and clock; the region and the button are HdLayout's. Walking to the orifice,
 // opening it (the orifice object), the screenshots between the clicks and the check that the staff went in stay with the
 // quest. Each wait keeps its caller's name.

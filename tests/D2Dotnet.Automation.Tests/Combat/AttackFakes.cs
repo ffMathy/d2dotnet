@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Tests.Combat;
 
-// Stage 69 of docs/architecture.md (step 6): the ILegacyAttack seam's fakes (AttackSeam, Aims, NoAim) became fakes of what
+// Stage 69 of the architecture's migration (step 6): the ILegacyAttack seam's fakes (AttackSeam, Aims, NoAim) became fakes of what
 // it forwarded to: the aim (IScreenAim), the hover held (IUnitTargeter.Hold), and the real SkillKeyBinder and SkillMana
 // over nothing (a key that failed is seen as a bind and its line; no skill has a known cost without the game's data).
 // Linked into D2Dotnet.Automation.Windows.Tests (Shared/AttackFakes.cs).

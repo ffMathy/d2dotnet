@@ -1,6 +1,6 @@
 namespace D2Dotnet.Overlay;
 
-// Stage 68 of docs/architecture.md: what the SampleBot's Overlay kept in statics (Quest, the seven Funcs, the status's
+// Stage 68 of the architecture's migration: what the SampleBot's Overlay kept in statics (Quest, the seven Funcs, the status's
 // pipe strings, the recent events) and read on its own thread, as one frame's scene the contributors fill and the
 // renderer draws. Every point is in the overlay's pixels (the game's client area's).
 

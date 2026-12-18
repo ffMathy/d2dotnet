@@ -5,7 +5,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Quests.Act5;
 
-// Stage 58 of docs/architecture.md: the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved verbatim onto
+// Stage 58 of the architecture's migration: the SampleBot's EveOfDestructionQuest (QuestsAct5.cs) moved verbatim onto
 // QuestActivity, its waves and Baal the BaalWavesTactic beside it; IsDone (Act3.GoalMet) QuestActivity's default.
 
 /// <summary>

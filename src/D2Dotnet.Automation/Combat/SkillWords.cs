@@ -2,7 +2,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md (.claude/rules, "the panel speaks to people"): a skill named as a player says it on the
+// Stage 43 of the architecture's migration (.claude/rules, "the panel speaks to people"): a skill named as a player says it on the
 // panel and in the log ("Frozen Armor", not FrozenArmor), the overlay's split of a name in words.
 
 /// <summary>A skill's name as a player says it.</summary>

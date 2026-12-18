@@ -9,7 +9,7 @@ using D2Dotnet.Memory;
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// The running game, attached read only (stage 66 of docs/architecture.md): no hook is installed and no input is
+/// The running game, attached read only (stage 66 of the architecture's migration): no hook is installed and no input is
 /// sent, so a probe runs beside a playing bot. It reads what the SampleBot's <c>Bot</c> read for the probes (the
 /// player, her act's generated map, the walkable grid of her level with the game's collision laid over it, the gear
 /// and runeword judgements), made here from the library's types, as the tool cannot use the SampleBot.

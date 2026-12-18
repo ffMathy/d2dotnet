@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.World;
 
-// Stage 32 of docs/architecture.md (sections 5.1 and 8.2): the SampleBot's waypoint knowledge (Bot.Waypoints.cs:
+// Stage 32 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's waypoint knowledge (Bot.Waypoints.cs:
 // KnownWaypoints, HasWaypoint, HasBeenInAct, WaypointsOf, RememberWaypoint and the forgetting of one that
 // did not take her; Bot.cs:551-618 before the split), moved verbatim with its comments over the IWaypointStore
 // (waypoints-<character>[-<difficulty>].txt). The record is kept per difficulty, loaded again when the difficulty read

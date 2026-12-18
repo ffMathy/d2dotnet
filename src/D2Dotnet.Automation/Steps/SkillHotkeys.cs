@@ -5,7 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Steps;
 
-// Moved verbatim from the SampleBot's SkillBinder.Bind at stage 20 of docs/architecture.md: the bot's reader, memory
+// Moved verbatim from the SampleBot's SkillBinder.Bind at stage 20 of the architecture's migration: the bot's reader, memory
 // writer, player, clock, panels, key cache and failure screenshot given to it; its "Bound ..." line in the same words
 // through [LoggerMessage]. The skills to bind come from one list (BindList: what the class casts, the mobility skills
 // and the Tome of Town Portal), which replaces the three lists of Bot.cs:70, Quests.cs:916 and Program.cs:1746.

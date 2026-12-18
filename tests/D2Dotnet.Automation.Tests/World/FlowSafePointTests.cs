@@ -4,7 +4,7 @@ using D2Dotnet.Automation.World;
 namespace D2Dotnet.Automation.Tests.World;
 
 /// <summary>
-/// The safe point of the flow (stage 60 of docs/architecture.md): an awaited wait made after an <c>await</c> resumed on
+/// The safe point of the flow (stage 60 of the architecture's migration): an awaited wait made after an <c>await</c> resumed on
 /// a pool thread still beats the heartbeat given to the thread that began the flow (the bot's, blocked until its flow
 /// ends, as the main thread is under an async Main since stage 64), and is shown as that thread's wait; a thread, timer or pool work started off the flow
 /// (<see cref="DetachedStart"/>), or after the scope ended, never beats it.

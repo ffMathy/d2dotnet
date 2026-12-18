@@ -5,7 +5,7 @@ using System.Windows.Forms;
 namespace D2Dotnet.Overlay;
 
 // Moved verbatim from the SampleBot's Overlay.OverlayForm (the window, Follow, Layer, Render and the Win32 they call) at
-// stage 68 of docs/architecture.md. What Follow gathered from the Funcs and statics it now asks of the host's compose
+// stage 68 of the architecture's migration. What Follow gathered from the Funcs and statics it now asks of the host's compose
 // (the contributors' scene); the drawing is the OverlayRenderer's, the copy for screenshots the OverlayImageStore's.
 
 /// <summary>

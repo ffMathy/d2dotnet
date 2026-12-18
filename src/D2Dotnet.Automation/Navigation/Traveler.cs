@@ -7,7 +7,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 32 of docs/architecture.md: the SampleBot's Bot.TravelTo and Travel (Bot.Travel.cs; Bot.cs:343-485 before the
+// Stage 32 of the architecture's migration: the SampleBot's Bot.TravelTo and Travel (Bot.Travel.cs; Bot.cs:343-485 before the
 // split), moved verbatim with their comments. The loop (40 hops at most, where she stands and where she came into the
 // level read at each) is the Traveler's; each branch of its body is an ITravelLeg, tried in the same precedence: the
 // other act (CrossAct), the Arcane Sanctuary's portal, the waypoint of a level passed (ActivatePassingWaypoint, which
@@ -140,7 +140,7 @@ public sealed class Traveler : ITravelerSteps
 
     /// <summary>
     /// Runs this one's routines when they are not nested in another's: the one runner from dependency injection, which
-    /// tells the panel what she does from the routines' marks (docs/architecture/supervisor.md 7.4). Left unset, one of
+    /// tells the panel what she does from the routines' marks (.claude/rules/flow-and-interrupts.md). Left unset, one of
     /// its own with the reporter.
     /// </summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(Reporter); init => _runner = value; }

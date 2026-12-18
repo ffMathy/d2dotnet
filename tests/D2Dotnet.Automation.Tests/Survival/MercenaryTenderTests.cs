@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace D2Dotnet.Automation.Tests.Survival;
 
 /// <summary>
-/// Stage 69 (step 5) of docs/architecture.md: the mercenary's potions, the FieldUpkeep's part moved from the SampleBot's
+/// Stage 69 (step 5) of the architecture's migration: the mercenary's potions, the FieldUpkeep's part moved from the SampleBot's
 /// Bot.TendMercenary. Below half his life a potion from her belt (Shift and the belt key); when his life then reads
 /// just as before (a reading stuck at 24% in town once took four rejuvenations), no more potions for him for two minutes.
 /// </summary>

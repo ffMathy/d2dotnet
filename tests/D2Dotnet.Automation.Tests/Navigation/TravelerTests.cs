@@ -17,7 +17,7 @@ using D2Dotnet.Maps;
 namespace D2Dotnet.Automation.Tests.Navigation;
 
 /// <summary>
-/// Stage 32 of docs/architecture.md: the SampleBot's Travel loop as the <see cref="Traveler"/> and its
+/// Stage 32 of the architecture's migration: the SampleBot's Travel loop as the <see cref="Traveler"/> and its
 /// <see cref="ITravelLeg"/>s in the same precedence, the waypoints as the <see cref="WaypointTraveler"/> and what the
 /// character has of them as the <see cref="WaypointRegistry"/>, each as the SampleBot had it.
 /// </summary>

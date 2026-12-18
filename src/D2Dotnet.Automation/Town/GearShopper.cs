@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: an empty slot filled from the
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: an empty slot filled from the
 // smith's goods (BuyMissingGearAsync) and her bow's ammunition (SeeToAmmunitionAsync, stage 47). What they asked of the bot
 // is given to it: the reader, the game's tables, the gear rules, the shops, the gold out of the stash, the gear worn, the
 // skills her weapon casts and the town's roles. The visit's panels' clicks are passed in. The log lines go through ILogger

@@ -12,7 +12,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 57 of docs/architecture.md: Act 4's quests in the library (Quests.Act4: the Fallen Angel, Hell's Forge with the
+/// Stage 57 of the architecture's migration: Act 4's quests in the library (Quests.Act4: the Fallen Angel, Hell's Forge with the
 /// hammer worn for the strikes, Terror's End through the DiabloSealsTactic), each step the old quest's, over a
 /// <see cref="FakeGameState"/> the fake bot reads and answers each step in.
 /// </summary>

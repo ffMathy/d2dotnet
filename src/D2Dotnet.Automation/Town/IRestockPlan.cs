@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Town;
 
-// Stage 38 of docs/architecture.md (section 5.4): what to buy, asked by the RestockService. The plan's questions are the
+// Stage 38 of the architecture's migration (.claude/rules/roles-and-registration.md): what to buy, asked by the RestockService. The plan's questions are the
 // old Shop's (the belt's layout, the potions wanted, the mana missing, the antidotes and thawings while a boss is ahead,
 // the cube's rejuvenations), not RestockLines: the old purchase interleaves the buys with the gold and the room left after
 // each, so the questions keep it as it was. ProfileRestockPlan is the default (today's numbers; the profile's belt, spares

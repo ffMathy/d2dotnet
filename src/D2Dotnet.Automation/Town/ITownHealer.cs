@@ -1,7 +1,7 @@
 using D2Dotnet.Automation.Steps.Routines;
 namespace D2Dotnet.Automation.Town;
 
-// Stage 69 (step 7) of docs/architecture.md: the healing the retreat and the death asked of the SampleBot's bot through
+// Stage 69 (step 7) of the architecture's migration: the healing the retreat and the death asked of the SampleBot's bot through
 // ILegacyRetreat and ILegacyDeath (Bot.HealInTownAsync, the TownHealer's since step 5). A role, so they take the healer
 // late (Lazy: it talks to an NPC, whose walk and travel come back to them) and their tests a fake of it.
 
@@ -19,7 +19,7 @@ public interface ITownHealer
     Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="ITownHealer"/> whose healing is a routine (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="ITownHealer"/> whose healing is a routine (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="ITownHealer"/> shipped, so the routine is this interface's (the <see cref="TownHealer"/> is one). The
 /// preparation and the retreat nest it through <see cref="TownHeals.Of"/>: the walk to the healer and the talk show under

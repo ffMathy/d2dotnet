@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: whether the belt runs short,
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: whether the belt runs short,
 // the potions bought and the belt refilled, the extra mana columns drunk empty. What they asked of the bot is given to it:
 // the reader, the belt's keys, what to buy, the purchases and the belt's refill. The visit's panels' clicks are passed in.
 // The log line goes through ILogger in the same words; the wait is the game clock's under the same name, awaited.

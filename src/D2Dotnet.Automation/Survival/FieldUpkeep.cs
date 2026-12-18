@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Survival;
 
-// Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of docs/architecture.md, with
+// Moved verbatim from the SampleBot's Bot.Survival (Bot.Survival.cs) at stage 69 (step 5) of the architecture's migration, with
 // its comments: DrinkIfNeededAsync (with its Where labels: the repair, the mercenary, her potions), TopUpManaAsync,
 // LeaveBelowLife and LeaveBelow (both gone since 2026-12-14: the survival policy decides alone); TendMercenary with its five fields is its part MercenaryTender (departure, and why: so
 // the mercenary's potions are tested without the survival check's and the repairs' dependencies). What they asked of the

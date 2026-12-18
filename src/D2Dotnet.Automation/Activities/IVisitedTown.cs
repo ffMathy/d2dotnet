@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Activities;
 
-// Stage 69 (step 19) of docs/architecture.md: what the visit's pipeline (TownRoutine) asks of the town round its steps, which
+// Stage 69 (step 19) of the architecture's migration: what the visit's pipeline (TownRoutine) asks of the town round its steps, which
 // was the ILegacyTown seam the SampleBot's bot implemented. The Town.TownVisitEnds does it; the TownTasks, which know the
 // panels of the visit under way, give it to the routine. A role, so the routine's tests and the golden town visits run a
 // profile without the game's clicks.

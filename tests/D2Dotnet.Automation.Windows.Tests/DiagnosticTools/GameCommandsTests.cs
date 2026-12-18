@@ -11,7 +11,7 @@ using D2Dotnet.Tools;
 using D2Dotnet.Tools.Commands;
 
 /// <summary>
-/// The commands of stage 67 (docs/architecture.md): `d2dotnet run ...` on the GameAgent, the read-only raw probes of
+/// The commands of stage 67 (.claude/rules/design.md): `d2dotnet run ...` on the GameAgent, the read-only raw probes of
 /// `d2dotnet re ...`, and the commands that play the game, which the tool hands to the SampleBot as its D2_RUN; the
 /// SampleBot no longer reads the probes' variables, and the probes that aimed by screen position are gone.
 /// </summary>

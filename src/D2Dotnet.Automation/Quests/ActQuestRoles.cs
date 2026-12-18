@@ -15,7 +15,7 @@ using D2Dotnet.Data;
 
 namespace D2Dotnet.Automation.Quests;
 
-// Stage 69 (step 16) of docs/architecture.md: what the acts' quests borrowed from the SampleBot's bot through the
+// Stage 69 (step 16) of the architecture's migration: what the acts' quests borrowed from the SampleBot's bot through the
 // ILegacyActQuests seam beyond the quests' services, now the roles that do it, handed to the QuestServices together (as
 // WalkerRoles are to the walk and TownPortalRoles to the town portals). Each of the seam's members is a one-line member
 // of QuestServices by the same name over its role.

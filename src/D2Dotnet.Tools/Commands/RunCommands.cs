@@ -1,4 +1,4 @@
-// The commands that play the game (stage 67 of docs/architecture.md), on the library's L3/L4 types: the SampleBot's
+// The commands that play the game (stage 67 of the architecture's migration), on the library's L3/L4 types: the SampleBot's
 // composite probes D2_GOTO, D2_VISIT, D2_HOME and D2_CHORES, moved from Program.cs (GoalHost.Run.cs at stage 65) with
 // their comments, over the GameAgent where they called the bot (its travel, walk, retreat and town visit); and the
 // scripts of stage 59's AgentScript (D2_RUN="act 2"...), which `d2dotnet run` takes over. Their environment's other

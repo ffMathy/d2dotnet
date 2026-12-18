@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 30 of docs/architecture.md (sections 7.3 and 8.3): the state of one walk, made by the call and dropped with it.
+// Stage 30 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the state of one walk, made by the call and dropped with it.
 // It holds what the SampleBot's Bot kept in fields for the walk in progress (_walkTarget and _walkPath, which a walk
 // inside a walk overwrote for the outer one; _walkingToName, put back by hand) and what WalkToCore kept in locals that
 // the interjections read (the failed steps, the path found last).

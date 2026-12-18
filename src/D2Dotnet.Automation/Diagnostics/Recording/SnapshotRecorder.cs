@@ -8,7 +8,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics.Recording;
 
-// Stage 69 (step 22) of docs/architecture.md: moved verbatim from the SampleBot (its --record), now the library's: the
+// Stage 69 (step 22) of the architecture's migration: moved verbatim from the SampleBot (its --record), now the library's: the
 // host attaches it to the game's reader (GameAttachment, with GameAttachmentOptions.Record).
 
 /// <summary>

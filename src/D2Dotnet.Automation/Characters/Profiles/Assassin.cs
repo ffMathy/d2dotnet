@@ -17,7 +17,7 @@ public static partial class Profiles
     /// [Preview] until a live run proves it (stage 49's deferred check).
     /// </summary>
     /// <remarks>
-    /// (Stage 49 of docs/architecture.md. Departures from the guide, and why: the guide's Fire Blast "for bosses" and Wake of
+    /// (Stage 49 of the architecture's migration. Departures from the guide, and why: the guide's Fire Blast "for bosses" and Wake of
     /// Fire "for crowds" have no form (a profile has one table a phase, with no boss skill of its own), so from 12 the traps
     /// are laid at every fight, a boss's too, and Fire Blast is thrown while they burn; the quests' points Wake of Fire cannot
     /// take yet wait and go to Fire Blast at 31, not at once (CharacterBuild spends in plan order and does not skip a capped

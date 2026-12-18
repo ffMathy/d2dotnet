@@ -23,7 +23,7 @@ jobs:
         run: dotnet test D2Dotnet.slnx --configuration Release --no-build --verbosity normal
 
   linux:
-    # Linux (stage 69 of docs/architecture.md): the automation library's own tests are net10.0 and need no Windows.
+    # Linux: the automation library's own tests are net10.0 and need no Windows.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

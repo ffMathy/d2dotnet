@@ -3,7 +3,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// <summary>
 /// The inputs sent to the game so far and when the last went, for the hang probe and the idle log (busy, or ignored).
 /// Interlocked: the input is sent on the bot's thread and read on theirs (the SampleBot's static Bot.InputCount and
-/// LastInputAt were read unsynchronised; docs/architecture.md, section 8.1).
+/// LastInputAt were read unsynchronised; .claude/rules/state-lifetimes.md).
 /// </summary>
 public sealed class InputStats(TimeProvider? time = null)
 {

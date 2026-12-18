@@ -36,7 +36,7 @@
     - name: Add a class profile
       href: how-to/class-profile.md
       description: "A build as data: skills, points, buffs, belt."
-      related: how-to/attack-strategy.md, architecture/any-class.md
+      related: how-to/attack-strategy.md
       types: CharacterProfile, Profiles, ICharacterProfileProvider
       keywords: add class character build sorceress paladin necromancer barbarian amazon druid assassin warlock
     - name: Write a quest
@@ -76,7 +76,7 @@
     - name: The layers
       href: explanation/layers.md
       description: Five of them, and the roles you can replace.
-      related: architecture/strategy-interfaces.md, how-to/index.md
+      related: how-to/index.md
       keywords: overview diagram roles replace register strategy
     - name: Safe points and interrupts
       href: explanation/safe-points-and-interrupts.md
@@ -152,83 +152,10 @@
       related: samplebot/README.md, memory.md
       types: IOverlayContributor, OverlayHost, OverlayContext, OverlayScene
       keywords: draw overlay panel window hud show on screen
-- name: Architecture
-  description: The design, section by section, and how it came to be.
+- name: Design
+  description: The decisions behind the library.
   part: How it works
   items:
-    - name: Overview
-      href: architecture.md
-      description: All thirteen sections on one page.
-      keywords: design document
-    - name: Goals
-      href: architecture/goals.md
-      description: "Section 1: what the design is for."
-    - name: Principles
-      href: architecture/principles.md
-      description: "Section 2: the rules every part keeps."
-    - name: Projects and namespaces
-      href: architecture/projects.md
-      description: "Section 3: which project holds what."
-    - name: The public API
-      href: architecture/public-api.md
-      description: "Section 4: what a bot writer sees."
-      related: getting-started.md, how-to/game-agent.md
-    - name: Strategy interfaces
-      href: architecture/strategy-interfaces.md
-      description: "Section 5: every role, and its default."
-      related: explanation/layers.md, how-to/index.md
-    - name: Any character class
-      href: architecture/any-class.md
-      description: "Section 6: profiles and the builds of all eight classes."
-      related: how-to/class-profile.md
-    - name: Supervisor and cancellation
-      href: architecture/supervisor.md
-      description: "Section 7: interrupts, and when the class is known."
-      related: explanation/safe-points-and-interrupts.md
-    - name: State
-      href: architecture/state.md
-      description: "Section 8: what lives for how long."
-      related: explanation/scopes-and-state.md
-    - name: The SampleBot's design
-      href: architecture/samplebot.md
-      description: "Section 9: what is left when the library knows how."
-    - name: The whole system
-      href: architecture/whole-system.md
-      description: "Section 10: the full diagram, and how a run goes."
-    - name: Docs site and README
-      href: architecture/docs-site.md
-      description: "Section 11: what they hold."
-    - name: Migration
-      href: architecture/migration.md
-      description: "Section 12: the rules for every stage, and the log of all 71."
-      items:
-        - name: "Log A: safety net"
-          href: architecture/log/a-safety-net.md
-          description: Stages 1 to 6.
-        - name: "Log B: projects and facts"
-          href: architecture/log/b-projects-and-facts.md
-          description: Stages 7 to 13.
-        - name: "Log C: plumbing"
-          href: architecture/log/c-plumbing.md
-          description: Stages 14 to 16.
-        - name: "Log D: input and steps"
-          href: architecture/log/d-input-and-steps.md
-          description: Stages 17 to 22.
-        - name: "Log E: actions"
-          href: architecture/log/e-actions.md
-          description: Stages 23 to 39.
-        - name: "Log F: any class"
-          href: architecture/log/f-any-class.md
-          description: Stages 40 to 50.
-        - name: "Log G: activities and goals"
-          href: architecture/log/g-activities-and-goals.md
-          description: Stages 51 to 64.
-        - name: "Log H: host, tools, overlay"
-          href: architecture/log/h-host-tools-overlay.md
-          description: Stages 65 to 71.
-    - name: What changed from the proposals
-      href: architecture/proposals.md
-      description: "Section 13: each flaw found, and its fix."
     - name: The library's design
       href: design.md
       description: The decisions behind files, maps and memory.

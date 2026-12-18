@@ -3,7 +3,7 @@ namespace D2Dotnet.Automation.Diagnostics;
 /// <summary>
 /// The process's <see cref="IActivityReporter"/>. The step, the place and the time of the last line are volatile (read
 /// by the watchdog, the hang probe and the idle log on their own threads); the reasons are a stack under their own
-/// lock. Moved from the SampleBot's Bot.Diagnostics at stage 14 of docs/architecture.md, verbatim but for the statics.
+/// lock. Moved from the SampleBot's Bot.Diagnostics at stage 14 of the architecture's migration, verbatim but for the statics.
 /// </summary>
 public sealed class ActivityReporter : IActivityReporter
 {

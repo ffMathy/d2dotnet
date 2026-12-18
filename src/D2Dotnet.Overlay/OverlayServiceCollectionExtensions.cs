@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace D2Dotnet.Overlay;
 
-/// <summary>Registers the overlay (docs/architecture.md, section 9: <c>.AddOverlay()</c>).</summary>
+/// <summary>Registers the overlay (.claude/rules/projects-and-layers.md: <c>.AddOverlay()</c>).</summary>
 public static class OverlayServiceCollectionExtensions
 {
     /// <summary>

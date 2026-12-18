@@ -3,7 +3,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 43 of docs/architecture.md, section 5.3: where she stands to hit a target, one role per combat kind, chosen by the
+// Stage 43 of the architecture's migration (.claude/rules/roles-and-registration.md): where she stands to hit a target, one role per combat kind, chosen by the
 // profile's style (PositioningFor). Departure from the plan's shape, and why: the members take her, the target and the
 // grid as read, not a FightContext, for the same reason as IAttackStrategy's (stage 36): the swing asks them inside the
 // attack, outside a fight's tick. RangedPositioning keeps its WayToClearShot (the fight's tactics use it as before) and

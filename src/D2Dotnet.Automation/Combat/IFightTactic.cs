@@ -5,7 +5,7 @@ using D2Dotnet.Maps;
 
 namespace D2Dotnet.Automation.Combat;
 
-// Stage 35 of docs/architecture.md, section 5.3: the rules of the SampleBot's fight loop (Bot.Fight) are tactics, run by
+// Stage 35 of the architecture's migration (.claude/rules/roles-and-registration.md): the rules of the SampleBot's fight loop (Bot.Fight) are tactics, run by
 // the FightEngine in Order each tick; the first that handles the tick ends it. Synchronous then like every step round
 // them (stage 28's departure). AppliesTo(CharacterProfile) is the ForCombatKinds wrapper's (stage 43), not a member here.
 // Stage 62: TryAsync, as section 5.3 has it (a ValueTask: most ticks pass without a wait); the tactics that wait await
@@ -219,7 +219,7 @@ public sealed class FightContext
     public int Reach { get; init; } = RangedPositioning.CastRange;
 }
 
-/// <summary>An <see cref="IFightTactic"/> whose try is a routine: a tactic of more than one step (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IFightTactic"/> whose try is a routine: a tactic of more than one step (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IFightTactic"/> shipped, so the routine is this interface's. The <see cref="FightEngine"/> nests it in the
 /// fight's round, so what the tactic does ("stepping back from the Flayer", "opening the door to it") shows under the fight

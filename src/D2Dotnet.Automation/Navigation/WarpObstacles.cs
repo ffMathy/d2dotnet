@@ -73,7 +73,7 @@ public interface IWarpObstacleHandler
     Task<WarpObstacleOutcome> ClearAsync(WarpContext context, CancellationToken cancellationToken = default);
 }
 
-/// <summary>An <see cref="IWarpObstacleHandler"/> as a routine: a mark before what it does (docs/architecture/supervisor.md 7.4).</summary>
+/// <summary>An <see cref="IWarpObstacleHandler"/> as a routine: a mark before what it does (.claude/rules/flow-and-interrupts.md).</summary>
 /// <remarks>
 /// <see cref="IWarpObstacleHandler"/> shipped, so its routine is this interface's. The <see cref="WarpTraveler"/> nests
 /// <see cref="Clear"/> into the way into the level, so the panel's tree shows "pulling the lever" under it.

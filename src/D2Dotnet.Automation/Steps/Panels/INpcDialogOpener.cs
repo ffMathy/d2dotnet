@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Steps.Panels;
 
-// Stage 69 of docs/architecture.md (step 6): what the ILegacyNpcDialog and ILegacySession seams' dialog members were (the
+// Stage 69 of the architecture's migration (step 6): what the ILegacyNpcDialog and ILegacySession seams' dialog members were (the
 // bot's forwarders to Interaction.NpcInteractor's OpenDialogAsync and CloseDialogAsync), as a role of this layer: the NPC
 // menu (NpcDialog, L2) may not call up into the NpcInteractor (L3), so the NpcInteractor implements this and is handed
 // down. A role, not a seam: it stays after stage 69.

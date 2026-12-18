@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Farming;
 
-// Stage 52 of docs/architecture.md, sections 5.6 and 8.2: the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
+// Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
 // verbatim. Its statics (the request, the target, the farming) are the IFundsRequests blackboard's; its constants and
 // spots GoldFarmOptions'; bot.NoPotions, ObjectReach and PickupReach are set and put back through the FarmingMode.
 // Stage 69 (step 17): the ILegacyFarming seam is retired; the roles it forwarded to are the FarmRoles (the reads, the act's

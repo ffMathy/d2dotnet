@@ -1,7 +1,7 @@
 namespace D2Dotnet.Tools;
 
 /// <summary>
-/// Picks the game command a script names (stage 67 of docs/architecture.md): the SampleBot's D2_RUN, which
+/// Picks the game command a script names (stage 67 of the architecture's migration): the SampleBot's D2_RUN, which
 /// <c>d2dotnet run ...</c> and <c>d2dotnet re ...</c> set when they start it. The words are split at line breaks when
 /// there are any (as the tool passes them, so an argument may hold spaces), else at spaces (as a person types
 /// <c>D2_RUN="act 2"</c>); words that start with neither <c>run</c> nor <c>re</c> are a <c>run</c> command, as D2_RUN's

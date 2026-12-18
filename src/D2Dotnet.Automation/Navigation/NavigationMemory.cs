@@ -1,6 +1,6 @@
 namespace D2Dotnet.Automation.Navigation;
 
-// Stage 32 of docs/architecture.md (section 8.3): the ways that failed her, which the travel and the waypoints keep so
+// Stage 32 of the architecture's migration (.claude/rules/state-lifetimes.md): the ways that failed her, which the travel and the waypoints keep so
 // as not to take them again: the SampleBot's Bot._failedSeams (Bot.Travel.cs), _stuckWarps and _failedWaypoints
 // (Bot.Waypoints.cs), moved as they were. The seams and warps are kept for the run by the
 // act's seed, so a new game's map does not inherit them; the waypoints for the game (one that failed in Normal was left out

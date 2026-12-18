@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Items;
 
-// Moved verbatim at stage 69 (step 19) of docs/architecture.md from the SampleBot's TownChores: what she carries logged, the
+// Moved verbatim at stage 69 (step 19) of the architecture's migration from the SampleBot's TownChores: what she carries logged, the
 // inventory packed, the key stacks merged, the free block for a big item made again. What they asked of the bot is given to
 // it: the reader, the inventory panel and the town's roles (the panels closed, the cursor's item put back or stowed, room
 // made, the failures pictured). The visit's panels' clicks are passed in (the GameUi the town chores clicked through). The

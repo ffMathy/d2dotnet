@@ -96,7 +96,7 @@ public class PackageTests
     }
 
     /// <summary>
-    /// The automation packages (docs/architecture.md, section 3.1) sit beside the library, never inside it (so the
+    /// The automation packages (.claude/rules/projects-and-layers.md) sit beside the library, never inside it (so the
     /// licence list above stays the library's own), are packed as previews, track their public surface, and take
     /// only the dependencies section 3.1 gives each: none of them references Microsoft.Extensions.Hosting.
     /// </summary>

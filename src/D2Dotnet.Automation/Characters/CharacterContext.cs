@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Automation.Characters;
 
-// Stage 40 of docs/architecture.md (section 7.3): the class is known only in a game, so what reads the profile lives in
+// Stage 40 of the architecture's migration (.claude/rules/flow-and-interrupts.md): the class is known only in a game, so what reads the profile lives in
 // a scope opened per game; this is the scope's character, set once when the scope is opened (GameScopeFactory).
 
 /// <summary>The character of one game: who she is, on which difficulty, and the profile she plays with.</summary>

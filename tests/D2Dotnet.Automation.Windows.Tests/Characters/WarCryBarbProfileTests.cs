@@ -11,7 +11,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Characters;
 
 /// <summary>
-/// Stage 46 of docs/architecture.md: <see cref="Profiles.WarCryBarb"/>, the Barbarian's build. Its decisions: melee with
+/// Stage 46 of the architecture's migration: <see cref="Profiles.WarCryBarb"/>, the Barbarian's build. Its decisions: melee with
 /// Bash, then War Cry once it has its points; the shouts kept up (Battle Command, Battle Orders, Shout); the bind list (Leap
 /// with the movement's skills); the Act 1 Fire Rogue, hired from Kashya and told by his arrows; the respec at 31 in Normal
 /// and the plan after it; the points as the plan spends them level by level (the game's skill table, the reset at 31); the

@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace D2Dotnet.Automation.Interaction;
 
-// Stage 33 of docs/architecture.md: the SampleBot's Bot.IsWanted (Bot.Loot.cs; Bot.cs:3588-3662 before the split),
+// Stage 33 of the architecture's migration: the SampleBot's Bot.IsWanted (Bot.Loot.cs; Bot.cs:3588-3662 before the split),
 // moved verbatim with its comments, without its side effect: a valuable item with no room for it is NeedsRoom, and the
 // selling trip it started there is the TownTripCheck's (LootCollector asks it at the same moment, Town.TownTripCheck).
 // What an item is worth, the loose scrolls, the belt's layout and the no-potion rule were still the SampleBot's then

@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Town;
 
-// Moved verbatim at stage 69 (step 14) of docs/architecture.md from the SampleBot's TownChores (SellLootHereAsync, which
+// Moved verbatim at stage 69 (step 14) of the architecture's migration from the SampleBot's TownChores (SellLootHereAsync, which
 // the repairs asked through ILegacyTownServices.SellLootToSmithAsync, and SellInOpenShopAsync, which the town chores'
 // SellAsync calls too). What they asked of the bot is given to it: the reader, her (Bot.Player, which beats the
 // heartbeat), the sell policy and the gear rules (what the mercenary would wear better), the purse, the inventory panel

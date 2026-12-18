@@ -2,7 +2,7 @@ using D2Dotnet.Game;
 
 namespace D2Dotnet.Overlay;
 
-// Stage 68 of docs/architecture.md: the typed panel instead of the status's pipe strings ("Level 54 Sorceress · ...",
+// Stage 68 of the architecture's migration: the typed panel instead of the status's pipe strings ("Level 54 Sorceress · ...",
 // "N gold", "stats|...", "res|...", "skill|page|name|level|tree") that GoalHost.Run.cs made and Overlay.cs parsed again.
 
 /// <summary>

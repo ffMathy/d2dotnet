@@ -5,7 +5,7 @@ using D2Dotnet.Memory;
 
 namespace D2Dotnet.Automation.Diagnostics;
 
-// Stage 69 (step 3) of docs/architecture.md: the SampleBot's Bot.Describe (Bot.Walk.cs) moved here verbatim, its
+// Stage 69 (step 3) of the architecture's migration: the SampleBot's Bot.Describe (Bot.Walk.cs) moved here verbatim, its
 // comments with it, reading the game's reader and the act's map (ActMapCache) as the bot did. What it returns is what
 // the overlay's panel shows of a walk ("walking to Akara"): kept word for word (.claude/rules, the panel speaks to people).
 

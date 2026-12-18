@@ -14,7 +14,7 @@ using D2Dotnet.Game;
 namespace D2Dotnet.Automation.Tests.Quests;
 
 /// <summary>
-/// Stage 54 of docs/architecture.md: Act 1's quests in the library (Quests.Act1: the Den of Evil, the Burial Grounds, the
+/// Stage 54 of the architecture's migration: Act 1's quests in the library (Quests.Act1: the Den of Evil, the Burial Grounds, the
 /// Search for Cain, the Forgotten Tower, Tools of the Trade, Andariel; the ClearAreaQuest and TravelEast shapes; the
 /// rewards, waypoints and respec activities), each step the old quest's, over a <see cref="FakeGameState"/> the fake bot
 /// reads and answers each step in.

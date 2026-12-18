@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace D2Dotnet.Automation.Windows;
 
-// Moved verbatim from the SampleBot's Bot.Diagnostics.cs at stage 69 (step 3) of docs/architecture.md, with their
+// Moved verbatim from the SampleBot's Bot.Diagnostics.cs at stage 69 (step 3) of the architecture's migration, with their
 // comments: Screenshot, Save (the capture and saving locks, the detached save chain, the overlay frame laid over the
 // picture), ScreenshotFolder (FolderIn), ScreenshotBudget (DefaultBudget), KeepWithinBudget and FlushScreenshots
 // (Flush). The capture is given to it (the game window's, GameScreen.Capture, in the bot), the overlay's frame is the
