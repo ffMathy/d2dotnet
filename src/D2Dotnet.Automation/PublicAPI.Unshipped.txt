@@ -2331,9 +2331,6 @@ D2Dotnet.Automation.Diagnostics.Watchdog.Input.init -> void
 D2Dotnet.Automation.Steps.IKeysBeside
 D2Dotnet.Automation.Steps.IKeysBeside.PressBeside(int virtualKey) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.PressBeside(int virtualKey) -> void
-D2Dotnet.Automation.Interaction.Cinematics.WaitThroughCinematic(D2Dotnet.AreaId area, System.Runtime.CompilerServices.StrongBox<bool>! arrived, int seconds = 300, System.Func<bool>? done = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Interaction.Cinematics.SkipArrival() -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Interaction.Cinematics.SkipEnd(System.TimeSpan limit) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Navigation.Traveler.Reporter.get -> D2Dotnet.Automation.Diagnostics.IActivityReporter?
 D2Dotnet.Automation.Navigation.Traveler.Reporter.init -> void
 D2Dotnet.Automation.Navigation.Traveler.Names.get -> D2Dotnet.Data.Localization?
