@@ -136,6 +136,9 @@ public sealed partial class StashService
             }
 
             shown = 0;
+            // (Laid in the worse one's place already, the bag too full to take that out first: TradePlacesAsync.)
+            if (_reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location is ItemLocation.Stash or ItemLocation.SharedStash))
+                return shown;
             if (RoomFor(item, shared) is not { } freed)
             {
                 _roles.Proof.Failure($"Swapped out, but still no room for the {WantedGuard.NameOf(item)}: carried on.");
@@ -264,11 +267,57 @@ public sealed partial class StashService
         Log(_logger, $"The {string.Join(" and the ", worse.Select(WantedGuard.NameOf))} make{(worse.Count == 1 ? "s" : "")} room for the {WantedGuard.NameOf(better)}, "
             + $"which is worth more to her ({(IsWantedGear(better) ? Wishes!.For(better)!.Reason : $"{Worth(better, player):F0} against {worse.Sum(w => Worth(w, player)):F0}")}): taken out to be sold.");
         var taken = await TakeAsync(worse, "to be sold, a better one stashed in its place", cancellationToken: cancellationToken).ConfigureAwait(false);
+        if (!taken && worse.Count == 1 && await TradePlacesAsync(better, worse[0], cancellationToken).ConfigureAwait(false))
+            return true;
         // (What did come out is sold, with the others still in the stash too.)
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
         ToSell.UnionWith(worse.Select(w => w.Id).Where(carried.Contains));
         await OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         return taken;
+    }
+
+    // The stash full and the bag too full to take the worse one out: the better one laid over it, which the game answers by
+    // handing the worse one up onto the cursor, and that put in the bag where the better one lay. (A Set Kite Shield and the
+    // Set Short War Bow it was to replace went round so three times a visit, every visit, the shield carried on and the bag
+    // full, and the Hellforge Hammer then found no room: run3543 13:33:51.) False when it cannot be done so.
+    private async Task<bool> TradePlacesAsync(Item better, Item worse, CancellationToken cancellationToken)
+    {
+        var inventory = _reader.ReadInventory();
+        if (inventory.Items.FirstOrDefault(i => i.Id == better.Id) is not { Location: ItemLocation.Inventory } held || worse.Location != ItemLocation.Stash)
+            return false;
+        var (width, height) = ItemGrid.SizeOf(better);
+        var (worseWidth, worseHeight) = ItemGrid.SizeOf(worse);
+        var stash = ItemGrid.Stash(OnPage(0, inventory));
+        // (Where the better one covers the worse one alone, its corner nearest the worse one's; and where the worse one goes in
+        // the bag: the better one's place, or any free with the better one gone.)
+        var over = stash.Positions(width, height).Where(p => stash.Covering(p.X, p.Y, width, height) is [var only] && only.Id == worse.Id)
+            .OrderBy(p => Math.Abs(p.X - worse.Position.X) + Math.Abs(p.Y - worse.Position.Y)).Select(p => ((int X, int Y)?)p).FirstOrDefault();
+        var bag = ItemGrid.Inventory(inventory.Items.Where(i => i.Id != better.Id));
+        var back = bag.FitsAt(held.Position.X, held.Position.Y, worseWidth, worseHeight) ? (held.Position.X, held.Position.Y) : bag.FreePlace(worseWidth, worseHeight);
+        if (over is not { } place || back is not { } into)
+            return false;
+        await ShowPageAsync(0, cancellationToken).ConfigureAwait(false);
+        _ui.ClickRightPanel(_inventory.CentreOf(held));
+        if (!await WaitAsync(() => OnCursor()?.Id == better.Id, 2, cancellationToken).ConfigureAwait(false))
+        {
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        _ui.ClickLeftPanel(_panel.CentreOfCells(place, width, height));
+        if (!await WaitAsync(() => OnCursor()?.Id == worse.Id, 2, cancellationToken).ConfigureAwait(false))
+        {
+            _roles.Proof.Failure($"The {WantedGuard.NameOf(better)} laid on the {WantedGuard.NameOf(worse)} in the stash did not trade places with it.");
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            return false;
+        }
+
+        _ui.ClickRightPanel(_inventory.CentreOfCells(into, worseWidth, worseHeight));
+        if (!await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false))
+            await _roles.Cursor.ClearCursorAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        ToSell.Add(worse.Id);
+        Log(_logger, $"The {WantedGuard.NameOf(better)} laid in the stash in the place of the {WantedGuard.NameOf(worse)}, which came into the bag to be sold: the bag had no room to take it out first.");
+        return true;
     }
 
     // Of the treasures no plan of hers wants, the worst for their cells first, until the better one fits; those it does not

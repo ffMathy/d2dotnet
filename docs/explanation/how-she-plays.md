@@ -128,6 +128,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what she carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game.
+- **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
+  wants, which is sold; when the bag has no room to take that one out first, she lays the better one on it, the game
+  hands it up, and it goes into the bag where the better one lay.
 - **Charms leave room**: she carries the best charms for her class, but only as many as still leave a 4 by 4 block of
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
