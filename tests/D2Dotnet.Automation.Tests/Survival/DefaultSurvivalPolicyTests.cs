@@ -483,4 +483,24 @@ public sealed class DefaultSurvivalPolicyTests
         Assert.Equal(40 * 1.4, Poisoning(40).PoisonDrain(strong), 3); // (no resistance, less Nightmare's 40)
         Assert.Equal(40 * 0.25, Poisoning(40).PoisonDrain(strong with { PoisonResist = 200 }), 3); // (75 % at most)
     }
+
+    /// <summary>
+    /// Only the poison's seconds still to come would put her under, the blows about her she outlives: to town by portal to be
+    /// cured, so what was killed stays dead; out of the game only with no way to town. (At the Hellforge, run3557 16:27:04: 67 %
+    /// life, one monster about, no healing potion left, poisoned for 28 s: she left the game, and met Hephasto's pack again.)
+    /// </summary>
+    [Theory]
+    [InlineData(CharacterClass.Sorceress)]
+    [InlineData(CharacterClass.Paladin)]
+    public void Under_only_by_the_poison_she_goes_to_town_by_portal_not_out_of_the_game(CharacterClass @class)
+    {
+        var policy = new DefaultSurvivalPolicy(new SurvivalOptions(), _ => true) { PoisonFrames = (_, _) => 250, PoisonPerSecond = (_, _, _) => 12 };
+        var poisoned = InNightmare(Falling(Context(life: 45, @class: @class, enemies: Pack(1, distance: 3)), 3))
+            with { States = [StateId.Poison], TownPortals = 5 };
+        var decision = policy.Evaluate(poisoned);
+        Assert.Equal(SurvivalAction.Retreat, decision.Action);
+        Assert.True(decision.FleeToTown);
+        Assert.Contains("to be cured", decision.Reason, StringComparison.Ordinal);
+        Assert.Equal(SurvivalAction.LeaveGame, policy.Evaluate(poisoned with { TownPortals = 0 }).Action);
+    }
 }

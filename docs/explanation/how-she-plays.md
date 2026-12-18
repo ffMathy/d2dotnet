@@ -105,7 +105,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   life every 50 ms: it drinks for her, and when she must leave it opens the game's menu, which stops the game at once.
 - **A teleport away first**, to a spot clear of the monsters with her potions drunk there, but only while she would
   still live to leave the game from where she lands: lower than that, she leaves the game at once. Out of potions she
-  teleports clear all the same: leaving would bring the whole level back.
+  teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
+  would bring her down, she goes to town by portal to be cured instead of leaving: what she killed stays dead.
 - **A belt shared by what she drinks**: when her mana columns come back to town untouched while her healing ran out, one
   of them holds healing potions from then on (one mana column always stays); when she comes back short of mana, it holds
   mana again.

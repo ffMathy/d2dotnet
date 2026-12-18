@@ -168,9 +168,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // 90 % run2731 04:11:40, at 72 % and 92 % in the Chaos Sanctuary run2732. The pack's blows count over the way out alone.)
         var what0 = "";
         var quit = Seconds(_options.QuitTakes);
+        var leftWithoutPoison = leftAtQuit;
+        var poisonDrain = 0.0;
         if (PoisonLeft(c) is var poisonLeft && poisonLeft > quit && PoisonDrain(c) is > 0 and var drain
             && leftAtQuit - Math.Max(0, drain - Math.Max(best, v.Working.Rate)) * (poisonLeft - quit) is var afterPoison && afterPoison < leftAtQuit)
-            (leftAtQuit, what0) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more at {drain:F0} a second");
+            (leftAtQuit, what0, poisonDrain) = (afterPoison, $", poisoned for up to {poisonLeft:F0} s more at {drain:F0} a second", drain);
         var what = $"{v.Percent:F0}% life, losing {losing:F0} a second with {around.Count} monsters about{threat.Why}{what0}";
 
         // A hop out of them, to a spot clear of them all, and her potions drunk there: the first way out while she has potions,
@@ -250,6 +252,12 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // before it stood).
             if (PortalClose(c) && LifeAfter(v, WayToStandingPortal(c) ?? 0, 0, best) >= v.Max * _options.BlowBesideOwnPortal / 100)
                 return new SurvivalDecision(SurvivalAction.Retreat, $"{what}; to town through her portal (the boss stays hurt).");
+            // Only the poison's seconds still to come put her under (the blows about her she outlives): a town's healer cures it,
+            // and a portal keeps what was killed dead. (At the Hellforge, run3557 16:27:04: 67 % life, one monster about, no healing
+            // potion left, poisoned for 28 s at 12 a second: she left the game, and the next try met Hephasto's whole pack again.)
+            if (poisonDrain > 0 && leftWithoutPoison >= threat.Blow && (PortalClose(c) || c.TownPortals > 0)
+                && LifeAfter(v, WayToTown(c), threat.Loss + poisonDrain, best) >= threat.Blow)
+                return new SurvivalDecision(SurvivalAction.Retreat, $"{what}: to town to be cured, by portal (what was killed stays dead).") { FleeToTown = true };
             return new SurvivalDecision(SurvivalAction.LeaveGame, $"{what}, {Healing(v, best)}{Rejuvenations(c)}.");
         }
 
