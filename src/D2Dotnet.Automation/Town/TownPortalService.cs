@@ -188,13 +188,12 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         // new one here is quicker (26 steps to the old one under Mephisto's lightning, and she died on the way).
         var here = Player();
         // (One teleport covers as much as those 26 steps in 0.4 s: so far off when she can cast it.)
-        if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing)
+        if ((OwnPortalHere(here, 12) ?? OwnPortalOneHopOff(here)) is { } standing && PortalToTake(here, standing, book is not null) is { } besetThere)
         {
             await Steps.MarkAsync("into her standing town portal", cancellationToken).ConfigureAwait(false);
             Log(_logger, $"To her town portal standing at {standing.Position} ({here.Position.DistanceTo(standing.Position):F0} away).");
             if (here.Position.DistanceTo(standing.Position) > 8)
                 await _roles.Teleport.Value.TeleportToAsync(standing.Position, quick: false, fleeing: true, cancellationToken: cancellationToken).ConfigureAwait(false);
-            var besetThere = BesetAt(standing.Position);
             if (await EnterTownPortalAsync(here.Area, reach: 45, openAnother: book is not null, which: null, cancellationToken).ConfigureAwait(false))
             {
                 Leave(here.Area, besetThere, null);
@@ -307,6 +306,22 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         Log(_logger, $"{near.Count} round her portal would take {met.MetAtOnce:P0} of her life, all at her at once: {(closed ? "not back through it" : "back through it all the same")}.");
         return closed ? near.Count : 0;
     }
+
+    // How many stand round her standing portal (BesetAt), or null when she is not to go to it: a pack round it she would have
+    // to go among, with a portal of her own to open instead. (The Chaos Sanctuary's door, run3596 00:05:39: to town at 51 %,
+    // her portal 15 off with 15 round it, Venom Lords' fire and a Conviction aura among them; teleported in among them, at 15 %
+    // a second later and out of the game.)
+    private int? PortalToTake(MainPlayer here, GameObject standing, bool canOpen)
+    {
+        var beset = BesetAt(standing.Position);
+        if (beset == 0 || !canOpen || here.Position.DistanceTo(standing.Position) <= AmongThem)
+            return beset;
+        Log(_logger, $"Not to her town portal {here.Position.DistanceTo(standing.Position):F0} off: {beset} stand round it; clear of them and another opened.");
+        return null;
+    }
+
+    // Already as near her portal as they are: in at once.
+    private const int AmongThem = 3;
 
     // So many round a portal are a pack.
     private const int Crowd = 5;
