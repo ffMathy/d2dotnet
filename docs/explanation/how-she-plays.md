@@ -114,6 +114,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   the bag laid out anew for them; what still has no room waits there for the next visit, even in a new game.
 - **Charms leave room**: she carries the best charms for her class, but only as many as still leave a 4 by 4 block of
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
+- **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like
+  (quest items of no quest, by the game's tables) go to the stash at the next visit, not carried in the bag.
 - **Cast speed by the frame**: faster cast rate counts only at the steps that take a frame off her cast, and each step
   is worth the casts a second it adds, so gear that would cost her a step must make up for it.
 - Stat points: Strength and Dexterity only for what her gear needs, her gear's own Strength counted; the rest Vitality,

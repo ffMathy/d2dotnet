@@ -64,6 +64,9 @@ public sealed partial class StashService
                 && !StaysWithHer(i)
                 && !(mercenary is not null && _items.IsMercenaryUpgrade(i, mercenary, mercenaryWears)))
             .Concat(inventory.Items.Where(i => also is not null && i.Location == ItemLocation.Inventory && !ToSell.Contains(i.Id) && also(i) && !_items.IsCharm(i)))
+            // (The keys, organs and essences of the Pandemonium event and the like, quest items of no quest: stashed, as a
+            // player keeps them; carried, the Key of Terror and an essence took the room a find needed, run3375.)
+            .Concat(inventory.Items.Where(i => i.Location == ItemLocation.Inventory && i.IsCollectible))
             .DistinctBy(i => i.Id).Where(i => !but.Contains(i.Id))
             .OrderByDescending(Cells).ToList();
         // Runes and gems: stashed, not carried (eleven runes filled the inventory, and the free block for a big find was made

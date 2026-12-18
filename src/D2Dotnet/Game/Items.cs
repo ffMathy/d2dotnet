@@ -241,6 +241,13 @@ public sealed record Item
     /// <summary>A quest item: item type <c>ques</c>, or the <c>quest</c> column set (the Staff of Kings is a staff).</summary>
     public bool IsQuestItem => IsType(ItemTypeCode.Quest) || Info is { IsQuest: true };
 
+    /// <summary>
+    /// True for a quest-type item that belongs to no quest (misc.txt's <c>quest</c> column empty): the Pandemonium keys,
+    /// organs, essences and Token of Absolution, the Standard of Heroes, the worldstone shards. Kept like a quest item, but in
+    /// the stash, not the bag.
+    /// </summary>
+    public bool IsCollectible => IsType(ItemTypeCode.Quest) && Info is { IsQuest: false };
+
     /// <summary>True when the item is a potion of <paramref name="type"/>.</summary>
     public bool IsPotionOf(PotionType type) => type switch
     {
