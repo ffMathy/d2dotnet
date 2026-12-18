@@ -102,7 +102,8 @@ public class ClearAreaQuest : QuestActivity
                 && presets.Where(p => p.ClassId == data.Monsters.Count + su.Index).Select(p => (Point?)p.Position).FirstOrDefault() is { } at)
             {
                 q.Log($"{name} is placed at {at}: going there.");
-                await bot.GoToAsync(at, arriveWithin: 20, until: () => bot.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in bot.GoTo(at, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
             else if (superUnique is not null)
             {
@@ -111,7 +112,8 @@ public class ClearAreaQuest : QuestActivity
 
             await foreach (var mark in bot.Explore(() => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
-            await bot.KillBossAsync(IsBoss, name, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in bot.KillBoss(IsBoss, name, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
         }
         else
         {

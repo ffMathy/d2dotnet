@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.World;
@@ -65,7 +66,8 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         // Hephasto guards the forge; his hammer falls with him.
         for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
         {
-            await bot.FightBossAsync(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto", cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in BossFights.Of(bot.Bosses, m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto", new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await foreach (var mark in bot.FightNearby(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))

@@ -131,8 +131,11 @@ public sealed class HellGate : QuestActivity
         bool Through() => bot.ReadPlayer()?.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen;
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
-            await bot.WalkToAsync(gate, arriveWithin: 8,
-                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in bot.Walk(gate, arriveWithin: 8,
+                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         if (!Through())
             await foreach (var mark in bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;

@@ -127,14 +127,18 @@ public sealed class SearchForCain : QuestActivity
             yield return mark;
         await foreach (var mark in bot.FightNearby(FightRange)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        if (!await bot.UseObjectAsync(ObjectId.InifussTree, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss), cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used1 = new StrongBox<bool>();
+        await foreach (var mark in bot.UseObject(ObjectId.InifussTree, used1, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used1.Value)
         {
             // The tree gives its scroll once a game (in Nightmare the scroll was gone after a try at the stones, and the
             // tree gave nothing more in that game): a new game, and the tree again.
             if (retried)
                 throw new AutomationStoppedException("Could not use the Tree of Inifuss, in a new game too.");
             Log("The Tree of Inifuss gave nothing (used in this game): a new game, and the tree again.");
-            await Services.NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await foreach (var mark in Session.NewGames.Of(Services.Acts.NewGames)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
             await foreach (var mark in FetchTheScroll(retried: true, cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
             yield break;
@@ -231,7 +235,10 @@ public sealed class SearchForCain : QuestActivity
             yield return mark;
         await foreach (var mark in bot.FightNearby(25)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        if (!await bot.UseObjectAsync(ObjectId.CainGibbet, until: Done, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used2 = new StrongBox<bool>();
+        await foreach (var mark in bot.UseObject(ObjectId.CainGibbet, used2, until: Done)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used2.Value)
             Log("Clicked Cain's cage, but the quest log has not moved on yet.");
         await foreach (var mark in bot.Travel(AreaId.RogueEncampment)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;

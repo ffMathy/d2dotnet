@@ -121,7 +121,10 @@ public sealed class SevenTombs : QuestActivity
             yield return mark;
         await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             yield return mark;
-        if (!await bot.UseObjectAsync(ObjectId.HoradricOrifice, until: Services.ImbuePanelOpen, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used3 = new StrongBox<bool>();
+        await foreach (var mark in bot.UseObject(ObjectId.HoradricOrifice, used3, until: Services.ImbuePanelOpen)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used3.Value)
             throw new NavigationStuckException("The orifice's panel did not open.");
         // (The panel is seen shown; it takes a click once drawn.)
         await Services.Clock.DelayAsync(GameFrames.ClickTaken, "SevenTombsQuest.PlaceStaff", cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -158,7 +161,10 @@ public sealed class SevenTombs : QuestActivity
         // (Until the way down is there; looked at every 500 ms before.)
         await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal), TimeSpan.FromSeconds(15),
             "SevenTombsQuest.EnterLair", cancellationToken).ConfigureAwait(false);
-        if (!await bot.UseObjectAsync(ObjectId.DurielsLairPortal, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair, cancellationToken: cancellationToken).ConfigureAwait(false))
+        var used4 = new StrongBox<bool>();
+        await foreach (var mark in bot.UseObject(ObjectId.DurielsLairPortal, used4, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (!used4.Value)
             throw new NavigationStuckException("Could not go down to Duriel.");
         await bot.WaitForAreaAsync(AreaId.DurielsLair, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
