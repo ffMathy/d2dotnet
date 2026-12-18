@@ -190,6 +190,9 @@ public sealed class AreaClearer : INearbyFightSteps
     // How many fights, with a hop between two, one that comes to blow up at her gets in one go.
     private const int MostBurstFights = 6;
 
+    // The search for a fight over which its parts are logged: a diagnostic's threshold, not a timing of the game.
+    private const long SlowSearch = 150;
+
     /// <summary>
     /// Fights the enemies within <paramref name="range"/> until none is left: summoners first (shamans, nests, Blood
     /// Raven: what makes more monsters), from a little further; then those a missile can reach in a straight line, then
@@ -216,8 +219,14 @@ public sealed class AreaClearer : INearbyFightSteps
             // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
             // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of her life, ended six tries at
             // the High Council. She leaves on what is taken from her, by the survival watch.)
+            // (Where the search's time goes, logged when over 150 ms: "looking for a fight" stood 400 to 800 ms in idles of
+            // 1 to 3 s with no wait named, run3536.)
+            var search = System.Diagnostics.Stopwatch.StartNew();
+            var laps = new List<string>();
+            void Lap(string part) => laps.Add($"{part} {search.ElapsedMilliseconds} ms");
             var player = _player.Player();
             var grid = _grid.GridHere();
+            Lap("the grid");
             // (One on the run to blow up at her is shot on its way, from as far as she sees it.)
             var coming = _monsters.ComingToBurst(player.Position).Select(m => m.Id).ToHashSet();
             var enemies = _monsters.Enemies(player.Position, Math.Max(range + MonsterQueries.SummonerReach, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0))
@@ -225,7 +234,11 @@ public sealed class AreaClearer : INearbyFightSteps
                     || _monsters.IsSummoner(m) && player.Position.DistanceTo(m.Position) <= range + MonsterQueries.SummonerReach))
                 .Where(m => worth?.Invoke(m) != false)
                 .ToList();
+            Lap($"{enemies.Count} enemies");
             var target = _selector.Next(player, grid, enemies);
+            Lap("the target chosen");
+            if (search.ElapsedMilliseconds > SlowSearch)
+                CombatLog.Line(Logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance, $"Slow: looking for a fight took {search.ElapsedMilliseconds} ms: {string.Join(", ", laps)} (from the start).");
             if (target is null)
             {
                 // Left alone, one none of her skills hurt, with nobody to kill it: her mercenary is needed back.
