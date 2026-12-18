@@ -72,6 +72,11 @@ public sealed class CouncilTactic : IBossTacticSteps
         killed.Value = Down();
     }
 
+    // A member of the High Council: the three named ones are of the council's own classes, as their followers are
+    // (monstats: councilmember1 to 3, Council Member).
+    private static bool IsCouncil(Monster monster) =>
+        monster.IsEnemy && monster.Class is MonsterId.CouncilMember or MonsterId.CouncilMember2 or MonsterId.CouncilMember3;
+
     // How far from the orb the walk first stops: the edge of the temple, where the council comes into sight.
     private const int SeenFrom = 40;
 
@@ -97,8 +102,8 @@ public sealed class CouncilTactic : IBossTacticSteps
     {
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
-        bool CouncilNear() => bot.ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.SuperUnique
-            && bot.Player().Position.DistanceTo(m.Position) <= 35);
+        bool CouncilNear() => bot.ReadMonsters().Any(m => IsCouncil(m) && bot.Player().Position.DistanceTo(m.Position) <= 35);
+        bool CouncilInSight() => bot.ReadMonsters().Any(IsCouncil);
         // A way out first, opened before the council is met (as for Duriel): a flight is a walk into it, and the way
         // back keeps what they lost.
         // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
@@ -117,10 +122,18 @@ public sealed class CouncilTactic : IBossTacticSteps
                 yield return mark;
             await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
-            // The council members wander off the temple: the nearest one still standing next.
-            if (bot.ReadMonsters().Where(m => m.IsEnemy && m.Type is MonsterType.SuperUnique or MonsterType.Unique)
-                    .MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
-                break;
+            // The council members wander off the temple: the nearest one still standing next, the plain members too (the
+            // quest wants every one of them dead: with only the three named ones sought, she left the rest standing and went
+            // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
+            if (bot.ReadMonsters().Where(IsCouncil).MinBy(m => bot.Player().Position.DistanceTo(m.Position)) is not { } member)
+            {
+                // None in sight and not over: the rest are looked for round Travincal, passing by what is not the council.
+                await foreach (var mark in bot.Explore(() => until() || CouncilInSight())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
+                if (!CouncilInSight())
+                    break;
+                continue;
+            }
             // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose.)
             await foreach (var mark in bot.Walk(member.Position, arriveWithin: FightReach - 10, what: $"the {bot.NameOf(member.Class)}")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
                 yield return mark;
