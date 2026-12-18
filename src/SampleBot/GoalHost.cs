@@ -82,7 +82,9 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             .AddProofTrail(o => (o.Enabled, o.Seconds) = (options.Trail, options.TrailSeconds))
             .AddGameRecording(o => o.Enabled = options.Trail)
             .AddOverlay()
+            .AddCommands()                                              // (her actions sent as commands: the stash's open so far)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        await provider.StartCommandsAsync(cancellationToken);
         if (await provider.GetRequiredService<GameEntrance>().EnterAsync(cancellationToken) is not { } context)
             return 1;
 

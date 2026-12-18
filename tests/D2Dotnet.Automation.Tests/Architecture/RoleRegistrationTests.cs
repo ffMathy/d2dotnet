@@ -74,6 +74,8 @@ public sealed class RoleRegistrationTests
         [typeof(D2Dotnet.Automation.Town.IBeltUse)] = "a capability of the IRestockPlan, asked of the one registered",
         [typeof(IObjectTouch)] = "a capability of the IObjectUse, asked of the one registered",
         [typeof(IKeysBeside)] = "a capability of the IGameInput, asked of the one registered",
+        [typeof(D2Dotnet.Automation.Steps.Commands.ITellsPanel)] = "a marker of a command, for its middleware: implemented by commands, not registered",
+        [typeof(D2Dotnet.Automation.Steps.Commands.ITimed)] = "a marker of a command, for its middleware: implemented by commands, not registered",
         [typeof(IHeartbeatGuard)] = "the heartbeat's guards, a fixed list of the Heartbeat's registration",
         [typeof(IInterruptHandler)] = "the goal runner's handlers, GoalRunner.DefaultHandlers",
         [typeof(IGameLifecycleHandler)] = "what is done around a new game: registered as an IReadOnlyList",

@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Steps;
+using D2Dotnet.Automation.Steps.Commands;
 using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
@@ -156,5 +157,27 @@ internal static class StepRoles
 public sealed class ClickLog(TextWriter output) : ITargetObserver
 {
     public void Targeted(UnitType type, UnitId id) => output.WriteLine($"click on {type} {id}");
+
+    #region ICommands
+    // An action of hers sent as a command: its handler runs it, the middleware of its markers around it.
+    public static Task<bool> OpenStash(ICommands commands, CancellationToken cancellationToken) =>
+        commands.SendAsync<bool>(new D2Dotnet.Automation.Town.OpenStash(), cancellationToken);
+    #endregion
+
+    #region ITellsPanel
+    // A command that is a task of the panel's tree while it runs.
+    public sealed record IdentifyAll : ITellsPanel
+    {
+        public string Doing => "identifying her finds";
+    }
+    #endregion
+
+    #region ITimed
+    // A command that says so in the log when it takes longer than its budget.
+    public sealed record SellLoot : ITimed
+    {
+        public TimeSpan Budget => TimeSpan.FromSeconds(5);
+    }
+    #endregion
 }
 #endregion

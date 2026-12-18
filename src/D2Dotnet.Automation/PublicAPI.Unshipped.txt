@@ -2838,3 +2838,56 @@ D2Dotnet.Automation.Combat.RaiserReach.Reach.get -> D2Dotnet.Automation.Combat.C
 D2Dotnet.Automation.Combat.RaiserReach.Reach.init -> void
 D2Dotnet.Automation.Combat.RangedPositioning.Reach.get -> D2Dotnet.Automation.Combat.CastReach?
 D2Dotnet.Automation.Combat.RangedPositioning.Reach.init -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.<Clone>$() -> D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask!
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Deconstruct(out System.IDisposable! Open) -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Equals(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? other) -> bool
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Open.get -> System.IDisposable!
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Open.init -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.OpenTask(System.IDisposable! Open) -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.<Clone>$() -> D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started!
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.At.get -> long
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.At.init -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.Deconstruct(out long At) -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.Equals(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started? other) -> bool
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.Started(long At) -> void
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.TaskTree
+D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Timing
+D2Dotnet.Automation.Steps.Commands.ICommands
+D2Dotnet.Automation.Steps.Commands.ICommands.SendAsync<T>(object! command, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<T>!
+D2Dotnet.Automation.Steps.Commands.ITellsPanel
+D2Dotnet.Automation.Steps.Commands.ITellsPanel.Doing.get -> string!
+D2Dotnet.Automation.Steps.Commands.ITimed
+D2Dotnet.Automation.Steps.Commands.ITimed.Budget.get -> System.TimeSpan
+D2Dotnet.Automation.Town.OpenStash
+D2Dotnet.Automation.Town.OpenStash.<Clone>$() -> D2Dotnet.Automation.Town.OpenStash!
+D2Dotnet.Automation.Town.OpenStash.Budget.get -> System.TimeSpan
+D2Dotnet.Automation.Town.OpenStash.Doing.get -> string!
+D2Dotnet.Automation.Town.OpenStash.Equals(D2Dotnet.Automation.Town.OpenStash? other) -> bool
+D2Dotnet.Automation.Town.OpenStash.OpenStash() -> void
+D2Dotnet.Automation.Town.OpenStashHandler
+D2Dotnet.Automation.Town.StashService.Commands.get -> D2Dotnet.Automation.Steps.Commands.ICommands?
+D2Dotnet.Automation.Town.StashService.Commands.init -> void
+D2Dotnet.Automation.Town.StashService.OpenStashAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.ToString() -> string!
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.GetHashCode() -> int
+override D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.ToString() -> string!
+override D2Dotnet.Automation.Town.OpenStash.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Town.OpenStash.GetHashCode() -> int
+override D2Dotnet.Automation.Town.OpenStash.ToString() -> string!
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.operator !=(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? left, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? right) -> bool
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask.operator ==(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? left, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? right) -> bool
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.operator !=(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started? left, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started? right) -> bool
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started.operator ==(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started? left, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started? right) -> bool
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.TaskTree.Before(D2Dotnet.Automation.Steps.Commands.ITellsPanel! command, D2Dotnet.Automation.Steps.Routines.RoutineRunner! runner) -> D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask!
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.TaskTree.Finally(D2Dotnet.Automation.Steps.Commands.CommandMiddleware.OpenTask? open) -> void
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Timing.Before() -> D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started!
+static D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Timing.Finally(D2Dotnet.Automation.Steps.Commands.ITimed! command, D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started! started, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Steps.Commands.CommandMiddleware.Started!>! logger) -> void
+static D2Dotnet.Automation.Town.OpenStash.operator !=(D2Dotnet.Automation.Town.OpenStash? left, D2Dotnet.Automation.Town.OpenStash? right) -> bool
+static D2Dotnet.Automation.Town.OpenStash.operator ==(D2Dotnet.Automation.Town.OpenStash? left, D2Dotnet.Automation.Town.OpenStash? right) -> bool
+static D2Dotnet.Automation.Town.OpenStashHandler.Handle(D2Dotnet.Automation.Town.OpenStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task<bool>!

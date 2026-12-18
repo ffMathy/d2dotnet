@@ -254,8 +254,16 @@ public sealed partial class StashService
         }
     }
 
+    /// <summary>The commands' bus: the open sent as <see cref="OpenStash"/>, with its middleware; null: opened here.</summary>
+    public Steps.Commands.ICommands? Commands { get; init; }
+
     /// <summary>The stash opened on its personal tab, the inventory beside it; false when it did not open.</summary>
-    public async Task<bool> OpenAsync(CancellationToken cancellationToken = default)
+    public Task<bool> OpenAsync(CancellationToken cancellationToken = default) =>
+        Commands is { } commands ? commands.SendAsync<bool>(new OpenStash(), cancellationToken) : OpenStashAsync(cancellationToken);
+
+    /// <summary>The open itself, as <see cref="OpenStash"/>'s handler runs it: no middleware around it.</summary>
+    /// <param name="cancellationToken">The host's token.</param>
+    public async Task<bool> OpenStashAsync(CancellationToken cancellationToken = default)
     {
         _roles.Panels.ClosePanels();
         if (!await _roles.Objects.Value.UseObjectAsync(ObjectId.Bank, until: () => _reader.ReadMenus().Stash, cancellationToken: cancellationToken).ConfigureAwait(false))

@@ -247,3 +247,13 @@ runner could stop a routine but never fit something in between its steps. 7.5 re
   the combat (the tactics, the fight engine, the area clearer, the bosses), the levelling and the town's round, the runs, and
   every quest (`QuestActivity.Steps` is awaited code; a class without a runner of its own holds a `StepScope`, which marks in
   the run it is called in). The `RoutineMark` of 7.4 is gone; the `...Steps` interfaces stay as the routines' shapes.
+
+## 7.6 Actions as commands (a spike)
+
+Her actions are moving to commands sent on a bus (`ICommands`, Wolverine in-process in its mediator mode, registered by
+`AddCommands` and started by `StartCommandsAsync`): a command is a record of what she does, its one handler does it, and
+the middleware of its markers runs around it, written once: `ITellsPanel` makes it a task of the panel's tree while it
+runs, `ITimed` says in the log when it took longer than its budget. The handler runs in the sender's flow, so the step's
+run, its checkpoints and the host's token go with it, and an interrupt reaches the sender as thrown (`CommandsTests`).
+The first is the stash's open (`OpenStash`); a class sends to the bus when one is registered, and runs the action itself
+otherwise.

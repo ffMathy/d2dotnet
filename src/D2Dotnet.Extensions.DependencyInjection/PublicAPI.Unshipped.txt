@@ -1,2 +1,5 @@
 #nullable enable
 const D2Dotnet.Extensions.DependencyInjection.AutomationServiceCollectionExtensions.HungExitCode = 4 -> int
+D2Dotnet.Extensions.DependencyInjection.CommandServiceCollectionExtensions
+static D2Dotnet.Extensions.DependencyInjection.CommandServiceCollectionExtensions.AddCommands(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, params System.Reflection.Assembly![]! assemblies) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+static D2Dotnet.Extensions.DependencyInjection.CommandServiceCollectionExtensions.StartCommandsAsync(this System.IServiceProvider! provider, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
