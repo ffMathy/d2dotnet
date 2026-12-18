@@ -122,7 +122,7 @@ public sealed class CorpseAndDeathTests
 
     private static DeathRecovery Death(FakeGame game, KeptInput input, FakeClock clock, DeathGuard guard, CorpseRecovery corpses, RecordedDeath legacy) =>
         new(game.Reader, input, clock, new FakeTransitions { OnArea = legacy.WaitForArea }, guard, corpses, () => throw new InvalidOperationException("No new game in this test."),
-            legacy.Player, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy), new Lazy<D2Dotnet.Automation.Town.ITownHealer>(legacy), game.Scenes(), legacy,
+            legacy.Player, new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(legacy), RecordingBus.Over(legacy), game.Scenes(), legacy,
             legacy.Proof);
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class CorpseAndDeathTests
         Handler corpse = new(200, calls, "corpse"), keys = new(100, calls, "keys"), late = new(200, calls, "late"), portal = new(0, calls, "portal");
         var session = new GameSessionManager(entry, game.Reader, input, clock, new FakeTransitions(), death, new Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener>(new NoDialogs()), [corpse, keys, late, portal],
             new D2Dotnet.Automation.Steps.Panels.PanelCloser(game.Reader, input, clock),
-            new Lazy<D2Dotnet.Automation.Town.ITownHealer>(() => throw new InvalidOperationException("No healing here.")), _ => { });
+            RecordingBus.Of(_ => throw new InvalidOperationException("No healing here.")), _ => { });
         Assert.Equal<IGameLifecycleHandler>([portal, keys, corpse, late], session.Handlers);
     }
 

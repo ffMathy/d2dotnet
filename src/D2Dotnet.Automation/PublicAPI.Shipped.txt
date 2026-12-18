@@ -141,7 +141,6 @@ D2Dotnet.Automation.Activities.TownTasks.All.get -> System.Collections.Generic.I
 D2Dotnet.Automation.Activities.TownTasks.Begin(D2Dotnet.Automation.Steps.Panels.GameUi! ui) -> System.IDisposable!
 D2Dotnet.Automation.Activities.TownTasks.Current.get -> D2Dotnet.Automation.Activities.TownVisit!
 D2Dotnet.Automation.Activities.TownTasks.Routine.get -> D2Dotnet.Automation.Activities.TownRoutine!
-D2Dotnet.Automation.Activities.TownTasks.TownTasks(D2Dotnet.Automation.Activities.TownTaskRoles! roles, System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!>! newUi, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Activities.TownVisitState! state) -> void
 D2Dotnet.Automation.Activities.TownTasks.VisitAsync(D2Dotnet.Automation.Town.TownVisitProfile! profile, D2Dotnet.Automation.Steps.Panels.GameUi! ui, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<D2Dotnet.Automation.Activities.TownContext!>!
 D2Dotnet.Automation.Activities.TownVisit
 D2Dotnet.Automation.Activities.TownVisit.Ui.get -> D2Dotnet.Automation.Steps.Panels.GameUi!
@@ -1119,7 +1118,6 @@ D2Dotnet.Automation.Farming.GoldFarmOptions.StartBelow.set -> void
 D2Dotnet.Automation.Farming.GoldFarmOptions.StopAt.get -> int
 D2Dotnet.Automation.Farming.GoldFarmOptions.StopAt.set -> void
 D2Dotnet.Automation.Farming.GoldFarmRun
-D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Farming.FarmRoles! roles, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, D2Dotnet.Automation.Town.ITownVisits! town, D2Dotnet.Automation.Farming.FarmingMode! mode, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
 D2Dotnet.Automation.Farming.GoldFarmRun.IsDone(D2Dotnet.Automation.Activities.ActivityContext! context) -> bool
 D2Dotnet.Automation.Farming.GoldFarmRun.LogName.get -> string!
 D2Dotnet.Automation.Farming.GoldFarmRun.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
@@ -1140,7 +1138,6 @@ D2Dotnet.Automation.GameAgent
 D2Dotnet.Automation.GameAgent.Acts.get -> D2Dotnet.Automation.AgentActs!
 D2Dotnet.Automation.GameAgent.Catalog.get -> D2Dotnet.Automation.Quests.QuestCatalog!
 D2Dotnet.Automation.GameAgent.Combat.get -> D2Dotnet.Automation.AgentCombat!
-D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, D2Dotnet.Automation.Town.ITownVisits? visits = null, D2Dotnet.Automation.Town.ITownHealer? healer = null, D2Dotnet.Automation.Town.ITownPortalTrips? portals = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> void
 D2Dotnet.Automation.GameAgent.Items.get -> D2Dotnet.Automation.AgentItems!
 D2Dotnet.Automation.GameAgent.Npcs.get -> D2Dotnet.Automation.AgentNpcs!
 D2Dotnet.Automation.GameAgent.Quests.get -> D2Dotnet.Automation.AgentQuests!
@@ -1196,8 +1193,6 @@ D2Dotnet.Automation.Goals.ActivityPreparationRoles.FieldMode.get -> D2Dotnet.Aut
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.FieldMode.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Grid.init -> void
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Healer.get -> D2Dotnet.Automation.Town.ITownHealer!
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Healer.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hook.get -> D2Dotnet.Automation.Steps.IInputHook?
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hook.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Hotkeys.get -> D2Dotnet.Automation.Steps.ISkillHotkeys!
@@ -1218,8 +1213,6 @@ D2Dotnet.Automation.Goals.ActivityPreparationRoles.Player.get -> D2Dotnet.Automa
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Player.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Points.get -> D2Dotnet.Automation.Build.IPointSpender!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Points.init -> void
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Portals.get -> D2Dotnet.Automation.Town.ITownPortalTrips!
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Portals.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Profile.get -> System.Func<D2Dotnet.Automation.Characters.CharacterProfile!>!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Profile.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Proof.get -> D2Dotnet.Automation.Diagnostics.ProofTrail!
@@ -1238,8 +1231,6 @@ D2Dotnet.Automation.Goals.ActivityPreparationRoles.Traveler.get -> D2Dotnet.Auto
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Traveler.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Ui.get -> D2Dotnet.Automation.Steps.Panels.GameUi!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Ui.init -> void
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Visits.get -> D2Dotnet.Automation.Town.ITownVisits!
-D2Dotnet.Automation.Goals.ActivityPreparationRoles.Visits.init -> void
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Waypoints.get -> D2Dotnet.Automation.World.IWaypointRegistry!
 D2Dotnet.Automation.Goals.ActivityPreparationRoles.Waypoints.init -> void
 D2Dotnet.Automation.Goals.DangerInterruptHandler
@@ -1911,7 +1902,6 @@ D2Dotnet.Automation.Navigation.NewGameLeg.NewGameLeg(D2Dotnet.Automation.Session
 D2Dotnet.Automation.Navigation.NewGameLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.NewGameLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg
-D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.NoRoutePortalHomeLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection
@@ -1921,7 +1911,6 @@ D2Dotnet.Automation.Navigation.OncomingThreatInterjection.RunAsync(D2Dotnet.Auto
 D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Wants(D2Dotnet.Automation.Navigation.InterjectionContext! context) -> bool
 D2Dotnet.Automation.Navigation.PortalBackLeg
 D2Dotnet.Automation.Navigation.PortalBackLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.PortalBackLeg.PortalBackLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals) -> void
 D2Dotnet.Automation.Navigation.PortalBackLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle
 D2Dotnet.Automation.Navigation.PortalOverWarpObstacle.Applies(D2Dotnet.Automation.Navigation.WarpContext! context) -> bool
@@ -1935,7 +1924,6 @@ D2Dotnet.Automation.Navigation.RedPortalLeg.TryTravelAsync(D2Dotnet.Automation.N
 D2Dotnet.Automation.Navigation.RouteLeg
 D2Dotnet.Automation.Navigation.RouteLeg.Order.get -> int
 D2Dotnet.Automation.Navigation.RouteLeg.Route(D2Dotnet.AreaId here, D2Dotnet.AreaId area) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Maps.RouteStep>?
-D2Dotnet.Automation.Navigation.RouteLeg.RouteLeg(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Navigation.SeamCrosser! seams, D2Dotnet.Automation.Navigation.WarpTraveler! warps, D2Dotnet.Automation.Navigation.NavigationMemory! memory, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RouteLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.RouteLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.SeamCrosser
 D2Dotnet.Automation.Navigation.SeamCrosser.CrossAsync(D2Dotnet.Maps.RouteStep step, bool fight, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -1972,7 +1960,6 @@ D2Dotnet.Automation.Navigation.StuckResolution.Handled = 1 -> D2Dotnet.Automatio
 D2Dotnet.Automation.Navigation.StuckResolution.NotMine = 0 -> D2Dotnet.Automation.Navigation.StuckResolution
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.Order.get -> int
-D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TownPortalHomeLeg(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.TownPortalHomeLeg!>? logger = null) -> void
 D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TryTravelAsync(D2Dotnet.Automation.Navigation.TravelState! state, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Navigation.TravelState
 D2Dotnet.Automation.Navigation.TravelState.Area.get -> D2Dotnet.AreaId
@@ -2570,7 +2557,6 @@ D2Dotnet.Automation.Session.GameLifecycleContext.Kind.init -> void
 D2Dotnet.Automation.Session.GameSessionManager
 D2Dotnet.Automation.Session.GameSessionManager.Entry.get -> D2Dotnet.Automation.Session.GameEntry!
 D2Dotnet.Automation.Session.GameSessionManager.ExitAndRetryAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Session.GameSessionManager.GameSessionManager(D2Dotnet.Automation.Session.GameEntry! entry, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Survival.DeathRecovery! death, System.Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!>! dialogs, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Session.IGameLifecycleHandler!>! handlers, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, System.Lazy<D2Dotnet.Automation.Town.ITownHealer!>! healer, System.Action<string!>! proof, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameSessionManager!>? logger = null) -> void
 D2Dotnet.Automation.Session.GameSessionManager.Handlers.get -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Session.IGameLifecycleHandler!>!
 D2Dotnet.Automation.Session.GameSessionManager.LeaveForOnlineSelectionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Session.GameSessionManager.NewGameAsync(D2Dotnet.Difficulty? difficulty = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -2919,7 +2905,6 @@ D2Dotnet.Automation.Survival.CorpseRecovery.RememberGear() -> void
 D2Dotnet.Automation.Survival.DeathRecovery
 D2Dotnet.Automation.Survival.DeathRecovery.ComeBackAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Survival.DeathRecovery.Corpses.get -> D2Dotnet.Automation.Survival.CorpseRecovery!
-D2Dotnet.Automation.Survival.DeathRecovery.DeathRecovery(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.DeathGuard! deathGuard, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, System.Func<D2Dotnet.Automation.Session.INewGames!>! session, System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Lazy<D2Dotnet.Automation.Navigation.ITraveler!>! traveler, System.Lazy<D2Dotnet.Automation.Town.ITownHealer!>! healer, D2Dotnet.Automation.Diagnostics.SceneDescriber! scenes, D2Dotnet.Automation.Diagnostics.IScreenshots! screenshots, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.DeathRecovery!>? logger = null) -> void
 D2Dotnet.Automation.Survival.DeathRecovery.RecoverAtStartAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.DeathRecovery.RespawnAsync(D2Dotnet.Automation.World.CharacterDiedException! death, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.DeathRecovery.WaitToStartAsync(System.TimeSpan duration, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
@@ -3004,7 +2989,6 @@ D2Dotnet.Automation.Survival.Retreat.IsAvoided(D2Dotnet.AreaId area) -> bool
 D2Dotnet.Automation.Survival.Retreat.Options.get -> D2Dotnet.Automation.Survival.RetreatOptions!
 D2Dotnet.Automation.Survival.Retreat.QuickReturn.get -> bool
 D2Dotnet.Automation.Survival.Retreat.QuickReturn.set -> void
-D2Dotnet.Automation.Survival.Retreat.Retreat(D2Dotnet.Automation.Survival.RetreatOptions! options, D2Dotnet.Automation.World.IGameClock! clock, System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Lazy<D2Dotnet.Automation.Town.ITownPortalTrips!>! portals, System.Lazy<D2Dotnet.Automation.Navigation.ITraveler!>! traveler, System.Lazy<D2Dotnet.Automation.Town.ITownHealer!>! healer, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.Retreat!>? logger = null) -> void
 D2Dotnet.Automation.Survival.Retreat.Retreating.get -> bool
 D2Dotnet.Automation.Survival.Retreat.ToTownAsync(string! reason, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Survival.RetreatOptions
@@ -3225,18 +3209,12 @@ D2Dotnet.Automation.Town.IRestockPlan.Surplus(D2Dotnet.Game.Belt! belt, D2Dotnet
 D2Dotnet.Automation.Town.IRestockPlan.Thawings() -> int
 D2Dotnet.Automation.Town.IRestockPlan.UsesMana(D2Dotnet.Game.CharacterClass characterClass) -> bool
 D2Dotnet.Automation.Town.IRestockPlan.WantsCubeRejuvenation(bool toBuy = true) -> bool
-D2Dotnet.Automation.Town.ITownHealer
-D2Dotnet.Automation.Town.ITownHealer.HealInTownAsync(int below = 90, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.ITownPortalHere
 D2Dotnet.Automation.Town.ITownPortalHere.OpenPortalHereAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.ITownPortalHere.ReturnThroughPortalAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.ITownPortalTrips
 D2Dotnet.Automation.Town.ITownPortalTrips.ForgetPortal() -> void
 D2Dotnet.Automation.Town.ITownPortalTrips.ScrollsCarried() -> int
-D2Dotnet.Automation.Town.ITownPortalTrips.TakePortalBackAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.ITownPortalTrips.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.ITownVisits
-D2Dotnet.Automation.Town.ITownVisits.VisitAsync(D2Dotnet.Automation.Town.TownVisitProfile! profile, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.ITransmuter
 D2Dotnet.Automation.Town.ITransmuter.TransmuteAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.ItemId>! inputs, D2Dotnet.ItemId output, bool makeRoom = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.IdentifyService
@@ -3327,9 +3305,6 @@ D2Dotnet.Automation.Town.StashService.StoreTreasuresAsync(System.Threading.Cance
 D2Dotnet.Automation.Town.StashService.TakeAsync(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! wanted, string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.StashService.TakeUpgradesAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.StashService.ToSell.get -> System.Collections.Generic.HashSet<D2Dotnet.Game.UnitId>!
-D2Dotnet.Automation.Town.TownHealer
-D2Dotnet.Automation.Town.TownHealer.HealInTownAsync(int below = 90, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
-D2Dotnet.Automation.Town.TownHealer.TownHealer(System.Func<D2Dotnet.Game.MainPlayer!>! player, D2Dotnet.Automation.Interaction.INpcTalk! npcs, System.Action<string!>! failure, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownHealer!>? logger = null) -> void
 D2Dotnet.Automation.Town.TownPortalRoles
 D2Dotnet.Automation.Town.TownPortalRoles.Act.get -> D2Dotnet.Automation.World.IActMap!
 D2Dotnet.Automation.Town.TownPortalRoles.Aim.get -> D2Dotnet.Automation.Steps.IScreenAim!
@@ -3355,8 +3330,6 @@ D2Dotnet.Automation.Town.TownPortalService.Options.get -> D2Dotnet.Automation.To
 D2Dotnet.Automation.Town.TownPortalService.OwnPortalHere(D2Dotnet.Game.MainPlayer! player, int reach) -> D2Dotnet.Game.GameObject?
 D2Dotnet.Automation.Town.TownPortalService.ReturnThroughPortalAsync(D2Dotnet.AreaId area, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.TownPortalService.ScrollsCarried() -> int
-D2Dotnet.Automation.Town.TownPortalService.TakePortalBackAsync(D2Dotnet.AreaId destination, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.TownPortalService.TownPortalHomeAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
 D2Dotnet.Automation.Town.TownPortalService.TownPortalService(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Steps.ISkillCaster! caster, D2Dotnet.Automation.Steps.Panels.InventoryPanel! inventory, D2Dotnet.Automation.Steps.Panels.GameUi! ui, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Town.PortalTracker! tracker, D2Dotnet.Automation.Town.ArrivalOptions! options, D2Dotnet.Automation.Survival.Retreat! retreat, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Town.TownPortalRoles! roles, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownPortalService!>? logger = null) -> void
 D2Dotnet.Automation.Town.TownPortalService.Tracker.get -> D2Dotnet.Automation.Town.PortalTracker!
 D2Dotnet.Automation.Town.TownSeller
@@ -3397,7 +3370,6 @@ D2Dotnet.Automation.Town.TownTripCheck.NoRoomForAsync(D2Dotnet.Game.Item! item, 
 D2Dotnet.Automation.Town.TownTripCheck.RepairTripIfDue() -> void
 D2Dotnet.Automation.Town.TownTripCheck.RepairWhenBroken(D2Dotnet.Game.MainPlayer! player) -> void
 D2Dotnet.Automation.Town.TownTripCheck.SellingTripAsync(string! why, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
-D2Dotnet.Automation.Town.TownTripCheck.TownTripCheck(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Survival.FieldMode! field, System.Lazy<D2Dotnet.Automation.Town.ITownVisits!>! visits, System.Lazy<D2Dotnet.Automation.Town.IRepairBudget!>! repairs, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.ITownPortalTrips! portals, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownTripCheck!>? logger = null) -> void
 D2Dotnet.Automation.Town.TownVisitEnds
 D2Dotnet.Automation.Town.TownVisitEnds.AnnounceQuickVisit() -> void
 D2Dotnet.Automation.Town.TownVisitEnds.CorpseInTown.get -> bool

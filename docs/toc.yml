@@ -49,7 +49,7 @@
       href: how-to/town-task.md
       description: One more errand on a visit to town.
       related: how-to/quest.md
-      types: ITownTask, TownRoutine, TownVisitProfile, ITownVisits
+      types: ITownTask, TownRoutine, TownVisitProfile, VisitTown
       keywords: town vendor shop sell buy repair stash errand
     - name: Add a boss tactic
       href: how-to/boss-tactic.md

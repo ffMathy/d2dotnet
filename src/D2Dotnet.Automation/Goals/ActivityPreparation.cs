@@ -22,12 +22,14 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Goals;
 
 // Stage 69 (step 20) of the architecture's migration: the SampleBot's QuestRunner's ILegacyGoalRunner members (QuestRunner.Run's
 // loop body round each try, Quests.cs, behind the seam since stage 51), with ReadBooksAsync, CollectRewardsAsync and their
 // state, moved verbatim with their comments. What it asked of the Bot is the ActivityPreparationRoles; Bot.Log is the
-// logger, in the same words; the waits keep their names. Departure, and why: the town visit is asked of the ITownVisits,
+// logger, in the same words; the waits keep their names. Departure, and why: the town visit is sent as VisitTown,
 // which clicks through a GameUi of its own (as the town trips' visit does since step 18), not through this one's: the
 // calibration of the window's size, all a GameUi keeps, is read from the same store.
 
@@ -58,17 +60,17 @@ public sealed class ActivityPreparationRoles
     /// <summary>The act's town, and the way there by waypoint or on foot.</summary>
     public required ITraveler Traveler { get; init; }
 
-    /// <summary>The way to town by town portal.</summary>
-    public required ITownPortalTrips Portals { get; init; }
+    /// <summary>
+    /// The commands' bus: the way to town by town portal (<see cref="TakePortalHome"/>), the healing
+    /// (<see cref="HealInTown"/>) and the town visit (<see cref="VisitTown"/>).
+    /// </summary>
+    public required IMessageBus Bus { get; init; }
 
     /// <summary>Her corpse, picked up in town.</summary>
     public required ICorpsePickup Corpse { get; init; }
 
     /// <summary>The waypoints she has, and the towns she has been in.</summary>
     public required IWaypointRegistry Waypoints { get; init; }
-
-    /// <summary>The healer in town.</summary>
-    public required ITownHealer Healer { get; init; }
 
     /// <summary>Her stat and skill points spent.</summary>
     public required IPointSpender Points { get; init; }
@@ -99,9 +101,6 @@ public sealed class ActivityPreparationRoles
 
     /// <summary>The rewards' talks, and which still wait.</summary>
     public required QuestRewards Rewards { get; init; }
-
-    /// <summary>The town visit.</summary>
-    public required ITownVisits Visits { get; init; }
 
     /// <summary>The field's mode: no potions while gold is farmed.</summary>
     public required FieldMode FieldMode { get; init; }
@@ -277,7 +276,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
             var home = new StrongBox<bool>();
             if (startArea != Town)
             {
-                home.Value = await _roles.Portals.TownPortalHomeAsync("started out of town: to town for the chores first", cancellationToken).ConfigureAwait(false);
+                home.Value = await _roles.Bus.InvokeAsync<bool>(new TakePortalHome("started out of town: to town for the chores first"), cancellationToken).ConfigureAwait(false);
             }
 
             if (startArea != Town && !home.Value)
@@ -344,7 +343,7 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         var visitFollows = Player().Area == Town && !choresDone;
         if (!visitFollows)
         {
-            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         }
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
@@ -353,12 +352,12 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         _roles.Events.Publish(new RewardsWaiting([.. _roles.Rewards.Waiting().Select(QuestRewards.NameOf)]));
         if (Player().Area == Town && !choresDone)
         {
-            await _roles.Visits.VisitAsync(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new VisitTown(_roles.Retreat.QuickReturn ? TownVisitProfile.Quick : TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
         }
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)
         {
-            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await _roles.Bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         }
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).

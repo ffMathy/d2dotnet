@@ -5,6 +5,7 @@ using D2Dotnet.Automation.Activities;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Town;
 using D2Dotnet.Game;
+using Wolverine;
 
 namespace D2Dotnet.Docs.Samples.Roles;
 
@@ -43,9 +44,10 @@ internal static class TownRoles
     public static string? Learned(IRestockPlan plan, Belt belt) => (plan as IBeltUse)?.Observe(belt);
     #endregion
 
-    #region ITownHealer
-    public static Task HealAsync(ITownHealer healer, CancellationToken cancellationToken) =>
-        healer.HealInTownAsync(below: 80, cancellationToken);
+    #region HealInTown
+    // An action is a command, sent through Wolverine's bus: her town's healer talked to below 80 %.
+    public static Task HealAsync(IMessageBus bus, CancellationToken cancellationToken) =>
+        bus.InvokeAsync(new HealInTown(Below: 80), cancellationToken);
     #endregion
 
 
@@ -59,13 +61,14 @@ internal static class TownRoles
     #endregion
 
     #region ITownPortalTrips
-    public static async Task<bool> HomeByPortalAsync(ITownPortalTrips portals, CancellationToken cancellationToken) =>
-        portals.ScrollsCarried() > 0 && await portals.TownPortalHomeAsync("no room for more loot", cancellationToken);
+    // The role reads (the scrolls carried); the trip itself is the command TakePortalHome.
+    public static async Task<bool> HomeByPortalAsync(ITownPortalTrips portals, IMessageBus bus, CancellationToken cancellationToken) =>
+        portals.ScrollsCarried() > 0 && await bus.InvokeAsync<bool>(new TakePortalHome("no room for more loot"), cancellationToken);
     #endregion
 
-    #region ITownVisits
-    public static Task SellAsync(ITownVisits visits, CancellationToken cancellationToken) =>
-        visits.VisitAsync(TownVisitProfile.Selling, cancellationToken);
+    #region VisitTown
+    public static Task SellAsync(IMessageBus bus, CancellationToken cancellationToken) =>
+        bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken);
     #endregion
 
     #region IItemTransmuter

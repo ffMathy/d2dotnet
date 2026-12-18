@@ -8,6 +8,8 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Town;
 
 // Stage 33 of the architecture's migration: the trips to town that the pick-up and the walk start, moved verbatim with their
@@ -20,7 +22,7 @@ namespace D2Dotnet.Automation.Town;
 // Stage 69 (step 12): the ILegacyNavigation seam is retired: the act's map (its town) is the IActMap (the ActMapCache),
 // the retreat the IWalkState's.
 // Stage 69 (step 13): the ILegacyInteraction seam is retired: the no-potion rule is the FieldMode's, the selling visit the
-// ITownVisits' (TownVisitProfile.Selling; the Activities.TownTasks, through Lazy) and the gold for repairs the
+// VisitTown command's (TownVisitProfile.Selling; sent through the bus since 18 December 2026) and the gold for repairs the
 // RepairService's (as IRepairBudget, through Lazy), as the bot answered.
 
 /// <summary>
@@ -39,7 +41,7 @@ public sealed partial class TownTripCheck
     private readonly IActMap _act;
     private readonly IWalkState _walk;
     private readonly FieldMode _field;
-    private readonly Lazy<ITownVisits> _visits;
+    private readonly IMessageBus _bus;
     private readonly Lazy<IRepairBudget> _repairs;
     private readonly GameReader _reader;
     private readonly ITownPortalTrips _portals;
@@ -59,26 +61,26 @@ public sealed partial class TownTripCheck
     /// <param name="act">The act's map (its town).</param>
     /// <param name="walk">The retreat (no trip while retreating).</param>
     /// <param name="field">The no-potion rule (gold farming sells whenever the room runs out).</param>
-    /// <param name="visits">The selling visit in town.</param>
     /// <param name="repairs">Whether a repairs trip pays.</param>
     /// <param name="reader">What she carries and wears.</param>
-    /// <param name="portals">The portal home and back.</param>
+    /// <param name="portals">The scrolls carried.</param>
+    /// <param name="bus">The commands' bus: the portal home and back, and the selling visit in town.</param>
     /// <param name="clock">The times between trips.</param>
     /// <param name="logger">The log lines.</param>
-    public TownTripCheck(HeartbeatPlayer player, IActMap act, IWalkState walk, FieldMode field, Lazy<ITownVisits> visits, Lazy<IRepairBudget> repairs, GameReader reader,
-        ITownPortalTrips portals, IGameClock clock, ILogger<TownTripCheck>? logger = null)
+    public TownTripCheck(HeartbeatPlayer player, IActMap act, IWalkState walk, FieldMode field, Lazy<IRepairBudget> repairs, GameReader reader,
+        ITownPortalTrips portals, IMessageBus bus, IGameClock clock, ILogger<TownTripCheck>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(field);
-        ArgumentNullException.ThrowIfNull(visits);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(repairs);
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(clock);
         (_player, _act, _walk, _reader, _portals, _clock) = (player, act, walk, reader, portals, clock);
-        (_field, _visits, _repairs) = (field, visits, repairs);
+        (_field, _bus, _repairs) = (field, bus, repairs);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -191,10 +193,10 @@ public sealed partial class TownTripCheck
         if (area == Town)
             return;
         var home = new StrongBox<bool>();
-        home.Value = await _portals.TownPortalHomeAsync($"{why}: to sell", cancellationToken).ConfigureAwait(false);
+        home.Value = await _bus.InvokeAsync<bool>(new TakePortalHome($"{why}: to sell"), cancellationToken).ConfigureAwait(false);
         if (!home.Value)
             return;
-        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         if (find is not null && Room is { } room && !InventoryRoom.FitsFind(_reader.ReadInventory().Items, find, valuable: true))
         {
             int width = find.Info?.InventoryWidth ?? 1, height = find.Info?.InventoryHeight ?? 1;
@@ -208,7 +210,7 @@ public sealed partial class TownTripCheck
 
         _keptAtLastTrip = CarriedIds();
         var back = new StrongBox<bool>();
-        back.Value = await _portals.TakePortalBackAsync(area, cancellationToken).ConfigureAwait(false);
+        back.Value = await _bus.InvokeAsync<bool>(new TakePortalBack(area), cancellationToken).ConfigureAwait(false);
         if (!back.Value)
             throw new NeedTownException($"{why}: sold, but the portal back to {area} did not take her.");
         Log(_logger, $"Back in {area} after selling: picking up on.");
@@ -240,7 +242,7 @@ public sealed partial class TownTripCheck
             && selling.WorthSelling(loot, _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]) < WorthATrip)
             return;
         Log(_logger, "What she carries sold or stashed before she goes out again.");
-        await _visits.Value.VisitAsync(TownVisitProfile.Selling, cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken).ConfigureAwait(false);
         _keptAtLastTrip = CarriedIds();
     }
 

@@ -69,15 +69,14 @@ public static partial class AutomationServiceCollectionExtensions
             BeforeHopInClearing = ct => sp.Get<TownPortalService>().BringPortalAlongAsync(ct),
         });
 
-        // The retreat to town, and the areas it avoids; the healer talked to in town.
-        services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
-            sp.Late<ITownHealer>(), sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
-        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
-        services.TryAddRole<ITownHealer, TownHealer>();
+        // The retreat to town, and the areas it avoids (the portal home and the healing are commands, HealInTown's handler
+        // taking what it needs).
+        services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Get<IMessageBus>(), sp.Late<ITraveler>(),
+            sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
 
         // The trips to town a find or her gear starts (to sell, for repairs).
-        services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(), sp.Late<ITownVisits>(),
-            sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
+        services.TryAddSingleton(sp => new TownTripCheck(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<FieldMode>(),
+            sp.Late<IRepairBudget>(), sp.Get<GameReader>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<TownTripCheck>())
         { Runner = sp.Get<RoutineRunner>(),
             BossLevels = sp.Get<RetreatOptions>().HitAndRunAreas.ToHashSet(),
             Room = sp.Late<IRoomMaker>(),
@@ -93,7 +92,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
-            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
+            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 
@@ -105,7 +104,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<IUnitClicks>(), sp.Get<CorpseRecovery>(), sp.Failed(), sp.Log<CorpsePickup>()));
         services.TryAddRole<ICorpsePickup, CorpsePickup>();
         services.TryAddSingleton(sp => new DeathRecovery(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<DeathGuard>(),
-            sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Late<ITownHealer>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
+            sp.Get<CorpseRecovery>(), sp.Get<INewGames>, sp.ReadHer(), sp.Late<ITraveler>(), sp.Get<IMessageBus>(), sp.Get<SceneDescriber>(), sp.Get<IScreenshots>(),
             sp.Get<ProofTrail>(), sp.Log<DeathRecovery>()) { Runner = sp.Get<RoutineRunner>() });
 
         // Getting into a game (the title screen, the offline character, Play and the difficulty), and the one new-game path:
@@ -121,7 +120,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var proof = sp.Get<ProofTrail>();
             return new GameSessionManager(sp.Get<GameEntry>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IAreaTransitionWaiter>(),
-                sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Late<ITownHealer>(),
+                sp.Get<DeathRecovery>(), sp.Late<INpcDialogOpener>(), sp.Get<IReadOnlyList<IGameLifecycleHandler>>(), sp.Get<PanelCloser>(), sp.Get<IMessageBus>(),
                 moment => proof.Proof(moment), sp.Log<GameSessionManager>())
             {
                 Runner = sp.Get<RoutineRunner>(),

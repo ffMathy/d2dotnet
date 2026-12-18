@@ -11,6 +11,8 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Survival;
 
 // Stage 26 of the architecture's migration: the SampleBot's Bot.ComeBackFromDeath and Bot.Respawn, and CorpseGuard.Recover (the
@@ -21,7 +23,7 @@ namespace D2Dotnet.Automation.Survival;
 // screen's awaited, a token passed down; the new game, the pickup and the healer were still the bot's then,
 // synchronous until stage 63 (the new game) and stage 64 (the pickup and the healer).
 // Stage 69 (step 7): ILegacyDeath retired. What the recovery did through the bot is given to it: her (the heartbeat's read,
-// Bot.Player), the town (the Traveler's, Bot.Town), the healer (the TownHealer's), a death's surroundings (the
+// Bot.Player), the town (the Traveler's, Bot.Town), the healing (the HealInTown command, since 18 December 2026), a death's surroundings (the
 // SceneDescriber), its picture (the screenshots, Bot.Screenshot) and a lost corpse's failure (the ProofTrail's, Bot.Failure).
 // The town and the healer are taken late (Lazy): the travel and the healer's talk end in the new game, which comes back here.
 
@@ -46,7 +48,7 @@ public sealed partial class DeathRecovery
     private readonly Func<INewGames> _session;
     private readonly Func<MainPlayer> _player;
     private readonly Lazy<ITraveler> _traveler;
-    private readonly Lazy<ITownHealer> _healer;
+    private readonly IMessageBus _bus;
     private readonly SceneDescriber _scenes;
     private readonly IScreenshots _screenshots;
     private readonly ProofTrail _proof;
@@ -62,13 +64,13 @@ public sealed partial class DeathRecovery
     /// <param name="session">The new-game path (late: it brings her back to life itself when she dies as she leaves).</param>
     /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
     /// <param name="traveler">The town of the act she is in (late: the travel's last leg is a new game).</param>
-    /// <param name="healer">The healer in town after a death (late: its talk travels).</param>
+    /// <param name="bus">The commands' bus: the healing in town after a death (<see cref="HealInTown"/>).</param>
     /// <param name="scenes">What was round her at her death, in words.</param>
     /// <param name="screenshots">A death's picture.</param>
     /// <param name="proof">A corpse's gear lost logged as a failure, with its picture.</param>
     /// <param name="logger">The log lines.</param>
     public DeathRecovery(GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions, DeathGuard deathGuard,
-        CorpseRecovery corpses, Func<INewGames> session, Func<MainPlayer> player, Lazy<ITraveler> traveler, Lazy<ITownHealer> healer,
+        CorpseRecovery corpses, Func<INewGames> session, Func<MainPlayer> player, Lazy<ITraveler> traveler, IMessageBus bus,
         SceneDescriber scenes, IScreenshots screenshots, ProofTrail proof, ILogger<DeathRecovery>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(transitions);
@@ -81,12 +83,12 @@ public sealed partial class DeathRecovery
         ArgumentNullException.ThrowIfNull(session);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(traveler);
-        ArgumentNullException.ThrowIfNull(healer);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(scenes);
         ArgumentNullException.ThrowIfNull(screenshots);
         ArgumentNullException.ThrowIfNull(proof);
         (_reader, _input, _clock, _deathGuard, _corpses, _session) = (reader, input, clock, deathGuard, corpses, session);
-        (_player, _traveler, _healer, _scenes, _screenshots, _proof) = (player, traveler, healer, scenes, screenshots, proof);
+        (_player, _traveler, _bus, _scenes, _screenshots, _proof) = (player, traveler, bus, scenes, screenshots, proof);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -160,7 +162,7 @@ public sealed partial class DeathRecovery
         await Runner.Scope.MarkAsync("picking up her corpse", cancellationToken).ConfigureAwait(false);
         await _corpses.PickUpAsync(cancellationToken).ConfigureAwait(false);
         await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
-        await _healer.Value.HealInTownAsync(below: 100, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new HealInTown(Below: 100), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>

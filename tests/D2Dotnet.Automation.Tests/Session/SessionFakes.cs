@@ -284,7 +284,7 @@ internal sealed class MemoryCorpseStore : ICorpseStore
 /// The death's collaborators, recorded: the pickups, the heals, the pictures (a failure is the trail's: logged and
 /// pictured), and the town (stage 69, step 7: was the ILegacyDeath seam's fake).
 /// </summary>
-internal sealed class RecordedDeath(FakeGame game) : ICorpsePickup, ITownHealer, ITraveler, IScreenshots
+internal sealed class RecordedDeath(FakeGame game) : ICorpsePickup, ITraveler, IScreenshots
 {
     public List<string> Calls { get; } = [];
 

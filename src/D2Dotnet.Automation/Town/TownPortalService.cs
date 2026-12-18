@@ -44,9 +44,6 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <summary>Runs its trips when they are not nested in a journey: the one runner from dependency injection; left unset, one with the reporter.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(_reporter); init => _runner = value; }
 
-    /// <summary>The commands' bus the trips are sent through; none (built by hand), and they run here.</summary>
-    public Wolverine.IMessageBus? Bus { get; init; }
-
     private readonly GameReader _reader;
     private readonly IGameClock _clock;
     private readonly IAreaTransitionWaiter _transitions;
@@ -137,13 +134,6 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     /// <inheritdoc/>
     public void ForgetPortal() => _tracker.Forget();
 
-    /// <summary>
-    /// From town, goes back through the town portal the character came home by, when its area is the destination or
-    /// on the way to it (fewer levels from there than from town). False when there is no such portal.
-    /// </summary>
-    public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
-        Bus is { } bus ? bus.InvokeAsync<bool>(new TakePortalBack(destination), cancellationToken) : BackWorkAsync(destination, cancellationToken);
-
     // The trip back itself, which TakePortalBack's handler runs.
     internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
     {
@@ -188,16 +178,6 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         await ClearOfPackCore("away from the portal", "Out of the portal", cancellationToken).ConfigureAwait(false);
         await AnotherWayOutAsync(cancellationToken).ConfigureAwait(false);
         return true;
-    }
-
-    /// <summary>
-    /// Opens a town portal (a right click on the Tome of Town Portal, else a scroll) and steps through it: false when
-    /// there is no scroll, or the portal did not take the player to town.
-    /// </summary>
-    public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default)
-    {
-        ArgumentNullException.ThrowIfNull(why);
-        return Bus is { } bus ? bus.InvokeAsync<bool>(new TakePortalHome(why), cancellationToken) : HomeWorkAsync(cancellationToken);
     }
 
     // The trip home itself, which TakePortalHome's handler runs: into her standing portal, or one opened and gone through.

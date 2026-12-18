@@ -10,6 +10,8 @@ using D2Dotnet.Data;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Farming;
 
 // Stage 52 of the architecture's migration (.claude/rules/roles-and-registration.md): the SampleBot's GoldFarmQuest (GoldFarmQuest.cs), moved
@@ -110,7 +112,7 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
     private readonly IWaypointRegistry _waypoints;
-    private readonly ITownVisits _town;
+    private readonly IMessageBus _bus;
     private readonly FarmingMode _mode;
     private readonly GameDatabase _data;
     private readonly IFundsRequests _funds;
@@ -131,23 +133,23 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
     /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
     /// <param name="waypoints">The acts she has been in.</param>
-    /// <param name="town">The town visit after a round (the loot sold).</param>
+    /// <param name="bus">The commands' bus: the town visit after a round (the loot sold).</param>
     /// <param name="mode">The field's settings while she farms.</param>
     /// <param name="data">The levels' acts and monster levels.</param>
     /// <param name="funds">The purchases waiting for gold.</param>
     /// <param name="options">When and where gold is farmed.</param>
     /// <param name="logger">The log lines.</param>
-    public GoldFarmRun(FarmRoles roles, HeartbeatPlayer player, IWaypointRegistry waypoints, ITownVisits town, FarmingMode mode, GameDatabase data,
+    public GoldFarmRun(FarmRoles roles, HeartbeatPlayer player, IWaypointRegistry waypoints, IMessageBus bus, FarmingMode mode, GameDatabase data,
         IFundsRequests funds, GoldFarmOptions? options = null, ILogger<GoldFarmRun>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(waypoints);
-        ArgumentNullException.ThrowIfNull(town);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(mode);
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(funds);
-        (_roles, _player, _waypoints, _town, _mode, _data, _funds) = (roles, player, waypoints, town, mode, data, funds);
+        (_roles, _player, _waypoints, _bus, _mode, _data, _funds) = (roles, player, waypoints, bus, mode, data, funds);
         _options = options ?? new GoldFarmOptions();
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -233,7 +235,7 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
             using var town = Hunt?.Doing(HuntWork.Town);
             // Loot sold in town, and the monsters back with a new game.
             await _steps.PullAsync(Journeys.To(_roles.Traveler, _roles.Traveler.Town), cancellationToken).ConfigureAwait(false);
-            await _town.VisitAsync(TownVisitProfile.Full, cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new VisitTown(TownVisitProfile.Full), cancellationToken).ConfigureAwait(false);
             if (!Enough())
             {
                 await _steps.PullAsync(NewGames.Of(_roles.NewGames), cancellationToken).ConfigureAwait(false);

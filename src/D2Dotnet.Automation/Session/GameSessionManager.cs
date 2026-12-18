@@ -12,6 +12,8 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Session;
 
 // Stage 26 of the architecture's migration: the SampleBot's GameSession.NewGame, moved verbatim, as the one new-game path. The
@@ -19,7 +21,7 @@ namespace D2Dotnet.Automation.Session;
 // farming, --new-game) and the quests' new games all call it; what each did around it is an IGameLifecycleHandler (the
 // corpse picked up before leaving and after entering, the skill keys bound again, the portal forgotten).
 // Stage 69 (step 5): the SampleBot's Bot.ExitAndRetryAsync (Bot.Retreat.cs) moved here verbatim, with its comment: the
-// panels closed, the new game, and healed in town (the TownHealer, through Lazy: it walks through roles made after this).
+// panels closed, the new game, and healed in town (the HealInTown command, through the bus).
 // Stage 69 (step 6): the ILegacySession seam retired. Its dialog's close is the Steps.Panels.INpcDialogOpener's (the
 // NpcInteractor, through Lazy: it travels, and the travel's last leg is this new game); its Screenshot was no longer
 // called here (the trail's picture is the proof given), so nothing takes its place.
@@ -50,7 +52,7 @@ public sealed partial class GameSessionManager : INewGamesSteps
     private readonly Lazy<INpcDialogOpener> _dialogs;
     private readonly IReadOnlyList<IGameLifecycleHandler> _handlers;
     private readonly PanelCloser _panels;
-    private readonly Lazy<ITownHealer> _healer;
+    private readonly IMessageBus _bus;
     private readonly Action<string> _proof;
     private readonly ILogger _logger;
 
@@ -64,17 +66,17 @@ public sealed partial class GameSessionManager : INewGamesSteps
     /// <param name="dialogs">Closes an NPC's dialog before leaving (the NpcInteractor; through Lazy, as it is made after this).</param>
     /// <param name="handlers">What is done before leaving and after entering, by their order.</param>
     /// <param name="panels">Closes the panels before leaving to try again.</param>
-    /// <param name="healer">Heals her in town after leaving to try again.</param>
+    /// <param name="bus">The commands' bus: the healing in town after leaving to try again (<see cref="HealInTown"/>).</param>
     /// <param name="proof">Pictures a key moment in the trail (leaving the game).</param>
     /// <param name="logger">The log lines.</param>
     public GameSessionManager(GameEntry entry, GameReader reader, IGameInput input, IGameClock clock, IAreaTransitionWaiter transitions,
-        DeathRecovery death, Lazy<INpcDialogOpener> dialogs, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, Lazy<ITownHealer> healer,
+        DeathRecovery death, Lazy<INpcDialogOpener> dialogs, IEnumerable<IGameLifecycleHandler> handlers, PanelCloser panels, IMessageBus bus,
         Action<string> proof, ILogger<GameSessionManager>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(panels);
-        ArgumentNullException.ThrowIfNull(healer);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(proof);
-        (_panels, _healer, _proof) = (panels, healer, proof);
+        (_panels, _bus, _proof) = (panels, bus, proof);
         ArgumentNullException.ThrowIfNull(transitions);
         _transitions = transitions;
         ArgumentNullException.ThrowIfNull(entry);
@@ -169,7 +171,7 @@ public sealed partial class GameSessionManager : INewGamesSteps
         if (!_reader.ReadMenus().QuitMenu)
             _panels.ClosePanels();
         await NewGameAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -194,7 +196,7 @@ public sealed partial class GameSessionManager : INewGamesSteps
             _panels.ClosePanels();
         if (!await StartNewGameAsync(null, StillLeavingForLife, cancellationToken).ConfigureAwait(false))
             return false;
-        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
         return true;
     }
 

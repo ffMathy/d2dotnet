@@ -233,7 +233,7 @@ public sealed class TravelerTests
         f.Movement.Area = here;
         f.Navigation.Retreating = retreating;
         f.Portals.Scrolls = scrolls;
-        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, f.PortalLines);
+        var leg = new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, RecordingBus.Over(f.Portals), f.PortalLines);
         Assert.Equal(taken, await leg.TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(taken ? new[] { $"home: to town from {here} for {AreaId.RogueEncampment}: a portal is quicker than the walk" } : [], f.Portals.Calls);
         Assert.Equal(taken ? new[] { $"{here} -> RogueEncampment by town portal." } : [], f.PortalLines.Lines);
@@ -245,7 +245,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         f.Movement.Area = AreaId.StonyField;
         f.Portals.Home = false;
-        Assert.False(await new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, f.PortalLines).TryTravelAsync(f.State(AreaId.RogueEncampment)));
+        Assert.False(await new TownPortalHomeLeg(f.Navigation, f.Navigation, f.Portals, RecordingBus.Over(f.Portals), f.PortalLines).TryTravelAsync(f.State(AreaId.RogueEncampment)));
         Assert.Equal(["StonyField -> RogueEncampment by town portal."], f.PortalLines.Lines);
     }
 
@@ -255,7 +255,7 @@ public sealed class TravelerTests
         var f = new Fixture();
         f.Movement.Area = AreaId.RogueEncampment;
         f.Portals.Back = true;
-        Assert.True(await new PortalBackLeg(f.Portals).TryTravelAsync(f.State(AreaId.StonyField)));
+        Assert.True(await new PortalBackLeg(RecordingBus.Over(f.Portals)).TryTravelAsync(f.State(AreaId.StonyField)));
         Assert.Equal(["back towards StonyField"], f.Portals.Calls);
     }
 
@@ -268,7 +268,7 @@ public sealed class TravelerTests
         var e = new MapLevel { Id = AreaId.DarkWood, Bounds = new Rect(40, 0, 10, 10), Exits = [new LevelExit(AreaId.UndergroundPassageLevel1, new Point(5, 5), ExitKind.Warp)] };
         c = With(c, new LevelExit(AreaId.UndergroundPassageLevel1, new Point(49, 25), ExitKind.Seam), new LevelExit(AreaId.DarkWood, new Point(10, 10), ExitKind.Warp));
         f.Navigation.Act = new GeneratedAct { Seed = 8, Levels = [c, d, e] };
-        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, lines);
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, RecordingBus.Over(f.Portals), lines);
         var route = leg.Route(AreaId.StonyField, AreaId.UndergroundPassageLevel1);
         Assert.Equal([AreaId.DarkWood, AreaId.UndergroundPassageLevel1], route!.Select(s => s.To.Id).ToList());
         Assert.Equal(["The map joins StonyField and UndergroundPassageLevel1, but no walkable way leads from one into the other: round it."], lines.Lines);
@@ -286,7 +286,7 @@ public sealed class TravelerTests
     public async Task No_route_is_left_to_the_fallbacks()
     {
         var f = new Fixture();
-        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals);
+        var leg = new RouteLeg(f.Navigation, f.Seams, f.Warps, f.Memory, f.Portals, RecordingBus.Over(f.Portals));
         Assert.False(await leg.TryTravelAsync(f.State(AreaId.ArcaneSanctuary)));
     }
 
@@ -322,7 +322,7 @@ public sealed class TravelerTests
         var lines = new ListLogger<NoRoutePortalHomeLeg>();
         f.Movement.Area = here;
         f.Portals.Scrolls = scrolls;
-        Assert.Equal(taken, await new NoRoutePortalHomeLeg(f.Portals, lines).TryTravelAsync(f.State(area)));
+        Assert.Equal(taken, await new NoRoutePortalHomeLeg(f.Portals, RecordingBus.Over(f.Portals), lines).TryTravelAsync(f.State(area)));
         Assert.Equal(taken ? new[] { $"No way from {here} to {area} on foot: to town by town portal first." } : [], lines.Lines);
         Assert.Equal(taken ? new[] { $"home: no way on foot from {here} to {area}: a town portal to the waypoints" } : [], f.Portals.Calls);
     }

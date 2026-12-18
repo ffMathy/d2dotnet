@@ -12,7 +12,8 @@ A visit to town is a [`TownVisitProfile`](xref:D2Dotnet.Automation.Town.TownVisi
 
 ## Put it in the visits
 
-The library's list of tasks is fixed, so the visits get a routine of your own, with the library's tasks and yours:
+The library's list of tasks is fixed, so the visits get a routine of your own, with the library's tasks and yours; the
+handler of [`VisitTown`](xref:D2Dotnet.Automation.Town.VisitTown) runs whichever `TownRoutine` is registered:
 
 [!code-csharp[](../samples/HowTo/TownTaskSamples.cs#Visits)]
 
@@ -23,7 +24,11 @@ the same name replaces the earlier one, so this is also how to change one of the
 
 [!code-csharp[](../samples/HowTo/TownTaskSamples.cs#Register)]
 
-Everything that visits town asks [`ITownVisits`](xref:D2Dotnet.Automation.Town.ITownVisits): the preparation before a quest, the trip to sell when the inventory is full,
-and [`GameAgent`](xref:D2Dotnet.Automation.GameAgent)'s `Town.VisitAsync`.
+Everything that visits town sends the command [`VisitTown`](xref:D2Dotnet.Automation.Town.VisitTown) through Wolverine's
+`IMessageBus`: the preparation before a quest, the trip to sell when the inventory is full, and
+[`GameAgent`](xref:D2Dotnet.Automation.GameAgent)'s `Town.VisitAsync`.
 
-To only leave out or reorder steps, pass a [`TownVisitProfile`](xref:D2Dotnet.Automation.Town.TownVisitProfile) of your own to [`ITownVisits`](xref:D2Dotnet.Automation.Town.ITownVisits); no routine is needed.
+Each of them sends the library's profiles, so a task of yours runs in their visits when it replaces one of the library's
+by name; your own activities send a profile that names it (`new VisitTown(MyTownVisits.Full)`). To only leave out or
+reorder steps, send `VisitTown` with a [`TownVisitProfile`](xref:D2Dotnet.Automation.Town.TownVisitProfile) of your own;
+no routine is needed.

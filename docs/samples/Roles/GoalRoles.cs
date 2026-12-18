@@ -8,6 +8,8 @@ using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 using Microsoft.Extensions.DependencyInjection;
 
+using Wolverine;
+
 namespace D2Dotnet.Docs.Samples.Roles;
 
 internal static class GoalRoles
@@ -140,7 +142,7 @@ public sealed class OnlyThePit : ILevellingAreaSelector
 
 #region IFundsActivity
 // Put first by the selector while a request is open; the request answered when the gold is there.
-public sealed class SellEverything(QuestServices services, ITownVisits town, IFundsRequests funds) : IFundsActivity
+public sealed class SellEverything(QuestServices services, IMessageBus bus, IFundsRequests funds) : IFundsActivity
 {
     public string Title => "Gold for a purchase";
     public string LogName => "Gold";
@@ -152,7 +154,7 @@ public sealed class SellEverything(QuestServices services, ITownVisits town, IFu
 
     public async Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default)
     {
-        await town.VisitAsync(TownVisitProfile.Selling, cancellationToken);
+        await bus.InvokeAsync(new VisitTown(TownVisitProfile.Selling), cancellationToken);
         if (services.Player().TotalGold >= funds.Target)
             funds.Satisfied();
     }

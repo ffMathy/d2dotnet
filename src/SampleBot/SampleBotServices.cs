@@ -39,7 +39,7 @@ internal static class SampleBotServices
         // Broke: gold farmed before anything else. Countess runs (three at a time) for a runeword worth having whose missing
         // runes she drops often, right after Akara's respec; a base from the shops of the difficulty below.
         .AddSingleton(sp => PlacedActivity.First(new GoldFarmRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<HeartbeatPlayer>(),
-            sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<ITownVisits>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
+            sp.GetRequiredService<IWaypointRegistry>(), sp.GetRequiredService<Wolverine.IMessageBus>(), sp.GetRequiredService<FarmingMode>(), sp.GetRequiredService<GameDatabase>(),
             sp.GetRequiredService<IFundsRequests>(),
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>() }))
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyBases>(), a => a is RespecActivity)).AddSingleton(new BossRunState())

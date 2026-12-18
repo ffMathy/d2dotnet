@@ -380,14 +380,14 @@ public sealed class ActivityPreparationTests
         public Task RunAsync(ActivityContext context, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 
-    private sealed class Rig : IAimCalibration, ICorpsePickup, IWaypointRegistry, ITownHealer, IPointSpender, ISkillHotkeys, ITownVisits, ITownPortalTrips,
+    private sealed class Rig : IAimCalibration, ICorpsePickup, IWaypointRegistry, IPointSpender, ISkillHotkeys, ITownPortalTrips,
         IInputHook, IGameInput, IClientArea, IUiCalibrationStore
     {
         public Rig(AreaId area)
         {
             Bot = new FakeQuestBot(area);
             Services = Bot.Services(Log.Logger, equipment: true);
-            Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), new Lazy<ITownPortalTrips>(this), new Lazy<ITraveler>(Bot), new Lazy<ITownHealer>(this));
+            Retreat = new Retreat(new RetreatOptions(), Bot.Clock, () => Bot.Player(), RecordingBus.Over(this), new Lazy<ITraveler>(Bot));
             var events = new AutomationEventBus();
             events.Subscribe<ActivityStarted>(e => Titles.Add(e.Title));
             events.Subscribe<RewardsWaiting>(e => Rewards = e.Rewards);
@@ -402,10 +402,9 @@ public sealed class ActivityPreparationTests
                 Aim = this,
                 Dialogs = Bot,
                 Traveler = Bot,
-                Portals = this,
+                Bus = RecordingBus.Over(this),
                 Corpse = this,
                 Waypoints = this,
-                Healer = this,
                 Points = this,
                 Hotkeys = this,
                 Profile = () => Profiles.FireSorceress,
@@ -417,7 +416,6 @@ public sealed class ActivityPreparationTests
                 Equipment = Services.Equipment!,
                 BossLoot = Services.BossLoot,
                 Rewards = Services.Rewards,
-                Visits = this,
                 FieldMode = Field,
                 Hook = this,
                 Retreat = Retreat,

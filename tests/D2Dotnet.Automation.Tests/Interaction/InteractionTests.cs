@@ -249,7 +249,7 @@ public sealed partial class InteractionTests
         var f = new Fixture();
         f.Portals.Back = true;
         await using var host = TestHost.Over(new FakeGame(), _ => { });
-        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
         {
             Selling = host.GetRequiredService<SellPolicy>(),
         };
@@ -274,7 +274,7 @@ public sealed partial class InteractionTests
     {
         var f = new Fixture();
         await using var host = TestHost.Over(new FakeGame(), _ => { });
-        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
+        var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, RecordingBus.Over(f.Portals, f.Rules), f.Clock, f.TripLines)
         {
             Selling = host.GetRequiredService<SellPolicy>(),
         };
@@ -865,7 +865,7 @@ public sealed partial class InteractionTests
             Objects = new ObjectInteractor(Movement.Heart, Movement, Movement, Navigation, Navigation, Navigation, Navigation.Proof, walker, reader, new GameDatabase(new NoFiles()), Clock, ObjectLines);
             Npcs = new NpcInteractor(Movement.Heart, Movement, Navigation, Navigation, Navigation.Proof, walker, traveler, reader, Input, Clock, reporter, NpcLines);
             Cinematics = new Cinematics(reader, Input, Clock);
-            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<ITownVisits>(Rules), new Lazy<IRepairBudget>(Rules), reader, Portals, Clock, TripLines) { BossLevels = BossLevels };
+            Trips = new TownTripCheck(Movement.Heart, Navigation, Navigation, Rules.Field, new Lazy<IRepairBudget>(Rules), reader, Portals, RecordingBus.Over(Portals, Rules), Clock, TripLines) { BossLevels = BossLevels };
             Loot = new LootCollector(Movement.Heart, Movement, Movement, Movement.Queries(Rules), Movement, Navigation, Navigation, Navigation.Proof, new Lazy<IRoomMaker>(Rules),
                 walker, reader, Input, Clock, reporter, Rules.Policy(), Trips, LootLines) { Engagement = engagement };
             Shrines = new ShrineUser(Movement.Heart, Movement.Monsters, Navigation, Navigation, Objects, Loot, reader, Clock, ShrineLines) { Engagement = engagement, Field = Rules.Field };
@@ -941,10 +941,10 @@ public sealed partial class InteractionTests
     /// seam is retired, and this fake of it became fakes of the roles they take instead: the gear rules (what is worth
     /// picking up, what is worn: <see cref="IItemEvaluator"/>), the belt's layout (<see cref="IRestockPlan"/>), the room
     /// made (<see cref="IRoomMaker"/>), the immunities (the monster reads' <see cref="IHurtCheck"/>), the selling visit
-    /// (<see cref="ITownVisits"/>), the repairs' gold (<see cref="IRepairBudget"/>) and the no-potion rule (a real
+    /// (sent as <see cref="VisitTown"/>), the repairs' gold (<see cref="IRepairBudget"/>) and the no-potion rule (a real
     /// <see cref="FieldMode"/>). Each call noted in <see cref="Calls"/> as before.
     /// </summary>
-    private sealed class Rules : IItemEvaluator, IRestockPlan, IRoomMaker, IHurtCheck, ITownVisits, IRepairBudget
+    private sealed class Rules : IItemEvaluator, IRestockPlan, IRoomMaker, IHurtCheck, IRepairBudget
     {
         public List<string> Calls { get; } = [];
 
@@ -1033,7 +1033,7 @@ public sealed partial class InteractionTests
 
         public bool CanHurt(MainPlayer player, Monster monster) => !Immune;
 
-        // ---- ITownVisits (the selling visit) ----
+        // ---- VisitTown (the selling visit) ----
 
         public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
         {

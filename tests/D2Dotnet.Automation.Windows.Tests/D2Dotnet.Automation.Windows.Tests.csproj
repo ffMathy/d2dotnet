@@ -39,6 +39,7 @@
     <Compile Include="../D2Dotnet.Automation.Tests/Characters/NewBuilds.cs" Link="Shared/NewBuilds.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Combat/AttackFakes.cs" Link="Shared/AttackFakes.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/GameAgentFakes.cs" Link="Shared/GameAgentFakes.cs" />
+    <Compile Include="../D2Dotnet.Automation.Tests/RecordingBus.cs" Link="Shared/RecordingBus.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Goals/GoalFakes.cs" Link="Shared/GoalFakes.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Quests/QuestFakes.cs" Link="Shared/QuestFakes.cs" />
     <Compile Include="../D2Dotnet.Automation.Tests/Quests/QuestFakes.Act5.cs" Link="Shared/QuestFakes.Act5.cs" />

@@ -33,29 +33,15 @@ public sealed class ChatWithCain(INpcTalk npcs, HeartbeatPlayer player) : ITownT
 #endregion
 
 #region Visits
-/// <summary>The town visits with a task of one's own: the library's tasks and this one, run by one routine.</summary>
-public sealed class MyTownVisits(TownTasks tasks, ChatWithCain chat, TownVisitEnds ends, Func<GameUi> newUi, IActivityReporter reporter, TownVisitState state)
-    : ITownVisits
+/// <summary>The visits' routine with a task of one's own: the library's tasks and the chat, over the library's town.</summary>
+public static class MyTownVisits
 {
-    /// <summary>The library's full visit, the chat last.</summary>
-    private static readonly TownVisitProfile Full = new("full", [.. TownVisitProfile.Full.Steps, new TownStep(ChatWithCain.TaskName, "a chat with Cain")]);
+    /// <summary>The library's full visit, the chat last: sent by one's own activities as <c>new VisitTown(MyTownVisits.Full)</c>.</summary>
+    public static readonly TownVisitProfile Full = new("full", [.. TownVisitProfile.Full.Steps, new TownStep(ChatWithCain.TaskName, "a chat with Cain")]);
 
-    public async Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken = default)
-    {
-        var ui = newUi();
-        using (tasks.Begin(ui))     // the library's tasks click through the panels of the visit under way
-        {
-            var routine = new TownRoutine([.. tasks.All, chat], new Town(ends, ui), reporter, state);
-            await routine.RunAsync(profile == TownVisitProfile.Full ? Full : profile, cancellationToken);
-        }
-    }
-
-    private sealed class Town(TownVisitEnds ends, GameUi ui) : IVisitedTown
-    {
-        public bool InTown => ends.InTown;
-        public bool CorpseInTown => ends.CorpseInTown;
-        public Task EndVisitAsync(CancellationToken cancellationToken = default) => ends.EndVisitAsync(ui, cancellationToken);
-    }
+    /// <summary>The routine <see cref="VisitTown"/>'s handler runs: every task of the library's, and the chat.</summary>
+    public static TownRoutine Routine(TownTasks tasks, ChatWithCain chat, IActivityReporter reporter, TownVisitState state) =>
+        new([.. tasks.All, chat], tasks.Town, reporter, state);
 }
 #endregion
 
@@ -64,6 +50,8 @@ internal static class TownTaskSamples
     #region Register
     public static IServiceCollection AddMyTownVisits(this IServiceCollection services) => services
         .AddSingleton<ChatWithCain>()
-        .AddSingleton<ITownVisits, MyTownVisits>();     // before AddD2Automation, which keeps what is there
+        // Before AddD2Automation, which keeps what is there: VisitTown's handler runs this routine.
+        .AddSingleton(sp => MyTownVisits.Routine(sp.GetRequiredService<TownTasks>(), sp.GetRequiredService<ChatWithCain>(),
+            sp.GetRequiredService<IActivityReporter>(), sp.GetRequiredService<TownVisitState>()));
     #endregion
 }

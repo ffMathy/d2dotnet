@@ -7,6 +7,8 @@ using D2Dotnet.Game;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Survival;
 
 // Stage 26 of the architecture's migration: the SampleBot's Bot.Retreat, IsAvoided, QuickReturn and the retreat under way
@@ -15,8 +17,9 @@ namespace D2Dotnet.Automation.Survival;
 // appears. Avoidance is per game today (the state of one Retreat); it stays so.
 // Stage 69 (step 7): ILegacyRetreat retired. What the retreat did through the bot is given to it: her (the heartbeat's
 // read, Bot.Player), the portal home (the TownPortalService's, as Bot forwarded it), the town, the way there on foot and
-// the walk (the Traveler's: its Town, the act map's route to it, its TravelToAsync) and the healer (the TownHealer's, below
-// 90%). The three are taken late (Lazy): the portal service takes this retreat, the travel and the healer come back to it.
+// the walk (the Traveler's: its Town, the act map's route to it, its TravelToAsync) and the healing (HealInTown, below
+// 90%). The portal home and the healing are commands since 18 December 2026 (TakePortalHome, HealInTown), sent through the
+// bus; the travel is taken late (Lazy), as it comes back to the retreat.
 
 /// <summary>
 /// A retreat to town (.claude/rules/roles-and-registration.md): by town portal, else on foot, then healed. A second retreat
@@ -34,9 +37,8 @@ public sealed partial class Retreat
     private readonly RetreatOptions _options;
     private readonly IGameClock _clock;
     private readonly Func<MainPlayer> _player;
-    private readonly Lazy<ITownPortalTrips> _portals;
+    private readonly IMessageBus _bus;
     private readonly Lazy<ITraveler> _traveler;
-    private readonly Lazy<ITownHealer> _healer;
     private readonly ILogger _logger;
 
     private (AreaId Area, DateTime At)? _lastRetreat;
@@ -46,20 +48,18 @@ public sealed partial class Retreat
     /// <param name="options">The hit-and-run levels and the avoidance window.</param>
     /// <param name="clock">The times of the retreats.</param>
     /// <param name="player">Her, read anew (a safe point: the heartbeat's guards run).</param>
-    /// <param name="portals">The portal home (late: the portal service takes this retreat).</param>
+    /// <param name="bus">The commands' bus: the portal home (<see cref="TakePortalHome"/>) and the healing (<see cref="HealInTown"/>).</param>
     /// <param name="traveler">The act's town, the way there on foot and the walk (late: the travel comes back here).</param>
-    /// <param name="healer">The healer in town (late: its talk travels).</param>
     /// <param name="logger">The log lines.</param>
-    public Retreat(RetreatOptions options, IGameClock clock, Func<MainPlayer> player, Lazy<ITownPortalTrips> portals, Lazy<ITraveler> traveler,
-        Lazy<ITownHealer> healer, ILogger<Retreat>? logger = null)
+    public Retreat(RetreatOptions options, IGameClock clock, Func<MainPlayer> player, IMessageBus bus, Lazy<ITraveler> traveler,
+        ILogger<Retreat>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(player);
-        ArgumentNullException.ThrowIfNull(portals);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(traveler);
-        ArgumentNullException.ThrowIfNull(healer);
-        (_options, _clock, _player, _portals, _traveler, _healer) = (options, clock, player, portals, traveler, healer);
+        (_options, _clock, _player, _bus, _traveler) = (options, clock, player, bus, traveler);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -117,7 +117,7 @@ public sealed partial class Retreat
             var home = new StrongBox<bool>();
             if (_player().Area != _traveler.Value.Town)
             {
-                home.Value = await _portals.Value.TownPortalHomeAsync(reason.TrimEnd('.'), cancellationToken).ConfigureAwait(false);
+                home.Value = await _bus.InvokeAsync<bool>(new TakePortalHome(reason.TrimEnd('.')), cancellationToken).ConfigureAwait(false);
             }
 
             if (home.Value)
@@ -139,7 +139,7 @@ public sealed partial class Retreat
         }
 
         await Runner.Scope.MarkAsync("healed in town", cancellationToken).ConfigureAwait(false);
-        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bus.InvokeAsync(new HealInTown(), cancellationToken).ConfigureAwait(false);
     }
 
     // (The old line said "ten minutes": the default still does.)

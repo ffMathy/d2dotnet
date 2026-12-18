@@ -12,6 +12,8 @@ using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
+using Wolverine;
+
 namespace D2Dotnet.Automation.Navigation;
 
 // Stage 32 of the architecture's migration: the branches of the SampleBot's Bot.Travel loop (Bot.Travel.cs), each moved verbatim
@@ -215,19 +217,22 @@ public sealed class TownPortalHomeLeg : ITravelLegSteps
     private readonly IActMap _act;
     private readonly IWalkState _walk;
     private readonly ITownPortalTrips _portals;
+    private readonly IMessageBus _bus;
     private readonly ILogger _logger;
 
     /// <summary>The leg home by town portal.</summary>
     /// <param name="act">The act's map.</param>
     /// <param name="walk">The retreat.</param>
-    /// <param name="portals">The scrolls and the portal home.</param>
+    /// <param name="portals">The scrolls.</param>
+    /// <param name="bus">The commands' bus: the portal home (<see cref="TakePortalHome"/>).</param>
     /// <param name="logger">The log lines.</param>
-    public TownPortalHomeLeg(IActMap act, IWalkState walk, ITownPortalTrips portals, ILogger<TownPortalHomeLeg>? logger = null)
+    public TownPortalHomeLeg(IActMap act, IWalkState walk, ITownPortalTrips portals, IMessageBus bus, ILogger<TownPortalHomeLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(portals);
-        (_act, _walk, _portals) = (act, walk, portals);
+        ArgumentNullException.ThrowIfNull(bus);
+        (_act, _walk, _portals, _bus) = (act, walk, portals, bus);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -257,7 +262,7 @@ public sealed class TownPortalHomeLeg : ITravelLegSteps
         if (area != state.Town || _walk.Retreating || (_act.Act.FindRoute(here, area)?.Count ?? int.MaxValue) <= 1 || _portals.ScrollsCarried() < KeptForFlight)
             return;
         NavigationLog.Line(_logger, $"{here} -> {area} by town portal.");
-        took.Value = await _portals.TownPortalHomeAsync($"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk", cancellationToken).ConfigureAwait(false);
+        took.Value = await _bus.InvokeAsync<bool>(new TakePortalHome($"to town from {state.NameOf(here)} for {state.NameOf(area)}: a portal is quicker than the walk"), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -266,14 +271,14 @@ public sealed class PortalBackLeg : ITravelLegSteps
 {
     private readonly StepScope _steps = new();
 
-    private readonly ITownPortalTrips _portals;
+    private readonly IMessageBus _bus;
 
     /// <summary>The leg back through the portal.</summary>
-    /// <param name="portals">The portal back.</param>
-    public PortalBackLeg(ITownPortalTrips portals)
+    /// <param name="bus">The commands' bus: the portal back (<see cref="TakePortalBack"/>).</param>
+    public PortalBackLeg(IMessageBus bus)
     {
-        ArgumentNullException.ThrowIfNull(portals);
-        _portals = portals;
+        ArgumentNullException.ThrowIfNull(bus);
+        _bus = bus;
     }
 
     /// <inheritdoc/>
@@ -295,7 +300,7 @@ public sealed class PortalBackLeg : ITravelLegSteps
     private async Task TakeCore(TravelState state, StrongBox<bool> took, CancellationToken cancellationToken)
     {
         // (A mark with no words: whether a portal back leads there is the trip's to know, and it tells the panel itself.)
-        took.Value = await _portals.TakePortalBackAsync(state.Area, cancellationToken).ConfigureAwait(false);
+        took.Value = await _bus.InvokeAsync<bool>(new TakePortalBack(state.Area), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -342,6 +347,7 @@ public sealed class RouteLeg : ITravelLegSteps
     private readonly WarpTraveler _warps;
     private readonly NavigationMemory _memory;
     private readonly ITownPortalTrips _portals;
+    private readonly IMessageBus _bus;
     private readonly ILogger _logger;
 
     // True while a stuck walk is being left by portal (not again from inside it).
@@ -352,9 +358,10 @@ public sealed class RouteLeg : ITravelLegSteps
     /// <param name="seams">The seams walked over.</param>
     /// <param name="warps">The warps taken.</param>
     /// <param name="memory">The crossings that failed her.</param>
-    /// <param name="portals">The portal home after a stuck walk.</param>
+    /// <param name="portals">The scrolls, and the portal forgotten.</param>
+    /// <param name="bus">The commands' bus: the portal home after a stuck walk (<see cref="TakePortalHome"/>).</param>
     /// <param name="logger">The log lines.</param>
-    public RouteLeg(IActMap act, SeamCrosser seams, WarpTraveler warps, NavigationMemory memory, ITownPortalTrips portals,
+    public RouteLeg(IActMap act, SeamCrosser seams, WarpTraveler warps, NavigationMemory memory, ITownPortalTrips portals, IMessageBus bus,
         ILogger<RouteLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(act);
@@ -362,7 +369,8 @@ public sealed class RouteLeg : ITravelLegSteps
         ArgumentNullException.ThrowIfNull(warps);
         ArgumentNullException.ThrowIfNull(memory);
         ArgumentNullException.ThrowIfNull(portals);
-        (_act, _seams, _warps, _memory, _portals) = (act, seams, warps, memory, portals);
+        ArgumentNullException.ThrowIfNull(bus);
+        (_act, _seams, _warps, _memory, _portals, _bus) = (act, seams, warps, memory, portals, bus);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -438,7 +446,7 @@ public sealed class RouteLeg : ITravelLegSteps
             try
             {
                 var home = new StrongBox<bool>();
-                home.Value = await _portals.TownPortalHomeAsync($"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way", cancellationToken).ConfigureAwait(false);
+                home.Value = await _bus.InvokeAsync<bool>(new TakePortalHome($"no way on foot into {state.NameOf(step.To.Id)}: a town portal, to go round another way"), cancellationToken).ConfigureAwait(false);
                 if (!home.Value)
                     ExceptionDispatchInfo.Throw(stuck);
                 // Not back through it: it leads to where she was stuck (at 09:44 the portal took her straight back
@@ -521,15 +529,18 @@ public sealed class NoRoutePortalHomeLeg : ITravelLegSteps
     private readonly StepScope _steps = new();
 
     private readonly ITownPortalTrips _portals;
+    private readonly IMessageBus _bus;
     private readonly ILogger _logger;
 
     /// <summary>The leg home by town portal when no route leads on.</summary>
-    /// <param name="portals">The scrolls and the portal home.</param>
+    /// <param name="portals">The scrolls.</param>
+    /// <param name="bus">The commands' bus: the portal home (<see cref="TakePortalHome"/>).</param>
     /// <param name="logger">The log lines.</param>
-    public NoRoutePortalHomeLeg(ITownPortalTrips portals, ILogger<NoRoutePortalHomeLeg>? logger = null)
+    public NoRoutePortalHomeLeg(ITownPortalTrips portals, IMessageBus bus, ILogger<NoRoutePortalHomeLeg>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
-        _portals = portals;
+        ArgumentNullException.ThrowIfNull(bus);
+        (_portals, _bus) = (portals, bus);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -557,7 +568,7 @@ public sealed class NoRoutePortalHomeLeg : ITravelLegSteps
         if (here == state.Town || area == state.Town || _portals.ScrollsCarried() <= 0)
             return;
         NavigationLog.Line(_logger, $"No way from {here} to {area} on foot: to town by town portal first.");
-        took.Value = await _portals.TownPortalHomeAsync($"no way on foot from {state.NameOf(here)} to {state.NameOf(area)}: a town portal to the waypoints", cancellationToken).ConfigureAwait(false);
+        took.Value = await _bus.InvokeAsync<bool>(new TakePortalHome($"no way on foot from {state.NameOf(here)} to {state.NameOf(area)}: a town portal to the waypoints"), cancellationToken).ConfigureAwait(false);
     }
 }
 

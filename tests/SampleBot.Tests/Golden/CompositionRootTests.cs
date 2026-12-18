@@ -92,7 +92,7 @@ public sealed class CompositionRootTests
         Assert.Same(bot.Get<LootCollector>(), bot.Get<IQuestLoot>());
         Assert.Same(bot.Get<TownPortalService>(), bot.Get<ITownPortalTrips>());
         Assert.Same(bot.Get<FieldUpkeep>(), bot.Get<IFieldUpkeep>());
-        Assert.Same(bot.Get<TownTasks>(), bot.Get<ITownVisits>());
+        Assert.Same(bot.Get<TownTasks>().Routine, bot.Get<TownRoutine>());
         Assert.Same(bot.Get<GameClock>(), bot.Get<IGameClock>());
         Assert.Same(bot.Get<ActivityReporter>(), bot.Get<IActivityReporter>());
         Assert.Same(bot.Get<AutomationEventBus>(), bot.Get<IAutomationEvents>());

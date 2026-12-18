@@ -27,8 +27,8 @@ public enum TownTaskResult
 /// <remarks>
 /// The defaults are <see cref="TownTasks"/>' list, named by <see cref="D2Dotnet.Automation.Town.TownTaskNames"/>.
 /// The list is fixed: a task of your own goes into a <see cref="TownRoutine"/> you make with it and a
-/// <see cref="D2Dotnet.Automation.Town.TownVisitProfile"/> that names it, behind an
-/// <see cref="D2Dotnet.Automation.Town.ITownVisits"/> of your own.
+/// <see cref="D2Dotnet.Automation.Town.TownVisitProfile"/> that names it, run by a handler of
+/// <see cref="D2Dotnet.Automation.Town.VisitTown"/> of your own.
 /// </remarks>
 /// <example><code source="../../../docs/samples/Roles/TownRoles.cs" region="ITownTask"/></example>
 public interface ITownTask

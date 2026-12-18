@@ -78,7 +78,7 @@ public sealed class HerWeaponTests
         var tasks = new TownTasks(new TownTaskRoles(Blank<RepairService>(), Blank<MercenaryService>(), Blank<BaseHunter>(), Blank<IdentifyService>(), Blank<StashService>(),
             Blank<CubeUpgrades>(), Blank<RunewordCrafter>(), Blank<RestockService>(), Blank<GoldService>(), Blank<CorpseRecovery>(), Blank<RunewordPlanner>(),
             Blank<Automation.Interaction.LootCollector>(), Blank<BeltRefiller>(), bot, services, Blank<GearWearer>(), Blank<GearShopper>(), Blank<InventoryPacker>(),
-            Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), () => null!, new ActivityReporter(), new TownVisitState());
+            Blank<BeltStocker>(), Blank<TownSeller>(), Blank<TownVisitEnds>()), new ActivityReporter(), new TownVisitState());
         var chore = tasks.All.Single(t => t.Name == TownTaskNames.WearOldWeapon);
         using var visit = tasks.Begin(Blank<GameUi>());
 

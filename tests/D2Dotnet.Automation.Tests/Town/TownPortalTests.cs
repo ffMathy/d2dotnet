@@ -103,7 +103,7 @@ public sealed class TownPortalTests
     public async Task Without_a_portal_remembered_nothing_is_taken()
     {
         var (service, legacy, _) = Make();
-        Assert.False(await service.TakePortalBackAsync(AreaId.BlackMarsh));
+        Assert.False(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Empty(legacy.Calls);
     }
 
@@ -113,7 +113,7 @@ public sealed class TownPortalTests
         var (service, legacy, game) = Make();
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         service.Tracker.Remember(AreaId.BlackMarsh);
-        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Null(service.Tracker.Area);
         Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
         Assert.Equal(AreaId.BlackMarsh, game.Player!.Area);
@@ -125,7 +125,7 @@ public sealed class TownPortalTests
         var (service, legacy, game) = Make();
         legacy.Grid = new MapGrid(new MapLevel { Id = AreaId.RogueEncampment, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, new ushort[200 * 200]) });
         service.Tracker.Remember(AreaId.BlackMarsh, new Point(160, 104));
-        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, default));
         Assert.Equal(["use TownPortal", "loading"], legacy.Calls);
         Assert.Equal(new Point(160, 104), Assert.Single(game.Objects).Position);
     }
@@ -150,7 +150,7 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         service.Tracker.Remember(AreaId.BlackMarsh);
         using var source = new CancellationTokenSource();
-        Assert.True(await service.TakePortalBackAsync(AreaId.BlackMarsh, source.Token));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.BlackMarsh), service, source.Token));
         Assert.Equal([source.Token], legacy.Tokens);
     }
 
@@ -163,7 +163,7 @@ public sealed class TownPortalTests
         Assert.Equal(3, legacy.Act.FindRoute(AreaId.BlackMarsh, AreaId.ColdPlains)?.Count);
         Assert.Equal(1, legacy.Act.FindRoute(AreaId.RogueEncampment, AreaId.ColdPlains)?.Count);
         service.Tracker.Remember(AreaId.BlackMarsh);
-        Assert.False(await service.TakePortalBackAsync(AreaId.ColdPlains));
+        Assert.False(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.ColdPlains), service, default));
         Assert.Null(service.Tracker.Area);
         Assert.Empty(legacy.Calls);
     }
@@ -176,7 +176,7 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(100, 104), "Her"));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal)).ToList();
         service.Tracker.Remember(AreaId.DurielsLair);
-        Assert.True(await service.TakePortalBackAsync(AreaId.DurielsLair));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default));
         Assert.Equal(["use TownPortal", "loading", "proof: away from the portal"], legacy.Calls);
     }
 
@@ -195,7 +195,7 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, pack).Select(i => Monster(i, who, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
-        Assert.True(await service.TownPortalHomeAsync("Life is low."));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Equal(remembered ? AreaId.ChaosSanctuary : null, service.Tracker.Area);
     }
 
@@ -211,7 +211,7 @@ public sealed class TownPortalTests
         game.Objects.Add(Portal(1, new Point(game.Player.Position.X + 3, game.Player.Position.Y), game.Player.Name));
         game.Monsters = Enumerable.Range(0, 5).Select(i => Monster(i, MonsterId.Zombie, MonsterType.Normal) with { Position = game.Player.Position }).ToList();
         legacy.OnInteract = () => game.MoveTo(AreaId.RogueEncampment);
-        Assert.True(await service.TownPortalHomeAsync("No room: to sell"));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalHome("No room: to sell"), service, default));
         Assert.Equal(remembered ? AreaId.DisusedReliquary : null, service.Tracker.Area);
     }
 
@@ -226,7 +226,7 @@ public sealed class TownPortalTests
         };
         game.Objects.Add(Portal(1, new Point(100, 115), "Another"));
         service.Tracker.Remember(AreaId.DurielsLair);
-        Assert.True(await service.TakePortalBackAsync(AreaId.DurielsLair));
+        Assert.True(await TownPortalTripHandler.Handle(new TakePortalBack(AreaId.DurielsLair), service, default));
         Assert.Contains(game.Objects, o => o.Id == new UnitId(99));
     }
 
@@ -307,7 +307,7 @@ public sealed class TownPortalTests
     {
         var (service, legacy, game) = Make();
         game.Player = FakeGame.Alive(AreaId.BlackMarsh);
-        Assert.False(await service.TownPortalHomeAsync("Life is low."));
+        Assert.False(await TownPortalTripHandler.Handle(new TakePortalHome("Life is low."), service, default));
         Assert.Empty(legacy.Calls);
         Assert.Null(service.Tracker.Area);
     }
@@ -329,8 +329,8 @@ public sealed class TownPortalTests
         var input = new KeptInput();
         var reader = game.Reader;
         var none = new NoRetreat();
-        var retreat = new Retreat(new RetreatOptions(), clock, none.Player, new Lazy<D2Dotnet.Automation.Town.ITownPortalTrips>(none),
-            new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(none), new Lazy<D2Dotnet.Automation.Town.ITownHealer>(none));
+        var retreat = new Retreat(new RetreatOptions(), clock, none.Player, RecordingBus.Over(none),
+            new Lazy<D2Dotnet.Automation.Navigation.ITraveler>(none));
         var ui = new GameUi(reader, new GameDatabase(new NoFiles()), input, new Area(), () => throw new InvalidOperationException("No player read."),
             () => throw new InvalidOperationException("No keys read."), clock, new NoCalibration(), message => throw new InvalidOperationException(message), HdLayout.Default);
         var inventory = new D2Dotnet.Automation.Steps.Panels.InventoryPanel(reader, input, () => throw new InvalidOperationException("No keys read."), clock, HdLayout.Default);
@@ -556,21 +556,13 @@ public sealed class TownPortalTests
     }
 
     // (Stage 69, step 7: was the ILegacyRetreat seam's fake; the retreat's portal home, travel and healer, doing nothing.)
-    private sealed class NoRetreat : D2Dotnet.Automation.Town.ITownPortalTrips, D2Dotnet.Automation.Navigation.ITraveler, D2Dotnet.Automation.Town.ITownHealer
+    private sealed class NoRetreat : D2Dotnet.Automation.Navigation.ITraveler
     {
         public AreaId Town => AreaId.RogueEncampment;
 
         public MainPlayer Player() => FakeGame.Alive(AreaId.RogueEncampment);
 
-        public int ScrollsCarried() => 0;
-
         public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken = default) => Task.FromResult(false);
-
-        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) => Task.FromResult(false);
-
-        public void ForgetPortal()
-        {
-        }
 
         public bool HasRouteToTown(AreaId from) => true;
 

@@ -2693,8 +2693,6 @@ D2Dotnet.Automation.Navigation.WaypointActivations
 D2Dotnet.Automation.Navigation.WaypointTraveler.Activate(bool force, System.Runtime.CompilerServices.StrongBox<bool>! activated) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.ActivateWaypoint(System.Runtime.CompilerServices.StrongBox<bool>! activated, bool force = false) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.WaypointActivations.Activate(D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, bool force, System.Runtime.CompilerServices.StrongBox<bool>! activated) -> D2Dotnet.Automation.Steps.Routines.Routine!
-D2Dotnet.Automation.Town.TownHealer.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
-D2Dotnet.Automation.Town.TownHealer.Runner.init -> void
 D2Dotnet.Automation.Quests.QuestServices.ClearBeforeCalling(System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>! spots, System.Runtime.CompilerServices.StrongBox<bool>! cleared, System.Func<D2Dotnet.Game.Monster!, bool>? called = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.KillUnit(D2Dotnet.Game.Monster! boss, string! name, int seconds, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Movement.LeapMobility.Hovered.get -> System.Func<D2Dotnet.Game.HoveredUnit?>?
@@ -2901,14 +2899,12 @@ D2Dotnet.Automation.Town.HealInTown.Budget.get -> System.TimeSpan
 D2Dotnet.Automation.Town.HealInTown.Deconstruct(out int Below) -> void
 D2Dotnet.Automation.Town.HealInTown.Doing.get -> string!
 D2Dotnet.Automation.Town.HealInTown.Equals(D2Dotnet.Automation.Town.HealInTown? other) -> bool
-D2Dotnet.Automation.Town.HealInTown.HealInTown(int Below) -> void
 D2Dotnet.Automation.Town.HealInTownHandler
 override D2Dotnet.Automation.Town.HealInTown.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Town.HealInTown.GetHashCode() -> int
 override D2Dotnet.Automation.Town.HealInTown.ToString() -> string!
 static D2Dotnet.Automation.Town.HealInTown.operator !=(D2Dotnet.Automation.Town.HealInTown? left, D2Dotnet.Automation.Town.HealInTown? right) -> bool
 static D2Dotnet.Automation.Town.HealInTown.operator ==(D2Dotnet.Automation.Town.HealInTown? left, D2Dotnet.Automation.Town.HealInTown? right) -> bool
-static D2Dotnet.Automation.Town.HealInTownHandler.Handle(D2Dotnet.Automation.Town.HealInTown! command, D2Dotnet.Automation.Town.TownHealer! healer, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 D2Dotnet.Automation.Town.TakePortalBack
 D2Dotnet.Automation.Town.TakePortalBack.<Clone>$() -> D2Dotnet.Automation.Town.TakePortalBack!
 D2Dotnet.Automation.Town.TakePortalBack.Budget.get -> System.TimeSpan
@@ -2951,14 +2947,24 @@ D2Dotnet.Automation.Town.VisitTown.VisitTown(D2Dotnet.Automation.Town.TownVisitP
 override D2Dotnet.Automation.Town.VisitTown.Equals(object? obj) -> bool
 override D2Dotnet.Automation.Town.VisitTown.GetHashCode() -> int
 override D2Dotnet.Automation.Town.VisitTown.ToString() -> string!
-static D2Dotnet.Automation.Activities.VisitTownHandler.Handle(D2Dotnet.Automation.Town.VisitTown! command, D2Dotnet.Automation.Activities.TownTasks! tasks, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static D2Dotnet.Automation.Town.VisitTown.operator !=(D2Dotnet.Automation.Town.VisitTown? left, D2Dotnet.Automation.Town.VisitTown? right) -> bool
 static D2Dotnet.Automation.Town.VisitTown.operator ==(D2Dotnet.Automation.Town.VisitTown? left, D2Dotnet.Automation.Town.VisitTown? right) -> bool
-D2Dotnet.Automation.Activities.TownTasks.Bus.get -> Wolverine.IMessageBus?
-D2Dotnet.Automation.Activities.TownTasks.Bus.init -> void
 D2Dotnet.Automation.Town.StashService.Bus.get -> Wolverine.IMessageBus?
 D2Dotnet.Automation.Town.StashService.Bus.init -> void
-D2Dotnet.Automation.Town.TownHealer.Bus.get -> Wolverine.IMessageBus?
-D2Dotnet.Automation.Town.TownHealer.Bus.init -> void
-D2Dotnet.Automation.Town.TownPortalService.Bus.get -> Wolverine.IMessageBus?
-D2Dotnet.Automation.Town.TownPortalService.Bus.init -> void
+D2Dotnet.Automation.Farming.GoldFarmRun.GoldFarmRun(D2Dotnet.Automation.Farming.FarmRoles! roles, D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IWaypointRegistry! waypoints, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Farming.FarmingMode! mode, D2Dotnet.Data.GameDatabase! data, D2Dotnet.Automation.Farming.IFundsRequests! funds, D2Dotnet.Automation.Farming.GoldFarmOptions? options = null, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Farming.GoldFarmRun!>? logger = null) -> void
+D2Dotnet.Automation.GameAgent.GameAgent(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.QuestCatalog! catalog, D2Dotnet.Automation.Goals.GoalRunner! runner, D2Dotnet.Automation.Activities.ActivityContext! context, Wolverine.IMessageBus? bus = null, D2Dotnet.Automation.Survival.Retreat? retreat = null, D2Dotnet.Automation.Items.RunewordPlanner? runewords = null, D2Dotnet.Automation.Items.RunewordCrafter? crafter = null, D2Dotnet.Automation.Town.PortalTracker? portal = null) -> void
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Bus.get -> Wolverine.IMessageBus!
+D2Dotnet.Automation.Goals.ActivityPreparationRoles.Bus.init -> void
+D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg.NoRoutePortalHomeLeg(D2Dotnet.Automation.Town.ITownPortalTrips! portals, Wolverine.IMessageBus! bus, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.NoRoutePortalHomeLeg!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.PortalBackLeg.PortalBackLeg(Wolverine.IMessageBus! bus) -> void
+D2Dotnet.Automation.Navigation.RouteLeg.RouteLeg(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Navigation.SeamCrosser! seams, D2Dotnet.Automation.Navigation.WarpTraveler! warps, D2Dotnet.Automation.Navigation.NavigationMemory! memory, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Wolverine.IMessageBus! bus, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.RouteLeg!>? logger = null) -> void
+D2Dotnet.Automation.Navigation.TownPortalHomeLeg.TownPortalHomeLeg(D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Wolverine.IMessageBus! bus, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Navigation.TownPortalHomeLeg!>? logger = null) -> void
+D2Dotnet.Automation.Session.GameSessionManager.GameSessionManager(D2Dotnet.Automation.Session.GameEntry! entry, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.Survival.DeathRecovery! death, System.Lazy<D2Dotnet.Automation.Steps.Panels.INpcDialogOpener!>! dialogs, System.Collections.Generic.IEnumerable<D2Dotnet.Automation.Session.IGameLifecycleHandler!>! handlers, D2Dotnet.Automation.Steps.Panels.PanelCloser! panels, Wolverine.IMessageBus! bus, System.Action<string!>! proof, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Session.GameSessionManager!>? logger = null) -> void
+D2Dotnet.Automation.Survival.DeathRecovery.DeathRecovery(D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Steps.IGameInput! input, D2Dotnet.Automation.World.IGameClock! clock, D2Dotnet.Automation.Navigation.IAreaTransitionWaiter! transitions, D2Dotnet.Automation.World.DeathGuard! deathGuard, D2Dotnet.Automation.Survival.CorpseRecovery! corpses, System.Func<D2Dotnet.Automation.Session.INewGames!>! session, System.Func<D2Dotnet.Game.MainPlayer!>! player, System.Lazy<D2Dotnet.Automation.Navigation.ITraveler!>! traveler, Wolverine.IMessageBus! bus, D2Dotnet.Automation.Diagnostics.SceneDescriber! scenes, D2Dotnet.Automation.Diagnostics.IScreenshots! screenshots, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.DeathRecovery!>? logger = null) -> void
+D2Dotnet.Automation.Survival.Retreat.Retreat(D2Dotnet.Automation.Survival.RetreatOptions! options, D2Dotnet.Automation.World.IGameClock! clock, System.Func<D2Dotnet.Game.MainPlayer!>! player, Wolverine.IMessageBus! bus, System.Lazy<D2Dotnet.Automation.Navigation.ITraveler!>! traveler, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Survival.Retreat!>? logger = null) -> void
+D2Dotnet.Automation.Town.HealInTown.HealInTown(int Below = 90) -> void
+D2Dotnet.Automation.Town.TownTripCheck.TownTripCheck(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.World.IWalkState! walk, D2Dotnet.Automation.Survival.FieldMode! field, System.Lazy<D2Dotnet.Automation.Town.IRepairBudget!>! repairs, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.Town.ITownPortalTrips! portals, Wolverine.IMessageBus! bus, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.TownTripCheck!>? logger = null) -> void
+static D2Dotnet.Automation.Town.HealInTownHandler.Handle(D2Dotnet.Automation.Town.HealInTown! command, D2Dotnet.Automation.World.HeartbeatPlayer! her, D2Dotnet.Automation.Interaction.INpcTalk! npcs, D2Dotnet.Automation.Diagnostics.ProofTrail! proof, Microsoft.Extensions.Logging.ILogger<D2Dotnet.Automation.Town.HealInTown!>! logger, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Activities.TownTasks.Town.get -> D2Dotnet.Automation.Activities.IVisitedTown!
+D2Dotnet.Automation.Activities.TownTasks.TownTasks(D2Dotnet.Automation.Activities.TownTaskRoles! roles, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.Activities.TownVisitState! state) -> void
+static D2Dotnet.Automation.Activities.VisitTownHandler.Handle(D2Dotnet.Automation.Town.VisitTown! command, D2Dotnet.Automation.Activities.TownTasks! tasks, D2Dotnet.Automation.Activities.TownRoutine! routine, System.Func<D2Dotnet.Automation.Steps.Panels.GameUi!>! newUi, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!

@@ -15,7 +15,7 @@ public sealed class RetreatTests
 {
     // (Stage 69, step 7: was the ILegacyRetreat seam's fake; the retreat's collaborators, the portal home, the travel and
     // the healer, recorded.)
-    private sealed class Legacy : ITownPortalTrips, ITraveler, ITownHealer
+    private sealed class Legacy : ITraveler
     {
         public AreaId Here { get; set; } = AreaId.BlackMarsh;
 
@@ -52,13 +52,6 @@ public sealed class RetreatTests
 
         public bool HasRouteToTown(AreaId from) => Route;
 
-        public int ScrollsCarried() => throw new InvalidOperationException("No scrolls counted by the retreat.");
-
-        public Task<bool> TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("No portal back taken by the retreat.");
-
-        public void ForgetPortal() => throw new InvalidOperationException("No portal forgotten by the retreat.");
-
         public Task GoToAsync(Point target, int arriveWithin, Func<bool>? until = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException("No walk as a traveller is asked here.");
 
@@ -89,8 +82,7 @@ public sealed class RetreatTests
     {
         var legacy = new Legacy();
         var clock = new FakeClock();
-        var retreat = new Retreat(new RetreatOptions(), clock, legacy.Player, new Lazy<ITownPortalTrips>(legacy), new Lazy<ITraveler>(legacy),
-            new Lazy<ITownHealer>(legacy));
+        var retreat = new Retreat(new RetreatOptions(), clock, legacy.Player, RecordingBus.Over(legacy), new Lazy<ITraveler>(legacy));
         legacy.SeenRetreating = () => retreat.Retreating;
         return (retreat, legacy, clock);
     }

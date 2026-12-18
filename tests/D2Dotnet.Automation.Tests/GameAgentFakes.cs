@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Tests;
 internal static class GameAgentFakes
 {
     // (Stage 69, step 20: was the ILegacyAgent seam's fake; the visit, the healer, the portal home and the way there.)
-    internal sealed class FakeTown(FakeQuestBot bot) : ITownVisits, ITownHealer, ITownPortalTrips, ITraveler
+    internal sealed class FakeTown(FakeQuestBot bot) : ITownPortalTrips, ITraveler
     {
         public List<string> Calls { get; } = [];
 
@@ -155,8 +155,8 @@ internal static class GameAgentFakes
         }
 
         /// <summary>The agent with the town's roles, all <paramref name="town"/>'s, and the real retreat over them.</summary>
-        public GameAgent AgentWith(FakeTown town, PortalTracker? portal = null) => new(Services, Catalog, Runner, Context, town, town, town,
-            new Retreat(new RetreatOptions(), Bot.Clock, Services.Player, new Lazy<ITownPortalTrips>(town), new Lazy<ITraveler>(town), new Lazy<ITownHealer>(town)), portal: portal);
+        public GameAgent AgentWith(FakeTown town, PortalTracker? portal = null) => new(Services, Catalog, Runner, Context, RecordingBus.Over(town),
+            new Retreat(new RetreatOptions(), Bot.Clock, Services.Player, RecordingBus.Over(town), new Lazy<ITraveler>(town)), portal: portal);
 
         public FakeQuestBot Bot { get; }
 

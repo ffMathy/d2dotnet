@@ -1,3 +1,4 @@
+using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation;
 using D2Dotnet.Automation.Activities;
@@ -127,10 +128,9 @@ public static partial class AutomationServiceCollectionExtensions
                 Aim = sp.Get<IAimCalibration>(),
                 Dialogs = sp.Get<INpcDialogOpener>(),
                 Traveler = sp.Get<ITraveler>(),
-                Portals = sp.Get<ITownPortalTrips>(),
+                Bus = sp.Get<IMessageBus>(),
                 Corpse = sp.Get<ICorpsePickup>(),
                 Waypoints = sp.Get<IWaypointRegistry>(),
-                Healer = sp.Get<ITownHealer>(),
                 Points = sp.Get<IPointSpender>(),
                 Hotkeys = sp.Get<ISkillHotkeys>(),
                 Profile = () => game.Profile,
@@ -141,7 +141,6 @@ public static partial class AutomationServiceCollectionExtensions
                 Equipment = sp.Get<EquipmentService>(),
                 BossLoot = sp.Get<QuestServices>().BossLoot,
                 Rewards = sp.Get<QuestServices>().Rewards,
-                Visits = sp.Get<ITownVisits>(),
                 FieldMode = sp.Get<FieldMode>(),
                 Hook = sp.GetService<IInputHook>(),
                 Retreat = sp.Get<Retreat>(),
@@ -173,8 +172,8 @@ public static partial class AutomationServiceCollectionExtensions
 
         // The library's easy methods (stage 59) over the catalogue, run by the same runner, so a script's activity gets the
         // town chores before it and the same interrupt handlers.
-        services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(), sp.Get<ITownVisits>(),
-            sp.Get<ITownHealer>(), sp.Get<ITownPortalTrips>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
+        services.TryAddSingleton(sp => new GameAgent(sp.Get<QuestServices>(), sp.Get<QuestCatalog>(), sp.Get<GoalRunner>(), sp.Get<ActivityContext>(),
+            sp.Get<IMessageBus>(), sp.Get<Retreat>(), sp.Get<RunewordPlanner>(), sp.Get<RunewordCrafter>(), sp.Get<PortalTracker>()) { Levelling = sp.Get<LevellingActivity>() });
         return services;
     }
 

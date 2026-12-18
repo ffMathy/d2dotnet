@@ -90,15 +90,15 @@ public sealed class LevellingFundsFarmingTests
     // (the travel, the explore, the waypoints, the quests, a new game, the points), each step noted as before; the retreat
     // and the portal tracker are the real ones, the retreat's trip home by portal noted.)
     internal sealed class FakeLevelling : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, ILevellingQuests, IPointSpender,
-        ITownPortalTrips, ITownHealer
+        ITownPortalTrips
     {
         private readonly FakeGame _game = new() { Player = Her(10) };
 
         public FakeLevelling()
         {
             Heart = FakeGame.Heart(() => Me);
-            Retreat = new Retreat(new RetreatOptions(), new FakeClock(), () => Me, new Lazy<ITownPortalTrips>(() => this),
-                new Lazy<ITraveler>(() => this), new Lazy<ITownHealer>(() => this));
+            Retreat = new Retreat(new RetreatOptions(), new FakeClock(), () => Me, RecordingBus.Over(this),
+                new Lazy<ITraveler>(() => this));
         }
 
         public HeartbeatPlayer Heart { get; }
@@ -237,7 +237,7 @@ public sealed class LevellingFundsFarmingTests
 
         int ITownPortalTrips.ScrollsCarried() => 1;
 
-        Task<bool> ITownPortalTrips.TownPortalHomeAsync(string why, CancellationToken cancellationToken)
+        public Task<bool> TownPortalHomeAsync(string why, CancellationToken cancellationToken)
         {
             Log.Add($"retreat {why}");
             Portals.Remember(Me.Area);
@@ -245,11 +245,9 @@ public sealed class LevellingFundsFarmingTests
             return Task.FromResult(true);
         }
 
-        Task<bool> ITownPortalTrips.TakePortalBackAsync(AreaId destination, CancellationToken cancellationToken) => Task.FromResult(false);
-
         void ITownPortalTrips.ForgetPortal() => Portals.Forget();
 
-        Task ITownHealer.HealInTownAsync(int below, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task HealInTownAsync(int below, CancellationToken cancellationToken) => Task.CompletedTask;
     }
 
     private sealed class FakeProgress : ILevellingProgress
@@ -900,7 +898,7 @@ public sealed class LevellingFundsFarmingTests
     // (Stage 69, step 17: the ILegacyFarming seam is retired; the fake of it became fakes of the roles the farm runs take,
     // each step noted as before; the field's mode is the real one, noted as the reaches are set with it.)
     private sealed class FakeFarming : ITraveler, ILevelExplorer, IActMap, IWaypointRegistry, INewGames, IQuestLoot, ICarriedItems, ICountessTargets,
-        IBossFight, ITownVisits, IObjectReach, IPickupReach
+        IBossFight, IObjectReach, IPickupReach
     {
         private readonly FakeGame _game = new() { Player = Her(20, AreaId.RogueEncampment) };
         private readonly FieldMode _field = new();
@@ -952,7 +950,7 @@ public sealed class LevellingFundsFarmingTests
         private FarmRoles Roles => new(_game.Reader, this, this, this, this, this);
 
         public GoldFarmRun GoldFarm(GameDatabase data, IFundsRequests funds, ILogger<GoldFarmRun>? logger = null, GoldHunt? hunt = null) =>
-            new(Roles, FakeGame.Heart(() => Me), this, this, new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };
+            new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
             new(Roles, this, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
@@ -1010,7 +1008,7 @@ public sealed class LevellingFundsFarmingTests
             return Task.FromResult(true);
         }
 
-        Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken)
+        public Task VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken)
         {
             Assert.Same(TownVisitProfile.Full, profile);
             Log.Add("town visit");

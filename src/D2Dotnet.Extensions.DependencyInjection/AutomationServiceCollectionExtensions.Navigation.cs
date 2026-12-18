@@ -1,3 +1,4 @@
+using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -115,12 +116,12 @@ public static partial class AutomationServiceCollectionExtensions
             new CrossActLeg(sp.Get<GameDatabase>(), sp.Get<IActMap>(), sp.Get<WaypointTraveler>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<CrossActLeg>()),
             new ArcaneSanctuaryLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Late<IObjectUse>(), sp.Get<IWalker>(), sp.Get<IAreaTransitionWaiter>()),
             new ActivatePassingWaypointLeg(sp.Get<IWaypointActivation>()),
-            new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Log<TownPortalHomeLeg>()),
-            new PortalBackLeg(sp.Get<ITownPortalTrips>()),
+            new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()),
+            new PortalBackLeg(sp.Get<IMessageBus>()),
             new WaypointShortcutLeg(sp.Get<WaypointTraveler>()),
-            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Log<RouteLeg>()),
+            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>()),
             new RedPortalLeg(sp.Get<HeartbeatPlayer>(), sp.Late<IObjectUse>(), sp.Get<GameReader>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<RedPortalLeg>()),
-            new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Log<NoRoutePortalHomeLeg>()),
+            new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<NoRoutePortalHomeLeg>()),
             new WaypointHomeLeg(sp.Get<WaypointTraveler>()),
             new NewGameLeg(sp.Get<NewGameFallbackBudget>(), sp.Get<INewGames>(), sp.Log<NewGameLeg>()),
         ], sp.Late<IWalker>(), sp.Get<IPlayerGrid>()) { Runner = sp.Get<RoutineRunner>(), Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization });

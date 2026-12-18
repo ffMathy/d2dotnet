@@ -133,11 +133,8 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         {
             if (options.Town)
             {
-                var traveler = provider.GetRequiredService<ITraveler>();
-                if (provider.GetRequiredService<HeartbeatPlayer>().Player().Area != traveler.Town)
-                    await traveler.TravelToAsync(traveler.Town, cancellationToken: cancellationToken);
-                await provider.GetRequiredService<ITownHealer>().HealInTownAsync(cancellationToken: cancellationToken);
-                await provider.GetRequiredService<ITownVisits>().VisitAsync(TownVisitProfile.Full, cancellationToken: cancellationToken);
+                // (To town, healed, then the whole visit: the library's own, as a script asks it.)
+                await provider.GetRequiredService<D2Dotnet.Automation.GameAgent>().Town.VisitAsync(TownVisitProfile.Full, cancellationToken);
             }
             else if (options.NewGame)
                 await provider.GetRequiredService<INewGames>().NewGameAsync(cancellationToken: cancellationToken);

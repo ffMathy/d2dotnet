@@ -101,8 +101,9 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
 1. Spike (done): bus, `ITellsPanel` and `ITimed` middleware, `OpenStash`.
 2. The rest of the middleware (done): `IBreakable`, `IRetried`, `IProven`, `ILeavesTidy`, `INeedsStash`, `IInTown`, `IOutOfTown`; the bus
    registered by `AddD2Automation` and started on the first send.
-3. Town first: healing, portal trips, the visit (done as service-sent commands), then the bus used directly
-   (`IMessageBus`, our wrapper gone) and the thin wrappers removed; then stash, shop, sell, buy, make room, repair.
+3. Town first: healing, portal trips, the visit, the bus used directly (`IMessageBus`, our wrapper gone) and their thin
+   wrappers removed (done: `TownHealer`, `ITownHealer`, `ITownVisits` and the portal role's trips gone; the visit's
+   handler runs the registered `TownRoutine`); then stash, shop, sell, buy, make room, repair.
 4. Movement and interaction: walk, teleport, travel legs, doors, objects, NPCs, pick-up.
 5. Combat at the action level: fight a monster, clear around, boss fights.
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.

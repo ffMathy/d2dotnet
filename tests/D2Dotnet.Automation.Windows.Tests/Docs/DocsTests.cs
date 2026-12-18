@@ -196,7 +196,8 @@ public sealed partial class DocsTests
         await using var provider = Provider(s => s.AddMyAttack().AddMyBossTactics().AddMyTownVisits().AddMyQuest());
         Assert.Equal("FinishWithFireBolt", provider.GetRequiredService<IAttackStrategy>().GetType().Name);
         Assert.Same(provider.GetRequiredService<BossFighter>(), provider.GetRequiredService<IBossFight>());
-        Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
+        // (The visit's routine is the sample's: the library's tasks and the chat with Cain.)
+        Assert.Contains("ChatWithCain", provider.GetRequiredService<TownRoutine>().Tasks.Keys);
         Assert.NotEmpty(provider.GetServices<PlacedActivity>());
         Assert.NotNull(provider.GetRequiredService<QuestRunner>());
     }
@@ -207,7 +208,8 @@ public sealed partial class DocsTests
         await using var provider = Provider(s => s.AddMyChoices());
         Assert.IsType<CarefulSurvival>(provider.GetRequiredService<ISurvivalPolicy>());
         Assert.Equal(15, provider.GetRequiredService<SurvivalOptions>().HardestBlow.Normal);
-        Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
+        // (The visit's routine is the sample's: the library's tasks and the chat with Cain.)
+        Assert.Contains("ChatWithCain", provider.GetRequiredService<TownRoutine>().Tasks.Keys);
     }
 
     [Theory]
