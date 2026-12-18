@@ -261,10 +261,10 @@ public sealed class TownTasks : ITownVisits
     // The visit as the town's roles ask it: through a new GameUi, as the bot's selling visit made it (ILegacyInteraction's
     // SellingVisitAsync: VisitTownAsync(profile, NewUi()), stage 69's step 13); sent as VisitTown.
     async Task ITownVisits.VisitAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>
-        await Commands.SendOrDo(new VisitTown(profile), ct => VisitWorkAsync(profile, ct), Routine.Runner.Scope, cancellationToken).ConfigureAwait(false);
+        await (Bus is { } bus ? bus.InvokeAsync(new VisitTown(profile), cancellationToken) : VisitWorkAsync(profile, cancellationToken)).ConfigureAwait(false);
 
     /// <summary>The commands' bus the visit is sent through; none (built by hand), and it runs here.</summary>
-    public ICommands? Commands { get; init; }
+    public Wolverine.IMessageBus? Bus { get; init; }
 
     // The visit itself, which VisitTown's handler runs.
     internal async Task VisitWorkAsync(TownVisitProfile profile, CancellationToken cancellationToken) =>

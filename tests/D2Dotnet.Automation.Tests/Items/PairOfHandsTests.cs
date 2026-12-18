@@ -80,7 +80,7 @@ public sealed class PairOfHandsTests
             Inventory = new Inventory { Items = [Leaf(), Weapon("bsd", 2, allSkills: 1) with { Position = new Point(0, 0) }, Pledge(3) with { Position = new Point(2, 0) }] },
         };
         var hands = new Hands(game, shieldGoesOn);
-        using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
+        await using var provider = TestHost.Over(game, s => s.AddSingleton(Data).AddSingleton<IGameInput>(hands).AddSingleton<IClientArea>(new Window())
             .AddSingleton(new DataFolder(Directory.CreateTempSubdirectory("pair").FullName)));
         provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         hands.Learn(provider.GetRequiredService<GameUi>(), provider.GetRequiredService<InventoryPanel>());

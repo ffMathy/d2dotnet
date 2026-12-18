@@ -37,7 +37,7 @@ public sealed class SurvivalGuardTests
 
     private static async Task<TimeSpan> DrunkAfterAsync(string kind)
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
         await clock.DelayAsync(TimeSpan.FromMilliseconds(250), "Test");
@@ -74,7 +74,7 @@ public sealed class SurvivalGuardTests
     [Fact]
     public Task A_flight_ends_the_wait_and_is_not_thrown_again_on_her_way_out() => Task.Run(async () =>
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
         f.Policy.Says = new SurvivalDecision(SurvivalAction.LeaveGame, "Life is at 10%.");
@@ -91,7 +91,7 @@ public sealed class SurvivalGuardTests
     [Fact]
     public Task A_hop_wanted_in_a_wait_is_left_to_the_bot_for_as_long_as_the_hop_then_the_way_out_is_taken() => Task.Run(async () =>
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
         // (The beat asks twice when the first answer is a hop: with the landing, then without it.)
@@ -109,7 +109,7 @@ public sealed class SurvivalGuardTests
     [Fact]
     public Task Nothing_is_drunk_while_an_input_is_being_sent_nor_in_town() => Task.Run(async () =>
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
         f.Life(40);
@@ -139,9 +139,9 @@ public sealed class SurvivalGuardTests
         f.Game.Reader, new Lazy<InstrumentedGameInput?>(() => f.Services.GetRequiredService<IGameInput>() as InstrumentedGameInput), f.Services.GetRequiredService<IGameClock>());
 
     [Fact]
-    public Task While_the_bot_is_busy_without_a_beat_the_watch_drinks_for_her_within_300_ms() => Task.Run(() =>
+    public Task While_the_bot_is_busy_without_a_beat_the_watch_drinks_for_her_within_300_ms() => Task.Run(async () =>
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         using var watch = Watch(f);
         watch.Start();
         f.Life(40);
@@ -153,7 +153,7 @@ public sealed class SurvivalGuardTests
     [Fact]
     public Task A_flight_the_watch_decides_stops_the_game_holds_the_bots_clicks_and_is_thrown_at_the_next_beat() => Task.Run(async () =>
     {
-        using var f = new Fixture();
+        await using var f = new Fixture();
         using var watch = Watch(f);
         var clock = f.Services.GetRequiredService<GameClock>();
         using var scope = clock.BeatOn(f.Services.GetRequiredService<WaitHeartbeat>());
@@ -171,7 +171,7 @@ public sealed class SurvivalGuardTests
         Assert.False(input.Held);
     });
 
-    private sealed class Fixture : IDisposable
+    private sealed class Fixture : IAsyncDisposable
     {
         public Fixture()
         {
@@ -206,7 +206,7 @@ public sealed class SurvivalGuardTests
             FellAt = DateTime.UtcNow;
         }
 
-        public void Dispose() => Services.Dispose();
+        public ValueTask DisposeAsync() => Services.DisposeAsync();
     }
 
     // Drinks from the first column below half her life, once a second.

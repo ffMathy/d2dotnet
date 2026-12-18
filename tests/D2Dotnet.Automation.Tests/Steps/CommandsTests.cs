@@ -4,6 +4,7 @@ using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection;
+using Wolverine;
 
 namespace D2Dotnet.Automation.Tests.Steps;
 
@@ -31,84 +32,13 @@ public sealed class CommandsTests
             probe.Interrupt ? throw new AutomationInterruptedException("low life") : string.Join(" / ", runner.Scope.Tasks);
     }
 
-    /// <summary>A command broken off at its handler's checkpoint when <see cref="Stop"/> is set.</summary>
-    public sealed record Breaker(bool Stop) : IBreakable<string>
-    {
-        /// <inheritdoc/>
-        public string? BreakOff() => Stop ? "told to stop" : null;
-
-        /// <inheritdoc/>
-        public string BrokenOff(string why) => $"broken off: {why}";
-    }
-
-    /// <summary>The handler of <see cref="Breaker"/>: a checkpoint, then "done".</summary>
-    public static class BreakerHandler
-    {
-        /// <summary>Marks, then gives "done".</summary>
-        public static async Task<string> Handle(Breaker breaker, RoutineRunner runner, CancellationToken cancellationToken)
-        {
-            await runner.Scope.MarkAsync("half way", cancellationToken);
-            return "done";
-        }
-    }
-
-    /// <summary>A click the game takes at the third send.</summary>
-    public sealed record Stubborn(int[] Sends) : IRetried<bool>
-    {
-        /// <inheritdoc/>
-        public int MostAttempts => 5;
-
-        /// <inheritdoc/>
-        public bool Taken(bool result) => result;
-    }
-
-    /// <summary>The handler of <see cref="Stubborn"/>.</summary>
-    public static class StubbornHandler
-    {
-        /// <summary>True from the third send.</summary>
-        public static Task<bool> Handle(Stubborn stubborn) => Task.FromResult(++stubborn.Sends[0] >= 3);
-    }
-
-    private static async Task<(ICommands Bus, RoutineRunner Runner, ServiceProvider Provider)> BusAsync(bool start = true)
+    private static async Task<(IMessageBus Bus, RoutineRunner Runner, ServiceProvider Provider)> BusAsync()
     {
         var runner = new RoutineRunner(new ActivityReporter());
         var provider = new ServiceCollection().AddLogging().AddSingleton(runner).AddSingleton(runner.Scope).AddCommands(typeof(CommandsTests).Assembly)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
-        if (start)
-            await provider.StartCommandsAsync();
-        return (provider.GetRequiredService<ICommands>(), runner, provider);
-    }
-
-    [Fact]
-    public async Task A_breakable_command_runs_in_a_run_of_its_own_and_its_rule_ends_it_with_what_it_gives_then()
-    {
-        // (Not started by hand: the first send starts the bus.)
-        var (bus, _, provider) = await BusAsync(start: false);
-        await using var _ = provider;
-        Assert.Equal("done", await bus.SendAsync<string>(new Breaker(Stop: false)));
-        Assert.Equal("broken off: told to stop", await bus.SendAsync<string>(new Breaker(Stop: true)));
-    }
-
-    [Fact]
-    public async Task A_retried_command_is_sent_again_until_the_game_took_it()
-    {
-        var (bus, _, provider) = await BusAsync();
-        await using var _ = provider;
-        var sends = new int[1];
-        Assert.True(await bus.SendAsync<bool>(new Stubborn(sends)));
-        Assert.Equal(3, sends[0]);
-    }
-
-    [Fact]
-    public async Task Without_a_bus_the_work_runs_itself_with_its_break_off()
-    {
-        var runner = new RoutineRunner(new ActivityReporter());
-        var ran = await ((ICommands?)null).SendOr(new Breaker(Stop: true), async ct =>
-        {
-            await runner.Scope.MarkAsync("half way", ct);
-            return "done";
-        }, runner.Scope);
-        Assert.Equal("broken off: told to stop", ran);
+        await provider.StartCommandsAsync();
+        return (provider.GetRequiredService<IMessageBus>(), runner, provider);
     }
 
     [Fact]
@@ -120,7 +50,7 @@ public sealed class CommandsTests
         await runner.Scope.RunAsync(async ct =>
         {
             using (runner.Scope.Task("the town chores"))
-                seen = await bus.SendAsync<string>(new Probe(), ct);
+                seen = await bus.InvokeAsync<string>(new Probe(), ct);
         });
         // (The sender's task, then the command's, opened by its middleware in the run the sender is in.)
         Assert.Equal("the town chores / probing the bus", seen);
@@ -132,7 +62,7 @@ public sealed class CommandsTests
         {
             try
             {
-                await bus.SendAsync<string>(new Probe(Interrupt: true), ct);
+                await bus.InvokeAsync<string>(new Probe(Interrupt: true), ct);
             }
             finally
             {

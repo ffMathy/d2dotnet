@@ -248,7 +248,7 @@ public sealed partial class InteractionTests
     {
         var f = new Fixture();
         f.Portals.Back = true;
-        using var host = TestHost.Over(new FakeGame(), _ => { });
+        await using var host = TestHost.Over(new FakeGame(), _ => { });
         var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
         {
             Selling = host.GetRequiredService<SellPolicy>(),
@@ -273,7 +273,7 @@ public sealed partial class InteractionTests
     public async Task In_town_before_a_round_the_bag_is_emptied_when_room_runs_short_once_and_only_of_what_sells()
     {
         var f = new Fixture();
-        using var host = TestHost.Over(new FakeGame(), _ => { });
+        await using var host = TestHost.Over(new FakeGame(), _ => { });
         var trips = new TownTripCheck(f.Movement.Heart, f.Navigation, f.Navigation, f.Rules.Field, new Lazy<ITownVisits>(f.Rules), new Lazy<IRepairBudget>(f.Rules), f.Scene.Reader, f.Portals, f.Clock, f.TripLines)
         {
             Selling = host.GetRequiredService<SellPolicy>(),

@@ -15,9 +15,9 @@ namespace D2Dotnet.Automation.Tests;
 public sealed class SampleBotServicesTests
 {
     [Fact]
-    public void Its_clock_beats_at_waits()
+    public async Task Its_clock_beats_at_waits()
     {
-        using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        await using var provider = new ServiceCollection().AddSampleBot().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         var clock = provider.GetRequiredService<GameClock>();
         Assert.True(clock.Options.BeatOnWait);
         Assert.Equal(TimeSpan.FromMilliseconds(50), clock.Options.BeatEvery);
@@ -40,10 +40,10 @@ public sealed class SampleBotServicesTests
     }
 
     [Fact]
-    public void Its_click_points_start_with_Akara_s_Trade_height()
+    public async Task Its_click_points_start_with_Akara_s_Trade_height()
     {
         var empty = Path.Combine(Path.GetTempPath(), $"nothing-learned-{Guid.NewGuid():N}");
-        using var provider = new ServiceCollection().AddSingleton(new DataFolder(empty)).AddSampleBot().BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddSingleton(new DataFolder(empty)).AddSampleBot().BuildServiceProvider();
         Assert.True(provider.GetRequiredService<ILearnedClickStore>().TryGetTradeHeight(MonsterId.Akara, out var height));
         Assert.Equal(166, height);
     }

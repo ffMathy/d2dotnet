@@ -158,12 +158,6 @@ public sealed class ClickLog(TextWriter output) : ITargetObserver
 {
     public void Targeted(UnitType type, UnitId id) => output.WriteLine($"click on {type} {id}");
 
-    #region ICommands
-    // An action of hers sent as a command: its handler runs it, the middleware of its markers around it.
-    public static Task<bool> OpenStash(ICommands commands, CancellationToken cancellationToken) =>
-        commands.SendAsync<bool>(new D2Dotnet.Automation.Town.OpenStash(), cancellationToken);
-    #endregion
-
     #region ITellsPanel
     // A command that is a task of the panel's tree while it runs.
     public sealed record IdentifyAll : ITellsPanel
@@ -208,24 +202,5 @@ public sealed class ClickLog(TextWriter output) : ITargetObserver
     public sealed record PutGemsAway : INeedsStash;
     #endregion
 
-    #region IBreakable
-    // A command broken off when her life falls under half: it gives false then.
-    public sealed record PickUpEverything(Func<int> LifePercent) : IBreakable<bool>
-    {
-        public string? BreakOff() => LifePercent() < 50 ? "her life fell under half" : null;
-
-        public bool BrokenOff(string why) => false;
-    }
-    #endregion
-
-    #region IRetried
-    // A click the game may refuse: sent up to three times, until it gives true.
-    public sealed record ClickTheWaypoint : IRetried<bool>
-    {
-        public int MostAttempts => 3;
-
-        public bool Taken(bool result) => result;
-    }
-    #endregion
 }
 #endregion

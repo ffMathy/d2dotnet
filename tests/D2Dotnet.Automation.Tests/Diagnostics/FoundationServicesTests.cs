@@ -24,10 +24,10 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void A_lazy_service_resolves_it_once_on_first_use()
+    public async Task A_lazy_service_resolves_it_once_on_first_use()
     {
         var made = 0;
-        using var provider = Provider(TextWriter.Null, s => s.AddTransient(_ =>
+        await using var provider = Provider(TextWriter.Null, s => s.AddTransient(_ =>
         {
             made++;
             return new Counted();
@@ -41,10 +41,10 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void The_log_notes_publishes_and_writes_each_line()
+    public async Task The_log_notes_publishes_and_writes_each_line()
     {
         var output = new StringWriter();
-        using var provider = Provider(output);
+        await using var provider = Provider(output);
         var seen = new List<string>();
         using var _ = provider.GetRequiredService<IAutomationEvents>().Subscribe<LogWritten>(e => seen.Add(e.Message));
         var before = DateTime.UtcNow;
@@ -55,10 +55,10 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void The_library_loggers_write_to_the_log_from_Information_up()
+    public async Task The_library_loggers_write_to_the_log_from_Information_up()
     {
         var output = new StringWriter();
-        using var provider = Provider(output);
+        await using var provider = Provider(output);
         var logger = provider.GetRequiredService<ILogger<FoundationServicesTests>>();
         logger.LogDebug("not this");
         logger.LogInformation("Bound {Skill} to slot {Slot}.", "Teleport", 3);
@@ -70,30 +70,30 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void Her_life_seen_is_one_a_provider()
+    public async Task Her_life_seen_is_one_a_provider()
     {
         // (Stage 69, step 7: was Bot.Vitals, one a bot.)
-        using var provider = Provider(new StringWriter());
+        await using var provider = Provider(new StringWriter());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>(), provider.GetRequiredService<D2Dotnet.Automation.Survival.VitalsHistory>());
     }
 
     [Fact]
-    public void Her_curses_and_the_monsters_given_up_on_are_one_a_provider()
+    public async Task Her_curses_and_the_monsters_given_up_on_are_one_a_provider()
     {
         // (Stage 69, step 9: were Bot.CurseMarks and Bot.Blacklist, one a bot.)
-        using var provider = Provider(new StringWriter());
+        await using var provider = Provider(new StringWriter());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.World.CurseMarks>(), provider.GetRequiredService<D2Dotnet.Automation.World.CurseMarks>());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>(),
             provider.GetRequiredService<D2Dotnet.Automation.World.TargetBlacklist>());
     }
 
     [Fact]
-    public void Her_flinches_the_monsters_motion_and_her_weapon_s_skills_are_one_a_provider()
+    public async Task Her_flinches_the_monsters_motion_and_her_weapon_s_skills_are_one_a_provider()
     {
         // (Stage 69, step 10: were Bot.Flinches, the attack's one motion tracker and Bot.WeaponSkills, one a bot; the
         // weapon's skills over the game's reader and data.)
         var game = new D2Dotnet.Automation.Tests.Session.FakeGame();
-        using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
+        await using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Combat.FlinchWatch>(), provider.GetRequiredService<D2Dotnet.Automation.Combat.FlinchWatch>());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Combat.MonsterMotionTracker>(),
             provider.GetRequiredService<D2Dotnet.Automation.Combat.MonsterMotionTracker>());
@@ -101,11 +101,11 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void The_navigation_s_memory_and_the_waits_between_areas_are_one_a_provider()
+    public async Task The_navigation_s_memory_and_the_waits_between_areas_are_one_a_provider()
     {
         // (Stage 69, step 12: were Bot.NavigationMemory and Bot.Transitions, one a bot; the waits over the game's reader.)
         var game = new D2Dotnet.Automation.Tests.Session.FakeGame();
-        using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
+        await using var provider = Provider(new StringWriter(), s => s.AddSingleton(game.Reader).AddSingleton(game.Reader.Database));
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Navigation.NavigationMemory>(),
             provider.GetRequiredService<D2Dotnet.Automation.Navigation.NavigationMemory>());
         Assert.Same(provider.GetRequiredService<D2Dotnet.Automation.Navigation.AreaTransitionWaiter>(),
@@ -113,10 +113,10 @@ public sealed class FoundationServicesTests
     }
 
     [Fact]
-    public void The_portal_left_standing_is_remembered_once_a_provider()
+    public async Task The_portal_left_standing_is_remembered_once_a_provider()
     {
         // (Stage 69, step 13: was Bot.Portals, one a bot; forgotten with every new game, as the session's handlers take it.)
-        using var provider = Provider(new StringWriter());
+        await using var provider = Provider(new StringWriter());
         var tracker = provider.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>();
         Assert.Same(tracker, provider.GetRequiredService<D2Dotnet.Automation.Town.PortalTracker>());
         Assert.Null(tracker.Area);

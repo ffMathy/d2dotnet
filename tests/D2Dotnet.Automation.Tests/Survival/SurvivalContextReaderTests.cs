@@ -11,12 +11,12 @@ namespace D2Dotnet.Automation.Tests.Survival;
 public sealed class SurvivalContextReaderTests
 {
     [Fact]
-    public void The_monsters_as_far_off_as_one_shoots_from_are_in_the_context()
+    public async Task The_monsters_as_far_off_as_one_shoots_from_are_in_the_context()
     {
         var game = new FakeGame { Player = FakeGame.Alive(AreaId.BloodMoor) with { Class = CharacterClass.Sorceress } };
         foreach (var (id, distance) in new[] { (1u, 40), (2u, 44), (3u, 60) })
             game.Monsters.Add(new Monster { Id = new UnitId(id), Class = MonsterId.Zombie, Position = new Point(100 + distance, 100), Stats = new StatList([new Stat(StatId.Life, 100)]) });
-        using var provider = TestHost.Over(game, s => s.AddSingleton<IActMap>(new Act1()).AddSingleton(FakeGame.NoCombatQueries(game.Reader)));
+        await using var provider = TestHost.Over(game, s => s.AddSingleton<IActMap>(new Act1()).AddSingleton(FakeGame.NoCombatQueries(game.Reader)));
 
         var context = provider.GetRequiredService<SurvivalContextReader>().Read(game.Player);
         Assert.Equal([40, 44], context.EnemiesWithin(45).Select(m => (int)context.Position.DistanceTo(m.Position)));
@@ -27,7 +27,7 @@ public sealed class SurvivalContextReaderTests
     }
 
     [Fact]
-    public void Her_life_and_mana_are_read_in_points_with_the_game_s_forecast_of_the_potions_at_work()
+    public async Task Her_life_and_mana_are_read_in_points_with_the_game_s_forecast_of_the_potions_at_work()
     {
         var alive = FakeGame.Alive(AreaId.BloodMoor) with
         {
@@ -36,7 +36,7 @@ public sealed class SurvivalContextReaderTests
             BaseStats = new StatList([new Stat(StatId.ManaRecovery, 90)]),
         };
         var game = new FakeGame { Player = alive };
-        using var provider = TestHost.Over(game, s => s.AddSingleton<IActMap>(new Act1()).AddSingleton(FakeGame.NoCombatQueries(game.Reader)));
+        await using var provider = TestHost.Over(game, s => s.AddSingleton<IActMap>(new Act1()).AddSingleton(FakeGame.NoCombatQueries(game.Reader)));
 
         var vitals = provider.GetRequiredService<SurvivalContextReader>().Read(alive).Vitals!.Value;
         Assert.Equal((300, 700, null), (vitals.LifePoints!.Value.Points, vitals.LifePoints.Value.Max, vitals.LifePoints.Value.Forecast)); // (7: her gear's)

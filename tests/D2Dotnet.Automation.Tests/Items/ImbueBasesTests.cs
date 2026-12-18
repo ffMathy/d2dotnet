@@ -51,13 +51,13 @@ public sealed class ImbueBasesTests
     }
 
     [GoldenFact]
-    public void The_bot_s_shops_know_of_it_and_the_one_carried_is_not_sold()
+    public async Task The_bot_s_shops_know_of_it_and_the_one_carried_is_not_sold()
     {
         var (_, game, _) = World();
         var carried = Plain("xlg", 1);
         Carry(game, carried);
         var fake = new FakeGame { Player = game.Player!, Inventory = game.Inventory, Quests = { [QuestId.Act1ToolsOfTheTrade] = QuestStatus.RewardPending } };
-        using var host = TestHost.Over(fake, s => s.AddSingleton(Data)
+        await using var host = TestHost.Over(fake, s => s.AddSingleton(Data)
             .AddSingleton(new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-imbue", Guid.NewGuid().ToString("N")))));
 
         Assert.Same(host.GetRequiredService<IImbueBases>(), host.GetRequiredService<BaseHunter>().ImbueBases);

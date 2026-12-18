@@ -79,7 +79,7 @@ public sealed class PanelWaitTests
             if (scene.Now - began >= TimeSpan.FromMilliseconds(60))
                 scene.Game.Menus = default;
         };
-        using var host = TestHost.Over(scene.Game, services => services.AddSingleton<D2Dotnet.Automation.World.IGameClock>(scene.Clock));
+        await using var host = TestHost.Over(scene.Game, services => services.AddSingleton<D2Dotnet.Automation.World.IGameClock>(scene.Clock));
         await host.GetRequiredService<NpcInteractor>().CloseDialogAsync();
         Assert.InRange((scene.Now - began).TotalMilliseconds, 60, 130);
     }

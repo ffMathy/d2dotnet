@@ -1,4 +1,4 @@
-using D2Dotnet.Automation.Steps.Commands;
+using Wolverine;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Combat;
 using D2Dotnet.Automation.Diagnostics;
@@ -72,7 +72,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The retreat to town, and the areas it avoids; the healer talked to in town.
         services.TryAddSingleton(sp => new Retreat(sp.Get<RetreatOptions>(), sp.Get<IGameClock>(), sp.ReadHer(), sp.Late<ITownPortalTrips>(), sp.Late<ITraveler>(),
             sp.Late<ITownHealer>(), sp.Log<Retreat>()) { Runner = sp.Get<RoutineRunner>() });
-        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()) { Runner = sp.Get<RoutineRunner>(), Commands = sp.Get<ICommands>() });
+        services.TryAddSingleton(sp => new TownHealer(sp.ReadHer(), sp.Get<INpcTalk>(), sp.Failed(), sp.Log<TownHealer>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
         services.TryAddRole<ITownHealer, TownHealer>();
 
         // The trips to town a find or her gear starts (to sell, for repairs).
@@ -93,7 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<IScreenAim>(), sp.Get<ProofTrail>(), sp.Late<IWalker>()) { Reaches = (from, to) => sp.Get<TeleportPlanner>().Reaches(from, to), Clearing = () => sp.Get<FieldMode>().Clearing, Threats = sp.Get<IThreatAssessment>(),
                     WaypointNear = area => sp.Get<IActMap>().Act is var act && sp.Get<IWaypointRegistry>() is var known
                         && known.WaypointsOf(act.Act).Any(w => known.Has(sp.Get<HeartbeatPlayer>().Player(), w) && (w == area || act.FindRoute(w, area)?.Count == 1)) },
-            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>(), Commands = sp.Get<ICommands>() });
+            sp.Log<TownPortalService>()) { Runner = sp.Get<RoutineRunner>(), Bus = sp.Get<IMessageBus>() });
         services.TryAddRole<ITownPortalTrips, TownPortalService>();
         services.TryAddRole<ITownPortalHere, TownPortalService>();
 

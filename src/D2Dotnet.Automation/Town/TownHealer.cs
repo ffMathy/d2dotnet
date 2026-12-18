@@ -43,10 +43,10 @@ public sealed partial class TownHealer : ITownHealer
     /// <param name="below">The life or mana (percent) below which she is healed (90).</param>
     /// <param name="cancellationToken">Ends the walk and the talk early.</param>
     public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) =>
-        Commands.SendOrDo(new HealInTown(below), ct => HealWorkAsync(below, ct), Runner.Scope, cancellationToken);
+        Bus is { } bus ? bus.InvokeAsync(new HealInTown(below), cancellationToken) : HealWorkAsync(below, cancellationToken);
 
     /// <summary>The commands' bus the healing is sent through; none (built by hand), and it runs here.</summary>
-    public ICommands? Commands { get; init; }
+    public Wolverine.IMessageBus? Bus { get; init; }
 
     /// <summary>The step scope the healing runs in; the one from DI shares the panel's tree.</summary>
     public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }

@@ -129,19 +129,19 @@ public sealed class RoleRegistrationTests
 
     [Theory]
     [MemberData(nameof(Aliases))]
-    public void An_interface_is_the_one_instance_of_its_class(Type role, Type implementation)
+    public async Task An_interface_is_the_one_instance_of_its_class(Type role, Type implementation)
     {
-        using var provider = Provider(Registrations());
+        await using var provider = Provider(Registrations());
         Assert.Same(provider.GetRequiredService(implementation), provider.GetRequiredService(role));
         Assert.Same(provider.GetRequiredService(role), provider.GetRequiredService(role));
     }
 
     [Fact]
-    public void Every_role_whose_class_is_registered_too_is_that_one_instance()
+    public async Task Every_role_whose_class_is_registered_too_is_that_one_instance()
     {
         var registrations = Registrations();
         var types = registrations.Select(d => d.ServiceType).ToHashSet();
-        using var provider = Provider(registrations);
+        await using var provider = Provider(registrations);
         foreach (var role in Roles().Where(types.Contains))
         {
             var made = provider.GetRequiredService(role);
@@ -151,18 +151,18 @@ public sealed class RoleRegistrationTests
     }
 
     [Fact]
-    public void The_quests_panels_and_the_immunity_s_policy_are_the_library_s_own()
+    public async Task The_quests_panels_and_the_immunity_s_policy_are_the_library_s_own()
     {
-        using var provider = Provider(Registrations());
+        await using var provider = Provider(Registrations());
         Assert.IsType<QuestPanels>(provider.GetRequiredService<IQuestPanels>());
         Assert.IsType<ProfileImmunityPolicy>(provider.GetRequiredService<IImmunityPolicy>());
     }
 
     [Fact]
-    public void A_walker_registered_first_reaches_every_consumer_of_the_interface()
+    public async Task A_walker_registered_first_reaches_every_consumer_of_the_interface()
     {
         var mine = new StandingWalker();
-        using var provider = Provider(Registrations(s => s.AddSingleton<IWalker>(mine)));
+        await using var provider = Provider(Registrations(s => s.AddSingleton<IWalker>(mine)));
         Type[] consumers =
         [
             typeof(LootCollector), typeof(ObjectInteractor), typeof(NpcInteractor), typeof(LevelExplorer), typeof(SeamCrosser), typeof(WarpTraveler), typeof(StandingOnWarpObstacle),
@@ -177,10 +177,10 @@ public sealed class RoleRegistrationTests
     }
 
     [Fact]
-    public void A_replaced_role_reaches_the_quests_and_the_fight()
+    public async Task A_replaced_role_reaches_the_quests_and_the_fight()
     {
         var (panels, policy, presets, menu) = (Stand<IQuestPanels>(), Stand<IImmunityPolicy>(), Stand<ILevelPresets>(), Stand<INpcMenu>());
-        using var provider = Provider(Registrations(s => s.AddSingleton(panels).AddSingleton(policy).AddSingleton(presets).AddSingleton(menu)));
+        await using var provider = Provider(Registrations(s => s.AddSingleton(panels).AddSingleton(policy).AddSingleton(presets).AddSingleton(menu)));
         AssertOnly(panels, typeof(ActQuestRoles));
         AssertOnly(policy, typeof(ImmuneTarget));
         AssertOnly(presets, typeof(QuestServices));
@@ -200,7 +200,7 @@ public sealed class RoleRegistrationTests
     [Fact]
     public async Task What_is_kept_by_unit_id_is_forgotten_on_entering_a_game()
     {
-        using var provider = Provider(Registrations());
+        await using var provider = Provider(Registrations());
         var kept = new List<(string Name, Func<int> Units)>();
         foreach (var type in Registrations().Where(d => d.Lifetime == ServiceLifetime.Singleton).Select(d => d.ServiceType).Where(t => t.Assembly == Library && t is { IsClass: true, ContainsGenericParameters: false }).Distinct())
         {

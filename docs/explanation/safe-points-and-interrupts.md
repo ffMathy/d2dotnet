@@ -71,9 +71,9 @@ and log; they show when a safe point was too long in coming.
 
 ## Her actions as commands
 
-An action a player would name and that takes game time (opening the stash, so far; the rest follow) is sent as a command
-through [`ICommands`](xref:D2Dotnet.Automation.Steps.Commands.ICommands), and runs in the sender's flow: an interrupt
-thrown inside reaches the sender as thrown. What every such action needs around it is said by a marker on the command
+An action a player would name and that takes game time (opening the stash, being healed, a town portal home or back,
+a town visit; the rest follow) is sent as a command through Wolverine's `IMessageBus` (`InvokeAsync`), and runs in the
+sender's flow: an interrupt thrown inside reaches the sender as thrown. What every such action needs around it is said by a marker on the command
 and done the same way every time:
 
 - [`ITellsPanel`](xref:D2Dotnet.Automation.Steps.Commands.ITellsPanel): the panel shows what she is doing while it runs.
@@ -83,7 +83,7 @@ and done the same way every time:
 - [`IProven`](xref:D2Dotnet.Automation.Steps.Commands.IProven): a picture for the proof trail when it starts and when it is over.
 - [`ILeavesTidy`](xref:D2Dotnet.Automation.Steps.Commands.ILeavesTidy): nothing left on her cursor and no panel open after it.
 - [`INeedsStash`](xref:D2Dotnet.Automation.Steps.Commands.INeedsStash): the stash opened before it.
-- [`IBreakable<T>`](xref:D2Dotnet.Automation.Steps.Commands.IBreakable`1): stopped at its next safe point when its rule says so.
-- [`IRetried<T>`](xref:D2Dotnet.Automation.Steps.Commands.IRetried`1): sent again until the game took it.
 
-The bus is registered with the rest of the library and starts with the first command sent.
+A command that must stop at its next safe point when a rule says so runs its work in a run of the step scope with that
+rule; one the game may refuse throws, and Wolverine's own retry policy runs it again. The bus is registered with the
+rest of the library, and the host starts it once (`StartCommandsAsync`) before the first command.

@@ -24,7 +24,7 @@ public sealed class GoldAtTheStashTests
             Player = FakeGame.Alive(AreaId.RogueEncampment),
             Inventory = new Inventory { Gold = carried, StashGold = [personal, shared] },
         };
-        using var host = TestHost.Over(game, services => services.AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IObjectUse>(bank));
+        await using var host = TestHost.Over(game, services => services.AddSingleton<IGameClock>(new FakeClock()).AddSingleton<IObjectUse>(bank));
         var gold = host.GetRequiredService<GoldService>();
         await gold.BringWithinReachAsync(host.GetRequiredService<GameUi>(), 5_000);
         Assert.Equal(goes ? 1 : 0, bank.Uses);

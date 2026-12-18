@@ -321,10 +321,10 @@ public sealed class PersistentStoresTests : IDisposable
     }
 
     [Fact]
-    public void The_bots_stores_are_in_its_folder()
+    public async Task The_bots_stores_are_in_its_folder()
     {
         // (The test run's folder: BotDataFolder points D2DOTNET_DATA at it before any test.)
-        using var provider = new ServiceCollection().AddD2Automation().BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddD2Automation().BuildServiceProvider();
         Assert.Equal(BotDataFolder.Folder, provider.GetRequiredService<DataFolder>().Path);
         Assert.Equal(BotDataFolder.Folder, DataFolder.DefaultPath());
     }

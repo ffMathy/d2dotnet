@@ -191,9 +191,9 @@ public sealed partial class DocsTests
     }
 
     [Fact]
-    public void The_samples_registrations_resolve()
+    public async Task The_samples_registrations_resolve()
     {
-        using var provider = Provider(s => s.AddMyAttack().AddMyBossTactics().AddMyTownVisits().AddMyQuest());
+        await using var provider = Provider(s => s.AddMyAttack().AddMyBossTactics().AddMyTownVisits().AddMyQuest());
         Assert.Equal("FinishWithFireBolt", provider.GetRequiredService<IAttackStrategy>().GetType().Name);
         Assert.Same(provider.GetRequiredService<BossFighter>(), provider.GetRequiredService<IBossFight>());
         Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
@@ -202,9 +202,9 @@ public sealed partial class DocsTests
     }
 
     [Fact]
-    public void The_architectures_choices_win_over_the_librarys()
+    public async Task The_architectures_choices_win_over_the_librarys()
     {
-        using var provider = Provider(s => s.AddMyChoices());
+        await using var provider = Provider(s => s.AddMyChoices());
         Assert.IsType<CarefulSurvival>(provider.GetRequiredService<ISurvivalPolicy>());
         Assert.Equal(15, provider.GetRequiredService<SurvivalOptions>().HardestBlow.Normal);
         Assert.Equal("MyTownVisits", provider.GetRequiredService<ITownVisits>().GetType().Name);
@@ -213,9 +213,9 @@ public sealed partial class DocsTests
     [Theory]
     [InlineData(29, false)]
     [InlineData(30, true)]
-    public void The_sample_goal_of_level_30_has_nothing_left_to_do_at_level_30(int level, bool achieved)
+    public async Task The_sample_goal_of_level_30_has_nothing_left_to_do_at_level_30(int level, bool achieved)
     {
-        using var provider = Provider(LevelThirty.Register);
+        await using var provider = Provider(LevelThirty.Register);
         var state = DispatchProxy.Create<IGameState, AtLevel>();
         ((AtLevel)(object)state).Level = level;
         var goal = new LevelThirty(provider.GetRequiredService<QuestCatalog>(), state);

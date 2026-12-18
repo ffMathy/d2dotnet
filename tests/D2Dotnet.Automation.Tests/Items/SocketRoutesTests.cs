@@ -157,7 +157,7 @@ public sealed class SocketRoutesTests
     {
         var game = new FakeGame { Player = Her() };
         var cube = new Cube(game);
-        using var provider = Host(game, s => s.AddSingleton<ITransmuter>(cube));
+        await using var provider = Host(game, s => s.AddSingleton<ITransmuter>(cube));
         var gear = provider.GetRequiredService<GearEvaluator>();
         gear.Difficulty = Difficulty.Nightmare;
         game.Inventory = new Inventory
@@ -185,10 +185,10 @@ public sealed class SocketRoutesTests
     }
 
     [GoldenFact]
-    public void No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_her_for_a_Broad_Sword()
+    public async Task No_shop_is_asked_for_what_it_cannot_have_and_Larzuk_s_reward_sends_her_for_a_Broad_Sword()
     {
         var game = new FakeGame { Player = Her(), Inventory = new Inventory { Items = Owned(Spirit) } };
-        using var provider = Host(game, _ => { });
+        await using var provider = Host(game, _ => { });
         provider.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         var hunter = provider.GetRequiredService<BaseHunter>();
         MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Fara, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
@@ -202,7 +202,7 @@ public sealed class SocketRoutesTests
 
         var waiting = new FakeGame { Player = Her(), Inventory = game.Inventory };
         waiting.Quests[QuestId.Act5SiegeOnHarrogath] = QuestStatus.RewardPending;
-        using var after = Host(waiting, _ => { });
+        await using var after = Host(waiting, _ => { });
         after.GetRequiredService<GearEvaluator>().Difficulty = Difficulty.Nightmare;
         var asked = after.GetRequiredService<BaseHunter>().Round(vendors, gold: 12_000).Asked;
         Assert.Contains(MonsterId.Fara, asked.Keys);

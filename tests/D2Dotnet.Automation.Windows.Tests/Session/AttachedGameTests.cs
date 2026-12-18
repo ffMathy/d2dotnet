@@ -30,7 +30,7 @@ public sealed class AttachedGameTests
     }
 
     [Fact]
-    public void Without_a_hook_the_input_refuses_and_is_written_down_when_recorded()
+    public async Task Without_a_hook_the_input_refuses_and_is_written_down_when_recorded()
     {
         var path = Path.Combine(Path.GetTempPath(), $"attached-{Guid.NewGuid():N}.jsonl");
         try
@@ -42,7 +42,7 @@ public sealed class AttachedGameTests
                 Assert.True(attached.IsReadOnly);
                 var services = new ServiceCollection().AddD2Automation().AddCharacterProfiles().AddAttachedGame(attached).AddGameEntrance()
                     .AddSingleton(GameWindow.FromHandle(0, new D2Dotnet.Automation.World.GameClock(TimeProvider.System)));
-                using var provider = services.BuildServiceProvider();
+                await using var provider = services.BuildServiceProvider();
 
                 Assert.IsType<RecordedGameInput>(provider.GetRequiredService<IGameInput>());
                 Assert.IsType<ScreenSearchTargeter>(provider.GetRequiredService<IUnitTargeter>());

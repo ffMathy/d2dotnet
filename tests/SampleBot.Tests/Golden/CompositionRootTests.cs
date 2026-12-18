@@ -111,9 +111,9 @@ public sealed class CompositionRootTests
     }
 
     [GoldenFact]
-    public void The_watchers_are_the_survival_watch_the_watchdog_the_hang_probe_the_idle_log_and_the_trail()
+    public async Task The_watchers_are_the_survival_watch_the_watchdog_the_hang_probe_the_idle_log_and_the_trail()
     {
-        using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(o => o.Enabled = true).BuildServiceProvider();
+        await using var provider = GoldenServices.RegistrationsAt(GoldenMoments.All[0]).AddGameWatchers().AddProofTrail(o => o.Enabled = true).BuildServiceProvider();
         // (The survival watch first: its own thread looks at her life while the flow is busy, cfcfbab3.)
         Assert.Equal([typeof(D2Dotnet.Automation.Survival.SurvivalWatch), typeof(Watchdog), typeof(HangProbe), typeof(IdleMonitor), typeof(ProofTrailWatcher)],
             provider.GetRequiredService<GameWatchers>().Watchers.Select(w => w.GetType()));

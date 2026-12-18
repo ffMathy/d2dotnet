@@ -41,7 +41,11 @@ internal static class TestHost
         Add(services, Stand<IStallWatch>());
         Add(services, Stand<IScreenshots>());
         services.AddD2Automation();
-        return services.BuildServiceProvider();
+        var provider = services.BuildServiceProvider();
+        // (The bus started, as the host starts it: a role tested here may send a command. A provider made here is disposed
+        // with await using, as Wolverine's runtime is disposed only asynchronously.)
+        provider.StartCommandsAsync().GetAwaiter().GetResult();
+        return provider;
     }
 
     /// <summary>A service nothing is asked of: each call answers nothing.</summary>

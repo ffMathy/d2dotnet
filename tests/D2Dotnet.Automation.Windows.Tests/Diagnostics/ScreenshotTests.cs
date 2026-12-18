@@ -117,10 +117,10 @@ public sealed class ScreenshotTests : IDisposable
     }
 
     [Fact]
-    public void The_provider_s_end_waits_for_the_pictures()
+    public async Task The_provider_s_end_waits_for_the_pictures()
     {
         string? path;
-        using (var provider = new ServiceCollection().AddSingleton(_ => new GameScreenshots(Black, _folder)).BuildServiceProvider())
+        await using (var provider = new ServiceCollection().AddSingleton(_ => new GameScreenshots(Black, _folder)).BuildServiceProvider())
         {
             var shots = provider.GetRequiredService<GameScreenshots>();
             for (var i = 0; i < 20; i++)

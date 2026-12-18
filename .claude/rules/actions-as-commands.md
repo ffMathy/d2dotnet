@@ -42,9 +42,12 @@ follow it; the routines are migrated away stage by stage.
 - No `Routine` twin, no public `...Core` twin, no `StrongBox` result: the handler returns the result, always as a `Task`
   or `Task<T>` (Wolverine finds no handler for a synchronous one that returns a value, as it takes that for a message to
   send on).
-- The library always registers the bus (`AddD2Automation` calls `AddCommands`), and it starts on the first command sent:
-  nothing is started by hand. Tests send through the real bus (startup cost does not matter: the user, 18 December 2026).
-  There is no run-without-a-bus fallback.
+- The library always registers the bus (`AddD2Automation` calls `AddCommands`), as Wolverine's own `MessageBus` over its
+  runtime, a singleton (Wolverine registers `IMessageBus` per scope; the game's roles are singletons). The host starts it
+  once with `StartCommandsAsync` before the first command (`GoalHost`; `TestHost.Over` in the tests), and a provider that
+  made it is disposed with `await using` (Wolverine's runtime is disposed only asynchronously). Tests send through the
+  real bus (startup cost does not matter: the user, 18 December 2026), or Wolverine's `TestMessageContext` where a test
+  only checks what was sent. There is no run-without-a-bus fallback.
 - A caller that orchestrates (an activity, a quest, a town task) takes `IMessageBus` and sends.
 - **Replacing an action** is a decorator of `IMessageBus` registered before `AddD2Automation`, or replacing what its
   handler takes (the rule for roles that differ by class, below, is unchanged).

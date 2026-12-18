@@ -101,7 +101,7 @@ public class PackageTests
     /// only the dependencies section 3.1 gives each: none of them references Microsoft.Extensions.Hosting.
     /// </summary>
     [Theory]
-    [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions")]
+    [InlineData("D2Dotnet.Automation", "Microsoft.Extensions.Logging.Abstractions,WolverineFx")]
     [InlineData("D2Dotnet.Automation.Windows", "Microsoft.Extensions.DependencyInjection.Abstractions")]
     // (The commands' bus, Wolverine, and the compiler of its handlers' code: .claude/rules/actions-as-commands.md.)
     [InlineData("D2Dotnet.Extensions.DependencyInjection",

@@ -139,10 +139,10 @@ public sealed class DiagnosticsTests
     }
 
     [Fact]
-    public void The_registered_log_publishes_the_line_and_notes_its_time()
+    public async Task The_registered_log_publishes_the_line_and_notes_its_time()
     {
         // (Stage 69, step 21: the SampleBot's Bot.Log went; its lines are the provider's ActivityLog's.)
-        using var provider = new ServiceCollection().AddD2Automation().BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddD2Automation().BuildServiceProvider();
         var seen = new List<string>();
         using var subscription = provider.GetRequiredService<AutomationEventBus>().Subscribe<LogWritten>(e => seen.Add(e.Message));
         var before = DateTime.UtcNow;
@@ -152,7 +152,7 @@ public sealed class DiagnosticsTests
     }
 
     [Fact]
-    public void AddD2Automation_keeps_what_was_registered_and_adds_the_rest()
+    public async Task AddD2Automation_keeps_what_was_registered_and_adds_the_rest()
     {
         var folder = new DataFolder(Path.Combine(Path.GetTempPath(), "D2Dotnet-di", Guid.NewGuid().ToString("N")));
         var (reporter, inputs) = (new ActivityReporter(), new InputStats());
@@ -161,7 +161,7 @@ public sealed class DiagnosticsTests
             .AddSingleton(inputs)
             .AddSingleton(folder)
             .AddD2Automation();
-        using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         Assert.Same(reporter, provider.GetRequiredService<IActivityReporter>());
         Assert.Same(inputs, provider.GetRequiredService<InputStats>());
         Assert.Same(provider.GetRequiredService<AutomationEventBus>(), provider.GetRequiredService<IAutomationEvents>());

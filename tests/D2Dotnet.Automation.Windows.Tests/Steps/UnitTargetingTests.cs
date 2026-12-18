@@ -18,33 +18,33 @@ public sealed class UnitTargetingTests
     private static readonly Lazy<GameWindow> Window = new(HiddenWindow);
 
     [Fact]
-    public void With_a_hook_ScreenSearchTargeter_cannot_be_resolved()
+    public async Task With_a_hook_ScreenSearchTargeter_cannot_be_resolved()
     {
         var hook = new FakeHook();
         var services = new ServiceCollection().AddWindowsGameInput(hook, hook);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(ScreenSearchTargeter));
         Assert.DoesNotContain(services, d => d.ImplementationType == typeof(ScreenSearchTargeter));
         Assert.Contains(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<ScreenSearchTargeter>());
         Assert.NotNull(provider.GetService<IInputHook>());
         Assert.Same(hook, provider.GetService<IProcessMemoryWriter>());
     }
 
     [Fact]
-    public void Without_a_hook_only_the_screen_search_is_registered()
+    public async Task Without_a_hook_only_the_screen_search_is_registered()
     {
         var services = new ServiceCollection().AddWindowsGameInput(hook: null, memory: null);
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(MemoryUnitTargeter));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IInputHook));
         Assert.DoesNotContain(services, d => d.ServiceType == typeof(IProcessMemoryWriter));
         Assert.Contains(services, d => d.ServiceType == typeof(ScreenSearchTargeter));
-        using var provider = services.BuildServiceProvider();
+        await using var provider = services.BuildServiceProvider();
         Assert.Null(provider.GetService<MemoryUnitTargeter>());
     }
 
     [GoldenFact]
-    public void The_registered_targeter_is_the_memory_one_with_a_hook_and_the_screen_one_without()
+    public async Task The_registered_targeter_is_the_memory_one_with_a_hook_and_the_screen_one_without()
     {
         foreach (var hooked in new[] { true, false })
         {
@@ -56,7 +56,7 @@ public sealed class UnitTargetingTests
                 .AddSingleton<IGameClock>(new GameClock())
                 .AddSingleton<ILearnedClickStore>(new MemoryClickStore())
                 .AddWindowsGameInput(hook, hook, _ => () => new Point(100, 100));
-            using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
+            await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
             var targeter = provider.GetRequiredService<IUnitTargeter>();
             if (hooked)
             {

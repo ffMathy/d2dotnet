@@ -231,9 +231,9 @@ public sealed class SorceressProfileTests
         new() { Name = name, Class = characterClass };
 
     [Fact]
-    public void A_game_scope_holds_her_class_difficulty_seed_and_profile()
+    public async Task A_game_scope_holds_her_class_difficulty_seed_and_profile()
     {
-        using var container = Container();
+        await using var container = Container();
         var factory = container.GetRequiredService<GameScopeFactory>();
         using var scope = factory.Create(0x1234, Player(CharacterClass.Sorceress, "Fira"), Difficulty.Nightmare);
         Assert.Equal("Fira", scope.Character.Name);
@@ -247,9 +247,9 @@ public sealed class SorceressProfileTests
     }
 
     [Fact]
-    public void Each_game_has_its_own_scope_and_character()
+    public async Task Each_game_has_its_own_scope_and_character()
     {
-        using var container = Container(s => s.AddCharacterProfile(Sorceress with { Build = "Test build" }));
+        await using var container = Container(s => s.AddCharacterProfile(Sorceress with { Build = "Test build" }));
         var factory = container.GetRequiredService<GameScopeFactory>();
         using var first = factory.Create(1, Player(CharacterClass.Sorceress), Difficulty.Normal);
         // (Stage 46: a Druid, as the Barbarian has a build of his own since; stage 48: an Assassin, as the Druid has one;
@@ -273,9 +273,9 @@ public sealed class SorceressProfileTests
     }
 
     [Fact]
-    public void The_profile_is_not_resolved_outside_a_game_scope()
+    public async Task The_profile_is_not_resolved_outside_a_game_scope()
     {
-        using var container = Container();
+        await using var container = Container();
         // ValidateScopes: a scoped service from the root provider throws.
         Assert.Throws<InvalidOperationException>(() => container.GetRequiredService<CharacterProfile>());
     }

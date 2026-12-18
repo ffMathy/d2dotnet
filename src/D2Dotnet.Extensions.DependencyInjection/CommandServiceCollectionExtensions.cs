@@ -2,7 +2,6 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Steps.Commands;
-using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Town;
 using JasperFx.CodeGeneration;
 using JasperFx.RuntimeCompiler;
@@ -17,17 +16,17 @@ using Wolverine.Runtime;
 namespace D2Dotnet.Extensions.DependencyInjection;
 
 /// <summary>
-/// The commands' bus (<see cref="ICommands"/>): Wolverine in-process, in its mediator mode, with the middleware of the
-/// markers (<see cref="ITellsPanel"/>, <see cref="ITimed"/>, <see cref="IInTown"/>, <see cref="IOutOfTown"/>,
-/// <see cref="IProven"/>, <see cref="ILeavesTidy"/>, <see cref="INeedsStash"/>) applied to every command that has them, and
-/// <see cref="CommandRuns"/> round each send.
+/// The commands' bus: Wolverine in-process, in its mediator mode, its own <see cref="IMessageBus"/> the one the library
+/// sends with, and the middleware of the markers (<see cref="ITellsPanel"/>, <see cref="ITimed"/>, <see cref="IInTown"/>,
+/// <see cref="IOutOfTown"/>, <see cref="IProven"/>, <see cref="ILeavesTidy"/>, <see cref="INeedsStash"/>) applied to every
+/// command that has them.
 /// </summary>
 public static class CommandServiceCollectionExtensions
 {
     /// <summary>
     /// Registers the bus: the handlers of D2Dotnet.Automation and of <paramref name="assemblies"/>, the middleware of the
     /// markers. <c>AddD2Automation</c> calls it; a second call adds nothing (to take handlers of more assemblies, call it
-    /// first). The bus starts on the first command sent, or by <see cref="StartCommandsAsync"/>.
+    /// first). The host starts the bus once, by <see cref="StartCommandsAsync"/>, before the first command.
     /// </summary>
     /// <remarks>Once it has started, the bus stops only asynchronously, so the provider is disposed with <c>await using</c>
     /// (DisposeAsync): a plain <c>using</c> throws when it ends.</remarks>
@@ -39,12 +38,12 @@ public static class CommandServiceCollectionExtensions
     {
         ArgumentNullException.ThrowIfNull(services);
         // (Once: AddD2Automation registers it, and the bus is made once.)
-        if (services.Any(d => d.ServiceType == typeof(WolverineCommands)))
+        if (services.Any(d => d.ServiceType == typeof(CommandsStarted)))
             return services;
         // (Wolverine reads the application's name and folder from the host's environment; the game's provider has no host.)
         services.TryAddSingleton<IHostEnvironment>(new HostingEnvironment
         {
-            ApplicationName = typeof(ICommands).Assembly.GetName().Name!,
+            ApplicationName = typeof(ITellsPanel).Assembly.GetName().Name!,
             EnvironmentName = Environments.Development,
             ContentRootPath = AppContext.BaseDirectory,
             ContentRootFileProvider = new NullFileProvider(),
@@ -53,7 +52,7 @@ public static class CommandServiceCollectionExtensions
         services.AddRuntimeCompilation();
         services.AddWolverine(options =>
         {
-            options.ApplicationAssembly = typeof(ICommands).Assembly;
+            options.ApplicationAssembly = typeof(ITellsPanel).Assembly;
             foreach (var assembly in assemblies)
                 options.Discovery.IncludeAssembly(assembly);
             options.Durability.Mode = DurabilityMode.MediatorOnly;
@@ -68,64 +67,33 @@ public static class CommandServiceCollectionExtensions
             options.Policies.ForMessagesOfType<ILeavesTidy>().AddMiddleware(typeof(TidyMiddleware));
             options.Policies.ForMessagesOfType<INeedsStash>().AddMiddleware(typeof(StashMiddleware));
         });
-        services.TryAddSingleton<WolverineCommands>();
-        services.TryAddSingleton<ICommands>(sp => sp.GetRequiredService<WolverineCommands>());
+        // Wolverine's own bus, held by the game's roles, which are singletons: Wolverine registers IMessageBus per scope, and
+        // its MessageBus over the runtime is the form for one held long (in mediator mode each InvokeAsync makes its own
+        // context). The runtime it is made over is disposed only asynchronously: a provider that made it is disposed with
+        // await using.
+        services.RemoveAll<IMessageBus>();
+        services.AddSingleton<IMessageBus>(sp => new MessageBus(sp.GetRequiredService<IWolverineRuntime>()));
+        services.AddSingleton<CommandsStarted>();
         return services;
     }
 
-    /// <summary>Starts the bus registered by <see cref="AddCommands"/> (its handlers found, their code made) ahead of the first send, which would otherwise start it.</summary>
+    /// <summary>Starts the bus registered by <see cref="AddCommands"/> (its handlers found, their code made); once, before the first command.</summary>
     /// <param name="provider">The provider built with it.</param>
     /// <param name="cancellationToken">The host's token.</param>
     public static async Task StartCommandsAsync(this IServiceProvider provider, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(provider);
-        await provider.GetRequiredService<WolverineCommands>().StartAsync(cancellationToken).ConfigureAwait(false);
+        var started = provider.GetRequiredService<CommandsStarted>();
+        if (started.Value)
+            return;
+        foreach (var hosted in provider.GetServices<IHostedService>())
+            await hosted.StartAsync(cancellationToken).ConfigureAwait(false);
+        started.Value = true;
     }
 
-    // The bus, sent to in the sender's flow (InvokeAsync: no queue), so the step's scope and an interrupt go with it; the
-    // break-off and the retries round each send (CommandRuns). Started on the first send when nobody started it before; the
-    // runtime is asked for only then, so a provider whose bus never sent is disposed as any other (the runtime is disposed
-    // only asynchronously).
-    private sealed class WolverineCommands(IServiceProvider services, StepScope scope) : ICommands
+    // Whether the bus has started (its hosted services run once per provider).
+    private sealed class CommandsStarted
     {
-        private IWolverineRuntime Runtime => services.GetRequiredService<IWolverineRuntime>();
-
-        private readonly SemaphoreSlim _starting = new(1, 1);
-        private volatile bool _started;
-
-        public async Task<T> SendAsync<T>(object command, CancellationToken cancellationToken = default)
-        {
-            await StartAsync(cancellationToken).ConfigureAwait(false);
-            return await CommandRuns.RunAsync(command, ct => new MessageBus(Runtime).InvokeAsync<T>(command, ct), scope, cancellationToken).ConfigureAwait(false);
-        }
-
-        public async Task DoAsync(object command, CancellationToken cancellationToken = default)
-        {
-            await StartAsync(cancellationToken).ConfigureAwait(false);
-            await CommandRuns.RunAsync(command, async ct =>
-            {
-                await new MessageBus(Runtime).InvokeAsync(command, ct).ConfigureAwait(false);
-                return Done.Value;
-            }, scope, cancellationToken).ConfigureAwait(false);
-        }
-
-        public async Task StartAsync(CancellationToken cancellationToken)
-        {
-            if (_started)
-                return;
-            await _starting.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                if (_started)
-                    return;
-                foreach (var hosted in services.GetServices<IHostedService>())
-                    await hosted.StartAsync(cancellationToken).ConfigureAwait(false);
-                _started = true;
-            }
-            finally
-            {
-                _starting.Release();
-            }
-        }
+        public bool Value { get; set; }
     }
 }

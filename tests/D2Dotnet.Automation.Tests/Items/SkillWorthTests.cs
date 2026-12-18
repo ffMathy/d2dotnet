@@ -59,9 +59,9 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     }
 
     [GoldenFact]
-    public void She_wants_a_Leaf_again_by_herself()
+    public async Task She_wants_a_Leaf_again_by_herself()
     {
-        using var host = Host(out _, out _);
+        await using var host = Host(out _, out _);
         var planner = host.GetRequiredService<RunewordPlanner>();
         Assert.Contains(planner.Wanted(), p => p is { Runeword.Name: "Leaf", ForMercenary: false, Gain: > 30 });
         // In a staff the shops can have, too.
@@ -70,9 +70,9 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     /// <summary>The weighing of every base for every runeword, with her 110 runes: by the memory it takes, which no other program on the machine changes.</summary>
     [GoldenFact]
-    public void The_runeword_bases_are_weighed_each_once()
+    public async Task The_runeword_bases_are_weighed_each_once()
     {
-        using var host = Host(out _, out var clock);
+        await using var host = Host(out _, out var clock);
         var planner = host.GetRequiredService<RunewordPlanner>();
         var wanted = planner.Wanted();
         Assert.NotEmpty(planner.WantedAmong(Sold));
@@ -114,7 +114,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
 
     /// <summary>12:23 on 14 December 2026: 27,000 gold, a Spirit worth +239, and no round of the shops, with not a word of it.</summary>
     [GoldenFact]
-    public void A_base_costs_what_its_kind_costs_and_her_gold_is_asked_for_when_it_does_not_reach()
+    public async Task A_base_costs_what_its_kind_costs_and_her_gold_is_asked_for_when_it_does_not_reach()
     {
         // (Prices paid in the runs' logs: 1,762 for a Gnarled Staff, 1,760 for a Spetum, 2,990 for a Full Helm; 5,000 for a staff with skills.)
         Assert.InRange(BasePrices.AtMost(Data.FindItem("cst")!), 5_000, 7_000);
@@ -122,7 +122,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.InRange(BasePrices.AtMost(Data.FindItem("bsd")!), 1_029, 4_000);
         Assert.Equal((800, 23_900), (BasePrices.Worth(8), BasePrices.Worth(239)));
 
-        using var host = Host(out _, out _);
+        await using var host = Host(out _, out _);
         var hunter = host.GetRequiredService<BaseHunter>();
         MonsterId[] vendors = [MonsterId.Charsi, MonsterId.Akara, MonsterId.Fara, MonsterId.Drognan, MonsterId.Elzix, MonsterId.Hratli, MonsterId.Halbu];
         Assert.Contains(hunter.Round(vendors, gold: 27_000).Asked.Values.SelectMany(k => k), k => k.EndsWith("for Spirit", StringComparison.Ordinal) || k.EndsWith("for Leaf", StringComparison.Ordinal));
@@ -132,7 +132,7 @@ public sealed class SkillWorthTests(Xunit.Abstractions.ITestOutputHelper output)
     [GoldenFact]
     public async Task Gold_is_farmed_for_a_base_she_cannot_pay()
     {
-        using var host = Host(out var game, out _, s => s.AddSingleton<IActMap>(new LutGholein()).AddSingleton<IWaypointRegistry>(new Acts()));
+        await using var host = Host(out var game, out _, s => s.AddSingleton<IActMap>(new LutGholein()).AddSingleton<IWaypointRegistry>(new Acts()));
         game.Inventory = game.Inventory with { Gold = 1_500 };
         var (hunter, funds) = (host.GetRequiredService<BaseHunter>(), host.GetRequiredService<IFundsRequests>());
         var kept = hunter.GoldKept();

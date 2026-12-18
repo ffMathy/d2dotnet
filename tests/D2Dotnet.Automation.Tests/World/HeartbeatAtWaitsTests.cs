@@ -420,13 +420,13 @@ public sealed partial class HeartbeatTests
     }
 
     [Fact]
-    public void AddD2Automation_ClockLeavesTheBeatOff_AndTakesTheRegisteredOptions()
+    public async Task AddD2Automation_ClockLeavesTheBeatOff_AndTakesTheRegisteredOptions()
     {
-        using (var plain = new ServiceCollection().AddD2Automation().BuildServiceProvider())
+        await using (var plain = new ServiceCollection().AddD2Automation().BuildServiceProvider())
             Assert.False(plain.GetRequiredService<GameClock>().Options.BeatOnWait);
 
         var on = new ClockOptions { BeatOnWait = true };
-        using var provider = new ServiceCollection().AddSingleton(on).AddD2Automation().BuildServiceProvider();
+        await using var provider = new ServiceCollection().AddSingleton(on).AddD2Automation().BuildServiceProvider();
         Assert.Same(on, provider.GetRequiredService<GameClock>().Options);
     }
 

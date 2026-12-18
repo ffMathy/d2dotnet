@@ -1224,9 +1224,9 @@ public sealed class LevellingFundsFarmingTests
     // ---- Registered (stage 69, step 17) ----
 
     [Fact]
-    public void The_funds_requests_and_the_area_memory_are_the_provider_s_one_a_process()
+    public async Task The_funds_requests_and_the_area_memory_are_the_provider_s_one_a_process()
     {
-        using var services = new ServiceCollection().AddSingleton<IAreaDifficultyStore>(new MemoryStore()).AddD2Automation().BuildServiceProvider();
+        await using var services = new ServiceCollection().AddSingleton<IAreaDifficultyStore>(new MemoryStore()).AddD2Automation().BuildServiceProvider();
         var funds = services.GetRequiredService<FundsRequests>();
         Assert.Same(funds, services.GetRequiredService<IFundsRequests>());
         Assert.Same(funds, services.GetRequiredService<IGoldRequests>());

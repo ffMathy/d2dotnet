@@ -341,9 +341,9 @@ public sealed class TownRoutineTests
 
     // Stage 69 (step 18): the state was the bot's routine's own, and the services read it there.
     [Fact]
-    public void The_mercenary_s_state_is_the_provider_s_one_shared_by_the_visits_and_the_services()
+    public async Task The_mercenary_s_state_is_the_provider_s_one_shared_by_the_visits_and_the_services()
     {
-        using var services = new ServiceCollection().AddD2Automation().BuildServiceProvider();
+        await using var services = new ServiceCollection().AddD2Automation().BuildServiceProvider();
         Assert.Same(services.GetRequiredService<TownVisitState>(), services.GetRequiredService<MercenaryState>());
     }
 }

@@ -29,37 +29,24 @@ public interface ILeavesTidy;
 /// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="INeedsStash"/></example>
 public interface INeedsStash;
 
-/// <summary>
-/// A command that is broken off when its rule says so: it runs in a run of its own of the step scope, every checkpoint inside
-/// asks <see cref="BreakOff"/>, and a break-off ends it with <see cref="BrokenOff"/>.
-/// </summary>
-/// <typeparam name="T">What the command gives.</typeparam>
-/// <remarks>Run round the send by <see cref="CommandRuns"/>. No default: a command implements it.</remarks>
-/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IBreakable"/></example>
-public interface IBreakable<out T>
-{
-    /// <summary>Why it must stop now, or null to go on.</summary>
-    string? BreakOff();
-
-    /// <summary>What it gives when broken off for <paramref name="why"/>.</summary>
-    /// <param name="why">The rule's reason.</param>
-    T BrokenOff(string why);
-}
-
-/// <summary>A command the game may not take at once (a click refused): sent again until its result shows it was taken.</summary>
-/// <typeparam name="T">What the command gives.</typeparam>
-/// <remarks>Run round the send by <see cref="CommandRuns"/>. No default: a command implements it.</remarks>
-/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IRetried"/></example>
-public interface IRetried<in T>
-{
-    /// <summary>How many times it is sent at most.</summary>
-    int MostAttempts { get; }
-
-    /// <summary>Whether <paramref name="result"/> shows the game took it.</summary>
-    /// <param name="result">What one send gave.</param>
-    bool Taken(T result);
-}
-
 /// <summary>Thrown when a command is refused before it runs: she is not where it needs her.</summary>
 /// <param name="why">Why, in a player's words.</param>
 public sealed class CommandRefusedException(string why) : InvalidOperationException(why);
+
+/// <summary>A command that is a task of the panel's tree while it runs: its words, as a player says them.</summary>
+/// <remarks>Its middleware, <see cref="CommandMiddleware.TaskTree"/>, opens the task before the handler and closes it after, however it ends. No default: a command implements it.</remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="ITellsPanel"/></example>
+public interface ITellsPanel
+{
+    /// <summary>What she does, in a player's words ("opening the stash").</summary>
+    string Doing { get; }
+}
+
+/// <summary>A command whose time is measured: one that takes longer than its budget says so in the log, with its words.</summary>
+/// <remarks>Its middleware, <see cref="CommandMiddleware.Timing"/>, measures the handler and its middleware inside. No default: a command implements it.</remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="ITimed"/></example>
+public interface ITimed
+{
+    /// <summary>How long it may take before it is called slow.</summary>
+    TimeSpan Budget { get; }
+}
