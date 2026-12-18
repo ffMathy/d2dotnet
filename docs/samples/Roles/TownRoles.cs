@@ -38,6 +38,11 @@ internal static class TownRoles
     }
     #endregion
 
+    #region IBeltUse
+    // Told of the belt as it came back, when the plan learns from it: what it changed, or nothing.
+    public static string? Learned(IRestockPlan plan, Belt belt) => (plan as IBeltUse)?.Observe(belt);
+    #endregion
+
     #region ITownHealer
     public static Task HealAsync(ITownHealer healer, CancellationToken cancellationToken) =>
         healer.HealInTownAsync(below: 80, cancellationToken);
