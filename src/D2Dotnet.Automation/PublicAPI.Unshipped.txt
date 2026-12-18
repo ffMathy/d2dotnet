@@ -2701,3 +2701,5 @@ D2Dotnet.Automation.Quests.Act3.MephistoMoatTactic.FightAtTheMoat(D2Dotnet.Autom
 D2Dotnet.Automation.Quests.Act5.AncientsTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.Act5.BaalWavesTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.PlainBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Combat.PortalFirstBossTactic.Fight(D2Dotnet.Automation.Combat.BossContext! context, System.Runtime.CompilerServices.StrongBox<bool>! killed) -> D2Dotnet.Automation.Steps.Routines.Routine!

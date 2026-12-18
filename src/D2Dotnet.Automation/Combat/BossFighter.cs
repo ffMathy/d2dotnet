@@ -136,7 +136,7 @@ public sealed class BossFighter : IBossFightSteps
 }
 
 /// <summary>Every boss: found, walked up to, fought until dead (Boss.Fight).</summary>
-public sealed class PlainBossTactic : IBossTactic
+public sealed class PlainBossTactic : IBossTacticSteps
 {
     private readonly BossRounds _rounds;
 
@@ -183,10 +183,13 @@ public sealed class PlainBossTactic : IBossTactic
     public bool CanUse(BossContext context) => true;
 
     /// <inheritdoc/>
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => BossRounds.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Fight(BossContext context, StrongBox<bool> killed)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.FightAsync(context, whenFound: null, cancellationToken);
+        return _rounds.Fight(context, whenFound: null, killed);
     }
 }
 
@@ -194,7 +197,7 @@ public sealed class PlainBossTactic : IBossTactic
 /// A boss in an act boss's level (Duriel's, the Council's...): the plain fight, with a town portal opened where the boss is
 /// first seen, out of its reach, to walk into when life runs low and come back with the boss still hurt.
 /// </summary>
-public sealed class PortalFirstBossTactic : IBossTactic
+public sealed class PortalFirstBossTactic : IBossTacticSteps
 {
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
@@ -237,17 +240,20 @@ public sealed class PortalFirstBossTactic : IBossTactic
 
     /// <inheritdoc/>
     // (Stage 63: the portal opened where the boss is first seen is awaited, as the town portal is asynchronous.)
-    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default)
+    public Task<bool> FightAsync(BossContext context, CancellationToken cancellationToken = default) => BossRounds.RunAsync(this, context, cancellationToken);
+
+    /// <inheritdoc/>
+    public Routine Fight(BossContext context, StrongBox<bool> killed)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return _rounds.FightAsync(context, whenFound: async token =>
+        return _rounds.Fight(context, whenFound: async token =>
         {
             // In an act boss's level: a way out left standing first (as for Duriel and the High Council), to
             // walk into when life runs low and come back with the boss still hurt; opened here, where the boss
             // is first seen, out of his reach (one cast beside Mephisto had her die on the way to it).
             if (await _portals.OpenPortalHereAsync(token).ConfigureAwait(false))
                 CombatLog.Line(_logger, $"A town portal standing for the fight with {context.Name}.");
-        }, cancellationToken);
+        }, killed);
     }
 }
 
@@ -289,7 +295,23 @@ internal sealed class BossRounds
 
     private void Log(string line) => CombatLog.Line(_logger, line);
 
-    public async Task<bool> FightAsync(BossContext context, Func<CancellationToken, Task>? whenFound, CancellationToken cancellationToken)
+    public Routine Fight(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        ArgumentNullException.ThrowIfNull(killed);
+        return ct => FightCore(context, whenFound, killed, ct);
+    }
+
+    // The Task form of a tactic's fight, for a caller outside a routine: run on a runner of its own (no panel steps).
+    public static async Task<bool> RunAsync(IBossTacticSteps tactic, BossContext context, CancellationToken cancellationToken)
+    {
+        var killed = new StrongBox<bool>();
+        await new RoutineRunner().RunAsync(tactic.Fight(context, killed), cancellationToken: cancellationToken).ConfigureAwait(false);
+        return killed.Value;
+    }
+
+    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
@@ -342,7 +364,8 @@ internal sealed class BossRounds
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
                     var lifeBefore = guard.LifePercent;
                     var fightBegan = _clock.Time.GetUtcNow();
-                    await _monsterFight.FightAsync(guard.Id, seconds: 12, cancellationToken: cancellationToken).ConfigureAwait(false);
+                    await foreach (var mark in Fights.With(_monsterFight, guard.Id, seconds: 12)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
                     if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == guard.Id) is { IsEnemy: true } after && after.LifePercent >= lifeBefore)
                     {
                         unhurt.Add(guard.Id);
@@ -393,9 +416,9 @@ internal sealed class BossRounds
                             continue;
                     }
 
-                    await _walker.WalkToAsync(_grid.GridHere(), found.Position, arriveWithin: 20, fight: true,
-                        // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
-                        until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), cancellationToken: cancellationToken).ConfigureAwait(false);
+                    // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
+                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), found.Position, 20, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), what: name)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                        yield return mark;
                     continue;
                 }
 
@@ -410,14 +433,17 @@ internal sealed class BossRounds
                         continue;
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
                     _proof.Proof($"{name} immune", true);
-                    return false;
+                    yield break;
                 }
 
-                await _monsterFight.FightAsync(found.Id, seconds: 120, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Fights.With(_monsterFight, found.Id, seconds: 120)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+
+                    yield return mark;
             }
             else if (lastSeen is { } spot)
             {
-                await _walker.WalkToAsync(_grid.GridHere(), spot, arriveWithin: 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Walks.To(_walker, _grid.GridHere(), spot, 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), what: $"where {name} was last seen")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }
@@ -431,9 +457,9 @@ internal sealed class BossRounds
         if (lastSeen is null)
         {
             Log($"{name} was not seen.");
-            return false;
+            yield break;
         }
 
-        return _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
+        killed.Value = _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;
     }
 }
