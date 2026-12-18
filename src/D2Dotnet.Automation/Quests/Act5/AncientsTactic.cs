@@ -98,7 +98,7 @@ public sealed class AncientsTactic : IBossTacticSteps
             if (bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0)
                     .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
             {
-                await _steps.PullAsync(BossFights.Of(bot.Bosses, m => m.Id == ancient.Id, bot.NameOf(ancient.Class), new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+                await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == ancient.Id, bot.NameOf(ancient.Class)), cancellationToken).ConfigureAwait(false);
             }
             if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(3))
                 idleSince = clock.Time.GetUtcNow();

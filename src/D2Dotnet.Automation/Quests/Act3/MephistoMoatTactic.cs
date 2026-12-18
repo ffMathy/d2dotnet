@@ -187,7 +187,7 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
         {
             if (bot.Player().Position.DistanceTo(Stand) > 3)
                 await MoveToAsync(Stand, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await _steps.PullAsync(Fights.With(_services.Acts.MonsterFight, him.Id, seconds: 60), cancellationToken).ConfigureAwait(false);
+            await _services.Bus.InvokeAsync(new Combat.FightMonster(him.Id, Seconds: 60), cancellationToken).ConfigureAwait(false);
         }
 
         outcome.Value = MoatOutcome.Fought;

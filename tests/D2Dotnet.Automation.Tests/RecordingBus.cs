@@ -42,7 +42,7 @@ internal static class RecordingBus
         // where the objects' use has no touch of its own.)
         if (command is Automation.Navigation.ActivateWaypoint { Force: false })
             command = new Automation.Navigation.ActivateWaypointHere();
-        if (command is Automation.Interaction.TouchObject touch && !fakes.Any(f => Find(Unlazy(f), "TouchObjectAsync", 3) is not null))
+        if (command is Automation.Interaction.TouchObject touch && !fakes.Any(f => Find(Unlazy(f), "TouchObjectAsync", [touch.Object, touch.Until, CancellationToken.None]) is not null))
             command = new Automation.Interaction.UseObject(touch.Object, touch.Until);
         var name = Methods.TryGetValue(command.GetType().Name, out var known) ? known
             : throw new InvalidOperationException($"No fake takes {command}.");
@@ -51,7 +51,7 @@ internal static class RecordingBus
             ? [go.Target, go.ArriveWithin, go.Until, cancellationToken]
             : [.. Values(command), cancellationToken];
         foreach (var fake in fakes.Select(Unlazy))
-            if (Find(fake, name, arguments.Length) is { } method)
+            if (Find(fake, name, arguments) is { } method)
                 // (A fake's throw reaches the sender as itself, as a handler's would.)
                 return method.Invoke(fake, BindingFlags.DoNotWrapExceptions, null, arguments, null);
         throw new InvalidOperationException($"No fake has {name} for {command}.");
@@ -62,11 +62,14 @@ internal static class RecordingBus
         fake.GetType() is { IsGenericType: true } type && type.GetGenericTypeDefinition() == typeof(Lazy<>)
             ? type.GetProperty(nameof(Lazy<object>.Value))!.GetValue(fake)! : fake;
 
-    // The fake's method of that name taking so many arguments, the token last: its own or one of its interfaces'.
-    private static MethodInfo? Find(object fake, string name, int arguments) =>
+    // The fake's method of that name that takes these arguments, the token last: its own or one of its interfaces'. (Two of one
+    // name and length, the fight of a monster and of a boss, told apart by what they take.)
+    private static MethodInfo? Find(object fake, string name, object?[] arguments) =>
         fake.GetType().GetMethods().Concat(fake.GetType().GetInterfaces().SelectMany(i => i.GetMethods()))
-            .FirstOrDefault(m => m.Name == name && m.GetParameters().Length == arguments
-                                 && m.GetParameters()[^1].ParameterType == typeof(CancellationToken));
+            .FirstOrDefault(m => m.Name == name && m.GetParameters() is var parameters && parameters.Length == arguments.Length
+                                 && parameters[^1].ParameterType == typeof(CancellationToken)
+                                 && parameters.Zip(arguments).All(p => p.Second is null ? !p.First.ParameterType.IsValueType || Nullable.GetUnderlyingType(p.First.ParameterType) is not null
+                                     : p.First.ParameterType.IsInstanceOfType(p.Second)));
 
     /// <summary>Each command's method before it was a command, by the command's name.</summary>
     public static IReadOnlyDictionary<string, string> Methods { get; } = new Dictionary<string, string>
@@ -89,6 +92,9 @@ internal static class RecordingBus
         ["ActivateWaypoint"] = "ActivateWaypointAsync",
         ["ActivateWaypointHere"] = "ActivateWaypointHereAsync",
         ["ExploreLevel"] = "ExploreAsync",
+        ["FightMonster"] = "FightAsync",
+        ["ClearAround"] = "FightNearbyAsync",
+        ["FightBoss"] = "FightAsync",
     };
 
     // A record's values in the order of its primary constructor (the one whose parameters are all its properties).

@@ -63,7 +63,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         // Hephasto guards the forge; his hammer falls with him.
         for (var round = 0; round < 4 && !bot.HasItem(ItemId.HellforgeHammer); round++)
         {
-            await Services.Runner.Scope.PullAsync(BossFights.Of(bot.Bosses, m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto", new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
+            await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.IsEnemy && m.Class == MonsterId.Hephasto, "Hephasto"), cancellationToken).ConfigureAwait(false);
             await Services.Runner.Scope.PullAsync(bot.FightNearby(30), cancellationToken).ConfigureAwait(false);
             await Services.Runner.Scope.PullAsync(bot.PickUp(30), cancellationToken).ConfigureAwait(false);
         }
@@ -135,7 +135,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
     {
         var bot = Services;
         for (var round = 0; round < 4 && bot.Enemies(bot.Player().Position, Clear).Any(); round++)
-            await bot.FightNearbyAsync(Clear, cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.Bus.InvokeAsync(new Combat.ClearAround(Clear), cancellationToken).ConfigureAwait(false);
         if (bot.Player().LifePercent is { } life && life < LifeWanted)
             throw new NeedTownException($"life at {life}% before the Hellforge is smashed: healed first, for its reward");
         await bot.TopUpManaAsync(50, cancellationToken: cancellationToken).ConfigureAwait(false);

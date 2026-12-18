@@ -33,7 +33,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     private readonly MonsterQueries _monsters;
     private readonly SurvivalCheck _check;
     private readonly PotionDrinker _drinker;
-    private readonly Func<INearbyFight> _clearer;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly Func<MainPlayer> _player;
     private readonly ILogger _logger;
 
@@ -46,11 +46,11 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
     /// <param name="monsters">The monsters near her.</param>
     /// <param name="check">The survival check.</param>
     /// <param name="drinker">The mana potions of a top-up.</param>
-    /// <param name="clearer">The fight with the monsters near her (made on first use).</param>
+    /// <param name="bus">The commands' bus: the fight with the monsters near her.</param>
     /// <param name="player">Her, read anew.</param>
     /// <param name="logger">Where its lines go.</param>
     public FieldUpkeep(GameReader reader, IGameClock clock, IActivityReporter reporter, TownTripCheck townTrips, MercenaryTender mercenary,
-        MonsterQueries monsters, SurvivalCheck check, PotionDrinker drinker, Func<INearbyFight> clearer, Func<MainPlayer> player,
+        MonsterQueries monsters, SurvivalCheck check, PotionDrinker drinker, Wolverine.IMessageBus bus, Func<MainPlayer> player,
         ILogger<FieldUpkeep>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
@@ -61,10 +61,10 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(check);
         ArgumentNullException.ThrowIfNull(drinker);
-        ArgumentNullException.ThrowIfNull(clearer);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(player);
         (_reader, _clock, _reporter, _townTrips, _mercenary, _monsters) = (reader, clock, reporter, townTrips, mercenary, monsters);
-        (_check, _drinker, _clearer, _player) = (check, drinker, clearer, player);
+        (_check, _drinker, _bus, _player) = (check, drinker, bus, player);
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
@@ -117,7 +117,7 @@ public sealed partial class FieldUpkeep : IFieldUpkeep, IManaTopUp
             // the mercenary dead, then she at 33%.)
             var stays = StaysForMana(near, m => _monsters.IsImmune(player, m));
             if (stays && Threats.Disturbed(_monsters, player, 15))
-                await _clearer().FightNearbyAsync(15, Threats is null ? null : static _ => true, cancellationToken: cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(15, Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
             else if (DateTime.UtcNow - _drinker.LastMana >= TimeSpan.FromSeconds(3))
             {
                 _drinker.ManaAsked(DateTime.UtcNow);

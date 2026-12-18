@@ -428,9 +428,9 @@ public sealed class QuestShapesTests
 
         await services.Bus.InvokeAsync(new WalkTo(services.Grid.GridHere(), new Point(1010, 1000), ArriveWithin: 2, Fight: false));
         await services.Bus.InvokeAsync<bool>(new UseObject(ObjectId.CagedWussie, Only: new UnitId(9)));
-        await services.FightAsync(new UnitId(7), seconds: 60);
-        await services.FightNearbyAsync(40, m => m.Class != MonsterId.BaalThrone);
-        await services.FightNearbyAsync(40);
+        await services.Bus.InvokeAsync(new D2Dotnet.Automation.Combat.FightMonster(new UnitId(7), Seconds: 60));
+        await services.Bus.InvokeAsync(new D2Dotnet.Automation.Combat.ClearAround(40, m => m.Class != MonsterId.BaalThrone));
+        await services.Bus.InvokeAsync(new D2Dotnet.Automation.Combat.ClearAround(40));
         await services.Bus.InvokeAsync<bool>(new ActivateWaypoint(Force: true));
         await services.OpenPortalHereAsync();
         await services.OpenInventoryAsync();
@@ -475,7 +475,7 @@ public sealed class QuestShapesTests
         await services.Bus.InvokeAsync(new WalkTo(services.Grid.GridHere(), new Point(1010, 1000), 5, Fight: true));
         await services.Bus.InvokeAsync(new GoTo(new Point(1020, 1000), 6));
         await services.Bus.InvokeAsync(new ExploreLevel());
-        await services.FightNearbyAsync(20);
+        await services.Bus.InvokeAsync(new D2Dotnet.Automation.Combat.ClearAround(20));
         await services.Bus.InvokeAsync(new PickUpNearby(15));
         services.KeepQuestItem(ItemId.HoradricCube);
         await services.Bus.InvokeAsync<bool>(new TalkTo(MonsterId.Akara, 3));

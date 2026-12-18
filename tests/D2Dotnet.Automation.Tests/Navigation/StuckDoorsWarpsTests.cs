@@ -388,7 +388,7 @@ public sealed class StuckDoorsWarpsTests
         var f = new Fixture();
         var explorer = new LevelExplorer(f.Movement.Heart, f.Movement.Monsters, f.Navigation, new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(f.Navigation),
             new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("No repairs trip here.")),
-            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(f.Walk), RecordingBus.Over(f.Walker), f.Clock);
+            RecordingBus.Over(f.Walker, f.Walk), f.Clock);
         explorer.NotePassing(new Point(1, 1));
         Assert.False(explorer.Exploring);
     }

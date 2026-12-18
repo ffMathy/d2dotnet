@@ -49,8 +49,7 @@ public sealed class MercenaryBossFight
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly IMonsterFight _monsterFight;
-    private readonly IWalker _walker;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly ICharacterProfileProvider _profiles;
     private readonly IActivityReporter _reporter;
     private readonly IGameClock _clock;
@@ -62,25 +61,23 @@ public sealed class MercenaryBossFight
     /// <param name="monsters">Which monsters she cannot hurt.</param>
     /// <param name="player">Her, read afresh at a safe point (her potions and the mercenary's).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="monsterFight">The fight of one monster (the boss's guards).</param>
-    /// <param name="walker">The walk up to the boss, and off him.</param>
+    /// <param name="bus">The commands' bus: the fight of the boss's guards (FightMonster) and the walks up to him and off him (WalkTo).</param>
     /// <param name="profiles">Her profile: whether what she cannot hurt is left to the mercenary.</param>
     /// <param name="reporter">The step on the panel.</param>
     /// <param name="clock">The times of the fight.</param>
     /// <param name="logger">The log lines.</param>
-    public MercenaryBossFight(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        IWalker walker, ICharacterProfileProvider profiles, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
+    public MercenaryBossFight(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
+        ICharacterProfileProvider profiles, IActivityReporter reporter, IGameClock clock, ILogger? logger = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(monsterFight);
-        ArgumentNullException.ThrowIfNull(walker);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(profiles);
         ArgumentNullException.ThrowIfNull(reporter);
         ArgumentNullException.ThrowIfNull(clock);
-        (_reader, _monsters, _player, _grid, _monsterFight, _walker) = (reader, monsters, player, grid, monsterFight, walker);
+        (_reader, _monsters, _player, _grid, _bus) = (reader, monsters, player, grid, bus);
         (_profiles, _reporter, _clock) = (profiles, reporter, clock);
         _selector = new SummonersFirstSelector(monsters);
         _logger = logger ?? NullLogger.Instance;
@@ -169,7 +166,7 @@ public sealed class MercenaryBossFight
                 {
                     stepped = now;
                     Log($"{name}: those about him are on her (life {me.LifePercent}%): off them, {clear.DistanceTo(me.Position):0} away.");
-                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), clear, arriveWithin: 3, fight: false, what: $"off those about {name}"), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), clear, ArriveWithin: 3, Fight: false, What: $"off those about {name}"), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -179,7 +176,7 @@ public sealed class MercenaryBossFight
                 if (guards.Count > 0 && _selector.Next(me, _grid.GridHere(), guards) is { } guard)
                 {
                     fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;
-                    await Runner.Scope.PullAsync(Fights.With(_monsterFight, guard.Id, seconds: 12), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Combat.FightMonster(guard.Id, Seconds: 12), cancellationToken).ConfigureAwait(false);
                     // (Nor was he looked for meanwhile: the moment he has to come up begins anew.)
                     lessAt = besideAt = Now();
                     continue;
@@ -192,7 +189,7 @@ public sealed class MercenaryBossFight
                 if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnHer(me, about, KeptOff))
                 {
                     await Runner.Scope.MarkAsync($"up to {name} for a share of its life ({boss.LifePercent}% left), her mercenary at it", cancellationToken).ConfigureAwait(false);
-                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Math.Max(1, reach - 1), fight: false, until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Math.Max(1, reach - 1), Fight: false, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
                     stepped = Now();
                     continue;
                 }
@@ -210,12 +207,12 @@ public sealed class MercenaryBossFight
                 var off = me.Position.DistanceTo(boss.Position);
                 if (off > Far && !OnHer(me, about, KeptOff))
                 {
-                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Far - 4, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), boss.Position, ArriveWithin: Far - 4, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), What: name), cancellationToken).ConfigureAwait(false);
                 }
                 else if (off < Close && now - stepped > TimeSpan.FromSeconds(2) && Aside(_grid.GridHere(), me.Position, boss.Position) is { } aside)
                 {
                     stepped = now;
-                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), aside, arriveWithin: 2, fight: false, what: $"aside from {name}"), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), aside, ArriveWithin: 2, Fight: false, What: $"aside from {name}"), cancellationToken).ConfigureAwait(false);
                 }
 
                 // (Kept: the pace of her looks while he fights; what ends the wait, the boss dead, is the loop's own test.)

@@ -953,7 +953,7 @@ public sealed class LevellingFundsFarmingTests
             new(Roles, FakeGame.Heart(() => Me), this, RecordingBus.Over(this), new FarmingMode(_field, this, this), data, funds, logger: logger) { Hunt = hunt };
 
         public BossRun Countess(IGameClock clock, BossRunState state, ILogger<BossRun>? logger = null) =>
-            new(Roles, this, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
+            new(Roles, this, this, clock, BossRuns.CountessForRunewordRunes, state, logger: logger);
 
         public bool HasItem(ItemId item) => Items.Contains(item);
 

@@ -33,20 +33,20 @@ public sealed class AreaClearer : INearbyFightSteps
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
     private readonly IWalkState _walk;
-    private readonly IMonsterFight _fight;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly IActivityReporter _reporter;
 
-    /// <summary>Clears through <paramref name="fight"/>, picking with <paramref name="selector"/>.</summary>
+    /// <summary>Clears by the fights sent on <paramref name="bus"/>, picking with <paramref name="selector"/>.</summary>
     /// <param name="monsters">The enemies near her and what they are.</param>
     /// <param name="blacklist">The monsters given up on.</param>
     /// <param name="selector">The next monster to fight.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
     /// <param name="walk">Her travel and retreat flags, and the walk under way.</param>
-    /// <param name="fight">The fight of one monster (the FightEngine).</param>
+    /// <param name="bus">The commands' bus: the fight of one monster (FightMonster).</param>
     /// <param name="reporter">The step on the panel.</param>
     public AreaClearer(MonsterQueries monsters, TargetBlacklist blacklist, ITargetSelector selector, HeartbeatPlayer player, IPlayerGrid grid,
-        IWalkState walk, IMonsterFight fight, IActivityReporter reporter)
+        IWalkState walk, Wolverine.IMessageBus bus, IActivityReporter reporter)
     {
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(blacklist);
@@ -54,9 +54,9 @@ public sealed class AreaClearer : INearbyFightSteps
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(walk);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(reporter);
-        (_monsters, _blacklist, _selector, _player, _grid, _walk, _fight, _reporter) = (monsters, blacklist, selector, player, grid, walk, fight, reporter);
+        (_monsters, _blacklist, _selector, _player, _grid, _walk, _bus, _reporter) = (monsters, blacklist, selector, player, grid, walk, bus, reporter);
     }
 
     /// <summary>
@@ -265,7 +265,7 @@ public sealed class AreaClearer : INearbyFightSteps
             }
 
             // (Its own task of the tree, "fighting the Flayer", a mark before each round.)
-            await Runner.Scope.PullAsync(Fights.With(_fight, target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
+            await _bus.InvokeAsync(new Combat.FightMonster(target.Id, Seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
             if (Hunt is { On: true } hunt && !_monsters.Enemies(_player.Player().Position, 80).Any(m => m.Id == target.Id))
                 hunt.Killed(target);
             // One that raises the others stays the first to fight: a hop out of the pack ended her fight with an Unraveler,

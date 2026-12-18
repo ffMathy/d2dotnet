@@ -85,7 +85,6 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
     private readonly FarmRoles _roles;
     private readonly ICarriedItems _carried;
     private readonly ICountessTargets _targets;
-    private readonly IBossFight _bosses;
     private readonly IGameClock _clock;
     private readonly BossRunPreset _preset;
     private readonly BossRunState _state;
@@ -96,23 +95,21 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
     /// <param name="roles">The reads, the travel, the explore, the pick-up and the new game.</param>
     /// <param name="carried">Whether a rune is carried by now.</param>
     /// <param name="targets">The runeword the runs are for.</param>
-    /// <param name="bosses">The fight with the boss.</param>
     /// <param name="clock">The waits and the time of the next round.</param>
     /// <param name="preset">The boss and her lair.</param>
     /// <param name="state">What the runs keep between them.</param>
     /// <param name="options">How often she is run.</param>
     /// <param name="logger">The log lines.</param>
-    public BossRun(FarmRoles roles, ICarriedItems carried, ICountessTargets targets, IBossFight bosses, IGameClock clock, BossRunPreset preset,
+    public BossRun(FarmRoles roles, ICarriedItems carried, ICountessTargets targets, IGameClock clock, BossRunPreset preset,
         BossRunState state, BossRunOptions? options = null, ILogger<BossRun>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
         ArgumentNullException.ThrowIfNull(carried);
         ArgumentNullException.ThrowIfNull(targets);
-        ArgumentNullException.ThrowIfNull(bosses);
         ArgumentNullException.ThrowIfNull(clock);
         ArgumentNullException.ThrowIfNull(preset);
         ArgumentNullException.ThrowIfNull(state);
-        (_roles, _carried, _targets, _bosses, _clock, _preset, _state) = (roles, carried, targets, bosses, clock, preset, state);
+        (_roles, _carried, _targets, _clock, _preset, _state) = (roles, carried, targets, clock, preset, state);
         _options = options ?? new BossRunOptions();
         _logger = logger ?? (ILogger)NullLogger.Instance;
         if (_state.RunsLeft < 0)
@@ -187,7 +184,7 @@ public sealed partial class BossRun : IDeferrableActivity, IActivitySteps
         await _roles.Bus.InvokeAsync(new Navigation.TravelTo(_preset.Lair), cancellationToken).ConfigureAwait(false);
         await _roles.Bus.InvokeAsync(new Navigation.ExploreLevel(() => _roles.Reader.ReadMonsters().Any(_preset.IsBoss)), cancellationToken).ConfigureAwait(false);
         await _steps.MarkAsync($"fighting {_preset.Name}", cancellationToken).ConfigureAwait(false);
-        await _bosses.FightAsync(_preset.IsBoss, _preset.Name, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(_preset.IsBoss, _preset.Name), cancellationToken).ConfigureAwait(false);
         // (What she drops lies once her body is down: until none of hers is still dying, 800 ms, the fixed wait it was,
         // capping it.)
         await _clock.UntilAsync(() => !_roles.Reader.ReadMonsters().Any(m => _preset.IsBoss(m) && m.Mode == Quests.BossLoot.Dying),

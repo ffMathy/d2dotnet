@@ -463,7 +463,7 @@ public sealed partial class CombatTests
         public MainPlayer Player => Roles.Her;
 
         // (A fight's seconds ask monstats.txt whether the monster summons: the tests that fight need the game's tables.)
-        public AreaClearer Clearer(ITargetSelector selector) => new(Monsters, Blacklist, selector, Roles.Heart, Roles, Roles, Roles, Reporter);
+        public AreaClearer Clearer(ITargetSelector selector) => new(Monsters, Blacklist, selector, Roles.Heart, Roles, Roles, RecordingBus.Over(Roles), Reporter);
     }
 
     /// <summary>The escapes asked of the movement, each one made.</summary>

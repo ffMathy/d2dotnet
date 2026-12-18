@@ -166,7 +166,7 @@ public sealed class SearchForCain : QuestActivity
         await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.StonyField), cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
         await Services.Runner.Scope.PullAsync(bot.WalkToGuarded(stones, arriveWithin: 8, "the Cairn Stones"), cancellationToken).ConfigureAwait(false);
-        await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
+        await bot.Bus.InvokeAsync(new Combat.ClearAround(25), cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
 
         // Touch every stone, in rounds, until the red portal stands among them. The stones light one by one in the order on
         // the Scroll of Inifuss, and one touched out of its turn does nothing, with no reset (diablo.fandom.com/wiki/

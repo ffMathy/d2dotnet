@@ -78,7 +78,7 @@ public sealed partial class Walker : IWalkerSteps
     private readonly Lazy<IMovement> _movement;
     private readonly TargetBlacklist _blacklist;
     private readonly ThreatTracker _threats;
-    private readonly Lazy<INearbyFight> _fight;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly Lazy<IPackOpener> _packs;
     private readonly Survival.FieldMode? _fieldMode;
     private readonly Lazy<Survival.IHopRest>? _rest;
@@ -106,8 +106,8 @@ public sealed partial class Walker : IWalkerSteps
         StuckChain stuck, WalkerRoles roles, ILogger<Walker>? logger = null, IReadOnlyList<CastBlinkMobility>? blinks = null)
     {
         ArgumentNullException.ThrowIfNull(roles);
-        (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _fight, _packs) =
-            (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Fight, roles.Packs);
+        (_spots, _cursor, _explorer, _walkState, _movement, _blacklist, _threats, _bus, _packs) =
+            (roles.Spots, roles.Cursor, roles.Explorer, roles.WalkState, roles.Movement, roles.Blacklist, roles.Threats, roles.Bus, roles.Packs);
         _fieldMode = roles.FieldMode;
         _rest = roles.Rest;
         ArgumentNullException.ThrowIfNull(doors);
@@ -454,7 +454,7 @@ public sealed partial class Walker : IWalkerSteps
                     {
                         fightThrough++;
                         Log($"The way to {target} is walled off by {blocked.Count} monsters: fighting through.");
-                        await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, 12, PassingBy ? static _ => true : null), cancellationToken).ConfigureAwait(false);
+                        await _bus.InvokeAsync(new Combat.ClearAround(12, PassingBy ? static _ => true : null), cancellationToken).ConfigureAwait(false);
                         continue;
                     }
                 }
@@ -521,7 +521,7 @@ public sealed partial class Walker : IWalkerSteps
                     var meteor = middle.DistanceTo(Player().Position) <= 25 && (await _packs.Value.OpenOnPackAsync(Player(), middle, cancellationToken: cancellationToken).ConfigureAwait(false));
                     Log($"{waiting} monsters where the next teleport lands: {(meteor ? $"a Meteor at {middle}, then " : "")}fighting them from here first.");
                     // (On her way to something: only until those left there are no danger any more.)
-                    await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Combat.ClearAround(sight, PassingBy ? _ => PackAt(grid, reach, sight, PackWithin(ends), 4, ends) > 0 : null), cancellationToken).ConfigureAwait(false);
                     hopper?.NotePart("a fight", stop: true);
                     // (Why the same landing is still held as a pack after the fight: run2941 18:55:58, four rounds of it.)
                     if (PackAt(grid, reach, sight, PackWithin(ends), Clearing ? 2 : 4, ends) is var still and > 0 && still >= waiting)

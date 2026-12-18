@@ -144,15 +144,14 @@ public sealed class PlainBossTactic : IBossTacticSteps
     /// <param name="monsters">Whether it is immune to every skill she has.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
+    /// <param name="bus">The commands' bus: the fight of one monster (FightMonster) and the walk (WalkTo).</param>
     /// <param name="proof">The pictures in the trail.</param>
-    /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
-    public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null) =>
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger, byMercenary);
+    public PlainBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
+        ProofTrail proof, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null) =>
+        _rounds = new BossRounds(reader, monsters, player, grid, bus, proof, clock, logger, byMercenary);
 
     /// <summary>How near a boss's guards are fought, and how near they count as on their way to her.</summary>
     public const int InReach = 30, Coming = 45;
@@ -208,21 +207,20 @@ public sealed class PortalFirstBossTactic : IBossTacticSteps
     /// <param name="monsters">Whether it is immune to every skill she has.</param>
     /// <param name="player">Her, read afresh at a safe point (the heartbeat's guards checking each read).</param>
     /// <param name="grid">The walkable grid of the level she stands in.</param>
-    /// <param name="monsterFight">The fight of one monster (the FightEngine).</param>
+    /// <param name="bus">The commands' bus: the fight of one monster (FightMonster) and the walk (WalkTo).</param>
     /// <param name="proof">The pictures in the trail.</param>
-    /// <param name="walker">The walk up to it, fighting on the way.</param>
     /// <param name="portals">The town portal opened and left standing.</param>
     /// <param name="hitAndRunAreas">The act bosses' levels (the bot's HitAndRun).</param>
     /// <param name="clock">The wait for the guards to come to her.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="byMercenary">A boss she cannot hurt left to her mercenary; none: left for another game.</param>
-    public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker,
+    public PortalFirstBossTactic(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
+        ProofTrail proof,
         ITownPortalHere portals, IReadOnlySet<AreaId> hitAndRunAreas, IGameClock clock, ILogger? logger = null, MercenaryBossFight? byMercenary = null)
     {
         ArgumentNullException.ThrowIfNull(portals);
         ArgumentNullException.ThrowIfNull(hitAndRunAreas);
-        _rounds = new BossRounds(reader, monsters, player, grid, monsterFight, proof, walker, clock, logger, byMercenary);
+        _rounds = new BossRounds(reader, monsters, player, grid, bus, proof, clock, logger, byMercenary);
         (_portals, _hitAndRun) = (portals, hitAndRunAreas);
         _logger = logger ?? NullLogger.Instance;
     }
@@ -270,9 +268,8 @@ internal sealed class BossRounds
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
     private readonly IPlayerGrid _grid;
-    private readonly IMonsterFight _monsterFight;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly ProofTrail _proof;
-    private readonly IWalker _walker;
     private readonly ILogger _logger;
     private readonly SummonersFirstSelector _selector;
     private readonly IGameClock _clock;
@@ -281,17 +278,16 @@ internal sealed class BossRounds
     // The checkpoints: inside the bot's run they are that run's (StepScope's frame is the flow's).
     private readonly StepScope _steps = new();
 
-    public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
-        ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger, MercenaryBossFight? byMercenary)
+    public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, Wolverine.IMessageBus bus,
+        ProofTrail proof, IGameClock clock, ILogger? logger, MercenaryBossFight? byMercenary)
     {
         ArgumentNullException.ThrowIfNull(reader);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
-        ArgumentNullException.ThrowIfNull(monsterFight);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(proof);
-        ArgumentNullException.ThrowIfNull(walker);
-        (_reader, _monsters, _player, _grid, _monsterFight, _proof, _walker) = (reader, monsters, player, grid, monsterFight, proof, walker);
+        (_reader, _monsters, _player, _grid, _bus, _proof) = (reader, monsters, player, grid, bus, proof);
         ArgumentNullException.ThrowIfNull(clock);
         (_clock, _byMercenary) = (clock, byMercenary);
         _selector = new SummonersFirstSelector(monsters);
@@ -383,7 +379,7 @@ internal sealed class BossRounds
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
                     var lifeBefore = guard.LifePercent;
                     var fightBegan = _clock.Time.GetUtcNow();
-                    await _steps.PullAsync(Fights.With(_monsterFight, guard.Id, seconds: 12), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Combat.FightMonster(guard.Id, Seconds: 12), cancellationToken).ConfigureAwait(false);
                     if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == guard.Id) is { IsEnemy: true } after && after.LifePercent >= lifeBefore)
                     {
                         unhurt.Add(guard.Id);
@@ -435,7 +431,7 @@ internal sealed class BossRounds
                     }
 
                     // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
-                    await _steps.PullAsync(Walks.To(_walker, _grid.GridHere(), found.Position, 20, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), what: name), cancellationToken).ConfigureAwait(false);
+                    await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), found.Position, 20, Fight: true, Until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), What: name), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -453,11 +449,11 @@ internal sealed class BossRounds
                     return;
                 }
 
-                await _steps.PullAsync(Fights.With(_monsterFight, found.Id, seconds: 120), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.FightMonster(found.Id, Seconds: 120), cancellationToken).ConfigureAwait(false);
             }
             else if (lastSeen is { } spot)
             {
-                await _steps.PullAsync(Walks.To(_walker, _grid.GridHere(), spot, 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), what: $"where {name} was last seen"), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), spot, 10, Fight: true, Until: () => _reader.ReadMonsters().Any(IsBoss), What: $"where {name} was last seen"), cancellationToken).ConfigureAwait(false);
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }

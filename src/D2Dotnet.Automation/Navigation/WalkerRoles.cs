@@ -23,12 +23,12 @@ public sealed class WalkerRoles
     /// <param name="movement">Whether she can blink now, for the teleport's rule (was Bot.Movement).</param>
     /// <param name="blacklist">The monsters given up on.</param>
     /// <param name="threats">A monster she would fight now, which ends a step early.</param>
-    /// <param name="fight">The fight on the way (the AreaClearer).</param>
+    /// <param name="bus">The commands' bus: the fight on the way (ClearAround).</param>
     /// <param name="packs">The Meteor where a hop lands.</param>
     /// <param name="fieldMode">Whether gold is being farmed, when the mana is kept for the fights (null: never).</param>
     /// <param name="rest">Life and mana filled up before a hop (null: never).</param>
     public WalkerRoles(ISpotDescriber spots, ICursorClearer cursor, Lazy<LevelExplorer> explorer, IWalkState walkState, Lazy<IMovement> movement,
-        TargetBlacklist blacklist, ThreatTracker threats, Lazy<INearbyFight> fight, Lazy<IPackOpener> packs,
+        TargetBlacklist blacklist, ThreatTracker threats, Wolverine.IMessageBus bus, Lazy<IPackOpener> packs,
         FieldMode? fieldMode = null, Lazy<IHopRest>? rest = null)
     {
         ArgumentNullException.ThrowIfNull(spots);
@@ -38,10 +38,10 @@ public sealed class WalkerRoles
         ArgumentNullException.ThrowIfNull(movement);
         ArgumentNullException.ThrowIfNull(blacklist);
         ArgumentNullException.ThrowIfNull(threats);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(packs);
-        (Spots, Cursor, Explorer, WalkState, Movement, Blacklist, Threats, Fight, Packs) =
-            (spots, cursor, explorer, walkState, movement, blacklist, threats, fight, packs);
+        (Spots, Cursor, Explorer, WalkState, Movement, Blacklist, Threats, Bus, Packs) =
+            (spots, cursor, explorer, walkState, movement, blacklist, threats, bus, packs);
         (FieldMode, Rest) = (fieldMode, rest);
     }
 
@@ -66,8 +66,8 @@ public sealed class WalkerRoles
     /// <summary>A monster she would fight now.</summary>
     public ThreatTracker Threats { get; }
 
-    /// <summary>The fight on the way.</summary>
-    public Lazy<INearbyFight> Fight { get; }
+    /// <summary>The commands' bus: the fight on the way.</summary>
+    public Wolverine.IMessageBus Bus { get; }
 
     /// <summary>The Meteor where a hop lands.</summary>
     public Lazy<IPackOpener> Packs { get; }

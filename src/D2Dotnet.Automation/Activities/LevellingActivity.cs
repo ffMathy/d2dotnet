@@ -295,7 +295,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
     // A lair's boss found (the level explored until she is seen), fought, and her drop picked up.
     private async Task KillLairBoss(Farming.BossRunPreset boss, CancellationToken cancellationToken)
     {
-        if (_roles.Bosses is not { } fight)
+        if (_roles.Bosses is null)
             return;
         var why = $"{boss.Name} lives here: killed too, for her drop";
         Log(_logger, $"Levelling in {boss.Lair}: {why}.");
@@ -308,7 +308,7 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress, I
         }
 
         var killed = new StrongBox<bool>();
-        await Runner.Scope.PullAsync(BossFights.Of(fight, boss.IsBoss, boss.Name, killed), cancellationToken).ConfigureAwait(false);
+        killed.Value = await _roles.Bus.InvokeAsync<bool>(new Combat.FightBoss(boss.IsBoss, boss.Name), cancellationToken).ConfigureAwait(false);
         if (killed.Value && _roles.Loot is not null)
         {
             await Runner.Scope.MarkAsync($"picking up what {boss.Name} dropped", cancellationToken).ConfigureAwait(false);

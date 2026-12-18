@@ -69,10 +69,10 @@ public sealed partial class QuestServices
     /// <param name="until">Ends the exploring once it holds.</param>
     public Routine Explore(Func<bool>? until = null) => cancellationToken => Bus.InvokeAsync(new ExploreLevel(until), cancellationToken);
 
-    /// <summary><see cref="FightNearbyAsync"/> as a routine.</summary>
+    /// <summary><see cref="Combat.ClearAround"/> as a routine.</summary>
     /// <param name="range">How far round her.</param>
     /// <param name="worth">Which are fought (all, when null).</param>
-    public Routine FightNearby(int range, Func<Monster, bool>? worth = null) => NearbyFights.Within(Fight, range, worth);
+    public Routine FightNearby(int range, Func<Monster, bool>? worth = null) => (Routine)(ct => Bus.InvokeAsync(new Combat.ClearAround(range, worth), ct));
 
     /// <summary><see cref="Interaction.UseObject"/> as a routine: whether <paramref name="until"/> came put in <paramref name="used"/>.</summary>
     /// <param name="objectClass">The object.</param>
@@ -97,7 +97,7 @@ public sealed partial class QuestServices
     /// <param name="name">His name, for the panel.</param>
     /// <param name="killed">Whether he died.</param>
     public Routine KillBoss(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) =>
-        BossLoot.Kill(isBoss, name, (watched, dead) => BossFights.Of(Bosses, watched, name, dead), killed);
+        BossLoot.Kill(isBoss, name, (watched, dead) => (Routine)(async ct => dead.Value = await Bus.InvokeAsync<bool>(new Combat.FightBoss(watched, name), ct).ConfigureAwait(false)), killed);
 
     /// <summary>The game's names, for the panel's words; null: the ids' names (a test without the game's files).</summary>
     public Localization? Names { get; init; }

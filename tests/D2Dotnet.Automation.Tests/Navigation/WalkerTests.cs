@@ -569,7 +569,7 @@ public sealed class WalkerTests
     {
         var blacklist = new TargetBlacklist(clock);
         return new OncomingThreatInterjection(movement.Heart, movement.Queries(hurts: true), legacy.Threats(movement, blacklist, clock), blacklist, legacy,
-            new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(legacy), clock, log) { Engagement = engagement };
+            RecordingBus.Over(legacy), clock, log) { Engagement = engagement };
     }
 
     private sealed record Fixture(Walker Walker, MoveWorld Movement, IActivityReporter Reporter);

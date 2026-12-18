@@ -338,11 +338,10 @@ public sealed class TownPortalTests
         // over the game's monsters, panels and a real ProofTrail whose pictures Legacy notes.)
         var reporter = new ActivityReporter(clock.Time);
         var heart = FakeGame.Heart(() => game.Player!);
-        var roles = new TownPortalRoles(heart, legacy, new Lazy<IObjectUse>(legacy), legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
-            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), new Lazy<INearbyFight>(legacy), legacy,
+        var roles = new TownPortalRoles(heart, legacy, legacy, new Lazy<IFieldUpkeep>(legacy), legacy,
+            new PanelCloser(reader, input, clock), FakeGame.NoCombatQueries(reader), legacy,
             new HazardService(reader, heart, legacy, new NoMovement(), reporter, clock),
-            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof,
-            new Lazy<IWalker>(() => new PortalInSight(game))) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
+            new Lazy<TeleportMobility>(() => throw new InvalidOperationException("No teleport in this fixture.")), legacy, legacy.Proof) { Bus = RecordingBus.Over(new PortalInSight(game), legacy), Clearing = () => game.Clearing, WaypointNear = _ => game.WaypointNear, Threats = threats };
         var service = new TownPortalService(reader, clock, new FakeTransitions { OnLoading = legacy.WaitWhileLoading, OnArea = legacy.WaitForArea }, new TomeCaster(game), inventory, ui, reporter, new PortalTracker(),
             new ArrivalOptions(), retreat, new NoMovement(), roles);
         return (service, legacy, game);

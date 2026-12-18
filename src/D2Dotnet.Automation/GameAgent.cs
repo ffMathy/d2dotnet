@@ -236,7 +236,7 @@ public sealed class AgentCombat
     public async Task ClearAreaAsync(int radius, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        await _bot.FightNearbyAsync(radius, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await _bot.Bus.InvokeAsync(new Combat.ClearAround(radius), cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -246,7 +246,7 @@ public sealed class AgentCombat
     public async Task<bool> KillAsync(MonsterId monster, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return await _bot.FightBossAsync(m => m.Class == monster, monster.ToString(), cancellationToken).ConfigureAwait(false);
+        return await _bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Class == monster, monster.ToString()), cancellationToken).ConfigureAwait(false);
     }
 }
 

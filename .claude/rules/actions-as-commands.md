@@ -116,7 +116,10 @@ moves: `Routine`, `RoutineRunner`, the combinators (`Do`, `Then`, `Each`, `Until
    interaction's own parts: the doors, seams, warps and their obstacles, waypoints, legs, exploring, objects, NPCs,
    loot and the corpse; the walk's own mobility keeps its `Walker`, as a command sent from inside the walk would
    walk again). The walk's interjections stay roles run at each step, like the fight's tactics.
-5. Combat at the action level: fight a monster, clear around, boss fights.
+5. Combat at the action level: fight a monster, clear around, boss fights (done: `FightMonster`, `ClearAround`, `FightBoss`
+   in `Combat/CombatCommands.cs`, their handlers taking `IMonsterFight`, `INearbyFight`, `IBossFight`; sent by the quests,
+   the levelling, the boss runs, the agent, the walk's fight on the way, the explorer, the upkeep, the portal, the area clear
+   and the boss tactics. The fight's ticks and tactics, and the mercenary's boss fight a quest's seal asks, stay roles).
 6. Activities and quests send commands; the routine machinery, twins and late wiring are deleted.
 
 Each stage is its own commits: the move first, then any change of behaviour.

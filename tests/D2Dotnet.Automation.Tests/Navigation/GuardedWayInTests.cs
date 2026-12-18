@@ -22,7 +22,7 @@ public sealed class GuardedWayInTests
         var fought = 0;
         errands.OnFight = _ => fought++;
         var judge = new Judge(() => fought < deadlyFor ? ThreatGrade.Deadly : left);
-        var around = new AroundClearer(errands, world.Heart, new Lazy<IFieldUpkeep>(world), world.Monsters, new Lazy<INearbyFight>(errands))
+        var around = new AroundClearer(errands, world.Heart, new Lazy<IFieldUpkeep>(world), world.Monsters, RecordingBus.Over(errands))
         {
             Engagement = new Engagement(judge, world.Monsters, new FieldMode(), errands),
         };

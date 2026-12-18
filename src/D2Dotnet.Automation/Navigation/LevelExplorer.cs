@@ -40,7 +40,6 @@ public sealed class LevelExplorer : ILevelExplorerSteps
     private readonly IActMap _act;
     private readonly Lazy<IMercenaryKindCheck> _mercenary;
     private readonly Lazy<TownTripCheck> _trips;
-    private readonly Lazy<INearbyFight> _fight;
     private readonly Wolverine.IMessageBus _bus;
     private readonly IGameClock _clock;
     private readonly ILogger _logger;
@@ -64,11 +63,10 @@ public sealed class LevelExplorer : ILevelExplorerSteps
     /// <param name="act">The act's map (the level's rooms).</param>
     /// <param name="mercenary">The mercenary's kind, checked in each room.</param>
     /// <param name="trips">The repairs trip, after each room.</param>
-    /// <param name="fight">The fight in each room.</param>
     /// <param name="bus">The walks from room to room.</param>
     /// <param name="clock">The times.</param>
     /// <param name="logger">The log lines.</param>
-    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Lazy<INearbyFight> fight, Wolverine.IMessageBus bus, IGameClock clock,
+    public LevelExplorer(HeartbeatPlayer player, MonsterQueries monsters, IActMap act, Lazy<IMercenaryKindCheck> mercenary, Lazy<TownTripCheck> trips, Wolverine.IMessageBus bus, IGameClock clock,
         ILogger<LevelExplorer>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -76,10 +74,9 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(mercenary);
         ArgumentNullException.ThrowIfNull(trips);
-        ArgumentNullException.ThrowIfNull(fight);
         ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _act, _mercenary, _trips, _fight, _bus, _clock) = (player, act, mercenary, trips, fight, bus, clock);
+        (_player, _act, _mercenary, _trips, _bus, _clock) = (player, act, mercenary, trips, bus, clock);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
@@ -239,7 +236,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             var there = next is { } room
                 ? (Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, rooms[room], ArriveWithin: 8, Fight: true, Until: until), ct))
                 : ((Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, spot!.Value, ArriveWithin: 3, Fight: true, Until: until, What: leader!.Class.ToString()), ct)))
-                    .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange));
+                    .Then((Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), ct)));
             // (The room as a task of the tree, the walk there and its errands under it.)
             await Runner.Scope.PullAsync(Routines.Under(doing, there).Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
             if (stuck.Value is { } stall)
@@ -265,7 +262,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
         _passed = null;
         if (until?.Invoke() != true)
         {
-            await Runner.Scope.PullAsync(Routines.Under("fighting what is left near her", NearbyFights.Within(_fight.Value, 30)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("fighting what is left near her", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(30), ct))), cancellationToken).ConfigureAwait(false);
         }
 
         if (ClearingAll && until is null)
@@ -308,7 +305,7 @@ public sealed class LevelExplorer : ILevelExplorerSteps
             Log($"{area}: back to where a {kind} was last seen, {here.DistanceTo(at):F0} away.");
             var stuck = new StrongBox<NavigationStuckException?>();
             var back = Routines.Under($"back to where a {kind} was last seen", ((Routine)(ct => _bus.InvokeAsync(new Navigation.WalkTo(grid, at, ArriveWithin: 8, Fight: true), ct)))
-                .Then(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange)));
+                .Then((Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange), ct))));
             await Runner.Scope.PullAsync(back.Catching<NavigationStuckException>(stuck), cancellationToken).ConfigureAwait(false);
             if (stuck.Value is { } stall)
                 Log($"{stall.Message} Skipping the {kind}.");

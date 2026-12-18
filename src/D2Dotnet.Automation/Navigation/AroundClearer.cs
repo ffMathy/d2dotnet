@@ -29,22 +29,22 @@ public sealed class AroundClearer
     private readonly HeartbeatPlayer _player;
     private readonly Lazy<IFieldUpkeep> _upkeep;
     private readonly MonsterQueries _monsters;
-    private readonly Lazy<INearbyFight> _fight;
+    private readonly Wolverine.IMessageBus _bus;
 
-    /// <summary>The clear round her, fighting through <paramref name="fight"/>.</summary>
+    /// <summary>The clear round her, fighting by the ClearAround sent on <paramref name="bus"/>.</summary>
     /// <param name="walk">The retreat (nothing done while retreating).</param>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="upkeep">The survival check, taken late.</param>
     /// <param name="monsters">The enemies near her.</param>
-    /// <param name="fight">The fight near her, taken late.</param>
-    public AroundClearer(IWalkState walk, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, MonsterQueries monsters, Lazy<INearbyFight> fight)
+    /// <param name="bus">The commands' bus: the fight near her.</param>
+    public AroundClearer(IWalkState walk, HeartbeatPlayer player, Lazy<IFieldUpkeep> upkeep, MonsterQueries monsters, Wolverine.IMessageBus bus)
     {
         ArgumentNullException.ThrowIfNull(walk);
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(upkeep);
         ArgumentNullException.ThrowIfNull(monsters);
-        ArgumentNullException.ThrowIfNull(fight);
-        (_walk, _player, _upkeep, _monsters, _fight) = (walk, player, upkeep, monsters, fight);
+        ArgumentNullException.ThrowIfNull(bus);
+        (_walk, _player, _upkeep, _monsters, _bus) = (walk, player, upkeep, monsters, bus);
     }
 
     /// <summary>What the monsters close by are to her (null: any is fought). With it, the way in is taken beside those that are no danger.</summary>
@@ -90,7 +90,7 @@ public sealed class AroundClearer
             left.Value = there;
             if (there.Grade < ThreatGrade.Deadly || fights == MostFights)
                 return;
-            await Runner.Scope.PullAsync(Routines.Under("fighting what guards the way in", NearbyFights.Within(_fight.Value, Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn))), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("fighting what guards the way in", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(Math.Min(FightsFrom, (int)me.Position.DistanceTo(spot) + RoundWayIn)), ct))), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -117,7 +117,7 @@ public sealed class AroundClearer
         await _upkeep.Value.DrinkIfNeededAsync(me, cancellationToken: cancellationToken).ConfigureAwait(false);
         if (Engagement is { Purpose: not FieldPurpose.Monsters } passing ? passing.At(me, me.Position, 12, ThreatStay.Working).IsDanger : _monsters.Enemies(me.Position, 8).Any())
         {
-            await Runner.Scope.PullAsync(Routines.Under("fighting what is close by", NearbyFights.Within(_fight.Value, 10)), cancellationToken).ConfigureAwait(false);
+            await Runner.Scope.PullAsync(Routines.Under("fighting what is close by", (Routine)(ct => _bus.InvokeAsync(new Combat.ClearAround(10), ct))), cancellationToken).ConfigureAwait(false);
         }
     }
 }

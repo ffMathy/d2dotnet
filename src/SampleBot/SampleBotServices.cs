@@ -44,7 +44,7 @@ internal static class SampleBotServices
             new GoldFarmOptions { StartBelow = GoldStartBelow, StopAt = GoldFarmOptions.DefaultStopAt, FromLevel = GoldFromLevel }, sp.GetService<ILogger<GoldFarmRun>>()) { Hunt = sp.GetRequiredService<D2Dotnet.Automation.Survival.GoldHunt>(), Upkeep = sp.GetRequiredService<D2Dotnet.Automation.Town.Upkeep>() }))
         .AddSingleton(sp => PlacedActivity.AfterActivity(sp.GetRequiredService<LowerDifficultyBases>(), a => a is RespecActivity)).AddSingleton(new BossRunState())
         .AddSingleton(sp => PlacedActivity.AfterActivity(new BossRun(sp.GetRequiredService<FarmRoles>(), sp.GetRequiredService<ICarriedItems>(),
-            sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IBossFight>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
+            sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()), a => a is RespecActivity))
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
         .AddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))

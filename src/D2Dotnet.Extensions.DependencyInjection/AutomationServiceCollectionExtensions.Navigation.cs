@@ -78,7 +78,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
             new InterjectionRunner([
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
-                    sp.Get<IWalkState>(), sp.Late<INearbyFight>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() },
+                    sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Runner = sp.Get<RoutineRunner>() },
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Runner = sp.Get<RoutineRunner>() },
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Runner = sp.Get<RoutineRunner>() },
@@ -86,7 +86,7 @@ public static partial class AutomationServiceCollectionExtensions
             ]) { Runner = sp.Get<RoutineRunner>() },
             sp.Get<DoorService>(), NewStuckChain(sp),
             new WalkerRoles(sp.Get<ISpotDescriber>(), sp.Get<ICursorClearer>(), sp.Late<LevelExplorer>(), sp.Get<IWalkState>(), sp.Late<IMovement>(),
-                sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Late<INearbyFight>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
+                sp.Get<TargetBlacklist>(), sp.Get<ThreatTracker>(), sp.Get<IMessageBus>(), sp.Late<IPackOpener>(), sp.Get<FieldMode>(), sp.Late<IHopRest>()),
             sp.Log<Walker>(), [sp.Get<TeleportMobility>(), sp.Get<BladeWarpMobility>()])
         {
             Runner = sp.Get<RoutineRunner>(),
@@ -129,7 +129,7 @@ public static partial class AutomationServiceCollectionExtensions
 
         // Before each attempt at a warp: a potion when needed, and the monsters close by fought.
         services.TryAddSingleton(sp => new AroundClearer(sp.Get<IWalkState>(), sp.Get<HeartbeatPlayer>(), sp.Late<IFieldUpkeep>(), sp.Get<MonsterQueries>(),
-            sp.Late<INearbyFight>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() });
+            sp.Get<IMessageBus>()) { Runner = sp.Get<RoutineRunner>(), Engagement = sp.Get<Engagement>() });
         // The level warps (stairs, ladders, cave mouths), past what is in the way of them.
         services.TryAddSingleton(sp => new WarpTraveler(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<AroundClearer>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
             sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<GameDatabase>(), sp.Get<IAreaTransitionWaiter>(), sp.Get<IActivityReporter>(), [
@@ -143,7 +143,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton(sp => new SeamCrosser(sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<IMessageBus>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<SeamCrosser>()) { Runner = sp.Get<RoutineRunner>() });
         // The exploring of a level, room by room.
         services.TryAddSingleton(sp => new LevelExplorer(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<IActMap>(), sp.Late<IMercenaryKindCheck>(),
-            sp.Late<TownTripCheck>(), sp.Late<INearbyFight>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())
+            sp.Late<TownTripCheck>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<LevelExplorer>())
         {
             Runner = sp.Get<RoutineRunner>(),
             Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp,

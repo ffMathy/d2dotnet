@@ -535,11 +535,11 @@ public sealed partial class FightEngineTests
         Assert.True((await fighter.FightAsync(m => m.Class == MonsterId.Andariel, "Andariel")));
         Assert.Equal(["plain"], asked);
         // In an act boss's level, the town portal first.
-        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), Uninitialized<TownPortalService>(),
+        var real = new PortalFirstBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, Uninitialized<TownPortalService>(),
             new HashSet<AreaId> { AreaId.CatacombsLevel4 }, f.Clock);
         Assert.False(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her)));
         Assert.True(real.CanUse(new BossContext(_ => true, "Andariel", f.Roles.Her with { Area = AreaId.CatacombsLevel4 })));
-        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock).Priority);
+        Assert.True(real.Priority > new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock).Priority);
     }
 
     [Fact]
@@ -553,7 +553,7 @@ public sealed partial class FightEngineTests
             Assert.Equal(120, seconds);
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock);
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 32_768));
         Assert.True((await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her))));
         Assert.Equal([new UnitId(1)], fights);
@@ -652,7 +652,7 @@ public sealed partial class FightEngineTests
         }
 
         var walks = new Lands(f.Roles);
-        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, walks, CharacterProfileProvider.Default, f.Reporter, f.Clock);
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, walks), CharacterProfileProvider.Default, f.Reporter, f.Clock);
         f.Clock.OnWait = () => f.World.Monsters.RemoveAll(m => m.Id.Value == 1);
         Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "the Infector of Souls"));
         // (Then back towards him, as near as his guards let her.)
@@ -682,14 +682,14 @@ public sealed partial class FightEngineTests
     }
 
     private static PlainBossTactic ByMercenary(Fixture f) =>
-        new(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, new StepByStep(f.Roles), f.Clock, null,
-            new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, new StepByStep(f.Roles), CharacterProfileProvider.Default, f.Reporter, f.Clock));
+        new(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock, null,
+            new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), CharacterProfileProvider.Default, f.Reporter, f.Clock));
 
     [Fact]
     public async Task A_boss_never_seen_is_not_taken_for_killed()
     {
         var f = new Fixture();
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock);
         Assert.False(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.Andariel, "Andariel", f.Roles.Her)));
         // His body beside her is his death seen.
         f.World.Monsters.Add(Foe(1, new Point(110, 100), kind: MonsterId.Andariel, type: MonsterType.SuperUnique, life: 0));
@@ -716,7 +716,7 @@ public sealed partial class FightEngineTests
                 var at = f.World.Monsters.FindIndex(m => m.Id == id);
                 f.World.Monsters[at] = f.World.Monsters[at] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
             };
-            var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, Uninitialized<Walker>(), f.Clock);
+            var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles), f.Fight.Proof, f.Clock);
             Assert.True(await plain.FightAsync(new BossContext(m => m.Class == boss, boss.ToString(), f.Roles.Her)));
             return fights;
         }
@@ -737,7 +737,7 @@ public sealed partial class FightEngineTests
             fights.Add(id.Value);
             f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, f.Fight.Proof, new StepByStep(f.Roles), f.Clock);
+        var plain = new PlainBossTactic(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), f.Fight.Proof, f.Clock);
 
         Assert.True(await plain.FightAsync(new BossContext(m => m.Class == MonsterId.BloodRaven, "Blood Raven", f.Roles.Her)));
         Assert.Equal([1u], fights);

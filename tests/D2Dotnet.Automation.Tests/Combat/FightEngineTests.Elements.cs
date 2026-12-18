@@ -131,7 +131,7 @@ public sealed partial class FightEngineTests
             if (f.Now - started > TimeSpan.FromSeconds(3))
                 f.World.Monsters[0] = f.World.Monsters[0] with { Stats = new StatList([new Stat(StatId.Life, 0)]) };
         };
-        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, f.Roles, new StepByStep(f.Roles), CharacterProfileProvider.Default, f.Reporter, f.Clock) { Share = share };
+        var fight = new MercenaryBossFight(f.Reader, f.Monsters, f.Roles.Heart, f.Roles, RecordingBus.Over(f.Roles, new StepByStep(f.Roles)), CharacterProfileProvider.Default, f.Reporter, f.Clock) { Share = share };
         Assert.True(await fight.FightAsync(m => m.Id.Value == 1, "Grand Vizier of Chaos"));
         Assert.True(input.RightClicks > 0);
     }

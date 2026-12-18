@@ -144,7 +144,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
         // Out of sight from where the visit ended (the game shows only what is near): back to where she came out of it.
         // (Lut Gholein's bank, run 2653: "the portal back did not take her", and the way through two levels again.)
-        if (!Standing() && _tracker.CameOutAt is { } cameOut && _roles.Walker is not null
+        if (!Standing() && _tracker.CameOutAt is { } cameOut
             && WorthTakingBack(there, destination, fromThere, fromTown, _retreat.Options.HitAndRunAreas, () => true))
         {
             Log(_logger, $"Her town portal is out of sight: back to where she came out of it, {Player().Position.DistanceTo(cameOut):F0} away.");
@@ -408,7 +408,7 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
             {
                 fights++;
                 Log(_logger, $"The town portal is {distance:F0} away and monsters keep her from it: clearing the way.");
-                await _roles.Fight.Value.FightNearbyAsync(12, _roles.Threats is null ? null : static _ => true, cancellationToken).ConfigureAwait(false);
+                await _roles.Bus.InvokeAsync(new Combat.ClearAround(12, _roles.Threats is null ? null : static _ => true), cancellationToken).ConfigureAwait(false);
                 deadline = new DateTime(Math.Min(deadline.AddSeconds(5).Ticks, started.AddSeconds(20).Ticks), DateTimeKind.Utc);
                 clicks = 0;
                 lastDistance = double.MaxValue;

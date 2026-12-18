@@ -50,7 +50,7 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
         return new WalkerRoles(this, this,
             new Lazy<LevelExplorer>(() => Explorer(movement, walker(), clock)),
             this, new Lazy<IMovement>(() => movement.Movement(moves ?? [])), blacklist, Threats(movement, blacklist, clock),
-            new Lazy<INearbyFight>(this), new Lazy<IPackOpener>(this), field, rest: rest is null ? null : new Lazy<IHopRest>(rest));
+            RecordingBus.Over(this), new Lazy<IPackOpener>(this), field, rest: rest is null ? null : new Lazy<IHopRest>(rest));
     }
 
     /// <summary>
@@ -62,7 +62,7 @@ internal sealed class WalkErrands(string spot = "Akara") : ISpotDescriber, ICurs
         new(movement.Heart, movement.Monsters, System.Reflection.DispatchProxy.Create<IActMap, FakeGame.NoCombat>(),
             new Lazy<D2Dotnet.Automation.Town.IMercenaryKindCheck>(System.Reflection.DispatchProxy.Create<D2Dotnet.Automation.Town.IMercenaryKindCheck, FakeGame.NoCombat>()),
             new Lazy<D2Dotnet.Automation.Town.TownTripCheck>(() => throw new InvalidOperationException("The repairs trip was asked of an explorer that holds none.")),
-            new Lazy<INearbyFight>(this), RecordingBus.Over(walker), clock);
+            RecordingBus.Over(walker, this), clock);
 
     /// <summary>
     /// The threats on the way over <paramref name="movement"/>'s monsters, every one immune as the threats read them: what

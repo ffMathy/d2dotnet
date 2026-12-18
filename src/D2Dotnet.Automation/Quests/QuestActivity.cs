@@ -224,12 +224,6 @@ public sealed partial class QuestServices
     /// <summary>Where the level she is in places <paramref name="monster"/>, or null.</summary>
     public Point? PresetMonster(MonsterId monster) => Presets.PresetMonster(Player().Area, monster);
 
-    /// <summary>Fights the monsters within <paramref name="range"/> of her (those <paramref name="worth"/> picks, when given).</summary>
-    public Task FightNearbyAsync(int range, Func<Monster, bool>? worth = null, CancellationToken cancellationToken = default) => Fight.FightNearbyAsync(range, worth, cancellationToken);
-
-    /// <summary>Fights the monster <paramref name="isBoss"/> picks until it is dead; false when it is still alive or never seen.</summary>
-    public Task<bool> FightBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) => Bosses.FightAsync(isBoss, name, cancellationToken);
-
     /// <summary>True when an item of <paramref name="item"/>'s class is carried, worn or on the cursor.</summary>
     public bool HasItem(ItemId item) => Carried.HasItem(item);
 
@@ -370,7 +364,7 @@ public sealed partial class QuestServices
             var me2 = Player();
             if (fightable.Where(m => ReadMonsters().Any(n => n.Id == m.Id && n.LifePercent > 0)).MinBy(m => me2.Position.DistanceTo(m.Position)) is { } passed)
             {
-                await Runner.Scope.PullAsync(Fights.With(Acts.MonsterFight, passed.Id, seconds: 8), cancellationToken).ConfigureAwait(false);
+                await Bus.InvokeAsync(new Combat.FightMonster(passed.Id, Seconds: 8), cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -381,18 +375,15 @@ public sealed partial class QuestServices
                             && spots.Any(s => s.DistanceTo(m.Position) <= ThreatTracker.OncomingRange))
             .DistinctBy(m => m.Id).ToList();
 
-    /// <summary>Fights the monster <paramref name="monster"/> for up to <paramref name="seconds"/> or until it is dead.</summary>
-    public Task FightAsync(UnitId monster, int seconds, CancellationToken cancellationToken = default) => Acts.MonsterFight.FightAsync(monster, seconds, cancellationToken);
-
     /// <summary>The drops of the quests' bosses: picked up where they fell, gone back for when she had to leave.</summary>
     public BossLoot BossLoot => new(this);
 
     /// <summary>The quests' rewards: the talks they are given in, and which still wait.</summary>
     public QuestRewards Rewards => new(this, Acts.Folder);
 
-    /// <summary><see cref="FightBossAsync"/>, and once he is dead his drop picked up where he fell.</summary>
+    /// <summary>The boss fought (<see cref="Combat.FightBoss"/>), and once he is dead his drop picked up where he fell.</summary>
     public Task<bool> KillBossAsync(Func<Monster, bool> isBoss, string name, CancellationToken cancellationToken = default) =>
-        BossLoot.KillAsync(isBoss, name, watched => FightBossAsync(watched, name, cancellationToken), cancellationToken);
+        BossLoot.KillAsync(isBoss, name, watched => Bus.InvokeAsync<bool>(new Combat.FightBoss(watched, name), cancellationToken), cancellationToken);
 
     /// <summary>Fights <paramref name="boss"/> for up to <paramref name="seconds"/>, and once he is dead picks up his drop where he fell; false while he lives.</summary>
     public async Task<bool> KillUnitAsync(Monster boss, string name, int seconds, CancellationToken cancellationToken = default)
@@ -411,7 +402,7 @@ public sealed partial class QuestServices
     {
         ArgumentNullException.ThrowIfNull(boss);
         return BossLoot.Kill(m => m.IsEnemy && m.Id == boss.Id, name, (alive, dead) =>
-            Fights.With(Acts.MonsterFight, boss.Id, seconds).Then(Routines.Do("", _ =>
+            ((Routine)(ct => Bus.InvokeAsync(new Combat.FightMonster(boss.Id, seconds), ct))).Then(Routines.Do("", _ =>
             {
                 dead.Value = !ReadMonsters().Any(alive);
                 return Task.CompletedTask;

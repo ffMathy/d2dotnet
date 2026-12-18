@@ -377,7 +377,7 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
             if (boss.SuperUniqueId is { } id)
                 Progress.Alive.Add(id);
             var killed = new StrongBox<bool>();
-            await _steps.PullAsync(BossFights.Of(bot.Bosses, m => m.Id == boss.Id, name, killed), cancellationToken).ConfigureAwait(false);
+            killed.Value = await bot.Bus.InvokeAsync<bool>(new Combat.FightBoss(m => m.Id == boss.Id, name), cancellationToken).ConfigureAwait(false);
             if (!killed.Value)
             {
                 Log($"{Titled(name)} is not dead yet.");

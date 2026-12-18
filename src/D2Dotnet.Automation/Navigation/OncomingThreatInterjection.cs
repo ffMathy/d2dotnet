@@ -32,32 +32,32 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
     private readonly ThreatTracker _threats;
     private readonly TargetBlacklist _blacklist;
     private readonly IWalkState _walk;
-    private readonly Lazy<INearbyFight> _fight;
+    private readonly Wolverine.IMessageBus _bus;
     private readonly TimeProvider _time;
     private readonly ILogger _logger;
     private readonly FightLeave? _leave;
 
-    /// <summary>Fights through <paramref name="fight"/>.</summary>
+    /// <summary>Fights by the ClearAround sent on <paramref name="bus"/>.</summary>
     /// <param name="player">Her, read afresh.</param>
     /// <param name="monsters">The enemies near her, immune or worth their experience.</param>
     /// <param name="threats">The monsters coming at her along the way.</param>
     /// <param name="blacklist">The monsters given up on, and those beyond her.</param>
     /// <param name="walk">Whether she travels.</param>
-    /// <param name="fight">The fight on the way.</param>
+    /// <param name="bus">The commands' bus: the fight on the way.</param>
     /// <param name="clock">The Slow line's time.</param>
     /// <param name="logger">The log lines.</param>
     /// <param name="leave">Where the fight under way is told to end once she can hop on (null: each fight runs its course).</param>
     public OncomingThreatInterjection(HeartbeatPlayer player, MonsterQueries monsters, ThreatTracker threats, TargetBlacklist blacklist, IWalkState walk,
-        Lazy<INearbyFight> fight, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null, FightLeave? leave = null)
+        Wolverine.IMessageBus bus, IGameClock clock, ILogger<OncomingThreatInterjection>? logger = null, FightLeave? leave = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(monsters);
         ArgumentNullException.ThrowIfNull(threats);
         ArgumentNullException.ThrowIfNull(blacklist);
         ArgumentNullException.ThrowIfNull(walk);
-        ArgumentNullException.ThrowIfNull(fight);
+        ArgumentNullException.ThrowIfNull(bus);
         ArgumentNullException.ThrowIfNull(clock);
-        (_player, _threats, _blacklist, _walk, _fight, _time) = (player, threats, blacklist, walk, fight, clock.Time);
+        (_player, _threats, _blacklist, _walk, _bus, _time) = (player, threats, blacklist, walk, bus, clock.Time);
         _monsters = monsters;
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _leave = leave;
@@ -121,16 +121,16 @@ public sealed class OncomingThreatInterjection : IInterjectionSteps
             if (oncoming.Count > 0)
             {
                 NavigationLog.Line(_logger, $"{oncoming.Count} coming at her along the way ahead: fighting them first.");
-                await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.OncomingRange, m => oncoming.Contains(m.Id) && worth(m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
                 me = _player.Player();
             }
 
             if (passing && !hemmed)
-                await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange, m => worth(m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange, m => worth(m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
             else if (!_walk.Travelling || hemmed)
-                await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, _walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(_walk.Travelling && me.LifePercent >= 75 ? 8 : ThreatTracker.FightRange, _walk.Travelling ? _ => !HopsAgain() : null), cancellationToken).ConfigureAwait(false);
             else if (!walker.TeleportTravel(me))
-                await Runner.Scope.PullAsync(NearbyFights.Within(_fight.Value, ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Combat.ClearAround(ThreatTracker.FightRange, m => _monsters.GivesExperience(me, m) && !HopsAgain()), cancellationToken).ConfigureAwait(false);
         }
     }
 }

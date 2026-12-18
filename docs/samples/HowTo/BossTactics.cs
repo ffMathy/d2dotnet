@@ -35,9 +35,9 @@ internal static class BossTactics
     {
         T Get<T>() where T : notnull => sp.GetRequiredService<T>();
         var plain = new PlainBossTactic(Get<GameReader>(), Get<MonsterQueries>(), Get<HeartbeatPlayer>(), Get<IPlayerGrid>(),
-            Get<IMonsterFight>(), Get<ProofTrail>(), Get<IWalker>(), Get<IGameClock>());
+            Get<Wolverine.IMessageBus>(), Get<ProofTrail>(), Get<IGameClock>());
         var portalFirst = new PortalFirstBossTactic(Get<GameReader>(), Get<MonsterQueries>(), Get<HeartbeatPlayer>(), Get<IPlayerGrid>(),
-            Get<IMonsterFight>(), Get<ProofTrail>(), Get<IWalker>(), Get<ITownPortalHere>(), Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(),
+            Get<Wolverine.IMessageBus>(), Get<ProofTrail>(), Get<ITownPortalHere>(), Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(),
                 Get<IGameClock>());
         return new BossFighter(Get<HeartbeatPlayer>(), [new FullManaForTheCountess(Get<IManaTopUp>(), plain), portalFirst, plain],
             Get<IBuffStrategy>(), Get<ISummonStrategy>());

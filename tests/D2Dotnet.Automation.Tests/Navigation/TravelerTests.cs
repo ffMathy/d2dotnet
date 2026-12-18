@@ -633,7 +633,7 @@ public sealed class TravelerTests
             // upkeep and the errands' fight; the click and the failure the navigation fake's.)
             Warps = new WarpTraveler(Movement.Heart, Movement,
                 new AroundClearer(Navigation, Movement.Heart, new Lazy<D2Dotnet.Automation.Survival.IFieldUpkeep>(Movement), Movement.Monsters,
-                    new Lazy<D2Dotnet.Automation.Combat.INearbyFight>(errands)),
+                    RecordingBus.Over(errands)),
                 Navigation, Navigation.Proof, RecordingBus.Over(Walker), reader, new GameDatabase(new NoFiles()), Transitions, reporter, []);
             Waypoints = MakeWaypoints();
         }
