@@ -42,6 +42,12 @@ public sealed class SummonersFirstSelector : ITargetSelector
     /// <summary>Where a blast of hers is on its way down: one seen to is passed over for another meanwhile (null: none is).</summary>
     public SkillCooldowns? Blasts { get; init; }
 
+    /// <summary>Where a choice that took long is told, part by part (null: not told).</summary>
+    public Microsoft.Extensions.Logging.ILogger? Logger { get; init; }
+
+    // A choice slower than this is told: a diagnostic's threshold, not a timing of the game.
+    private const long SlowChoice = 100;
+
     /// <summary>Her shots on their way: one they will kill is passed over for another (null: none is).</summary>
     public ShotsInFlight? Shots { get; init; }
 
@@ -73,19 +79,39 @@ public sealed class SummonersFirstSelector : ITargetSelector
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(grid);
         ArgumentNullException.ThrowIfNull(candidates);
-        bool Waits(Monster m) => this.Waits(player, m);
-        return candidates
-            .OrderBy(m => Waits(m) ? 1 : 0)
-            .ThenBy(m => _monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing
-                && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
+        // (Each key worked out once per monster, and the time each part takes summed: choosing among 9 in the Chaos Sanctuary
+        // took 200 ms, run3588 22:46:39, and the log is to say which part.)
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        long waits = 0, bursts = 0, ranks = 0, rest = 0;
+        long lapStart = 0;
+        void Lap(ref long part) { var now = watch.ElapsedTicks; part += now - lapStart; lapStart = now; }
+        var keyed = new List<(Monster M, int Wait, int Burst, int Rank, int Drain, int Line, double Distance)>(candidates.Count);
+        foreach (var m in candidates)
+        {
+            var wait = Waits(player, m) ? 1 : 0;
+            Lap(ref waits);
+            var burst = _monsters.ExplodesOnDeath(m) && m.Position.DistanceTo(player.Position) <= BlastComing
+                && grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1;
+            Lap(ref bursts);
             // (A summoner only with a line to it: in the Plains of Despair three Flesh Spawners behind walls were walked after
             // one by one for 10 s, not a shot fired at full life and mana, until the pack round her had closed in and killed
             // her. One that comes into reach later ends another's fight: SummonerPriority.)
             // (What makes the makers before what it made: a sand maggot before its eggs, however near those lie.)
-            .ThenByDescending(m => _monsters.KillFirstRank(m) is > 0 and var rank && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? rank : 0)
-            .ThenBy(m => MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1)
-            .ThenBy(m => grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1)
-            .ThenBy(m => player.Position.DistanceTo(m.Position))
-            .FirstOrDefault();
+            var rank = _monsters.KillFirstRank(m) is > 0 and var r && (Reach?.Reaches(player, m, grid) ?? grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)) ? r : 0;
+            Lap(ref ranks);
+            keyed.Add((m, wait, burst, rank, MonsterQueries.AttackUsesMana(player) && _monsters.DrainsMana(m) ? 0 : 1,
+                grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth) ? 0 : 1, player.Position.DistanceTo(m.Position)));
+            Lap(ref rest);
+        }
+
+        if (watch.ElapsedMilliseconds > SlowChoice && Logger is { } logger)
+        {
+            double Ms(long ticks) => ticks * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            CombatLog.Line(logger, $"Slow: choosing among {candidates.Count} took {watch.ElapsedMilliseconds} ms: what her shots and blasts leave {Ms(waits):0} ms, "
+                + $"those that blow up {Ms(bursts):0} ms, those to kill first and whether she reaches them {Ms(ranks):0} ms, the rest {Ms(rest):0} ms.");
+        }
+
+        return keyed.OrderBy(k => k.Wait).ThenBy(k => k.Burst).ThenByDescending(k => k.Rank).ThenBy(k => k.Drain).ThenBy(k => k.Line).ThenBy(k => k.Distance)
+            .Select(k => k.M).FirstOrDefault();
     }
 }

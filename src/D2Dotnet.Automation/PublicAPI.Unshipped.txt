@@ -6,3 +6,5 @@ D2Dotnet.Automation.Combat.SummonerPriority.Selector.get -> D2Dotnet.Automation.
 D2Dotnet.Automation.Combat.SummonerPriority.Selector.init -> void
 D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.get -> int
 D2Dotnet.Automation.Combat.FightSession.AttacksAtKite.set -> void
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.get -> Microsoft.Extensions.Logging.ILogger?
+D2Dotnet.Automation.Combat.SummonersFirstSelector.Logger.init -> void
