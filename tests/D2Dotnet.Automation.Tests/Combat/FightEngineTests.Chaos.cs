@@ -36,7 +36,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(knight, new SummonersFirstSelector(f.Monsters).Next(f.Roles.Her, Open(), [doom, other, knight]));
         // Come into reach while she fights a Doom Knight: that fight ends for him.
         f.World.Monsters.AddRange([doom, other, knight]);
-        Assert.Equal(TacticResult.End("left for one that curses her"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
+        Assert.Equal(TacticResult.End("left for one that curses her or whose aura is on her"), await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(doom)));
         // Not his own fight for another Oblivion Knight.
         Assert.Equal(TacticResult.Pass, await new SummonerPriority(f.Monsters, f.Blacklist).TryAsync(f.Context(knight)));
     }

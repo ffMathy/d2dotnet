@@ -61,6 +61,21 @@ public sealed partial class FightEngineTests
     }
 
     [GoldenFact]
+    public async Task An_aura_enchanted_boss_is_hopped_to_as_one_that_curses_her_is()
+    {
+        // (The Chaos Sanctuary's door, run3596 00:05:39: in a boss's Conviction aura her fire was 12 and her cold -26.)
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var boss = Foe(1, new Point(114, 100), kind: MonsterId.DoomKnight, mods: [(int)MonsterMod.ExtraStrong, (int)MonsterMod.AuraEnchanted]);
+        f.World.Monsters.AddRange([boss, Foe(2, new Point(107, 100), kind: MonsterId.DoomKnight), Foe(3, new Point(107, 102), kind: MonsterId.DoomKnight)]);
+        var tactic = new ToTheRaiser(f.Monsters, Raisers(f), new KeptAttack { StopsAtFirst = true }, f.Movement, f.Reporter, f.Lines);
+        f.Movement.Blink = true;
+
+        Assert.Equal(1, f.Monsters.KillFirstRank(boss));
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(f.Context(boss)));
+        Assert.Contains(f.Lines.Lines, l => l.Contains("whose aura is on her", StringComparison.Ordinal));
+    }
+
+    [GoldenFact]
     public async Task Another_fight_is_left_for_a_raiser_only_when_she_can_shoot_it_from_somewhere()
     {
         var f = new Fixture(GoldenGame.Install!.Data);

@@ -68,7 +68,7 @@ public sealed class SummonerPriority : IFightTactic
                                       && (Reach?.Reaches(player, m, context.Grid)
                                           ?? (context.Grid.IsLineClear(player.Position, m.Position, RangedPositioning.MissileHalfWidth)
                                               && MonsterQueries.InTheWay(player.Position, m, nearSummoners.Where(o => o.Id != m.Id)) is null))))
-            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses her" : "left for a summoner");
+            return TacticResult.End(rank == 0 && nearSummoners.All(m => _monsters.MakerRank(m) == 0) ? "left for one that curses her or whose aura is on her" : "left for a summoner");
 
         // One that blows up as it dies is shot while it is still on its way: before anything that only shoots or strikes her.
         if (monster.Type is not (MonsterType.Unique or MonsterType.SuperUnique) && !blows

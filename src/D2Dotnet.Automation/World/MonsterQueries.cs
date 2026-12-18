@@ -298,7 +298,20 @@ public sealed class MonsterQueries
     // (The guides on the Chaos Sanctuary: kill the Oblivion Knights first, their Amplify Damage, Decrepify and Lower Resist are what
     // make the others deadly: Maxroll's "Chaos Sanctuary Farming Guide", GamerGuides' "Chaos Sanctuary", d2emu's Terror Zone guide.
     // runs 2777 to 2782: 20 game leaves at 30-50 % cursed by them, 120-230 life a second lost against 23-40 healed.)
-    public int KillFirstRank(Monster monster) => MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) ? 1 : 0;
+    // (An aura enchanted boss as well: his aura is on her and his pack while they stand near him, Conviction 80 off each of her
+    // resistances, Fanaticism or Might on their blows. The Chaos Sanctuary's door, run3596 00:05:39: in a Conviction aura her fire
+    // was 12 and her cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
+    // enchanted boss, first, or draw his pack out of his aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)
+    public int KillFirstRank(Monster monster) =>
+        MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || SpreadsAura(monster) ? 1 : 0;
+
+    /// <summary>True when it is aura enchanted (a boss whose aura lies on her and on his pack round him).</summary>
+    /// <param name="monster">The monster.</param>
+    public static bool SpreadsAura(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return monster.HasMod(MonsterMod.AuraEnchanted);
+    }
 
     /// <summary>
     /// The nearest other enemy standing in the line from <paramref name="from"/> to the target, which a bolt would hit

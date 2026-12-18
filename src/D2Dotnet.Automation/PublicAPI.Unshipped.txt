@@ -16,3 +16,4 @@ D2Dotnet.Automation.Combat.RaiserReach.Log.get -> System.Action<string!>?
 D2Dotnet.Automation.Combat.RaiserReach.Log.init -> void
 D2Dotnet.Automation.Combat.OutOfThePack.Vitals.get -> D2Dotnet.Automation.Survival.VitalsHistory?
 D2Dotnet.Automation.Combat.OutOfThePack.Vitals.init -> void
+static D2Dotnet.Automation.World.MonsterQueries.SpreadsAura(D2Dotnet.Game.Monster! monster) -> bool
