@@ -138,7 +138,12 @@ public sealed class Kite : IFightTactic
         if ((session.Kites < kiteLimit && danger && rested || session.DrainerKites < 8 && drainerClose)
             && _monsters.Enemies(player.Position, 30).ToList() is var near
             && context.Grid is var grid
-            && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop)) is { } away)
+            // (With a shot at the target from there first; else, from a danger, a spot clear of them all the same: the Bone Mage
+            // she cast at stood behind a unique Dark One's pack, no spot within a hop had a line to it, and she stood and cast for
+            // 4 s while the pack struck her, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
+            && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
+                ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
+                ?? NoWayBack(atArm.Concat(bossNear).Concat(closing).ToList(), player)) is { } away)
         {
             if (drainerClose)
                 session.DrainerKites++;
@@ -163,17 +168,31 @@ public sealed class Kite : IFightTactic
         return TacticResult.Pass;
     }
 
+    // No spot to step back to: said in the log, once in two seconds at most (the step back is asked at every tick).
+    private IReadOnlyList<Point>? NoWayBack(IReadOnlyList<Monster> from, MainPlayer player)
+    {
+        if (Now() - _noWayBackSaid >= TimeSpan.FromSeconds(2))
+        {
+            _noWayBackSaid = Now();
+            Log($"No step back from {(from.Count > 0 ? string.Join(", ", from.Select(m => m.Class).Distinct()) : "them")} (life {player.LifePercent}%): no spot clear of them within reach.");
+        }
+
+        return null;
+    }
+
+    private DateTime _noWayBackSaid;
+
     // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana
     // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (her next cast: clear of them as it goes,
     // not only of where they stood). Null when there is no such place within reach.
     // With a hop, the spot is looked for as far as one hop reaches: within the walker's 14 steps four Doom Knights running up
     // left only a spot 2 steps off, walked to, "got her nowhere", and she fought hemmed in from 100 % to 41 % in 2 s (the Chaos
     // Sanctuary, run3584 22:14:31-22:14:33).
-    private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop)
+    private IReadOnlyList<Point>? Away(MapGrid grid, MainPlayer player, Monster target, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss, double seconds, bool hop, bool shot)
     {
         var keep = near.Select(m => (m.Position, Keep: (_monsters.DrainsMana(m) && MonsterQueries.AttackUsesMana(player) ? 12 : m.Type is MonsterType.Unique or MonsterType.SuperUnique ? 11 : 8)
             + (seconds > 0 && MonsterQueries.OnTheMove(m) ? _monsters.Comes(m, seconds) : 0))).ToList();
         return grid.FindPathTo(player.Position, p => keep.All(m => p.DistanceTo(m.Position) >= m.Keep)
-            && grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth) && !HazardService.InFire(p, fire), maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away ? away : null;
+            && (!shot || grid.IsLineClear(p, target.Position, RangedPositioning.MissileHalfWidth)) && !HazardService.InFire(p, fire), maxLength: hop ? (int)Teleport.Reach : boss ? 20 : 14) is { Count: > 1 } away ? away : null;
     }
 }
