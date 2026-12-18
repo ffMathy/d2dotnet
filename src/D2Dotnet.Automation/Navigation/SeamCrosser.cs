@@ -92,8 +92,9 @@ public sealed class SeamCrosser
     /// border (searched outwards from the player, so a fenced town is entered through its gate), until the game says
     /// the player is there. Throws the Stuck when no way leads in.
     /// </summary>
+    /// <remarks>Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): the walk's own marks are its checkpoints.</remarks>
     public Task CrossAsync(RouteStep step, bool fight, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
+        Runner.Scope.InRun ? CrossCoreAsync(step, fight, cancellationToken) : Runner.RunAsync(Cross(step, fight), cancellationToken: cancellationToken);
 
     /// <summary>
     /// <see cref="CrossAsync"/> as a routine (docs/architecture/supervisor.md 7.4): the walk into the next level, its
@@ -101,9 +102,9 @@ public sealed class SeamCrosser
     /// </summary>
     /// <param name="step">The step of the route over the seam.</param>
     /// <param name="fight">Whether to fight on the way.</param>
-    public Routine Cross(RouteStep step, bool fight) => cancellationToken => CrossCore(step, fight, cancellationToken);
+    public Routine Cross(RouteStep step, bool fight) => Routines.Do("", cancellationToken => CrossCoreAsync(step, fight, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> CrossCore(RouteStep step, bool fight, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task CrossCoreAsync(RouteStep step, bool fight, CancellationToken cancellationToken)
     {
         var grid = new MapGrid(step.From, step.To);
         // Into the level's main walkable part, not the nearest spot past the border: the Great Marsh's nearest is a
@@ -119,8 +120,7 @@ public sealed class SeamCrosser
             throw new NavigationStuckException($"No way from {Player().Position} into {step.To.Id}.");
         var inside = path[^1];
         var from = Player().Area;
-        await foreach (var mark in Walks.To(_walker, grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Runner.Scope.PullAsync(Walks.To(_walker, grid, inside, arriveWithin: 4, fight, until: () => Player().Area == step.To.Id), cancellationToken).ConfigureAwait(false);
         if (Player().Area != step.To.Id && !await _transitions.WaitForAreaAsync(step.To.Id, seconds: 3, cancellationToken).ConfigureAwait(false))
         {
             // Into another level on the way (back over a border close by: the Monastery Gate's to the Tamoe
@@ -128,7 +128,7 @@ public sealed class SeamCrosser
             if (Player().Area != from)
             {
                 NavigationLog.Line(_logger, $"Crossed into {Player().Area} instead of {step.To.Id}; finding the way from there.");
-                yield break;
+                return;
             }
 
             throw new NavigationStuckException($"Walked to {inside} but the game does not say the player is in {step.To.Id}.");
