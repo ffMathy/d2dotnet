@@ -172,6 +172,29 @@ public sealed partial class FightEngineTests
         Assert.InRange(enemies.Min(e => e.DistanceTo(inReach!.Value)), 19, 20);
     }
 
+    [GoldenFact]
+    public void A_hop_out_lands_clear_of_where_a_runner_will_be_not_of_where_it_stands()
+    {
+        // (Run3592 23:22:49: a landing 15 off an Urdar champion, which was 2 from her a second later.)
+        var f = new Fixture(Golden.GoldenGame.Install!.Data);
+        var her = ThreatAssessmentTests.Sorceress65(AreaId.ChaosSanctuary) with { Position = new Point(100, 100) };
+        Monster[] pack = [Foe(1, new Point(96, 100), MonsterId.DoomKnight), Foe(2, new Point(97, 98), MonsterId.DoomKnight)];
+        var grid = f.Context(pack[0]).Grid;
+        var standing = OutOfThePack.Landing(grid, her.Position, [.. pack.Select(m => m.Position)], reach: 20);
+        var ahead = OutOfThePack.LandingAhead(grid, her, pack, f.Monsters, reach: 20);
+        Assert.NotNull(standing);
+        Assert.NotNull(ahead);
+        double Off(Point p) => pack.Min(m => m.Position.DistanceTo(p));
+        Assert.True(Off(ahead!.Value) > Off(standing!.Value) + 3, $"{Off(ahead.Value):0.0} against {Off(standing.Value):0.0}");
+
+        // Hemmed in so that nothing is clear of their run: the clearest of where they stand, as before, not none.
+        Monster[] ring = [.. Enumerable.Range(0, 12).Select(i => Foe((uint)i + 10,
+            new Point(100 + (int)(8 * Math.Cos(i * Math.PI / 6)), 100 + (int)(8 * Math.Sin(i * Math.PI / 6))), MonsterId.DoomKnight))];
+        var asBefore = OutOfThePack.Landing(grid, her.Position, [.. ring.Select(m => m.Position)]);
+        Assert.NotNull(asBefore);
+        Assert.Equal(asBefore, OutOfThePack.LandingAhead(grid, her, ring, f.Monsters));
+    }
+
     [Fact]
     public void A_safe_spot_is_found_a_hop_off_or_two()
     {
