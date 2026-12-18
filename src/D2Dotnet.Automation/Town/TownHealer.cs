@@ -1,3 +1,5 @@
+using D2Dotnet.Automation.Steps.Routines;
+using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Data;
 using D2Dotnet.Game;
@@ -12,7 +14,7 @@ namespace D2Dotnet.Automation.Town;
 // NpcInteractor) and the failure picture. Its lines go through ILogger in the same words.
 
 /// <summary>Heals her in town: talking to the town's healer heals.</summary>
-public sealed partial class TownHealer : ITownHealer
+public sealed partial class TownHealer : ITownHealerSteps
 {
     private readonly Func<MainPlayer> _player;
     private readonly INpcTalk _npcs;
@@ -39,13 +41,27 @@ public sealed partial class TownHealer : ITownHealer
     /// </summary>
     /// <param name="below">The life or mana (percent) below which she is healed (90).</param>
     /// <param name="cancellationToken">Ends the walk and the talk early.</param>
-    public async Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default)
+    public Task HealInTownAsync(int below = 90, CancellationToken cancellationToken = default) =>
+        Runner.RunAsync(Heal(below), cancellationToken: cancellationToken);
+
+    /// <summary>Runs the healing's routine for <see cref="HealInTownAsync"/>; the one from DI shares the panel's tree.</summary>
+    public RoutineRunner Runner { get => _runner ??= new RoutineRunner(); init => _runner = value; }
+
+    private RoutineRunner? _runner;
+
+    /// <inheritdoc/>
+    public Routine Heal(int below = 90) => cancellationToken => HealCore(below, cancellationToken);
+
+    private async IAsyncEnumerable<RoutineMark> HealCore(int below, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var player = _player();
         // (The healer of each act's town: talking to them heals; Bot.Healers.)
         if (TownNpcs.Of(player.Area) is not { Healer: var healer } || (player.LifePercent >= below && player.ManaPercent >= below))
-            return;
-        if (await _npcs.TalkToAsync(healer, speech: 0, cancellationToken: cancellationToken).ConfigureAwait(false))
+            yield break;
+        var talked = new StrongBox<bool>();
+        await foreach (var mark in NpcTalks.To(_npcs, healer, talked, speech: 0)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
+        if (talked.Value)
             Log(_logger, $"Talked to {healer}: life {_player().LifePercent}%, mana {_player().ManaPercent}%.");
         else
             _failure($"Could not talk to {healer}; going on with life {_player().LifePercent}%.");

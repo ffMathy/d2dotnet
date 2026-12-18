@@ -2723,3 +2723,10 @@ D2Dotnet.Automation.Navigation.WaypointActivations
 D2Dotnet.Automation.Navigation.WaypointTraveler.Activate(bool force, System.Runtime.CompilerServices.StrongBox<bool>! activated) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.ActivateWaypoint(System.Runtime.CompilerServices.StrongBox<bool>! activated, bool force = false) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.WaypointActivations.Activate(D2Dotnet.Automation.Navigation.IWaypointActivation! waypoints, bool force, System.Runtime.CompilerServices.StrongBox<bool>! activated) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.ITownHealerSteps
+D2Dotnet.Automation.Town.ITownHealerSteps.Heal(int below = 90) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.TownHealer.Heal(int below = 90) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Town.TownHealer.Runner.get -> D2Dotnet.Automation.Steps.Routines.RoutineRunner!
+D2Dotnet.Automation.Town.TownHealer.Runner.init -> void
+D2Dotnet.Automation.Town.TownHeals
+static D2Dotnet.Automation.Town.TownHeals.Of(D2Dotnet.Automation.Town.ITownHealer! healer, int below = 90) -> D2Dotnet.Automation.Steps.Routines.Routine!

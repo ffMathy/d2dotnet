@@ -141,7 +141,8 @@ public sealed partial class Retreat
         }
 
         yield return new RoutineMark("healed in town");
-        await _healer.Value.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        await foreach (var mark in TownHeals.Of(_healer.Value)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            yield return mark;
     }
 
     // (The old line said "ten minutes": the default still does.)

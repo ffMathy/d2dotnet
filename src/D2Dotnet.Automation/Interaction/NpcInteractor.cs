@@ -196,8 +196,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                 yield return new RoutineMark($"walking to where {npc} stands");
                 // Until the NPC is in sight close by: one seen at the edge of the loaded units (Fara 17 away) drops out
                 // again, and the next attempt walked to the town's centre and back, round and round.
-                await _walker.WalkToAsync(_grid.GridHere(), home, arriveWithin: 5, fight: false,
-                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                await foreach (var mark in Walks.To(_walker, _grid.GridHere(), home, 5, fight: false,
+                    until: () => _reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is { } seen && Player().Position.DistanceTo(seen.Position) <= 12, what: npc.ToString())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
                 continue;
             }
 
@@ -213,10 +214,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalkSteps
                 var way = grid.FindPathTo(here, p =>
                     p.DistanceTo(who.Position) is var d && d <= 4 && d >= 2 && grid.IsLineClear(p, who.Position)
                     && (tried == 0 || p.DistanceTo(here) >= 3), maxLength: 250);
-                if (way is { Count: > 0 })
-                    await _walker.WalkToAsync(grid, way[^1], arriveWithin: 1, fight: false, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
-                else
-                    await _walker.WalkToAsync(grid, who.Position, arriveWithin: 4, fight: false, what: npc.ToString(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                var (to, within) = way is { Count: > 0 } ? (way[^1], 1) : (who.Position, 4);
+                await foreach (var mark in Walks.To(_walker, grid, to, within, fight: false, what: npc.ToString())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                    yield return mark;
             }
 
             // NPCs wander: aim at where they are now, at heights up their body, and click once the game says the NPC

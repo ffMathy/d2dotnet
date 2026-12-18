@@ -341,7 +341,10 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         // 06:00:12 for potions, 4 s, run2737).
         var visitFollows = Player().Area == Town && !choresDone;
         if (!visitFollows)
-            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in TownHeals.Of(_roles.Healer)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         await _roles.Points.SpendPointsAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
         await _roles.Hotkeys.EnsureBoundAsync(SkillTableAttack.SkillsToBind(_roles.Profile(), _roles.Movement.RequiredSkills), cancellationToken: cancellationToken).ConfigureAwait(false);
         await foreach (var mark in CollectRewards(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
@@ -355,7 +358,10 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
         }
         _roles.Retreat.QuickReturn = false;
         if (visitFollows)
-            await _roles.Healer.HealInTownAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        {
+            await foreach (var mark in TownHeals.Of(_roles.Healer)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+                yield return mark;
+        }
         // A boss dead, his drop not yet picked up when she had to go: back for it, healed, before anything else (and before
         // another portal or another game takes it from her).
         if (_roles.BossLoot is { } loot)

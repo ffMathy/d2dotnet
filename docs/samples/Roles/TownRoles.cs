@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Navigation;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 using D2Dotnet.Automation.Activities;
@@ -40,6 +41,12 @@ internal static class TownRoles
     #region ITownHealer
     public static Task HealAsync(ITownHealer healer, CancellationToken cancellationToken) =>
         healer.HealInTownAsync(below: 80, cancellationToken);
+    #endregion
+
+    #region ITownHealerSteps
+    // Healed before the round, as a routine: the walk to the town's healer and the talk show on the panel.
+    public static Routine HealThenGo(ITownHealer healer, ITraveler traveler) =>
+        TownHeals.Of(healer, below: 80).Then(Journeys.To(traveler, AreaId.ColdPlains));
     #endregion
 
     #region ITownPortalHere

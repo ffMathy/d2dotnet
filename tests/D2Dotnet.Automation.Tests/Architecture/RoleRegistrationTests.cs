@@ -55,6 +55,7 @@ public sealed class RoleRegistrationTests
         [typeof(D2Dotnet.Automation.Goals.IActivityPreparationSteps)] = "the preparation as routines (IActivityPreparation's, which shipped): the ActivityPreparation, registered as IActivityPreparation",
         [typeof(D2Dotnet.Automation.Activities.ITownTaskSteps)] = "a town task as a routine (ITownTask's, which shipped): the tasks are TownTasks' list, not registered",
         [typeof(D2Dotnet.Automation.Navigation.IWaypointActivationSteps)] = "the waypoint's activation as a routine (IWaypointActivation's, which shipped): the WaypointTraveler, registered as IWaypointActivation",
+        [typeof(D2Dotnet.Automation.Town.ITownHealerSteps)] = "the healing in town as a routine (ITownHealer's, which shipped): the TownHealer, registered as ITownHealer",
         [typeof(D2Dotnet.Automation.Combat.IBossFightSteps)] = "the boss fight as a routine (IBossFight's, which shipped): the BossFighter, registered as IBossFight",
         [typeof(D2Dotnet.Automation.Combat.IBossTacticSteps)] = "a boss tactic as a routine (IBossTactic's, which shipped): the tactics are the BossFighter's list, not registered",
         [typeof(D2Dotnet.Automation.Activities.IActivitySteps)] = "an activity as a routine (IActivity's, which shipped): each quest, registered as IActivity",
