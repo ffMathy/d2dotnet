@@ -9,7 +9,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace D2Dotnet.Automation.Combat;
 
 /// <summary>
-/// One that raises the others, with its pack or a wall between or too far off: a hop to where it can be shot, clear of the
+/// One to kill first (one that raises the others, or curses her), with its pack or a wall between or too far off: a hop to where it can be shot, clear of the
 /// pack. Only a walk was thought of before, and a walk into a pack is not taken: in Tal Rasha's Tomb six fights with an
 /// Unraveler ended with no shot at it, and it raised its Burning Dead meanwhile.
 /// </summary>
@@ -56,16 +56,20 @@ public sealed class ToTheRaiser : IFightTactic
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, raiser, grid, session) = (context.Player, context.Target, context.Grid, context.Session);
-        if (session.RaiserHops >= MostHops || !_monsters.IsSummoner(raiser) || _reach.ShotFrom(player, raiser, grid))
+        // (Every one the target's choice puts first through this reach (MonsterQueries.KillFirstRank: makers, and those that curse
+        // her), not only summoners: an Oblivion Knight 27 off was picked again and again, Approach would not walk to it with a
+        // Doom Knight in range, and no hop was taken; cursed, 100 % to 57 %, the Chaos Sanctuary, run3588 22:46:40-22:46:43.)
+        if (session.RaiserHops >= MostHops || _monsters.KillFirstRank(raiser) == 0 || _reach.ShotFrom(player, raiser, grid))
             return TacticResult.Pass;
         var inRange = player.Position.DistanceTo(raiser.Position) <= context.Reach && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
             return TacticResult.Pass;
         session.RaiserHops++;
-        await Steps.MarkAsync($"hopping to where she can shoot the {session.Name}, which raises the others", cancellationToken).ConfigureAwait(false);
+        var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : "which curses her";
+        await Steps.MarkAsync($"hopping to where she can shoot the {session.Name}, {why}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
-        CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, which raises the others ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");
+        CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, {why} ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");
         return TacticResult.Handled;
     }
 }
