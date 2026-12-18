@@ -41,18 +41,18 @@ public sealed class AttackTarget : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-        yield return new RoutineMark($"attacking the {session.Name}");
+        await Runner.Scope.MarkAsync($"attacking the {session.Name}", cancellationToken).ConfigureAwait(false);
         await _attack.AttackAsync(context.Player, context.Target, cancellationToken: cancellationToken).ConfigureAwait(false);
         session.Attacks++;
         session.CastsWithoutDamage++;
         session.MovesWithoutAttack = 0;
-        { result.Value = TacticResult.Handled; yield break; }
+        { result.Value = TacticResult.Handled; return; }
     }
 }

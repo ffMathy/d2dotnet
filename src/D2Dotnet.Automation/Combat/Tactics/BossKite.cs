@@ -59,9 +59,9 @@ public sealed class BossKite : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -92,7 +92,7 @@ public sealed class BossKite : IFightTacticSteps
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
-            yield return new RoutineMark($"away from the boss, fighting the {name}");
+            await Runner.Scope.MarkAsync($"away from the boss, fighting the {name}", cancellationToken).ConfigureAwait(false);
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,
@@ -105,9 +105,9 @@ public sealed class BossKite : IFightTacticSteps
             if (moved == MobilityKind.Blink)
                 Said(teleported: true);
 
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
-        { result.Value = TacticResult.Pass; yield break; }
+        { result.Value = TacticResult.Pass; return; }
     }
 }

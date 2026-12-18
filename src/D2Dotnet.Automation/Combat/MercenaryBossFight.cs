@@ -125,10 +125,10 @@ public sealed class MercenaryBossFight
         ArgumentNullException.ThrowIfNull(isBoss);
         ArgumentNullException.ThrowIfNull(name);
         ArgumentNullException.ThrowIfNull(won);
-        return cancellationToken => FightCore(isBoss, name, won, cancellationToken);
+        return Routines.Do("", cancellationToken => FightCore(isBoss, name, won, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> won, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> won, CancellationToken cancellationToken)
     {
         var fought = new Dictionary<UnitId, int>();
         var (least, lessAt, loggedAt, started, stepped, besideAt) = (int.MaxValue, Now(), Now(), Now(), DateTime.MinValue, Now());
@@ -140,8 +140,8 @@ public sealed class MercenaryBossFight
                 var me = _player.Player();
                 var about = _reader.ReadMonsters();
                 if (about.FirstOrDefault(isBoss) is not { } boss || boss.LifePercent is null or 0)
-                    { won.Value = true; yield break; }
-                yield return new RoutineMark($"her mercenary fights {name}, whom nothing of hers hurts ({boss.LifePercent}% life left)");
+                    { won.Value = true; return; }
+                await Runner.Scope.MarkAsync($"her mercenary fights {name}, whom nothing of hers hurts ({boss.LifePercent}% life left)", cancellationToken).ConfigureAwait(false);
                 var now = Now();
                 if (boss.GetStat(StatId.Life) is { } life && life < least)
                     (least, lessAt) = (life, now);
@@ -151,7 +151,7 @@ public sealed class MercenaryBossFight
                 else if (MercenaryDead() || now - besideAt >= Following)
                 {
                     Log($"{name}: her mercenary is {(MercenaryDead() ? "dead" : "gone")} after {(now - started).TotalSeconds:0} s, {boss.LifePercent}% of the boss left.");
-                    { won.Value = false; yield break; }
+                    { won.Value = false; return; }
                 }
 
                 if (mercenary is not null && now - loggedAt >= LogEvery)
@@ -169,9 +169,7 @@ public sealed class MercenaryBossFight
                 {
                     stepped = now;
                     Log($"{name}: those about him are on her (life {me.LifePercent}%): off them, {clear.DistanceTo(me.Position):0} away.");
-                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), clear, arriveWithin: 3, fight: false, what: $"off those about {name}")(cancellationToken)
-                                       .WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), clear, arriveWithin: 3, fight: false, what: $"off those about {name}"), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -181,8 +179,7 @@ public sealed class MercenaryBossFight
                 if (guards.Count > 0 && _selector.Next(me, _grid.GridHere(), guards) is { } guard)
                 {
                     fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;
-                    await foreach (var mark in Fights.With(_monsterFight, guard.Id, seconds: 12)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.PullAsync(Fights.With(_monsterFight, guard.Id, seconds: 12), cancellationToken).ConfigureAwait(false);
                     // (Nor was he looked for meanwhile: the moment he has to come up begins anew.)
                     lessAt = besideAt = Now();
                     continue;
@@ -194,12 +191,8 @@ public sealed class MercenaryBossFight
                 // Countess fights of 38 s and more without one cast.)
                 if (Share?.ReachFor(me, boss) is { } reach && reach > 1 && me.Position.DistanceTo(boss.Position) > reach - 1 && !OnHer(me, about, KeptOff))
                 {
-                    yield return new RoutineMark($"up to {name} for a share of its life ({boss.LifePercent}% left), her mercenary at it");
-                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Math.Max(1, reach - 1), fight: false,
-                                       until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1
-                                           || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name)(cancellationToken)
-                                       .WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.MarkAsync($"up to {name} for a share of its life ({boss.LifePercent}% left), her mercenary at it", cancellationToken).ConfigureAwait(false);
+                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Math.Max(1, reach - 1), fight: false, until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= reach - 1 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name), cancellationToken).ConfigureAwait(false);
                     stepped = Now();
                     continue;
                 }
@@ -210,25 +203,19 @@ public sealed class MercenaryBossFight
                 if (now - lessAt > NoProgress)
                 {
                     Log($"{name}: the mercenary took nothing off it for {NoProgress.TotalSeconds:0} s, {boss.LifePercent}% left.");
-                    { won.Value = false; yield break; }
+                    { won.Value = false; return; }
                 }
 
                 // (Back near him only as far as his guards let her: straight in among them again she was off once more a second later.)
                 var off = me.Position.DistanceTo(boss.Position);
                 if (off > Far && !OnHer(me, about, KeptOff))
                 {
-                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Far - 4, fight: true,
-                                       until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2
-                                           || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name)(cancellationToken)
-                                       .WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), boss.Position, arriveWithin: Far - 4, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(isBoss) is not { } b || _player.Player().Position.DistanceTo(b.Position) <= Far - 2 || OnHer(_player.Player(), _reader.ReadMonsters(), KeptOff), what: name), cancellationToken).ConfigureAwait(false);
                 }
                 else if (off < Close && now - stepped > TimeSpan.FromSeconds(2) && Aside(_grid.GridHere(), me.Position, boss.Position) is { } aside)
                 {
                     stepped = now;
-                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), aside, arriveWithin: 2, fight: false, what: $"aside from {name}")(cancellationToken)
-                                       .WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Runner.Scope.PullAsync(Walks.To(_walker, _grid.GridHere(), aside, arriveWithin: 2, fight: false, what: $"aside from {name}"), cancellationToken).ConfigureAwait(false);
                 }
 
                 // (Kept: the pace of her looks while he fights; what ends the wait, the boss dead, is the loop's own test.)

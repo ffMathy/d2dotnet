@@ -56,22 +56,22 @@ public sealed class ToTheRaiser : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, raiser, grid, session) = (context.Player, context.Target, context.Grid, context.Session);
         if (session.RaiserHops >= MostHops || !_monsters.IsSummoner(raiser) || _reach.ShotFrom(player, raiser, grid))
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var inRange = player.Position.DistanceTo(raiser.Position) <= RangedPositioning.CastRange && grid.IsLineClear(player.Position, raiser.Position, RangedPositioning.MissileHalfWidth);
         if (inRange && !_attack.StopsAtFirstHit(player, raiser) || _reach.Landing(player, raiser, grid) is not { } to)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         session.RaiserHops++;
-        yield return new RoutineMark($"hopping to where she can shoot the {session.Name}, which raises the others");
+        await Runner.Scope.MarkAsync($"hopping to where she can shoot the {session.Name}, which raises the others", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, which raises the others ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");
-        { result.Value = TacticResult.Handled; yield break; }
+        { result.Value = TacticResult.Handled; return; }
     }
 }

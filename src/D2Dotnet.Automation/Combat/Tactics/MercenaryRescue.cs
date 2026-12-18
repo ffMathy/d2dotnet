@@ -71,30 +71,30 @@ public sealed class MercenaryRescue : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (player, now) = (context.Player, _time.GetUtcNow().UtcDateTime);
         if (now < _notBefore || player.Area.IsTown() || Mercenary() is not { LifePercent: > 0 and < Below } mercenary
             || _monsters.Enemies(mercenary.Position, Round).Count() is var pack && pack < Pack
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player)))
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var enemies = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Concat(_monsters.Enemies(mercenary.Position, 20)).Select(m => m.Position).Distinct().ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, enemies, _casts is null ? null : p => _casts.Reaches(player.Position, p),
                 _walked is null ? null : p => _walked.Since(player.Area, p)) is not { } to)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         _notBefore = now + Between;
-        yield return new RoutineMark($"teleporting her mercenary out of {pack} monsters round him");
+        await Runner.Scope.MarkAsync($"teleporting her mercenary out of {pack} monsters round him", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Fleeing = true, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var off = Mercenary() is { } after ? after.Position.DistanceTo(to) : (double?)null;
         if (off is not <= Beside)
             _notBefore = now + AfterLeft;
         CombatLog.Line(_logger, $"Teleported out for the mercenary (his life {mercenary.LifePercent}%, {pack} monsters round him): "
                                 + (off is { } steps ? steps <= Beside ? "he came along." : $"he is {steps:0} steps from her still." : "he is out of sight."));
-        { result.Value = TacticResult.End("the mercenary out of the pack"); yield break; }
+        { result.Value = TacticResult.End("the mercenary out of the pack"); return; }
     }
 
     private Monster? Mercenary() => _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary);

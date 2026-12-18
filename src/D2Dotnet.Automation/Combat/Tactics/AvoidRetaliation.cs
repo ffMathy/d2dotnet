@@ -53,9 +53,9 @@ public sealed class AvoidRetaliation : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -83,11 +83,11 @@ public sealed class AvoidRetaliation : IFightTacticSteps
             session.ShockSteps++;
             session.ShockFrom = player.Position;
             Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
-            yield return new RoutineMark($"keeping off the line of the {name}'s lightning");
+            await Runner.Scope.MarkAsync($"keeping off the line of the {name}'s lightning", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
-        { result.Value = TacticResult.Pass; yield break; }
+        { result.Value = TacticResult.Pass; return; }
     }
 }

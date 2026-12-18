@@ -62,9 +62,9 @@ public sealed class NoDamageReposition : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -93,11 +93,11 @@ public sealed class NoDamageReposition : IFightTacticSteps
             var elsewhere = grid.FindPathTo(here, p =>
                 p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= CastRange - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
-            yield return new RoutineMark($"to another spot: her casts are not hurting the {name}");
+            await Runner.Scope.MarkAsync($"to another spot: her casts are not hurting the {name}", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
-        { result.Value = TacticResult.Pass; yield break; }
+        { result.Value = TacticResult.Pass; return; }
     }
 }

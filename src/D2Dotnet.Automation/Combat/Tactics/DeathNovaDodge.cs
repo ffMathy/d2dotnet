@@ -90,13 +90,13 @@ public sealed class DeathNovaDodge : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (_reach.Count == 0)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var me = context.Player.Position;
         // Every one about to die whose nova would reach her (the target or ones beside it), the nearest first: the spot she
         // steps to is beyond them all.
@@ -109,15 +109,15 @@ public sealed class DeathNovaDodge : IFightTacticSteps
             .OrderBy(d => me.DistanceTo(d.Monster.Position))
             .FirstOrDefault();
         if (danger is null || context.Session.DeathNovaSteps >= MostSteps)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         if (Beyond(context, danger.Position, reach + Margin, [.. dying.Select(d => (d.Monster.Position, d.Reach))]) is not { } spot)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         context.Session.DeathNovaSteps++;
         // (The target by the fight's name for it; another by its kind.)
         var name = danger.Id == context.Session.Id ? context.Session.Name : danger.Class.ToString();
-        yield return new RoutineMark($"stepping out of reach of the frost nova the dying {name} will cast");
+        await Runner.Scope.MarkAsync($"stepping out of reach of the frost nova the dying {name} will cast", cancellationToken).ConfigureAwait(false);
         CombatLog.Line(_logger, $"{name} {danger.Id.Value} is cold enchanted at {danger.LifePercent}% life, {me.DistanceTo(danger.Position):0} away: out of its death nova's reach ({reach:0.0}) to {spot} first.");
-        { result.Value = await _movement.MoveToAsync(spot, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass; yield break; }
+        { result.Value = await _movement.MoveToAsync(spot, cancellationToken).ConfigureAwait(false) ? TacticResult.Handled : TacticResult.Pass; return; }
     }
 
     // (Six a fight: a pack of them all dying apart would otherwise keep her stepping instead of shooting.)

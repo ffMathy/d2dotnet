@@ -65,9 +65,9 @@ public sealed class DiabloBeamDodge : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -92,13 +92,13 @@ public sealed class DiabloBeamDodge : IFightTacticSteps
             session.LastBeamDodge = Now();
             var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
             Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
-            yield return new RoutineMark($"out of {name}'s lightning");
+            await Runner.Scope.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
             if (session.BeamDodges == 1)
                 _proof.Proof("out of Diablo's lightning", log: true);
             await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
-        { result.Value = TacticResult.Pass; yield break; }
+        { result.Value = TacticResult.Pass; return; }
     }
 }

@@ -61,9 +61,9 @@ public sealed class LineOfSight : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -78,28 +78,28 @@ public sealed class LineOfSight : IFightTacticSteps
             ? !grid.IsLineClear(player.Position, monster.Position, RangedPositioning.MissileHalfWidth)
             : !grid.IsLineClear(player.Position, monster.Position));
         if (!blocked)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
 
         // The ground held (HeldGround): no move off it for a shot; the cast goes from here, or the fight's own give-up ends it.
         if (Ground?.Now is not null)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
 
         session.MovesWithoutAttack++;
         if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList()) is { Count: > 1 } shot)
         {
-            yield return new RoutineMark($"to a clear shot at the {name}");
+            await Runner.Scope.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport.)
             if ((await _movement.MoveAsync(new MoveRequest(shot[Math.Min(8, shot.Count - 1)]) { CastTo = shot[^1], OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false))
                 == MobilityKind.Blink)
                 Log($"Could not walk to a clear shot at {name}: teleported to {shot[^1]}.");
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
         if (grid.FindPath(player.Position, monster.Position) is not { Count: > 1 } path)
         {
-            { result.Value = TacticResult.End("no way to it"); yield break; }
+            { result.Value = TacticResult.End("no way to it"); return; }
         }
 
         // Never round the wall into a crowd (MonsterQueries.Crowding): where the walk leads (8 steps on), the target is given
@@ -108,16 +108,16 @@ public sealed class LineOfSight : IFightTacticSteps
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
         {
             Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); not walking into them.");
-            { result.Value = TacticResult.End("no shot"); yield break; }
+            { result.Value = TacticResult.End("no shot"); return; }
         }
 
-        yield return new RoutineMark($"round the wall to the {name}");
+        await Runner.Scope.MarkAsync($"round the wall to the {name}", cancellationToken).ConfigureAwait(false);
         // (Stage 29 of docs/architecture.md: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
         if ((await _movement.MoveAsync(new MoveRequest(path[Math.Min(4, path.Count - 1)])
                 { CastTo = hop, Cast = hop != default, OnFootFirst = true, Quick = true, Straight = true }, cancellationToken: cancellationToken).ConfigureAwait(false)) == MobilityKind.Blink)
             Log($"Could not walk round the wall to {name}: teleported to {hop}.");
-        { result.Value = TacticResult.Handled; yield break; }
+        { result.Value = TacticResult.Handled; return; }
     }
 }

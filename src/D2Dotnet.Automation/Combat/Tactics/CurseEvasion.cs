@@ -87,9 +87,9 @@ public sealed class CurseEvasion : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var (session, player) = (context.Session, context.Player);
@@ -97,7 +97,7 @@ public sealed class CurseEvasion : IFightTacticSteps
         if (curses.Count == 0 || player.Area == Town)
         {
             _hopped = false;
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         }
 
         var now = Now();
@@ -106,18 +106,18 @@ public sealed class CurseEvasion : IFightTacticSteps
         _seen = now;
         if (_hopped || _monsters.Enemies(player.Position, Near).Count() is var close && close < Crowd
             || !_movement.Can(MobilityKind.Blink, new MoveContext(player, Fleeing: true)))
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var fire = _hazards.GroundFire();
         var ring = _monsters.Enemies(player.Position, OutOfThePack.Reach + 45).Select(m => m.Position).ToList();
         if (OutOfThePack.Landing(context.Grid, player.Position, ring, p => _casts?.Reaches(player.Position, p) != false && !HazardService.InFire(p, fire),
                 _walked is null ? null : p => _walked.Since(player.Area, p), reach: RangedPositioning.CastRange) is not { } to)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         _hopped = true;
         session.CurseHops++;
-        yield return new RoutineMark($"teleporting out of {close} monsters round her while cursed");
+        await Runner.Scope.MarkAsync($"teleporting out of {close} monsters round her while cursed", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         CombatLog.Line(_logger, $"Cursed ({string.Join(", ", curses)}) with {close} monsters within {Near}: hopped out of them once, to {to}, {ring.Min(m => m.DistanceTo(to)):0} from the nearest.");
-        { result.Value = TacticResult.Handled; yield break; }
+        { result.Value = TacticResult.Handled; return; }
     }
 }

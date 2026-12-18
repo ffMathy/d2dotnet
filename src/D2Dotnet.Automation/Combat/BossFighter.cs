@@ -115,23 +115,22 @@ public sealed class BossFighter : IBossFightSteps
     /// <param name="isBoss">Which monster is the boss.</param>
     /// <param name="name">His name, as a player says it.</param>
     /// <param name="killed">Set true once he is dead.</param>
-    public Routine Fight(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) => ct => FightCore(isBoss, name, killed, ct);
+    public Routine Fight(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed) => Routines.Do("", ct => FightCore(isBoss, name, killed, ct));
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(Func<Monster, bool> isBoss, string name, StrongBox<bool> killed,
+        CancellationToken cancellationToken)
     {
         // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
-        yield return new RoutineMark($"ready for {name}");
+        await Runner.Scope.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
         if (_buffs is not null)
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         if (_summons is not null)
             await _summons.MaintainAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         var context = new BossContext(isBoss, name, _player.Player());
         if (For(context) is not { } tactic)
-            yield break;
-        yield return new RoutineMark($"fighting {name}");
-        await foreach (var mark in BossTactics.Fight(tactic, context, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+            return;
+        await Runner.Scope.MarkAsync($"fighting {name}", cancellationToken).ConfigureAwait(false);
+        await Runner.Scope.PullAsync(BossTactics.Fight(tactic, context, killed), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -276,6 +275,9 @@ internal sealed class BossRounds
     private readonly IGameClock _clock;
     private readonly MercenaryBossFight? _byMercenary;
 
+    // The checkpoints: inside the bot's run they are that run's (StepScope's frame is the flow's).
+    private readonly StepScope _steps = new();
+
     public BossRounds(GameReader reader, MonsterQueries monsters, HeartbeatPlayer player, IPlayerGrid grid, IMonsterFight monsterFight,
         ProofTrail proof, IWalker walker, IGameClock clock, ILogger? logger, MercenaryBossFight? byMercenary)
     {
@@ -299,7 +301,7 @@ internal sealed class BossRounds
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(killed);
-        return ct => FightCore(context, whenFound, killed, ct);
+        return Routines.Do("", ct => FightCore(context, whenFound, killed, ct));
     }
 
     // The Task form of a tactic's fight, for a caller outside a routine: run on a runner of its own (no panel steps).
@@ -310,8 +312,8 @@ internal sealed class BossRounds
         return killed.Value;
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(BossContext context, Func<CancellationToken, Task>? whenFound, StrongBox<bool> killed,
+        CancellationToken cancellationToken)
     {
         var name = context.Name;
         var guardFights = new Dictionary<UnitId, int>();
@@ -364,8 +366,7 @@ internal sealed class BossRounds
                     guardFights[guard.Id] = guardFights.GetValueOrDefault(guard.Id) + 1;
                     var lifeBefore = guard.LifePercent;
                     var fightBegan = _clock.Time.GetUtcNow();
-                    await foreach (var mark in Fights.With(_monsterFight, guard.Id, seconds: 12)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await _steps.PullAsync(Fights.With(_monsterFight, guard.Id, seconds: 12), cancellationToken).ConfigureAwait(false);
                     if (_reader.ReadMonsters().FirstOrDefault(m => m.Id == guard.Id) is { IsEnemy: true } after && after.LifePercent >= lifeBefore)
                     {
                         unhurt.Add(guard.Id);
@@ -417,8 +418,7 @@ internal sealed class BossRounds
                     }
 
                     // (Nor any nearer once his guards are in reach: they come to her, she never hops in among them.)
-                    await foreach (var mark in Walks.To(_walker, _grid.GridHere(), found.Position, 20, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), what: name)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await _steps.PullAsync(Walks.To(_walker, _grid.GridHere(), found.Position, 20, fight: true, until: () => _reader.ReadMonsters().FirstOrDefault(IsBoss) is { } b && (_player.Player().Position.DistanceTo(b.Position) <= 20 || Guards(b).Count > 0), what: name), cancellationToken).ConfigureAwait(false);
                     continue;
                 }
 
@@ -433,17 +433,14 @@ internal sealed class BossRounds
                         continue;
                     Log($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]): left for another game.");
                     _proof.Proof($"{name} immune", true);
-                    yield break;
+                    return;
                 }
 
-                await foreach (var mark in Fights.With(_monsterFight, found.Id, seconds: 120)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-
-                    yield return mark;
+                await _steps.PullAsync(Fights.With(_monsterFight, found.Id, seconds: 120), cancellationToken).ConfigureAwait(false);
             }
             else if (lastSeen is { } spot)
             {
-                await foreach (var mark in Walks.To(_walker, _grid.GridHere(), spot, 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), what: $"where {name} was last seen")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(Walks.To(_walker, _grid.GridHere(), spot, 10, fight: true, until: () => _reader.ReadMonsters().Any(IsBoss), what: $"where {name} was last seen"), cancellationToken).ConfigureAwait(false);
                 if (!_reader.ReadMonsters().Any(IsBoss))
                     break;
             }
@@ -457,7 +454,7 @@ internal sealed class BossRounds
         if (lastSeen is null)
         {
             Log($"{name} was not seen.");
-            yield break;
+            return;
         }
 
         killed.Value = _reader.ReadMonsters().FirstOrDefault(IsBoss) is not { } alive || alive.LifePercent == 0 && _player.Player().Position.DistanceTo(alive.Position) <= 25;

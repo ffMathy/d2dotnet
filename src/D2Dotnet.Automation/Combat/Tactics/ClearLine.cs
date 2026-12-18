@@ -65,9 +65,9 @@ public sealed class ClearLine : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
@@ -87,23 +87,23 @@ public sealed class ClearLine : IFightTacticSteps
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
-                yield return new RoutineMark($"past the one in the way to the {name}");
+                await Runner.Scope.MarkAsync($"past the one in the way to the {name}", cancellationToken).ConfigureAwait(false);
                 await _walk.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
-                { result.Value = TacticResult.Handled; yield break; }
+                { result.Value = TacticResult.Handled; return; }
             }
 
             // (Never one that none of her attacks hurts: the Chaos Sanctuary, 2026-12-14 12:10:01, the staff at a Doom Knight, 3 s
             // in the middle of his pack, 69% life to 58%. Another target, or on.)
             if (_monsters.IsImmune(player, blocker))
-                { result.Value = TacticResult.End("one she cannot hurt in the way"); yield break; }
+                { result.Value = TacticResult.End("one she cannot hurt in the way"); return; }
 
             session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
             await _attack.AttackAsync(player, blocker, cancellationToken: cancellationToken).ConfigureAwait(false);
             session.Attacks++;
-            { result.Value = TacticResult.Handled; yield break; }
+            { result.Value = TacticResult.Handled; return; }
         }
 
-        { result.Value = TacticResult.Pass; yield break; }
+        { result.Value = TacticResult.Pass; return; }
     }
 
     private bool Matters(Monster monster) =>

@@ -89,10 +89,10 @@ public sealed class AreaClearer : INearbyFightSteps
     private static readonly TimeSpan MercenaryStalls = TimeSpan.FromSeconds(8);
     private static readonly TimeSpan MercenaryLongest = TimeSpan.FromSeconds(60);
 
-    private async IAsyncEnumerable<RoutineMark> LeaveImmunesToHerMercenary(int range, Func<Monster, bool>? worth, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task LeaveImmunesToHerMercenary(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
         if (Clock is not { } clock || Mercenary is not { MercenaryDead: not true } || _player.Player().Area.IsTown())
-            yield break;
+            return;
         // (Only those within reach as her own fights judge it (ThreatTracker.InReach): her mercenary keeps by her and goes no
         // further round a wall than she would. Run2943 21:17:48-21:17:57, the Tower Cellar: the Countess, immune to both
         // her elements in Hell, 38 off but round a wall; 8 s of "keeping clear" while he never came near her.)
@@ -101,7 +101,7 @@ public sealed class AreaClearer : INearbyFightSteps
                 && ThreatTracker.InReach(_grid.GridHere(), _player.Player().Position, m.Position, RangedPositioning.MissileHalfWidth)).ToList();
         var left = Left();
         if (left.Count == 0)
-            yield break;
+            return;
         var started = clock.Time.GetUtcNow();
         var progress = started;
         var life = left.Sum(m => m.LifePercent);
@@ -110,7 +110,7 @@ public sealed class AreaClearer : INearbyFightSteps
                && Mercenary is { MercenaryDead: not true })
         {
             // (A mark a round: the wait for him is ended between two looks, as any other step.)
-            yield return new RoutineMark("keeping clear while her mercenary kills the monsters her skills cannot hurt");
+            await Runner.Scope.MarkAsync("keeping clear while her mercenary kills the monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
             // The one that raises or makes the others first, as in her own fights (KillFirstRank): her mercenary goes for what
             // is by her, so she stands by it. (Hell's Den of Evil, run2911 13:41-13:43: fire-immune Fallen Shamans raised the
             // Fallen her mercenary had killed, she kept clear of all alike, and the Den was never emptied.)
@@ -119,7 +119,7 @@ public sealed class AreaClearer : INearbyFightSteps
                 && Movement is { } movement && _player.Player().Position.DistanceTo(raiser.Position) > RaiserBeside
                 && _grid.GridHere().NearestWalkable(raiser.Position, RaiserBeside) is { } by && _monsters.Crowding(by, raiser.Id).Count == 0)
             {
-                yield return new RoutineMark($"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt");
+                await Runner.Scope.MarkAsync($"bringing her mercenary to the {raiser.Class}, which raises the others and her skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await movement.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(by) { CastTo = by, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
             // The others: she comes up to within the boss fight's band of the nearest (MercenaryBossFight.Far), out of its reach
@@ -131,12 +131,12 @@ public sealed class AreaClearer : INearbyFightSteps
                      && _grid.GridHere().NearestWalkable(Toward(nearest.Position, at, (MercenaryBossFight.Close + MercenaryBossFight.Far) / 2), RaiserBeside) is { } near
                      && _monsters.Crowding(near, nearest.Id).Count == 0)
             {
-                yield return new RoutineMark($"bringing her mercenary to the {nearest.Class}, which her skills cannot hurt");
+                await Runner.Scope.MarkAsync($"bringing her mercenary to the {nearest.Class}, which her skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await comeUp.MoveAsync(new D2Dotnet.Automation.Movement.MoveRequest(near) { CastTo = near, Quick = true }, cancellationToken).ConfigureAwait(false);
             }
             else
             {
-                yield return new RoutineMark("getting clear of monsters her skills cannot hurt");
+                await Runner.Scope.MarkAsync("getting clear of monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await GetClearOfImmunesAsync(_player.Player(), worth, cancellationToken).ConfigureAwait(false);
             }
             // (Kept: the pace at which her mercenary's progress is looked at; his blows show in no flag of hers to wait on.)
@@ -199,9 +199,9 @@ public sealed class AreaClearer : INearbyFightSteps
         Runner.RunAsync(FightNearby(range, worth), cancellationToken: cancellationToken);
 
     /// <inheritdoc/>
-    public Routine FightNearby(int range, Func<Monster, bool>? worth = null) => cancellationToken => FightNearbyCore(range, worth, cancellationToken);
+    public Routine FightNearby(int range, Func<Monster, bool>? worth = null) => Routines.Do("", cancellationToken => FightNearbyCore(range, worth, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> FightNearbyCore(int range, Func<Monster, bool>? worth, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightNearbyCore(int range, Func<Monster, bool>? worth, CancellationToken cancellationToken)
     {
         using var fighting = Hunt?.Doing(D2Dotnet.Automation.Survival.HuntWork.Fighting);
         var skipped = new HashSet<UnitId>();
@@ -212,7 +212,7 @@ public sealed class AreaClearer : INearbyFightSteps
             worth = prizes.Choosing(_player.Player, ThreatTracker.FightRange, TimeProvider.System);
         while (true)
         {
-            yield return new RoutineMark("looking for a fight");
+            await Runner.Scope.MarkAsync("looking for a fight", cancellationToken).ConfigureAwait(false);
             // (No leaving on what a monster is foreseen to do: the user, 17 December 2026, "we should never chicken out just
             // based on predictions". A lightning-enchanted Night Lord 14 away, foreseen at 60% of her life, ended six tries at
             // the High Council. She leaves on what is taken from her, by the survival watch.)
@@ -234,13 +234,12 @@ public sealed class AreaClearer : INearbyFightSteps
                     his.NeededAgainstImmunes = true;
 
                 // And not stood among them: they hit her while nothing of hers hurts them.
-                yield return new RoutineMark("getting clear of monsters her skills cannot hurt");
+                await Runner.Scope.MarkAsync("getting clear of monsters her skills cannot hurt", cancellationToken).ConfigureAwait(false);
                 await GetClearOfImmunesAsync(player, worth, cancellationToken).ConfigureAwait(false);
                 // And left to her mercenary to kill, not walked away from (a level to clear is never cleared so).
-                await foreach (var mark in LeaveImmunesToHerMercenary(range, worth, cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await LeaveImmunesToHerMercenary(range, worth, cancellationToken).ConfigureAwait(false);
 
-                yield break;
+                return;
             }
 
             if (!ThreatTracker.InReach(grid, player.Position, target.Position, RangedPositioning.MissileHalfWidth))
@@ -250,9 +249,7 @@ public sealed class AreaClearer : INearbyFightSteps
             }
 
             // (Its own task of the tree, "fighting the Flayer", a mark before each round.)
-            await foreach (var mark in Fights.With(_fight, target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12)(cancellationToken)
-                               .WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(Fights.With(_fight, target.Id, seconds: _monsters.IsSummoner(target) || target.Type is not (MonsterType.Normal or MonsterType.Minion) ? 30 : 12), cancellationToken).ConfigureAwait(false);
             if (Hunt is { On: true } hunt && !_monsters.Enemies(_player.Player().Position, 80).Any(m => m.Id == target.Id))
                 hunt.Killed(target);
             // One that raises the others stays the first to fight: a hop out of the pack ended her fight with an Unraveler,

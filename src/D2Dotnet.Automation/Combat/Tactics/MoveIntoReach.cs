@@ -64,33 +64,33 @@ public sealed class MoveIntoReach : IFightTacticSteps
         TacticTries.RunAsync(this, context, Runner, cancellationToken);
 
     /// <inheritdoc/>
-    public Routine Try(FightContext context, StrongBox<TacticResult> result) => cancellationToken => TryCore(context, result, cancellationToken);
+    public Routine Try(FightContext context, StrongBox<TacticResult> result) => Routines.Do("", cancellationToken => TryCore(context, result, cancellationToken));
 
-    private async IAsyncEnumerable<RoutineMark> TryCore(FightContext context, StrongBox<TacticResult> result, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TryCore(FightContext context, StrongBox<TacticResult> result, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(context);
         if (PositioningFor(_profiles.For(context.Player).Style.Kind) is not { } positioning)
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
-            { result.Value = TacticResult.Pass; yield break; }
+            { result.Value = TacticResult.Pass; return; }
         if (positioning.SpotToAttackFrom(player, target, context.Grid) is not { } spot || spot == player.Position)
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
-            { result.Value = TacticResult.End("no shot"); yield break; }
+            { result.Value = TacticResult.End("no shot"); return; }
         }
 
-        yield return new RoutineMark($"walking into reach of the {session.Name}");
+        await Runner.Scope.MarkAsync($"walking into reach of the {session.Name}", cancellationToken).ConfigureAwait(false);
         var before = player.Position;
         await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
         if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
         {
             CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_player.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
-            { result.Value = TacticResult.End("no shot"); yield break; }
+            { result.Value = TacticResult.End("no shot"); return; }
         }
 
         session.MovesWithoutAttack++;
-        { result.Value = TacticResult.Handled; yield break; }
+        { result.Value = TacticResult.Handled; return; }
     }
 }
