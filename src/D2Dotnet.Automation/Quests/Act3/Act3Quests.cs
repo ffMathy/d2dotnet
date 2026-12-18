@@ -23,6 +23,7 @@ public static class Act3Quests
         IReadOnlyList<IMobility> mobilities)
     {
         var council = new CouncilTactic(services);
+        var guardian = new TheGuardian(services, new MephistoMoatTactic(services, movement, mobilities));
         return
         [
             new FetchKhalimsEye(services),
@@ -37,10 +38,10 @@ public static class Act3Quests
             new TransmuteKhalimsWill(services),
             new BlackenedTemple(services, council),
             new CompellingOrb(services),
-            new TheGuardian(services, new MephistoMoatTactic(services, movement, mobilities)),
+            guardian,
             new RewardsActivity(services, items, ActId.Act3),
             new CollectWaypointsActivity(services, ActId.Act3),
-            new HellGate(services),
+            new HellGate(services, guardian),
         ];
     }
 }

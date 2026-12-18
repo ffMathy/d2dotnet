@@ -42,3 +42,10 @@ would not follow in five rounds, has the plain fight, the [`ClearAreaQuest`](xre
 
 The [`BossFighter`](xref:D2Dotnet.Automation.Combat.BossFighter) asks its tactics once she has walked up to the boss, and by then he can no longer be lured. So the quest
 asks this one itself, before it travels.
+
+## The Hell Gate in a later game
+
+The bridge rises and the red portal to Act 4 opens only when Mephisto dies, in each game. In a game started after his death,
+before she has been to Act 4, he lives again and there is no gate: [`HellGate`](xref:D2Dotnet.Automation.Quests.Act3.HellGate)
+then kills him once more (the same fight, the moat trick first) and takes the gate that opens. She waits for the act's
+closing cinematic only once she has gone through; with no gate taken she is stuck, and the errand is tried again.

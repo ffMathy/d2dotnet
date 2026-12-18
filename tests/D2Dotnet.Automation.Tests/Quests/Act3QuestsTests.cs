@@ -400,9 +400,9 @@ public sealed class Act3QuestsTests
 
         var stuck = await Assert.ThrowsAsync<NavigationStuckException>(async () => await new HellGate(services).RunAsync(Context));
 
-        Assert.Equal("Could not take the Hell Gate.", stuck.Message);
-        // (No gate placed: no walk, the click tried.)
-        Assert.Equal(["TravelTo DuranceOfHateLevel3", "UseObject HellGate", "WaitThroughCinematic PandemoniumFortress 300"], bot.Calls);
+        Assert.Equal("The Hell Gate could not be taken: none open where she stands.", stuck.Message);
+        // (No gate placed: no walk, the click tried; no cinematic waited for when she did not go through.)
+        Assert.Equal(["TravelTo DuranceOfHateLevel3", "UseObject HellGate"], bot.Calls);
     }
 
     [Fact]

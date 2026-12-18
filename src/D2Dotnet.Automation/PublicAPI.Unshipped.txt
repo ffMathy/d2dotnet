@@ -2827,3 +2827,5 @@ static D2Dotnet.Automation.Steps.Routines.StepRun<T>.operator ==(D2Dotnet.Automa
 D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.init -> void
 D2Dotnet.Automation.Steps.Routines.StepScope.PullAsync(D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!
+D2Dotnet.Automation.Quests.Act3.HellGate.HellGate(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Quests.Act3.TheGuardian! guardian) -> void
+D2Dotnet.Automation.Quests.Act3.TheGuardian.KillMephisto(D2Dotnet.Automation.Quests.QuestContext! q, System.Runtime.CompilerServices.StrongBox<bool>! lured) -> D2Dotnet.Automation.Steps.Routines.Routine!
