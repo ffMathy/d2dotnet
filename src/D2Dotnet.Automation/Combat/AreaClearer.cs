@@ -237,12 +237,13 @@ public sealed class AreaClearer : INearbyFight
             bool GoesFirst(Monster m) => _monsters.KillFirstRank(m) > 0 && player.Position.DistanceTo(m.Position) <= firstFrom;
             var read = _monsters.Enemies(player.Position, Math.Max(firstFrom, coming.Count > 0 ? MonsterQueries.BurstComesFrom : 0)).ToList();
             Lap($"{read.Count} read");
-            var enemies = read
-                .Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
-                    || GoesFirst(m)) && !_monsters.IsImmune(player, m))
-                .Where(m => worth?.Invoke(m) != false || GoesFirst(m))
-                .ToList();
-            Lap($"{enemies.Count} enemies");
+            var inRange = read.Where(m => !skipped.Contains(m.Id) && !_blacklist.GivenUp(m.Id) && !_blacklist.Hopeless(player, m) && (player.Position.DistanceTo(m.Position) <= range || coming.Contains(m.Id)
+                || GoesFirst(m))).ToList();
+            Lap($"{inRange.Count} in range");
+            var hurt = inRange.Where(m => !_monsters.IsImmune(player, m)).ToList();
+            Lap($"{hurt.Count} she can hurt");
+            var enemies = hurt.Where(m => worth?.Invoke(m) != false || GoesFirst(m)).ToList();
+            Lap($"{enemies.Count} worth it");
             var target = _selector.Next(player, grid, enemies);
             Lap("the target chosen");
             if (search.ElapsedMilliseconds > SlowSearch)
