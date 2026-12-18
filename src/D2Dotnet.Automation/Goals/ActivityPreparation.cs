@@ -318,9 +318,14 @@ public sealed partial class ActivityPreparation : IActivityPreparationSteps, ILi
                 Player();
             var playerMs = watch.Elapsed.TotalMilliseconds / 20;
             watch.Restart();
+            // (The inventory with the stash: a town visit's decisions read it again and again, 0.4 s of "deciding" at Ormus.)
+            for (var i = 0; i < 5; i++)
+                _roles.Reader.ReadInventory();
+            var inventoryMs = watch.Elapsed.TotalMilliseconds / 5;
+            watch.Restart();
             _roles.Proof.Proof("timing", log: false);
             var proofMs = watch.Elapsed.TotalMilliseconds;
-            Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, a screenshot {proofMs:F0} ms ({_roles.Reader.ReadMonsters().Count} monsters).");
+            Log($"Timings: ReadMonsters {monstersMs:F1} ms, GridHere {gridMs:F1} ms, Player {playerMs:F1} ms, ReadInventory {inventoryMs:F1} ms ({_roles.Reader.ReadInventory().Items.Count} items), a screenshot {proofMs:F0} ms ({_roles.Reader.ReadMonsters().Count} monsters).");
             var me = Player();
             Log($"Level {me.Level}: strength {me.BaseStats.GetValue(StatId.Strength)}, dexterity {me.BaseStats.GetValue(StatId.Dexterity)}, "
                 + $"vitality {me.BaseStats.GetValue(StatId.Vitality)}, energy {me.BaseStats.GetValue(StatId.Energy)}; life {me.GetStat(StatId.MaxLife)}, "
