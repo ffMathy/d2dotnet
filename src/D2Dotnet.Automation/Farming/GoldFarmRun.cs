@@ -104,6 +104,9 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
     /// <summary>The hunt, its time and its tally (null: none told).</summary>
     public GoldHunt? Hunt { get; init; }
 
+    /// <summary>What a town visit needs of her gold: under it she is broke whatever <see cref="GoldFarmOptions.StartBelow"/> says, and is farmed for twice it.</summary>
+    public Upkeep? Upkeep { get; init; }
+
     private readonly FarmRoles _roles;
     private readonly HeartbeatPlayer _player;
     private readonly IWaypointRegistry _waypoints;
@@ -171,8 +174,10 @@ public sealed partial class GoldFarmRun : IFundsActivity, IActivitySteps
             return true;
         var gold = Gold();
         // Broke: what she pays for then is the repairs and potions.
-        if (!_funds.Farming && _funds.Open is null && gold < _options.StartBelow)
-            _funds.Request(_options.StopAt, "repairs and potions");
+        // (Under her upkeep the shops sell her no potions: run 3552, 2,752 gold in Hell, farming only under 1,000, and an empty belt.)
+        var upkeep = Upkeep?.Gold() ?? 0;
+        if (!_funds.Farming && _funds.Open is null && gold < Math.Max(_options.StartBelow, upkeep))
+            _funds.Request(Math.Max(_options.StopAt, 2 * upkeep), "repairs and potions");
         if (_funds.Open is not null && gold < _funds.Target)
         {
             _funds.BeginFarming();

@@ -28,7 +28,9 @@ code.
   yet), and played to its end before the journey is tried again. What the
   monsters of a quest's place are foreseen to do to her is said in the log and never holds it back: only her real tries do.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
-  champions, uniques and chests only.
+  champions, uniques and chests only. Broke means less than a town visit needs: the smith's reserve and a full belt of the
+  potions her difficulty's shops sell, at the item table's prices. Her mercenary is brought back only with that much left
+  over, and potions and scrolls are bought by their table price, not by a price read from the shop.
 - **Runs** for a runeword's runes (the Countess), put off while she is short of the level they ask.
 
 ## How she judges danger

@@ -2929,3 +2929,9 @@ static D2Dotnet.Automation.Steps.Commands.Done.operator !=(D2Dotnet.Automation.S
 static D2Dotnet.Automation.Steps.Commands.Done.operator ==(D2Dotnet.Automation.Steps.Commands.Done? left, D2Dotnet.Automation.Steps.Commands.Done? right) -> bool
 static D2Dotnet.Automation.Town.StashMiddleware.BeforeAsync(D2Dotnet.Automation.Steps.Commands.INeedsStash! command, D2Dotnet.Automation.Town.StashService! stash, System.Threading.CancellationToken cancellationToken) -> System.Threading.Tasks.Task!
 static D2Dotnet.Automation.Steps.Commands.CommandRuns.SendOrDo(this D2Dotnet.Automation.Steps.Commands.ICommands? commands, object! command, System.Func<System.Threading.CancellationToken, System.Threading.Tasks.Task!>! work, D2Dotnet.Automation.Steps.Routines.StepScope! scope, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
+D2Dotnet.Automation.Farming.GoldFarmRun.Upkeep.get -> D2Dotnet.Automation.Town.Upkeep?
+D2Dotnet.Automation.Farming.GoldFarmRun.Upkeep.init -> void
+D2Dotnet.Automation.Town.Upkeep
+D2Dotnet.Automation.Town.Upkeep.Gold() -> int
+D2Dotnet.Automation.Town.Upkeep.Upkeep(D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act) -> void
+static D2Dotnet.Automation.Town.Upkeep.PotionCost(D2Dotnet.Game.PotionType type, D2Dotnet.Difficulty difficulty, System.Func<D2Dotnet.ItemId, int>! cost) -> int
