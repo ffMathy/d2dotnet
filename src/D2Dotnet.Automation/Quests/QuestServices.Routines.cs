@@ -32,6 +32,25 @@ public sealed partial class QuestServices
     public Routine Walk(Point target, int arriveWithin, Func<bool>? until = null, string? what = null) =>
         cancellationToken => Walks.To(Walker, Grid.GridHere(), target, arriveWithin, fight: true, until, what)(cancellationToken);
 
+    /// <summary>
+    /// <see cref="Walk"/> to a spot a boss guards (the Hellforge, the Tree of Inifuss, the Cairn Stones): ended as soon as a
+    /// unique or super unique within <see cref="GuardReach"/> of it is in sight, so the fight that follows begins from as far
+    /// as she sees him, not on the spot among his pack. (Hell, the Hellforge: six tries landed by teleport beside Hephasto and
+    /// his pack, 99 % to 49 % in 2 s, run3534 12:34:44, and the quest was put off to level.)
+    /// </summary>
+    /// <param name="spot">The guarded spot.</param>
+    /// <param name="arriveWithin">How near is there when no guard is seen on the way.</param>
+    /// <param name="what">What she walks to, for the panel.</param>
+    public Routine WalkToGuarded(Point spot, int arriveWithin, string what)
+    {
+        bool GuardInSight() => ReadMonsters().Any(m => m.IsEnemy && m.Type is MonsterType.Unique or MonsterType.SuperUnique
+            && m.Position.DistanceTo(spot) <= GuardReach);
+        return Walk(spot, arriveWithin, GuardInSight, what);
+    }
+
+    /// <summary>How far from the spot it guards a boss stands (<see cref="WalkToGuarded"/>).</summary>
+    public const int GuardReach = 25;
+
     /// <summary><see cref="GoToAsync"/> as a routine: the walk nested.</summary>
     /// <param name="target">Where to.</param>
     /// <param name="arriveWithin">How near is there.</param>

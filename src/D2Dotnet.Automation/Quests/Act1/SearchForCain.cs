@@ -115,7 +115,7 @@ public sealed class SearchForCain : QuestActivity
         Log("Fetching the Scroll of Inifuss from the tree in the Dark Wood.");
         await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.DarkWood), cancellationToken).ConfigureAwait(false);
         var tree = bot.PresetPosition(ObjectId.InifussTree) ?? throw new AutomationStoppedException("The Dark Wood has no Tree of Inifuss.");
-        await Services.Runner.Scope.PullAsync(bot.Walk(tree, arriveWithin: 8, what: "the Tree of Inifuss"), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.WalkToGuarded(tree, arriveWithin: 8, "the Tree of Inifuss"), cancellationToken).ConfigureAwait(false);
         await Services.Runner.Scope.PullAsync(bot.FightNearby(FightRange), cancellationToken).ConfigureAwait(false);
         var used1 = new StrongBox<bool>();
         await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.InifussTree, used1, until: () => bot.ReadItems().Any(i => i.Class == ItemId.ScrollOfInifuss)), cancellationToken).ConfigureAwait(false);
@@ -164,7 +164,7 @@ public sealed class SearchForCain : QuestActivity
         Log("Opening the portal at the Cairn Stones.");
         await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.StonyField), cancellationToken).ConfigureAwait(false);
         var stones = bot.PresetPosition(ObjectId.CairnStoneAlpha) ?? throw new AutomationStoppedException("The Stony Field has no Cairn Stones.");
-        await Services.Runner.Scope.PullAsync(bot.Walk(stones, arriveWithin: 8, what: "the Cairn Stones"), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.WalkToGuarded(stones, arriveWithin: 8, "the Cairn Stones"), cancellationToken).ConfigureAwait(false);
         await bot.FightNearbyAsync(25, cancellationToken: cancellationToken).ConfigureAwait(false); // Rakanishu and his pack guard the stones
 
         // Touch every stone, in rounds, until the red portal stands among them. The stones light one by one in the order on

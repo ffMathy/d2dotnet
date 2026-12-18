@@ -2618,6 +2618,8 @@ D2Dotnet.Automation.Quests.QuestServices.TalkTo(D2Dotnet.MonsterId npc, System.R
 D2Dotnet.Automation.Quests.QuestServices.Travel(D2Dotnet.AreaId area) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.UseObject(D2Dotnet.ObjectId objectClass, System.Runtime.CompilerServices.StrongBox<bool>! used, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 D2Dotnet.Automation.Quests.QuestServices.Walk(D2Dotnet.Point target, int arriveWithin, System.Func<bool>? until = null, string? what = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
+D2Dotnet.Automation.Quests.QuestServices.WalkToGuarded(D2Dotnet.Point spot, int arriveWithin, string! what) -> D2Dotnet.Automation.Steps.Routines.Routine!
+const D2Dotnet.Automation.Quests.QuestServices.GuardReach = 25 -> int
 D2Dotnet.Automation.Quests.QuestSteps.Run() -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Navigation.Explorations.Of(D2Dotnet.Automation.Navigation.ILevelExplorer! explorer, System.Func<bool>? until = null) -> D2Dotnet.Automation.Steps.Routines.Routine!
 static D2Dotnet.Automation.Quests.QuestServices.Later(System.Func<D2Dotnet.Automation.Steps.Routines.Routine!>! make) -> D2Dotnet.Automation.Steps.Routines.Routine!

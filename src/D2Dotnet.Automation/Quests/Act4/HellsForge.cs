@@ -53,7 +53,7 @@ public sealed class HellsForge(QuestServices services) : QuestActivity(services)
         q.Log("Hell's Forge: to the Hellforge in the River of Flame.");
         await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.RiverOfFlame), cancellationToken).ConfigureAwait(false);
         var forge = bot.PresetPosition(ObjectId.HellForge) ?? throw new NavigationStuckException("The River of Flame has no Hellforge.");
-        await Services.Runner.Scope.PullAsync(bot.Walk(forge, arriveWithin: 8), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.WalkToGuarded(forge, arriveWithin: 8, "the Hellforge"), cancellationToken).ConfigureAwait(false);
 
         bool StoneIsSet() => bot.ReadObjects().Any(o => o.Class == ObjectId.HellForge && o.Mode == Opened);
         if (!bot.HasItem(ItemId.MephistosSoulstone) && !StoneIsSet())

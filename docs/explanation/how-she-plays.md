@@ -77,6 +77,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
   seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
   counted as life she still has, so a full belt keeps her fighting where an empty one takes her out.
+- **A guarded spot from as far as she sees its guard**: on the way to a place a boss guards (the Hellforge, the Tree of
+  Inifuss, the Cairn Stones) she stops as soon as the boss is in sight, and the fight starts from there, not on the spot
+  among his pack.
 - **Where she flees to**: every hop away from monsters lands as far as she can from all those near any spot she could hop
   to, not only those round her, so she does not draw in a pack just beyond; never in fire, a hydra or a trap when there is
   clear ground; and back over ground she has already been over before new ground.
