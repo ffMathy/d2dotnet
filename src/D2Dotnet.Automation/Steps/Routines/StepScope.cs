@@ -109,6 +109,7 @@ public sealed class StepPoint
 /// It differs by concern and a user adds their own: an interface, registered in dependency injection. It is not asked again
 /// while one of its kind runs (a potion's own checkpoints do not drink again).
 /// </remarks>
+/// <example><code source="../../../../docs/samples/Roles/StepRoles.cs" region="IBetweenSteps"/></example>
 public interface IBetweenSteps
 {
     /// <summary>Lower runs first.</summary>
