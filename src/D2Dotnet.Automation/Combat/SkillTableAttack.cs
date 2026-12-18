@@ -442,12 +442,48 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
     /// on a key), those the target does not resist almost fully; the strongest (the table's order) with at least 4
     /// points (or as many as the best has). Null for the left skill.
     /// </summary>
-    /// <remarks>Then, of her skills of the same family, the one that does best against this target (<see cref="Economy"/>).</remarks>
+    /// <remarks>
+    /// Then, of her skills of the same family, the one that does best against this target (<see cref="Economy"/>); and when
+    /// that one does not reach the target from where she stands but another does, that one (<see cref="FromHere"/>).
+    /// </remarks>
     public SkillId? Choose(MainPlayer player, Monster? target = null)
     {
         ArgumentNullException.ThrowIfNull(player);
         var chosen = ByTable(player, target, out var usable);
-        return chosen is { } skill && target is not null && Economy is { } economy && usable.Contains(skill) ? economy.Best(player, skill, target, usable) : chosen;
+        var best = chosen is { } skill && target is not null && Economy is { } economy && usable.Contains(skill) ? economy.Best(player, skill, target, usable) : chosen;
+        return best is { } pick && target is not null ? FromHere(player, target, pick, usable) : best;
+    }
+
+    // A skill that reaches the target from where she stands, rather than a walk closer to cast the best one: the walk is time
+    // she does not shoot, and a monster that comes at her meets her on the way. The best one when it reaches, when none
+    // other does, or when the target is beyond her build's range anyway (a walk is needed whatever she casts). Of those that
+    // reach, the first in the order of worth, if it does at least half of what the best does to this one.
+    // (Hephasto in Hell, 18 December 2026, runs 3549-3550: hopped 20 away from him, she walked back to 13 for a Frozen Orb,
+    // whose orb flies 14, with Fire Ball reaching 20 in her hands; he met her on the way, and she left the game at 46%,
+    // losing 370 a second, five times over.)
+    private SkillId FromHere(MainPlayer player, Monster target, SkillId best, IReadOnlyList<SkillId> usable)
+    {
+        var cap = _profiles.For(player).Style.CastRange;
+        var away = player.Position.DistanceTo(target.Position);
+        var traits = _reader.Database.SkillTraits;
+        int Reach(SkillId skill) => CastReach.Of(traits.Find(skill), cap);
+        if (away > cap || Reach(best) >= away)
+            return best;
+        foreach (var other in usable)
+            if (other != best && Reach(other) >= away && WorthBeside(player, target, other, best))
+                return other;
+        return best;
+    }
+
+    // Whether <paramref name="other"/> does at least half of what <paramref name="best"/> does to the target (by the damage,
+    // the hits a cast and the target's resistance; with no measure of damage, any that is not resisted is taken).
+    private bool WorthBeside(MainPlayer player, Monster target, SkillId other, SkillId best)
+    {
+        if (Damage?.Value is not { } damage || _profiles.For(player).Skills.HitsPerCast is not { Count: > 0 } hits)
+            return true;
+        double Worth(SkillId skill) => AttackWorth.Of(damage, player, skill, hits.GetValueOrDefault(skill, 1),
+            TryResistance(skill, out var by) ? _monsters.Resistance(player, target, by) : 0);
+        return Worth(other) * 2 >= Worth(best);
     }
 
     /// <summary>

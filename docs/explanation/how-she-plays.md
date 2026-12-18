@@ -65,7 +65,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   next landing as she gets there.
 - **Each skill's own reach**: "in range" is as far as the skill she would cast flies, from the game's own tables (how fast
   its missile goes and for how long), never further than her build casts: a Frozen Orb's orb bursts some 14 steps out, so
-  she comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen.
+  she comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. She walks closer for her best
+  skill only when none of her others reaches from where she stands: with a boss coming at her 20 steps away she throws Fire
+  Balls, not a walk to him for a Frozen Orb, as long as what reaches does at least half as much to him.
 - **What is in range first**: she never walks towards a monster out of range while another she can hurt is in range with a
   clear line: that one is fought first.
 - **A step back before they are on her**: two or more monsters beside her, a boss or a champion, and she steps back to a
