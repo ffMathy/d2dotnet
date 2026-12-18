@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Steps.Routines;
 
 namespace D2Dotnet.Automation.Navigation;
@@ -38,23 +37,14 @@ public sealed class InterjectionRunner
     /// <summary>True while <paramref name="interjection"/> runs.</summary>
     public bool IsRunning(IInterjection interjection) => _running.Contains(interjection);
 
-    /// <summary>Runs each interjection that is not running already and wants to, in order.</summary>
-    public Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default) =>
-        Runner.RunAsync(Run(context), cancellationToken: cancellationToken);
-
-    /// <summary>
-    /// <see cref="RunAsync"/> as a routine (docs/architecture/supervisor.md 7.4): each wanted interjection's marks, an
-    /// <see cref="IInterjectionSteps"/>'s own, or one mark with no words before any other's.
-    /// </summary>
-    /// <param name="context">The walk they run in.</param>
-    public Routine Run(InterjectionContext context)
+    /// <summary>Runs each interjection that is not running already and wants to, in order, a checkpoint before each.</summary>
+    /// <remarks>
+    /// Steps with awaited checkpoints (docs/architecture/supervisor.md 7.5): each errand is awaited as it is, an
+    /// <see cref="IInterjectionSteps"/>'s marks told by its own run, nested in the walk's.
+    /// </remarks>
+    public async Task RunAsync(InterjectionContext context, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return cancellationToken => RunCore(context, cancellationToken);
-    }
-
-    private async IAsyncEnumerable<RoutineMark> RunCore(InterjectionContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
-    {
         foreach (var interjection in _interjections)
         {
             if (_running.Contains(interjection) || !interjection.Wants(context))
@@ -63,13 +53,10 @@ public sealed class InterjectionRunner
             try
             {
                 if (interjection is IInterjectionSteps steps)
-                {
-                    await foreach (var mark in steps.Run(context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
-                }
+                    await Scope.PullAsync(steps.Run(context), cancellationToken).ConfigureAwait(false);
                 else
                 {
-                    yield return new RoutineMark("");
+                    await Scope.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
                     await interjection.RunAsync(context, cancellationToken).ConfigureAwait(false);
                 }
             }
@@ -79,4 +66,15 @@ public sealed class InterjectionRunner
             }
         }
     }
+
+    /// <summary><see cref="RunAsync"/> as a yielded routine, for the walks not yet moved to checkpoints (7.4).</summary>
+    /// <param name="context">The walk they run in.</param>
+    public Routine Run(InterjectionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        return Routines.Do("", ct => RunAsync(context, ct));
+    }
+
+    // The runner's scope (the one of dependency injection).
+    private StepScope Scope => Runner.Scope;
 }

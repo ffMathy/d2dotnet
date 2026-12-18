@@ -2824,5 +2824,6 @@ static D2Dotnet.Automation.Steps.Routines.StepRun<T>.operator !=(D2Dotnet.Automa
 static D2Dotnet.Automation.Steps.Routines.StepRun<T>.operator ==(D2Dotnet.Automation.Steps.Routines.StepRun<T>? left, D2Dotnet.Automation.Steps.Routines.StepRun<T>? right) -> bool
 ~override D2Dotnet.Automation.Steps.Routines.Checkpoint.Equals(object obj) -> bool
 ~override D2Dotnet.Automation.Steps.Routines.Checkpoint.ToString() -> string
-D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.get -> D2Dotnet.Automation.Steps.Routines.StepScope?
+D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
 D2Dotnet.Automation.Steps.Routines.RoutineRunner.Scope.init -> void
+D2Dotnet.Automation.Steps.Routines.StepScope.PullAsync(D2Dotnet.Automation.Steps.Routines.Routine! routine, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<int>!

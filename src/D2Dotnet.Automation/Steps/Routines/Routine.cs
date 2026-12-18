@@ -205,8 +205,7 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
     public async Task<RoutineResult> RunAsync(Routine routine, Func<string?>? breakOff = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(routine);
-        if (Scope is not { } scope)
-            return await PullAsync(routine, breakOff, null, cancellationToken).ConfigureAwait(false);
+        var scope = Scope;
         // In the step scope (docs/architecture/supervisor.md 7.5): its run takes the break-off, so a checkpoint of a step
         // awaited inside the routine is asked it too, and at each mark what runs between steps runs.
         var marks = 0;
@@ -216,10 +215,12 @@ public sealed class RoutineRunner(Diagnostics.IActivityReporter? reporter = null
     }
 
     /// <summary>
-    /// The step scope the routines run in (docs/architecture/supervisor.md 7.5): each mark is one of its checkpoints. Null: the
-    /// routine runs alone, the break-off asked at its own marks only.
+    /// The step scope the routines run in (docs/architecture/supervisor.md 7.5): each mark is one of its checkpoints. Left
+    /// unset, one of its own with the reporter (the runs of another scope are not asked then).
     /// </summary>
-    public StepScope? Scope { get; init; }
+    public StepScope Scope { get => _scope ??= new StepScope(reporter); init => _scope = value; }
+
+    private StepScope? _scope;
 
     private async Task<RoutineResult> PullAsync(Routine routine, Func<string?>? breakOff, StepScope? scope, CancellationToken cancellationToken)
     {

@@ -200,7 +200,7 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
     /// <param name="cancellationToken">The host's token.</param>
     public async ValueTask MarkAsync(Checkpoint next, CancellationToken cancellationToken = default)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        // (No throw on a cancelled token here: the waits observe it, measured, as the yielded marks left it to them.)
         if (_frame.Value is not { } frame)
         {
             Tell(next.Doing);
@@ -217,6 +217,51 @@ public sealed class StepScope(IActivityReporter? reporter = null, IEnumerable<IB
         frame.Marks++;
         await BetweenAsync(frame, next, cancellationToken).ConfigureAwait(false);
         Tell(next.Doing);
+    }
+
+    /// <summary>
+    /// Runs a yielded routine (docs/architecture/supervisor.md 7.4) in the run it is called in: each of its marks a checkpoint,
+    /// its tasks (<see cref="RoutineMark.Within"/>) opened under the tasks open now. The bridge while the routines move.
+    /// </summary>
+    /// <param name="routine">The routine.</param>
+    /// <param name="cancellationToken">The host's token.</param>
+    /// <returns>The marks it reached.</returns>
+    public async Task<int> PullAsync(Routine routine, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(routine);
+        var names = new List<string>();
+        var opened = new List<IDisposable>();
+        var marks = 0;
+        try
+        {
+            await foreach (var mark in routine(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
+            {
+                var shared = 0;
+                while (shared < names.Count && shared < mark.Within.Count && names[shared] == mark.Within[shared])
+                    shared++;
+                for (var i = names.Count - 1; i >= shared; i--)
+                {
+                    opened[i].Dispose();
+                    (names, opened) = (names[..i], opened[..i]);
+                }
+
+                for (var i = shared; i < mark.Within.Count; i++)
+                {
+                    opened.Add(Task(mark.Within[i]));
+                    names.Add(mark.Within[i]);
+                }
+
+                await MarkAsync(new Checkpoint(mark.Doing), cancellationToken).ConfigureAwait(false);
+                marks++;
+            }
+        }
+        finally
+        {
+            for (var i = opened.Count - 1; i >= 0; i--)
+                opened[i].Dispose();
+        }
+
+        return marks;
     }
 
     /// <summary>

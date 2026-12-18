@@ -238,3 +238,6 @@ runner could stop a routine but never fit something in between its steps. 7.5 re
   its marks is a checkpoint, so its break-off reaches a step awaited inside it, and what runs between steps runs at its marks.
 - **Migration**: innermost first, the leaves (a click, a cast), the walk, the fight, the town, the quests; a routine's
   `Routine` member and its `...Steps` twin are retired once no caller is left. Done when `Routine` is gone.
+- **Moved so far**: the `InterjectionRunner` (each errand awaited after a checkpoint; a routine errand pulled into the walk's
+  run with `StepScope.PullAsync`, which opens its tasks under those open now). Every `RoutineRunner` has a scope: the one of
+  dependency injection, or one of its own with its reporter.
