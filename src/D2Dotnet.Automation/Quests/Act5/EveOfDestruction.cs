@@ -44,15 +44,14 @@ public sealed class EveOfDestruction : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         if (bot.Player().Area != AreaId.WorldstoneChamber)
         {
             q.Log("Eve of Destruction: to Baal's throne.");
-            await foreach (var mark in bot.Travel(AreaId.ThroneOfDestruction)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.ThroneOfDestruction), cancellationToken).ConfigureAwait(false);
         }
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);

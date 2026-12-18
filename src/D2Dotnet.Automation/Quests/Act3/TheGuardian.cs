@@ -52,23 +52,20 @@ public sealed class TheGuardian : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         var lured = new StrongBox<bool>();
-        await foreach (var mark in KillMephisto(q, lured)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(KillMephisto(q, lured), cancellationToken).ConfigureAwait(false);
         if (!lured.Value)
-            yield break;
+            return;
 
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         }
 
         q.Log(IsDone(q.Context) ? "Act3TheGuardian: the goal is met." : "Act3TheGuardian: the quest log has not moved on.");
@@ -84,34 +81,30 @@ public sealed class TheGuardian : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(q);
         ArgumentNullException.ThrowIfNull(lured);
-        return ct => KillMephistoCore(q, lured, ct);
+        return Routines.Do("", ct => KillMephistoCore(q, lured, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> KillMephistoCore(QuestContext q, StrongBox<bool> lured, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task KillMephistoCore(QuestContext q, StrongBox<bool> lured, CancellationToken cancellationToken)
     {
         var bot = Services;
         var mephisto = Mephisto(bot.Player());
         if (!_moat.CanUse(mephisto))
         {
-            await foreach (var mark in _plain.Run(q.Context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            yield break;
+            await Services.Runner.Scope.PullAsync(_plain.Run(q.Context), cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         q.Log("Act3TheGuardian: to Mephisto, for the moat trick.");
-        await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.DuranceOfHateLevel3), cancellationToken).ConfigureAwait(false);
         var outcome = new StrongBox<MoatOutcome>(MoatOutcome.NotLured);
         Routine AtTheMoat(Func<Monster, bool> alive, StrongBox<bool> dead) =>
             _moat.FightAtTheMoat(new BossContext(alive, mephisto.Name, mephisto.Player), outcome)
                 .Then(Routines.Do("", _ => { dead.Value = outcome.Value == MoatOutcome.Fought && !bot.ReadMonsters().Any(alive); return Task.CompletedTask; }));
-        await foreach (var mark in bot.BossLoot.Kill(mephisto.IsBoss, mephisto.Name, AtTheMoat, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.BossLoot.Kill(mephisto.IsBoss, mephisto.Name, AtTheMoat, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
         if (outcome.Value == MoatOutcome.NotLured)
         {
-            await foreach (var mark in _plain.Run(q.Context)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            yield break;
+            await Services.Runner.Scope.PullAsync(_plain.Run(q.Context), cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         lured.Value = true;
@@ -160,13 +153,12 @@ public sealed class HellGate : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("To the Pandemonium Fortress through the Hell Gate.");
-        await foreach (var mark in bot.Travel(AreaId.DuranceOfHateLevel3)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.DuranceOfHateLevel3), cancellationToken).ConfigureAwait(false);
         // (Through only on a read of another area or the loading screen: a read that found no player counted as through, and
         // she pressed Space for a cinematic in Durance 3 until the stuck watch stopped her, 18 December 2026.)
         bool Through() => bot.ReadPlayer() is { } p && (p.Area != AreaId.DuranceOfHateLevel3 || Services.ReadMenus().LoadingScreen);
@@ -175,9 +167,8 @@ public sealed class HellGate : QuestActivity
         // Up to it until in sight (walking onto it takes her through: the act's closing cinematic then plays).
         if (bot.PresetPosition(ObjectId.HellGate) is { } gate)
         {
-            await foreach (var mark in bot.Walk(gate, arriveWithin: 8,
-                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Walk(gate, arriveWithin: 8,
+                until: () => Through() || bot.ReadObjects().Any(o => o.Class == ObjectId.HellGate && bot.Player().Position.DistanceTo(o.Position) < 10), what: "the Hell Gate"), cancellationToken).ConfigureAwait(false);
         }
         // The gate stands (open, mode 2) once Mephisto is dead, also in a later game after the quest is done (run3396: her
         // click on it took her through, Mephisto not killed in that game). Should none be there, he is killed first (the
@@ -187,18 +178,15 @@ public sealed class HellGate : QuestActivity
         if (!Through() && !GateInSight() && _guardian is not null)
         {
             q.Log("The Hell Gate is closed in this game: Mephisto first.");
-            await foreach (var mark in _guardian.KillMephisto(q, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(_guardian.KillMephisto(q, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
             if (bot.PresetPosition(ObjectId.HellGate) is { } opened)
             {
-                await foreach (var mark in bot.Walk(opened, arriveWithin: 8, until: () => Through() || GateInSight(), what: "the Hell Gate")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.Walk(opened, arriveWithin: 8, until: () => Through() || GateInSight(), what: "the Hell Gate"), cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!Through())
-            await foreach (var mark in bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.HellGate, new StrongBox<bool>(), until: Through), cancellationToken).ConfigureAwait(false);
         // (The cinematic is waited through only once she went through: with no gate taken, Space was pressed for five minutes.)
         q.Log($"At the Hell Gate: {Seen()}.");
         if (!Through())

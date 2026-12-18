@@ -32,6 +32,8 @@ namespace D2Dotnet.Automation.Quests.Act4;
 /// </summary>
 public sealed class DiabloSealsTactic : IBossTacticSteps
 {
+    private readonly StepScope _steps = new();
+
     /// <summary>The five seals of the Chaos Sanctuary.</summary>
     public static readonly IReadOnlyList<ObjectId> Seals =
         [ObjectId.DiabloSeal1, ObjectId.DiabloSeal2, ObjectId.DiabloSeal3, ObjectId.DiabloSeal4, ObjectId.DiabloSeal5];
@@ -105,17 +107,17 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(killed);
-        return ct => FightCore(context, killed, ct);
+        return Routines.Do("", ct => FightCore(context, killed, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
         if (!Seals.Any(s => bot.PresetPosition(s) is not null))
             throw new NavigationStuckException("The Chaos Sanctuary places no seals.");
         var star = bot.PresetPosition(ObjectId.DiabloStartPoint) ?? Seals.Select(s => bot.PresetPosition(s)).OfType<Point>().First();
-        yield return new RoutineMark("a town portal at the Chaos Sanctuary's entrance");
+        await _steps.MarkAsync("a town portal at the Chaos Sanctuary's entrance", cancellationToken).ConfigureAwait(false);
         await bot.OpenPortalHereAsync(cancellationToken).ConfigureAwait(false);
         var field = bot.Acts.Field;
         if (field is not null)
@@ -125,8 +127,7 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
         try
         {
             // (The seals' sides as a routine: the walks to them and their fights shown under the boss's task.)
-            await foreach (var mark in ((Routine)TakeSides)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Routines.Do("", TakeSides), cancellationToken).ConfigureAwait(false);
         }
         finally
         {
@@ -136,18 +137,16 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
 
         bot.Proof("the seals open");
         bool DiabloNear() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m));
-        async IAsyncEnumerable<RoutineMark> WaitForDiablo([EnumeratorCancellation] CancellationToken cancellationToken)
+        async Task WaitForDiablo(CancellationToken cancellationToken)
         {
             // Mana up before he comes (she met him at 2%, after the teleports round the seals: one cast, then running).
-            yield return new RoutineMark("waiting for Diablo at the star");
+            await _steps.MarkAsync("waiting for Diablo at the star", cancellationToken).ConfigureAwait(false);
             await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await foreach (var mark in bot.Walk(star, arriveWithin: 10, until: DiabloNear, what: "the pentagram")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.Walk(star, arriveWithin: 10, until: DiabloNear, what: "the pentagram"), cancellationToken).ConfigureAwait(false);
             var waitUntil = clock.Time.GetUtcNow().AddSeconds(20);
             while (!DiabloNear() && clock.Time.GetUtcNow() < waitUntil)
             {
-                await foreach (var mark in bot.FightNearby(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.FightNearby(30), cancellationToken).ConfigureAwait(false);
                 // (Half a second between fights, ended the moment he is near: before, the half second ran out first.)
                 await clock.UntilAsync(DiabloNear, TimeSpan.FromMilliseconds(500), "TerrorsEndQuest.WaitForDiablo", cancellationToken).ConfigureAwait(false);
             }
@@ -158,8 +157,7 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
         // hunted round the seals, and Diablo waited for again.
         for (var hunt = 0; ; hunt++)
         {
-            await foreach (var mark in WaitForDiablo(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await WaitForDiablo(cancellationToken).ConfigureAwait(false);
             if (DiabloNear())
                 break;
             if (hunt >= 2)
@@ -170,18 +168,16 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
             Progress.Dead.Clear();
             var seals = missing.Count > 0 ? missing : [.. Seals];
             var spots = seals.Select(s => bot.PresetPosition(s)).OfType<Point>().ToList();
-            await foreach (var mark in Hunt(spots)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Hunt(spots), cancellationToken).ConfigureAwait(false);
         }
 
-        await foreach (var mark in bot.KillBoss(m => m.IsEnemy && context.IsBoss(m), context.Name, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(bot.KillBoss(m => m.IsEnemy && context.IsBoss(m), context.Name, killed), cancellationToken).ConfigureAwait(false);
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);
 
     // The three sides one after the other, then back to each boss a fight ended with alive, twice at most.
-    private async IAsyncEnumerable<RoutineMark> TakeSides([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task TakeSides(CancellationToken cancellationToken)
     {
         var bot = _services;
         foreach (var side in Sides)
@@ -192,17 +188,16 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
                 // (Opened before a trip to town, and its boss not met: he waits there.)
                 if (!Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss))
                 {
-                    yield return new RoutineMark($"hunting {side.Name} by his seals");
-                    await foreach (var mark in Hunt(SpotsOf(side))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await _steps.MarkAsync($"hunting {side.Name} by his seals", cancellationToken).ConfigureAwait(false);
+                    await _steps.PullAsync(Hunt(SpotsOf(side)), cancellationToken).ConfigureAwait(false);
                 }
 
                 continue;
             }
 
-            yield return new RoutineMark($"getting ready for {side.Name}");
+            await _steps.MarkAsync($"getting ready for {side.Name}", cancellationToken).ConfigureAwait(false);
             await ReadyForAsync(side, cancellationToken).ConfigureAwait(false);
-            await foreach (var mark in (new QuestSteps(bot, "Terror's End")
+            await _steps.PullAsync((new QuestSteps(bot, "Terror's End")
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
                     Progress.Open.Add(seal);
@@ -218,8 +213,7 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
                     if (!Progress.Dead.Contains(side.Boss) && shut.Any(s => !Progress.Open.Contains(s)))
                         HealedFor(side);
                 }, new VisitOptions { CallsABossAt = at => side.Lair is { } lair ? [lair.Of(at)] : [] })
-                .Run())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+                .Run()), cancellationToken).ConfigureAwait(false);
         }
 
         for (var hunt = 0; Sides.FirstOrDefault(s => Progress.Alive.Contains(s.Boss)) is { } alive; hunt++)
@@ -227,10 +221,9 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
             if (hunt >= 2)
                 throw new NavigationStuckException($"{Titled(alive.Name)} is still alive: Diablo does not come while he is.");
             Log($"{Titled(alive.Name)} is still alive: back to him before Diablo.");
-            yield return new RoutineMark($"back to {alive.Name} before Diablo");
+            await _steps.MarkAsync($"back to {alive.Name} before Diablo", cancellationToken).ConfigureAwait(false);
             await ReadyForAsync(alive, cancellationToken).ConfigureAwait(false);
-            await foreach (var mark in Hunt(SpotsOf(alive))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Hunt(SpotsOf(alive)), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -295,9 +288,9 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
     private Task HuntAsync(List<Point> spots, CancellationToken cancellationToken) =>
         _services.Runner.RunAsync(Hunt(spots), cancellationToken: cancellationToken);
 
-    private Routine Hunt(List<Point> spots) => ct => HuntCore(spots, ct);
+    private Routine Hunt(List<Point> spots) => Routines.Do("", ct => HuntCore(spots, ct));
 
-    private async IAsyncEnumerable<RoutineMark> HuntCore(List<Point> spots, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task HuntCore(List<Point> spots, CancellationToken cancellationToken)
     {
         var bot = _services;
         while (spots.Count > 0)
@@ -305,18 +298,15 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
             var here = bot.Player().Position;
             var spot = spots.MinBy(p => here.DistanceTo(p));
             spots.Remove(spot);
-            await foreach (var mark in bot.Walk(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, what: "a seal")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.Walk(spot, arriveWithin: 8, until: () => SealBossInSight() is not null, what: "a seal"), cancellationToken).ConfigureAwait(false);
             // A seal here still shut (one never clicked holds its boss back, and Diablo with him): opened now.
             if (bot.ReadObjects().FirstOrDefault(o => Seals.Contains(o.Class) && o.Mode == 0 && o.Position.DistanceTo(spot) <= 10) is { } shut)
             {
                 Log($"{shut.Class} is still shut: opening it.");
-                await foreach (var mark in bot.UseObject(shut.Class, new StrongBox<bool>(), until: () => !bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode == 0))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.UseObject(shut.Class, new StrongBox<bool>(), until: () => !bot.ReadObjects().Any(o => o.Class == shut.Class && o.Mode == 0)), cancellationToken).ConfigureAwait(false);
             }
 
-            await foreach (var mark in FightSealBosses()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(FightSealBosses(), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -343,9 +333,9 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
     private Task FightSealBossesAsync(CancellationToken cancellationToken) =>
         _services.Runner.RunAsync(FightSealBosses(), cancellationToken: cancellationToken);
 
-    private Routine FightSealBosses() => ct => FightSealBossesCore(ct);
+    private Routine FightSealBosses() => Routines.Do("", ct => FightSealBossesCore(ct));
 
-    private async IAsyncEnumerable<RoutineMark> FightSealBossesCore([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightSealBossesCore(CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
@@ -364,20 +354,18 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
                     var here = bot.Player().Position;
                     Log($"{Titled(Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? far.Class.ToString())} came out at {far.Position.X},{far.Position.Y}, "
                         + $"{here.DistanceTo(far.Position):F0} from her, {(clock.Time.GetUtcNow() - started).TotalMilliseconds:F0} ms after the watch began: to him.");
-                    await foreach (var mark in bot.Walk(far.Position, arriveWithin: 30, until: () => SealBossInSight() is not null, what: Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? bot.NameOf(far.Class))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await _steps.PullAsync(bot.Walk(far.Position, arriveWithin: 30, until: () => SealBossInSight() is not null, what: Sides.FirstOrDefault(s => s.Boss == far.SuperUniqueId)?.Name ?? bot.NameOf(far.Class)), cancellationToken).ConfigureAwait(false);
                     watchUntil = clock.Time.GetUtcNow().AddSeconds(2);
                     continue;
                 }
 
-                await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.FightNearby(20), cancellationToken).ConfigureAwait(false);
                 // (A look between fights, ended the moment a seal boss is loaded.)
                 await clock.UntilAsync(() => SealBossLoaded() is not null, TimeSpan.FromMilliseconds(100), "TerrorsEndQuest.FightSealBosses", cancellationToken).ConfigureAwait(false);
             }
 
             if (boss is null)
-                yield break;
+                return;
             var name = Sides.FirstOrDefault(s => s.Boss == boss.SuperUniqueId)?.Name ?? boss.Class.ToString();
             // (One none of her attacks hurts and immune to lightning too, which Static Field could take down to its floor
             // only: not fought, a new game gives him other modifiers. The coordinator's condition for the try of 15 December 2026.)
@@ -389,12 +377,11 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
             if (boss.SuperUniqueId is { } id)
                 Progress.Alive.Add(id);
             var killed = new StrongBox<bool>();
-            await foreach (var mark in BossFights.Of(bot.Bosses, m => m.Id == boss.Id, name, killed)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(BossFights.Of(bot.Bosses, m => m.Id == boss.Id, name, killed), cancellationToken).ConfigureAwait(false);
             if (!killed.Value)
             {
                 Log($"{Titled(name)} is not dead yet.");
-                yield break;
+                return;
             }
 
             if (boss.SuperUniqueId is { } dead)
@@ -403,10 +390,8 @@ public sealed class DiabloSealsTactic : IBossTacticSteps
                 Progress.Dead.Add(dead);
             }
 
-            await foreach (var mark in bot.FightNearby(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.FightNearby(30), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(bot.PickUp(30), cancellationToken).ConfigureAwait(false);
         }
     }
 }
@@ -443,25 +428,21 @@ public sealed class TerrorsEnd : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Terror's End: to the Chaos Sanctuary.");
-        await foreach (var mark in bot.Travel(AreaId.ChaosSanctuary)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in BossTactics.Fight(_seals, Diablo(bot.Player()), new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.ChaosSanctuary), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(BossTactics.Fight(_seals, Diablo(bot.Player()), new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         // The quest log moves on only once Tyrael is spoken to in the Pandemonium Fortress (StrategyWiki's and almarsguides'
         // Terror's End). Run 2794: Diablo killed at 15:45:48, the log unmoved, and she went back to hunt seals for him again.
         if (!IsDone(q.Context))
         {
             q.Log("Terror's End: Diablo is dead; to Tyrael for the quest.");
-            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.TalkTo(MonsterId.Tyrael2, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Tyrael2, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
             await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         }
 

@@ -52,15 +52,14 @@ public sealed class SevenTombs : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         // (From another act, Lut Gholein first: the tombs are found in the map of the act she is in. After a restart she
         // woke in Act 1 for a reward, the tombs were looked for there, and the bot stopped five times in a row.)
         if (Services.CurrentAct != ActId.Act2)
-            await foreach (var mark in bot.Travel(AreaId.LutGholein)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.LutGholein), cancellationToken).ConfigureAwait(false);
         var tomb = TrueTomb(Services) ?? throw new AutomationStoppedException("No tomb of the act places the Horadric Orifice.");
         Log($"The Seven Tombs: the true tomb is {tomb}.");
         // Back from town after a flight: through her portal, Duriel as hurt as she left him.
@@ -70,15 +69,11 @@ public sealed class SevenTombs : QuestActivity
         {
             using var finding = LogLine(1);
             if (!Services.HasWaypoint(bot.Player(), AreaId.CanyonOfTheMagi))
-                await foreach (var mark in ArcaneSanctuary.ToCanyon(Services, LogName, killSummoner: false)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
-            await foreach (var mark in bot.Travel(tomb)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+                await Services.Runner.Scope.PullAsync(ArcaneSanctuary.ToCanyon(Services, LogName, killSummoner: false), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.Travel(tomb), cancellationToken).ConfigureAwait(false);
             if (!StaffProgress.StaffPlaced(bot))
-                await foreach (var mark in PlaceStaff(cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
-            await foreach (var mark in EnterLair(cancellationToken: cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+                await PlaceStaff(cancellationToken: cancellationToken).ConfigureAwait(false);
+            await EnterLair(cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 
         // A way out first, opened where she lands (Duriel is a few steps off): a flight is a walk into it then, not a
@@ -90,8 +85,7 @@ public sealed class SevenTombs : QuestActivity
             using var killing = LogLine(2);
             Log($"Duriel found (life {duriel.LifePercent}%).");
             bot.Proof("Duriel found");
-            await foreach (var mark in Services.KillUnit(duriel, "Duriel", 180, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(Services.KillUnit(duriel, "Duriel", 180, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
         }
 
         // Tyrael waits behind the lair's door.
@@ -102,8 +96,7 @@ public sealed class SevenTombs : QuestActivity
                 await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             using var jerhyn = LogLine(4);
-            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
             await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
             Log($"After Jerhyn: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
             Services.ProofQuestLog("after Duriel");
@@ -113,17 +106,14 @@ public sealed class SevenTombs : QuestActivity
     // The staff into the orifice: the orifice clicked opens the ImbueItemsPanel (imbueitemspanelhd.json, a left panel)
     // with the inventory; the staff picked up there and dropped into the region, then the button. (Stage 22 of
     // docs/architecture.md: the panel's clicks and positions are the library's ImbuePanel, Bot.ImbueUi.)
-    private async IAsyncEnumerable<RoutineMark> PlaceStaff([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task PlaceStaff(CancellationToken cancellationToken)
     {
         var bot = Services;
         var orifice = bot.PresetPosition(ObjectId.HoradricOrifice) ?? throw new NavigationStuckException("This tomb has no orifice.");
-        await foreach (var mark in bot.Walk(orifice, arriveWithin: 5)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Walk(orifice, arriveWithin: 5), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.FightNearby(20), cancellationToken).ConfigureAwait(false);
         var used3 = new StrongBox<bool>();
-        await foreach (var mark in bot.UseObject(ObjectId.HoradricOrifice, used3, until: Services.ImbuePanelOpen)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.HoradricOrifice, used3, until: Services.ImbuePanelOpen), cancellationToken).ConfigureAwait(false);
         if (!used3.Value)
             throw new NavigationStuckException("The orifice's panel did not open.");
         // (The panel is seen shown; it takes a click once drawn.)
@@ -146,24 +136,21 @@ public sealed class SevenTombs : QuestActivity
     }
 
     // Down the way to Duriel that opens by the orifice.
-    private async IAsyncEnumerable<RoutineMark> EnterLair([EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task EnterLair(CancellationToken cancellationToken)
     {
         var bot = Services;
         // (By the orifice: the way down opens beside it; in a later game she arrives at the tomb's entrance.)
         if (bot.PresetPosition(ObjectId.HoradricOrifice) is { } orifice && bot.Player().Position.DistanceTo(orifice) > 12)
         {
-            await foreach (var mark in bot.Walk(orifice, arriveWithin: 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Walk(orifice, arriveWithin: 6), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.FightNearby(20), cancellationToken).ConfigureAwait(false);
         }
 
         // (Until the way down is there; looked at every 500 ms before.)
         await Services.Clock.UntilAsync(() => bot.ReadObjects().Any(o => o.Class == ObjectId.DurielsLairPortal), TimeSpan.FromSeconds(15),
             "SevenTombsQuest.EnterLair", cancellationToken).ConfigureAwait(false);
         var used4 = new StrongBox<bool>();
-        await foreach (var mark in bot.UseObject(ObjectId.DurielsLairPortal, used4, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.UseObject(ObjectId.DurielsLairPortal, used4, until: () => bot.ReadPlayer()?.Area == AreaId.DurielsLair), cancellationToken).ConfigureAwait(false);
         if (!used4.Value)
             throw new NavigationStuckException("Could not go down to Duriel.");
         await bot.WaitForAreaAsync(AreaId.DurielsLair, seconds: 10, cancellationToken: cancellationToken).ConfigureAwait(false);

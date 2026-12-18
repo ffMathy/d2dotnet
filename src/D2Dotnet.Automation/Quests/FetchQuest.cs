@@ -48,10 +48,9 @@ public abstract class FetchQuest : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
-        await foreach (var mark in q.Steps.Travel(_area).FetchFrom(_container, _item, _options).Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(q.Steps.Travel(_area).FetchFrom(_container, _item, _options).Run(), cancellationToken).ConfigureAwait(false);
     }
 }

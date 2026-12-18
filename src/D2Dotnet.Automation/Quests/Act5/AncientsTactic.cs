@@ -22,6 +22,8 @@ namespace D2Dotnet.Automation.Quests.Act5;
 /// </summary>
 public sealed class AncientsTactic : IBossTacticSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly QuestServices _services;
     /// <summary>The altar and the Ancients through <paramref name="services"/>.</summary>
     public AncientsTactic(QuestServices services)
@@ -56,28 +58,25 @@ public sealed class AncientsTactic : IBossTacticSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(killed);
-        return ct => FightCore(context, killed, ct);
+        return Routines.Do("", ct => FightCore(context, killed, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
         bool Done() => bot.QuestState(QuestId.Act5RiteOfPassage).IsGoalMet();
         var altar = bot.PresetPosition(ObjectId.AncientsAltar) ?? throw new NavigationStuckException("Arreat Summit places no altar.");
-        await foreach (var mark in bot.Walk(altar, arriveWithin: 6, what: "the Ancients' altar")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(bot.Walk(altar, arriveWithin: 6, what: "the Ancients' altar"), cancellationToken).ConfigureAwait(false);
         // (Alive, not only there: on their pedestals they were taken as awake, and the try ended at once, the fight
         // loop finding none to fight.)
         bool Awake() => bot.ReadMonsters().Any(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0);
         if (!Awake())
         {
             // (What else is about the altar first: it would join them. The Ancients on their pedestals are not fought.)
-            yield return new RoutineMark("clearing round the Ancients' altar");
-            await foreach (var mark in bot.ClearBeforeCalling([altar], new StrongBox<bool>(), m => context.IsBoss(m))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.UseObject(ObjectId.AncientsAltar, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.MarkAsync("clearing round the Ancients' altar", cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(bot.ClearBeforeCalling([altar], new StrongBox<bool>(), m => context.IsBoss(m)), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(bot.UseObject(ObjectId.AncientsAltar, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
             // Their speech, then they come down from their pedestals.
             var until = clock.Time.GetUtcNow().AddSeconds(20);
             while (!Awake() && clock.Time.GetUtcNow() < until)
@@ -99,9 +98,7 @@ public sealed class AncientsTactic : IBossTacticSteps
             if (bot.ReadMonsters().Where(m => m.IsEnemy && context.IsBoss(m) && m.LifePercent > 0)
                     .MinBy(m => here.DistanceTo(m.Position)) is { } ancient)
             {
-                await foreach (var mark in BossFights.Of(bot.Bosses, m => m.Id == ancient.Id, bot.NameOf(ancient.Class), new StrongBox<bool>())(cancellationToken)
-                                   .WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(BossFights.Of(bot.Bosses, m => m.Id == ancient.Id, bot.NameOf(ancient.Class), new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
             }
             if (clock.Time.GetUtcNow() - started > TimeSpan.FromSeconds(3))
                 idleSince = clock.Time.GetUtcNow();

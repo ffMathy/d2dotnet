@@ -49,14 +49,13 @@ public sealed class TravelEast : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         var (guide, nextTown) = (_guide, _nextTown);
         q.Log($"To {nextTown} with {guide}.");
-        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
         // The act's closing cinematic plays once the way is picked (three and a half minutes for Act 1's): skipped with
         // Space every 3 seconds while no menu is open (Space only closes panels in the game; Escape would open its menu).
         async Task<bool> ArrivedAsync(CancellationToken cancellationToken) => bot.ReadPlayer()?.Area == nextTown || Services.ReadMenus().LoadingScreen

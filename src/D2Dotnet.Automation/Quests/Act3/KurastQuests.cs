@@ -51,7 +51,7 @@ public sealed class LamEsensTome : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -61,14 +61,11 @@ public sealed class LamEsensTome : QuestActivity
             var temple = Temples.Where(t => bot.PresetPosition(ObjectId.LamEsensTome, t) is not null).Select(t => (AreaId?)t).FirstOrDefault()
                 ?? throw new AutomationStoppedException("No Kurast temple places Lam Esen's Tome.");
             q.Log($"Lam Esen's Tome: in {temple}.");
-            await foreach (var mark in q.Steps.Travel(temple).FetchFrom(ObjectId.LamEsensTome, ItemId.LamEsensTome, Fetch()).Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(q.Steps.Travel(temple).FetchFrom(ObjectId.LamEsensTome, ItemId.LamEsensTome, Fetch()).Run(), cancellationToken).ConfigureAwait(false);
         }
 
-        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
@@ -98,7 +95,7 @@ public sealed class BladeOfTheOldReligion : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -106,12 +103,11 @@ public sealed class BladeOfTheOldReligion : QuestActivity
         // Tried first when the Gidbinn is not carried (it may be given already); cheap, she is in town.
         if (!bot.HasItem(ItemId.TheGidbinn) && bot.Player().Area == bot.Town)
         {
-            await foreach (var mark in bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4), cancellationToken).ConfigureAwait(false);
             if (IsDone(q.Context))
             {
                 Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
-                yield break;
+                return;
             }
         }
 
@@ -123,26 +119,20 @@ public sealed class BladeOfTheOldReligion : QuestActivity
             if (bot.QuestState(Quest) == QuestStatus.None)
             {
                 q.Log("The Blade of the Old Religion is not started: Ormus first.");
-                await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
-                await foreach (var mark in bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+                await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
                 q.Log($"The Blade of the Old Religion after Ormus: {bot.QuestState(Quest)}.");
             }
 
             bot.KeepQuestItem(ItemId.TheGidbinn);
             q.Log("The Blade of the Old Religion: the Gidbinn in the Flayer Jungle.");
             // (The level may place another class of it: the Flayer Jungle's map has the Gidbinn's altar as its "decoy", 252.)
-            await foreach (var mark in q.Steps.Travel(AreaId.FlayerJungle).FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, LamEsensTome.Fetch(ObjectId.GidbinnAltarDecoy)).Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(q.Steps.Travel(AreaId.FlayerJungle).FetchFrom(ObjectId.GidbinnAltar, ItemId.TheGidbinn, LamEsensTome.Fetch(ObjectId.GidbinnAltarDecoy)).Run(), cancellationToken).ConfigureAwait(false);
         }
 
-        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Ormus, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Asheara, new StrongBox<bool>(), 4), cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");
     }
 }
@@ -177,7 +167,7 @@ public sealed class GoldenBird : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -187,16 +177,14 @@ public sealed class GoldenBird : QuestActivity
             foreach (var area in Hunting)
             {
                 q.Log($"The Golden Bird: hunting unique monsters for the Jade Figurine in {area}.");
-                await foreach (var mark in bot.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.Travel(area), cancellationToken).ConfigureAwait(false);
                 // (The uniques alone: the rest drop none, and are passed by.)
                 var field = bot.Acts.Field;
                 if (field is not null)
                     field.OnlyWorth = Engagement.IsPrize;
                 try
                 {
-                    await foreach (var mark in bot.Explore(() => bot.HasItem(ItemId.AJadeFigurine))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                        yield return mark;
+                    await Services.Runner.Scope.PullAsync(bot.Explore(() => bot.HasItem(ItemId.AJadeFigurine)), cancellationToken).ConfigureAwait(false);
                 }
                 finally
                 {
@@ -204,8 +192,7 @@ public sealed class GoldenBird : QuestActivity
                         field.OnlyWorth = null;
                 }
 
-                await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.PickUp(30), cancellationToken).ConfigureAwait(false);
                 if (bot.HasItem(ItemId.AJadeFigurine))
                     break;
             }
@@ -214,17 +201,13 @@ public sealed class GoldenBird : QuestActivity
                 throw new NavigationStuckException("No Jade Figurine yet.");
         }
 
-        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
         if (bot.HasItem(ItemId.AJadeFigurine))
-            await foreach (var mark in bot.TalkTo(MonsterId.Meshif2, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Meshif2, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         for (var talk = 0; talk < 3 && bot.HasItem(ItemId.TheGoldenBird); talk++)
-            await foreach (var mark in bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.PotionOfLife))
-            await foreach (var mark in bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.Alkor, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         if (bot.ReadItems().FirstOrDefault(i => i.Class == ItemId.PotionOfLife && i.Location == ItemLocation.Inventory) is { } potion)
         {
             await Services.OpenInventoryAsync(cancellationToken: cancellationToken).ConfigureAwait(false);

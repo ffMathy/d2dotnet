@@ -75,14 +75,13 @@ public sealed class RespecActivity : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         var time = Services.Clock.Time;
         q.Log($"Respec: her points again by the build (energy {bot.Player().BaseStats.GetValue(StatId.Energy)}, mana {bot.Player().GetStat(StatId.MaxMana)}).");
-        await foreach (var mark in bot.Travel(AreaId.RogueEncampment)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.RogueEncampment), cancellationToken).ConfigureAwait(false);
         var before = bot.Player().GetStat(StatId.StatPoints) ?? 0;
         var nextEnter = time.GetUtcNow().AddSeconds(1);
         bool Reset()
@@ -107,7 +106,7 @@ public sealed class RespecActivity : QuestActivity
         if (!done)
         {
             Services.Failure("Akara's respec did not reset the points.");
-            yield break;
+            return;
         }
 
         q.Log($"Respec: {bot.Player().GetStat(StatId.StatPoints)} stat and {bot.Player().GetStat(StatId.SkillPoints)} skill points to spend again.");

@@ -57,7 +57,7 @@ public class ClearAreaQuest : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -68,8 +68,7 @@ public class ClearAreaQuest : QuestActivity
         var giver = _giver;
         var name = boss?.ToString() ?? superUnique;
         q.Log($"{id}: to {area}{(name is not null ? $" for {name}" : "")}.");
-        await foreach (var mark in bot.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(area), cancellationToken).ConfigureAwait(false);
         if (name is not null)
         {
             // Explore until the boss is in sight, then fight it. A super unique of a common class (the Countess, a Dark
@@ -89,8 +88,7 @@ public class ClearAreaQuest : QuestActivity
             if (boss is { } placed && bot.PresetMonster(placed) is { } lair)
             {
                 q.Log($"{name} is placed at {lair}: going there.");
-                await foreach (var mark in bot.GoTo(lair, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.GoTo(lair, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss)), cancellationToken).ConfigureAwait(false);
             }
 
             // A super unique the level places (Shenk at the Bloody Foothills' far end, never seen in two explorations of
@@ -102,32 +100,26 @@ public class ClearAreaQuest : QuestActivity
                 && presets.Where(p => p.ClassId == data.Monsters.Count + su.Index).Select(p => (Point?)p.Position).FirstOrDefault() is { } at)
             {
                 q.Log($"{name} is placed at {at}: going there.");
-                await foreach (var mark in bot.GoTo(at, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Services.Runner.Scope.PullAsync(bot.GoTo(at, arriveWithin: 20, name, until: () => bot.ReadMonsters().Any(IsBoss)), cancellationToken).ConfigureAwait(false);
             }
             else if (superUnique is not null)
             {
                 q.Log($"{name}: no preset places it (super unique presets here: {string.Join(", ", presets.Where(p => p.ClassId >= data.Monsters.Count).Select(p => p.ClassId - data.Monsters.Count))}).");
             }
 
-            await foreach (var mark in bot.Explore(() => bot.ReadMonsters().Any(IsBoss))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.KillBoss(IsBoss, name, new StrongBox<bool>())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Explore(() => bot.ReadMonsters().Any(IsBoss)), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.KillBoss(IsBoss, name, new StrongBox<bool>()), cancellationToken).ConfigureAwait(false);
         }
         else
         {
-            await foreach (var mark in bot.Explore()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Explore(), cancellationToken).ConfigureAwait(false);
         }
 
         if (!Done())
         {
             q.Log($"{id}: explored {area}; back to {giver} for the quest log.");
-            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.TalkTo(giver, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(giver, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
             bot.Proof($"talked to {giver}");
         }
 

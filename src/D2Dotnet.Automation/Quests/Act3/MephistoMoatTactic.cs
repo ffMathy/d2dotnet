@@ -36,6 +36,8 @@ public enum MoatOutcome
 /// </summary>
 public sealed class MephistoMoatTactic : IBossTacticSteps
 {
+    private readonly StepScope _steps = new();
+
     // (The level is a fixed map: the same world spots in every game.)
     private static readonly Point Bait = new(17563, 8072);
     private static readonly Point Stand = new(17610, 8094);
@@ -108,10 +110,10 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(outcome);
-        return ct => FightAtTheMoatCore(context, outcome, ct);
+        return Routines.Do("", ct => FightAtTheMoatCore(context, outcome, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightAtTheMoatCore(BossContext context, StrongBox<MoatOutcome> outcome, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightAtTheMoatCore(BossContext context, StrongBox<MoatOutcome> outcome, CancellationToken cancellationToken)
     {
         var bot = _services;
         var clock = _services.Clock;
@@ -127,19 +129,17 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
         else
         {
             // Mana for the teleports first, short of his reach (with 20 she walked the round and he stayed put).
-            await foreach (var mark in bot.Walk(ShortOfHim, arriveWithin: 25, until: Near, what: "the moat, short of Mephisto's reach")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.Walk(ShortOfHim, arriveWithin: 25, until: Near, what: "the moat, short of Mephisto's reach"), cancellationToken).ConfigureAwait(false);
             await _services.TopUpManaAsync(80, cancellationToken: cancellationToken).ConfigureAwait(false);
             if (!Near())
-                await foreach (var mark in bot.Walk(ShortOfHim, arriveWithin: 4, until: Near, what: "the moat, short of Mephisto's reach")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.Walk(ShortOfHim, arriveWithin: 4, until: Near, what: "the moat, short of Mephisto's reach"), cancellationToken).ConfigureAwait(false);
         }
 
         for (var round = 0; round < 5 && !lured; round++)
         {
             if (round > 0)
                 await _services.TopUpManaAsync(70, cancellationToken: cancellationToken).ConfigureAwait(false);
-            yield return new RoutineMark($"luring Mephisto round the moat (round {round + 1})");
+            await _steps.MarkAsync($"luring Mephisto round the moat (round {round + 1})", cancellationToken).ConfigureAwait(false);
             await MoveToAsync(Bait, cancellationToken: cancellationToken).ConfigureAwait(false);
             // (Until he is in sight: 350 ms and twenty looks 250 ms apart before, the same 5.35 s as its cap.)
             if (!await clock.UntilAsync(() => Mephisto() is not null, TimeSpan.FromMilliseconds(5350), "MephistoQuest.Run", cancellationToken).ConfigureAwait(false))
@@ -164,8 +164,7 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
                         cancellationToken).ConfigureAwait(false);
             }
 
-            await foreach (var mark in bot.FightNearby(10)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.FightNearby(10), cancellationToken).ConfigureAwait(false);
             await MoveToAsync(Stand, cancellationToken: cancellationToken).ConfigureAwait(false);
             lured = Mephisto() is { } him && bot.Player().Position.DistanceTo(him.Position) <= 27;
             Log(lured ? $"Mephisto lured to the moat (at {Mephisto()!.Position})." : $"Mephisto not lured (round {round + 1}).");
@@ -174,11 +173,11 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
         if (!lured)
         {
             outcome.Value = MoatOutcome.NotLured;
-            yield break;
+            return;
         }
 
         bot.Proof("Mephisto at the moat");
-        yield return new RoutineMark("fighting Mephisto across the moat");
+        await _steps.MarkAsync("fighting Mephisto across the moat", cancellationToken).ConfigureAwait(false);
         if (await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             Log("A town portal standing for the fight with Mephisto.");
         // Her spot held while she fights: the fight casts from it, never walks closer or round the wall to him (both led into
@@ -188,12 +187,11 @@ public sealed class MephistoMoatTactic : IBossTacticSteps
         {
             if (bot.Player().Position.DistanceTo(Stand) > 3)
                 await MoveToAsync(Stand, cancellationToken: cancellationToken).ConfigureAwait(false);
-            await foreach (var mark in Fights.With(_services.Acts.MonsterFight, him.Id, seconds: 60)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(Fights.With(_services.Acts.MonsterFight, him.Id, seconds: 60), cancellationToken).ConfigureAwait(false);
         }
 
         outcome.Value = MoatOutcome.Fought;
-        yield break;
+        return;
     }
 
     private void Log(string line) => QuestSteps.Log(_services.Logger, line);

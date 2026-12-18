@@ -21,6 +21,8 @@ namespace D2Dotnet.Automation.Quests.Act3;
 /// </summary>
 public sealed class CouncilTactic : IBossTacticSteps
 {
+    private readonly StepScope _steps = new();
+
     private readonly QuestServices _services;
     /// <summary>The council fought through <paramref name="services"/>.</summary>
     public CouncilTactic(QuestServices services)
@@ -52,10 +54,10 @@ public sealed class CouncilTactic : IBossTacticSteps
     {
         ArgumentNullException.ThrowIfNull(context);
         ArgumentNullException.ThrowIfNull(killed);
-        return ct => FightCore(context, killed, ct);
+        return Routines.Do("", ct => FightCore(context, killed, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightCore(BossContext context, StrongBox<bool> killed, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightCore(BossContext context, StrongBox<bool> killed, CancellationToken cancellationToken)
     {
         var bot = _services;
         var seen = false;
@@ -67,8 +69,7 @@ public sealed class CouncilTactic : IBossTacticSteps
             return seen && !there;
         }
 
-        await foreach (var mark in FightUntil(Down)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(FightUntil(Down), cancellationToken).ConfigureAwait(false);
         killed.Value = Down();
     }
 
@@ -97,10 +98,10 @@ public sealed class CouncilTactic : IBossTacticSteps
     public Routine FightUntil(Func<bool> until)
     {
         ArgumentNullException.ThrowIfNull(until);
-        return ct => FightUntilCore(until, ct);
+        return Routines.Do("", ct => FightUntilCore(until, ct));
     }
 
-    private async IAsyncEnumerable<RoutineMark> FightUntilCore(Func<bool> until, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task FightUntilCore(Func<bool> until, CancellationToken cancellationToken)
     {
         var bot = _services;
         var orb = bot.PresetPosition(ObjectId.CompellingOrb) ?? throw new NavigationStuckException("Travincal has no Compelling Orb.");
@@ -111,11 +112,9 @@ public sealed class CouncilTactic : IBossTacticSteps
         // Up to them, never in among them: first to the temple's edge, where they come into sight, then closer only while none
         // is. (The walk went on to the orb in their midst, after the portal too: a teleport landed her among sixteen, 100% to
         // 61% in four seconds, and she left the game; six tries so, Travincal, Hell, 17 December 2026.)
-        await foreach (var mark in bot.Walk(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await _steps.PullAsync(bot.Walk(orb, arriveWithin: SeenFrom, until: CouncilNear, what: "the edge of the temple"), cancellationToken).ConfigureAwait(false);
         if (!CouncilNear())
-            await foreach (var mark in bot.Walk(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.Walk(orb, arriveWithin: 10, until: CouncilNear, what: "the Compelling Orb"), cancellationToken).ConfigureAwait(false);
         if (CouncilNear() && await _services.OpenPortalHereAsync(cancellationToken: cancellationToken).ConfigureAwait(false))
             QuestSteps.Log(_services.Logger, "The High Council near: a town portal left standing for the fight.");
         var pickedUp = false;
@@ -136,10 +135,8 @@ public sealed class CouncilTactic : IBossTacticSteps
         for (int idle = 0, round = 0; idle < 6 && round < 30 && !until(); idle = Fallen() > before ? 0 : idle + 1, round++)
         {
             before = Fallen();
-            await foreach (var mark in bot.FightNearby(FightReach)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.PickUp(30)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.FightNearby(FightReach), cancellationToken).ConfigureAwait(false);
+            await _steps.PullAsync(bot.PickUp(30), cancellationToken).ConfigureAwait(false);
             // The council members wander off the temple: the nearest one still standing next, the plain members too (the
             // quest wants every one of them dead: with only the three named ones sought, she left the rest standing and went
             // between Travincal and Cain nineteen times in one game, Hell, 18 December 2026).
@@ -147,26 +144,22 @@ public sealed class CouncilTactic : IBossTacticSteps
             {
                 // None in sight: what they dropped picked up first (the flail may be it), and when that is not the end, the
                 // rest are looked for round Travincal, passing by what is not the council.
-                await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.PickUp(40), cancellationToken).ConfigureAwait(false);
                 pickedUp = true;
                 if (until())
                     break;
-                await foreach (var mark in bot.Explore(() => until() || CouncilInSight())(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await _steps.PullAsync(bot.Explore(() => until() || CouncilInSight()), cancellationToken).ConfigureAwait(false);
                 pickedUp = false;
                 if (!CouncilInSight())
                     break;
                 continue;
             }
             // (Into the fight's reach, not up to it: the fight goes the rest of the way as its tactics choose.)
-            await foreach (var mark in bot.Walk(member.Position, arriveWithin: FightReach - 10, what: $"the {bot.NameOf(member.Class)}")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.Walk(member.Position, arriveWithin: FightReach - 10, what: $"the {bot.NameOf(member.Class)}"), cancellationToken).ConfigureAwait(false);
         }
 
         if (!pickedUp)
-            await foreach (var mark in bot.PickUp(40)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await _steps.PullAsync(bot.PickUp(40), cancellationToken).ConfigureAwait(false);
     }
 }
 
@@ -195,21 +188,17 @@ public sealed class BlackenedTemple : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("The Blackened Temple: the High Council at Travincal.");
-        await foreach (var mark in bot.Travel(AreaId.Travincal)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
-        await foreach (var mark in _council.FightUntil(() => IsDone(q.Context))(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.Travincal), cancellationToken).ConfigureAwait(false);
+        await Services.Runner.Scope.PullAsync(_council.FightUntil(() => IsDone(q.Context)), cancellationToken).ConfigureAwait(false);
         if (!IsDone(q.Context))
         {
-            await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
-            await foreach (var mark in bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
+            await Services.Runner.Scope.PullAsync(bot.TalkTo(MonsterId.DeckardCain3, new StrongBox<bool>(), 6), cancellationToken).ConfigureAwait(false);
         }
 
         Services.ProofQuestLog($"{Quest} ({bot.QuestState(Quest)})");

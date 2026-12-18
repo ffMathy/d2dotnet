@@ -35,12 +35,11 @@ public sealed class RescueOnMountArreat : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
-        await foreach (var mark in bot.Travel(AreaId.FrigidHighlands)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.FrigidHighlands), cancellationToken).ConfigureAwait(false);
         var cages = Services.PresetPositions(AreaId.FrigidHighlands, ObjectId.CagedWussie).ToList();
         q.Log($"Rescue on Mount Arreat: {cages.Count} cages in the Frigid Highlands.");
         var opened = 0;
@@ -50,11 +49,9 @@ public sealed class RescueOnMountArreat : QuestActivity
             var cage = cages.MinBy(c => here.DistanceTo(c));
             cages.Remove(cage);
             q.Log($"Rescue on Mount Arreat: to the cage at {cage} ({cages.Count} left after it).");
-            await foreach (var mark in bot.GoTo(cage, arriveWithin: 8, "a cage of the Barbarians")(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.GoTo(cage, arriveWithin: 8, "a cage of the Barbarians"), cancellationToken).ConfigureAwait(false);
             // Its guards first: a cage opened among them is a fight with her back to the bars.
-            await foreach (var mark in bot.FightNearby(20)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(bot.FightNearby(20), cancellationToken).ConfigureAwait(false);
             var near = bot.ReadObjects().Where(o => o.Class == ObjectId.CagedWussie && o.IsSelectable && o.Position.DistanceTo(cage) <= 12).ToList();
             foreach (var each in near)
             {
@@ -65,8 +62,7 @@ public sealed class RescueOnMountArreat : QuestActivity
         }
 
         q.Log($"Rescue on Mount Arreat: {opened} cages opened; to Qual-Kehk.");
-        await foreach (var mark in bot.Travel(bot.Town)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(bot.Town), cancellationToken).ConfigureAwait(false);
         await bot.Rewards.TalkAsync(MonsterId.QualKehk, cancellationToken: cancellationToken).ConfigureAwait(false);
         Services.ProofQuestLog($"{Quest} ({q.Status})");
     }

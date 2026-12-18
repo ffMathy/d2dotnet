@@ -37,7 +37,7 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var steps = q.Steps.FailingWith(reason => new AutomationStoppedException(reason));
@@ -49,7 +49,6 @@ public sealed class ToolsOfTheTrade(QuestServices services) : QuestActivity(serv
         }
 
         steps.Say("Taking the Horadric Malus to Charsi.").DeliverTo(MonsterId.Charsi, speech: 5);
-        await foreach (var mark in steps.Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(steps.Run(), cancellationToken).ConfigureAwait(false);
     }
 }

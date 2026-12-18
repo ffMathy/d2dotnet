@@ -50,7 +50,7 @@ public sealed class CollectWaypointsActivity : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var missing = Missing();
@@ -58,11 +58,9 @@ public sealed class CollectWaypointsActivity : QuestActivity
         // The nearest first (in the act's order, which is the way through it).
         foreach (var area in missing)
         {
-            await foreach (var mark in Services.Travel(area)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(Services.Travel(area), cancellationToken).ConfigureAwait(false);
             var activated = new StrongBox<bool>();
-            await foreach (var mark in Services.ActivateWaypoint(activated, force: true)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Services.Runner.Scope.PullAsync(Services.ActivateWaypoint(activated, force: true), cancellationToken).ConfigureAwait(false);
             if (!activated.Value)
             {
                 _failed.Add(area);

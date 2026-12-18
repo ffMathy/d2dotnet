@@ -125,13 +125,12 @@ public sealed class KhalimsFlail : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
         q.Log("Khalim's Will: the flail from the High Council at Travincal.");
-        await foreach (var mark in bot.Travel(AreaId.Travincal)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(bot.Travel(AreaId.Travincal), cancellationToken).ConfigureAwait(false);
         await _council.FightUntilAsync(() => bot.HasItem(ItemId.KhalimsFlail), cancellationToken).ConfigureAwait(false);
         if (!bot.HasItem(ItemId.KhalimsFlail))
             throw new NavigationStuckException("No Khalim's Flail after the council.");
@@ -168,7 +167,7 @@ public sealed class CompellingOrb : QuestActivity
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
     /// <inheritdoc/>
-    protected override async IAsyncEnumerable<RoutineMark> Steps(QuestContext q, [EnumeratorCancellation] CancellationToken cancellationToken)
+    protected override async Task Steps(QuestContext q, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(q);
         var bot = Services;
@@ -194,7 +193,6 @@ public sealed class CompellingOrb : QuestActivity
             })
             // (Act3.WearOldWeapon.)
             .PutBackWeapon();
-        await foreach (var mark in chain.Run()(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-            yield return mark;
+        await Services.Runner.Scope.PullAsync(chain.Run(), cancellationToken).ConfigureAwait(false);
     }
 }

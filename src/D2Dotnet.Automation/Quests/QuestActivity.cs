@@ -363,11 +363,11 @@ public sealed partial class QuestServices
     {
         ArgumentNullException.ThrowIfNull(spots);
         ArgumentNullException.ThrowIfNull(cleared);
-        return cancellationToken => ClearBeforeCallingCore(spots, cleared, called, cancellationToken);
+        return Routines.Do("", cancellationToken => ClearBeforeCallingCore(spots, cleared, called, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> ClearBeforeCallingCore(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called,
-        [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task ClearBeforeCallingCore(IReadOnlyList<Point> spots, StrongBox<bool> cleared, Func<Monster, bool>? called,
+        CancellationToken cancellationToken)
     {
         bool About(Monster m) => LeftAbout([m], spots, called).Count > 0;
         for (var round = 0; ; round++)
@@ -382,7 +382,7 @@ public sealed partial class QuestServices
                 foreach (var immune in left.OrderBy(m => me.Position.DistanceTo(m.Position)).Take(MostCallClearRounds))
                 {
                     // (Her mercenary's fight: she only stands by, so one step.)
-                    yield return new RoutineMark($"her mercenary at the {NameOf(immune.Class)} by the seal");
+                    await Runner.Scope.MarkAsync($"her mercenary at the {NameOf(immune.Class)} by the seal", cancellationToken).ConfigureAwait(false);
                     if (!await his.FightAsync(m => m.Id == immune.Id, $"{immune.Class} by the seal", cancellationToken).ConfigureAwait(false))
                         break;
                 }
@@ -396,20 +396,18 @@ public sealed partial class QuestServices
                     QuestSteps.Log(Logger, $"Still about it before it is opened: {string.Join(", ", left.Select(m => m.Class))}"
                                            + (fightable.Count == 0 ? " (none she can hurt)." : $" after {round} rounds."));
                 cleared.Value = fightable.Count == 0;
-                yield break;
+                return;
             }
 
             QuestSteps.Log(Logger, $"{fightable.Count} monsters about it before it is opened: clearing them first.");
             var reach = (int)Math.Ceiling(fightable.Max(m => me.Position.DistanceTo(m.Position))) + 1;
-            await foreach (var mark in FightNearby(reach, About)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Runner.Scope.PullAsync(FightNearby(reach, About), cancellationToken).ConfigureAwait(false);
             // One the fight passed over (given up on a moment ago, no clear shot from where she stood): at it by itself, the
             // nearest first. (Run 2794: three rounds within a second, a Storm Caster just given up on, the seal opened by it.)
             var me2 = Player();
             if (fightable.Where(m => ReadMonsters().Any(n => n.Id == m.Id && n.LifePercent > 0)).MinBy(m => me2.Position.DistanceTo(m.Position)) is { } passed)
             {
-                await foreach (var mark in Fights.With(Acts.MonsterFight, passed.Id, seconds: 8)(cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                    yield return mark;
+                await Runner.Scope.PullAsync(Fights.With(Acts.MonsterFight, passed.Id, seconds: 8), cancellationToken).ConfigureAwait(false);
             }
         }
     }
@@ -672,17 +670,16 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     public Routine Run(ActivityContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        return cancellationToken => RunCore(context, cancellationToken);
+        return Routines.Do("", cancellationToken => RunCore(context, cancellationToken));
     }
 
-    private async IAsyncEnumerable<RoutineMark> RunCore(ActivityContext context, [EnumeratorCancellation] CancellationToken cancellationToken)
+    private async Task RunCore(ActivityContext context, CancellationToken cancellationToken)
     {
         foreach (var item in QuestItems)
             Services.KeepQuestItem(item);
         using (LogLine(LogLineShown))
         {
-            await foreach (var mark in Steps(new QuestContext(this, context, Services), cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
-                yield return mark;
+            await Steps(new QuestContext(this, context, Services), cancellationToken).ConfigureAwait(false);
         }
 
         // (A try of a quest taken up again that ran to its end: what the guide waited for is done now.)
@@ -704,12 +701,11 @@ public abstract class QuestActivity : IQuestActivity, IActivitySteps
     /// </summary>
     /// <param name="q">The quest's context.</param>
     /// <param name="cancellationToken">The host's token.</param>
-    protected virtual IAsyncEnumerable<RoutineMark> Steps(QuestContext q, CancellationToken cancellationToken) =>
-        Routines.Do("", ct => RunQuestAsync(q, ct))(cancellationToken);
+    protected virtual Task Steps(QuestContext q, CancellationToken cancellationToken) => RunQuestAsync(q, cancellationToken);
 
     /// <summary>Runs <see cref="Steps"/> on the quests' runner: <see cref="RunQuestAsync"/> of a quest written as a routine.</summary>
     /// <param name="q">The quest's context.</param>
     /// <param name="cancellationToken">The host's token.</param>
     protected Task RunStepsAsync(QuestContext q, CancellationToken cancellationToken) =>
-        Services.Runner.RunAsync(ct => Steps(q, ct), cancellationToken: cancellationToken);
+        Services.Runner.Scope.InRun ? Steps(q, cancellationToken) : Services.Runner.RunAsync(Routines.Do("", ct => Steps(q, ct)), cancellationToken: cancellationToken);
 }
