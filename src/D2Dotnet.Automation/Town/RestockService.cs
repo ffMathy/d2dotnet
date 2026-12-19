@@ -79,7 +79,7 @@ public sealed partial class RestockService
                 try
                 {
                     if (_roles.Carried.TownPortals() < 4)
-                        await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, 8 - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
+                        await _shops.BuyAsync(ui, ItemId.ScrollOfTownPortal, TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken: cancellationToken).ConfigureAwait(false);
                     // Identify scrolls too: without them the tome ran empty, nothing found was identified, and nothing
                     // was sold (129 "Could not identify Amulet" in a night of farming).
                     if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 10)
@@ -224,8 +224,8 @@ public sealed partial class RestockService
             }
 
             // Scrolls for the tomes (bought scrolls go into the tome): town portals to get home, identifying.
-            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
-                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && TownPortalsShort())
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } idTome && (idTome.GetStat(StatId.Quantity) ?? 0) < 5)
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (idTome.GetStat(StatId.Quantity) ?? 0), 5 - (idTome.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
 
@@ -287,11 +287,17 @@ public sealed partial class RestockService
         return 3 * Math.Min(made, (InventoryRoom.FreeCellsOf(Carried()) + potions - 1) / 7);
     }
 
+    /// <summary>True when fewer town portals are carried than a trip may take: the tome is filled again below it.</summary>
+    internal bool TownPortalsShort() => _roles.Carried.TownPortals() < TownPortalsLow;
+
+    // Fewer than this, and the tome is filled again: a few trips back and forth at a boss.
+    private const int TownPortalsLow = 8;
+
     // The tomes and their scrolls from the town's scroll seller when the potion seller has none (Drognan).
     private async Task BuyScrollsAsync(GameUi ui, MonsterId vendor, CancellationToken cancellationToken = default)
     {
         var idTome = Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify);
-        var wanted = !_roles.Carried.HasItem(ItemId.TomeOfTownPortal) || !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || _roles.Carried.TownPortals() < 8
+        var wanted = !_roles.Carried.HasItem(ItemId.TomeOfTownPortal) || !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || TownPortalsShort()
             || (idTome?.GetStat(StatId.Quantity) ?? 0) < 5;
         if (!wanted || _shops.Purse() < 50 || !await _shops.OpenTradeAsync(vendor, cancellationToken: cancellationToken).ConfigureAwait(false))
             return;
@@ -303,8 +309,8 @@ public sealed partial class RestockService
                     await _shops.BuyAsync(ui, tome, 1, cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && _roles.Carried.TownPortals() < 8)
-                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), 8 - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
+            if (_roles.Carried.HasItem(ItemId.TomeOfTownPortal) && TownPortalsShort())
+                await _shops.BuyFillAsync(ui, ItemId.ScrollOfTownPortal, TomeSize - _roles.Carried.TownPortals(), TownPortalsLow - _roles.Carried.TownPortals(), cancellationToken).ConfigureAwait(false);
             if (Carried().FirstOrDefault(i => i.Class == ItemId.TomeOfIdentify) is { } tomeNow && (tomeNow.GetStat(StatId.Quantity) ?? 0) < 5)
                 await _shops.BuyFillAsync(ui, ItemId.ScrollOfIdentify, TomeSize - (tomeNow.GetStat(StatId.Quantity) ?? 0), 5 - (tomeNow.GetStat(StatId.Quantity) ?? 0), cancellationToken).ConfigureAwait(false);
         }

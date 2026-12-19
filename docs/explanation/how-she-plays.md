@@ -111,6 +111,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   where she left them while she is in town). A portal of hers left standing is taken when it is near, but not when a pack stands round it that she would have to go
   in among: then she hops clear of them and opens another; when her steps
   bring her no nearer to it (it stands beyond a wall), she opens a new one where she stands and goes into that one.
+  Her tome of town portals is filled again on every visit to town where it holds fewer than 8. With no portal at all she
+  runs back to town; when that walk gets her nowhere, she leaves the game, and the new one starts in town.
 
 ## How she stays alive
 

@@ -211,7 +211,10 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
         }
 
         if (book is null)
+        {
+            Log(_logger, "No town portal: her tome is empty and she carries no scroll.");
             return false;
+        }
 
         // Clear of a pack round her first, as on coming out of a portal: one opened among them is cast under their blows, and
         // the way back through it comes out among them again, where they stand still while she is gone. (Travincal, Hell,

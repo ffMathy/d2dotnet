@@ -635,9 +635,9 @@ public sealed partial class Walker : IWalker
         if (session.KeepsToFoot || hops == 0)
         {
             Log($"{told}, on foot.");
-            if (!_walkState.Retreating)
-                throw new NavigationStuckException($"{told}.");
-            return;
+            // (A retreat too: one on foot with no portal went to and fro in the Catacombs for five minutes until the stuck
+            // watch ended the run, run3669 22:10:43-22:15:36, 19 December 2026; the way to town is then a new game.)
+            throw new NavigationStuckException($"{told}.");
         }
 
         Log($"{told}: hopping on was refused ({(why.Length > 0 ? why : "no landing on from there")}); the rest of this way is walked.");

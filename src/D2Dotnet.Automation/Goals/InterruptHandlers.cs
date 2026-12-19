@@ -103,7 +103,19 @@ public sealed partial class NeedTownInterruptHandler : IInterruptHandler
         }
         catch (NavigationStuckException stuck)
         {
-            Log(_logger, $"{stuck.Message} (going to town) Trying again.");
+            // No way to town on foot from here, and no portal: a new game, which starts in town. (Trying the same walk again
+            // went to and fro for five minutes, then the run ended, run3669 22:10:43-22:15:37, 19 December 2026.)
+            Log(_logger, $"{stuck.Message} (going to town) Out of the game instead: a new one starts in town.");
+            try
+            {
+                await _preparation.ExitAndRetryAsync($"stuck on the way to town: {stuck.Message}", cancellationToken).ConfigureAwait(false);
+            }
+            catch (CharacterDiedException exitDeath)
+            {
+                return new InterruptResolution(InterruptResolutionKind.NewGame, exitDeath);
+            }
+
+            return new InterruptResolution(InterruptResolutionKind.NewGame);
         }
         catch (AutomationInterruptedException danger) when (danger is LowLifeException or TooDangerousException)
         {

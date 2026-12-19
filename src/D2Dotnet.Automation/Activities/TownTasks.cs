@@ -211,8 +211,10 @@ public sealed class TownTasks
                 "something she wears is broken", "nothing she wears is broken"),
             new ChoresTask(this, Names.ReplaceBroken, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new Items.WearUpgrades(), cancellationToken)), _ => roles.Wearer.WearsBroken(),
                 "something she wears is still broken: another for the slot", "nothing she wears is broken"),
-            new ChoresTask(this, Names.TopUpPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TopUpPotions(), cancellationToken)), _ => roles.BeltStocker.BeltRunsShort(),
-                "the belt runs short of potions", "the belt is full enough"),
+            new ChoresTask(this, Names.TopUpPotions, Do((_, cancellationToken) => roles.Bus.InvokeAsync(new TopUpPotions(), cancellationToken)), _ => roles.BeltStocker.BeltRunsShort() || roles.Restock.TownPortalsShort(),
+                // (The tome too: back and forth through a portal at a boss emptied it, eleven in two minutes, and the last
+                // way out was on foot through ten levels, Andariel, run3669 22:10:08, 19 December 2026.)
+                "the belt or the tome of town portals runs short", "the belt is full enough, and the tome too"),
         ];
         Town = new VisitedTown(this, roles.Ends);
         Routine = new TownRoutine(All, Town, reporter, state);
