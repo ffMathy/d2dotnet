@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Diagnostics;
@@ -76,6 +77,12 @@ public sealed class Approach : IFightTactic
     /// </summary>
     public HeldGround? Ground { get; init; }
 
+    /// <summary>
+    /// Her build, whose style says whether a crowd on the way is to be kept out of (one who fights from range) or is the
+    /// fight itself (one who fights at arm's length): null, kept out of always.
+    /// </summary>
+    public ICharacterProfileProvider? Profiles { get; init; }
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -123,7 +130,10 @@ public sealed class Approach : IFightTactic
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.
-            if (_monsters.Crowding(closer, id) is { Count: > 0 } others)
+            // (Not for one who fights at arm's length: a crowd is where her blows land. A War Cry Barbarian gave up twenty
+            // Devilkins and Bone Mages in the Barracks in a quarter of a minute, "not walking into them", while they stood
+            // round him, cursed him and killed his mercenary, and he left the game at 52%, run3665 21:32:15-21:32:33.)
+            if (Profiles?.For(player).Style.Kind != CombatKind.Melee && _monsters.Crowding(closer, id) is { Count: > 0 } others)
             {
                 // A spot in range and clear of them instead, once a target: the High Council stood together behind the
                 // hydras, every way closer led into them, and each was given up unshot, 70 s and not one killed, six times

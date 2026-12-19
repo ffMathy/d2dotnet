@@ -90,3 +90,5 @@ D2Dotnet.Automation.Combat.PortalFirstBossTactic.Blacklist.get -> D2Dotnet.Autom
 D2Dotnet.Automation.Combat.PortalFirstBossTactic.Blacklist.init -> void
 D2Dotnet.Automation.Combat.MercenaryBossFight.Blacklist.get -> D2Dotnet.Automation.World.TargetBlacklist?
 D2Dotnet.Automation.Combat.MercenaryBossFight.Blacklist.init -> void
+D2Dotnet.Automation.Combat.Approach.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
+D2Dotnet.Automation.Combat.Approach.Profiles.init -> void

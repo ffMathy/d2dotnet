@@ -220,6 +220,23 @@ public sealed partial class FightEngineTests
         Assert.Empty(f.Fight.Walks);
     }
 
+    // (run3665 21:32:15-33, 19 December 2026: a War Cry Barbarian gave up twenty Devilkins and Bone Mages in the Barracks,
+    // "not walking into them", while they cursed him and killed his mercenary.)
+    [Fact]
+    public async Task One_who_fights_at_arm_s_length_walks_into_the_crowd_his_blows_are_for()
+    {
+        var f = new Fixture();
+        var melee = new CharacterProfileProvider([Profiles.WarCryBarb with { Class = f.Roles.Heart.Player().Class }]);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = melee };
+        f.World.Monsters.AddRange([Foe(2, new Point(106, 104)), Foe(3, new Point(107, 96)), Foe(4, new Point(108, 103))]);
+        Assert.Equal(TacticResult.Handled, await tactic.TryAsync(new FightContext(f.Context(Foe(1, new Point(130, 100))).Session, f.Roles.Her, Foe(1, new Point(130, 100)), f.Roles.GridHere) { Reach = 3 }));
+        Assert.Single(f.Fight.Walks);
+        // (One who fights from range keeps out of it.)
+        var ranged = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Profiles = CharacterProfileProvider.Default };
+        Assert.Equal(TacticVerdict.End, (await ranged.TryAsync(f.Context(Foe(1, new Point(130, 100))))).Verdict);
+        Assert.Single(f.Fight.Walks);
+    }
+
     /// <summary>One on its way to her is let come; one that stands is walked to, whatever it is.</summary>
     [Theory]
     [InlineData(MonsterId.UndeadStygianDoll)]
