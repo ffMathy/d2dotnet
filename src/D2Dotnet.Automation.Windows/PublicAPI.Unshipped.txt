@@ -27,3 +27,4 @@ const D2Dotnet.Automation.Windows.GameRecording.Halvings = 2 -> int
 const D2Dotnet.Automation.Windows.GameRecording.RequestFileName = "dump-recording" -> string!
 override D2Dotnet.Automation.Windows.GameRecording.Start() -> void
 static D2Dotnet.Automation.Windows.WindowsGameInputServiceCollectionExtensions.AddGameRecording(this Microsoft.Extensions.DependencyInjection.IServiceCollection! services, System.Action<D2Dotnet.Automation.Windows.GameRecordingOptions!>! configure) -> Microsoft.Extensions.DependencyInjection.IServiceCollection!
+D2Dotnet.Automation.Windows.WindowMessageInput.HoldKey(int virtualKey, System.TimeSpan length) -> void

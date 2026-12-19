@@ -58,3 +58,6 @@ D2Dotnet.Automation.Combat.BossFighter.Mercenary.init -> void
 D2Dotnet.Automation.Town.MercenaryService.BringBackBeforeBoss() -> string?
 D2Dotnet.Automation.Town.ProfileRestockPlan.LessDrunk.get -> D2Dotnet.Game.PotionType?
 static D2Dotnet.Automation.Town.ProfileRestockPlan.WithRejuvenations(System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout, D2Dotnet.Game.PotionType? lessDrunk) -> D2Dotnet.Game.PotionType[]!
+D2Dotnet.Automation.Steps.IKeyHold
+D2Dotnet.Automation.Steps.IKeyHold.HoldKey(int virtualKey, System.TimeSpan length) -> void
+D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldKey(int virtualKey, System.TimeSpan length) -> void

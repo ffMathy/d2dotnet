@@ -41,6 +41,10 @@ public sealed class Cinematics : ICinematics
 
     private DateTime Now() => _clock.Time.GetUtcNow().UtcDateTime;
 
+    // How long Space is held to skip: the game's ring under "Hold any button to skip" fills in about a second (seen on the
+    // trail); a little over it. A cap the game cannot tell ahead.
+    private static readonly TimeSpan HoldToSkip = TimeSpan.FromMilliseconds(1500);
+
     /// <summary>
     /// Waits to be in <paramref name="area"/>, skipping an act's closing cinematic on the way (Space every 3 seconds
     /// while no menu is open: Space only closes panels in the game, Escape would open its menu). The Hell Gate's played
@@ -65,7 +69,12 @@ public sealed class Cinematics : ICinematics
             if (Now() >= nextSkip && !menus.NpcInteract)
             {
                 await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
-                _input.PressKey(Space);
+                // (Held: the act's cinematics in this version skip only for a held key, "Hold any button to skip"; a press every
+                // 3 s let the Act 5 one play five minutes, Harrogath, 19 December 2026.)
+                if (_input is IKeyHold hold)
+                    hold.HoldKey(Space, HoldToSkip);
+                else
+                    _input.PressKey(Space);
                 nextSkip = Now().AddSeconds(3);
             }
 

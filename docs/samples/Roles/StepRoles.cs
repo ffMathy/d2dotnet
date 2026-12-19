@@ -38,6 +38,17 @@ internal static class StepRoles
     }
     #endregion
 
+    #region IKeyHold
+    // Space held a second and a half where the input can hold a key; pressed where it cannot.
+    public static void HoldSpace(IGameInput input)
+    {
+        if (input is IKeyHold hold)
+            hold.HoldKey(' ', TimeSpan.FromMilliseconds(1500));
+        else
+            input.PressKey(' ');
+    }
+    #endregion
+
     #region IKeysBeside
     // A belt's first column drunk now, beside a cast under way where the input allows it; as any key where it does not.
     public static void DrinkFirstColumn(IGameInput input)

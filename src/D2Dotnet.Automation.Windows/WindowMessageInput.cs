@@ -27,7 +27,7 @@ namespace D2Dotnet.Automation.Windows;
 /// </remarks>
 public sealed partial class WindowMessageInput(
     GameWindow window, IInputHook hook, IGameClock clock, IActivityReporter reporter, InputStats inputs,
-    ILogger<WindowMessageInput>? logger = null) : IGameInput, IKeysBeside
+    ILogger<WindowMessageInput>? logger = null) : IGameInput, IKeysBeside, IKeyHold
 {
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
 
@@ -165,6 +165,23 @@ public sealed partial class WindowMessageInput(
         {
             HoldShift(false);
         }
+    });
+
+    /// <summary>
+    /// The key held: down, the repeats Windows sends while a key stays down (the previous-state bit set), a frame of the game
+    /// apart, then up.
+    /// </summary>
+    public void HoldKey(int virtualKey, TimeSpan length) => Borrowed(_aim, () =>
+    {
+        Key(virtualKey, down: true);
+        var repeat = 1 | ((nint)Interop.ScanCode(virtualKey) << 16) | (nint)0x4000_0000;
+        for (var until = clock.Time.GetUtcNow() + length; clock.Time.GetUtcNow() < until;)
+        {
+            clock.Sleep(GameFrames.One, "BackgroundInput.HoldKey");
+            Send(KeyDown, virtualKey, repeat);
+        }
+
+        Key(virtualKey, down: false);
     });
 
     public void PressKey(int virtualKey) => Borrowed(_aim, () =>
