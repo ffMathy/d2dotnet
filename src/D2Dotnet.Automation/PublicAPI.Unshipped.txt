@@ -42,3 +42,4 @@ override D2Dotnet.Automation.Session.CharacterChoice.GetHashCode() -> int
 override D2Dotnet.Automation.Session.CharacterChoice.ToString() -> string!
 static D2Dotnet.Automation.Session.CharacterChoice.operator !=(D2Dotnet.Automation.Session.CharacterChoice? left, D2Dotnet.Automation.Session.CharacterChoice? right) -> bool
 static D2Dotnet.Automation.Session.CharacterChoice.operator ==(D2Dotnet.Automation.Session.CharacterChoice? left, D2Dotnet.Automation.Session.CharacterChoice? right) -> bool
+D2Dotnet.Automation.Session.GameEntry.BackToCharacterSelectionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!

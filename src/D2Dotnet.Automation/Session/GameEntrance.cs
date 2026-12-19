@@ -70,7 +70,7 @@ public sealed class GameEntrance
     public async Task<MapContext?> EnterAsync(CancellationToken cancellationToken = default)
     {
         // On the title screen ("Press any key to begin", a game just started): a key until the character selection.
-        if (!_windows.IsReadOnly && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection())
+        if (!_windows.IsReadOnly && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection() && !_reader.IsInCharacterCreation())
         {
             // (Stage 26: the library's GameEntry, a key a second for up to two minutes.)
             var titleWindow = _windows.Open();
@@ -88,13 +88,17 @@ public sealed class GameEntrance
         }
 
         // The character wanted, chosen at the character selection, or made when this computer has no save of her.
-        if (!_windows.IsReadOnly && Character?.Name is { } name && _reader.ReadMapContext() is null && _reader.IsInCharacterSelection())
+        if (!_windows.IsReadOnly && Character?.Name is { } name && _reader.ReadMapContext() is null
+            && (_reader.IsInCharacterSelection() || _reader.IsInCharacterCreation()))
         {
             var chooseWindow = _windows.Open();
             var choose = new GameEntry(_reader, chooseWindow.Input, chooseWindow.Area, _clock, _difficulties,
                 reason => EntryShot(chooseWindow, reason), _logger);
             if (SavedCharacters.IsOffline(name, _characters))
             {
+                // (Left at the character creation by an earlier run: back to the selection first.)
+                if (_reader.IsInCharacterCreation())
+                    await choose.BackToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
                 if (!await choose.SelectOfflineCharacterAsync(name, cancellationToken).ConfigureAwait(false))
                 {
                     _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] \"{name}\" could not be selected: not starting a game.");

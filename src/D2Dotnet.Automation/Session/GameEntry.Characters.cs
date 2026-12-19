@@ -53,22 +53,27 @@ public sealed partial class GameEntry
             }
         }
 
-        // The class: a click on her figure; the name's box and Create are taken once a class is chosen. (Nothing the reader has
-        // says which class is chosen: the screenshot shows it, and the game she enters says it.)
-        await _clock.DelayAsync(GameFrames.ClickTaken, "GameEntry.CreateCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
-        Click(ClassFigureX(@class), y: 1050, anchorY: 0);
-        await _clock.DelayAsync(GameFrames.ClickTaken, "GameEntry.CreateCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
-        Click(x: 0, y: 1796, anchorY: 0);
-        // Whatever the box holds (a name the game offers) goes first: at most its 15 letters.
-        for (var i = 0; i < 16; i++)
-            _input.PressKey(VirtualKeys.Back);
-        _input.TypeText(name);
-        _screenshot($"creating-{name}");
-        foreach (var (x, y) in new[] { (-412, 2010), (-500, 2010), (-330, 2010), (-412, 1985) })
+        // The class (a click on her figure), the name and Create, as one round tried again whole until the game leaves the
+        // screen: the screen's camera moves in for its first seconds and drops what is sent meanwhile (run3603, 19 December
+        // 2026: the class's click went unseen and "Velmora" came out "mora", and Create alone was tried again: "Choose a
+        // class and set a name"). Nothing the reader has says which class is chosen or what the box holds; the game she
+        // enters says it.
+        for (var round = 0; round < 6 && _reader.IsInCharacterCreation() && !_reader.IsInGame(); round++)
         {
-            ClickFromRight(x, y);
+            Click(ClassFigureX(@class), y: 1050, anchorY: 0);
+            await _clock.DelayAsync(GameFrames.ClickTaken, "GameEntry.CreateCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
+            Click(x: 0, y: 1796, anchorY: 0);
+            // Whatever the box holds (a name of an earlier round) goes first: at most its 15 letters, taken before the name.
+            for (var i = 0; i < 16; i++)
+                _input.PressKey(VirtualKeys.Back);
+            await _clock.DelayAsync(GameFrames.ClickTaken, "GameEntry.CreateCharacter", cancellationToken: cancellationToken).ConfigureAwait(false);
+            _input.TypeText(name);
+            if (round == 0)
+                _screenshot($"creating-{name}");
+            ClickFromRight(x: -412, y: 2010);
             if (await WaitUntilAsync(() => !_reader.IsInCharacterCreation() || _reader.IsInGame(), seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
                 break;
+            Log(_logger, $"Still at the character creation after round {round + 1}: the class, the name and Create again.");
         }
 
         if (!await WaitForGameAsync(cancellationToken).ConfigureAwait(false))
@@ -107,6 +112,19 @@ public sealed partial class GameEntry
         ClickFromRight(x: -234, y: 104);
         // (Kept: the tab's list is in nothing the reader has; a list not shown yet costs a second a click after it.)
         await _clock.DelayAsync(TimeSpan.FromMilliseconds(700), "GameEntry.OfflineTab", cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>From the character creation back to the character selection (Escape, as its Back button); true once there.</summary>
+    public async Task<bool> BackToCharacterSelectionAsync(CancellationToken cancellationToken = default)
+    {
+        for (var i = 0; i < 3 && _reader.IsInCharacterCreation(); i++)
+        {
+            _input.PressKey(VirtualKeys.Escape);
+            if (await WaitUntilAsync(_reader.IsInCharacterSelection, seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
+                return true;
+        }
+
+        return _reader.IsInCharacterSelection();
     }
 
     /// <summary>
