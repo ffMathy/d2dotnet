@@ -65,10 +65,6 @@ public sealed partial class VendorPanel
     /// </summary>
     public int Purse() => _reader.ReadInventory() is var i ? i.Gold + i.StashGold.Sum() : 0;
 
-    // How many of the item are hers, in the bag or the belt.
-    private int Owned(ItemId item) =>
-        _reader.ReadInventory().Items.Count(i => i.Class == item && i.Location is ItemLocation.Inventory or ItemLocation.Belt);
-
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
     public bool IsOpen() => _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor);
 
@@ -274,7 +270,7 @@ public sealed partial class VendorPanel
                 break;
             await WaitToBuyAsync("Shop.Buy", cancellationToken).ConfigureAwait(false);
             var gold = Purse();
-            var had = Owned(item);
+            var had = Carried(item);
             // (The tab shown once, not again for each of nine potions.)
             await RightClickGoodsAsync(goods, "Shop.Buy", cancellationToken, tabShown: tab == goods.Page).ConfigureAwait(false);
             tab = goods.Page;
@@ -284,7 +280,7 @@ public sealed partial class VendorPanel
             // (Taken when the gold goes down or the item is hers: a potion put into the belt showed in it at once, but the gold
             // only 480 to 750 ms later, against some 15 ms for one put into the bag; 16 belt potions at Malah waited 13 s of
             // a 28 s visit, Harrogath, 19 December 2026.)
-            bool Taken() => Purse() != gold || Owned(item) > had;
+            bool Taken() => Purse() != gold || Carried(item) > had;
             await _clock.UntilAsync(Taken, TimeSpan.FromSeconds(1.5), "Shop.Buy", cancellationToken).ConfigureAwait(false);
             paid.Add($"{(Now() - clicked).TotalMilliseconds:0}");
             if (!Taken())
