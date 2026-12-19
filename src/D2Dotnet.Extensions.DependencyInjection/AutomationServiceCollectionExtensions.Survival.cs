@@ -112,7 +112,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             var screenshots = sp.Get<IScreenshots>();
             return new GameEntry(sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IClientArea>(), sp.Get<IGameClock>(), sp.Get<IChosenDifficultyStore>(),
-                reason => screenshots.Screenshot(reason), sp.Log<GameEntry>());
+                reason => screenshots.Screenshot(reason), sp.Log<GameEntry>()) { Characters = sp.Get<ICharacterDifficultyStore>() };
         });
         services.TryAddSingleton(LifecycleHandlers);
         services.TryAddSingleton(sp =>

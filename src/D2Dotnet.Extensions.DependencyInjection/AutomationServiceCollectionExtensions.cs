@@ -99,6 +99,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddSingleton<ISocketCountStore, SocketCountFileStore>();
         services.TryAddSingleton<ICorpseStore, CorpseFileStore>();
         services.TryAddSingleton<IChosenDifficultyStore, ChosenDifficultyFileStore>();
+        services.TryAddSingleton<ICharacterDifficultyStore, ChosenDifficultyFileStore>();
         services.TryAddSingleton<IUiCalibrationStore, UiCalibrationFileStore>();
         services.TryAddSingleton<IQuestProgressStore, QuestProgressFileStore>();
         services.TryAddSingleton<IAreaDifficultyStore, AreaDifficultyFileStore>();

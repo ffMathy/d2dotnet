@@ -67,12 +67,15 @@ public sealed partial class GameEntry
         _logger = logger ?? (ILogger)NullLogger.Instance;
     }
 
+    /// <summary>The difficulty last chosen with each character; none: <see cref="IChosenDifficultyStore"/>'s alone, for all.</summary>
+    public ICharacterDifficultyStore? Characters { get; init; }
+
     /// <summary>
     /// The difficulty last chosen (kept in a file, for a run that starts at the character selection); Normal at first.
     /// (Not the save's progression byte: the game's version 105 saves hold 255 there.)
     /// </summary>
     public Difficulty HighestOpen() =>
-        _difficulties is ICharacterDifficultyStore each && _reader.ReadCharacterSelectionName() is { Length: > 0 } name
+        Characters is { } each && _reader.ReadCharacterSelectionName() is { Length: > 0 } name
             ? each.Load(name) // (each character's own: a new one starts on Normal while another plays Hell)
             : _difficulties.Load(); // (difficulty.txt)
 
@@ -80,7 +83,7 @@ public sealed partial class GameEntry
     private void Chose(Difficulty difficulty)
     {
         _difficulties.Save(difficulty);
-        if (_difficulties is ICharacterDifficultyStore each && (_reader.ReadMainPlayer()?.Name ?? _reader.ReadCharacterSelectionName()) is { Length: > 0 } name)
+        if (Characters is { } each && (_reader.ReadMainPlayer()?.Name ?? _reader.ReadCharacterSelectionName()) is { Length: > 0 } name)
             each.Save(name, difficulty);
     }
 

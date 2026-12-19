@@ -19,9 +19,14 @@ public interface IChosenDifficultyStore
 }
 
 /// <summary>
-/// The difficulty last chosen, kept for each character (a new character starts on Normal while another plays Hell). A new
-/// interface beside <see cref="IChosenDifficultyStore"/>, which shipped and gains no member.
+/// The difficulty last chosen, kept for each character: a new character starts on Normal while another plays Hell.
 /// </summary>
+/// <remarks>
+/// Default <see cref="ChosenDifficultyFileStore"/>, a text file for each character in the <see cref="DataFolder"/>
+/// (<c>difficulty-&lt;name&gt;.txt</c>), falling back to <see cref="IChosenDifficultyStore"/>'s. Register one of your own
+/// before <c>AddD2Automation</c>, and every consumer takes it.
+/// </remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ICharacterDifficultyStore"/></example>
 public interface ICharacterDifficultyStore
 {
     /// <summary>The difficulty last chosen with <paramref name="character"/>; the store's one without a name when none was kept for her.</summary>
@@ -31,7 +36,10 @@ public interface ICharacterDifficultyStore
     void Save(string character, Difficulty difficulty);
 }
 
-/// <summary><see cref="IChosenDifficultyStore"/> in <c>difficulty.txt</c>, the difficulty's name, as the SampleBot's GameSession kept it.</summary>
+/// <summary>
+/// <see cref="IChosenDifficultyStore"/> in <c>difficulty.txt</c>, the difficulty's name, and
+/// <see cref="ICharacterDifficultyStore"/> in <c>difficulty-&lt;name&gt;.txt</c> for each character.
+/// </summary>
 public sealed class ChosenDifficultyFileStore(DataFolder folder) : IChosenDifficultyStore, ICharacterDifficultyStore
 {
     private string FilePath => folder.PathOf("difficulty.txt");

@@ -63,6 +63,10 @@ internal static class SessionRoles
     public static void PlayNightmareNext(IChosenDifficultyStore store) => store.Save(Difficulty.Nightmare);
     #endregion
 
+    #region ICharacterDifficultyStore
+    public static Difficulty WhereSheLeftOff(ICharacterDifficultyStore store, string character) => store.Load(character);
+    #endregion
+
     #region ICorpseStore
     public static string? LeftBehind(ICorpseStore store) =>
         store.Pending ? string.Join(Environment.NewLine, store.PendingLines()) : null;
