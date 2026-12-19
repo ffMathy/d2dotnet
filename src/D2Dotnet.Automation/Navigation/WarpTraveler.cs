@@ -181,6 +181,10 @@ public sealed class WarpTraveler
         // (A run of its own: the step shown before it comes back after it.)
         await Steps.RunAsync(ct => EnterWarpCoreAsync(around, destination, entry, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
 
+    // Further from a warp than a click on it is ever taken from: the game's own walk to a clicked warp goes round no
+    // corner (WarpStand), and from 4 to 8 off every click took her in.
+    private const double FarFromWarp = 12;
+
     private async Task EnterWarpCoreAsync(Point around, AreaId destination, Point? entry, CancellationToken cancellationToken)
     {
         var start = Player().Area;
@@ -218,6 +222,24 @@ public sealed class WarpTraveler
                         LogOther(destination);
                     return;
                 }
+            }
+
+            // Still far, with no way of 300 steps found (the maze of the Jail's third level, its stairs 75 off behind walls):
+            // the whole walk there, as far as it goes, before any click. A click from 75 off took her nowhere twelve times
+            // in a row, each time to town and back by waypoint (run3623, 19 December 2026).
+            if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
+            {
+                await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
+                await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp.Position, ArriveWithin: 6, Fight: true, What: $"the way into {Name(destination)}"), cancellationToken).ConfigureAwait(false);
+                if (Player().Area != start)
+                {
+                    if (Player().Area != destination)
+                        LogOther(destination);
+                    return;
+                }
+
+                if (Player().Position.DistanceTo(warp.Position) > FarFromWarp)
+                    continue;
             }
 
             await WayIn(warp.Position, destination, cancellationToken).ConfigureAwait(false);
