@@ -271,6 +271,19 @@ public sealed class PersistentStoresTests : IDisposable
         Assert.False(store.RespecUsed(Difficulty.Hell));
     }
 
+    // (One character's respec is not another's: a Sorceress's in Nightmare put a new Warlock on the plan after it in Normal.)
+    [Fact]
+    public void A_respec_is_kept_per_character()
+    {
+        ICharacterRespecs store = new QuestProgressFileStore(_data);
+        Assert.False(store.RespecUsed("Velmora", Difficulty.Nightmare));
+        store.MarkRespecUsed("Testing", Difficulty.Nightmare, "2026-12-10 21:15:11 reset");
+        Assert.True(store.RespecUsed("Testing", Difficulty.Nightmare));
+        Assert.False(store.RespecUsed("Velmora", Difficulty.Nightmare));
+        Assert.False(store.RespecUsed("Testing", Difficulty.Normal));
+        Assert.True(File.Exists(In("respec-used-Testing-Nightmare.txt")));
+    }
+
     [Fact]
     public void The_areas_too_hard_to_level_in_are_read_and_written_as_before()
     {
