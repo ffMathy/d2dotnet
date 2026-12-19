@@ -63,11 +63,18 @@ public sealed partial class OverlayRenderer : IDisposable
         return _fonts.Families.Length > before ? _fonts.Families[^1] : null;
     }
 
+    // The class of the character drawn this frame: the panel's texts, written with "she" and "her", in a man's words for a
+    // man's class (the user, 19 December 2026: "The warlock is always a male character").
+    private Game.CharacterClass? _class;
+
+    private string Say(string text) => Game.Pronouns.Say(text, _class);
+
     /// <summary>Draws <paramref name="scene"/> on <paramref name="g"/>, a surface of <paramref name="size"/> (the client area's).</summary>
     public void Draw(Graphics g, Size size, OverlayScene scene)
     {
         ArgumentNullException.ThrowIfNull(g);
         ArgumentNullException.ThrowIfNull(scene);
+        _class = scene.Character?.Class;
         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
         g.SmoothingMode = SmoothingMode.AntiAlias;
         var gold = Color.FromArgb(224, 184, 90);
@@ -100,7 +107,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var shade = new LinearGradientBrush(new Rectangle(strip.X, 0, strip.Width, strip.Height + 1), Color.FromArgb(120, 10, 8, 6), Color.FromArgb(0, 10, 8, 6), 90f);
         g.FillRectangle(shade, strip);
         using var title = new SolidBrush(gold);
-        g.DrawString(OverlayText.Pretty(q.Act), _font, title, strip.X + 4, 3);
+        g.DrawString(Say(OverlayText.Pretty(q.Act)), _font, title, strip.X + 4, 3);
         var left = strip.X + 4 + (int)g.MeasureString(OverlayText.Pretty(q.Act), _font).Width + 10;
         var right = strip.Right - 4;
         var segment = (right - left - 6 * (q.Done.Count - 1)) / q.Done.Count;
@@ -132,7 +139,7 @@ public sealed partial class OverlayRenderer : IDisposable
         var y = box.Y + pad - 2;
         var inner = width - 2 * pad;
         using (var brush = new SolidBrush(gold))
-            g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
+            g.DrawString(Say(quest), _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
         y += 24;
         using var taskBrush = new SolidBrush(Color.FromArgb(225, 200, 180, 130));
         using var branch = new Pen(Color.FromArgb(170, 200, 160, 90), 1.5f);
@@ -150,7 +157,7 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.DrawLine(branch, from, mid, x - 3, mid);
             }
 
-            g.DrawString(row.Text, row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
+            g.DrawString(Say(row.Text), row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
                 new RectangleF(x, y, inner - row.Indent, row.Height), wrap);
             y += row.Height;
         }
@@ -187,14 +194,14 @@ public sealed partial class OverlayRenderer : IDisposable
         using var blue = new SolidBrush(Color.FromArgb(200, 205, 240));
         foreach (var fact in facts)
         {
-            g.DrawString(OverlayText.Pretty(fact), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
+            g.DrawString(Say(OverlayText.Pretty(fact)), _small, blue, new RectangleF(box.X + pad, y, inner, 19), format);
             y += 19;
         }
 
         if (scene.Rewards.Length > 0)
         {
             using var owed = new SolidBrush(gold);
-            g.DrawString(scene.Rewards, _small, owed, new RectangleF(box.X + pad, y, inner, 19), format);
+            g.DrawString(Say(scene.Rewards), _small, owed, new RectangleF(box.X + pad, y, inner, 19), format);
             y += 19;
         }
 
@@ -211,12 +218,12 @@ public sealed partial class OverlayRenderer : IDisposable
             {
                 var (all, basic) = (attributes[i].Total, attributes[i].Base);
                 var text = $"{names[i]} {all}";
-                g.DrawString(text, _small, label, x, y);
+                g.DrawString(Say(text), _small, label, x, y);
                 var w = g.MeasureString(text, _small).Width;
                 if (all > basic)
                 {
                     var plus = $"+{all - basic}";
-                    g.DrawString(plus, _small, added, x + w - 4, y);
+                    g.DrawString(Say(plus), _small, added, x + w - 4, y);
                     w += g.MeasureString(plus, _small).Width - 4;
                 }
 
@@ -227,7 +234,7 @@ public sealed partial class OverlayRenderer : IDisposable
             if (character.UnspentStats + character.UnspentSkills > 0)
             {
                 using var gold2 = new SolidBrush(gold);
-                g.DrawString($"Unspent: {character.UnspentStats} stat, {character.UnspentSkills} skill points", _small, gold2, box.X + pad, y);
+                g.DrawString(Say($"Unspent: {character.UnspentStats} stat, {character.UnspentSkills} skill points"), _small, gold2, box.X + pad, y);
                 y += 19;
             }
 
@@ -237,14 +244,14 @@ public sealed partial class OverlayRenderer : IDisposable
             var r = character.Resists;
             int[] resists = [r.Fire, r.Cold, r.Lightning, r.Poison];
             using var resistLabel = new SolidBrush(Color.FromArgb(160, 150, 130));
-            g.DrawString("Resist", _small, resistLabel, box.X + pad, y);
+            g.DrawString(Say("Resist"), _small, resistLabel, box.X + pad, y);
             x = box.X + pad + 62f;
             for (var i = 0; i < 4; i++)
             {
                 var value = resists[i];
                 using var ink = new SolidBrush(value < 0 ? Color.FromArgb(255, 90, 80) : colours[i]);
                 var text = $"{resistNames[i]} {value}";
-                g.DrawString(text, _small, ink, x, y);
+                g.DrawString(Say(text), _small, ink, x, y);
                 x += Math.Max(68, g.MeasureString(text, _small).Width + 8);
             }
         }
@@ -269,7 +276,7 @@ public sealed partial class OverlayRenderer : IDisposable
         using var title = new SolidBrush(gold);
         using var added = new SolidBrush(Color.FromArgb(120, 220, 100));
         using var spentInk = new SolidBrush(Color.FromArgb(160, 150, 130));
-        g.DrawString($"Skills · {skills.Sum(s => s.Level)} points spent", _title, title, box.X + pad, y);
+        g.DrawString(Say($"Skills · {skills.Sum(s => s.Level)} points spent"), _title, title, box.X + pad, y);
         y += 22;
         using var nameInk = new SolidBrush(Color.FromArgb(235, 230, 215));
         using var dim = new SolidBrush(Color.FromArgb(55, 255, 255, 255));
@@ -279,7 +286,7 @@ public sealed partial class OverlayRenderer : IDisposable
             using (var dot = new SolidBrush(colour))
             {
                 g.FillEllipse(dot, box.X + pad, y + 7, 7, 7);
-                g.DrawString(treeName, _small, dot, box.X + pad + 12, y + 1);
+                g.DrawString(Say(treeName), _small, dot, box.X + pad + 12, y + 1);
             }
 
             using (var rule = new Pen(Color.FromArgb(60, colour), 1f))
@@ -288,7 +295,7 @@ public sealed partial class OverlayRenderer : IDisposable
             foreach (var skill in tree)
             {
                 const int nameWidth = 150, figure = 102;
-                g.DrawString(OverlayText.Pretty(skill.Skill.ToString()), _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
+                g.DrawString(Say(OverlayText.Pretty(skill.Skill.ToString())), _small, nameInk, new RectangleF(box.X + pad + 12, y, nameWidth - 12, row), format);
                 var barX = box.X + pad + nameWidth;
                 var barWidth = width - 2 * pad - nameWidth - figure;
                 var most = (float)Math.Max(20, skills.Max(s => s.Total));
@@ -296,9 +303,9 @@ public sealed partial class OverlayRenderer : IDisposable
                 g.FillRectangle(dim, barX, y + 6, barWidth, 7);
                 g.FillRectangle(fill, barX, y + 6, barWidth * skill.Level / most, 7);
                 g.FillRectangle(added, barX + barWidth * skill.Level / most, y + 6, barWidth * skill.Added / most, 7);
-                g.DrawString($"{skill.Total}", _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
+                g.DrawString(Say($"{skill.Total}"), _small, skill.Added > 0 ? added : skill.Level >= 20 ? title : Brushes.WhiteSmoke, barX + barWidth + 6, y);
                 if (skill is { Added: > 0, Level: > 0 })
-                    g.DrawString($"({skill.Level} spent)", _small, spentInk, barX + barWidth + 30, y);
+                    g.DrawString(Say($"({skill.Level} spent)"), _small, spentInk, barX + barWidth + 30, y);
                 y += row;
             }
         }
@@ -397,7 +404,7 @@ public sealed partial class OverlayRenderer : IDisposable
             var at = new PointF(-size.Width / 2, rect.Top - size.Height - 4);
             using var back = new SolidBrush(Color.FromArgb(110, 12, 10, 8));
             g.FillRectangle(back, at.X - 6, at.Y - 1, size.Width + 12, size.Height + 2);
-            g.DrawString(intent, _small, Brushes.White, at);
+            g.DrawString(Say(intent), _small, Brushes.White, at);
         }
 
         g.Restore(state);
@@ -440,7 +447,7 @@ public sealed partial class OverlayRenderer : IDisposable
             using var dot = new SolidBrush(color);
             g.FillEllipse(dot, box.X + pad, y + 5, 8, 8);
             using var ink = new SolidBrush(Color.FromArgb(235, color.R / 2 + 120, color.G / 2 + 120, color.B / 2 + 120));
-            g.DrawString(OverlayText.Words(text), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
+            g.DrawString(Say(OverlayText.Words(text)), _small, ink, new RectangleF(box.X + pad + 14, y, textWidth, heights[i]), wrap);
             y += heights[i] + gap;
         }
     }
@@ -459,9 +466,9 @@ public sealed partial class OverlayRenderer : IDisposable
         g.DrawRectangle(edge, x, y, width, height);
         using var text = new SolidBrush(Color.FromArgb(240, 245, 238, 220));
         using var font = new Font(_small.FontFamily, 10.7f, FontStyle.Regular, GraphicsUnit.Pixel);
-        g.DrawString(label, font, text, x + 4, y);
+        g.DrawString(Say(label), font, text, x + 4, y);
         var percentText = $"{percent}%";
-        g.DrawString(percentText, font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
+        g.DrawString(Say(percentText), font, text, x + width - g.MeasureString(percentText, font).Width - 3, y);
     }
 
     // Where she is headed: a small gold ring every third step of the path (three subtiles apart), the destination an

@@ -9,6 +9,10 @@ What she is at, the quest and its tree of tasks, is a card of its own at the top
 the monster she aims at; her life, her figures and what she is after are on the left, and stay put while tasks begin and end.
 What she is after shows each thing a goal takes once, with how many she has ("3" beside a jewel, not three jewels).
 
+The panel speaks of the character as the game draws them: "she" and "her" for the Amazon, the Sorceress and the Assassin,
+"he" and "his" for the Barbarian, the Paladin, the Necromancer, the Druid and the Warlock ("What he is after", "Worn by
+him"). `Pronouns.Say` puts any text written of her in a man's words for a male class.
+
 Up close:
 
 ![The overlay's panels: what she does and why, her skills, and what she carries](images/panels.webp)

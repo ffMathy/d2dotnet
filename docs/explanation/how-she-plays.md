@@ -4,6 +4,9 @@ What the library's defaults do in the game, and why. Every rule here is a role w
 [The layers](layers.md)); the numbers are options records, learned in play and from the guides named beside them in the
 code.
 
+These pages say "she" for the character, as the bot's own is a Sorceress; a Barbarian, Paladin, Necromancer, Druid or
+Warlock is "he", and the overlay speaks of him so.
+
 ## Where she goes
 
 - **The quests**, every one of the five acts, side quests included, in each difficulty in turn. At the Cairn Stones each

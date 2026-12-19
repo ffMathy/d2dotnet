@@ -297,7 +297,7 @@ public sealed partial class OverlayRenderer
                 foreach (var piece in made.Pieces)
                 {
                     using var brush = new SolidBrush(piece.Ink);
-                    _letters.Draw(ink, piece.Text, brush, piece.X, piece.Y, made.Em);
+                    _letters.Draw(ink, Say(piece.Text), brush, piece.X, piece.Y, made.Em);
                 }
             }
 
@@ -317,8 +317,8 @@ public sealed partial class OverlayRenderer
         using var font = new Font(_small.FontFamily, _small.Size * zoom, _small.Style, GraphicsUnit.Pixel);
         using var shade = new SolidBrush(Color.FromArgb(220, 0, 0, 0));
         using var ink = new SolidBrush(colour);
-        g.DrawString(text, font, shade, x + 1, y + 1, StringFormat.GenericTypographic);
-        g.DrawString(text, font, ink, x, y, StringFormat.GenericTypographic);
+        g.DrawString(Say(text), font, shade, x + 1, y + 1, StringFormat.GenericTypographic);
+        g.DrawString(Say(text), font, ink, x, y, StringFormat.GenericTypographic);
     }
 
     private float WidthOf(string text)

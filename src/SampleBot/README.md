@@ -22,10 +22,10 @@ dotnet run --project src/SampleBot [-- [<flag>] [<the game's folder>]]
   --record         writes down what it reads and sends, for replaying in tests
   --hell-respec    the Sorceress resets once, for good, to Frozen Orb and Fire Ball at Hell's Den of Evil
   --character=<name>     plays the offline character of that name (when not given, the one played last);
-                         from a game with another character, it saves and exits to choose her
-  --new-class=<class>    with --character, makes her as a new offline character of that class (Amazon,
+                         from a game with another character, it saves and exits to choose that one
+  --new-class=<class>    with --character, makes a new offline character of that class (Amazon,
                          Sorceress, Necromancer, Paladin, Barbarian, Druid, Assassin or Warlock) when this
-                         computer has no save of her name; she starts on Normal
+                         computer has no save of that name; it starts on Normal
   --help           this text
 ```
 
