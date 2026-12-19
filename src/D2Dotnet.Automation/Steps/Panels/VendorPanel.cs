@@ -208,8 +208,18 @@ public sealed partial class VendorPanel
     {
         ArgumentNullException.ThrowIfNull(goods);
         int? price = null;
-        if (atMost is { } most)
+        if (atMost is { } budget)
         {
+            // (Never more than she has, and not looked at when its table cost, where a shop's price starts, is beyond that:
+            // a Warlock with 9 gold hovered twelve of Charsi's goods "with 5,000 to spend", a second each, run3608 19
+            // December 2026.)
+            var most = Math.Min(budget, Purse());
+            if (goods.Info is { Cost: > 0 } info && info.Cost > most)
+            {
+                LogNotBought(_logger, goods.Quality, info.Name, $"costs {info.Cost:N0} or more", most);
+                return false;
+            }
+
             price = await PriceOfAsync(goods, cancellationToken).ConfigureAwait(false);
             if (price is null || price > most)
             {
