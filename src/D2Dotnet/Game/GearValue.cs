@@ -35,6 +35,14 @@ public sealed record GearNeeds
     public double ElementPiercePercent { get; init; } = 2;
 
     /// <summary>
+    /// What weapon damage is worth to one whose attacks swing the weapon: her life (a percent of damage is a percent of life, as
+    /// a monster dead that much sooner hurts her that much less), the worth of the weapon the logarithm of its damage times it,
+    /// so twice the damage is worth her life × ln 2. Zero: two points a point of the weapon's average damage, as for a weigher
+    /// with no attacks to go by.
+    /// </summary>
+    public double WeaponDamageLife { get; init; }
+
+    /// <summary>
     /// The runewords the guides for the build pick (runes.txt names, as "Ancients' Pledge"): worth more than their stats
     /// to the gear's weigher. None: the mercenary's, and a build no guide was read for.
     /// </summary>
@@ -292,6 +300,12 @@ public static class GearValue
         if (item.Info is not { } info)
             return 0;
         var damage = oneHand ? (info.MinDamage + info.MaxDamage) / 2.0 : (info.TwoHandedMinDamage + info.TwoHandedMaxDamage) / 2.0;
-        return damage * (1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0) * (needs.Caster ? 0.1 : 2);
+        damage *= 1 + (item.GetStat(StatId.EnhancedDamage) ?? 0) / 100.0;
+        // (Two points a point of damage made 50 points of resistances worth more than a Barbarian's Flail, and he swung a
+        // dagger, The Diggler, at 4 to 13 damage; monsters of the Arcane Sanctuary and the Tombs lost nothing in 12 swings,
+        // run3683 and run3684, 20 December 2026.)
+        return needs.Caster ? damage * 0.1
+            : needs.WeaponDamageLife > 0 ? needs.WeaponDamageLife * Math.Log(Math.Max(1, damage))
+            : damage * 2;
     }
 }

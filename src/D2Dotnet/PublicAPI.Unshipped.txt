@@ -18,3 +18,5 @@ const D2Dotnet.Maps.CollisionMap.LeapFlight = 6 -> ushort
 const D2Dotnet.Maps.CollisionMap.LeapFlightGenerated = 7 -> ushort
 D2Dotnet.Maps.MapGrid.FindLeapPath(D2Dotnet.Point from, D2Dotnet.Point to, float maxHop, int spacing = 1) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?
 D2Dotnet.Game.PlayerUnit.IsInAction.get -> bool
+D2Dotnet.Game.GearNeeds.WeaponDamageLife.get -> double
+D2Dotnet.Game.GearNeeds.WeaponDamageLife.init -> void

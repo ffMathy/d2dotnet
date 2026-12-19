@@ -249,6 +249,8 @@ public sealed partial class GearEvaluator : IItemEvaluator
             ElementSkills = elementTabs.Sum(tabs.GetValueOrDefault),
             ElementDamagePercent = element is { } more && worth.Known ? worth.MorePercent(more) : 1.5,
             ElementPiercePercent = element is { } less && worth.Known ? worth.LessResistance(less) : 2,
+            // (One who swings the weapon: its damage is weighed as a level of an attack is, by her life.)
+            WeaponDamageLife = !profile.UsesMana && worth.Known ? life : 0,
             Difficulty = Difficulty,
             Defense = Defenses.For(characterClass, Difficulty),
             // (Stage 42: her profile's; were the class tables, which Profiles.Generic keeps.)
