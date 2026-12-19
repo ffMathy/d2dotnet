@@ -169,6 +169,7 @@ public sealed class FightEngine : IMonsterFight
         var session = new FightSession(id, first, name, started, started.AddSeconds(seconds))
         {
             Notable = first is not null && (first.Type is not (MonsterType.Normal or MonsterType.Minion) || _monsters.IsSummoner(first)),
+            KillFirstOf = first is null ? null : () => _monsters.KillFirstRank(first),
         };
         using var reason = _reporter.Because(first is null ? "an enemy near"
             : $"{(first.Type is MonsterType.SuperUnique ? "a boss" : first.Type is MonsterType.Unique or MonsterType.Champion ? $"a {first.Type.ToString().ToLowerInvariant()}" : "an enemy")} "
@@ -287,7 +288,7 @@ public sealed class FightEngine : IMonsterFight
                 // ending some forty times in a second, the seals' boss given up (Chaos Sanctuary, run3637, 15:01:03 on
                 // 19 December 2026). Not inside such a fight aside, and at most 5 a fight.
                 if (result.Verdict == TacticVerdict.End && result.Outcome == "another in range" && !aside && detours < 5
-                    && AnotherTarget.Instead(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange) is { } other
+                    && AnotherTarget.Instead(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange, session.KillFirst) is { } other
                     && session.Deadline - Now() is { TotalSeconds: >= 1 } left)
                 {
                     detours++;

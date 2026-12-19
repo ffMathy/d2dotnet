@@ -102,3 +102,6 @@ D2Dotnet.Automation.Navigation.DoorService.Data.get -> D2Dotnet.Data.GameDatabas
 D2Dotnet.Automation.Navigation.DoorService.Data.init -> void
 D2Dotnet.Automation.Navigation.DoorService.DistanceTo(D2Dotnet.Game.GameObject! door, D2Dotnet.Point at) -> double
 static D2Dotnet.Automation.Navigation.DoorService.ClosedDoorOnLine(System.Collections.Generic.IEnumerable<D2Dotnet.Game.GameObject!>! objects, D2Dotnet.Point a, D2Dotnet.Point b, System.Func<D2Dotnet.ObjectId, (int X, int Y)>? size) -> D2Dotnet.Game.GameObject?
+D2Dotnet.Automation.Combat.FightSession.KillFirst.get -> int
+D2Dotnet.Automation.Combat.FightSession.KillFirstOf.get -> System.Func<int>?
+D2Dotnet.Automation.Combat.FightSession.KillFirstOf.init -> void

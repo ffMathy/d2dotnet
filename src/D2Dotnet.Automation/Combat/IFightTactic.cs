@@ -83,6 +83,17 @@ public sealed class FightSession
     /// <summary>True for a boss, unique, champion or summoner: pictured at the start, every 5 seconds and the end.</summary>
     public bool Notable { get; init; }
 
+    /// <summary>
+    /// How soon the target is to be killed before the rest (<see cref="World.MonsterQueries.KillFirstRank"/>: a raiser, a
+    /// curser), asked of <see cref="KillFirstOf"/> once, when first wanted; 0 for most, and with none to ask.
+    /// </summary>
+    public int KillFirst => _killFirst ??= KillFirstOf?.Invoke() ?? 0;
+
+    /// <summary>Where <see cref="KillFirst"/> is asked (the fight's monster queries); null: 0.</summary>
+    public Func<int>? KillFirstOf { get; init; }
+
+    private int? _killFirst;
+
     /// <summary>When the fight started (moved on while she waits out a curse before the first attack).</summary>
     public DateTime Started { get; set; }
 

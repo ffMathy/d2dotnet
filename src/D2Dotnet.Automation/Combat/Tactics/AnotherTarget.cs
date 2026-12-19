@@ -24,11 +24,16 @@ internal static class AnotherTarget
     /// </summary>
     // (Nearer, or the two turned on each other: a Dark One 3 off left for one 6 off, then that one for the first, 28 fights
     // ended in a second, run3669 22:06:33, 19 December 2026.)
-    public static Monster? Instead(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int reach)
+    // (Never one that matters less than the target: a raiser is not left for what he raises. Radament, who raises the dead, was
+    // left 10 away for a Burning Dead 3 off again and again, one of them swung at 14 times from 98% to 100%; driven out three
+    // times, run3677 23:09-23:17, 19 December 2026. One that truly walls the way is fought through by the walk.)
+    // (The target's rank is the fight's, asked once as it started: FightSession.KillFirst.)
+    public static Monster? Instead(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int reach, int killFirst = 0)
     {
+        ArgumentNullException.ThrowIfNull(monsters);
         var far = player.Position.DistanceTo(target.Position);
         return Find(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
-            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far));
+            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far) && (killFirst == 0 || monsters.KillFirstRank(m) >= killFirst));
     }
 
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,

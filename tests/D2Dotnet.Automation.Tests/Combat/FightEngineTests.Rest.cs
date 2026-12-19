@@ -256,6 +256,22 @@ public sealed partial class FightEngineTests
         Assert.NotEqual(TacticResult.End("another in range"), await tactic.TryAsync(further));
     }
 
+    // (Radament left 10 away for the dead he raised, again and again: run3677 23:09-23:17.)
+    [GoldenFact]
+    public async Task A_raiser_is_not_left_for_what_he_raises()
+    {
+        var f = new Fixture(GoldenGame.Install!.Data);
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Blacklist = f.Blacklist };
+        var (shaman, near) = (Foe(1, new Point(110, 100), kind: MonsterId.FallenShaman), Foe(2, new Point(103, 100), kind: MonsterId.Fallen));
+        f.World.Monsters.AddRange([shaman, near]);
+        var session = new FightSession(shaman.Id, shaman, "FallenShaman", f.Now, f.Now.AddSeconds(12)) { KillFirstOf = () => f.Monsters.KillFirstRank(shaman) };
+        Assert.True(session.KillFirst > 0);
+        Assert.NotEqual(TacticResult.End("another in range"), await tactic.TryAsync(new FightContext(session, f.Roles.Her, shaman, f.Roles.GridHere) { Reach = 3 }));
+        // A plain one is left for the one a step away, as before.
+        var plain = new FightSession(shaman.Id, shaman, "FallenShaman", f.Now, f.Now.AddSeconds(12));
+        Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(new FightContext(plain, f.Roles.Her, shaman, f.Roles.GridHere) { Reach = 3 }));
+    }
+
     /// <summary>One on its way to her is let come; one that stands is walked to, whatever it is.</summary>
     [Theory]
     [InlineData(MonsterId.UndeadStygianDoll)]

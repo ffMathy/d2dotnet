@@ -85,7 +85,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   Balls, not a walk to him for a Frozen Orb, as long as what reaches does at least half as much to him.
 - **What is in range first**: she never walks towards a monster out of range while another she can hurt is in range with a
   clear line: that one is fought first. For a character who swings, "in range" is a step or two away, not only the
-  weapon's reach, when it is nearer than the one he was walking to.
+  weapon's reach, when it is nearer than the one he was walking to. One who raises the dead, lays curses or spreads an
+  aura is never left for one that matters less: Radament is not left for the Burning Dead he raises.
 - **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
   pace it has fallen, would be gone within four seconds more, she stays on it.
 - **A step back before they are on her**: two or more monsters beside her, a boss or a champion, and she steps back to a
