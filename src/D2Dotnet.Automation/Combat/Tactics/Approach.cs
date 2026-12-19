@@ -120,7 +120,7 @@ public sealed class Approach : IFightTactic
             // (For one who swings, "in range" is what a step or two reaches: his weapon's own reach found none of a pack 4 to 6
             // off, and he walked after a Dark Shaman that kept away, 12 s and one kill, while the pack about him killed his
             // mercenary and drove him out of the Catacombs at 59%, run3667 21:48:48-21:49:00, 19 December 2026.)
-            if (AnotherTarget.Find(_monsters, Blacklist, player, monster, grid, AnotherTarget.Range(castRange)) is { } inRange)
+            if (AnotherTarget.Instead(_monsters, Blacklist, player, monster, grid, castRange) is { } inRange)
             {
                 Log($"Not closer to {name} ({player.Position.DistanceTo(monster.Position):F0} away): {inRange.Class} is in range, {player.Position.DistanceTo(inRange.Position):F0} off; that one first.");
                 return TacticResult.End("another in range");

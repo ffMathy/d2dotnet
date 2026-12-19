@@ -18,8 +18,18 @@ internal static class AnotherTarget
     // build reaches further). (A Barbarian's 3 found none of a pack 4 to 6 off: Catacombs, run3667 21:48:48-21:49:00.)
     private const int StepOrTwo = 6;
 
-    /// <summary>The range another is looked for in, for a fight whose reach is <paramref name="reach"/>.</summary>
-    public static int Range(int reach) => Math.Max(reach, StepOrTwo);
+    /// <summary>
+    /// The one to fight instead of walking on to <paramref name="target"/>, out of reach: another within reach, or a step or
+    /// two off and nearer than the target.
+    /// </summary>
+    // (Nearer, or the two turned on each other: a Dark One 3 off left for one 6 off, then that one for the first, 28 fights
+    // ended in a second, run3669 22:06:33, 19 December 2026.)
+    public static Monster? Instead(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int reach)
+    {
+        var far = player.Position.DistanceTo(target.Position);
+        return Find(monsters, blacklist, player, target, grid, Math.Max(reach, StepOrTwo),
+            m => player.Position.DistanceTo(m.Position) is var d && (d <= reach || d < far));
+    }
 
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
         Func<Monster, bool>? also = null) =>

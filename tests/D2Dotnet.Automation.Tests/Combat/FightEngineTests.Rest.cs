@@ -249,6 +249,11 @@ public sealed partial class FightEngineTests
         var context = new FightContext(f.Context(target).Session, f.Roles.Her, target, f.Roles.GridHere) { Reach = 3 };
         Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(context));
         Assert.Empty(f.Fight.Walks);
+        // One further off than his target is not turned to: he walks on.
+        var further = new FightContext(f.Context(near).Session, f.Roles.Her, near, f.Roles.GridHere) { Reach = 3 };
+        f.World.Monsters.Remove(target);
+        f.World.Monsters.Add(Foe(1, new Point(106, 100)));
+        Assert.NotEqual(TacticResult.End("another in range"), await tactic.TryAsync(further));
     }
 
     /// <summary>One on its way to her is let come; one that stands is walked to, whatever it is.</summary>
