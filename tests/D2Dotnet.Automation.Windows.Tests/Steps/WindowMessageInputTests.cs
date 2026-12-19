@@ -19,9 +19,10 @@ public sealed class WindowMessageInputTests
         var input = game.Input();
         input.AimAtWorld((640, 300));
         input.RightClickStandingStill();
-        Assert.Equal([(KeyDown, true), (MouseMove, true), (RightDown, true), (RightUp, true), (KeyUp, true)], game.Seen.Select(s => (s.Message, s.Shift)));
-        Assert.NotEqual(game.Seen[1].Look, game.Seen[2].Look); // the move in a look before the press: else the press does nothing
-        Assert.Single(game.Seen.Skip(2).Select(s => s.Look).Distinct());
+        var seen = game.SeenOnce(5);
+        Assert.Equal([(KeyDown, true), (MouseMove, true), (RightDown, true), (RightUp, true), (KeyUp, true)], seen.Select(s => (s.Message, s.Shift)));
+        Assert.NotEqual(seen[1].Look, seen[2].Look); // the move in a look before the press: else the press does nothing
+        Assert.Single(seen.Skip(2).Select(s => s.Look).Distinct());
         Assert.False(game.ShiftHeld);
     }
 
@@ -32,11 +33,13 @@ public sealed class WindowMessageInputTests
         var input = game.Input();
         input.AimAtWorld((640, 300));
         input.RightClick();
-        game.Seen.Clear();
+        game.SeenOnce(3);
+        game.Clear();
         input.AimAtWorld((640, 300));
         input.RightClick();
-        Assert.Equal([MouseMove, RightDown, RightUp], game.Seen.Select(s => s.Message));
-        Assert.Single(game.Seen.Select(s => s.Look).Distinct());
+        var seen = game.SeenOnce(3);
+        Assert.Equal([MouseMove, RightDown, RightUp], seen.Select(s => s.Message));
+        Assert.Single(seen.Select(s => s.Look).Distinct());
     }
 
     [Fact]
@@ -47,8 +50,9 @@ public sealed class WindowMessageInputTests
         input.AimAtWorld((640, 300));
         input.AimAt((640, 300));
         input.RightClick();
-        Assert.Equal([MouseMove, RightDown, RightUp], game.Seen.Select(s => s.Message));
-        Assert.NotEqual(game.Seen[0].Look, game.Seen[1].Look);
+        var seen = game.SeenOnce(3);
+        Assert.Equal([MouseMove, RightDown, RightUp], seen.Select(s => s.Message));
+        Assert.NotEqual(seen[0].Look, seen[1].Look);
     }
 
     // A hidden window on a thread of its own, which looks at its messages every 250 ms.
@@ -79,7 +83,28 @@ public sealed class WindowMessageInputTests
             _made.Wait();
         }
 
-        public List<(int Message, bool Shift, int Look)> Seen { get; } = [];
+        private readonly List<(int Message, bool Shift, int Look)> _seen = [];
+
+        // What the window has taken, once it has taken so many or five seconds have gone. (The input waits a second for each
+        // message; on a slow build server that ran out before the window's next look, and the list was read empty, 19
+        // December 2026, run 50518831028. The window's thread writes it: read under its lock.)
+        public List<(int Message, bool Shift, int Look)> SeenOnce(int count)
+        {
+            var deadline = Environment.TickCount64 + 5000;
+            while (true)
+            {
+                lock (_seen)
+                    if (_seen.Count >= count || Environment.TickCount64 > deadline)
+                        return [.. _seen];
+                Thread.Sleep(10);
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_seen)
+                _seen.Clear();
+        }
 
         public bool ShiftHeld { get; private set; }
 
@@ -100,7 +125,8 @@ public sealed class WindowMessageInputTests
         protected override void WndProc(ref Message m)
         {
             if (m.Msg is MouseMove or RightDown or RightUp or KeyDown or KeyUp)
-                Seen.Add((m.Msg, ShiftHeld, _look));
+                lock (_seen)
+                    _seen.Add((m.Msg, ShiftHeld, _look));
             base.WndProc(ref m);
         }
 
