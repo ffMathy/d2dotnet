@@ -111,29 +111,42 @@ public sealed partial class LeapMobility : IMobility
     }
 
     /// <summary>
-    /// Where a leap from <paramref name="from"/> towards <paramref name="to"/> lands: <paramref name="to"/> when within
-    /// <paramref name="reach"/>, else the spot that far along the line; brought back along it until the spot is walkable
-    /// and the line to it clear. Null when no such spot is at least <see cref="ShortestLeap"/> away.
+    /// Where a leap from <paramref name="from"/> towards <paramref name="to"/> lands: on the way she would walk there (the
+    /// walking path, not Teleport's), the farthest point of it within <paramref name="reach"/> that is walkable with a clear
+    /// line to it; <paramref name="to"/> itself when it is that point. Null when no such point is at least
+    /// <see cref="ShortestLeap"/> away.
     /// </summary>
+    // (A leap goes over the monsters, not through a wall: aimed along the straight line, a landing in the next room was cast
+    // at and she did not move, a third of the leaps, each a second lost under the Dark Shamans' lightning, Catacombs, runs
+    // 3667-3669, 19 December 2026. The user: "leap can't jump between rooms across walls"; Teleport's planner crosses them.)
     public static Point? Landing(MapGrid grid, Point from, Point to, int reach)
     {
         ArgumentNullException.ThrowIfNull(grid);
         var distance = from.DistanceTo(to);
         if (distance < ShortestLeap || reach < ShortestLeap)
             return null;
-        var far = Math.Min(distance, reach);
-        for (var along = far; along >= ShortestLeap; along -= 1)
+        // (A bounded search: only the first leap's worth of the way is used, and a far target is not worth a search of the
+        // whole level beside the flow.)
+        if (grid.FindPath(from, to, null, (float)Math.Max(distance * WalkDetour, reach * WalkDetour)) is not { Count: > 0 } path)
+            return null;
+        Point? landing = null;
+        foreach (var spot in path)
         {
-            var share = along / distance;
-            var spot = new Point((int)Math.Round(from.X + (to.X - from.X) * share), (int)Math.Round(from.Y + (to.Y - from.Y) * share));
+            var off = from.DistanceTo(spot);
+            if (off > reach)
+                break;
             // (Nothing that stops her on foot or stops a missile on the line: she flies over the monsters, not walls, water
             // or the void.)
-            if (grid.IsWalkable(spot) && grid.IsLineClear(from, spot, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier))
-                return spot;
+            if (off >= ShortestLeap && grid.IsWalkable(spot) && grid.IsLineClear(from, spot, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier))
+                landing = spot;
         }
 
-        return null;
+        return landing;
     }
+
+    // How much longer than the straight line the walking way may be before a leap is not tried along it: round a pillar or
+    // through a door, not round a whole wing of the level.
+    private const double WalkDetour = 2.5;
 
     /// <summary>Out of town with a point in Leap and the mana for a cast (no skill works in a town).</summary>
     public bool CanUse(MoveContext context) => !context.Player.Area.IsTown() && Has(context.Player, context.Fleeing);

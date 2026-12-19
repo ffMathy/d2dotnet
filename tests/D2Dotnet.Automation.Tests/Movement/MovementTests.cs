@@ -419,7 +419,7 @@ public sealed class MovementTests
     }
 
     [Fact]
-    public void A_leap_lands_within_its_reach_along_the_line_short_of_a_wall()
+    public void A_leap_lands_within_its_reach_on_the_walking_way_never_beyond_a_wall()
     {
         var at = new Point(100, 100);
         // Within reach: the spot itself.
@@ -427,8 +427,12 @@ public sealed class MovementTests
         // Farther: as far as it reaches along the line.
         Assert.Equal(new Point(105, 100), LeapMobility.Landing(Open(), at, new Point(130, 100), 5));
         Assert.Equal(new Point(100, 91), LeapMobility.Landing(Open(), at, new Point(100, 60), 9));
-        // A wall across the line: short of it.
-        Assert.Equal(new Point(103, 100), LeapMobility.Landing(Walled(104, 106), at, new Point(130, 100), 9));
+        // A wall across the line with a way round it: on the walking way, on her side of the wall, never beyond it.
+        var round = LeapMobility.Landing(Walled(104, 106, gapFrom: 108), at, new Point(130, 100), 9);
+        Assert.NotNull(round);
+        Assert.True(round!.Value.X < 104 && round.Value.Y > 100, $"{round}");
+        // A wall with no way round: none (a leap does not cross a wall).
+        Assert.Null(LeapMobility.Landing(Walled(104, 106), at, new Point(130, 100), 9));
         // Too near to be worth a leap, or no reach: none.
         Assert.Null(LeapMobility.Landing(Open(), at, new Point(102, 100), 9));
         Assert.Null(LeapMobility.Landing(Open(), at, new Point(130, 100), 0));
@@ -932,11 +936,11 @@ public sealed class MovementTests
     private static MapGrid Open() => Walled(0, 0);
 
     // The same with a wall from column <paramref name="from"/> to <paramref name="to"/> (exclusive), top to bottom.
-    private static MapGrid Walled(int from, int to)
+    private static MapGrid Walled(int from, int to, int gapFrom = int.MaxValue)
     {
         var cells = new ushort[200 * 200];
         for (var y = 0; y < 200; y++)
-            for (var x = from; x < to; x++)
+            for (var x = from; x < to && (y < gapFrom || y >= gapFrom + 3); x++)
                 cells[y * 200 + x] = CollisionMap.BlockPlayer;
         return new MapGrid(new MapLevel { Id = AreaId.BloodMoor, Bounds = new Rect(0, 0, 40, 40), Collision = new CollisionMap(200, 200, cells) });
     }
