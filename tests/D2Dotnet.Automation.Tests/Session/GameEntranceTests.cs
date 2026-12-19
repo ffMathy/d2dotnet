@@ -85,7 +85,8 @@ public sealed class GameEntranceTests : IDisposable
         };
 
         Assert.Equal(Camp, await EnterAsync());
-        Assert.Equal([0x20, 0x20, 0x20], _windows.Input.Keys);
+        // (Space and Escape in turn: Escape also backs out of a character creation the reader may not see, run3605.)
+        Assert.Equal([0x20, 0x1B, 0x20], _windows.Input.Keys);
         Assert.Equal(1, _windows.Opened);
     }
 

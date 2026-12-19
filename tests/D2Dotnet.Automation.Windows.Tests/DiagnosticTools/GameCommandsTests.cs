@@ -338,7 +338,7 @@ public sealed class GameCommandsTests
         var played = GameCommands.All().Select(c => c.Name).ToList();
         foreach (var name in played)
             Assert.IsType<SampleBotCommand>(Assert.Single(all, c => c.Name == name));
-        Assert.Equal(22 + 11 + played.Count, all.Count); // (probe shop and probe life: 90f32b6; data strings: 8131515)
+        Assert.Equal(23 + 11 + played.Count, all.Count); // (probe shop and probe life: 90f32b6; data strings: 8131515; probe widgets: 97a6c945)
         Assert.Equal(all.Count, all.Select(c => c.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.All(all, c => Assert.False(c.SendsInput));
         Assert.All(all, c => Assert.False(string.IsNullOrWhiteSpace(c.Usage)));
