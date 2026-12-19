@@ -202,6 +202,26 @@ public sealed class TownServicesTests
         Assert.Null(BeltNeeds.ColumnToFree(belt, [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
     }
 
+    // (run3648 18:10, 19 December 2026: healing in three columns, the fourth empty, no mana bought for Baal's waves.)
+    [Fact]
+    public void A_column_of_a_kind_too_many_is_drunk_empty_also_beside_an_empty_one_too_few_for_what_lacks()
+    {
+        var belt = new Belt
+        {
+            Equipped = ItemId.Belt,
+            Items =
+            [
+                InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 0), InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 4),
+                InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 1), InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 2),
+                InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 6),
+            ],
+        };
+        Assert.Equal(2, BeltNeeds.ColumnsLacking(belt, TwoAndTwo));
+        Assert.Equal(1, BeltNeeds.ColumnToFree(belt, TwoAndTwo));
+        // One mana column lacking, one empty: the empty one takes it, nothing is drunk.
+        Assert.Null(BeltNeeds.ColumnToFree(belt, [PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
+    }
+
     [Fact]
     public void A_caster_short_of_mana_potions_with_gold_has_mana_missing()
     {

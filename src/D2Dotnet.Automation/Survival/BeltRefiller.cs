@@ -121,7 +121,8 @@ public sealed partial class BeltRefiller : IBeltRefill
         var waiting = layout.Distinct().Any(type => potions.Any(p => InventoryRoom.FitsColumn(p, type))
             && !Enumerable.Range(0, 4).Any(c => inventory.Belt.Items.Where(i => i.Position.X % 4 == c).ToList() is var column
                                               && column.Count > 0 && column.Count < inventory.Belt.Rows && InventoryRoom.FitsColumn(column[0], type)));
-        if (columnsFree == 0 && waiting)
+        // (With columns empty too, when the planned kinds lack more columns than are empty: BeltNeeds.ColumnsLacking.)
+        if (waiting && BeltNeeds.ColumnsLacking(inventory.Belt, layout) > columnsFree)
         {
             // (Also a column of a kind beyond its columns in the layout, the one with the fewest: the two mana columns
             // held healing potions picked up, and her mana potions stayed in the inventory, none bought, the inventory

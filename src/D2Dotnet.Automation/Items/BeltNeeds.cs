@@ -39,22 +39,39 @@ public static class BeltNeeds
     }
 
     /// <summary>
-    /// A column to drink empty so that a kind <paramref name="layout"/> plans gets one: with no column empty, the shortest of
-    /// the kind holding more columns than planned while another holds fewer; null when the columns are as planned.
+    /// A column to drink empty so that a kind <paramref name="layout"/> plans gets one: while the planned kinds lack more
+    /// columns than are empty, the shortest of a kind holding more columns than planned (a rejuvenation's last); null when
+    /// the empty columns are enough for what is missing.
     /// </summary>
+    // (Only with no column empty, it was: one empty column and both mana columns held by healing potions picked up, the
+    // visit bought healing for the empty one too and no mana, and Velmora fought Baal's waves at 0 to 10% mana for
+    // minutes, run3648 18:10-18:16, 19 December 2026.)
     public static int? ColumnToFree(Belt belt, IReadOnlyList<PotionType> layout)
     {
         ArgumentNullException.ThrowIfNull(belt);
         ArgumentNullException.ThrowIfNull(layout);
-        var columns = belt.Items.GroupBy(i => i.Position.X % 4).Select(g => (Column: g.Key, Kind: KindOf(g.OrderBy(i => i.Position.X).First()), Count: g.Count())).ToList();
-        if (columns.Count < 4)
+        var columns = Columns(belt);
+        if (ColumnsLacking(columns, layout) <= 4 - columns.Count)
             return null;
         int Held(PotionType kind) => columns.Count(c => c.Kind == kind);
         int Planned(PotionType kind) => layout.Count(t => t == kind);
-        if (!layout.Any(kind => Held(kind) < Planned(kind)))
-            return null;
-        return columns.Where(c => Held(c.Kind) > Planned(c.Kind)).OrderBy(c => c.Count).ThenBy(c => c.Column).Select(c => (int?)c.Column).FirstOrDefault();
+        return columns.Where(c => Held(c.Kind) > Planned(c.Kind)).OrderBy(c => c.Kind == PotionType.Rejuvenation).ThenBy(c => c.Count).ThenBy(c => c.Column)
+            .Select(c => (int?)c.Column).FirstOrDefault();
     }
+
+    /// <summary>How many more columns the kinds <paramref name="layout"/> plans need than <paramref name="belt"/> gives them.</summary>
+    public static int ColumnsLacking(Belt belt, IReadOnlyList<PotionType> layout)
+    {
+        ArgumentNullException.ThrowIfNull(belt);
+        ArgumentNullException.ThrowIfNull(layout);
+        return ColumnsLacking(Columns(belt), layout);
+    }
+
+    private static int ColumnsLacking(List<(int Column, PotionType Kind, int Count)> columns, IReadOnlyList<PotionType> layout) =>
+        layout.Distinct().Sum(kind => Math.Max(0, layout.Count(t => t == kind) - columns.Count(c => c.Kind == kind)));
+
+    private static List<(int Column, PotionType Kind, int Count)> Columns(Belt belt) =>
+        belt.Items.GroupBy(i => i.Position.X % 4).Select(g => (Column: g.Key, Kind: KindOf(g.OrderBy(i => i.Position.X).First()), Count: g.Count())).ToList();
 
     private static PotionType KindOf(Item potion) =>
         potion.IsManaPotion ? PotionType.Mana
