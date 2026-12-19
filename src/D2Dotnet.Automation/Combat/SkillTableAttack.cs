@@ -307,11 +307,14 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
         // (Stage 43: a melee build swings, the target held, walking into reach; a caster's staff stays the click below.)
         // (Stage 44: with no skill to swing, her aura held on the right button meanwhile, Might or Holy Fire.)
-        if (_melee is not null && _profiles.For(player) is { Style.Kind: CombatKind.Melee } profile)
+        // (A caster with no skill she can pay for swings the same way, the target held: her staff's or dagger's click aimed by
+        // the screen alone was not taken, run3607 19 December 2026, a Warlock out of mana clicking 33 times in 12 s at a Fallen
+        // that was never hit.)
+        if (_melee is not null && _profiles.For(player) is var profile && (profile.Style.Kind == CombatKind.Melee || skill is null))
         {
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
-            await _melee.SwingAsync(player, target, skill, profile.AuraFor(player), cancellationToken).ConfigureAwait(false);
+            await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
             return;
         }
 
