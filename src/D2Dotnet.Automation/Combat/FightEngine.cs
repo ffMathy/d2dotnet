@@ -154,6 +154,9 @@ public sealed class FightEngine : IMonsterFight
         // (A run of its own: the step shown before the fight comes back after it.)
         await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct, aside: false), cancellationToken: cancellationToken).ConfigureAwait(false);
 
+    // The most time a fight is given past its deadline when the target's life, at the pace it has fallen, would be gone by then.
+    private static readonly TimeSpan MostMoreToFinish = TimeSpan.FromSeconds(4);
+
     private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, bool aside)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
@@ -222,6 +225,7 @@ public sealed class FightEngine : IMonsterFight
         CancellationToken cancellationToken, bool aside)
     {
             var detours = 0;
+            var (fromLife, from, extended) = (_reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id)?.LifePercent, Now(), false);
             while (true)
             {
                 if (session.Notable && Now() >= nextPicture)
@@ -237,6 +241,16 @@ public sealed class FightEngine : IMonsterFight
 
                 if (Now() >= session.Deadline)
                 {
+                    // Nearly dead by the pace of the fight so far: the few seconds more it needs, once. (A Barbarian with no
+                    // mana swung a Vile Hunter from 92% to 7% in 12.5 s, and gave it up one swing from dead, run3658 20:38:56,
+                    // 19 December 2026.)
+                    if (!extended && fromLife is { } was && _reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id)?.LifePercent is { } lifeNow
+                        && lifeNow < was && (Now() - from).TotalSeconds * lifeNow / (was - lifeNow) is var needs && needs <= MostMoreToFinish.TotalSeconds)
+                    {
+                        (extended, session.Deadline) = (true, Now().AddSeconds(Math.Max(1, needs * 1.5)));
+                        continue;
+                    }
+
                     return "gave up";
                 }
 

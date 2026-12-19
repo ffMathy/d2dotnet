@@ -78,6 +78,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   Balls, not a walk to him for a Frozen Orb, as long as what reaches does at least half as much to him.
 - **What is in range first**: she never walks towards a monster out of range while another she can hurt is in range with a
   clear line: that one is fought first.
+- **A fight nearly won is finished**: each fight has a time it is given up after, but when the monster's life, at the
+  pace it has fallen, would be gone within four seconds more, she stays on it.
 - **A step back before they are on her**: two or more monsters beside her, a boss or a champion, and she steps back to a
   spot with a clear shot. Monsters still running up count as beside her once they would be by the end of her next two
   casts, by how fast each kind runs, and she steps back clear of where they will be by her next cast, not only of where
