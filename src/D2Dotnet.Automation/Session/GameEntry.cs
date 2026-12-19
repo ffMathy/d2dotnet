@@ -92,9 +92,13 @@ public sealed partial class GameEntry
     public async Task<bool> PassTitleScreenAsync(TimeSpan timeout, CancellationToken cancellationToken = default)
     {
         var titleDeadline = Now() + timeout;
+        var presses = 0;
         while (Now() < titleDeadline && _reader.ReadMapContext() is null && !_reader.IsInCharacterSelection())
         {
-            _input.PressKey(Space);
+            // Space and Escape in turn: either passes the title, and Escape also backs out of a character creation left
+            // open, which the reader may not see (run3605, 19 December 2026: the panels read were the last game's, and two
+            // minutes of Space went into the name's box).
+            _input.PressKey(presses++ % 2 == 0 ? Space : VirtualKeys.Escape);
             // (Until past it; a second caps a key the title did not take yet, and the next one goes.)
             await _clock.UntilAsync(() => _reader.ReadMapContext() is not null || _reader.IsInCharacterSelection(), TimeSpan.FromSeconds(1), "Main",
                 cancellationToken).ConfigureAwait(false);
