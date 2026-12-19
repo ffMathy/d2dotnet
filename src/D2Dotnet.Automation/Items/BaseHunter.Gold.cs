@@ -52,7 +52,7 @@ public sealed partial class BaseHunter
     private int PriceAtMost(RunewordPlan plan) => _asked.TryGetValue(plan.Base.Class, out var asked) ? asked : plan.Base.Info is { } kind ? BasePrices.AtMost(kind) : 0;
 
     // Her gold (carried and stashed) from which it can be bought: the repair reserve stays, and nothing is bought below two.
-    private int NeededFor(RunewordPlan plan) => Math.Max(ShopService.RepairReserve * 2, PriceAtMost(plan) + ShopService.RepairReserve);
+    private int NeededFor(RunewordPlan plan) => Math.Max(Kept * 2, PriceAtMost(plan) + Kept);
 
     // Whether the vendor can have the base as the runeword needs it.
     private bool CanHave(MonsterId vendor, RunewordPlan plan) =>
@@ -68,7 +68,7 @@ public sealed partial class BaseHunter
         if (_roles.Field.Farming)
             return;
         Log(_logger, $"A {Words(wanted.Plan)} would do much for her ({wanted.Plan.Gain:+0}, worth up to {BasePrices.Worth(wanted.Plan.Gain):N0} gold), "
-                     + $"but a shop can ask {PriceAtMost(wanted.Plan):N0} for it and {ShopService.RepairReserve:N0} stay for repairs: she has {gold:N0} of {wanted.Gold:N0}.");
+                     + $"but a shop can ask {PriceAtMost(wanted.Plan):N0} for it and {Kept:N0} stay for repairs: she has {gold:N0} of {wanted.Gold:N0}.");
         _askedFor = $"a {Words(wanted.Plan)}";
         Funds?.Request(wanted.Gold, _askedFor);
     }
@@ -81,20 +81,20 @@ public sealed partial class BaseHunter
         {
             _runewords.RememberSockets(plan.Base);
             var (worth, purse) = (BasePrices.Worth(plan.Gain), _shops.Purse());
-            if (purse < ShopService.RepairReserve * 2 || !InventoryRoom.Fits(Carried(), plan.Base.Info?.InventoryWidth ?? 1, plan.Base.Info?.InventoryHeight ?? 1))
+            if (purse < Kept * 2 || !InventoryRoom.Fits(Carried(), plan.Base.Info?.InventoryWidth ?? 1, plan.Base.Info?.InventoryHeight ?? 1))
                 return false;
-            if (worth > purse - ShopService.RepairReserve && await _shops.On(ui).PriceOfAsync(plan.Base, cancellationToken).ConfigureAwait(false) is { } price
-                && price <= worth && price > purse - ShopService.RepairReserve)
+            if (worth > purse - Kept && await _shops.On(ui).PriceOfAsync(plan.Base, cancellationToken).ConfigureAwait(false) is { } price
+                && price <= worth && price > purse - Kept)
             {
                 _asked[plan.Base.Class] = price;
                 _wanted = null;
-                Log(_logger, $"{vendor} has a {Words(plan)} for {price:N0} gold, which it is worth ({plan.Gain:+0}); she has {purse:N0}, {ShopService.RepairReserve:N0} of it for repairs.");
+                Log(_logger, $"{vendor} has a {Words(plan)} for {price:N0} gold, which it is worth ({plan.Gain:+0}); she has {purse:N0}, {Kept:N0} of it for repairs.");
                 if (!plan.ForMercenary && plan.Gain >= BasePrices.ClearlyBetter)
                     AskForGold((plan, NeededFor(plan)), purse);
                 continue;
             }
 
-            if (!await _shops.BuyThisAsync(ui, plan.Base, Math.Min(worth, purse - ShopService.RepairReserve), cancellationToken: cancellationToken).ConfigureAwait(false))
+            if (!await _shops.BuyThisAsync(ui, plan.Base, Math.Min(worth, purse - Kept), cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;
             _wanted = null;
             Log(_logger, $"From {vendor}'s shop: a base for {plan}.");

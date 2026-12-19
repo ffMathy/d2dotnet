@@ -68,3 +68,17 @@ D2Dotnet.Automation.Quests.QuestServices.UnitOf(D2Dotnet.MonsterId monster) -> D
 static D2Dotnet.Automation.Items.BeltNeeds.ColumnsLacking(D2Dotnet.Game.Belt! belt, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.PotionType>! layout) -> int
 D2Dotnet.Automation.Town.ProfileRestockPlan.Folder.get -> D2Dotnet.Automation.Persistence.DataFolder?
 D2Dotnet.Automation.Town.ProfileRestockPlan.Folder.init -> void
+D2Dotnet.Automation.Town.RepairCosts
+D2Dotnet.Automation.Town.RepairCosts.Paid(int gold) -> void
+D2Dotnet.Automation.Town.RepairCosts.RepairCosts(D2Dotnet.Automation.World.HeartbeatPlayer! player, D2Dotnet.Automation.Persistence.DataFolder? folder = null) -> void
+D2Dotnet.Automation.Town.RepairCosts.Reserve() -> int
+D2Dotnet.Automation.Town.ShopService.Costs.get -> D2Dotnet.Automation.Town.RepairCosts?
+D2Dotnet.Automation.Town.ShopService.Costs.init -> void
+D2Dotnet.Automation.Town.ShopService.RepairReserve.get -> int
+D2Dotnet.Automation.Town.GoldService.Costs.get -> D2Dotnet.Automation.Town.RepairCosts?
+D2Dotnet.Automation.Town.GoldService.Costs.init -> void
+D2Dotnet.Automation.Town.Upkeep.Upkeep(D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act, D2Dotnet.Automation.Town.RepairCosts? costs = null) -> void
+static D2Dotnet.Automation.Town.GoldService.NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana, int repairs) -> int
+*REMOVED*const D2Dotnet.Automation.Town.ShopService.RepairReserve = 3000 -> int
+*REMOVED*D2Dotnet.Automation.Town.Upkeep.Upkeep(D2Dotnet.Automation.Town.IRestockPlan! plan, D2Dotnet.Memory.GameReader! reader, D2Dotnet.Automation.World.IActMap! act) -> void
+*REMOVED*static D2Dotnet.Automation.Town.GoldService.NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana) -> int

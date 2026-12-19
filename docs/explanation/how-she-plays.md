@@ -31,8 +31,9 @@ Warlock is "he", and the overlay speaks of him so.
   yet), and played to its end before the journey is tried again. What the
   monsters of a quest's place are foreseen to do to her is said in the log and never holds it back: only her real tries do.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
-  champions, uniques and chests only. Broke means less than a town visit needs: the smith's reserve and a full belt of the
-  potions her difficulty's shops sell, at the item table's prices. Her mercenary is brought back only with that much left
+  champions, uniques and chests only. Broke means less than a town visit needs: what her repairs have cost so far (the most the
+  smith has taken from her, kept with the character) and a full belt of the potions her difficulty's shops sell, at the
+  item table's prices. Potions are bought with any gold beyond what her repairs cost. Her mercenary is brought back only with that much left
   over (and when he has died on the way to a boss and she has it, she goes to town for him before the boss), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
   bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid.

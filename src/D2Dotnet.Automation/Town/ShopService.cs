@@ -17,8 +17,11 @@ namespace D2Dotnet.Automation.Town;
 /// <summary>Buying from the act's vendors: the purse, the shops opened, and the buys.</summary>
 public sealed class ShopService : INpcMenu
 {
-    /// <summary>Gold kept back from potions for repairs.</summary>
-    public const int RepairReserve = 3000;
+    /// <summary>Gold kept back from potions and bases for repairs: what her repairs have cost (<see cref="RepairCosts"/>).</summary>
+    public int RepairReserve => Costs?.Reserve() ?? 0;
+
+    /// <summary>What her repairs cost, as the smith has charged them (none: nothing is kept back).</summary>
+    public RepairCosts? Costs { get; init; }
 
     private readonly NpcDialog _dialog;
     private readonly VendorPanel _vendor;

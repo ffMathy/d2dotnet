@@ -13,9 +13,10 @@ namespace D2Dotnet.Automation.Town;
 /// <param name="plan">Her belt's layout.</param>
 /// <param name="reader">The item table's costs and her belt's rows.</param>
 /// <param name="act">Which difficulty she plays.</param>
+/// <param name="costs">What her repairs cost, kept back for the next (none: nothing kept back).</param>
 // (Run 3552, Hell: the mercenary brought back for 35,677 of her 44,649 gold; with 2,752 left, under the 3,000 the shops keep
 // for repairs, no potion was bought, gold was farmed only under 1,000, and she went to the Hellforge with no healing potion.)
-public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act)
+public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act, RepairCosts? costs = null)
 {
     /// <summary>Her gold, carried and stashed, that a town visit needs: the repair reserve and a belt of potions.</summary>
     public int Gold()
@@ -23,7 +24,7 @@ public sealed class Upkeep(IRestockPlan plan, GameReader reader, IActMap act)
         var rows = reader.ReadInventory().Belt.Rows;
         // (Without the item tables, a recorded or made-up game, the potions are not priced: the repair reserve alone.)
         var priced = reader.Database.GetTable("misc") is not null && reader.Database.GetTable("weapons") is not null;
-        return ShopService.RepairReserve + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, act.Act.Difficulty, id => reader.Database.Items.Find(id)?.Cost ?? 0)) : 0);
+        return (costs?.Reserve() ?? 0) + (priced ? plan.BeltLayout().Sum(type => rows * PotionCost(type, act.Act.Difficulty, id => reader.Database.Items.Find(id)?.Cost ?? 0)) : 0);
     }
 
     /// <summary>

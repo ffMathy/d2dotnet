@@ -331,10 +331,26 @@ public sealed class TownServicesTests
     {
         IRestockPlan plan = Plan(CharacterClass.Sorceress, AreaId.KurastDocks).Plan;
         Assert.Equal((0, 0, 0, 6, 4), (plan.SpareHealing, plan.SpareMana, plan.MinimumSpareMana, plan.MinKeys, plan.Rejuvenations));
-        Assert.Equal((0, 0, 0, 6, 4, 3000, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
-            ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, ShopService.RepairReserve, InventoryRoom.LootRoom));
+        Assert.Equal((0, 0, 0, 6, 4, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
+            ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, InventoryRoom.LootRoom));
         Assert.Equal(12_000, GoldService.CarryFloat);
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
+    }
+
+    // (A fixed 3,000 kept a new Barbarian of 2,823 gold from buying any potion, run3653 19:06:28, 19 December 2026.)
+    [Fact]
+    public void The_gold_kept_for_repairs_is_the_most_her_repairs_have_cost_kept_with_her()
+    {
+        var folder = new DataFolder(Path.Combine(Path.GetTempPath(), $"repair-cost-{Guid.NewGuid():N}"));
+        var her = new MainPlayer { Name = "Brakka" };
+        var costs = new RepairCosts(FakeGame.Heart(() => her), folder);
+        Assert.Equal(0, costs.Reserve());
+        costs.Paid(240);
+        costs.Paid(90);
+        Assert.Equal(240, costs.Reserve());
+        // Another character keeps his own; a restart reads hers again.
+        Assert.Equal(0, new RepairCosts(FakeGame.Heart(() => her with { Name = "Velmora" }), folder).Reserve());
+        Assert.Equal(240, new RepairCosts(FakeGame.Heart(() => her), folder).Reserve());
     }
 
     // ---- IdentifyService ----
@@ -396,7 +412,13 @@ public sealed class TownServicesTests
     [InlineData(0, false, true, 1.0, 500 + 3_000)]
     [InlineData(0, false, false, 0.4, 3_000 + 3_000)]
     public void A_purchase_needs_its_cost_and_the_repair_reserve(int potions, bool mana, bool tomes, double durability, int needed) =>
-        Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, spareMana: 14));
+        Assert.Equal(needed, GoldService.NeededForPurchases(potions, mana, tomes, durability, spareMana: 14, repairs: 3_000));
+
+    // (A character whose repairs cost little keeps little back: a new Barbarian of 2,823 gold bought no potion, the fixed
+    // 3,000 kept for repairs, run3653 19:06:28, 19 December 2026.)
+    [Fact]
+    public void A_purchase_keeps_back_what_her_repairs_have_cost() =>
+        Assert.Equal(10 * 100 + 40, GoldService.NeededForPurchases(10, false, false, 1.0, spareMana: 14, repairs: 40));
 
     [Theory]
     [InlineData(false, true, 3_813, true)]

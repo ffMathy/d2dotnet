@@ -43,6 +43,12 @@ public sealed partial class BaseHunter
     private readonly IGameClock _clock;
     private readonly GameDatabase _data;
     private readonly ShopService _shops;
+
+    // What a base never takes: the gold her repairs cost (ShopService.RepairReserve, as the smith has charged them), and
+    // at least the 3,000 the base hunts were tuned with, which also keeps a belt of potions bought after a base.
+    private const int LeastKept = 3_000;
+
+    private int Kept => Math.Max(LeastKept, _shops.RepairReserve);
     private readonly GearEvaluator _rules;
     private readonly RunewordPlanner _runewords;
     private readonly MercenaryService _mercenary;
@@ -221,7 +227,7 @@ public sealed partial class BaseHunter
         var budget = ShopBudget(purseBefore);
         bool BudgetLeft() => purseBefore - _shops.Purse() < budget;
         // What one item may cost: what is left of the budget, the repair reserve kept.
-        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - ShopService.RepairReserve);
+        int MayCost() => Math.Min(budget - (purseBefore - _shops.Purse()), _shops.Purse() - Kept);
         Log(_logger, forBasesOnly ? $"Looking over the shops for a runeword's base only (of {purseBefore:N0} gold)."
             : $"Looking over the shops with {budget:N0} gold to spend (of {purseBefore:N0}).");
         var bought = false;
@@ -284,7 +290,7 @@ public sealed partial class BaseHunter
                     continue;
 
                 // (For the imbue waiting at Charsi's, in a shop looked over anyway: no trip is made for it.)
-                if (ImbueBases?.Best(goods) is { } imbue && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                if (ImbueBases?.Best(goods) is { } imbue && BudgetLeft() && _shops.Purse() >= Kept * 2
                     && InventoryRoom.Fits(Carried(), imbue.Info?.InventoryWidth ?? 1, imbue.Info?.InventoryHeight ?? 1)
                     && await _shops.BuyThisAsync(ui, imbue, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
@@ -293,7 +299,7 @@ public sealed partial class BaseHunter
                 }
 
                 // (The last thing a craft waits for: its jewel and its perfect gem are there.)
-                if (Crafts?.LastMissing(goods, _reader.ReadInventory().Items) is { } craft && BudgetLeft() && _shops.Purse() >= ShopService.RepairReserve * 2
+                if (Crafts?.LastMissing(goods, _reader.ReadInventory().Items) is { } craft && BudgetLeft() && _shops.Purse() >= Kept * 2
                     && InventoryRoom.Fits(Carried(), craft.Base.Info?.InventoryWidth ?? 1, craft.Base.Info?.InventoryHeight ?? 1)
                     && await _shops.BuyThisAsync(ui, craft.Base, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
                 {
@@ -311,7 +317,7 @@ public sealed partial class BaseHunter
                     var slot = forHer.Contains(item) ? (true, (GearSlot?)_rules.SlotOf(item)) : (false, _rules.MercenarySlotOf(item, mercenary!.Class));
                     if (filled.Contains(slot))
                         continue;
-                    if (!BudgetLeft() || _shops.Purse() < ShopService.RepairReserve * 2
+                    if (!BudgetLeft() || _shops.Purse() < Kept * 2
                         || !InventoryRoom.Fits(Carried(), item.Info?.InventoryWidth ?? 1, item.Info?.InventoryHeight ?? 1))
                         break;
                     if (await _shops.BuyThisAsync(ui, item, MayCost(), cancellationToken: cancellationToken).ConfigureAwait(false))
@@ -352,7 +358,7 @@ public sealed partial class BaseHunter
             var owned = _reader.ReadInventory().Items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory or ItemLocation.Stash
                 or ItemLocation.SharedStash);
             if (SwapCurses.Holds(owned, curse) || SwapCurses.ToBuy(_data, goods, curse, g => _rules.CanWear(player, g)) is not { } weapon
-                || _shops.Purse() < ShopService.RepairReserve * 2
+                || _shops.Purse() < Kept * 2
                 || !InventoryRoom.Fits(Carried(), weapon.Info?.InventoryWidth ?? 1, weapon.Info?.InventoryHeight ?? 1)
                 || !await _shops.BuyThisAsync(ui, weapon, cancellationToken: cancellationToken).ConfigureAwait(false))
                 continue;

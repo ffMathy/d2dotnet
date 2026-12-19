@@ -69,8 +69,10 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ProofTrail>(), sp.Get<IMessageBus>()));
 
         // The shops (the purse, the trade opened, the buys), what to buy and the town's purchases.
+        // (What her repairs cost, as the smith charged them: what the shops keep back.)
+        services.TryAddSingleton(sp => new RepairCosts(sp.Get<HeartbeatPlayer>(), sp.GetService<DataFolder>()));
         services.TryAddSingleton(sp => new ShopService(sp.Get<NpcDialog>(), sp.Get<VendorPanel>(), sp.Get<Func<GameUi, VendorPanel>>(), sp.Get<GameReader>(),
-            sp.Get<MercenaryState>()));
+            sp.Get<MercenaryState>()) { Costs = sp.Get<RepairCosts>() });
         services.TryAddRole<INpcMenu, ShopService>();
         services.TryAddSingleton<IRestockPlan>(sp => new ProfileRestockPlan(sp.Get<GameReader>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<FieldMode>(),
             sp.Get<ICarriedItems>(), sp.Get<ICharacterProfileProvider>())
@@ -95,7 +97,7 @@ public static partial class AutomationServiceCollectionExtensions
                 Outfits = sp.Get<IOutfits>(), Mover = sp.Get<ItemMover>(),
                 StaysCarried = i => sp.Get<RunewordPlanner>().BestFor(i)?.Route == SocketRoute.Larzuk });
         services.TryAddSingleton(sp => new GoldService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<GoldDialog>(), sp.Get<StashPanel>(), sp.Get<InventoryPanel>(),
-            sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()));
+            sp.Get<IRestockPlan>(), sp.Get<TownServiceRoles>(), sp.Log<GoldService>()) { Costs = sp.Get<RepairCosts>() });
         services.TryAddSingleton(sp => new CubeUpgrades(sp.Get<GameReader>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(), sp.Get<TownServiceRoles>(), sp.Log<CubeUpgrades>()) { SocketBases = sp.Get<ISocketBases>(), Crafts = sp.Get<CraftPlanner>(), Wishes = sp.Get<IWishList>() });
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
@@ -110,7 +112,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The mercenary: his kind, the hire, his gear; the look over the shops and the hunt for runeword bases; the runewords
         // made in the bases carried.
         // What a town visit needs of her gold (repairs and a belt of potions): kept back from her mercenary, farmed for below it.
-        services.TryAddSingleton(sp => new Upkeep(sp.Get<IRestockPlan>(), sp.Get<GameReader>(), sp.Get<IActMap>()));
+        services.TryAddSingleton(sp => new Upkeep(sp.Get<IRestockPlan>(), sp.Get<GameReader>(), sp.Get<IActMap>(), sp.Get<RepairCosts>()));
         services.TryAddSingleton(sp => new MercenaryService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<IGameInput>(), sp.ReadKeys(), sp.Get<ShopService>(),
             sp.Get<GoldService>(), sp.Get<InventoryPanel>(), sp.Get<GearEvaluator>(), sp.Get<MercenaryState>(), sp.Get<TownServiceRoles>(), sp.Late<ITraveler>(),
             sp.Get<IWaypointRegistry>(), sp.Get<IGoldRequests>(), sp.Log<MercenaryService>(), sp.Get<ICharacterProfileProvider>())

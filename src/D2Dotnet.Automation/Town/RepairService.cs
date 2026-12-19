@@ -122,7 +122,8 @@ public sealed partial class RepairService : IRepairBudget
         if (!worn && CarriedToRepair(gold).Count == 0)
             return;
         // The gold for it (a broken shield went unrepaired for want of it: "You do not have enough gold for that").
-        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(ShopService.RepairReserve), cancellationToken).ConfigureAwait(false);
+        // (What her repairs have cost; before the first is seen, what she carries anyway.)
+        await _roles.Bus.InvokeAsync(new BringGoldWithinReach(_shops.RepairReserve is > 0 and var known ? known : GoldService.CarryFloat), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
         if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
         {
@@ -202,6 +203,8 @@ public sealed partial class RepairService : IRepairBudget
     private async Task RepairWornAsync(GameUi ui, MonsterId smith, double lowest, CancellationToken cancellationToken)
     {
         // (No fixed wait after the click: the wait is for her gear's durability to go up.)
+        int Purse() => _reader.ReadInventory() is var purse ? purse.Gold + purse.StashGold.Sum() : 0;
+        var before = Purse();
         ui.ClickLeftPanel(RepairButton);
         var repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         _roles.Proof.Proof("after the repair click");
@@ -214,13 +217,17 @@ public sealed partial class RepairService : IRepairBudget
         // gold measures a later try.
         if (!repaired && await _roles.Bus.InvokeAsync<int>(new SellLootToSmith(), cancellationToken).ConfigureAwait(false) > 0)
         {
+            before = Purse();
             ui.ClickLeftPanel(RepairButton);
             repaired = await WaitAsync(() => _roles.Carried.LowestDurability() > lowest, 2, cancellationToken).ConfigureAwait(false);
         }
 
         if (repaired)
         {
-            Log(_logger, $"Repaired at {smith} (lowest durability was {lowest:P0}).");
+            // (What it cost, kept as what to keep back for the next: RepairCosts.)
+            var cost = Math.Max(0, before - Purse());
+            _shops.Costs?.Paid(cost);
+            Log(_logger, $"Repaired at {smith} for {cost:N0} gold (lowest durability was {lowest:P0}); {_shops.RepairReserve:N0} kept back for repairs from now on.");
             FailedWithGold = -1;
         }
         else

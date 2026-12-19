@@ -11,7 +11,7 @@ namespace D2Dotnet.Automation.Steps.Panels;
 // AllGoods, OpenPotionShop) at stage 22 of the architecture's migration: the reader, the panels' clicks, the NPC menu and the clock
 // given to it; the tabs and the grid are HdLayout's; its log lines in the same words through [LoggerMessage]; the
 // deadlines read the clock's time. Two things the shop asked of the bot come in as arguments: whether her mercenary is
-// dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (Shop.RepairReserve, but none for
+// dead (TownChores' knowledge of him, for a hireling's menu) and the gold Buy keeps (ShopService.RepairReserve, but none for
 // the scrolls), so the rule stays with the town's services. What to buy and when is the Town's ShopService's and
 // RestockService's (stage 38; the SampleBot's Shop until then).
 // At stage 60 the members that wait became asynchronous (named ...Async, each wait awaited on the clock, a token

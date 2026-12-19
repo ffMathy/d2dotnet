@@ -20,7 +20,7 @@ public sealed partial class BaseHunter
         var (bought, prices, refused) = (false, new Dictionary<UnitId, int>(), new HashSet<UnitId>());
         for (var n = 0; n < MostAtOneVendor; n++)
         {
-            var gold = Math.Min(mayCost(), _shops.Purse() - ShopService.RepairReserve);
+            var gold = Math.Min(mayCost(), _shops.Purse() - Kept);
             if (gold <= 0)
                 return bought;
             var (player, items) = (_roles.Player.Player(), _reader.ReadInventory().Items.Where(i => i.Location != ItemLocation.Vendor).ToList());

@@ -70,6 +70,9 @@ public sealed partial class GoldService
     private readonly TownServiceRoles _roles;
     private readonly ILogger _logger;
 
+    /// <summary>What her repairs cost, as the smith has charged them (none: nothing is kept back for them).</summary>
+    public RepairCosts? Costs { get; init; }
+
     /// <summary>The gold moved through <paramref name="gold"/> at the stash.</summary>
     /// <param name="reader">The gold carried and stashed, the menus.</param>
     /// <param name="clock">The waits.</param>
@@ -300,18 +303,24 @@ public sealed partial class GoldService
     }
 
     /// <summary>
-    /// What the town's purchases may cost (potions about 100 each, a tome 500, repairs a few thousand, mana potions when
-    /// missing), with the repair reserve on top when anything is wanted; 0 when nothing is.
+    /// What the town's purchases may cost (potions about 100 each, a tome 500, a repair what her repairs have cost, mana
+    /// potions when missing), with the repair reserve on top when anything is wanted; 0 when nothing is.
     /// </summary>
-    public static int NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana)
+    /// <param name="potions">The potions wanted.</param>
+    /// <param name="manaMissing">Whether mana potions are missing.</param>
+    /// <param name="tomesMissing">Whether a tome is missing.</param>
+    /// <param name="lowestDurability">The lowest durability of what she wears, 0 to 1.</param>
+    /// <param name="spareMana">The mana potions wanted when they are missing.</param>
+    /// <param name="repairs">What a repair of hers costs (<see cref="ShopService.RepairReserve"/>).</param>
+    public static int NeededForPurchases(int potions, bool manaMissing, bool tomesMissing, double lowestDurability, int spareMana, int repairs)
     {
-        // What it may cost: potions about 100 each, a tome 500, repairs a few thousand.
+        // What it may cost: potions about 100 each, a tome 500, a repair what hers have cost.
         // (Mana potions missing count too, and the shop keeps the repair reserve unspent: with 1,595 carried, none was
         // taken out and none bought, Shop.Buy stopping under the reserve; out of mana again at Baal's waves.)
         var mana = manaMissing ? spareMana * 300 : 0;
-        var needed = potions * 100 + mana + (tomesMissing ? 500 : 0) + (lowestDurability < 0.5 ? 3000 : 0);
+        var needed = potions * 100 + mana + (tomesMissing ? 500 : 0) + (lowestDurability < 0.5 ? repairs : 0);
         if (needed > 0)
-            needed += ShopService.RepairReserve;
+            needed += repairs;
         return needed;
     }
 
@@ -327,7 +336,7 @@ public sealed partial class GoldService
         var (room, spare) = _plan.PotionsWanted();
         var tomes = !_roles.Carried.HasItem(ItemId.TomeOfIdentify) || !_roles.Carried.HasItem(ItemId.TomeOfTownPortal);
         var needed = NeededForPurchases(room + spare, _plan.ManaMissing(), tomes, _roles.Carried.LowestDurability(),
-            BeltNeeds.Of(inventory.Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) + _plan.SpareMana);
+            BeltNeeds.Of(inventory.Belt, _plan.BeltLayout()).GetValueOrDefault(PotionType.Mana) + _plan.SpareMana, Costs?.Reserve() ?? 0);
         if (needed <= 0 || WithinReach(inventory) >= needed || inventory.StashGold.Skip(1).Sum() <= 0)
             return;
         if (!await _roles.Bus.InvokeAsync<bool>(new Interaction.UseObject(ObjectId.Bank, () => _reader.ReadMenus().Stash), cancellationToken).ConfigureAwait(false))
