@@ -19,3 +19,26 @@ D2Dotnet.Automation.Combat.OutOfThePack.Vitals.init -> void
 static D2Dotnet.Automation.World.MonsterQueries.SpreadsAura(D2Dotnet.Game.Monster! monster) -> bool
 D2Dotnet.Automation.Combat.Approach.Blacklist.get -> D2Dotnet.Automation.World.TargetBlacklist?
 D2Dotnet.Automation.Combat.Approach.Blacklist.init -> void
+D2Dotnet.Automation.Session.CharacterChoice
+D2Dotnet.Automation.Session.CharacterChoice.CharacterChoice(string? Name = null, D2Dotnet.Game.CharacterClass? CreateAs = null) -> void
+D2Dotnet.Automation.Session.CharacterChoice.CreateAs.get -> D2Dotnet.Game.CharacterClass?
+D2Dotnet.Automation.Session.CharacterChoice.CreateAs.init -> void
+D2Dotnet.Automation.Session.CharacterChoice.Name.get -> string?
+D2Dotnet.Automation.Session.CharacterChoice.Name.init -> void
+D2Dotnet.Automation.Session.GameEntry.CreateOfflineCharacterAsync(string! name, D2Dotnet.Game.CharacterClass class, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Session.GameEntry.LeaveToCharacterSelectionAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<bool>!
+D2Dotnet.Automation.Session.GameEntrance.Character.get -> D2Dotnet.Automation.Session.CharacterChoice?
+D2Dotnet.Automation.Session.GameEntrance.Character.init -> void
+D2Dotnet.Automation.Persistence.ICharacterDifficultyStore
+D2Dotnet.Automation.Persistence.ICharacterDifficultyStore.Load(string! character) -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Persistence.ICharacterDifficultyStore.Save(string! character, D2Dotnet.Difficulty difficulty) -> void
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore.Load(string! character) -> D2Dotnet.Difficulty
+D2Dotnet.Automation.Persistence.ChosenDifficultyFileStore.Save(string! character, D2Dotnet.Difficulty difficulty) -> void
+D2Dotnet.Automation.Session.CharacterChoice.<Clone>$() -> D2Dotnet.Automation.Session.CharacterChoice!
+D2Dotnet.Automation.Session.CharacterChoice.Deconstruct(out string? Name, out D2Dotnet.Game.CharacterClass? CreateAs) -> void
+D2Dotnet.Automation.Session.CharacterChoice.Equals(D2Dotnet.Automation.Session.CharacterChoice? other) -> bool
+override D2Dotnet.Automation.Session.CharacterChoice.Equals(object? obj) -> bool
+override D2Dotnet.Automation.Session.CharacterChoice.GetHashCode() -> int
+override D2Dotnet.Automation.Session.CharacterChoice.ToString() -> string!
+static D2Dotnet.Automation.Session.CharacterChoice.operator !=(D2Dotnet.Automation.Session.CharacterChoice? left, D2Dotnet.Automation.Session.CharacterChoice? right) -> bool
+static D2Dotnet.Automation.Session.CharacterChoice.operator ==(D2Dotnet.Automation.Session.CharacterChoice? left, D2Dotnet.Automation.Session.CharacterChoice? right) -> bool

@@ -1,3 +1,4 @@
+using D2Dotnet.Game;
 using System.Collections.Frozen;
 
 /// <summary>
@@ -47,30 +48,32 @@ internal sealed class BotOptions
     /// <summary><c>--hell-respec</c>: the Sorceress reset for good to Frozen Orb and Fire Ball at Hell's Den of Evil; kept on from then.</summary>
     public bool HellRespec { get; set; }
 
+    /// <summary><c>--character=&lt;name&gt;</c>: plays the offline character of that name (the one played last when not given).</summary>
+    public string? Character { get; set; }
+
+    /// <summary><c>--new-class=&lt;class&gt;</c>: with <c>--character</c>, makes her as a new offline character of that class when there is no save of her name.</summary>
+    public CharacterClass? NewClass { get; set; }
+
     /// <summary>D2_RUN: a script or a command of <c>d2dotnet run</c> ("act 2", "run goto ..."), or null.</summary>
     public string? Run { get; set; }
 
     /// <summary>D2_HANG: seconds the bot stands sending and logging nothing before it plays, or null.</summary>
     public int? HangSeconds { get; set; }
 
-    private static readonly FrozenDictionary<string, string> Flags = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["--plan"] = nameof(Plan),
-        ["--spend-points"] = nameof(SpendPoints),
-        ["--new-game"] = nameof(NewGame),
-        ["--screenshot"] = nameof(Screenshot),
-        ["--town"] = nameof(Town),
-        ["--trail"] = nameof(Trail),
-        ["--quest-log"] = nameof(QuestLog),
-        ["--record"] = nameof(Record),
-        ["--hell-respec"] = nameof(HellRespec),
-    }.ToFrozenDictionary(StringComparer.Ordinal);
+    // Each flag is its option's name in kebab case (HellRespec: --hell-respec); the valued ones are given as --character=Name.
+    private static readonly FrozenDictionary<string, string> Flags = Kebab(nameof(Plan), nameof(SpendPoints), nameof(NewGame), nameof(Screenshot),
+        nameof(Town), nameof(Trail), nameof(QuestLog), nameof(Record), nameof(HellRespec));
+
+    private static readonly FrozenDictionary<string, string> Valued = Kebab(nameof(Character), nameof(NewClass));
+
+    private static FrozenDictionary<string, string> Kebab(params string[] names) => names.ToFrozenDictionary(
+        n => "--" + string.Concat(n.Select((c, i) => char.IsUpper(c) && i > 0 ? $"-{char.ToLowerInvariant(c)}" : $"{char.ToLowerInvariant(c)}")), StringComparer.Ordinal);
 
     private const string InstallSwitch = "--install";
 
     /// <summary>The switch mappings of <c>AddCommandLine</c>: each flag to its key in <see cref="Section"/> (made anew: it takes a mutable one).</summary>
     public static IDictionary<string, string> Switches =>
-        Flags.Append(new(InstallSwitch, nameof(InstallPath)))
+        Flags.Concat(Valued).Append(new(InstallSwitch, nameof(InstallPath)))
             .ToDictionary(f => f.Key, f => $"{Section}:{f.Value}", StringComparer.Ordinal);
 
     /// <summary>
@@ -83,7 +86,9 @@ internal sealed class BotOptions
         var install = false;
         foreach (var arg in args)
         {
-            if (Flags.ContainsKey(arg))
+            if (arg.Split('=')[0] is var flag && Valued.ContainsKey(flag) && arg.Length > flag.Length)
+                arguments.Add(arg);
+            else if (Flags.ContainsKey(arg))
                 arguments.Add($"{arg}=true");
             else if (!install && !arg.StartsWith("--", StringComparison.Ordinal))
             {

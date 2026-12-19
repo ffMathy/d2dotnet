@@ -71,7 +71,18 @@ public sealed partial class GameEntry
     /// The difficulty last chosen (kept in a file, for a run that starts at the character selection); Normal at first.
     /// (Not the save's progression byte: the game's version 105 saves hold 255 there.)
     /// </summary>
-    public Difficulty HighestOpen() => _difficulties.Load(); // (difficulty.txt)
+    public Difficulty HighestOpen() =>
+        _difficulties is ICharacterDifficultyStore each && _reader.ReadCharacterSelectionName() is { Length: > 0 } name
+            ? each.Load(name) // (each character's own: a new one starts on Normal while another plays Hell)
+            : _difficulties.Load(); // (difficulty.txt)
+
+    // Keeps the difficulty chosen, for the character selected or in the game when the store keeps one per character.
+    private void Chose(Difficulty difficulty)
+    {
+        _difficulties.Save(difficulty);
+        if (_difficulties is ICharacterDifficultyStore each && (_reader.ReadMainPlayer()?.Name ?? _reader.ReadCharacterSelectionName()) is { Length: > 0 } name)
+            each.Save(name, difficulty);
+    }
 
     /// <summary>
     /// On the title screen ("Press any key to begin", a game just started): a key every second until the character
@@ -185,7 +196,7 @@ public sealed partial class GameEntry
             Click(x: -32, y + row, anchorY: 0.5);
             if (await WaitUntilAsync(() => !_reader.IsWidgetShown("CharacterDifficultyModal"), seconds: 3, cancellationToken: cancellationToken).ConfigureAwait(false))
             {
-                _difficulties.Save(difficulty);
+                Chose(difficulty);
                 return;
             }
         }

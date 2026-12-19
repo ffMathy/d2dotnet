@@ -1,7 +1,9 @@
 # Getting started
 
 This builds a bot that enters an offline game with the character you played last and plays its quests, whichever class it
-is. The class is read from the game, and its [profile](how-to/class-profile.md) says how it fights, spends its points and
+is. To play another, set [`CharacterChoice`](xref:D2Dotnet.Automation.Session.CharacterChoice) in the services: a name
+picks that offline character at the character selection, and a class with it makes her as a new offline character when
+she has no save yet ([`GameEntry.CreateOfflineCharacterAsync`](xref:D2Dotnet.Automation.Session.GameEntry.CreateOfflineCharacterAsync*)). The class is read from the game, and its [profile](how-to/class-profile.md) says how it fights, spends its points and
 fills its belt.
 
 ## What you need

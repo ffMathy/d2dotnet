@@ -57,6 +57,12 @@ public sealed class GameEntrance
     }
 
     /// <summary>
+    /// Which character to play, and the class to make her as when there is none of that name (null: the offline character
+    /// played last, as before).
+    /// </summary>
+    public CharacterChoice? Character { get; init; }
+
+    /// <summary>
     /// Gets her into an offline game (a read-only look only checks that she is in one): the game she is in, or null when
     /// there is none to play, said on the output with why.
     /// </summary>
@@ -70,6 +76,44 @@ public sealed class GameEntrance
             var titleWindow = _windows.Open();
             var title = new GameEntry(_reader, titleWindow.Input, titleWindow.Area, _clock, _difficulties, logger: _logger);
             await title.PassTitleScreenAsync(TimeSpan.FromMinutes(2), cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+
+        // Another character than the one wanted in the game: out to the character selection, to choose her.
+        if (!_windows.IsReadOnly && Character?.Name is { } wanted && _reader.IsInGame() && _reader.ReadMainPlayer()?.Name is { } playing && playing != wanted)
+        {
+            var leaveWindow = _windows.Open();
+            var leave = new GameEntry(_reader, leaveWindow.Input, leaveWindow.Area, _clock, _difficulties, logger: _logger);
+            _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] In a game with \"{playing}\", \"{wanted}\" wanted: Save and Exit.");
+            await leave.LeaveToCharacterSelectionAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        // The character wanted, chosen at the character selection, or made when this computer has no save of her.
+        if (!_windows.IsReadOnly && Character?.Name is { } name && _reader.ReadMapContext() is null && _reader.IsInCharacterSelection())
+        {
+            var chooseWindow = _windows.Open();
+            var choose = new GameEntry(_reader, chooseWindow.Input, chooseWindow.Area, _clock, _difficulties,
+                reason => EntryShot(chooseWindow, reason), _logger);
+            if (SavedCharacters.IsOffline(name, _characters))
+            {
+                if (!await choose.SelectOfflineCharacterAsync(name, cancellationToken).ConfigureAwait(false))
+                {
+                    _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] \"{name}\" could not be selected: not starting a game.");
+                    return null;
+                }
+            }
+            else if (Character.CreateAs is { } @class)
+            {
+                if (!await choose.CreateOfflineCharacterAsync(name, @class, cancellationToken).ConfigureAwait(false))
+                {
+                    _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] \"{name}\", a new {@class}, could not be made: not starting a game.");
+                    return null;
+                }
+            }
+            else
+            {
+                _output.WriteLine($"[{DateTime.Now:HH:mm:ss}] No offline character \"{name}\" on this computer, and no class to make her as: not starting a game.");
+                return null;
+            }
         }
 
         // At the character selection (a run stopped between Save and Exit and Play, or the game just started): into a game

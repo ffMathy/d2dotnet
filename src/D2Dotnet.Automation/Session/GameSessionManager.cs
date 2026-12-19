@@ -267,25 +267,17 @@ public sealed partial class GameSessionManager : INewGames
             Took("dialog closed");
             await _transitions.WaitWhileLoadingAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
             Took("no loading");
-            // (Not when the menu is up already: the survival watch opens it for a flight, and a second Escape would close it.)
-            if (!_reader.ReadMenus().QuitMenu)
-                _input.PressKey(VirtualKeys.Escape);
-            if (!await _entry.WaitUntilAsync(() => _reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false))
+            var left = await _entry.SaveAndExitOnceAsync(stillLeaving, cancellationToken).ConfigureAwait(false);
+            if (left is null)
                 continue;
             Took("menu open");
-            if (stillLeaving is not null && !stillLeaving())
+            if (left == false)
             {
                 Log(_logger, "Her life came back before the menu's Save and Exit: the leaving called off, on with the game.");
-                _input.PressKey(VirtualKeys.Escape);
-                await _entry.WaitUntilAsync(() => !_reader.ReadMenus().QuitMenu, seconds: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
                 return false;
             }
 
-            // (The menu's flag is seen up; its buttons take a click once drawn, and the click is tried again below.)
-            await _clock.DelayAsync(GameFrames.ClickTaken, "GameSession.SaveAndExit", cancellationToken: cancellationToken).ConfigureAwait(false);
-            _entry.Click(x: 0, y: -130, anchorY: 0.5);
-            if (await _entry.WaitUntilAsync(() => !_reader.IsInGame(), seconds: 15, cancellationToken: cancellationToken).ConfigureAwait(false))
-                break;
+            break;
         }
 
         if (_reader.IsInGame())
