@@ -137,8 +137,15 @@ public sealed partial class TownPortalService : ITownPortalTrips, ITownPortalHer
     // The trip back itself, which TakePortalBack's handler runs.
     internal async Task<bool> BackWorkAsync(AreaId destination, CancellationToken cancellationToken)
     {
+        // (Each refusal says why: one gave none, and a quest's try was lost for "the portal back to CatacombsLevel1 did not
+        // take her", run3667 21:45:49, 19 December 2026.)
         if (_tracker.Area is not { } there || Player().Area != Town || _retreat.IsAvoided(there))
+        {
+            Log(_logger, _tracker.Area is null ? "Not back through a town portal: none of hers is known."
+                : Player().Area != Town ? $"Not back through the town portal to {_tracker.Area}: she is in {Player().Area}, not in town."
+                : $"Not back through the town portal to {_tracker.Area}: it is avoided for now.");
             return false;
+        }
         var fromThere = there == destination ? 0 : RouteLength(there, destination) ?? int.MaxValue;
         var fromTown = RouteLength(Town, destination) ?? int.MaxValue;
         bool Standing() => _reader.ReadObjects().Any(o => o.Class == ObjectId.TownPortal);
