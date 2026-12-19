@@ -214,8 +214,9 @@ public sealed partial class LeapMobility : IMobility
         var start = player.Position;
         _aim.Aim(start, landing, aimHeight: 0);
         // (The ground, not a unit: GroundCasts.)
+        HoveredUnit? hoveredAtCast = null;
         if (Hovered is { } hovered)
-            await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
+            hoveredAtCast = await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
         // (Still in a swing, a blow's recovery or a cast: the right click is lost. Mode 7, a swing, at the cast of each leap out
         // of a poison cloud that did not move him, run3678 23:28:03. Clicked as soon as it ends, as the teleport does; the
         // second caps a mode the game never leaves.)
@@ -235,7 +236,7 @@ public sealed partial class LeapMobility : IMobility
         var now = _player.Player();
         Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {now.Position}; mode {modeAtCast} at the cast, {now.Mode} now; "
             + $"right skill {now.RightSkill}, mana {now.ManaPercent}%, the line {(_grid.GridHere().IsLineClear(start, landing, CollisionMap.LeapFlight) ? "clear" : "blocked")}, "
-            + $"landing walkable {_grid.GridHere().IsWalkable(landing)}).");
+            + $"landing walkable {_grid.GridHere().IsWalkable(landing)}, hovered {(hoveredAtCast is { } h ? $"{h.Type} {h.Id.Value}" : "nothing")}).");
         return false;
     }
 
