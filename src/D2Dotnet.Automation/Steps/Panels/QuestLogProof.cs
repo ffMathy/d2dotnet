@@ -49,7 +49,13 @@ public sealed class QuestLogProof : IQuestLogProof
         if (_trail.Folder is null)
             _screenshots.Screenshot(moment);
         else
+        {
             _trail.Proof(moment);
+            // The trail's picture is captured behind the flow, a frame later: the log stays open until it is taken. (Every
+            // "after Duriel" proof showed the town, the log shut before its picture, 19 December 2026.)
+            _screenshots.Flush();
+        }
+
         _panels.ClosePanels();
     }
 }
