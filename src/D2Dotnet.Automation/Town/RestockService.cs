@@ -173,9 +173,9 @@ public sealed partial class RestockService
             else
                 _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
             // The strongest kind whose potions for this visit cost at most a tenth of her gold, by the game's prices.
-            // (Greater potions at every visit took 80,000 gold in a few hours; a fixed 20,000 gold before the best kind had a
-            // level-7 Barbarian with 8,900 gold buy Minor potions of 8 life at Akara beside Light ones, and run dry in the
-            // Dark Wood, run3658 20:39:18, 19 December 2026.)
+            // (Greater potions at every visit took 80,000 gold in a few hours. A fixed 20,000 gold before the best kind took
+            // the second-best wherever a shop sells several, whatever they cost against her gold: Light potions at 75 gold
+            // passed over with 15,000. Akara in Normal sells Minor ones only, misc.txt's AkaraMin.)
             var purse = _shops.Purse();
             var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
             var bought = Math.Max(VendorPanel.FillFrom, room + spare);
