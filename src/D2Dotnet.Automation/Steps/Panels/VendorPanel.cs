@@ -277,12 +277,20 @@ public sealed partial class VendorPanel
             var clicked = Now();
             var since = Pace.LastClick is { } before ? $"{(clicked - before).TotalMilliseconds:0} ms after the click before" : "the first click";
             Pace.LastClick = clicked;
-            // (Taken when the gold goes down or the item is hers: a potion put into the belt showed in it at once, but the gold
-            // only 480 to 750 ms later, against some 15 ms for one put into the bag; 16 belt potions at Malah waited 13 s of
-            // a 28 s visit, Harrogath, 19 December 2026.)
-            bool Taken() => Purse() != gold || Carried(item) > had;
+            // (Taken when the gold goes down or the item is hers. A potion bought into the belt took 480 to 750 ms to show either,
+            // against some 15 ms for one into the bag; 16 belt potions at Malah waited 13 s of a 28 s visit, Harrogath, 19
+            // December 2026. When each changes is written down for a slow one, to find what the game waits for.)
+            var seen = new PurchaseTimeline(clicked, gold, had, CursorItem.Held(_reader));
+            bool Taken()
+            {
+                seen.Look(Now(), Purse(), Carried(item), CursorItem.Held(_reader));
+                return Purse() != gold || Carried(item) > had;
+            }
+
             await _clock.UntilAsync(Taken, TimeSpan.FromSeconds(1.5), "Shop.Buy", cancellationToken).ConfigureAwait(false);
             paid.Add($"{(Now() - clicked).TotalMilliseconds:0}");
+            if (Now() - clicked > TimeSpan.FromMilliseconds(200))
+                LogSlowPurchase(_logger, item, seen.ToString());
             if (!Taken())
             {
                 // Not enough gold, or the click missed.
@@ -454,6 +462,27 @@ public sealed partial class VendorPanel
 
     [LoggerMessage(Level = LogLevel.Information, Message = "No price read for the {Item} on tab {Page} at {X},{Y} within a second: the tooltip read \"{Tooltip}\" (the one before it: {Same}); {Where}.")]
     private static partial void LogNoPrice(ILogger logger, string item, int page, int x, int y, string tooltip, bool same, string where);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "A slow purchase of a {Item}: {Timeline}.")]
+    private static partial void LogSlowPurchase(ILogger logger, ItemId item, string timeline);
+
+    // When each sign of a purchase was first seen after its click: the cursor, the gold, the item hers.
+    private sealed class PurchaseTimeline(DateTimeOffset clicked, int gold, int had, UnitId? cursor)
+    {
+        private double? _cursor, _gold, _item;
+
+        public void Look(DateTimeOffset now, int purse, int carried, UnitId? held)
+        {
+            var at = (now - clicked).TotalMilliseconds;
+            if (_cursor is null && held != cursor) _cursor = at;
+            if (_gold is null && purse != gold) _gold = at;
+            if (_item is null && carried > had) _item = at;
+        }
+
+        private static string When(double? at) => at is { } ms ? $"{ms:0} ms" : "not seen";
+
+        public override string ToString() => $"cursor changed {When(_cursor)}, gold down {When(_gold)}, item hers {When(_item)} after the click";
+    }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Quality} {Item} for {Gold} gold.")]
     private static partial void LogBoughtThis(ILogger logger, ItemQuality quality, ItemId item, int gold);
