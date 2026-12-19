@@ -130,10 +130,10 @@
   Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the BloodClan"
   Normal Devilkin 152 at 13.42, life 100%, mods []: Kite Handled; move to Point { X = 12622, Y = 8100 } (cast to Point { X = 12622, Y = 8100 }); step "stepping back from the Devilkin"
 #35 fight in TowerCellarLevel3 (level 56), cursed: life 72%, mana 74
-  Normal Devilkin 149 at 4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12608, Y = 8121 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12608, Y = 8121 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12608, Y = 8121 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Normal Devilkin 152 at 13.42, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12608, Y = 8121 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal Devilkin 149 at 4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Minion BloodClan 138 at 5.1, life 56%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Minion BloodClan 140 at 10.05, life 100%, mods [5,7]: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal Devilkin 152 at 13.42, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12636, Y = 8115 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
 #37 fight in TowerCellarLevel4 (level 56), as recorded: life 58%, mana 49
   Champion BloodClan 160 at 18.38, life 100%, mods [38]: LineOfSight Handled; move to Point { X = 12533, Y = 9569 } (cast to Point { X = 12534, Y = 9570 }); step "to a clear shot at the BloodClan"
   Champion BloodClan 162 at 19.24, life 100%, mods [16]: LineOfSight Handled; move to Point { X = 12529, Y = 9561 } (cast to Point { X = 12529, Y = 9561 }); step "to a clear shot at the BloodClan"
@@ -164,10 +164,10 @@
   Normal BloodClan 105 at 9.06, life 100%, mods []: ClearLine Handled; attack Devilkin 120 with FireBolt
   Normal BloodClan 106 at 10, life 100%, mods []: ClearLine Handled; attack Devilkin 120 with FireBolt
 #43 fight in TowerCellarLevel2 (level 56), cursed: life 93%, mana 128
-  Minion Devilkin 120 at 4.12, life 7%, mods [18,28]: CurseEvasion Handled; teleport to Point { X = 12554, Y = 6554 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
-  Normal BloodClan 107 at 8.06, life 32%, mods []: CurseEvasion Handled; teleport to Point { X = 12554, Y = 6554 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
-  Normal BloodClan 105 at 9.06, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12554, Y = 6554 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
-  Normal BloodClan 106 at 10, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12554, Y = 6554 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
+  Minion Devilkin 120 at 4.12, life 7%, mods [18,28]: CurseEvasion Handled; teleport to Point { X = 12546, Y = 6553 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
+  Normal BloodClan 107 at 8.06, life 32%, mods []: CurseEvasion Handled; teleport to Point { X = 12546, Y = 6553 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
+  Normal BloodClan 105 at 9.06, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12546, Y = 6553 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
+  Normal BloodClan 106 at 10, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12546, Y = 6553 } quick fleeing; step "teleporting out of 6 monsters round her while cursed"
 #44 fight in TowerCellarLevel3 (level 56), as recorded: life 85%, mana 184
   Minion Devilkin 133 at 14.04, life 13%, mods [28,18]: AttackTarget Handled; attack Devilkin 133 with FireBolt; step "attacking the Devilkin"
 #44 fight in TowerCellarLevel3 (level 56), cursed: life 85%, mana 184
@@ -177,7 +177,7 @@
 #46 fight in TowerCellarLevel5 (level 56), cursed: life 85%, mana 79
   Normal Ghost 186 at 8.06, life 100%, mods []: AttackTarget Handled; attack Ghost 186 with FireBolt; step "attacking the Ghost"
 #49 fight in TowerCellarLevel5 (level 56), as recorded: life 79%, mana 65
-  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: Kite Handled; move to Point { X = 12540, Y = 11047 } (cast to Point { X = 12540, Y = 11047 }); step "stepping back from the DarkStalker"
+  Minion DarkStalker 227 at 6, life 100%, mods [9,18]: Kite Handled; move to Point { X = 12539, Y = 11035 } (cast to Point { X = 12539, Y = 11035 }); step "stepping back from the DarkStalker"
   Minion DarkStalker 223 at 9.22, life 100%, mods [9,18]: LineOfSight End (no shot)
   Minion DarkStalker 224 at 9.85, life 100%, mods [9,18]: LineOfSight End (no shot)
   Normal Devilkin 216 at 10.82, life 100%, mods []: LineOfSight End (no shot)
@@ -206,10 +206,10 @@
   Normal BloodClan 58 at 11.4, life 100%, mods []: AttackTarget Handled; attack BloodClan 58 with FireBall; step "attacking the BloodClan"
   Normal DarkArcher 55 at 12.21, life 100%, mods []: AttackTarget Handled; attack DarkArcher 55 with FireBall; step "attacking the DarkArcher"
 #54 fight in TowerCellarLevel3 (level 56), cursed: life 100%, mana 178
-  Normal DarkArcher 56 at 9.85, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12647, Y = 8059 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Normal DarkArcher 57 at 11.18, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12647, Y = 8059 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Normal BloodClan 58 at 11.4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12647, Y = 8059 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
-  Normal DarkArcher 55 at 12.21, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12647, Y = 8059 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal DarkArcher 56 at 9.85, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12649, Y = 8087 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal DarkArcher 57 at 11.18, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12649, Y = 8087 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal BloodClan 58 at 11.4, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12649, Y = 8087 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
+  Normal DarkArcher 55 at 12.21, life 100%, mods []: CurseEvasion Handled; teleport to Point { X = 12649, Y = 8087 } quick fleeing; step "teleporting out of 4 monsters round her while cursed"
 #55 fight in TowerCellarLevel5 (level 56), as recorded: life 100%, mana 58
   Normal DarkArcher 105 at 10.05, life 100%, mods []: AttackTarget Handled; attack DarkArcher 105 with FireBolt; step "attacking the DarkArcher"
   Normal DarkArcher 103 at 13.6, life 100%, mods []: AttackTarget Handled; attack DarkArcher 103 with FireBall; step "attacking the DarkArcher"
