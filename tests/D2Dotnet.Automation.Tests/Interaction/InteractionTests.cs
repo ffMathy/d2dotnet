@@ -693,22 +693,38 @@ public sealed partial class InteractionTests
     }
 
     [Fact]
-    public async Task No_space_while_a_menu_or_the_loading_screen_is_up_and_a_cinematic_that_never_ends_times_out()
+    public async Task Space_under_the_loading_flag_and_a_cinematic_that_never_ends_times_out()
     {
         var f = new Fixture();
         f.Scene.Menus = new OpenMenus { LoadingScreen = true };
+        f.Movement.Area = AreaId.LutGholein;
         Assert.False(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10));
-        Assert.Empty(f.Input.Keys);
+        Assert.NotEmpty(f.Input.Keys);
         Assert.True(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10, done: () => true));
     }
 
     [Fact]
-    public async Task The_arrival_cinematics_get_seven_spaces_two_seconds_apart()
+    public async Task No_space_while_a_dialog_is_open()
     {
         var f = new Fixture();
+        f.Scene.Menus = new OpenMenus { NpcInteract = true };
+        Assert.False(await f.Cinematics.WaitThroughCinematicAsync(AreaId.LutGholein, seconds: 10));
+        Assert.Empty(f.Input.Keys);
+    }
+
+    [Fact]
+    public async Task The_arrival_cinematic_is_skipped_until_the_loading_flag_goes_down()
+    {
+        var f = new Fixture();
+        f.Movement.Area = AreaId.LutGholein;
+        f.Scene.Menus = new OpenMenus { LoadingScreen = true };
+        f.Clock.OnWait = () =>
+        {
+            if (f.Input.Keys.Count == 2)
+                f.Scene.Menus = new OpenMenus();
+        };
         await f.Cinematics.SkipArrivalAsync();
-        Assert.Equal(7, f.Input.Keys.Count);
-        Assert.Equal(7, f.Clock.Waits.Count(w => w == "TravelEastQuest.Run"));
+        Assert.Equal([0x20, 0x20], f.Input.Keys);
     }
 
     // ---- The chests and shrines (ShrineUser) ----

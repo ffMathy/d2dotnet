@@ -54,10 +54,15 @@ public sealed class Cinematics : ICinematics
         var nextSkip = Now().AddSeconds(2);
         while (Now() < deadline)
         {
-            if (_reader.ReadMainPlayer()?.Area == area || done?.Invoke() == true)
+            // (There only once the game's loading flag is down: a cinematic that plays after the area has changed keeps it
+            // up all along, Meshif's sail to Kurast left her 3 minutes under it with the area already the Docks and no
+            // Space pressed, the wait for the area holding on while the flag stayed up, 19 December 2026.)
+            var menus = _reader.ReadMenus();
+            if (_reader.ReadMainPlayer()?.Area == area && !menus.LoadingScreen || done?.Invoke() == true)
                 return true;
 
-            if (Now() >= nextSkip && !_reader.ReadMenus().NpcInteract && !_reader.ReadMenus().LoadingScreen)
+            // (Space under the loading flag too: in a load it does nothing, in such a cinematic it is the only way on.)
+            if (Now() >= nextSkip && !menus.NpcInteract)
             {
                 await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
                 _input.PressKey(Space);
@@ -69,26 +74,17 @@ public sealed class Cinematics : ICinematics
             await Steps.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
         }
 
-        return _reader.ReadMainPlayer()?.Area == area;
+        return _reader.ReadMainPlayer()?.Area == area && !_reader.ReadMenus().LoadingScreen;
     }
 
     /// <summary>
-    /// The cinematics that play with the area already the next town (through Tyrael's portal east): Space every 2 s for
-    /// 14 s skips them (in the game Space only closes panels).
+    /// The cinematics that play with the area already the next town (through Tyrael's portal east): skipped with Space
+    /// until the game's loading flag, up all through them, goes down.
     /// </summary>
     public async Task SkipArrivalAsync(CancellationToken cancellationToken = default)
     {
-        // The cinematics play with the area already the next town: Space every 2 s for 14 s skips them (in the
-        // game Space only closes panels).
-        // (Kept: nothing the reader has was found to tell a cinematic playing from her standing in town; the 14 s are the
-        // longest of them. A thing to find in memory, then wait for.)
-        for (var i = 0; i < 7; i++)
-        {
-            await _clock.DelayAsync(TimeSpan.FromMilliseconds(2000), "TravelEastQuest.Run", cancellationToken: cancellationToken).ConfigureAwait(false);
-            await Steps.MarkAsync("skipping the cinematic", cancellationToken).ConfigureAwait(false);
-            if (!_reader.ReadMenus().LoadingScreen)
-                _input.PressKey(Space);
-        }
+        if (_reader.ReadMainPlayer()?.Area is { } here and not AreaId.None)
+            await WaitThroughCinematicAsync(here, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>
