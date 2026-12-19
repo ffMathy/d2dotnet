@@ -294,7 +294,23 @@ public sealed partial class VendorPanel
     // same reads as Anya's gambles, which have shown their prices since 141246e.
     private string NoPriceSeen(Item goods) =>
         $"{(ReadTooltip is null ? _reader.DescribeShopTooltip() : $"the tooltip: \"{_lastTooltip?.ReplaceLineEndings(" | ")}\"")}; hovered at {CentreOf(goods)} on tab {goods.Page}, "
-        + $"its cells {goods.Position.X},{goods.Position.Y} ({goods.Info?.InventoryWidth ?? 1}x{goods.Info?.InventoryHeight ?? 1}); the shop's panel {(_reader.ReadMenus().NpcShop ? "open" : "not open")}";
+        + $"its cells {goods.Position.X},{goods.Position.Y} ({goods.Info?.InventoryWidth ?? 1}x{goods.Info?.InventoryHeight ?? 1}); the shop's panel {(_reader.ReadMenus().NpcShop ? "open" : "not open")}"
+        + CostTextsOnce();
+
+    // Where the interface holds a text with a price now, looked for once a run when none was read where the tooltip was
+    // found (19 December 2026: the grid's text at 0x558 read "" for every hover of the Warlock's, and no price was read in
+    // any log kept; the game may keep it elsewhere since).
+    private string CostTextsOnce()
+    {
+        if (ReadTooltip is not null || _costTextsLooked)
+            return "";
+        _costTextsLooked = true;
+        var found = _reader.FindWidgetTexts((_, _, text) => text.Contains("Cost", StringComparison.OrdinalIgnoreCase) || text.Contains("Sell", StringComparison.OrdinalIgnoreCase));
+        return found.Count == 0 ? "; no text of the interface names a cost"
+            : "; texts naming a cost: " + string.Join("; ", found.Take(8).Select(f => $"{f.Path} +0x{f.Offset:X}: \"{f.Text.ReplaceLineEndings(" | ")}\""));
+    }
+
+    private bool _costTextsLooked;
 
     // How many of it she carries: loose in the bag and the belt, and in its tome for a scroll.
     private int Carried(ItemId item)
