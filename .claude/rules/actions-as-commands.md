@@ -65,7 +65,7 @@ based on interfaces of the commands." Adopted, and done: the six stages below ar
 
 As each action becomes a command, the class around it is weighed: a method that only sends the command goes, and its
 callers send it; a class left with no state, no knowledge and no reads of its own goes whole, its role interface with
-it (named in `docs/migration-2.0.md`). What stays is a service with knowledge or state, its reads and decisions public,
+it (named in its commit). What stays is a service with knowledge or state, its reads and decisions public,
 its actions commands.
 
 ## Cross-cutting work is middleware, chosen by a marker on the command
@@ -123,7 +123,7 @@ interrupt is a `try`/`catch`; a result is returned, never put in a box.
 6. Activities and quests send commands; the routine machinery and twins are deleted (done: every `Routine` member is its
    awaited method, each role's `Runner` is the DI's `StepScope` as `Steps`, the walk's errands, stuck handlers and warp
    obstacles their plain interfaces, the goal runs an activity, its preparation and the levelling in a run of the step
-   scope; `PublicAPI.Shipped.txt` reset to 2.0, every removal named in `docs/migration-2.0.md`).
+   scope; `PublicAPI.Shipped.txt` reset to 2.0, every removal named in its commit).
 
 Each stage is its own commits: the move first, then any change of behaviour.
 
@@ -131,7 +131,7 @@ Each stage is its own commits: the move first, then any change of behaviour.
 
 Nothing outside this repository used the library yet. The public API was reset to the new shape during stages 3 to 6, as
 each part moved: a `Routine` member becomes the awaited method that sends the command, its old shape removed in the same
-commit and named in the migration note (`docs/migration-2.0.md`). (Changed 18 December 2026, when stage 3 began: keeping
+commit and named there. (Changed 18 December 2026, when stage 3 began: keeping
 every `Routine` member as a public adapter until stage 6 would write each twice and delete it again.) At stage 6 the
 `PublicAPI.Shipped.txt` baseline became 2.0, and from now on the promise of `architecture.md` holds again, with commands
 as the stable surface: a new capability is a new command, nothing gains a twin.
