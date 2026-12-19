@@ -216,6 +216,7 @@ public sealed partial class LeapMobility : IMobility
         // (The ground, not a unit: GroundCasts.)
         if (Hovered is { } hovered)
             await GroundCasts.UntilNoMonsterHoveredAsync(hovered, _clock, "LeapTo.Hover", cancellationToken).ConfigureAwait(false);
+        var modeAtCast = _player.Player().Mode;
         _input.RightClick();
         // (A leap's flight is over in well under a second; slowed, longer: the second caps it. Until she moved, looked at as
         // the clock polls: every 60 ms before.)
@@ -225,7 +226,11 @@ public sealed partial class LeapMobility : IMobility
             return true;
         }
 
-        Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {_player.Player().Position}).");
+        // (Why, to find the cause: four leaps of 4 out of a poison cloud did not move him, run3675 23:00:12-41.)
+        var now = _player.Player();
+        Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {now.Position}; mode {modeAtCast} at the cast, {now.Mode} now; "
+            + $"right skill {now.RightSkill}, mana {now.ManaPercent}%, the line {(_grid.GridHere().IsLineClear(start, landing, CollisionMap.LeapFlight) ? "clear" : "blocked")}, "
+            + $"landing walkable {_grid.GridHere().IsWalkable(landing)}).");
         return false;
     }
 
