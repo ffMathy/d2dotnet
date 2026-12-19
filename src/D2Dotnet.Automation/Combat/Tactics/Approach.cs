@@ -153,6 +153,13 @@ public sealed class Approach : IFightTactic
                 return TacticResult.End("no shot");
             }
 
+            // (A step MoveTo counts as there already would not move her, and two of them gave the target up: the way is
+            // shorter than the 4 steps above, the target 3 off. Four Specters in a row given up "3 away" and "4 away" by a
+            // Barbarian among them, run3683 00:18:31. Then the attack's own step into reach takes it, the swing walking in with
+            // the target hovered.)
+            if (before.DistanceTo(closer) <= WalkMobility.ThereWithin)
+                return TacticResult.Pass;
+
             await _walk.MoveToAsync(closer, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Not a step nearer (twice): a teleport towards it, then the target given up. (Each try sent nothing: she
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)

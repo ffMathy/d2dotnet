@@ -162,6 +162,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         return await FollowPathCore(path, upTo, interrupt, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>How near a point <see cref="MoveToAsync(Point, CancellationToken)"/> counts as reached, in subtiles.</summary>
+    internal const int ThereWithin = 3;
+
     // How near a step's goal short of the path's end counts as reached.
     private const int ShortOfTheEnd = 4;
 
@@ -283,7 +286,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         while (Now() < deadline)
         {
             var player = _player.Player();
-            if (player.Position.DistanceTo(point) <= 3)
+            if (player.Position.DistanceTo(point) <= ThereWithin)
                 return true;
             // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
@@ -298,7 +301,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
             _aim.Aim(player.Position, point, aimHeight: 0);
             _input.Press(_keys().ForceMove);
             // (The key's pace, 120 ms, ended the moment she is there.)
-            await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(point) <= 3, TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
+            await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(point) <= ThereWithin, TimeSpan.FromMilliseconds(120), "MoveTo", cancellationToken).ConfigureAwait(false);
         }
 
         return _player.Player().Position.DistanceTo(point) < start.DistanceTo(point) - 2;

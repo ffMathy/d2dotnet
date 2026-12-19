@@ -154,7 +154,10 @@ public sealed class FightEngine : IMonsterFight
         // (A run of its own: the step shown before the fight comes back after it.)
         await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct, aside: false), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    // The most time a fight is given past its deadline when the target's life, at the pace it has fallen, would be gone by then.
+    // The time a fight is given past its deadline when the target's life, at the pace it has fallen, would be gone by then: at
+    // least this, and up to half the fight so far, as a fight two thirds done is finished, not left. (A Specter taken from 100%
+    // to 25% in 13 s by a Barbarian whose mana it drained, given up 4.3 s from dead, three times in five minutes, run3683
+    // 00:11:49 to 00:18:31.)
     private static readonly TimeSpan MostMoreToFinish = TimeSpan.FromSeconds(4);
 
     private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, bool aside)
@@ -246,7 +249,8 @@ public sealed class FightEngine : IMonsterFight
                     // mana swung a Vile Hunter from 92% to 7% in 12.5 s, and gave it up one swing from dead, run3658 20:38:56,
                     // 19 December 2026.)
                     if (!extended && fromLife is { } was && _reader.ReadMonsters().FirstOrDefault(m => m.Id == session.Id)?.LifePercent is { } lifeNow
-                        && lifeNow < was && (Now() - from).TotalSeconds * lifeNow / (was - lifeNow) is var needs && needs <= MostMoreToFinish.TotalSeconds)
+                        && lifeNow < was && (Now() - from).TotalSeconds * lifeNow / (was - lifeNow) is var needs
+                        && needs <= Math.Max(MostMoreToFinish.TotalSeconds, (Now() - from).TotalSeconds / 2))
                     {
                         (extended, session.Deadline) = (true, Now().AddSeconds(Math.Max(1, needs * 1.5)));
                         continue;
