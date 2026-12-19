@@ -729,6 +729,23 @@ public sealed class MovementTests
         Assert.All(clock.Waits, w => Assert.Equal("FollowPath", w));
     }
 
+    // (Catacombs Level 2, run3671: the step's goal 3.6 off round a corner counted as reached before a move, and the walk
+    // looked again from the same spot for five minutes, never waiting.)
+    [Fact]
+    public async Task A_step_whose_goal_is_already_near_her_walks_on_to_a_farther_one()
+    {
+        var (walk, legacy, input, clock, _) = Walk();
+        input.OnKey = key =>
+        {
+            if (key == ForceMoveKey)
+                legacy.StepTowardAim(3);
+        };
+        var path = Enumerable.Range(0, 21).Select(i => new Point(100 + i, 100)).ToList();
+        Assert.True(await walk.FollowPathAsync(path, 3));
+        Assert.True(legacy.At.X > 100);
+        Assert.NotEmpty(clock.Waits);
+    }
+
     [Fact]
     public async Task A_fight_in_range_ends_the_step_once_she_moved()
     {

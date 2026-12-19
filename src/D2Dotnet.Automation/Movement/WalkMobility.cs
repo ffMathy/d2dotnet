@@ -162,6 +162,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         return await FollowPathCore(path, upTo, interrupt, cancellationToken).ConfigureAwait(false);
     }
 
+    // How near a step's goal short of the path's end counts as reached.
+    private const int ShortOfTheEnd = 4;
+
     // (Run with no panel of its own: the walk that follows a path tells its step.)
 
     // (A mark with no words of its own before each stride, where the run it is in may stop it.)
@@ -169,8 +172,14 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     {
         (Route, RouteAt) = (path, Now());
         var last = Math.Min(upTo, path.Count - 1);
-        var goal = path[last];
         var start = _player.Player().Position;
+        // A goal already within reach of her counts as reached before a move, and the step ends at once with no move and
+        // no wait: round a corner (no clear line for the move on) the walk looked again from the same spot for five
+        // minutes, Catacombs Level 2, run3671 22:21-22:26 ("moving to (22662,6529), 23 steps left, at (22664,6532)").
+        // So the goal is the first point of the path farther on than that.
+        while (last < path.Count - 1 && start.DistanceTo(path[last]) <= ShortOfTheEnd)
+            last++;
+        var goal = path[last];
         var lifeAtStart = _player.Player().GetStat(StatId.Life) ?? 0;
         var stepStart = Now();
         // (The game's reads of the cursor and keys at the step's start: a stall logs them again, to see whether the game
@@ -180,7 +189,7 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
         var at = 0;
         // A step's goal short of the path's end counts reached 4 off, so the next step's move comes while she still walks
         // (reached at 2, she stopped there each step: half a second idle each).
-        var reachedWithin = last < path.Count - 1 ? 4 : 2;
+        var reachedWithin = last < path.Count - 1 ? ShortOfTheEnd : 2;
         while (Now() < deadline)
         {
             await Steps.MarkAsync(new Checkpoint(""), cancellationToken).ConfigureAwait(false);
