@@ -83,9 +83,12 @@ public sealed class SevenTombs : QuestActivity
         if (bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Duriel && m.IsEnemy) is { } duriel)
         {
             using var killing = LogLine(2);
-            Log($"Duriel found (life {duriel.LifePercent}%).");
+            Log($"Duriel found (life {duriel.LifePercent}%); the quest's flags 0x{(ushort)bot.QuestState(QuestId.Act2TheSevenTombs):X4}.");
             bot.Proof("Duriel found");
             await Services.KillUnitAsync(duriel, "Duriel", 180, cancellationToken).ConfigureAwait(false);
+            // (What his death set: the Warlock's quest stayed at 0x24 through Duriel and Tyrael, 19 December 2026, and every
+            // later try; the flags at each step tell which step the game did not count.)
+            Log($"After Duriel: the quest's flags 0x{(ushort)bot.QuestState(QuestId.Act2TheSevenTombs):X4}.");
         }
 
         // Tyrael waits behind the lair's door.
@@ -94,7 +97,13 @@ public sealed class SevenTombs : QuestActivity
             // (Their speeches let run in full: cut short, the quest was not done, and Duriel was fought again.)
             using (LogLine(3))
                 await bot.MustTalkToAsync(MonsterId.Tyrael, speech: 25, cancellationToken: cancellationToken).ConfigureAwait(false);
-            Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)}.");
+            // (Tyrael opens a red portal to Lut Gholein once his talk counts: whether it stands tells the game's answer.)
+            var portals = bot.ReadObjects().Where(o => o.IsRedPortal || o.IsPortal)
+                .Select(o => $"{(o.IsRedPortal ? "a red portal" : "a town portal")} {bot.Player().Position.DistanceTo(o.Position):F0} away").ToList();
+            var tyrael = bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.Tyrael);
+            Log($"After Tyrael: {bot.QuestState(QuestId.Act2TheSevenTombs)} (0x{(ushort)bot.QuestState(QuestId.Act2TheSevenTombs):X4}); "
+                + $"Tyrael {(tyrael is null ? "not in sight" : $"{bot.Player().Position.DistanceTo(tyrael.Position):F1} away")}; "
+                + $"{(portals.Count == 0 ? "no portal" : string.Join(", ", portals))}.");
             using var jerhyn = LogLine(4);
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.MustTalkToAsync(MonsterId.Jerhyn, speech: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
