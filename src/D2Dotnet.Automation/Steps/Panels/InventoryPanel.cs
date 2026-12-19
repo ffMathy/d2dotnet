@@ -52,6 +52,7 @@ public sealed class InventoryPanel
     {
         if (_reader.ReadMenus().Inventory)
             return;
+        await NpcMenu.ShutAsync(_reader, _input, _clock, cancellationToken).ConfigureAwait(false);
         _input.Press(_keys().Inventory);
         // (Until its flag is up, 2 s capping a key the game missed; then the frames before its grid takes a click.)
         if (await _clock.UntilAsync(() => _reader.ReadMenus().Inventory, TimeSpan.FromSeconds(2), "InventoryPanel.Open", cancellationToken).ConfigureAwait(false))

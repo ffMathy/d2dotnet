@@ -259,6 +259,8 @@ public sealed partial class GameUi
     {
         if (isOpen())
             return;
+        await NpcMenu.ShutAsync(_reader, _input, _clock, cancellationToken).ConfigureAwait(false);
+
         _input.Press(key);
         // (Until the panel's flag is up; the 2 s cap a game that missed the key.)
         if (!await _clock.UntilAsync(isOpen, TimeSpan.FromSeconds(2), "GameUi.OpenPanel", cancellationToken).ConfigureAwait(false))

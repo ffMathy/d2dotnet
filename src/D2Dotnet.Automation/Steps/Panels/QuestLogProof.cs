@@ -41,6 +41,7 @@ public sealed class QuestLogProof : IQuestLogProof
     public void Take(string moment)
     {
         _panels.ClosePanels();
+        NpcMenu.Shut(_panels.Reader, _input, _clock);
         _input.Press(_keys.Keys.QuestLog);
         // (Until its flag is up, 700 ms capping a key the game missed; then the frames it takes to draw it.)
         if (_clock.Poll(() => _panels.Reader.ReadMenus().QuestLog, TimeSpan.FromMilliseconds(700), "ProofQuestLog"))
