@@ -456,7 +456,7 @@ public sealed partial class VendorPanel
     [LoggerMessage(Level = LogLevel.Information, Message = "Not bought: the {Quality} {Item} {Price}, with {Most:N0} to spend on it.")]
     private static partial void LogNotBought(ILogger logger, ItemQuality quality, string item, string price, int most);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The shop showed {Shown} for the {Item} and took {Paid}.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The price of the {Item} was taken for {Shown} and the shop took {Paid}.")]
     private static partial void LogPriceWrong(ILogger logger, ItemId item, int shown, int paid);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Bought {Count} {Item} in {Seconds:F1} s (paid after {Paid} ms).")]
