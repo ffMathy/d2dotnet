@@ -128,28 +128,36 @@ public sealed partial class IdentifyService
                 return false;
             }
 
-            ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
-            // (The identify cursor is in no flag the reader has: the frames a click takes. A click too soon picks the item
-            // up, which the lines below put back.)
-            await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
-            ui.ClickRightPanel(_inventory.CentreOf(item));
-            if (await WaitAsync(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true }, 2, cancellationToken).ConfigureAwait(false))
+            // The tome's right click is not always taken right after an item was identified (three times in three runs it
+            // was the second item, the tome's count the same and the item picked up by the click meant for it: runs 3673,
+            // 3675, 3677, 19 December 2026); the game has no flag for its identify cursor to wait on. So a click that
+            // picked the item up puts it back and the tome is taken again, once.
+            var identified = false;
+            for (var attempt = 1; attempt <= 2 && !identified; attempt++)
             {
-                Log(_logger, $"Identified {item.Quality} {item.Class}.");
-                continue;
+                ui.ClickRightPanel(_inventory.CentreOf(tome), right: true);
+                // (The identify cursor is in no flag the reader has: the frames a click takes.)
+                await _clock.DelayAsync(GameFrames.ClickTaken, "TownChores.Identify", cancellationToken: cancellationToken).ConfigureAwait(false);
+                ui.ClickRightPanel(_inventory.CentreOf(item));
+                // (Until it is known, or picked up instead: no use waiting the 2 s out once it is on the cursor.)
+                await WaitAsync(() => Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true } || OnCursor()?.Id == item.Id, 2, cancellationToken).ConfigureAwait(false);
+                identified = Carried().FirstOrDefault(i => i.Id == item.Id) is { IsIdentified: true };
+                if (!identified && OnCursor()?.Id == item.Id)
+                {
+                    ui.ClickRightPanel(_inventory.CentreOf(item));
+                    await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
+                }
+
+                if (identified)
+                    Log(_logger, $"Identified {item.Quality} {item.Class}{(attempt > 1 ? ", the tome taken again: its first click picked the item up" : "")}.");
             }
 
-            // The click picked the item up instead (identifying had not started): put it back.
-            // (Why, to find the cause: the item picked up, or neither click taken; the tome's count before and now.)
+            if (identified)
+                continue;
+
             var tomeNow = Carried().FirstOrDefault(i => i.Id == tome.Id)?.GetStat(StatId.Quantity);
             _roles.Proof.Failure($"Could not identify {item.Class}: {(OnCursor() is { } held ? $"the {held.Class} on the cursor" : "nothing on the cursor")}, "
                 + $"the {tome.Class} at {tome.GetStat(StatId.Quantity)} before and {tomeNow?.ToString() ?? "gone"} now.");
-            if (OnCursor()?.Id == item.Id)
-            {
-                ui.ClickRightPanel(_inventory.CentreOf(item));
-                await WaitAsync(() => OnCursor() is null, 2, cancellationToken).ConfigureAwait(false);
-            }
-
             return false;
         }
 
