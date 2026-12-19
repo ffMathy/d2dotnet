@@ -43,6 +43,14 @@ public sealed record CombatStyle(CombatKind Kind, int CastRange, double MissileH
     /// <summary>True for a build that keeps away from those who swing.</summary>
     internal bool FightsFromAfar => Kind is CombatKind.Ranged or CombatKind.Summoner or CombatKind.Trapper;
 
+    /// <summary>
+    /// True when her weapon fights on <paramref name="difficulty"/> without her skills: a melee build's always, a caster's
+    /// staff or dagger (<see cref="MeleeIsFallback"/>) in Normal only; past it the monsters outlast a swing of hers while
+    /// their packs close in (Burning Dead Mages in Nightmare's sewers: 65% to dead in one read).
+    /// </summary>
+    /// <param name="difficulty">The game's difficulty; null: not known yet, taken as past Normal.</param>
+    public bool SwingsWithoutSkills(Difficulty? difficulty) => Kind == CombatKind.Melee || (MeleeIsFallback && difficulty == Difficulty.Normal);
+
     /// <summary>How far a swing reaches, in subtiles (a melee build stands this close to hit).</summary>
     public int AttackRange { get; init; } = 3;
 

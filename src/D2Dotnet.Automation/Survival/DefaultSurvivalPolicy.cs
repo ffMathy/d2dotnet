@@ -394,7 +394,9 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
         // of mana alone is nothing to leave for; her life is, by its own controller.
         // (Not while she is being hit, nor with a monster within 20: Death Maulers reach further than 10, and she stood
         // in this wait 24 s among them, 55% to dead, no potion drunk.)
-        return c.Mana < 5 && !c.Retreating && !c.EnemiesWithin(20).Any()
+        // (Not one whose weapon fights on here: a Warlock of level 3 stood 25 s in the Den of Evil for mana, run3608 19
+        // December 2026, whose dagger killed a Fallen a round.)
+        return c.Mana < 5 && !c.Retreating && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any()
             ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and no mana potion is left: waiting for it to come back.") { Need = PotionType.Mana }
             : SurvivalDecision.Continue;
     }
@@ -490,7 +492,7 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
                 : new SurvivalDecision(SurvivalAction.Retreat, $"Life {c.Life}%, mana {c.Mana}%: no potions while gold farming, to town to heal.");
         if (c.EnemiesWithin(25).Any() && Choose(c, _mana, PotionType.Mana, ManaDemand(c)) is { } mana)
             return mana;
-        return c.Mana < 10 && UsesMana(c) && !c.EnemiesWithin(20).Any()
+        return c.Mana < 10 && UsesMana(c) && !c.SwingsWithoutMana && !c.EnemiesWithin(20).Any()
             ? new SurvivalDecision(SurvivalAction.WaitForMana, $"Mana is at {c.Mana}% and nothing is near: waiting for it to come back.") { Need = PotionType.Mana }
             : SurvivalDecision.Continue;
     }

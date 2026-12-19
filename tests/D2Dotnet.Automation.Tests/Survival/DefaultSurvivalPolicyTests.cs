@@ -438,6 +438,20 @@ public sealed class DefaultSurvivalPolicyTests
     }
 
     [Fact]
+    public void Out_of_mana_she_fights_on_with_her_weapon_where_it_fights()
+    {
+        // A Warlock of level 3 stood 25 s in the Den of Evil for mana, whose dagger killed a Fallen a round (run3608).
+        var dry = Context(life: 87, mana: 0) with { NoPotions = true, TownPortals = 0 };
+        Assert.Equal(SurvivalAction.WaitForMana, Policy.Evaluate(dry).Action);
+        Assert.Equal(SurvivalDecision.Continue, Policy.Evaluate(dry with { SwingsWithoutMana = true }));
+        var style = new D2Dotnet.Automation.Characters.CombatStyle(D2Dotnet.Automation.Characters.CombatKind.Ranged, 20, 0.75, MeleeIsFallback: true);
+        Assert.True(style.SwingsWithoutSkills(Difficulty.Normal));
+        Assert.False(style.SwingsWithoutSkills(Difficulty.Nightmare));
+        Assert.False(style.SwingsWithoutSkills(null));
+        Assert.True((style with { Kind = D2Dotnet.Automation.Characters.CombatKind.Melee }).SwingsWithoutSkills(Difficulty.Hell));
+    }
+
+    [Fact]
     public void Gold_farming_out_of_mana_waits_for_it_or_drinks()
     {
         // 87% life, no mana, nothing near: 600 games were left for this in two days.

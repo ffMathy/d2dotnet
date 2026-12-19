@@ -51,12 +51,13 @@ public sealed class CasterMeleeGiveUp : IFightTactic
         var session = context.Session;
         var (player, monster) = (context.Player, context.Target);
         var (id, name) = (session.Id, session.Name);
-        if (!_profiles.For(player).Style.MeleeIsFallback)
+        var style = _profiles.For(player).Style;
+        if (!style.MeleeIsFallback)
             return TacticResult.Pass;
         // Past Normal, no skill that hurts it and others about: not with the staff among them (a pack of fire immune
         // Burning Dead Mages, one fought with the staff for 11 s while the rest shot lightning: 65% to dead in one
         // read, Radament's sewers in Nightmare). Left alone, the fight goes on with the others.
-        if (_acts.KnownAct?.Difficulty is Difficulty.Nightmare or Difficulty.Hell && _attack.Melees(player, monster)
+        if (!style.SwingsWithoutSkills(_acts.KnownAct?.Difficulty) && _attack.Melees(player, monster)
             && _monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id) >= 2)
         {
             CombatLog.Line(_logger, $"{name} {id.Value}: no skill of hers hurts it (mana {player.GetStat(StatId.Mana)}), and {_monsters.Enemies(player.Position, 15).Count(m => m.Id != monster.Id)} others about: not with the staff, left alone.");

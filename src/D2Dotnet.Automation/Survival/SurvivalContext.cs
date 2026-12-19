@@ -88,6 +88,12 @@ public sealed record SurvivalContext
     /// </summary>
     public CombatKind? Fights { get; init; }
 
+    /// <summary>
+    /// True when her weapon fights without her skills here (<see cref="CombatStyle.SwingsWithoutSkills"/>): out of mana she
+    /// fights on with it rather than standing to wait for her mana.
+    /// </summary>
+    public bool SwingsWithoutMana { get; init; }
+
     /// <summary>Her states (poisoned, thawing, cursed...).</summary>
     public IReadOnlyList<StateId> States { get; init; } = [];
 
