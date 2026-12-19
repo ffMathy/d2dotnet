@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Steps;
 using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Combat;
@@ -68,13 +69,25 @@ public sealed class AncientsTactic : IBossTactic
             await _steps.MarkAsync("clearing round the Ancients' altar", cancellationToken).ConfigureAwait(false);
             await bot.ClearBeforeCallingAsync([altar], m => context.IsBoss(m), cancellationToken).ConfigureAwait(false);
             await bot.UseObjectAsync(ObjectId.AncientsAltar, cancellationToken: cancellationToken).ConfigureAwait(false);
-            // Their speech, then they come down from their pedestals.
+            // Their speech, then they come down from their pedestals. The speech is the altar's, not an NPC's dialog, and no
+            // flag of the game's shows it: closed as a player closes it, Space first, then Escape (the game's menu it opens
+            // when nothing else is up closed again). (Let run, it held him 32 s at the altar with none awake, and he left,
+            // run3645 17:19:30 to 17:20:02, 19 December 2026.)
             var until = clock.Time.GetUtcNow().AddSeconds(20);
-            while (!Awake() && clock.Time.GetUtcNow() < until)
+            var keys = new[] { (int)' ', VirtualKeys.Escape };
+            for (var press = 0; !Awake() && clock.Time.GetUtcNow() < until; press++)
             {
                 await _services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (press < keys.Length)
+                {
+                    _services.PressKey(keys[press]);
+                    if (bot.ReadMenus().QuitMenu)
+                        _services.PressKey(VirtualKeys.Escape);
+                }
+
                 // (A second between the speech's closings, ended the moment they are awake.)
-                await clock.UntilAsync(Awake, TimeSpan.FromSeconds(1), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false);
+                if (await clock.UntilAsync(Awake, TimeSpan.FromSeconds(1), "RiteOfPassageQuest.Run", cancellationToken).ConfigureAwait(false) && press < keys.Length)
+                    QuestSteps.Log(_services.Logger, $"The Ancients awake after {(keys[press] == ' ' ? "Space" : "Escape")} on their speech.");
             }
         }
 
