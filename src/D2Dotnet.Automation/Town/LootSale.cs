@@ -154,7 +154,9 @@ public sealed partial class LootSale
                 clicks++;
                 clicked = _clock.Time.GetTimestamp();
                 ui.ClickLeftPanel(ShopDropPoint);
-                sold = await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold)), 0.7, cancellationToken).ConfigureAwait(false);
+                // (Sold once it is gone from her: in hand no more, nor back in her bag. Her gold going up said it before, and a
+                // Key sold for next to nothing read as refused and was clicked back into her bag, run3679 23:33:24.)
+                sold = await WaitAsync(() => OnCursor() is null && (_reader.ReadInventory().Gold > gold || Full(gold) || Gone(item)), 0.7, cancellationToken).ConfigureAwait(false);
             }
 
             // (Three sales took three seconds, 2026-12-14, 19:10:31: each part of one is told.)
@@ -194,6 +196,9 @@ public sealed partial class LootSale
     private IReadOnlyList<Item> Carried() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
 
     private IReadOnlyList<Item> Equipped() => _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Equipped).ToList();
+
+    // Gone from her: neither in hand, nor in her bag or belt (sold: the shop has it).
+    private bool Gone(Item item) => _reader.ReadInventory().Items.All(i => i.Id != item.Id);
 
     private Item? OnCursor() => _reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
 
