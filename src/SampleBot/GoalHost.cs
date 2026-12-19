@@ -120,9 +120,9 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
         if (options.Plan)
             return PrintPlan(provider, quests, context);
 
-        Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting in 3 seconds; the game can stay in the background and unfocused, and you keep the mouse.");
-        var death = provider.GetRequiredService<DeathRecovery>();
-        await death.WaitToStartAsync(TimeSpan.FromMilliseconds(3000), cancellationToken);
+        // (No pause before the start: it was for letting go of the mouse, and the game plays in the background, unfocused,
+        // the mouse the user's; 3 s at every start and every swap, 19 December 2026.)
+        Console.WriteLine($"Seed 0x{context.Seed:X8}, {context.Difficulty}. Starting; the game can stay in the background and unfocused, and you keep the mouse.");
         // D2_HANG=<seconds>: she stands that long sending and logging nothing, to prove the watchers; debug only.
         if (options.HangSeconds is { } hangSeconds)
         {
@@ -144,7 +144,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             else
             {
                 // Her corpse first, wherever an earlier run left it.
-                await death.RecoverAtStartAsync(cancellationToken: cancellationToken);
+                await provider.GetRequiredService<DeathRecovery>().RecoverAtStartAsync(cancellationToken: cancellationToken);
                 provider.GetRequiredService<CorpseRecovery>().RememberGear();
                 if (command is not ({ } script, { } scriptArguments))
                     await quests.RunAsync(cancellationToken: cancellationToken);

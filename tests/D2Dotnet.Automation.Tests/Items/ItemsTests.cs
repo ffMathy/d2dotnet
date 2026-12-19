@@ -137,6 +137,18 @@ public sealed class ItemsTests
         Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 19, strength: 60), leaf));
     }
 
+    // (run3661 21:04:56-21:05:01, 19 December 2026: a second Wirt's Leg clicked nine times at Wirt's body, one in his bag.)
+    [GoldenFact]
+    public void A_quest_item_she_holds_one_of_is_not_one_she_can_take_from_the_ground()
+    {
+        var held = Of("leg") with { Id = new UnitId(1), Location = ItemLocation.Inventory };
+        var lying = Of("leg") with { Id = new UnitId(2), Location = ItemLocation.Ground };
+        Assert.True(lying.IsQuestItem);
+        Assert.True(new Inventory { Items = [held, lying] }.HoldsAnother(lying));
+        Assert.False(new Inventory { Items = [lying] }.HoldsAnother(lying));
+        Assert.False(new Inventory { Items = [held with { Location = ItemLocation.Vendor }, lying] }.HoldsAnother(lying));
+    }
+
     // (Live at level 60: a Light Belt of 83 life, two rows, over every belt of four.)
     [GoldenFact]
     public void Two_rows_more_of_potions_are_worth_more_than_sixty_life_on_a_belt()

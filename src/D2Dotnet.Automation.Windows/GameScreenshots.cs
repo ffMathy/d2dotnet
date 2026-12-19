@@ -95,14 +95,33 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
     public Screenshot Capture(int halvings = 0)
     {
         var shrunk = halvings > 0 ? Shrunk : null;
-        Screenshot shot;
-        lock (_captureLock)
-            shot = shrunk is not null ? shrunk(halvings) : _capture();
+        var shot = Locked(() => shrunk is not null ? shrunk(halvings) : _capture(), halvings);
         if (shrunk is null)
             for (var i = 0; i < halvings; i++)
                 shot = shot.Half();
         return _layer?.Layer is { } frame ? shot.WithLayer(frame.Width, frame.Height, frame.Pixels) : shot;
     }
+
+    // One capture under the lock every picture shares, and where a slow one's time went: one held the bot 7.4 s in
+    // Tristram, run3659 20:53:27-34, 19 December 2026, with the recording taking a frame a second under the same lock.
+    private Screenshot Locked(Func<Screenshot> take, int halvings)
+    {
+        var asked = System.Diagnostics.Stopwatch.StartNew();
+        TimeSpan waited;
+        Screenshot shot;
+        lock (_captureLock)
+        {
+            waited = asked.Elapsed;
+            shot = take();
+        }
+
+        if (asked.Elapsed > SlowCapture)
+            Log(_logger, $"Slow picture on {Thread.CurrentThread.Name ?? "a pool thread"}: {asked.Elapsed.TotalMilliseconds:F0} ms, {waited.TotalMilliseconds:F0} of them waiting for the capture's lock, halved {halvings} times.");
+        return shot;
+    }
+
+    // A picture slower than this is logged with where its time went.
+    private static readonly TimeSpan SlowCapture = TimeSpan.FromSeconds(1);
 
     /// <summary>The provider that made it disposed, however the run ended: <see cref="Flush"/>.</summary>
     // (--screenshot exited with the JPEG still being written on the pool, its path logged and 0 returned.)
@@ -225,8 +244,7 @@ public sealed partial class GameScreenshots : IScreenshots, IDisposable
         Screenshot? taken = null;
         try
         {
-            lock (_captureLock)
-                taken = _capture();
+            taken = Locked(_capture, 0);
         }
         finally
         {

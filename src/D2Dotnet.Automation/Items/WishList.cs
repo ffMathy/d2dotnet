@@ -209,7 +209,9 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
         if (item.IsCollectible)
             return new Wish(WishKind.Quest, "kept for the Pandemonium event");
         if (item.IsQuestItem)
-            return new Wish(WishKind.Quest, "needed for a quest");
+            // (Not a second of one she holds: the game gives none, Inventory.HoldsAnother.)
+            return item.Location == ItemLocation.Ground && new Inventory { Items = now.Items }.HoldsAnother(item)
+                ? null : new Wish(WishKind.Quest, "needed for a quest");
         if (item.Class is ItemId.TomeOfIdentify or ItemId.TomeOfTownPortal or ItemId.HoradricCube)
             return new Wish(WishKind.Tool, "always carried");
         if (SupplyWish(item, now) is { } supply)

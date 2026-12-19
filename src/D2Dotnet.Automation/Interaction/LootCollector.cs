@@ -212,7 +212,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     public async Task RecoverQuestItemsAsync(CancellationToken cancellationToken = default)
     {
         var lying = _reader.ReadInventory().Items
-            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id))
+            .Where(i => i.Location == ItemLocation.Ground && i.IsQuestItem && !_unreachableItems.Contains(i.Id) && !_reader.ReadInventory().HoldsAnother(i))
             .OrderBy(i => Player().Position.DistanceTo(i.Position))
             .ToList();
         foreach (var item in lying.Take(3))
@@ -253,7 +253,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             // Inifuss dropped its scroll, the pick-up took nothing, and the quest stopped with the scroll at her feet, run 2933.)
             var beset = !_walk.Retreating && Beset(player, player.Position);
             var inventory = _reader.ReadInventory();
-            if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && (QuestItems.Contains(i.Class) || i.IsQuestItem)
+            if (beset && !inventory.Items.Any(i => i.Location == ItemLocation.Ground && (QuestItems.Contains(i.Class) || i.IsQuestItem) && !inventory.HoldsAnother(i)
                     && !_unreachableItems.Contains(i.Id) && player.Position.DistanceTo(i.Position) <= Math.Max(range, QuestItemReach)))
                 return;
             // (Asked one after the other, quest items first (loot picked up before Khalim's Flail took its room), then the
@@ -262,7 +262,7 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var looked = Now();
             var awayBefore = _awayForRoom;
             Item? item = null;
-            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id)
+            foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
                          && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range))
                          .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {

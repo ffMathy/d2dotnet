@@ -335,6 +335,29 @@ public sealed record Inventory
     public IReadOnlyList<int> StashGold { get; init; } = [0, 0, 0, 0];
 
     /// <summary>
+    /// Whether <paramref name="item"/> is a quest item of a kind the character already holds one of (in the bag, the belt,
+    /// the stash, the cube, on the cursor or worn): the game gives no second, so one lying on the ground cannot be picked up.
+    /// </summary>
+    /// <param name="item">An item, most often one on the ground.</param>
+    // (Brakka clicked a second Wirt's Leg nine times at Wirt's body in every Tristram game, run3661 21:04:56-21:05:01,
+    // 19 December 2026: the game refused each, his own leg in his bag.)
+    public bool HoldsAnother(Item item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (!item.IsQuestItem)
+            return false;
+        foreach (var it in Items)
+        {
+            if (it.Class == item.Class && it.Id != item.Id
+                && it.Location is ItemLocation.Inventory or ItemLocation.Belt or ItemLocation.Stash or ItemLocation.SharedStash
+                    or ItemLocation.StackedStash or ItemLocation.Cube or ItemLocation.Cursor or ItemLocation.Equipped)
+                return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// The first item of base item <paramref name="item"/> in one of <paramref name="locations"/>, or anywhere when none are
     /// given; null when there is none.
     /// </summary>
