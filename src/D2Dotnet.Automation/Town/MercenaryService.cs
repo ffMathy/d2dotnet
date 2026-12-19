@@ -446,6 +446,18 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
 
     private bool Hired() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
 
+    /// <summary>
+    /// Why she goes to town before a boss to bring her mercenary back: he is dead, and his resurrection is paid for and worth
+    /// it (<see cref="WorthBringingBack"/>); null when he lives or waits for gold.
+    /// </summary>
+    // (His death at 15:12 was left as it was, and the Infector of Souls' Venom Lords were all on the Warlock alone at 15:35:
+    // cursed, 103 life a second, four rejuvenations in three seconds and out of the game; Chaos Sanctuary, 19 December 2026.
+    // The guides keep the mercenary alive through Act 4: Maxroll's and Icy Veins' levelling guides.)
+    public string? BringBackBeforeBoss() =>
+        State.MercenaryDead == true && !Hired() && _shops.Purse() is var gold && gold >= ResurrectionCostAtMost() && WorthBringingBack(gold)
+            ? $"her mercenary is dead, and his resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for"
+            : null;
+
     private bool ListOpen() => _reader.IsWidgetShown("HireMenuPanel");
 
     // A town by name, as a player says it ("Lut Gholein", "the Rogue Encampment"). (Stage 46.)

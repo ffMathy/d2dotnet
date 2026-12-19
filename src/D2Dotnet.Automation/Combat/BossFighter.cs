@@ -108,6 +108,9 @@ public sealed class BossFighter : IBossFight
     {
         // (Stage 43: her buffs and summons up before the boss, section 6.5's BeforeBoss.)
         await Steps.MarkAsync($"ready for {name}", cancellationToken).ConfigureAwait(false);
+        // Not without her mercenary, when he can be brought back: to town first, and back to the boss after.
+        if (!_player.Player().Area.IsTown() && Mercenary?.BringBackBeforeBoss() is { } why)
+            throw new NeedTownException($"{why}; {name} is next");
         if (_buffs is not null)
             await _buffs.KeepUpAsync(BuffMoment.BeforeBoss, cancellationToken).ConfigureAwait(false);
         if (_summons is not null)
@@ -121,6 +124,9 @@ public sealed class BossFighter : IBossFight
 
     /// <summary>The step scope its checkpoints are told in; the one from dependency injection shares the panel's tree.</summary>
     public StepScope Steps { get => _steps ??= new StepScope(); init => _steps = value; }
+
+    /// <summary>Her mercenary, brought back from town before a boss when he is dead (none: fought without asking).</summary>
+    public D2Dotnet.Automation.Town.MercenaryService? Mercenary { get; init; }
 
     private StepScope? _steps;
 }

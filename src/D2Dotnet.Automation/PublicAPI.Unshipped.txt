@@ -53,3 +53,6 @@ D2Dotnet.Automation.Persistence.ICharacterRespecs.MarkRespecUsed(string! charact
 D2Dotnet.Automation.Persistence.ICharacterRespecs.RespecUsed(string! character, D2Dotnet.Difficulty difficulty) -> bool
 D2Dotnet.Automation.Persistence.QuestProgressFileStore.MarkRespecUsed(string! character, D2Dotnet.Difficulty difficulty, string! note) -> void
 D2Dotnet.Automation.Persistence.QuestProgressFileStore.RespecUsed(string! character, D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Combat.BossFighter.Mercenary.get -> D2Dotnet.Automation.Town.MercenaryService?
+D2Dotnet.Automation.Combat.BossFighter.Mercenary.init -> void
+D2Dotnet.Automation.Town.MercenaryService.BringBackBeforeBoss() -> string?

@@ -210,7 +210,7 @@ public static partial class AutomationServiceCollectionExtensions
                 sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>()),
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
                 sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>()),
-        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()) { Steps = sp.Get<StepScope>() });
+        ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()) { Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>() });
         services.TryAddRole<IBossFight, BossFighter>();
         return services;
     }
