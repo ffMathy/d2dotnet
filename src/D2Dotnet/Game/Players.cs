@@ -67,6 +67,13 @@ public record PlayerUnit
     /// <summary>True while standing doing nothing (neutral, or neutral in town).</summary>
     public bool IsIdle => Mode is 1 or 5;
 
+    /// <summary>
+    /// True while in an action the game finishes before it takes a new one: hit recovery (4), the attacks, block, casts,
+    /// throw, kick and skills (7 to 16), a sequence (18), a knockback (19) (the game's PlrMode). A click then is lost.
+    /// Walking and running (2, 3) a click cuts short.
+    /// </summary>
+    public bool IsInAction => Mode is 4 or (>= 7 and <= 16) or 18 or 19;
+
     /// <summary>True for the player this game client controls.</summary>
     public bool IsMainPlayer { get; init; }
 

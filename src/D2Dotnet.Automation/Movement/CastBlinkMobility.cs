@@ -114,10 +114,6 @@ public abstract partial class CastBlinkMobility : IMobility
 
     private static readonly TimeSpan CastTaken = TimeSpan.FromMilliseconds(400);
 
-    // Her modes the game finishes before it takes a new action: hit recovery (4), the attacks, block, casts, throw, kick and
-    // skills (7 to 16), a sequence (18), a knockback (19) (the game's PlrMode). Walking and running (2, 3) a click cuts short.
-    private static bool Unbreakable(uint mode) => mode is 4 or (>= 7 and <= 16) or 18 or 19;
-
     /// <summary>How long a cast that has not moved her is waited on before it counts as failed.</summary>
     /// <param name="quick">Travelling: the short wait.</param>
     protected virtual TimeSpan MoveWait(bool quick) => TimeSpan.FromMilliseconds(quick ? 800 : 1500);
@@ -222,8 +218,8 @@ public abstract partial class CastBlinkMobility : IMobility
         // be lost, then waited on until that action ended and clicked again, 650 ms for a hop of 330 with Hephasto at her heels,
         // run3541 13:12:33 to 13:12:55, a third of her hops. Clicked as soon as it ends instead, its end read from her mode; the
         // cap is the cast's own wait, for a mode the game never leaves.)
-        if (Unbreakable(_player.Player().Mode))
-            await _clock.UntilAsync(() => !Unbreakable(_player.Player().Mode), MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
+        if (_player.Player().IsInAction)
+            await _clock.UntilAsync(() => !_player.Player().IsInAction, MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
 
         // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
         var busy = _player.Player().Mode.ToString() != Standing;
