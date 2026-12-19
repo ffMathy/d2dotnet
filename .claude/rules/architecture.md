@@ -28,7 +28,7 @@ the test to get code in.
 ## Where code goes
 
 - The library knows **HOW**, the bot says **WHAT**. A method that does something in the game belongs to
-  `D2Dotnet.Automation`; `src/SampleBot` holds only its goal, its options and its composition root (under 400 lines).
+  `D2Dotnet.Automation`; `src/SampleBot` holds only its goal, its options and its composition root.
 - Five layers, and a layer uses only those below it (`LayeringTests`): World (L1), Steps (L2), Actions (L3: Movement,
   Navigation, Interaction, Combat, Survival, Town, Items, Session, Build), Activities with Quests and Farming (L4),
   Goals (L5). `Characters`, `Diagnostics` and `Persistence` are for all and use nothing above L1.
@@ -44,7 +44,8 @@ the test to get code in.
   logic beside the first, even a simpler one. Before adding a rule, find every place that already decides it and make
   them one. (The keep rule and the outfit planner once judged the same ring apart and disagreed: she kept rings she
   would never wear.)
-- No file over 800 lines (`FileSizeTests`): split by what it does, not by line count.
+- No limit on a file's lines, anywhere (the user, 19 December 2026: "No file should have line limits. That's ridiculous"):
+  a file is split when it holds two things, never by its length.
 
 ## Interfaces, strategies and classes
 

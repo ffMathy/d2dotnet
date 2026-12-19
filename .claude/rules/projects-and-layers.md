@@ -17,11 +17,11 @@ paths:
 | `src/D2Dotnet.Extensions.DependencyInjection` | Automation, DI, Logging, WolverineFx (the bus) | `AddD2Dotnet`, `AddD2Automation` (every role, all `TryAdd`), `AddCharacterProfile(s)`, `GameScopeFactory`, `CurrentGame`, `AddRunLog`, `AddGameEntrance`, `AddGameWatchers`, `AddProofTrail`, `AddCommands`/`StartCommandsAsync`. |
 | `src/D2Dotnet.Overlay` (WinForms) | Automation, Automation.Windows | The layered overlay window, `OverlayRenderer`, `IOverlayContributor`s fed by `IAutomationEvents`. |
 | `src/D2Dotnet.Tools` (not packed) | Automation, Automation.Windows | The diagnostic commands (`data`, `map`, `probe`, `re`, `run`), run from the repository. |
-| `src/SampleBot` (Exe, not packed) | all, + Hosting | The composition root, `BotOptions`, `GoalHost`, its choices (`SampleBotServices`): under 400 lines in four files (`SampleBotServicesTests`, `GenericHostTests`). |
+| `src/SampleBot` (Exe, not packed) | all, + Hosting | The composition root, `BotOptions`, `GoalHost`, its choices (`SampleBotServices`), and nothing else (`SampleBotServicesTests`, `GenericHostTests`). |
 | `tests/D2Dotnet.Tests` | | The library's tests; `NoRealInputTests` scans all of `src`. Its `Maps` oracles are slow. |
-| `tests/D2Dotnet.Automation.Tests` (also Linux CI) | Automation, DI | Everything without Windows: roles over fakes, quests, goals, golden tests, the architecture tests (`LayeringTests`, `NoSwallowedInterruptsTests`, `OneWaitPrimitiveTests`, `AsyncAllTheWayTests`, `RoleRegistrationTests`, `FileSizeTests`); the golden files (`Golden/`). |
+| `tests/D2Dotnet.Automation.Tests` (also Linux CI) | Automation, DI | Everything without Windows: roles over fakes, quests, goals, golden tests, the architecture tests (`LayeringTests`, `NoSwallowedInterruptsTests`, `OneWaitPrimitiveTests`, `AsyncAllTheWayTests`, `RoleRegistrationTests`); the golden files (`Golden/`). |
 | `tests/D2Dotnet.Automation.Windows.Tests` | the packages | The whole provider's golden tests, the class profiles', the input stack, the overlay, the tools, `DocsTests`. |
-| `tests/SampleBot.Tests` | the SampleBot | Its options, host, choices and size, its composition root resolved whole, `NoMutableStaticsTests`. |
+| `tests/SampleBot.Tests` | the SampleBot | Its options, host and choices, its composition root resolved whole, `NoMutableStaticsTests`. |
 
 New projects sit beside `src/D2Dotnet`, never inside it. The game's provider is built in `GoalHost`, not by the host:
 which input is registered depends on whether the hook went in.

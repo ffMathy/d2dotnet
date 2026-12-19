@@ -176,9 +176,9 @@ public sealed class GenericHostTests
         await Assert.ThrowsAnyAsync<IOException>(host.ExitCodeAsync);
     }
 
-    /// <summary>The SampleBot holds what it wants, and nothing about how (section 9): stage 69's goal.</summary>
+    /// <summary>The SampleBot holds what it wants, and nothing about how: its options, its host and its choices only.</summary>
     [Fact]
-    public void The_SampleBot_is_under_400_lines()
+    public void The_SampleBot_is_its_options_host_and_choices()
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "D2Dotnet.slnx")))
@@ -187,8 +187,7 @@ public sealed class GenericHostTests
         var files = new DirectoryInfo(Path.Combine(root.FullName, "src", "SampleBot")).EnumerateFiles("*.cs", SearchOption.AllDirectories)
             .Where(f => !f.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
                         && !f.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
-            .Select(f => (f.Name, Lines: File.ReadAllLines(f.FullName).Length)).OrderBy(f => f.Name, StringComparer.Ordinal).ToList();
-        Assert.Equal(["BotOptions.cs", "GoalHost.cs", "Program.cs", "SampleBotServices.cs"], files.Select(f => f.Name));
-        Assert.True(files.Sum(f => f.Lines) < 400, string.Join(", ", files.Select(f => $"{f.Name}: {f.Lines}")));
+            .Select(f => f.Name).OrderBy(f => f, StringComparer.Ordinal).ToList();
+        Assert.Equal(["BotOptions.cs", "GoalHost.cs", "Program.cs", "SampleBotServices.cs"], files);
     }
 }
