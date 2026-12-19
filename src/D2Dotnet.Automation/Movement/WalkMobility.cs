@@ -238,6 +238,9 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
 
             // Not a subtile moved after 0.4 s of pressing: the step ends (she stood 2.5 s pressing move, a dialog or a
             // panel in the way of the keys), and the walk looks again.
+            // (Not while in an action the game finishes first: the key is not taken then, MoveToAsync's own note.)
+            if (player.IsInAction)
+                stepStart = Now();
             if (Now() - stepStart > TimeSpan.FromMilliseconds(400) && player.Position == start)
             {
                 var panel = _reader.ReadMenus().IsAnyPanelOpen;
@@ -284,6 +287,11 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                 return true;
             // Not a subtile moved after 0.4 s of pressing (against a wall the map does not show, a monster in the way):
             // given up, not pressed for the whole 2.5 s (4.5 s stood "round the wall" in a fight, twice over).
+            // (Time in an action the game finishes first (a blow's recovery, a swing) is not time pressing: the key is not
+            // taken then. Hit by Sand Warriors and lightning bugs, four of them were given up in 3 s, "could not get closer",
+            // each 0.4 s spent flinching, run3681 23:51:50-53.)
+            if (player.IsInAction)
+                began = Now();
             if (Now() - began > TimeSpan.FromMilliseconds(400) && player.Position == start)
                 return false;
             await _upkeep.Value.DrinkIfNeededAsync(player, cancellationToken).ConfigureAwait(false);
