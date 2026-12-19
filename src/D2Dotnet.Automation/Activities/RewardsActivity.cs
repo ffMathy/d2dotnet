@@ -129,8 +129,11 @@ public sealed class RewardsActivity : QuestActivity
     private async Task<bool> TalkAsync(QuestId quest, CancellationToken cancellationToken)
     {
         await Services.Rewards.TalkAsync(Givers[quest], cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (Until the reward no longer waits; a second, the fixed wait it was, caps it.)
-        await Services.Clock.UntilAsync(() => !Waiting(quest), TimeSpan.FromSeconds(1), "RewardsQuest.Talk", cancellationToken).ConfigureAwait(false);
+        // (Until the reward no longer waits. A talk that began the giver's speech gets the reward at its end, which the
+        // memory does not show: Akara's for the Den of Evil gave the skill point some seconds after the 5 s the talk lets a
+        // speech run, and a wait of a second more called it lost, run3654 19:16:02, 19 December 2026. 30 s caps the longest
+        // speech; a reward given at once ends the wait at once.)
+        await Services.Clock.UntilAsync(() => !Waiting(quest), TimeSpan.FromSeconds(30), "RewardsQuest.Talk", cancellationToken).ConfigureAwait(false);
         return !Waiting(quest);
     }
 }
