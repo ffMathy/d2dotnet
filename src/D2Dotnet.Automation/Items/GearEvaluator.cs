@@ -152,6 +152,9 @@ public sealed partial class GearEvaluator : IItemEvaluator
         ItemQuality.Set when item.IsIdentified => _data.SetItems.Find(item.FileIndex)?.RequiredLevel ?? 0,
         // (A magic, rare or crafted one by its affixes, as far as they are known: what is not is refused by the game, see RefusedGear.)
         ItemQuality.Magic or ItemQuality.Rare or ItemQuality.Crafted when item.IsIdentified => AffixesAsk(item),
+        // (A runeword by its runes, the highest of them: a Stealth armour was put on a Barbarian of level 2 and refused, the
+        // runes' level 17 not counted, run3651 18:42:33, 19 December 2026.)
+        _ when item.IsRuneword => RunewordAsk(item),
         _ => 0,
     }) + (item.GetStat(StatId.LevelRequire) ?? 0);
 

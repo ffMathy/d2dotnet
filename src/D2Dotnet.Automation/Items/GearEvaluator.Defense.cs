@@ -78,6 +78,18 @@ public sealed partial class GearEvaluator
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<(UnitId, ItemId, int, int, int, int), int> _affixesAsk = [];
 
+    // What a runeword asks: the highest of its base's and its runes'. (Told by its stats, a search of every runeword: asked
+    // of every base the runeword planner weighs, again and again, so kept by the item and its stats.)
+    private int RunewordAsk(Item item)
+    {
+        if (_runewordAsk.Count > 2000)
+            _runewordAsk.Clear();
+        return _runewordAsk.GetOrAdd((item.Class, item.Stats), static (_, ask) => ask.Catalog.MadeIn(ask.Item) is { } word ? ask.Catalog.RequiredLevel(word, ask.Item) : 0,
+            (Catalog: _data.RunewordCatalog, Item: item));
+    }
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<(ItemId, StatList), int> _runewordAsk = [];
+
     private DefenseWorth DefenseFor(MainPlayer player)
     {
         _act = Defenses.ActOf(player.Area);

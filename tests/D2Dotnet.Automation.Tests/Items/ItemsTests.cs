@@ -121,6 +121,22 @@ public sealed class ItemsTests
         Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 30, strength: needs), shield));
     }
 
+    // (run3651 18:42:33, 19 December 2026: a Stealth armour put on a Barbarian of level 2, refused by the game.)
+    [GoldenFact]
+    public void A_runeword_asks_for_the_level_of_its_highest_rune()
+    {
+        var gear = Gear();
+        var leaf = Of("cst") with
+        {
+            IsRuneword = true, IsSocketed = true,
+            Stats = new StatList([new Stat(StatId.FireMinDamage, 5), new Stat(StatId.FireMaxDamage, 30), new Stat(StatId.FireSkills, 3, 1),
+                new Stat(StatId.SingleSkill, 3, 36), new Stat(StatId.SingleSkill, 3, 37), new Stat(StatId.SingleSkill, 3, 41),
+                new Stat(StatId.ColdResist, 33), new Stat(StatId.ManaAfterKill, 2), new Stat(StatId.NumSockets, 2), new Stat(StatId.DefensePerLevel, 2)]),
+        };
+        Assert.False(gear.CanWear(Her(CharacterClass.Sorceress, level: 18, strength: 60), leaf));
+        Assert.True(gear.CanWear(Her(CharacterClass.Sorceress, level: 19, strength: 60), leaf));
+    }
+
     // (Live at level 60: a Light Belt of 83 life, two rows, over every belt of four.)
     [GoldenFact]
     public void Two_rows_more_of_potions_are_worth_more_than_sixty_life_on_a_belt()
