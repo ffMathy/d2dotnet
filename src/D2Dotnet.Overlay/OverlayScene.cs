@@ -46,6 +46,9 @@ public sealed class OverlayScene
     /// <summary>The game's panels open now: the cards keep clear of them.</summary>
     public Game.OpenMenus Menus { get; set; }
 
+    /// <summary>How many portraits the game shows at the top left: her mercenary and each kind of her summons.</summary>
+    public int Companions { get; set; }
+
     /// <summary>Where she stands (for the halo round her).</summary>
     public (int X, int Y)? Me { get; set; }
 
@@ -73,7 +76,7 @@ public sealed class OverlayScene
     /// the events' ages.
     /// </summary>
     public bool SameAs(OverlayScene? other) =>
-        other is not null
+        other is not null && Companions == other.Companions
         && Quest == other.Quest && Step == other.Step && Why == other.Why && Tasks.SequenceEqual(other.Tasks) && Rewards == other.Rewards && Equals(Character, other.Character)
         && Equals(Items, other.Items) && Wishes.SequenceEqual(other.Wishes) && Menus == other.Menus
         && Route.SequenceEqual(other.Route) && Teleports.SequenceEqual(other.Teleports) && Targets.SequenceEqual(other.Targets) && Vitals == other.Vitals && Me == other.Me

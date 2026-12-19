@@ -47,6 +47,18 @@ public sealed class OverlayLayoutTests
     internal static (int X, int Y) Her(int width, int height, OpenMenus menus) =>
         (width / 2 + (int)(WorldMarkers.PanelShift(menus) * height * 0.32), (int)(height * 0.46));
 
+    [Fact]
+    public void A_card_keeps_clear_of_every_companion_s_portrait_in_the_game_s_row()
+    {
+        // (A Warlock's Goatman beside her mercenary: the second portrait, 204 units on, was under the character's card,
+        // its name over her strength, 19 December 2026.)
+        var layout = OverlayLayout.Of(new Size(3840, 2160), companions: 2);
+        Rectangle Pixels(Rectangle r) => new((int)(r.X * layout.Scale), (int)(r.Y * layout.Scale), (int)(r.Width * layout.Scale), (int)(r.Height * layout.Scale));
+        Assert.True(Pixels(layout.Portraits).Contains(new Rectangle(46 + 204, 41, 118, 172)));
+        var card = Assert.NotNull(layout.Place(OverlaySide.Left, 300, 100));
+        Assert.False(card.IntersectsWith(layout.Portraits));
+    }
+
     [Theory]
     [MemberData(nameof(Windows))]
     public void No_card_covers_a_part_of_the_game_another_card_or_her(int width, int height, string open)

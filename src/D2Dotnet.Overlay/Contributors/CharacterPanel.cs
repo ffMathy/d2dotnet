@@ -49,6 +49,9 @@ public sealed class CharacterPanel : IOverlayContributor, IDisposable
         var scene = context.Scene;
         scene.Quest = _quest;
         scene.Menus = context.State.Menus;
+        // (The game shows a portrait for her mercenary and one for each kind of her summons, while they live.)
+        scene.Companions = context.State.Monsters.Where(m => (m.IsMercenary || m.IsPet) && m.GetStat(StatId.Life) > 0)
+            .Select(m => m.IsMercenary ? MonsterId.Guard : m.Class).Distinct().Count();
         var me = context.Player;
         var loading = _loads.IsLoading(context.State.Menus.LoadingScreen, me?.Position, context.Now);
         scene.Step = OverlayText.Now(_reporter.Step, context.State.Menus, loading, dead: me?.GetStat(StatId.Life) is <= 0);

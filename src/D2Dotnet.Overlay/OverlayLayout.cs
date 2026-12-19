@@ -39,7 +39,7 @@ internal sealed class OverlayLayout
     private readonly List<Rectangle> _taken = [];
     private readonly Rectangle? _left, _right;
 
-    private OverlayLayout(Size window, OpenMenus menus, Point? her)
+    private OverlayLayout(Size window, OpenMenus menus, Point? her, int companions)
     {
         Window = window;
         // (A window narrower than the game allows still has both edges' cards: each at most 0.34 of the width.)
@@ -53,8 +53,10 @@ internal sealed class OverlayLayout
         var middle = right / 2;
 
         // The game's parts, from its layout files (data/global/ui/layouts/*hd.json), in its 2160-high units.
-        // The mercenary's portrait and those of summoned companions, a column of 120 from (46, 41), 204 apart (hireablespanelhd).
-        Portraits = Part(40, 30, 136, 830);
+        // The mercenary's portrait and those of summoned companions, each 120 wide from (46, 41), 204 apart in a row, the
+        // name under each (hireablespanelhd). (Taken as a column, the second one, a Warlock's Goatman beside her mercenary,
+        // was under the character's card, its name over her strength: 19 December 2026.)
+        Portraits = Part(40, 30, 136 + (204 * (Math.Max(1, companions) - 1)), 830);
         // The name and life of the monster aimed at, and its traits under them (hudmonsterhealthhd): as wide as the name.
         MonsterName = Part(middle - 620, 50, 1240, 135);
         // The life and mana globes, the skills and the belt (hudpanelhd): 2952 wide, its highest part 350 above the bottom.
@@ -111,8 +113,12 @@ internal sealed class OverlayLayout
     /// <summary>Everything the game draws and every card placed so far.</summary>
     public IReadOnlyList<Rectangle> Taken => _taken;
 
-    /// <summary>The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open and her at <paramref name="her"/> (its pixels).</summary>
-    public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? her = null) => new(window, menus, her);
+    /// <summary>
+    /// The layout of a window of <paramref name="window"/> pixels with <paramref name="menus"/> open, her at
+    /// <paramref name="her"/> (its pixels) and the game's portraits of <paramref name="companions"/> (her mercenary and her
+    /// summons) kept clear.
+    /// </summary>
+    public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? her = null, int companions = 1) => new(window, menus, her, companions);
 
     /// <summary>
     /// The card at the top of the window's middle, <paramref name="width"/> wide (at most the window's) and
