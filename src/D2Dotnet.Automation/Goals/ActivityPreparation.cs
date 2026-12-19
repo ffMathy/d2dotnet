@@ -400,7 +400,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
     public void ClearWalkBlocks() => _roles.Grid.GridHere().ClearBlocks();
 
     /// <inheritdoc />
-    public void Screenshot(string reason) => _roles.Screenshots.Screenshot(reason);
+    public void Screenshot(string reason) => _roles.Screenshots.ScreenshotLater(reason);
 
     // Whether the bot's place on the screen was measured in this run (a difficulty's), and whether the run's start out of
     // town was looked at (Prepare): QuestRunner.Run's locals, set again at each difficulty's run.

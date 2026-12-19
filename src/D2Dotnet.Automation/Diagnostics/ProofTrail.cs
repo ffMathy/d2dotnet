@@ -107,7 +107,7 @@ public sealed partial class ProofTrail
     {
         Log(_logger, message);
         if (Folder is null)
-            _screenshots.Screenshot(message);
+            _screenshots.ScreenshotLater(message);
         else
             Proof(message);
     }

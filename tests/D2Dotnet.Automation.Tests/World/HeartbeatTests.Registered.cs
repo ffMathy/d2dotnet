@@ -87,7 +87,8 @@ public sealed partial class HeartbeatTests
         using var owned = provider;
         _ = provider.GetRequiredService<Heartbeat>();
         provider.GetRequiredService<IAutomationEvents>().Publish(new CharacterStuck("Stuck in the Blood Moor for 5 minutes."));
-        Assert.Equal(["Screenshot Stuck in the Blood Moor for 5 minutes."], shots.Calls);
+        // (Taken in the background, in the screenshots' own folder: ScreenshotLater.)
+        Assert.Single(shots.Calls, c => c.StartsWith("Save . ", StringComparison.Ordinal) && c.EndsWith(" Stuck in the Blood Moor for 5 minutes. True", StringComparison.Ordinal));
         Assert.Contains("Stuck in the Blood Moor for 5 minutes.", lines.Logged);
     }
 

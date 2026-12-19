@@ -196,7 +196,8 @@ internal sealed class FakeNavigation : IActMap, IWalkState, IObjectUse, IUnitCli
         return null;
     }
 
-    public string? Save(string folder, string prefix, string reason, bool log) => null;
+    // (A picture in the screenshots' own folder is one asked for on the flow: ScreenshotLater.)
+    public string? Save(string folder, string prefix, string reason, bool log) => folder == Folder ? Screenshot(reason) : null;
 
     public void KeepWithinBudget()
     {

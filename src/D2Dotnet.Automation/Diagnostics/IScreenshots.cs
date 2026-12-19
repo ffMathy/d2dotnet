@@ -44,6 +44,26 @@ public interface IScreenshots
     void Flush();
 }
 
+/// <summary>Pictures taken without holding the caller up.</summary>
+public static class ScreenshotsExtensions
+{
+    /// <summary>
+    /// Saves a picture of the game window in <see cref="IScreenshots.Folder"/>, named after the time and
+    /// <paramref name="reason"/>, taken and written in the background, and logs where: for the bot's own flow, which
+    /// <see cref="IScreenshots.Screenshot"/> holds up for the capture. Returns the path it goes to, or null.
+    /// </summary>
+    /// <param name="screenshots">The screenshots.</param>
+    /// <param name="reason">Why, in a few words (the file's name ends with it).</param>
+    // (The capture shares its lock with the recording of the last seconds, which takes it again at once every quarter second:
+    // a fight's "gave up on" picture held the flow 7.3 s with no heartbeat among Carvers in Tristram, run3659 20:53:34,
+    // 19 December 2026; 0.6 to 0.8 s gaps every fight with Blood Raven before it.)
+    public static string? ScreenshotLater(this IScreenshots screenshots, string reason)
+    {
+        ArgumentNullException.ThrowIfNull(screenshots);
+        return screenshots.Save(screenshots.Folder, $"{DateTime.Now:yyyyMMdd-HHmmss}", reason, log: true);
+    }
+}
+
 /// <summary>
 /// What is laid over a screenshot: the game's own capture leaves the overlay out (stage 69: D2Dotnet.Overlay's
 /// OverlayImageStore implements it with the overlay's last frame).

@@ -215,7 +215,7 @@ public sealed class HiddenWallStuckHandler : IStuckHandler
         Log($"Blocked: teleported over it to {beyond}.");
         if (before >= 2)
         {
-            _screenshots.Screenshot("stuck");
+            _screenshots.ScreenshotLater("stuck");
             throw new NavigationStuckException($"Blocked at {from} on the way to {context.Target} for the third time, though she teleported over it each time.");
         }
         if (before == 1)
@@ -395,7 +395,7 @@ public sealed class GiveUpStuckHandler : IStuckHandler
         ArgumentNullException.ThrowIfNull(context);
         if (context.Failures < MaxFailures)
             return Task.FromResult(StuckResolution.NotMine);
-        _screenshots.Screenshot("stuck");
+        _screenshots.ScreenshotLater("stuck");
         throw new NavigationStuckException($"Stuck at {_player.Player().Position} on the way to {context.Target}.");
     }
 }

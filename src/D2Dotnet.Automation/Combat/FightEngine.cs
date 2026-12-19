@@ -193,7 +193,7 @@ public sealed class FightEngine : IMonsterFight
             // (One that raises the others, not shot at: a few seconds only, she may reach it from the next place.)
             var unreached = session.Attacks == 0 && first is not null && _monsters.IsSummoner(first);
             _blacklist.GiveUp(id, unreached ? TimeSpan.FromSeconds(5) : TimeSpan.FromMinutes(1));
-            _screenshots.Screenshot($"gave up on {name}");
+            _screenshots.ScreenshotLater($"gave up on {name}");
             // (Only after shots that did nothing: no shot at all, a wall between, says nothing of what hurts it. Run 2793: Oblivion
             // Knights and Storm Casters left alone in the Chaos Sanctuary after three times "round the wall", and the clearing
             // before each seal fought none of them.)

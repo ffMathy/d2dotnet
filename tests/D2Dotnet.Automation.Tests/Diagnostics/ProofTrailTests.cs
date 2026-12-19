@@ -54,7 +54,8 @@ public sealed class ProofTrailTests : IDisposable
         trail.Failure("No way to the Den of Evil.");
 
         Assert.Null(trail.Folder);
-        Assert.Equal(["Screenshot No way to the Den of Evil."], shots.Calls);
+        // (Taken in the background, in the screenshots' own folder: ScreenshotLater.)
+        Assert.Single(shots.Calls, c => c.StartsWith("Save . ", StringComparison.Ordinal) && c.EndsWith(" No way to the Den of Evil. True", StringComparison.Ordinal));
     }
 
     [Fact]

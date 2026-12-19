@@ -427,7 +427,8 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         return null;
     }
 
-    string? IScreenshots.Save(string folder, string prefix, string reason, bool log) => null;
+    // (A picture in the screenshots' own folder is one asked for on the flow: ScreenshotLater.)
+    string? IScreenshots.Save(string folder, string prefix, string reason, bool log) => folder == "" ? ((IScreenshots)this).Screenshot(reason) : null;
 
     void IScreenshots.KeepWithinBudget()
     {
