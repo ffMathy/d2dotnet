@@ -203,13 +203,13 @@ public static partial class AutomationServiceCollectionExtensions
 
         // A boss fought until dead: in an act boss's level with a town portal standing first.
         services.TryAddSingleton(sp => new MercenaryBossFight(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(),
-            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Share = sp.Get<LifeShare>() });
+            sp.Get<ICharacterProfileProvider>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<MercenaryBossFight>()) { Steps = sp.Get<StepScope>(), Share = sp.Get<LifeShare>(), Blacklist = sp.Get<TargetBlacklist>() });
         services.TryAddSingleton(sp => new BossFighter(sp.Get<HeartbeatPlayer>(),
         [
             new PortalFirstBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
-                sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>()),
+                sp.Get<ITownPortalHere>(), sp.Get<RetreatOptions>().HitAndRunAreas.ToFrozenSet(), sp.Get<IGameClock>(), sp.Log<PortalFirstBossTactic>(), sp.Get<MercenaryBossFight>()) { Blacklist = sp.Get<TargetBlacklist>() },
             new PlainBossTactic(sp.Get<GameReader>(), sp.Get<MonsterQueries>(), sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<Wolverine.IMessageBus>(), sp.Get<ProofTrail>(),
-                sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>()),
+                sp.Get<IGameClock>(), sp.Log<PlainBossTactic>(), sp.Get<MercenaryBossFight>()) { Blacklist = sp.Get<TargetBlacklist>() },
         ], sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>()) { Steps = sp.Get<StepScope>(), Mercenary = sp.Get<D2Dotnet.Automation.Town.MercenaryService>() });
         services.TryAddRole<IBossFight, BossFighter>();
         return services;

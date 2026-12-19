@@ -134,6 +134,9 @@ public sealed class BossFighter : IBossFight
 /// <summary>Every boss: found, walked up to, fought until dead (Boss.Fight).</summary>
 public sealed class PlainBossTactic : IBossTactic
 {
+    /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
+
     private readonly BossRounds _rounds;
 
     /// <summary>The plain fight of a boss.</summary>
@@ -188,6 +191,9 @@ public sealed class PlainBossTactic : IBossTactic
 /// </summary>
 public sealed class PortalFirstBossTactic : IBossTactic
 {
+    /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get => _rounds.Blacklist; init => _rounds.Blacklist = value; }
+
     private readonly BossRounds _rounds;
     private readonly ITownPortalHere _portals;
     private readonly IReadOnlySet<AreaId> _hitAndRun;
@@ -252,6 +258,11 @@ internal sealed class BossRounds
 
     private const int UnhurtCloseIn = 10;
 
+    // The monsters the fight gave up on (null: none known): not fought again as guards while given up. (Each guard that
+    // gave "no shot", a crowd between, was sent for again at once, up to eight times: Devilkin 514 seven times in a second
+    // at the Countess, run3665 21:27:29, a picture asked each time.)
+    internal TargetBlacklist? Blacklist { get; set; }
+
     private readonly GameReader _reader;
     private readonly MonsterQueries _monsters;
     private readonly HeartbeatPlayer _player;
@@ -309,7 +320,7 @@ internal sealed class BossRounds
             if (endless)
                 return [];
             var me = _player.Player();
-            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || guardFights!.GetValueOrDefault(m.Id) >= 8
+            var guards = PlainBossTactic.GuardsToFight(me.Position, boss, _reader.ReadMonsters(), m => _monsters.IsImmune(me, m) || Blacklist?.GivenUp(m.Id) == true || guardFights!.GetValueOrDefault(m.Id) >= 8
                 || (unhurt.Contains(m.Id) && m.Position.DistanceTo(me.Position) > UnhurtCloseIn), within);
             return guards.Count > 0 && _monsters.IsSummoner(boss) ? [] : guards;
         }

@@ -30,6 +30,9 @@ public sealed class MercenaryBossFight
     /// <summary>What she takes a share of its life with from where she stands (Static Field: no fire immune is immune to it), or none.</summary>
     public LifeShare? Share { get; init; }
 
+    /// <summary>The monsters the fights gave up on: none of them is fought as a guard while given up (null: none known).</summary>
+    public TargetBlacklist? Blacklist { get; init; }
+
     /// <summary>How far from the boss she stays: nearer than <see cref="Close"/> she steps off, beyond <see cref="Far"/> she comes up.</summary>
     public const int Close = 9, Far = 18;
 
@@ -162,7 +165,7 @@ public sealed class MercenaryBossFight
 
                 // What she can hurt about her: hers to fight, so that he is left to the boss.
                 var guards = about.Where(m => m.IsEnemy && !isBoss(m) && m.Position.DistanceTo(me.Position) <= Guards
-                                              && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m)).ToList();
+                                              && fought.GetValueOrDefault(m.Id) < 8 && !_monsters.IsImmune(me, m) && Blacklist?.GivenUp(m.Id) != true).ToList();
                 if (guards.Count > 0 && _selector.Next(me, _grid.GridHere(), guards) is { } guard)
                 {
                     fought[guard.Id] = fought.GetValueOrDefault(guard.Id) + 1;
