@@ -45,7 +45,8 @@ More in [How she plays](docs/explanation/how-she-plays.md).
 
 ![The bot's panels: what she does and why, her skills, and what she carries](docs/images/panels.webp)
 
-The panel shows what she is at as a tree of tasks, up to ten levels deep: the quest at the top, each task inside it a
+A card at the top of the screen's middle, under the name of the monster she aims at, shows what she is at as a tree of
+tasks, up to ten levels deep (it grows downwards only, so the cards on the sides never move with it): the quest at the top, each task inside it a
 step further in (a trip to level, a fight, a reason to turn back), joined by a line drawn down from each to the next,
 and at the tip the step she takes now. A task shows its headline only ("gold to spare", "levelling to 30"), wrapped rather
 than cut off; the whole reason is in the log. Every picture on

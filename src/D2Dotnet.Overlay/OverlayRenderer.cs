@@ -82,6 +82,7 @@ public sealed partial class OverlayRenderer : IDisposable
         var state = g.Save();
         g.ScaleTransform((float)layout.Scale, (float)layout.Scale);
         DrawStrip(g, layout, scene, gold);
+        DrawTasks(g, layout, scene, gold);
         DrawChip(g, layout, scene, gold);
         DrawSkills(g, layout, scene, gold);
         DrawEvents(g, layout, scene);
@@ -112,58 +113,69 @@ public sealed partial class OverlayRenderer : IDisposable
         }
     }
 
-    // The chip: the quest, the step in short, life and mana side by side, then the character's facts one to a line
-    // (level and area, gold, resistances as four coloured figures), each cut short rather than wrapped.
-    private void DrawChip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
+    // The tree of tasks, in a card of its own at the top of the screen's middle, under the name of the monster she aims at
+    // (the game writes it there): the quest, then what she is at, outermost first, each a step further in than the one it is
+    // part of, and the step she takes now at its tip; a task's text wraps (up to three lines) rather than being cut. A line
+    // runs down from each task to the one inside it and turns into it. It grows downwards only, and nothing is placed under it:
+    // in the left card it pushed her life, her facts and the wishes down and up as tasks began and ended (the user, 19 December
+    // 2026: "in the center of the screen vertically aligned to the top, leaving space for what monster is being attacked. That way
+    // it doesn't cause the rest of the UI to jump").
+    private void DrawTasks(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
     {
-        const int pad = 12, width = OverlayLayout.CardWidth;
+        const int pad = 12, width = TasksWidth;
         var quest = OverlayText.Pretty(scene.Quest.Length > 0 ? scene.Quest : "starting");
-        var step = OverlayText.Short(scene.Step);
-        var tasks = Levels(scene.Tasks);
-        var character = scene.Character;
-        IReadOnlyList<string> facts = character?.Facts ?? [];
-        var tree = TreeRows(g, tasks, step, width - 2 * pad);
-        var height = pad + 24 + TreeHeight(tree) + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
-                     + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
-        // (Whole or not at all; the one card that moves aside for a panel of the game's: it says what she does.)
-        if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
-            return;
-        var top = box.Y;
+        var tree = TreeRows(g, Levels(scene.Tasks), OverlayText.Short(scene.Step), width - 2 * pad);
+        var height = pad + 24 + TreeHeight(tree) + pad - 4;
+        var box = layout.PlaceTopMiddle(width, height);
         Panel(g, box, gold);
         using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
-        var y = top + pad - 2;
+        var y = box.Y + pad - 2;
         var inner = width - 2 * pad;
         using (var brush = new SolidBrush(gold))
             g.DrawString(quest, _title, brush, new RectangleF(box.X + pad, y, inner, 24), format);
         y += 24;
+        using var taskBrush = new SolidBrush(Color.FromArgb(225, 200, 180, 130));
+        using var branch = new Pen(Color.FromArgb(170, 200, 160, 90), 1.5f);
+        using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
+        for (var i = 0; i < tree.Count; i++)
         {
-            // The tree of tasks: what she is at, outermost first, each a step further in than the one it is part of, and the
-            // step she takes now at its tip; a task's text wraps (up to three lines) rather than being cut. A line runs down
-            // from each task to the one inside it and turns into it. Its room for three levels is always kept (the panel does
-            // not jump as a task ends and the next begins); a deeper tree grows it.
-            using var taskBrush = new SolidBrush(Color.FromArgb(225, 200, 180, 130));
-            using var branch = new Pen(Color.FromArgb(170, 200, 160, 90), 1.5f);
-            using var wrap = new StringFormat { Trimming = StringTrimming.EllipsisWord };
-            var treeTop = y;
-            for (var i = 0; i < tree.Count; i++)
+            var row = tree[i];
+            var x = box.X + pad + row.Indent;
+            if (i > 0)
             {
-                var row = tree[i];
-                var x = box.X + pad + row.Indent;
-                if (i > 0)
-                {
-                    // Down from the task it is part of, then into this one, at its first line's middle.
-                    var from = box.X + pad + tree[i - 1].Indent + Stem;
-                    var mid = y + row.LineHeight / 2f;
-                    g.DrawLine(branch, from, y - tree[i - 1].Height + tree[i - 1].LineHeight, from, mid);
-                    g.DrawLine(branch, from, mid, x - 3, mid);
-                }
-
-                g.DrawString(row.Text, row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
-                    new RectangleF(x, y, inner - row.Indent, row.Height), wrap);
-                y += row.Height;
+                // Down from the task it is part of, then into this one, at its first line's middle.
+                var from = box.X + pad + tree[i - 1].Indent + Stem;
+                var mid = y + row.LineHeight / 2f;
+                g.DrawLine(branch, from, y - tree[i - 1].Height + tree[i - 1].LineHeight, from, mid);
+                g.DrawLine(branch, from, mid, x - 3, mid);
             }
-            y = treeTop + TreeHeight(tree);
+
+            g.DrawString(row.Text, row.IsStep ? _font : _small, row.IsStep ? Brushes.WhiteSmoke : taskBrush,
+                new RectangleF(x, y, inner - row.Indent, row.Height), wrap);
+            y += row.Height;
         }
+    }
+
+    // The width of the card of the tree of tasks: wider than a side card, so its tasks wrap less.
+    private const int TasksWidth = 560;
+
+    // The chip: life and mana side by side, then the character's facts one to a line (level and area, gold, resistances as
+    // four coloured figures), each cut short rather than wrapped. Its height changes only with what she is (the tasks are in
+    // their own card), so the cards under it stay where they are.
+    private void DrawChip(Graphics g, OverlayLayout layout, OverlayScene scene, Color gold)
+    {
+        const int pad = 12, width = OverlayLayout.CardWidth;
+        var character = scene.Character;
+        IReadOnlyList<string> facts = character?.Facts ?? [];
+        var height = pad + (scene.Vitals is null ? 0 : 24) + facts.Count * 19 + (scene.Rewards.Length > 0 ? 19 : 0) + (character is null ? 0 : 22)
+                     + (character is null ? 0 : 22 + (character.UnspentStats + character.UnspentSkills > 0 ? 19 : 0)) + pad - 4;
+        // (Whole or not at all; the one card that moves aside for a panel of the game's.)
+        if (layout.Place(OverlaySide.Left, height, height, mayMove: true) is not { } box)
+            return;
+        Panel(g, box, gold);
+        using var format = new StringFormat(StringFormatFlags.NoWrap) { Trimming = StringTrimming.EllipsisCharacter };
+        var y = box.Y + pad - 2;
+        var inner = width - 2 * pad;
         if (scene.Vitals is { } v)
         {
             var half = (inner - 10) / 2;

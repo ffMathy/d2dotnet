@@ -115,6 +115,19 @@ internal sealed class OverlayLayout
     public static OverlayLayout Of(Size window, OpenMenus menus = default, Point? her = null) => new(window, menus, her);
 
     /// <summary>
+    /// The card at the top of the window's middle, <paramref name="width"/> wide (at most the window's) and
+    /// <paramref name="height"/> high, under the name of the monster aimed at (<see cref="MonsterName"/>), which the game
+    /// writes there; it is taken, so no other card goes where it grows.
+    /// </summary>
+    public Rectangle PlaceTopMiddle(int width, int height)
+    {
+        width = Math.Min(width, Width - 2 * Gap);
+        var box = new Rectangle((Width - width) / 2, MonsterName.Bottom + Gap, width, height);
+        _taken.Add(box);
+        return box;
+    }
+
+    /// <summary>
     /// The widest stretch of the window's top <paramref name="height"/> units the game leaves free (the strip of quests);
     /// null when none is at least <paramref name="least"/> wide.
     /// </summary>

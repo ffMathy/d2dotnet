@@ -5,6 +5,10 @@ her, the act's quests. The window lets every click through, and the game is not 
 
 ![Lut Gholein with the overlay: the act's quests along the top, what she does and why, her skills and her items](images/town.webp)
 
+What she is at, the quest and its tree of tasks, is a card of its own at the top of the screen's middle, under the name of
+the monster she aims at; her life, her figures and what she is after are on the left, and stay put while tasks begin and end.
+What she is after shows each thing a goal takes once, with how many she has ("3" beside a jewel, not three jewels).
+
 Up close:
 
 ![The overlay's panels: what she does and why, her skills, and what she carries](images/panels.webp)

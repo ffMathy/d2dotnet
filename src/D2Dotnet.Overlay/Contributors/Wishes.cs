@@ -91,8 +91,12 @@ public sealed class Wishes : IOverlayContributor, IItemNotes
         };
     }
 
+    // By kind, one picture with their number: a magic or rare item's name is its own ("Ruby Jewel of Fervor"), and grouped by it the
+    // three jewels kept for crafts stood as three pictures of a white jewel beside the Safety Weapon, read as "a gazillion perfect
+    // diamonds" (the user, 19 December 2026). A unique or set item keeps its own name and picture.
     private IEnumerable<WishPart> Parts(IEnumerable<Item> items) =>
-        items.GroupBy(i => _names.Name(i)).Select(same => new WishPart(same.Key, same.Sum(Count), _art?.Of(same.First())));
+        items.GroupBy(i => i.Quality is ItemQuality.Unique or ItemQuality.Set ? _names.Name(i) : _names.Of(i.Class))
+            .Select(same => new WishPart(same.Key, same.Sum(Count), _art?.Of(same.First())));
 
     private WishPart Part(OpenWish wish) => new(wish.What, wish.Count, PictureOf(wish.What));
 
