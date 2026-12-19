@@ -50,6 +50,7 @@ public sealed class RoleRegistrationTests
         [typeof(IAttackByTarget)] = "a capability of the IAttackStrategy, asked of the one registered",
         [typeof(IHurtShare)] = "a capability of the IHurtCheck, asked of the one registered",
         [typeof(D2Dotnet.Automation.Town.IBeltUse)] = "a capability of the IRestockPlan, asked of the one registered",
+        [typeof(D2Dotnet.Automation.Persistence.ICharacterRespecs)] = "a capability of the IQuestProgressStore, asked of the one registered",
         [typeof(IObjectTouch)] = "a capability of the IObjectUse, asked of the one registered",
         [typeof(IKeysBeside)] = "a capability of the IGameInput, asked of the one registered",
         [typeof(D2Dotnet.Automation.Steps.Commands.ITellsPanel)] = "a marker of a command, for its middleware: implemented by commands, not registered",

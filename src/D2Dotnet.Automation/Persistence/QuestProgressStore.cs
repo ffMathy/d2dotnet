@@ -3,7 +3,8 @@ namespace D2Dotnet.Automation.Persistence;
 /// <summary>
 /// What the game's quest bits do not say and the bot must remember: that a character opened the Cairn Stones (per
 /// difficulty: in Nightmare the stones stayed shut for a key the file said was spent in Normal), and that Akara's
-/// respec of a difficulty was used (one per difficulty, whatever the character, as before).
+/// respec of a difficulty was used (per difficulty; a store that is also an <see cref="ICharacterRespecs"/> keeps it per
+/// character too, and is asked that way).
 /// </summary>
 /// <remarks>
 /// Default <see cref="QuestProgressFileStore"/>, text files in the <see cref="DataFolder"/>. Register one of your
@@ -26,11 +27,28 @@ public interface IQuestProgressStore
 }
 
 /// <summary>
+/// Akara's respec kept per character: a capability of the registered <see cref="IQuestProgressStore"/>, asked of it when it has
+/// it. (Kept per difficulty only, the respec a Sorceress had used in Nightmare put a new Warlock on the plan after it in
+/// Normal: his skill points saved for Miasma Chains, which his level held at 12, three points unspent in Act 4, 19 December
+/// 2026.)
+/// </summary>
+/// <remarks>Default: <see cref="QuestProgressFileStore"/>.</remarks>
+/// <example><code source="../../../docs/samples/Roles/SessionRoles.cs" region="ICharacterRespecs"/></example>
+public interface ICharacterRespecs
+{
+    /// <summary>True once <paramref name="character"/> used Akara's respec of <paramref name="difficulty"/>.</summary>
+    bool RespecUsed(string character, Difficulty difficulty);
+
+    /// <summary>Marks <paramref name="character"/>'s respec of <paramref name="difficulty"/> used, with <paramref name="note"/>.</summary>
+    void MarkRespecUsed(string character, Difficulty difficulty, string note);
+}
+
+/// <summary>
 /// <see cref="IQuestProgressStore"/> in the SampleBot's marker files: <c>cairn-stones-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>
-/// (Quests' Cairn Stones) and <c>respec-used[-&lt;difficulty&gt;].txt</c> (RespecQuest). A marker is there or not;
+/// (Quests' Cairn Stones) and <c>respec-used-&lt;character&gt;[-&lt;difficulty&gt;].txt</c> (RespecQuest). A marker is there or not;
 /// its text is for a person.
 /// </summary>
-public sealed class QuestProgressFileStore(DataFolder folder) : IQuestProgressStore
+public sealed class QuestProgressFileStore(DataFolder folder) : IQuestProgressStore, ICharacterRespecs
 {
     private string StonesFile(string character, Difficulty difficulty) =>
         folder.PathOf(StoreKey.ForCharacterDifficulty("cairn-stones", character, difficulty), ".txt");
@@ -49,4 +67,14 @@ public sealed class QuestProgressFileStore(DataFolder folder) : IQuestProgressSt
 
     /// <inheritdoc/>
     public void MarkRespecUsed(Difficulty difficulty, string note) => DataFolder.WriteAllText(RespecFile(difficulty), note);
+
+    private string RespecFile(string character, Difficulty difficulty) =>
+        folder.PathOf(StoreKey.ForCharacterDifficulty("respec-used", character, difficulty), ".txt");
+
+    /// <inheritdoc/>
+    public bool RespecUsed(string character, Difficulty difficulty) => File.Exists(RespecFile(character, difficulty));
+
+    /// <inheritdoc/>
+    public void MarkRespecUsed(string character, Difficulty difficulty, string note) =>
+        DataFolder.WriteAllText(RespecFile(character, difficulty), note);
 }

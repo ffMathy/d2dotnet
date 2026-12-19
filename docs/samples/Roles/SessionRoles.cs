@@ -99,6 +99,10 @@ internal static class SessionRoles
     public static bool RespecLeft(IQuestProgressStore progress) => !progress.RespecUsed(Difficulty.Normal);
     #endregion
 
+    #region ICharacterRespecs
+    public static bool RespecLeft(ICharacterRespecs respecs, string character) => !respecs.RespecUsed(character, Difficulty.Normal);
+    #endregion
+
     #region ISocketCountStore
     public static int? SocketsOf(ISocketCountStore sockets, string fingerprint) =>
         sockets.TryGet(fingerprint, out var count) ? count : null;

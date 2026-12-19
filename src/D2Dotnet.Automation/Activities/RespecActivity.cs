@@ -34,7 +34,9 @@ public sealed class RespecActivity : QuestActivity
 
     // One per difficulty (Akara's reset after the Den of Evil is the difficulty's own). Normal's was used.
     // (respec-used[-<difficulty>].txt, BotStores.QuestProgress.)
-    private bool Used() => _progress.RespecUsed(Services.Difficulty);
+    // Per character when the store keeps it so (ICharacterRespecs): another character's reset is not hers.
+    private bool Used() => _progress is ICharacterRespecs mine && Services.Player() is { } me
+        ? mine.RespecUsed(me.Name, Services.Difficulty) : _progress.RespecUsed(Services.Difficulty);
 
     /// <inheritdoc/>
     public override QuestId Quest => QuestId.Act1DenOfEvil;
@@ -102,7 +104,11 @@ public sealed class RespecActivity : QuestActivity
         // Talk, Trade, Reset Stat/Skill Points (seen in the game).
         var done = await Services.ChooseOptionByKeysAsync(MonsterId.Akara, Reset, settle: 5, option: 2, cancellationToken: cancellationToken).ConfigureAwait(false);
         await Services.CloseDialogAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-        _progress.MarkRespecUsed(Services.Difficulty, $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}");
+        var note = $"{time.GetLocalNow():yyyy-MM-dd HH:mm:ss} {(done ? "reset" : "not reset")}";
+        if (_progress is ICharacterRespecs mine && Services.Player() is { } me)
+            mine.MarkRespecUsed(me.Name, Services.Difficulty, note);
+        else
+            _progress.MarkRespecUsed(Services.Difficulty, note);
         if (!done)
         {
             Services.Failure("Akara's respec did not reset the points.");

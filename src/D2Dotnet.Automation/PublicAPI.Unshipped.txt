@@ -48,3 +48,8 @@ D2Dotnet.Automation.Session.GameEntry.Characters.init -> void
 D2Dotnet.Automation.Characters.CombatStyle.SwingsWithoutSkills(D2Dotnet.Difficulty? difficulty) -> bool
 D2Dotnet.Automation.Survival.SurvivalContext.SwingsWithoutMana.get -> bool
 D2Dotnet.Automation.Survival.SurvivalContext.SwingsWithoutMana.init -> void
+D2Dotnet.Automation.Persistence.ICharacterRespecs
+D2Dotnet.Automation.Persistence.ICharacterRespecs.MarkRespecUsed(string! character, D2Dotnet.Difficulty difficulty, string! note) -> void
+D2Dotnet.Automation.Persistence.ICharacterRespecs.RespecUsed(string! character, D2Dotnet.Difficulty difficulty) -> bool
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.MarkRespecUsed(string! character, D2Dotnet.Difficulty difficulty, string! note) -> void
+D2Dotnet.Automation.Persistence.QuestProgressFileStore.RespecUsed(string! character, D2Dotnet.Difficulty difficulty) -> bool
