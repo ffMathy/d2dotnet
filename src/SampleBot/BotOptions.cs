@@ -48,6 +48,9 @@ internal sealed class BotOptions
     /// <summary><c>--hell-respec</c>: the Sorceress reset for good to Frozen Orb and Fire Ball at Hell's Den of Evil; kept on from then.</summary>
     public bool HellRespec { get; set; }
 
+    /// <summary><c>--this-difficulty-only</c>: every quest of the difficulty the character plays, then stops, not on to the next difficulty.</summary>
+    public bool ThisDifficultyOnly { get; set; }
+
     /// <summary><c>--character=&lt;name&gt;</c>: plays the offline character of that name (the one played last when not given).</summary>
     public string? Character { get; set; }
 
@@ -62,7 +65,7 @@ internal sealed class BotOptions
 
     // Each flag is its option's name in kebab case (HellRespec: --hell-respec); the valued ones are given as --character=Name.
     private static readonly FrozenDictionary<string, string> Flags = Kebab(nameof(Plan), nameof(SpendPoints), nameof(NewGame), nameof(Screenshot),
-        nameof(Town), nameof(Trail), nameof(QuestLog), nameof(Record), nameof(HellRespec));
+        nameof(Town), nameof(Trail), nameof(QuestLog), nameof(Record), nameof(HellRespec), nameof(ThisDifficultyOnly));
 
     private static readonly FrozenDictionary<string, string> Valued = Kebab(nameof(Character), nameof(NewClass));
 

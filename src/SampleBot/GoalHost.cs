@@ -75,7 +75,7 @@ internal sealed class GoalHost(BotOptions options, IHostApplicationLifetime life
             .AddRunLog(log)
             .AddSingleton(overlayEvents)
             .AddD2Dotnet(game)
-            .AddSampleBot(options.HellRespec).LetThrough(options.Run?.StartsWith("quest ", StringComparison.Ordinal) == true ? options.Run[6..].Trim() : null) // (one asked for: no level gate)
+            .AddSampleBot(options.HellRespec, options.ThisDifficultyOnly).LetThrough(options.Run?.StartsWith("quest ", StringComparison.Ordinal) == true ? options.Run[6..].Trim() : null) // (one asked for: no level gate)
             .AddAttachedGame(attached)
             .AddSingleton(new D2Dotnet.Automation.Session.CharacterChoice(options.Character, options.NewClass))
             .AddGameEntrance()

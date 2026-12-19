@@ -28,7 +28,10 @@ internal static class SampleBotServices
     private const int GoldStartBelow = 1_000, GoldFromLevel = 11;
 
     /// <summary>Adds the library's roles and the SampleBot's choices; the attached game and its data are the caller's.</summary>
-    public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
+    /// <param name="services">Where they are added.</param>
+    /// <param name="hellRespec">The Sorceress's Hell respec to Frozen Orb and Fire Ball.</param>
+    /// <param name="thisDifficultyOnly">Every quest of the difficulty she plays, and then stop, not on to the next one.</param>
+    public static IServiceCollection AddSampleBot(this IServiceCollection services, bool hellRespec = false, bool thisDifficultyOnly = false) => (hellRespec ? services.AddCharacterProfile(Profiles.OrbFireSorceress) : services)
         // Every clock wait on the bot's thread a safe point of its heartbeat (stage 23), so End, a death, an arrival and a
         // stall are noticed during a long wait too, within ClockOptions.BeatEvery.
         .AddSingleton(new ClockOptions { BeatOnWait = true, BeatEvery = TimeSpan.FromMilliseconds(50) }) // (her life looked at every 50 ms in a wait: SurvivalCheck.AtLeastEvery)
@@ -47,7 +50,9 @@ internal static class SampleBotServices
             sp.GetRequiredService<ICountessTargets>(), sp.GetRequiredService<IGameClock>(), BossRuns.CountessForRunewordRunes,
             sp.GetRequiredService<BossRunState>(), new BossRunOptions { MinimumLevel = 12 }, sp.GetService<ILogger<BossRun>>()), a => a is RespecActivity))
         // The run's goal: every quest of the difficulty, with the gold farming and the Countess runs in their places.
-        .AddSingleton(sp => Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))
+        .AddSingleton(sp => thisDifficultyOnly
+            ? Goals.CompleteDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>())
+            : Goals.CompleteEachDifficulty(QuestScope.AllQuests, sp.GetRequiredService<QuestCatalog>(), sp.GetServices<PlacedActivity>()))
         // Everything else: the library's defaults (TryAdd: what is registered above is kept).
         .AddD2Automation()
         // The class profiles (stage 40): the one played chosen by the class read in the game, one scope per game.
