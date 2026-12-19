@@ -170,7 +170,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public bool Refused(UnitId item) => _refusedByMercenary.Contains(item);
 
     /// <summary>The items refused by their unit id forgotten (a new game: its unit ids are other items).</summary>
-    public void ForgetGame() => _refusedByMercenary.Clear();
+    public void ForgetGame()
+    {
+        _refusedByMercenary.Clear();
+        (_enteredAt, _noneFollows, _seenThisGame) = (UtcNow, false, false);
+    }
+
+    // When she came into this game, and whether none was seen following her once the game had time to show him: in the
+    // same game he comes only by a hire or a resurrection, so he is not waited for again. (Run3608, 19 December 2026: the
+    // Warlock, who never hired one, stood 5 s at each visit, two in one game, for one who was never there.)
+    private DateTime _enteredAt = DateTime.MinValue;
+    private bool _noneFollows, _seenThisGame;
 
     // ---- The game scope (stage 39's behaviour commit) ----
 
@@ -372,16 +382,24 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         _funds.Bought(ForHire);
     }
 
-    // Hired, looked at for up to 5 s (true as soon as he is seen).
+    // Hired, looked at until 5 s into the game (true as soon as he is seen): a living one is not read at once in a new game.
     private async Task<bool> HiredSettledAsync(CancellationToken cancellationToken = default)
     {
         // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for his own gold.)
-        if (!await _clock.UntilAsync(Hired, TimeSpan.FromSeconds(State.MercenaryDead == true ? 0 : 5), "TownChores.HiredSettled", cancellationToken).ConfigureAwait(false))
+        // (One seen in this game may be a moment behind her after a portal or a waypoint: waited for in full.)
+        var left = State.MercenaryDead == true || _noneFollows ? TimeSpan.Zero : _seenThisGame ? ShowsWithin : _enteredAt + ShowsWithin - UtcNow;
+        if (!await _clock.UntilAsync(Hired, left < TimeSpan.Zero ? TimeSpan.Zero : left, "TownChores.HiredSettled", cancellationToken).ConfigureAwait(false))
+        {
+            _noneFollows = true;
             return false;
+        }
 
-        State.MercenaryDead = false;
+        (State.MercenaryDead, _noneFollows, _seenThisGame) = (false, false, true);
         return true;
     }
+
+    // How long into a game a mercenary who follows her may still not be read. (A cap: the game tells nothing of one coming.)
+    private static readonly TimeSpan ShowsWithin = TimeSpan.FromSeconds(5);
 
     /// <summary>
     /// The most resurrecting the mercenary can cost: the game's min(int(level * level / 2) * 15, 50,000) at his level,
