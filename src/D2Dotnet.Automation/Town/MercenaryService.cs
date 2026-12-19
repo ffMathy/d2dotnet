@@ -388,11 +388,17 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         // (Known dead: nobody to wait for. It was 5 s standing at every visit of the farming for his own gold.)
         // (One seen in this game may be a moment behind her after a portal or a waypoint: waited for in full.)
         var left = State.MercenaryDead == true || _noneFollows ? TimeSpan.Zero : _seenThisGame ? ShowsWithin : _enteredAt + ShowsWithin - UtcNow;
+        var asked = UtcNow;
         if (!await _clock.UntilAsync(Hired, left < TimeSpan.Zero ? TimeSpan.Zero : left, "TownChores.HiredSettled", cancellationToken).ConfigureAwait(false))
         {
             _noneFollows = true;
             return false;
         }
+
+        // (How long a living one takes to show is the measure of ShowsWithin: one died unseen in the Jail and the town waited
+        // the 5 s in full, run3666 21:39:19-24, 19 December 2026.)
+        if (UtcNow - asked is { TotalMilliseconds: > 100 } late)
+            Log(_logger, $"The mercenary showed {late.TotalMilliseconds:F0} ms after he was looked for ({(UtcNow - _enteredAt).TotalMilliseconds:F0} ms into the game).");
 
         (State.MercenaryDead, _noneFollows, _seenThisGame) = (false, false, true);
         return true;
