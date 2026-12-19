@@ -287,7 +287,7 @@ public sealed class FightEngine : IMonsterFight
                 // ending some forty times in a second, the seals' boss given up (Chaos Sanctuary, run3637, 15:01:03 on
                 // 19 December 2026). Not inside such a fight aside, and at most 5 a fight.
                 if (result.Verdict == TacticVerdict.End && result.Outcome == "another in range" && !aside && detours < 5
-                    && AnotherTarget.Find(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange) is { } other
+                    && AnotherTarget.Find(_monsters, _blacklist, player, monster, _grid.GridHere(), AnotherTarget.Range(Reach?.For(player, monster) ?? RangedPositioning.CastRange)) is { } other
                     && session.Deadline - Now() is { TotalSeconds: >= 1 } left)
                 {
                     detours++;

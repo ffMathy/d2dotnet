@@ -14,6 +14,13 @@ namespace D2Dotnet.Automation.Combat;
 // 63 % to 44 % and out of the game. Three tactics asked it, each its own way: Approach never asked whether it was given up.)
 internal static class AnotherTarget
 {
+    // How near another counts as "in range" at the least: a step or two, for one whose weapon reaches less (every ranged
+    // build reaches further). (A Barbarian's 3 found none of a pack 4 to 6 off: Catacombs, run3667 21:48:48-21:49:00.)
+    private const int StepOrTwo = 6;
+
+    /// <summary>The range another is looked for in, for a fight whose reach is <paramref name="reach"/>.</summary>
+    public static int Range(int reach) => Math.Max(reach, StepOrTwo);
+
     public static Monster? Find(MonsterQueries monsters, TargetBlacklist? blacklist, MainPlayer player, Monster target, MapGrid grid, int range,
         Func<Monster, bool>? also = null) =>
         monsters.Enemies(player.Position, range).FirstOrDefault(m => m.Id != target.Id && blacklist?.GivenUp(m.Id) != true

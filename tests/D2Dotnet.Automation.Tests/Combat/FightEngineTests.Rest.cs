@@ -237,6 +237,20 @@ public sealed partial class FightEngineTests
         Assert.Single(f.Fight.Walks);
     }
 
+    // (run3667 21:48:48-21:49:00, 19 December 2026: a Barbarian walked 12 s after a Dark Shaman that kept away, the pack a
+    // step off unhit, his weapon's reach of 3 finding none of it.)
+    [Fact]
+    public async Task One_who_swings_turns_on_another_a_step_away_before_walking_further()
+    {
+        var f = new Fixture();
+        var tactic = new Approach(f.Monsters, f.Roles.Heart, f.Fight, f.Movement, f.Reporter, 18) { Blacklist = f.Blacklist };
+        var (target, near) = (Foe(1, new Point(130, 100)), Foe(2, new Point(105, 100)));
+        f.World.Monsters.AddRange([target, near]);
+        var context = new FightContext(f.Context(target).Session, f.Roles.Her, target, f.Roles.GridHere) { Reach = 3 };
+        Assert.Equal(TacticResult.End("another in range"), await tactic.TryAsync(context));
+        Assert.Empty(f.Fight.Walks);
+    }
+
     /// <summary>One on its way to her is let come; one that stands is walked to, whatever it is.</summary>
     [Theory]
     [InlineData(MonsterId.UndeadStygianDoll)]
