@@ -392,7 +392,7 @@ public sealed class Act3QuestsTests
         Assert.Equal(
         [
             "To the Pandemonium Fortress through the Hell Gate.", "By the Hell Gate's place: area DuranceOfHateLevel3, loading screen False, gates .",
-            "At the Hell Gate: area PandemoniumFortress, loading screen False, gates .",
+            "At the Hell Gate (attempt 1): area PandemoniumFortress, loading screen False, gates .",
         ], log.Lines);
         bot.ActsBeen.Add(ActId.Act4);
         Assert.True(quest.IsDone(Context));

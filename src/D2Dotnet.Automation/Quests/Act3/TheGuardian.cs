@@ -179,14 +179,27 @@ public sealed class HellGate : QuestActivity
             }
         }
 
-        if (!Through())
-            await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
-        // (The cinematic is waited through only once she went through: with no gate taken, Space was pressed for five minutes.)
-        q.Log($"At the Hell Gate: {Seen()}.");
-        if (!Through())
-            throw new NavigationStuckException("The Hell Gate could not be taken: none open where she stands.");
-        if (!await Services.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false))
-            throw new NavigationStuckException("Could not take the Hell Gate.");
+        // (The loading flag also comes up for a moment at a click or a teleport: taken for the gate, she pressed Space beside it
+        // for five minutes, 19 December 2026. So the wait through the cinematic ends when she has stood in the Durance with
+        // the flag down for 75 frames of the game (3 s), and the gate is clicked again.)
+        for (var attempt = 1; ; attempt++)
+        {
+            if (!Through())
+                await bot.UseObjectAsync(ObjectId.HellGate, until: Through, cancellationToken: cancellationToken).ConfigureAwait(false);
+            q.Log($"At the Hell Gate (attempt {attempt}): {Seen()}.");
+            if (!Through())
+                throw new NavigationStuckException("The Hell Gate could not be taken: none open where she stands.");
+            var stillHere = 0;
+            bool NotTaken() => bot.ReadPlayer() is { Area: AreaId.DuranceOfHateLevel3 } && !Services.ReadMenus().LoadingScreen ? ++stillHere >= 75 : (stillHere = 0) > 0;
+            if (await Services.Acts.Cinematics.WaitThroughCinematicAsync(AreaId.PandemoniumFortress, seconds: 300, done: NotTaken, cancellationToken: cancellationToken).ConfigureAwait(false)
+                && !NotTakenYet())
+                break;
+            if (attempt >= 3)
+                throw new NavigationStuckException("Could not take the Hell Gate.");
+            q.Log("Not through the Hell Gate: the loading flag came and went with her still in the Durance; clicking it again.");
+            bool NotTakenYet() => bot.ReadPlayer() is { Area: AreaId.DuranceOfHateLevel3 } && !Services.ReadMenus().LoadingScreen;
+        }
+
         await bot.WaitForAreaAsync(AreaId.PandemoniumFortress, seconds: 20, cancellationToken: cancellationToken).ConfigureAwait(false);
         bot.Proof("in the Pandemonium Fortress");
     }
