@@ -44,7 +44,14 @@ public sealed class SevenTombs : QuestActivity
         && (status.IsGoalMet()
             // (Tyrael talked to, the quest log saying to talk to Meshif: InProgress4 and 5, 0x0F34 in Nightmare, with no
             // primary goal bit; not taken as done, she left for a new game and fought Duriel again.)
-            || (status & (QuestStatus.InProgress4 | QuestStatus.InProgress5)) == (QuestStatus.InProgress4 | QuestStatus.InProgress5));
+            || (status & (QuestStatus.InProgress4 | QuestStatus.InProgress5)) == (QuestStatus.InProgress4 | QuestStatus.InProgress5)
+            // (Jerhyn talked to after Tyrael: bit 4, which this quest's flags set for that, not for entering an area; the
+            // game's quest log reads "Talk to Meshif." at 0x0034. The Warlock went back to Duriel's lair some 70 times so,
+            // 19 December 2026. kolbot-SoloPlay moves on to Meshif on the same bit: Core/Quest.js, Scripts/duriel.js.)
+            || (status & JerhynTalkedTo) != 0);
+
+    // This quest's bit 4 (the enum's EnterFirstArea, a name that holds for other quests).
+    private const QuestStatus JerhynTalkedTo = QuestStatus.EnterFirstArea;
 
     private void Log(string line) => QuestSteps.Log(Services.Logger, line);
 

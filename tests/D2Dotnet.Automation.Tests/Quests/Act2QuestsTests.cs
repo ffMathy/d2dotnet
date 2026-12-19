@@ -228,8 +228,9 @@ public sealed class Act2QuestsTests
         ], bot.Calls);
         Assert.Equal(
         [
-            "The Seven Tombs: the true tomb is TalRashasTomb3.", "The Horadric Staff is in the orifice.", "Duriel found (life 100%).", "Duriel killed.", "Looted Duriel: nothing lay there.",
-            $"After Tyrael: {QuestStatus.InProgress4 | QuestStatus.InProgress5}.", $"After Jerhyn: {QuestStatus.PrimaryGoalCompleted}.",
+            "The Seven Tombs: the true tomb is TalRashasTomb3.", "The Horadric Staff is in the orifice.", "Duriel found (life 100%); the quest's flags 0x0000.",
+            "Duriel killed.", "Looted Duriel: nothing lay there.", "After Duriel: the quest's flags 0x0000.",
+            $"After Tyrael: {QuestStatus.InProgress4 | QuestStatus.InProgress5} (0x0300); Tyrael not in sight; no portal.", $"After Jerhyn: {QuestStatus.PrimaryGoalCompleted}.",
         ], log.Lines);
         Assert.Equal(["SevenTombsQuest.PlaceStaff"], bot.Clock.Waits.Distinct());
         Assert.True(quest.IsDone(Context));
@@ -321,6 +322,10 @@ public sealed class Act2QuestsTests
     [InlineData(QuestStatus.PrimaryGoalCompleted, true)]
     [InlineData(QuestStatus.RewardPending, true)]
     [InlineData(QuestStatus.UpdateQuestLogCompleted, true)]
+    // (Before Duriel, the canyon and the tomb entered: not done. After Jerhyn, the quest log reading "Talk to Meshif.":
+    // done; the Warlock's flags, 19 December 2026.)
+    [InlineData(QuestStatus.QuestInitiated | QuestStatus.InProgress1, false)]
+    [InlineData(QuestStatus.QuestInitiated | QuestStatus.EnterFirstArea | QuestStatus.InProgress1, true)]
     public void The_Seven_Tombs_are_done_once_the_goal_is_met_or_Tyrael_sends_her_to_Meshif(QuestStatus status, bool done)
     {
         var (bot, services, _) = World(AreaId.LutGholein);
