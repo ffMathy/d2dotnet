@@ -5,3 +5,4 @@ D2Dotnet.Maps.MapGrid.FindTeleportPath(D2Dotnet.Point from, D2Dotnet.Point to, f
 D2Dotnet.Memory.GameReader.ReadSentries() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Screen.Screenshot.Half() -> D2Dotnet.Screen.Screenshot!
 static D2Dotnet.Screen.GameScreen.Capture(nint window, int halvings) -> D2Dotnet.Screen.Screenshot!
+D2Dotnet.Game.Item.IsOwned.get -> bool

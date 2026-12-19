@@ -53,7 +53,7 @@ public sealed partial class RunewordPlanner : ISocketBases
         var larzuk = (_reader.ReadQuests().GetValueOrDefault(QuestId.Act5SiegeOnHarrogath) & QuestStatus.RewardPending) != 0;
         var items = _reader.ReadInventory().Items;
         var gems = items.Any(i => i.Class == ItemId.HoradricCube && i.Location == ItemLocation.Inventory)
-            ? items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
+            ? items.Where(i => i.IsOwned)
                 .Select(i => i.Class).Where(c => SocketRules.Recipes.Any(r => r.Gem == c)).ToHashSet()
             : [];
         (_routes, _routesAt) = ((larzuk, gems), UtcNow);

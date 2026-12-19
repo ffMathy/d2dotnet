@@ -360,7 +360,8 @@ public sealed partial class CraftPlanner
     // (The grades of a colour follow one another, chipped to perfect.)
     private static bool IsColourOf(ItemId gem, ItemId perfect) => gem <= perfect && gem >= perfect - 2;
 
-    private static bool IsOwned(Item item) => item.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash;
+    // (The shared pages counted: 23 jewels lay there, 19 December 2026, while three were wanted and more were picked up.)
+    private static bool IsOwned(Item item) => item.IsOwned;
 
     // The perfect gems of a kind beside the one a base's sockets wait for.
     private int SpareGems(IReadOnlyList<Item> owned, ItemId gem) => owned.Count(i => i.Class == gem) - (_runewords.KeepsGem(gem) ? 1 : 0);

@@ -138,7 +138,7 @@ public sealed partial class CubeUpgrades
         while (made < MaxTransmutes)
         {
             var items = _reader.ReadInventory().Items;
-            var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash)
+            var owned = items.Where(i => i.IsOwned)
                 .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
             var recipe = (SocketBases is { } sockets ? NextForSockets(owned, gem => sockets.KeepsGem(gem) || Crafts?.KeepsGem(gem) == true, skipped) : null) ?? (full ? NextKeeping(owned, rune => Wishes?.Needed(rune) ?? 0, skipped) : null);
             if (recipe is null)

@@ -149,7 +149,7 @@ public sealed partial class LowerDifficultyBases : IActivity
     private bool HasGem(IEnumerable<ItemId> kinds) => kinds.Any(k => _data.Items.Find(k) is { } kind && _data.SocketRules.RecipeFor(kind) is { } recipe && Gems().ContainsKey(recipe.Gem));
 
     private Dictionary<ItemId, int> Gems() => _reader.ReadInventory().Items
-        .Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash && SocketRules.Recipes.Any(r => r.Gem == i.Class))
+        .Where(i => i.IsOwned && SocketRules.Recipes.Any(r => r.Gem == i.Class))
         .GroupBy(i => i.Class).ToDictionary(g => g.Key, g => g.Count());
 
     // The vendors of gear in the towns she has reached (or in any).

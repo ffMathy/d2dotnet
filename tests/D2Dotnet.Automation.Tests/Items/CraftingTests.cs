@@ -343,6 +343,20 @@ public sealed class CraftingTests
 
     private static CraftRecipe Recipe(string name) => Data.CraftRecipes.All.Single(r => r.Name == name);
 
+    [GoldenFact]
+    public void The_jewels_on_the_shared_stash_s_pages_count_as_hers()
+    {
+        // (19 December 2026: 23 jewels lay on the shared pages, uncounted, while three were wanted and more were picked up.)
+        var shared = Enumerable.Range(30, 3).Select(n => Magic("jew", (uint)n) with { Location = ItemLocation.SharedStash }).ToList();
+        var carried = Magic("jew", 40);
+        var bank = new Bank([Cube, Worn("amu", 60), Rune(ItemId.RalRune, 41), Magic("amu", 20), .. shared, carried]);
+        var wishes = bank.Get<IWishList>();
+        Weighed(bank);
+        wishes.Refresh();
+        Assert.Equal(3, shared.Count(j => wishes.For(j)?.Kind == WishKind.Craft));
+        Assert.Null(wishes.For(carried));
+    }
+
     private static Item Of(string code, uint id)
     {
         var info = Data.FindItem(code)!;

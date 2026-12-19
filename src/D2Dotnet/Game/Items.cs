@@ -238,6 +238,12 @@ public sealed record Item
     /// <summary>A healing, mana or rejuvenation potion.</summary>
     public bool IsPotion => IsHealingPotion || IsManaPotion || IsRejuvenationPotion;
 
+    /// <summary>
+    /// True for what she has to use: in her bag, her own stash or its stacks, or on the shared stash's pages (offline, all
+    /// of the account's characters reach those). Not what she wears, her belt, a shop's or the ground's.
+    /// </summary>
+    public bool IsOwned => Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.StackedStash or ItemLocation.SharedStash;
+
     /// <summary>A quest item: item type <c>ques</c>, or the <c>quest</c> column set (the Staff of Kings is a staff).</summary>
     public bool IsQuestItem => IsType(ItemTypeCode.Quest) || Info is { IsQuest: true };
 
