@@ -64,15 +64,14 @@ public sealed class PerilWatch
         return FallOf(player, now) ?? (threat?.Invoke() == true ? "monsters that are a danger came near" : null);
     }
 
-    // Her life lost within the window, when that is the share that breaks such an action off.
+    // Her life lost within the window, when that is the share that breaks such an action off. (In percent, as the history
+    // keeps it: her points against its percents read a Warlock of 59 life at full health as falling by 35, and broke off
+    // every pick-up of gold and potions she needed, run3608 19 December 2026; with a Sorceress's 1,000 life it never fired.)
     private string? FallOf(MainPlayer player, DateTime now)
     {
-        var max = player.GetStat(StatId.MaxLife) ?? 0;
-        var life = player.GetStat(StatId.Life) ?? 0;
-        if (max <= 0)
+        if (player.LifePercent is not { } life)
             return null;
-        var highest = _vitals.HighestWithin(now, _options.Window, life);
-        var lost = highest - life;
-        return lost >= max * _options.Fall ? $"her life fell by {lost} ({100.0 * lost / max:F0}%) in {_options.Window.TotalSeconds:0.#} s" : null;
+        var lost = _vitals.HighestWithin(now, _options.Window, life) - life;
+        return lost >= 100 * _options.Fall ? $"her life fell by {lost}% in {_options.Window.TotalSeconds:0.#} s" : null;
     }
 }
