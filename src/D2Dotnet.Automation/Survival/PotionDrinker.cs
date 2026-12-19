@@ -30,6 +30,20 @@ public sealed class PotionDrinker
     // The potions drunk within the last half minute (the longest work 10 s, and one after another they follow on).
     private static readonly TimeSpan DrunkKept = TimeSpan.FromSeconds(30);
     private readonly Queue<PotionDrunk> _drunk = new();
+    private int _healingDrunk, _manaDrunk;
+
+    /// <summary>
+    /// The healing and mana potions drunk from the belt since the bot started: what she really drank, which the belt does not
+    /// tell once it has been refilled from the bag on the way.
+    /// </summary>
+    public (int Healing, int Mana) DrunkFromBelt
+    {
+        get
+        {
+            lock (_drunk)
+                return (_healingDrunk, _manaDrunk);
+        }
+    }
 
     /// <summary>A drinker pressing the belt's keys through <paramref name="input"/> and clicking the inventory through <paramref name="ui"/>.</summary>
     /// <param name="reader">Reads the belt and the inventory.</param>
@@ -193,6 +207,10 @@ public sealed class PotionDrinker
         lock (_drunk)
         {
             _drunk.Enqueue(new PotionDrunk(potion.Class, now));
+            if (potion.IsHealingPotion)
+                _healingDrunk++;
+            else if (potion.IsManaPotion)
+                _manaDrunk++;
             while (now - _drunk.Peek().At > DrunkKept)
                 _drunk.Dequeue();
         }

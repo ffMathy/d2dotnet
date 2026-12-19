@@ -122,6 +122,40 @@ public sealed class TownServicesTests
         Assert.Equal("Healing Healing Mana Mana", string.Join(" ", plan.BeltLayout()));
     }
 
+    /// <summary>
+    /// What she drank, not how full the belt comes back, says which kind gives a column to rejuvenations: a belt refilled
+    /// from the bag on the way comes back full of mana after a trip of drinking it (run3644, 17:09 to 17:13: a Warlock with one
+    /// column of mana at 1 to 7 % mana through the Ancients' Way).
+    /// </summary>
+    [Theory]
+    [InlineData(CharacterClass.Warlock)]
+    [InlineData(CharacterClass.Sorceress)]
+    public void The_rejuvenation_column_is_taken_from_what_she_drank_less_of_not_what_came_back_fuller(CharacterClass characterClass)
+    {
+        var scene = new Steps.PanelScene();
+        scene.Game.Player = scene.Game.Player! with { Class = characterClass };
+        var keys = new KeyBindings { UseBelt = [.. Enumerable.Range(0x31, 4).Select(k => new KeyBinding(new Key((byte)k, 0), default))] };
+        var drinker = new PotionDrinker(scene.Game.Reader, scene.Input, () => keys, scene.Clock,
+            new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui);
+        var (plain, game, legacy) = Plan(characterClass, AreaId.Harrogath);
+        var plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Drinker = drinker };
+        game.Inventory = game.Inventory with { Items = [Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0)] };
+        for (var i = 0; i < 6; i++)
+            drinker.DrinkFromBelt(InBelt(ItemId.GreaterManaPotion, ItemTypeCode.ManaPotion, 3));
+        var rows = new Belt { Equipped = ItemId.Belt }.Rows;
+        // The belt comes back full of both: refilled from the bag on the way.
+        var full = new Belt
+        {
+            Equipped = ItemId.Belt,
+            Items = [.. Enumerable.Range(0, rows * 4).Select(s => s % 4 < 2
+                ? InBelt(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, s) : InBelt(ItemId.GreaterManaPotion, ItemTypeCode.ManaPotion, s))],
+        };
+        plan.Observe(full);
+        Assert.Equal(PotionType.Healing, plan.LessDrunk);
+        Assert.Equal(2, plan.BeltLayout().Count(t => t == PotionType.Mana));
+        Assert.Null(plain.LessDrunk);
+    }
+
     private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
 
     [Fact]

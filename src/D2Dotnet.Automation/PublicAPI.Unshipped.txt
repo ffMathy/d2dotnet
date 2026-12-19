@@ -61,3 +61,6 @@ static D2Dotnet.Automation.Town.ProfileRestockPlan.WithRejuvenations(System.Coll
 D2Dotnet.Automation.Steps.IKeyHold
 D2Dotnet.Automation.Steps.IKeyHold.HoldKey(int virtualKey, System.TimeSpan length) -> void
 D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldKey(int virtualKey, System.TimeSpan length) -> void
+D2Dotnet.Automation.Survival.PotionDrinker.DrunkFromBelt.get -> (int Healing, int Mana)
+D2Dotnet.Automation.Town.ProfileRestockPlan.Drinker.get -> D2Dotnet.Automation.Survival.PotionDrinker?
+D2Dotnet.Automation.Town.ProfileRestockPlan.Drinker.init -> void

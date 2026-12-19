@@ -119,10 +119,11 @@ him potions from her belt when his life falls: he is looked after at every wait,
   still live to leave the game from where she lands: lower than that, she leaves the game at once. Out of potions she
   teleports clear all the same: leaving would bring the whole level back. When only a poison's seconds still to come
   would bring her down, she goes to town by portal to be cured instead of leaving: what she killed stays dead.
-- **A belt shared by what she drinks**: when her mana columns come back to town untouched while her healing ran out, one
-  of them holds healing potions from then on (one mana column always stays); when she comes back short of mana, it holds
-  mana again. A column for rejuvenation potions is taken from the kind more of which came back last time, so a caster
-  whose mana runs dry keeps both her mana columns.
+- **A belt shared by what she drinks**: the potions she drinks between two visits to town are counted by kind (the belt
+  alone would not tell, as it is topped up from the bag on the way). When she drank no mana while her healing ran out, one
+  of her mana columns holds healing potions from then on (one mana column always stays); when she drinks most of her mana,
+  it holds mana again. A column for rejuvenation potions is taken from the kind she drank less of, so a caster whose mana
+  runs dry keeps both her mana columns.
 - **Out of mana, her weapon**: with no skill she can pay for, a caster swings her staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal she fights on so, and waits for her mana only past Normal, where a swing
   of hers does too little; there she waits only with nothing near.

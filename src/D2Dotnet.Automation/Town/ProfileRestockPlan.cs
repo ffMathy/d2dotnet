@@ -186,6 +186,15 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// </summary>
     public int ManaColumnsSpared { get; private set; }
 
+    /// <summary>
+    /// The potions she drank, counted by the drinker: what <see cref="Observe"/> learns from, where set; else the belt as it
+    /// comes back, which a refill from the bag on the way leaves fuller than what she drank.
+    /// </summary>
+    public PotionDrinker? Drinker { get; init; }
+
+    // The drinker's count at the last visit.
+    private (int Healing, int Mana) _drunkBefore;
+
     private BeltLayout Spared(BeltLayout belt) => ManaColumnsSpared == 0 ? belt
         : belt with { HealingColumns = belt.HealingColumns + ManaColumnsSpared, ManaColumns = belt.ManaColumns - ManaColumnsSpared };
 
@@ -202,7 +211,19 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         ArgumentNullException.ThrowIfNull(belt);
         var layout = BeltLayout();
         int manaPlanned = layout.Count(t => t == PotionType.Mana) * belt.Rows, healingPlanned = layout.Count(t => t == PotionType.Healing) * belt.Rows;
-        int mana = belt.Items.Count(i => i.IsManaPotion), healing = belt.Items.Count(i => i.IsHealingPotion);
+        // What came back of each kind: what was drunk since the last visit, by the drinker's count, where there is one. (The
+        // belt alone tells it wrong once refilled from the bag on the way: a Warlock's mana column came back full after a
+        // trip of drinking mana, his rejuvenations took it, and he fought the Ancients' Way at 1 to 7 % mana with one column
+        // of four, run3644, 17:09 to 17:13 on 19 December 2026.)
+        int mana, healing;
+        if (Drinker?.DrunkFromBelt is (int healingDrunk, int manaDrunk))
+        {
+            (int h, int m) = (healingDrunk - _drunkBefore.Healing, manaDrunk - _drunkBefore.Mana);
+            _drunkBefore = (healingDrunk, manaDrunk);
+            (mana, healing) = (Math.Max(0, manaPlanned - m), Math.Max(0, healingPlanned - h));
+        }
+        else
+            (mana, healing) = (belt.Items.Count(i => i.IsManaPotion), belt.Items.Count(i => i.IsHealingPotion));
         // (The kind more of which came back is the one a rejuvenation column is taken from.)
         if (manaPlanned > 0 && healingPlanned > 0 && mana * healingPlanned != healing * manaPlanned)
             LessDrunk = mana * healingPlanned > healing * manaPlanned ? PotionType.Mana : PotionType.Healing;

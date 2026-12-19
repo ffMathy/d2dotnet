@@ -76,6 +76,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             SocketBases = sp.Get<ISocketBases>(),
             DrunkLately = () => sp.Get<PotionDrinker>().RejuvenationsDrunkLately(DateTime.UtcNow),
+            Drinker = sp.Get<PotionDrinker>(),
         });
         services.TryAddSingleton(sp => new RestockService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<IRestockPlan>(), sp.Get<ITransmuter>(), sp.Get<IMessageBus>(),
             sp.Get<TownServiceRoles>(), sp.Log<RestockService>()) { SocketBases = sp.Get<ISocketBases>() });
