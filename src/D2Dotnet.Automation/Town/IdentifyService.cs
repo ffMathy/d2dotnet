@@ -140,7 +140,10 @@ public sealed partial class IdentifyService
             }
 
             // The click picked the item up instead (identifying had not started): put it back.
-            _roles.Proof.Failure($"Could not identify {item.Class}.");
+            // (Why, to find the cause: the item picked up, or neither click taken; the tome's count before and now.)
+            var tomeNow = Carried().FirstOrDefault(i => i.Id == tome.Id)?.GetStat(StatId.Quantity);
+            _roles.Proof.Failure($"Could not identify {item.Class}: {(OnCursor() is { } held ? $"the {held.Class} on the cursor" : "nothing on the cursor")}, "
+                + $"the {tome.Class} at {tome.GetStat(StatId.Quantity)} before and {tomeNow?.ToString() ?? "gone"} now.");
             if (OnCursor()?.Id == item.Id)
             {
                 ui.ClickRightPanel(_inventory.CentreOf(item));
