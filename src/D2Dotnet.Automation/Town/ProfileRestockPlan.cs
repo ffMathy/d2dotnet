@@ -171,13 +171,13 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// (Stage 42: the columns are her profile's <see cref="CharacterProfile.Belt"/>: a caster's two healing and two mana,
     /// the others' three and one, as before.)
     /// </summary>
-    /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations"/>).</remarks>
+    /// <remarks>With a rejuvenation carried a column is theirs (<see cref="WithRejuvenations(IReadOnlyList{PotionType}, PotionType?)"/>).</remarks>
     public PotionType[] BeltLayout()
     {
         var layout = LayoutOf(Spared(Profile().Belt), Thawings() > 0 ? PotionType.Thawing : Antidotes() > 2 ? PotionType.Antidote : null);
         // (Not for one still to be made: the potions bought for the cube went into the empty column, and none was made. With the
         // belt full they go to the inventory; the column is emptied once there is a rejuvenation for it.)
-        return RejuvenationsCarried() > 0 ? WithRejuvenations(layout) : layout;
+        return RejuvenationsCarried() > 0 ? WithRejuvenations(layout, LessDrunk) : layout;
     }
 
     /// <summary>
@@ -203,6 +203,9 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         var layout = BeltLayout();
         int manaPlanned = layout.Count(t => t == PotionType.Mana) * belt.Rows, healingPlanned = layout.Count(t => t == PotionType.Healing) * belt.Rows;
         int mana = belt.Items.Count(i => i.IsManaPotion), healing = belt.Items.Count(i => i.IsHealingPotion);
+        // (The kind more of which came back is the one a rejuvenation column is taken from.)
+        if (manaPlanned > 0 && healingPlanned > 0 && mana * healingPlanned != healing * manaPlanned)
+            LessDrunk = mana * healingPlanned > healing * manaPlanned ? PotionType.Mana : PotionType.Healing;
         if (manaPlanned > 0 && mana >= manaPlanned && healing * 2 <= healingPlanned && ManaColumnsSpared < Profile().Belt.ManaColumns - 1)
         {
             ManaColumnsSpared++;
@@ -224,16 +227,33 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     /// in the Chaos Sanctuary (run2732). As it is when no kind has two.
     /// </summary>
     /// <param name="layout">The four columns.</param>
-    public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout)
+    public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout) => WithRejuvenations(layout, null);
+
+    /// <summary>
+    /// The layout with a column for rejuvenation potions, taken from <paramref name="lessDrunk"/> when it has two columns or
+    /// more (the kind more of which came back to town last time), else as <see cref="WithRejuvenations(IReadOnlyList{PotionType})"/>.
+    /// </summary>
+    // (Mana's column given up on a tie left a Warlock one column of mana in the Chaos Sanctuary: four potions gone by 15:32,
+    // then a minute at 0 to 5 % mana with no shot, and out of the game, run3638, 19 December 2026. What she drinks decides.)
+    public static PotionType[] WithRejuvenations(IReadOnlyList<PotionType> layout, PotionType? lessDrunk)
     {
         ArgumentNullException.ThrowIfNull(layout);
         var columns = layout.ToArray();
         int healing = columns.Count(t => t == PotionType.Healing), mana = columns.Count(t => t == PotionType.Mana);
         if (columns.Contains(PotionType.Rejuvenation) || Math.Max(healing, mana) < 2)
             return columns;
-        columns[Array.LastIndexOf(columns, healing > mana ? PotionType.Healing : PotionType.Mana)] = PotionType.Rejuvenation;
+        var from = lessDrunk is PotionType.Healing && healing >= 2 ? PotionType.Healing
+            : lessDrunk is PotionType.Mana && mana >= 2 ? PotionType.Mana
+            : healing > mana ? PotionType.Healing : PotionType.Mana;
+        columns[Array.LastIndexOf(columns, from)] = PotionType.Rejuvenation;
         return columns;
     }
+
+    /// <summary>
+    /// The potion kind more of which came back to town in the belt last time, its share of its columns (<see cref="Observe"/>);
+    /// null until a trip has shown one. The process's, as <see cref="ManaColumnsSpared"/>.
+    /// </summary>
+    public PotionType? LessDrunk { get; private set; }
 
     /// <summary>
     /// The belt's four columns of <paramref name="belt"/>, with <paramref name="special"/> (antidotes, thawing potions)

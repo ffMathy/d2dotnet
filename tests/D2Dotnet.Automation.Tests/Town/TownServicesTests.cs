@@ -251,6 +251,14 @@ public sealed class TownServicesTests
             ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Antidote]));
         Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana],
             ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana]));
+        // The kind she drank less of gives its column: a caster whose mana ran dry keeps both mana columns.
+        Assert.Equal([PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana, PotionType.Mana],
+            ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], PotionType.Healing));
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Rejuvenation],
+            ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], PotionType.Mana));
+        // (One column of a kind is never given.)
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Rejuvenation, PotionType.Mana],
+            ProfileRestockPlan.WithRejuvenations([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana], PotionType.Mana));
         // The carried gem before a stacked one, a chipped one before a standard one.
         Item[] gems = [Carried(ItemId.Ruby, "gem2", 0, 0), Carried(ItemId.ChippedRuby, "gem0", 1, 0) with { Location = ItemLocation.StackedStash }, Carried(ItemId.ChippedTopaz, "gem0", 2, 0)];
         Assert.Equal([ItemId.ChippedTopaz, ItemId.Ruby, ItemId.ChippedRuby], ProfileRestockPlan.RejuvenationGems(gems, null).Select(g => g.Class));
