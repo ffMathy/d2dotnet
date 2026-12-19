@@ -211,7 +211,10 @@ public sealed partial class GoalRunner
 
                 if (_preparation.Level() < wanted)
                 {
-                    using (_reporter.Because(((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first"))
+                    // (Told in the log too: "Level 8: levelling to 10 in Tristram" stood there with no why, run3659 20:48:03.)
+                    var why = ((_levels as IWaitReason)?.Why(activity) ?? $"level {_preparation.Level()} is below the {wanted} wanted for {activity.Title}") + ": levelling first";
+                    Log(_logger, $"{activity.Title}: {why}.");
+                    using (_reporter.Because(why))
                         await Steps.RunAsync(async ct =>
                         {
                             await Steps.MarkAsync($"levelling to {wanted}", ct).ConfigureAwait(false);
