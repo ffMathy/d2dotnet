@@ -35,6 +35,9 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
             var lastTick = DateTime.UtcNow;
             var waits = new List<ClockWait>();
             var inputsAtStart = 0;
+            // (Whether the game showed its loading screen in the stretch: her area changes early under it, so the area alone
+            // missed most loads, "Idle 1062 ms ... clicking the way into Den of Evil" over a 1029 ms loading screen, run3611.)
+            var loaded = false;
             var totals = new IdleTotals();
             while (!stopping.IsCancellationRequested)
             {
@@ -56,6 +59,14 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                 {
                     if (since is null)
                         (since, inTown, areaAtStart, inputsAtStart) = (DateTime.UtcNow, player.Area.IsTown(), player.Area, inputs.Count);
+                    try
+                    {
+                        loaded |= reader.ReadMenus().LoadingScreen;
+                    }
+                    catch (Exception error) when (error is not AutomationInterruptedException)
+                    {
+                    }
+
                     var step = reporter.Step;
                     if (steps.Count == 0 || steps[^1] != step)
                         steps.Add(step);
@@ -72,16 +83,17 @@ public sealed class IdleMonitor(GameReader reader, IActivityReporter reporter, I
                 if (since is { } start && (DateTime.UtcNow - start).TotalMilliseconds > 100)
                 {
                     // (In town, safe: shop and stash dialogs stand still by nature; marked apart from the field's idling.)
-                    log.Write($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
+                    log.Write($"Idle {(DateTime.UtcNow - start).TotalMilliseconds:F0} ms{(loaded || player is { } now && now.Area != areaAtStart ? " across a load" : inTown ? " in town" : "")}: stopped {steps[0]}{(steps.Count > 1 ? $" / then {string.Join(" / ", steps.Skip(1).TakeLast(2))}" : "")}"
                         + IdleWaits(waits)
                         + MostOfIt(stepTimes, steps.Count)
                         + $" [{inputs.Count - inputsAtStart} inputs in it{(inputs.Count > inputsAtStart ? $", the first {(inputs.LastAt - start).TotalMilliseconds:F0} ms in at the latest" : "")}].");
-                    totals.Add(player is { } then && then.Area != areaAtStart ? "a load" : MostWaitedFor(waits), DateTime.UtcNow - start, DateTime.UtcNow);
+                    totals.Add(loaded || player is { } then && then.Area != areaAtStart ? "a load" : MostWaitedFor(waits), DateTime.UtcNow - start, DateTime.UtcNow);
                     if (totals.Line(DateTime.UtcNow) is { } line)
                         log.Write(line);
                 }
 
                 since = null;
+                loaded = false;
                 steps.Clear();
                 stepTimes.Clear();
                 waits.Clear();
