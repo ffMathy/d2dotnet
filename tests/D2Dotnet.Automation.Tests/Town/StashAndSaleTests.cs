@@ -94,8 +94,9 @@ public sealed class StashAndSaleTests
             .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
         await bank.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Stash, bank.Where(CarriedItem));
-        var sold = Assert.Single(bank.Get<StashService>().ToSell);
-        Assert.NotEqual(CarriedItem, sold);
+        // (One cap makes way for it, and three more go to keep room to park in.)
+        Assert.Equal(4, bank.Get<StashService>().ToSell.Count);
+        Assert.DoesNotContain(CarriedItem, bank.Get<StashService>().ToSell);
     }
 
     /// <summary>Her Leaf staff, off for a dagger and a shield, was sold at the same visit (14 December 2026, run 2684).</summary>
@@ -139,7 +140,21 @@ public sealed class StashAndSaleTests
         await full.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Inventory, full.Where(CarriedItem));
         Assert.False(full.Get<FormerGear>().Holds(staff));
-        Assert.Empty(full.Get<StashService>().ToSell);
+        // (Of the stash full of caps of no use, three go to keep room to park in; not the staff.)
+        Assert.DoesNotContain(CarriedItem, full.Get<StashService>().ToSell);
+    }
+
+    [GoldenFact]
+    public async Task A_stash_full_of_treasures_of_no_use_lets_the_least_go_to_keep_room_to_park_in()
+    {
+        // (Run3602, 19 December 2026: every page full, nothing could be parked, and no rejuvenation was made in the cube.)
+        var bank = new Bank([.. Full(ItemLocation.Stash, 0), .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        await bank.Get<StashService>().StoreTreasuresAsync();
+        var going = bank.Get<StashService>().ToSell;
+        // Three caps of four cells for the nine kept free, from her own page only: the shared pages are not hers to judge.
+        Assert.Equal(3, going.Count);
+        Assert.All(going, id => Assert.InRange(id.Value, 1000u, 1099u));
+        Assert.All(going, id => Assert.Equal(ItemLocation.Inventory, bank.Where(id)));
     }
 
     [GoldenFact]

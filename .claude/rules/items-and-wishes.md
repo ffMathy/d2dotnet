@@ -18,7 +18,9 @@ paths:
   (over the sizes she really finds, `find-sizes.csv`) and finds the fewest moves that make room; `ItemMover` clicks them.
   `StashService` fills every page before laying one out anew, and lays every page out anew before something neither the
   wish list nor `IOutfits.Keeps` wants makes way for a better find; with stash and bag full, a better treasure trades places
-  with the worse one in the stash, and the worse is sold. A town visit leaves her with charms, the cube, tomes and keys,
+  with the worse one in the stash, and the worse is sold. The stash keeps `StashService.ParkingReserve` cells free for
+  parking (the cube's rejuvenations); a treasure of no use never takes them, and while they are not free the least such
+  treasures on her own page are sold (run3602: every page full, no rejuvenation, driven from Terror's End again and again). A town visit leaves her with charms, the cube, tomes and keys,
   the restock plan's potions and what a quest's reward waits for.
 - **Crafting** (the Horadric Cube's orange items, for her and the mercenary): recipes and affixes from the game's tables
   (`CraftRecipes`, `AffixTables`); `CraftPlanner` rolls every recipe she has a spare rune for in every base she or he can wear

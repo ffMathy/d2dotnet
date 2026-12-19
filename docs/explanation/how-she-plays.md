@@ -149,6 +149,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **A full stash trades places**: with every page full, a better unique or set item takes the place of the worst one nobody
   wants, which is sold; when the bag has no room to take that one out first, she lays the better one on it, the game
   hands it up, and it goes into the bag where the better one lay.
+- **Room kept to park in**: the stash keeps nine cells free, for what she parks to make room in her bag (the potions
+  and gem of the cube's rejuvenations). A unique or set item of no use to her never takes them; while they are not free,
+  the ones of no use worth least on her own page are taken out and sold at that visit.
 - **Charms leave room**: she carries the best charms for her class, but only as many as still leave a 4 by 4 block of
   the bag free for loot, keys and tomes; a weaker one is sold at the next visit.
 - **Event pieces in the stash**: the Pandemonium keys, organs, essences and token, the Standard of Heroes and the like

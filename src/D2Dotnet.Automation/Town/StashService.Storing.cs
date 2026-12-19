@@ -22,6 +22,7 @@ public sealed partial class StashService
     internal async Task StoreTreasuresAsync(CancellationToken cancellationToken = default)
     {
         await StoreAsync(bases: false, new HashSet<UnitId>(), also: null, cancellationToken).ConfigureAwait(false);
+        await KeepParkingRoomAsync(cancellationToken).ConfigureAwait(false);
         // (What was parked for a swap is carried again once what came off is stored.)
         await ReturnParkedAsync(cancellationToken).ConfigureAwait(false);
     }
@@ -105,7 +106,12 @@ public sealed partial class StashService
     {
         // (Runes are looked for in her own stash: no page others put their own on.)
         var shared = LibraryStashPanel.StackTab(item) is null;
-        if (RoomFor(item, shared) is not { } room)
+        var found = RoomFor(item, shared);
+        // (A treasure of no use to her takes no cell of the room kept for parking: the stash stays as full as before, a
+        // worse one making way or this one sold.)
+        if (found is not null && IsUnwanted(item) && _items.IsTreasure(item) && FreeCells() - Cells(item) < ParkingReserve)
+            found = null;
+        if (found is not { } room)
         {
             // (No treasure makes way for what she wore before, for a base or for gear she cannot wear yet.)
             if (!_items.IsTreasure(item) && !IsWantedGear(item))
@@ -217,6 +223,48 @@ public sealed partial class StashService
         ShowAsync(page == 0 ? LibraryStashPanel.PersonalTab : LibraryStashPanel.SharedTab, page, cancellationToken);
 
     private static string PageName(int page) => page == 0 ? "in her own stash" : $"on page {page} of the shared stash";
+
+    /// <summary>
+    /// The cells kept free in the stash, all its pages together, for what is parked to make room in the bag
+    /// (<see cref="ParkForAsync"/>): the cube's rejuvenations bring three healing and three mana potions and a gem in at
+    /// once, and a large charm's room beside them. (Run3602, 19 December 2026: every page full of uniques and sets of no use
+    /// to her, "No room in the stash to park the Grand Charm", no rejuvenation made, and she was driven from Terror's End to
+    /// town again and again.)
+    /// </summary>
+    internal const int ParkingReserve = 9;
+
+    // Free cells on every page she reaches (her own and the shared ones).
+    private int FreeCells()
+    {
+        var inventory = _reader.ReadInventory();
+        return Enumerable.Range(0, inventory.SharedStashPages + 1).Sum(p => ItemGrid.Stash(OnPage(p, inventory)).FreeCells);
+    }
+
+    // While the stash has less than ParkingReserve free, the treasures of no use to her on her own page that are worth least
+    // for their cells taken out, to be sold in this visit. (What others of the account put on the shared pages is not hers.)
+    private async Task KeepParkingRoomAsync(CancellationToken cancellationToken)
+    {
+        var free = FreeCells();
+        if (free >= ParkingReserve)
+            return;
+        var player = _roles.Player.Player();
+        var going = new List<Item>();
+        foreach (var item in OnPage(0).Where(s => _items.IsTreasure(s) && !s.IsQuestItem && !s.IsRuneword && IsUnwanted(s))
+                     .OrderBy(s => Worth(s, player) / Cells(s)))
+        {
+            if (free >= ParkingReserve)
+                break;
+            going.Add(item);
+            free += Cells(item);
+        }
+
+        if (going.Count == 0)
+            return;
+        Log(_logger, $"The stash keeps {ParkingReserve} cells free to park in: the {string.Join(" and the ", going.Select(WantedGuard.NameOf))}, of no use to her and worth least, taken out to be sold.");
+        await TakeAsync(going, "to be sold, for room to park in", cancellationToken).ConfigureAwait(false);
+        var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).Select(i => i.Id).ToHashSet();
+        ToSell.UnionWith(going.Select(g => g.Id).Where(carried.Contains));
+    }
 
     private static int Cells(Item item) => ItemGrid.SizeOf(item) is var (width, height) ? width * height : 1;
 

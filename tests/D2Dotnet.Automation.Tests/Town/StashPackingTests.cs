@@ -44,10 +44,12 @@ public sealed class StashPackingTests
     {
         // Columns of 2 by 2 caps, every second one out: 16 free cells and nowhere four high.
         var pieces = Full(ItemLocation.Stash, 0).Where(i => i.Position is not ({ X: 0, Y: 0 } or { X: 4, Y: 4 })).ToList();
-        var bank = new Bank([Unique("plt", 7, 0, 0, ItemLocation.Inventory), .. pieces, .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. Full(ItemLocation.SharedStash, 3)]);
+        // (Two caps out of the last shared page too, apart: room kept to park in beyond the find, none there for the find.)
+        var last = Full(ItemLocation.SharedStash, 3).Where(i => i.Position is not ({ X: 0, Y: 0 } or { X: 4, Y: 4 })).ToList();
+        var bank = new Bank([Unique("plt", 7, 0, 0, ItemLocation.Inventory), .. pieces, .. Full(ItemLocation.SharedStash, 1), .. Full(ItemLocation.SharedStash, 2), .. last]);
         await bank.Get<StashService>().StoreTreasuresAsync();
         Assert.Equal(ItemLocation.Stash, bank.Where(Find));
-        Assert.Equal(pieces.Count + 75 + 1, bank.Game.Inventory.Items.Count);
+        Assert.Equal(pieces.Count + 50 + last.Count + 1, bank.Game.Inventory.Items.Count);
         Assert.DoesNotContain(bank.Game.Inventory.Items, i => i.Location == ItemLocation.Cursor);
         Assert.Empty(bank.Get<StashService>().ToSell);
     }
