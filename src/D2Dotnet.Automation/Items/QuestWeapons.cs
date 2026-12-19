@@ -186,12 +186,16 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         // The button: Charsi's at the panel's foot; Anya's Personalize sits higher (her panel is shorter: the click at
         // Charsi's fell below it, the boots stayed on the anvil). Charsi's first (on Anya's panel it is empty ground),
         // then the higher one while the reward still waits.
+        var before = _reader.ReadInventory().Items.Select(i => i.Id).ToHashSet();
+        // The giver's work is back: a new unit of the item's kind (the imbued one is a new unit at once, while the quest log
+        // says the reward waits a few seconds more: the wait below ran out its 4 s at every imbue, run3675 22:49:48-52).
+        bool Back() => _reader.ReadInventory().Items.Any(i => i.Class == item.Class && !before.Contains(i.Id));
         foreach (var button in new[] { AcceptButton, (AcceptButton.X, 1073) })
         {
             _ui.ClickLeftPanel(button);
-            // (Until the reward no longer waits; 4 s caps a button that missed. It went by the system's clock before.)
-            await _clock.UntilAsync(() => !Waiting(quest), TimeSpan.FromSeconds(4), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
-            if (!Waiting(quest) || quest == QuestId.Act1ToolsOfTheTrade)
+            // (Until the reward no longer waits or the item is back; 4 s caps a button that missed.)
+            await _clock.UntilAsync(() => !Waiting(quest) || Back(), TimeSpan.FromSeconds(4), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
+            if (!Waiting(quest) || Back() || quest == QuestId.Act1ToolsOfTheTrade)
                 break;
         }
 
