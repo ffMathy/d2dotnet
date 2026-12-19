@@ -64,3 +64,4 @@ D2Dotnet.Automation.Steps.InstrumentedGameInput.HoldKey(int virtualKey, System.T
 D2Dotnet.Automation.Survival.PotionDrinker.DrunkFromBelt.get -> (int Healing, int Mana)
 D2Dotnet.Automation.Town.ProfileRestockPlan.Drinker.get -> D2Dotnet.Automation.Survival.PotionDrinker?
 D2Dotnet.Automation.Town.ProfileRestockPlan.Drinker.init -> void
+D2Dotnet.Automation.Quests.QuestServices.UnitOf(D2Dotnet.MonsterId monster) -> D2Dotnet.Point?

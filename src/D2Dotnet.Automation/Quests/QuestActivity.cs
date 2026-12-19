@@ -215,6 +215,19 @@ public sealed partial class QuestServices
     /// <summary>The monsters about her (no safe point).</summary>
     public IReadOnlyList<Monster> ReadMonsters() => _reader.ReadMonsters();
 
+    /// <summary>
+    /// Where the nearest unit of <paramref name="monster"/> stands, read from every unit of the game's monster table, also
+    /// those <see cref="ReadMonsters"/> leaves out as never fought (Baal on his throne gives no experience); null when none is
+    /// in sight (no safe point).
+    /// </summary>
+    // (Baal on his throne was looked for in ReadMonsters, which never holds him: his portal was taken for open at once, and
+    // she clicked it for minutes before his waves were over, run3648 17:59-18:00, 19 December 2026.)
+    public Point? UnitOf(MonsterId monster)
+    {
+        var me = Player().Position;
+        return _reader.ReadMonsterUnits().Where(u => u.Class == (int)monster).Select(u => (Point?)u.Position).MinBy(p => me.DistanceTo(p!.Value));
+    }
+
     /// <summary>What the quest log says of <paramref name="quest"/> (none when it says nothing).</summary>
     public QuestStatus QuestState(QuestId quest) => _reader.ReadQuests().GetValueOrDefault(quest);
 

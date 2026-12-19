@@ -115,10 +115,9 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
         {
             if (!bot.ReadObjects().Any(o => o.Class == ObjectId.BaalsPortal))
                 return false;
-            var baal = bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone);
-            if (baal is not null)
+            if (bot.UnitOf(MonsterId.BaalThrone) is { } baal)
             {
-                throneSeen = baal.Position;
+                throneSeen = baal;
                 return false;
             }
 
@@ -132,11 +131,11 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
 
         // (Baal on his throne is out of sight from the level's entrance: where the map places him, else there was
         // only standing at the entrance, fighting nothing.)
-        Point? throne = bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position
+        Point? throne = bot.UnitOf(MonsterId.BaalThrone)
             ?? bot.PresetMonster(MonsterId.BaalThrone);
         Log($"Eve of Destruction: Baal's throne at {throne?.ToString() ?? "no known spot"}.");
         if (throne is null)
-            await bot.ExploreAsync(() => bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone), cancellationToken: cancellationToken).ConfigureAwait(false);
+            await bot.ExploreAsync(() => bot.UnitOf(MonsterId.BaalThrone) is not null, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Only the monsters of the throne room, where the waves come out: the rest of the level is not worth the time (the
         // user, 15 December 2026).
         static bool Between(Point from, Point to, Point m) =>
@@ -159,7 +158,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             && _leaders.Count - leadersBefore >= 5 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone);
         while (!Over() && Now() < until && levelling?.Invoke() != true)
         {
-            throne ??= bot.ReadMonsters().FirstOrDefault(m => m.Class == MonsterId.BaalThrone)?.Position;
+            throne ??= bot.UnitOf(MonsterId.BaalThrone);
             // Waited for off to the side of the throne (26 east, 15 south of it), out of where the waves come out:
             // 11 in front of it, the fourth wave came out on top of her and killed her.
             // (The spot itself is off the platform's edge: walked to forever. The nearest open ground to it, and
@@ -212,7 +211,7 @@ public sealed class BaalWavesTactic : IBossTactic, Activities.IWaveLevelling
             var spot = throne ?? throneSeen;
             if (wavesBegun && spot is { } seat && bot.Player().Position.DistanceTo(seat) > 30
                 && !_services.Enemies(bot.Player().Position, 80).Any(m => m.Class != MonsterId.BaalThrone)
-                && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalThrone))
+                && bot.UnitOf(MonsterId.BaalThrone) is null)
             {
                 Log($"Eve of Destruction: no monster about and Baal not in sight; up to his throne at {seat}.");
                 await bot.WalkAsync(seat, arriveWithin: 15, until: PortalOpen, cancellationToken: cancellationToken).ConfigureAwait(false);

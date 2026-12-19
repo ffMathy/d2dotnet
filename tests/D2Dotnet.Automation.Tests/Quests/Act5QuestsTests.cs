@@ -593,7 +593,10 @@ public sealed class Act5QuestsTests
     private static void ThroneWorld(FakeQuestBot bot, bool leader, bool baalLeaves = true)
     {
         bot.StandAt(FakeQuestBot.Start);
-        var monsters = new List<Monster> { Unit(MonsterId.BaalThrone, Throne, id: 95) };
+        // (Baal on his throne is only in the game's whole monster table: the monster read leaves him out, as he gives no
+        // experience.)
+        bot.Put("MonsterUnits", new List<(int Class, uint Mode, Point Position)> { ((int)MonsterId.BaalThrone, 1, Throne) });
+        var monsters = new List<Monster>();
         if (leader)
             monsters.Add(Unit(MonsterId.BaalSubjectMummy, new Point(Throne.X + 30, Throne.Y + 15), MonsterType.SuperUnique, id: 96));
         bot.Put("Monsters", monsters);
@@ -602,7 +605,10 @@ public sealed class Act5QuestsTests
         bot.OnFightWorth = _ =>
         {
             if (baalLeaves)
+            {
                 bot.Put("Monsters", new List<Monster>());
+                bot.Put("MonsterUnits", new List<(int Class, uint Mode, Point Position)>());
+            }
         };
         bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000), id: 97) });
         bot.Clock.OnWait = () =>
