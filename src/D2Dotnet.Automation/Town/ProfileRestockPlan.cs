@@ -1,5 +1,6 @@
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Items;
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
@@ -182,9 +183,21 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The mana columns of her profile's belt given to healing, learned from how the belt comes back to town
-    /// (<see cref="Observe"/>): 0 at first, never all of them. The process's: learned again at the first visit after a restart.
+    /// (<see cref="Observe"/>): 0 at first, never all of them. The character's: kept in <see cref="Folder"/> where set, else
+    /// the process's.
     /// </summary>
     public int ManaColumnsSpared { get; private set; }
+
+    /// <summary>
+    /// Where what the belt has learned (<see cref="ManaColumnsSpared"/>, <see cref="LessDrunk"/>) is kept for her, so a
+    /// restart does not forget it; null: the process's only.
+    /// </summary>
+    // (Forgotten at a restart, a Warlock's rejuvenation column was taken from mana on the tie, and he fought Baal with one
+    // mana column of four, at 1 to 5% mana, run3650 18:31-18:36, 19 December 2026.)
+    public DataFolder? Folder { get; init; }
+
+    // Whose learned belt is held now (null: none read yet).
+    private string? _learnedFor;
 
     /// <summary>
     /// The potions she drank, counted by the drinker: what <see cref="Observe"/> learns from, where set; else the belt as it
@@ -194,6 +207,39 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     // The drinker's count at the last visit.
     private (int Healing, int Mana) _drunkBefore;
+
+    // What was learned of her belt, read once for her.
+    private void Learned()
+    {
+        if (Folder is null || _player.Player().Name is not { Length: > 0 } her || her == _learnedFor)
+            return;
+        _learnedFor = her;
+        try
+        {
+            var file = Folder.PathOf(StoreKey.ForCharacter("belt-learned", her), ".txt");
+            if (File.Exists(file) && File.ReadAllText(file).Split(' ', StringSplitOptions.RemoveEmptyEntries) is [var spared, var less]
+                && int.TryParse(spared, out var columns))
+                (ManaColumnsSpared, LessDrunk) = (columns, Enum.TryParse<PotionType>(less, out var kind) ? kind : null);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // (Nothing learned is read: it is learned again.)
+        }
+    }
+
+    private void Keep()
+    {
+        if (Folder is null || _learnedFor is not { } her)
+            return;
+        try
+        {
+            DataFolder.WriteAllLines(Folder.PathOf(StoreKey.ForCharacter("belt-learned", her), ".txt"), [$"{ManaColumnsSpared} {LessDrunk?.ToString() ?? "-"}"]);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // (Kept for this run only.)
+        }
+    }
 
     private BeltLayout Spared(BeltLayout belt) => ManaColumnsSpared == 0 ? belt
         : belt with { HealingColumns = belt.HealingColumns + ManaColumnsSpared, ManaColumns = belt.ManaColumns - ManaColumnsSpared };
@@ -209,6 +255,14 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     public string? Observe(Belt belt)
     {
         ArgumentNullException.ThrowIfNull(belt);
+        Learned();
+        var told = ObserveCore(belt);
+        Keep();
+        return told;
+    }
+
+    private string? ObserveCore(Belt belt)
+    {
         var layout = BeltLayout();
         int manaPlanned = layout.Count(t => t == PotionType.Mana) * belt.Rows, healingPlanned = layout.Count(t => t == PotionType.Healing) * belt.Rows;
         // What came back of each kind: what was drunk since the last visit, by the drinker's count, where there is one. (The
@@ -218,6 +272,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         int mana, healing;
         if (Drinker?.DrunkFromBelt is (int healingDrunk, int manaDrunk))
         {
+
             (int h, int m) = (healingDrunk - _drunkBefore.Healing, manaDrunk - _drunkBefore.Mana);
             _drunkBefore = (healingDrunk, manaDrunk);
             (mana, healing) = (Math.Max(0, manaPlanned - m), Math.Max(0, healingPlanned - h));
@@ -272,7 +327,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
 
     /// <summary>
     /// The potion kind more of which came back to town in the belt last time, its share of its columns (<see cref="Observe"/>);
-    /// null until a trip has shown one. The process's, as <see cref="ManaColumnsSpared"/>.
+    /// null until a trip has shown one. Kept as <see cref="ManaColumnsSpared"/> is.
     /// </summary>
     public PotionType? LessDrunk { get; private set; }
 

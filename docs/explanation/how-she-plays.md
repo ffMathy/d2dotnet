@@ -123,7 +123,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   alone would not tell, as it is topped up from the bag on the way). When she drank no mana while her healing ran out, one
   of her mana columns holds healing potions from then on (one mana column always stays); when she drinks most of her mana,
   it holds mana again. A column for rejuvenation potions is taken from the kind she drank less of, so a caster whose mana
-  runs dry keeps both her mana columns. Healing potions picked up into a mana column are drunk in town, where potions are
+  runs dry keeps both her mana columns. What the belt has learned so is kept with the character, so a restart of the bot
+  does not forget it. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so her mana potions always have their columns.
 - **Out of mana, her weapon**: with no skill she can pay for, a caster swings her staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal she fights on so, and waits for her mana only past Normal, where a swing

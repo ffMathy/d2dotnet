@@ -1,3 +1,4 @@
+using D2Dotnet.Automation.Persistence;
 using D2Dotnet.Automation.Items;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.Tests.Session;
@@ -138,7 +139,8 @@ public sealed class TownServicesTests
         var drinker = new PotionDrinker(scene.Game.Reader, scene.Input, () => keys, scene.Clock,
             new InventoryPanel(scene.Game.Reader, scene.Input, () => new KeyBindings(), scene.Clock, HdLayout.Default), scene.Ui);
         var (plain, game, legacy) = Plan(characterClass, AreaId.Harrogath);
-        var plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Drinker = drinker };
+        var folder = new DataFolder(Path.Combine(Path.GetTempPath(), $"belt-learned-{Guid.NewGuid():N}"));
+        var plan = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Drinker = drinker, Folder = folder };
         game.Inventory = game.Inventory with { Items = [Carried(ItemId.FullRejuvenationPotion, ItemTypeCode.RejuvPotion, 0, 0)] };
         for (var i = 0; i < 6; i++)
             drinker.DrinkFromBelt(InBelt(ItemId.GreaterManaPotion, ItemTypeCode.ManaPotion, 3));
@@ -154,6 +156,12 @@ public sealed class TownServicesTests
         Assert.Equal(PotionType.Healing, plan.LessDrunk);
         Assert.Equal(2, plan.BeltLayout().Count(t => t == PotionType.Mana));
         Assert.Null(plain.LessDrunk);
+
+        // A restart: a new plan over the same folder knows it from her first visit on, nothing drunk yet.
+        var restarted = new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy) { Folder = folder };
+        restarted.Observe(full);
+        Assert.Equal(PotionType.Healing, restarted.LessDrunk);
+        Assert.Equal(2, restarted.BeltLayout().Count(t => t == PotionType.Mana));
     }
 
     private static readonly PotionType[] TwoAndTwo = [PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana];
