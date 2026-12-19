@@ -18,7 +18,7 @@ charge takes most of a caster's life. There is no room to fight from afar, and l
    it stands still.
 4. **The fight**, up to three minutes, by the normal [`FightEngine`](xref:D2Dotnet.Automation.Combat.FightEngine). When her life runs low, the [`ISurvivalPolicy`](xref:D2Dotnet.Automation.Survival.ISurvivalPolicy) takes her
    out through the portal. The lair is one of the hit-and-run levels ([`RetreatOptions`](xref:D2Dotnet.Automation.Survival.RetreatOptions)' `HitAndRunAreas`), so it is never
-   avoided after a retreat, and the visit to town is a quick one: healed, the belt refilled, back.
+   avoided after a retreat, and the visit to town is a quick one: healed, the belt refilled, her mercenary brought back if he died, back.
 5. **The speeches.** Tyrael behind the lair, then Jerhyn in town, both let run in full. Cut short, the quest was not done and
    Duriel had to be fought again.
 

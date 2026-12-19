@@ -250,7 +250,7 @@ public sealed class TownVisitProfile
 
     /// <summary>
     /// Back from a hit-and-run fight (healed already): something worn broken repaired (or replaced), the belt refilled,
-    /// potions bought only when it runs short (TownChores.Run with quick). With her corpse in town, the full visit.
+    /// her mercenary brought back if he is dead, potions bought only when it runs short (TownChores.Run with quick). With her corpse in town, the full visit.
     /// </summary>
     public static TownVisitProfile Quick { get; } = new("quick", [
         new(TownTaskNames.AnnounceQuickVisit),
@@ -258,6 +258,10 @@ public sealed class TownVisitProfile
         new(TownTaskNames.ReplaceBroken),
         new(TownTaskNames.RefillBelt),
         new(TownTaskNames.TopUpPotions),
+        // (Her mercenary brought back when he is dead: before a boss the trip home is made for him (MercenaryService.
+        // BringBackBeforeBoss), and a quick visit without him sent her back for him every 12 s, five tries of Andariel in a
+        // minute, run3669 22:08:28-22:08:52, 19 December 2026. Nothing done while he lives.)
+        new(TownTaskNames.HireMercenary, "a mercenary wanted at her side: hired again if he is gone"),
         // (Every try at a hard boss starts with a quick visit: run2778 made 12 and no whole one, and with 2.5 million she
         // never gambled. What a gamble gave is identified, and sold when of no use, in the same visit.)
         new(TownTaskNames.Gamble, "over a million gold: rings, amulets and circlets gambled at the act's gambler")
