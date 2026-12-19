@@ -67,6 +67,11 @@ public sealed partial class MercenaryService
 
     private StepScope? _steps;
 
+    // The quest her hireling waits for before hiring any out (TownNpcs.HiresAfter), once his menu has shown none to hire.
+    private QuestId? _hiresAfter;
+
+    private bool Done(QuestId quest) => (_reader.ReadQuests().GetValueOrDefault(quest) & QuestStatus.RewardGranted) != 0;
+
     private async Task<bool> HireMercenaryCore(GameUi ui, CancellationToken cancellationToken)
     {
         var (her, difficulty) = (_roles.Player.Player().Name, _roles.Act.Act.Difficulty);
@@ -95,6 +100,10 @@ public sealed partial class MercenaryService
         // Whether one follows her, looked for up to 5 s: just in a game (or in town), a living one is not read at once
         // (one was "resurrected" at Tyrael beside her, who resurrects none; taken for gone, he would have been replaced).
         var hired = await HiredSettledAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        // (Her hireling's menu showed neither Resurrect nor Hire before his quest was done: none to bring back, none to hire.)
+        if (!hired && _hiresAfter is { } quest && !Done(quest))
+            return false;
+        _hiresAfter = null;
         var mercenaryWantsGold = false;
         // One the field showed of another kind: swapped for the next of Greiz's list (one a visit, judged again in the
         // field), up to four tries, with 10,000 gold or more.
@@ -179,6 +188,15 @@ public sealed partial class MercenaryService
                 if (revival == Revival.NoneDead)
                 {
                     State.MercenaryDead = false;
+                }
+                else if (TownNpcs.HiresAfter(here) is { } first && !Done(first))
+                {
+                    // Neither Resurrect nor Hire in the menu before the quest that opens it: none was ever hired here, so
+                    // none is dead. (Taken for dead, a new Barbarian's never-hired mercenary sent him out of the Burial
+                    // Grounds for Kashya at every try, 28 tries in an hour, run3657 20:23:08, 19 December 2026.)
+                    (State.MercenaryDead, _hiresAfter) = (false, first);
+                    Log(_logger, $"{here} hires out no mercenary before {first} is done: none for now.");
+                    return false;
                 }
                 else
                 {

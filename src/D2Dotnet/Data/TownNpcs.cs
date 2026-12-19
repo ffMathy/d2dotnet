@@ -48,6 +48,15 @@ public sealed record TownNpcSet(
 /// </summary>
 public static class TownNpcs
 {
+    /// <summary>
+    /// The quest that must be done before <paramref name="hireling"/> hires out mercenaries: Kashya's rogues only after the
+    /// Sisters' Burial Grounds (Blood Raven), which gives the first; null for the others
+    /// (https://www.almarsguides.com/Computer/Games/Diablo2/Quests/Act1/2SistersBurialGrounds/index.cfm,
+    /// https://strategywiki.org/wiki/Diablo_II/Sisters%27_Burial_Grounds).
+    /// </summary>
+    /// <param name="hireling">A town's hireling.</param>
+    public static QuestId? HiresAfter(MonsterId hireling) => hireling == MonsterId.Kashya ? QuestId.Act1SistersBurialGrounds : null;
+
     /// <summary>The five towns' NPCs, in act order.</summary>
     public static IReadOnlyList<TownNpcSet> All { get; } =
     [
