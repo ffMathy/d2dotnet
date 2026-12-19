@@ -235,7 +235,9 @@ public static partial class AutomationServiceCollectionExtensions
             new SummonerPriority(monsters, sp.Get<TargetBlacklist>()) { Reach = raisers, Blasts = sp.Get<SkillCooldowns>(), Selector = sp.Get<ITargetSelector>() as SummonersFirstSelector },
             new ForCombatKinds(new OutOfThePack(monsters, movement, reporter, clock, sp.Log<OutOfThePack>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>(), Threats = sp.Get<IThreatAssessment>(), Healing = HealingOf(sp), Reserve = RejuvenationReserveOf(sp), Vitals = sp.Get<VitalsHistory>() }, profiles, ForCombatKinds.RangedKinds),
             new ForCombatKinds(new MercenaryRescue(sp.Get<GameReader>(), monsters, movement, reporter, clock, sp.Log<MercenaryRescue>(), sp.Get<TeleportPlanner>(), sp.Get<WalkedGround>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
-            new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>() },
+            // (A boss kept beyond its reach is shot at from there: a melee build's reach of 3 made the keep's bounds cross, and
+            // Brakka, a Barbarian, left the Den of Evil three times over Corpsefire, run3651 18:55:04, 19 December 2026.)
+            new ForCombatKinds(new BossKite(monsters, movement, player, reporter, sp.Log<BossKite>(), sp.Get<TeleportPlanner>()) { Steps = sp.Get<StepScope>(), Walked = sp.Get<WalkedGround>() }, profiles, ForCombatKinds.RangedKinds),
             new DiabloBeamDodge(hazards, sp.Get<VitalsHistory>(), sp.Get<ProofTrail>(), movement, reporter, clock, sp.Log<DiabloBeamDodge>()) { Steps = sp.Get<StepScope>() },
             new ForCombatKinds(new AvoidRetaliation(monsters, walking, reporter, sp.Log<AvoidRetaliation>()) { Steps = sp.Get<StepScope>() }, profiles, ForCombatKinds.RangedKinds),
             new PressingAttacker(monsters, attack, clock),

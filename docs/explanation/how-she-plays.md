@@ -85,7 +85,7 @@ him potions from her belt when his life falls: he is looked after at every wait,
   a step, a cast, a step.
 - **Away from a boss before it is on her**: a boss within 7, or one that would be before she is away (the cast she is in
   and the teleport after it), and she goes first a few steps past its reach, never further than she shoots from, with a
-  clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto.
+  clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto. This is a ranged build's way: one who fights in melee stays at the boss.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
   spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five

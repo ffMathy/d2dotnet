@@ -76,7 +76,8 @@ public sealed class BossKite : IFightTactic
         var farthest = context.Reach - 2;
         double Reach(Monster b) => NearestStand + _monsters.Comes(b, casts) is var r && r + keepBeyond <= farthest ? r : NearestStand;
         double Keep(Monster b) => Math.Clamp(Reach(b) + keepBeyond, 11, farthest);
-        if (session.BossKites < 40
+        // (Too short a reach to keep a boss 11 away and still hit it: nothing to kite to.)
+        if (session.BossKites < 40 && farthest >= 11
             && _monsters.Enemies(player.Position, 30).Where(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique
                 && player.Position.DistanceTo(m.Position) <= Reach(m)).ToList() is { Count: > 0 } bosses
             && _monsters.Enemies(player.Position, 30).ToList() is var all
