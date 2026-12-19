@@ -152,9 +152,9 @@ public sealed class FightEngine : IMonsterFight
     // (The task "fighting the Flayer" of the panel's tree, a mark before each round: .claude/rules/flow-and-interrupts.md.)
     public async Task FightAsync(UnitId id, int seconds = 12, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before the fight comes back after it.)
-        await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await Steps.RunAsync(ct => FightCoreAsync(id, seconds, ct, aside: false), cancellationToken: cancellationToken).ConfigureAwait(false);
 
-    private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken)
+    private async Task FightCoreAsync(UnitId id, int seconds, CancellationToken cancellationToken, bool aside)
     {
         using var spent = new SpentTime(_clock.Time, "fighting");
         var started = Now();
@@ -181,7 +181,7 @@ public sealed class FightEngine : IMonsterFight
         var called = first is not null && Names?[first.Class] is { Length: > 0 } shown ? shown : name;
         string outcome;
         using (Steps.Task($"fighting {(first?.Type is MonsterType.Normal or MonsterType.Minion ? "the " : "")}{called}"))
-            outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken).ConfigureAwait(false);
+            outcome = await RoundsAsync(id, first, name, session, nextPicture, cancellationToken, aside).ConfigureAwait(false);
 
         var endLife = _reader.ReadMonsters().FirstOrDefault(m => m.Id == id)?.LifePercent ?? 0;
         if (outcome is "gave up" or "no shot")
@@ -219,8 +219,9 @@ public sealed class FightEngine : IMonsterFight
 
     // The rounds of a fight, a mark before each (see FightAsync); outcome says how it ended.
     private async Task<string> RoundsAsync(UnitId id, Monster? first, string name, FightSession session, DateTime nextPicture,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool aside)
     {
+            var detours = 0;
             while (true)
             {
                 if (session.Notable && Now() >= nextPicture)
@@ -266,6 +267,21 @@ public sealed class FightEngine : IMonsterFight
                 // (A mark a round: the fight is stopped between two rounds, never inside a cast.)
                 await Steps.MarkAsync("", cancellationToken).ConfigureAwait(false);
                 var (_, result) = await TickAsync(new FightContext(session, player, monster, _grid.GridHere) { Reach = Reach?.For(player, monster) ?? RangedPositioning.CastRange }, cancellationToken).ConfigureAwait(false);
+                // Another in range while this one is not: that one fought here and now, and back to this one in the time left.
+                // A fight asked for one monster ended at once on it before, the caller asked for the same one again, and
+                // the one in range was never fought: Lord De Seis left alive behind a Doom Knight 15 off, the fight
+                // ending some forty times in a second, the seals' boss given up (Chaos Sanctuary, run3637, 15:01:03 on
+                // 19 December 2026). Not inside such a fight aside, and at most 5 a fight.
+                if (result.Verdict == TacticVerdict.End && result.Outcome == "another in range" && !aside && detours < 5
+                    && AnotherTarget.Find(_monsters, _blacklist, player, monster, _grid.GridHere(), Reach?.For(player, monster) ?? RangedPositioning.CastRange) is { } other
+                    && session.Deadline - Now() is { TotalSeconds: >= 1 } left)
+                {
+                    detours++;
+                    await FightCoreAsync(other.Id, (int)Math.Min(12, left.TotalSeconds), cancellationToken, aside: true).ConfigureAwait(false);
+                    session.LastAttackAt = Now();
+                    continue;
+                }
+
                 if (result.Verdict == TacticVerdict.End)
                     return result.Outcome ?? "gave up";
             }
