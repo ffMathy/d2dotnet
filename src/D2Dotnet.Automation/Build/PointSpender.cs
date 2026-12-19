@@ -171,6 +171,10 @@ public sealed partial class PointSpender : IPointSpender
                 continue;
             if (Spendable(player, skill) is { } now)
                 return now;
+            // A skill she has that its level holds back (a point a level from its required one): the points wait for it,
+            // as the guides level a main skill a point a level and keep the quests' points for it.
+            if (Level(player, skill) > 0)
+                return null;
             // (A step the points are saved for: none spent past it until it can take them.)
             if (i < build.SavePoints.Count && build.SavePoints[i])
                 return null;
@@ -182,7 +186,10 @@ public sealed partial class PointSpender : IPointSpender
     // The skill itself when a point can go into it now, else the first skill it needs that can; null when none can.
     private SkillId? Spendable(MainPlayer player, SkillId skill, int depth = 0)
     {
-        if (depth > 5 || _data.Skills.Find(skill) is not { } info || player.Level < info.RequiredLevel)
+        // A skill takes a point a level from its required one: its next point needs her level at least that plus the points
+        // it has. (A Warlock of level 18 tried 53 times in one run to put an eighth point into Miasma Chains, required
+        // level 12, and the game refused every one, run3629, 19 December 2026.)
+        if (depth > 5 || _data.Skills.Find(skill) is not { } info || player.Level < info.RequiredLevel + Level(player, skill))
             return null;
         foreach (var required in info.RequiredSkills)
         {

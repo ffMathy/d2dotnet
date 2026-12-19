@@ -203,8 +203,8 @@ public sealed class WarCryBarbProfileTests
             {
                 var points = her.Skills.TryGetValue(skill, out var p) ? p.Level : 0;
                 // The game's limit: a skill's level is at most his level less its own, plus one.
-                if (points >= level - data.Skills.Find(skill)!.RequiredLevel + 1)
-                    break;
+                // (The game takes a skill\'s points one a level from its required one: never a point it would refuse.)
+                Assert.True(points < level - data.Skills.Find(skill)!.RequiredLevel + 1, $"At level {level} the spender chose a point the game refuses: {skill} at {points}.");
                 her = her with { Skills = her.Skills.Append(new(skill, new SkillPoints((ushort)(points + 1), 0, 0))).GroupBy(s => s.Key).ToFrozenDictionary(g => g.Key, g => g.Last().Value) };
                 unspent--;
             }
