@@ -147,7 +147,7 @@ public sealed partial class RestockService
             return;
         }
 
-        Phase("opening the shop");
+        Phase("walking to the vendor and opening the shop");
         try
         {
             // (Every tab's goods are in memory once the shop is open: VendorPanel.AllGoodsAsync. Three tabs were shown here at
