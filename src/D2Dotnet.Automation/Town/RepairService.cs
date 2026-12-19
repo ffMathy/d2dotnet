@@ -224,7 +224,10 @@ public sealed partial class RepairService : IRepairBudget
 
         if (repaired)
         {
-            // (What it cost, kept as what to keep back for the next: RepairCosts.)
+            // (What it cost, kept as what to keep back for the next: RepairCosts. The gold goes down after the durability
+            // goes up, as a purchase's is paid some 700 ms after its click: "for 0 gold" at Charsi, run3655 19:26:13, 19
+            // December 2026. 1.5 s caps it, as it does a purchase's payment.)
+            await WaitAsync(() => Purse() < before, 1.5, cancellationToken).ConfigureAwait(false);
             var cost = Math.Max(0, before - Purse());
             _shops.Costs?.Paid(cost);
             Log(_logger, $"Repaired at {smith} for {cost:N0} gold (lowest durability was {lowest:P0}); {_shops.RepairReserve:N0} kept back for repairs from now on.");
