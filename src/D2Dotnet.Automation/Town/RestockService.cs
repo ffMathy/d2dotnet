@@ -172,14 +172,24 @@ public sealed partial class RestockService
                              + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             else
                 _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
-            // The best kind while there is gold for it; below 20,000 the kind below it (greater potions at every visit
-            // took 80,000 gold in a few hours).
-            var wealthy = _shops.Purse() >= 20_000;
+            // The strongest kind whose potions for this visit cost at most a tenth of her gold, by the game's prices.
+            // (Greater potions at every visit took 80,000 gold in a few hours; a fixed 20,000 gold before the best kind had a
+            // level-7 Barbarian with 8,900 gold buy Minor potions of 8 life at Akara beside Light ones, and run dry in the
+            // Dark Wood, run3658 20:39:18, 19 December 2026.)
+            var purse = _shops.Purse();
+            var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
+            var bought = Math.Max(VendorPanel.FillFrom, room + spare);
             ItemId Kind(PotionType type, ItemId none)
             {
-                var kinds = goods.Where(g => g.IsPotionOf(type)).Select(g => g.Class).Distinct().Order().ToList();
+                var kinds = goods.Where(g => g.IsPotionOf(type)).GroupBy(g => g.Class).OrderBy(k => k.Key).ToList();
+                if (kinds.Count == 0)
+                    return none;
                 // (Gold farming: the cheapest kind, minor potions cost a few gold.)
-                return kinds.Count == 0 ? none : _roles.Field.NoPotions ? kinds[0] : wealthy || kinds.Count == 1 ? kinds[^1] : kinds[^2];
+                if (_roles.Field.NoPotions)
+                    return kinds[0].Key;
+                var affordable = kinds.LastOrDefault(k => _reader.Database.ShopPrices.Price(k.First(), vendor, quests, reduced) is { } price
+                                                          && (long)price * bought <= purse / 10);
+                return (affordable ?? kinds[0]).Key;
             }
 
             Phase("reading the goods");
