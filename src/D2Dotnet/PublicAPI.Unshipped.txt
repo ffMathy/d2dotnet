@@ -9,3 +9,7 @@ D2Dotnet.Game.Item.IsOwned.get -> bool
 D2Dotnet.Game.Pronouns
 static D2Dotnet.Game.Pronouns.IsMale(D2Dotnet.Game.CharacterClass class) -> bool
 static D2Dotnet.Game.Pronouns.Say(string! text, D2Dotnet.Game.CharacterClass? class) -> string!
+D2Dotnet.Data.GameDatabase.ShopPrices.get -> D2Dotnet.Data.ShopPrices!
+D2Dotnet.Data.ShopPrices
+D2Dotnet.Data.ShopPrices.Price(D2Dotnet.Game.Item! item, D2Dotnet.MonsterId vendor, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>! quests, int reducedPricesPercent = 0) -> int?
+D2Dotnet.Data.ShopPrices.ShopPrices(D2Dotnet.Data.GameDatabase! data) -> void

@@ -33,7 +33,9 @@ Warlock is "he", and the overlay speaks of him so.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only. Broke means less than a town visit needs: the smith's reserve and a full belt of the
   potions her difficulty's shops sell, at the item table's prices. Her mercenary is brought back only with that much left
-  over, and potions and scrolls are bought by their table price, not by a price read from the shop.
+  over, and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
+  for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
+  bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid.
 - **Runs** for a runeword's runes (the Countess), put off while she is short of the level they ask.
 
 ## How she judges danger

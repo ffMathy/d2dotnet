@@ -165,13 +165,21 @@ public sealed class ItemNames
 
     // The row of the number, counted from 1 in its own table or in the suffixes and prefixes together (suffixes first, as
     // the game keeps them): the one the item can have and has the stats of.
-    private Affix? Magic(Item item, IReadOnlyList<Affix> table, int number)
+    private Affix? Magic(Item item, IReadOnlyList<Affix> table, int number) => MagicRow(item, table, number) is { } row ? table[row] : null;
+
+    /// <summary>The row of magicprefix.txt (its "Expansion" divider not counted) of a magic item's prefix; null when none is found.</summary>
+    internal int? MagicPrefixRow(Item item) => MagicRow(item, _prefixes.Value, item.Affixes?.MagicPrefix ?? 0);
+
+    /// <summary>The row of magicsuffix.txt (its "Expansion" divider not counted) of a magic item's suffix; null when none is found.</summary>
+    internal int? MagicSuffixRow(Item item) => MagicRow(item, _suffixes.Value, item.Affixes?.MagicSuffix ?? 0);
+
+    private int? MagicRow(Item item, IReadOnlyList<Affix> table, int number)
     {
         foreach (var row in new[] { number - 1, number - 1 - _suffixes.Value.Count })
         {
             if (number > 0 && row >= 0 && row < table.Count && table[row] is { Name.Length: > 0, Properties.Count: > 0 } affix && Allows(affix, item)
                 && affix.Properties.SelectMany(p => PropertyStats.Of(_data, p)).All(s => Has(item, s)))
-                return affix;
+                return row;
         }
 
         return null;

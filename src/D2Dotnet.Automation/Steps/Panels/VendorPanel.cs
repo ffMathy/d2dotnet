@@ -141,14 +141,19 @@ public sealed partial class VendorPanel
         _layout.VendorGrid.CentreOfCells((goods.Position.X, goods.Position.Y), goods.Info?.InventoryWidth ?? 1, goods.Info?.InventoryHeight ?? 1);
 
     /// <summary>
-    /// What the vendor asks for goods, as the game shows it with the cursor over them; null when it shows none within a
-    /// second.
+    /// What the vendor asks for goods: worked out from the game's tables (<see cref="ShopPrices"/>) for the vendor whose shop
+    /// is open; else as the game shows it with the cursor over them, null when it shows none within a second.
     /// </summary>
     /// <param name="goods">One of the open shop's.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>
     public async Task<int?> PriceOfAsync(Item goods, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(goods);
+        // (The game draws a weapon's or armour's price where no text of its interface holds it: a second hovered over each
+        // for nothing, 19 December 2026. Each purchase checks the price worked out against the gold paid: LogPriceWrong.)
+        if (Pace.OpenWith is { } vendor
+            && _reader.Database.ShopPrices.Price(goods, vendor, _reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0) is { } worked)
+            return worked;
         await ShowTabAsync(goods.Page, "Shop.PriceOf", GameFrames.ClickTaken, cancellationToken).ConfigureAwait(false);
         // (The text stays when the cursor leaves: a new one is waited for, up to 0.4 s; the same one again is the price of
         // goods that read the same, if it names these.)
