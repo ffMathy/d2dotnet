@@ -229,13 +229,15 @@ public sealed partial class LeapMobility : IMobility
         if (await _clock.UntilAsync(() => _player.Player().Position.DistanceTo(start) >= 2, TimeSpan.FromSeconds(1), "LeapTo", cancellationToken).ConfigureAwait(false))
         {
             Landings?.Landed(_player.Player().Position);
+            // (Beside the "No Leap" lines, the leaps that went: their length and the mode at the cast, to tell the two apart.)
+            Log(_logger, $"Leapt: cast towards {landing}, {start.DistanceTo(landing):F1} off, from mode {modeAtCast}, at {Points(_player.Player())} points.");
             return true;
         }
 
         // (Why, to find the cause: four leaps of 4 out of a poison cloud did not move him, run3675 23:00:12-41.)
         var now = _player.Player();
         Log(_logger, $"No Leap: cast towards {landing} but she did not move (at {now.Position}; mode {modeAtCast} at the cast, {now.Mode} now; "
-            + $"right skill {now.RightSkill}, mana {now.ManaPercent}%, the line {(_grid.GridHere().IsLineClear(start, landing, CollisionMap.LeapFlight) ? "clear" : "blocked")}, "
+            + $"right skill {now.RightSkill} at {Points(now)} points, mana {now.ManaPercent}%, the line {(_grid.GridHere().IsLineClear(start, landing, CollisionMap.LeapFlight) ? "clear" : "blocked")}, "
             + $"landing walkable {_grid.GridHere().IsWalkable(landing)}, hovered {(hoveredAtCast is { } h ? $"{h.Type} {h.Id.Value}" : "nothing")}).");
         return false;
     }
