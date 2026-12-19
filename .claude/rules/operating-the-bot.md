@@ -21,4 +21,5 @@ stretch, a wrong log line. Stop what you are doing, find why it happened, fix it
 A bot that leaves the game and starts again over the same error is alive, and a watch on its process sees nothing: while
 it runs, a watch on its log also runs that ends when the same failure (an unexpected error, a death, a stop) comes three
 times within 15 minutes, or the bot starts four times within 15 minutes. When it ends, the loop is the next task, before
-any other; the watch is started again once the fix is in. (A Lam Esen's Tome error left 28 games unseen, 17 December 2026.)
+any other; the watch is started again once the fix is in. What the watch looks for (handled failures, repeated tries, no progress, not only crashes) and how often the log is read
+by hand are in `failure-discovery.md`. (A Lam Esen's Tome error left 28 games unseen, 17 December 2026.)

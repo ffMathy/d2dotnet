@@ -101,7 +101,7 @@ public sealed partial class Retreat
         if (twice && !leaving.IsTown() && !_options.HitAndRunAreas.Contains(leaving))
         {
             _avoided[leaving] = now + _options.AvoidFor;
-            Log(_logger, $"{leaving}: retreating from it twice in a row; avoiding it for {Minutes(_options.AvoidFor)}.");
+            Log(_logger, $"{leaving}: retreating from it twice in a row; not levelled in nor gone back to by its portal for {Minutes(_options.AvoidFor)} (a quest there is still tried).");
         }
 
         Retreating = true;
