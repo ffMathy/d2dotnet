@@ -45,6 +45,20 @@ public sealed class CollisionMap
     public const ushort MissileFlight = MissileBarrier;
 
     /// <summary>
+    /// What stops a leap in the running game's collision: what blocks sight or missiles (walls hold both, 0x0007 and
+    /// 0x0005). A leap goes over water, the void and objects (a crate, a barrel: <see cref="Object"/>), which block only
+    /// walking. (The guides: Leap crosses rivers, ledges and obstacles in narrow corridors, but nothing that blocks line of
+    /// sight; diablo2.diablowiki.net/Leap and /Leap_Attack.)
+    /// </summary>
+    public const ushort LeapFlight = BlockSight | MissileBarrier;
+
+    /// <summary>
+    /// What a leap is taken to be stopped by in a generated map, where the game's own flags are not known: anything not
+    /// walkable as well, the cautious reading.
+    /// </summary>
+    public const ushort LeapFlightGenerated = BlockPlayer | BlockSight | MissileBarrier;
+
+    /// <summary>
     /// What a missile is taken to be stopped by in a generated map, where the game's own flags are not known: walls and
     /// anything not walkable (<see cref="BlockPlayer"/> and <see cref="MissileBarrier"/>), the cautious reading.
     /// </summary>

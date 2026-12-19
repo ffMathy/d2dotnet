@@ -933,6 +933,28 @@ public sealed class MovementTests
     private static readonly DateTimeOffset FakeClockStart = new(2026, 12, 11, 12, 0, 0, TimeSpan.Zero);
 
     // An open level of 200 by 200 subtiles (40 by 40 tiles) at the world's origin.
+    // (The guides: Leap crosses rivers, ledges and obstacles, not what blocks sight. The user, 19 December 2026: "some
+    // things can be jumped over but not walked on. For instance a crate.")
+    [Theory]
+    [InlineData(CollisionMap.BlockPlayer, true)] // water, the void: not walked on, leapt over
+    [InlineData(CollisionMap.Object, true)] // a crate, a barrel
+    [InlineData(CollisionMap.BlockPlayer | CollisionMap.BlockSight | CollisionMap.MissileBarrier, false)] // a wall
+    [InlineData(CollisionMap.BlockPlayer | CollisionMap.MissileBarrier, false)] // a wall the game holds as 0x0005
+    public void A_leap_goes_over_what_only_stops_walking_and_never_through_a_wall(ushort across, bool leapt)
+    {
+        var grid = Open();
+        var (at, to) = (new Point(100, 100), new Point(110, 100));
+        // The game's own collision of a room round them: a band across the way, from top to bottom.
+        var room = new Rect(90, 0, 30, 200);
+        var cells = new ushort[room.Width * room.Height];
+        for (var y = 0; y < room.Height; y++)
+            for (var x = 104 - room.X; x < 106 - room.X; x++)
+                cells[y * room.Width + x] = across;
+        grid.Overlay(room, cells);
+        Assert.Null(grid.FindPath(at, to, null, 60));
+        Assert.Equal(leapt, LeapMobility.Landing(grid, at, to, 12) == to);
+    }
+
     private static MapGrid Open() => Walled(0, 0);
 
     // The same with a wall from column <paramref name="from"/> to <paramref name="to"/> (exclusive), top to bottom.

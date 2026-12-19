@@ -307,6 +307,8 @@ public sealed partial class MapGrid
             return (live & flags) != 0;
         if (flags == CollisionMap.MissileFlight)
             flags = CollisionMap.MissileFlightGenerated;
+        else if (flags == CollisionMap.LeapFlight)
+            flags = CollisionMap.LeapFlightGenerated;
         var local = level.ToLocal(world);
         return (level.Collision![local.X, local.Y] & flags) != 0;
     }
@@ -579,7 +581,24 @@ public sealed partial class MapGrid
     /// <param name="landingCost">What landing there costs besides the hop, in hops (none, when null).</param>
     /// <param name="spacing">The lattice the landings are on.</param>
     public IReadOnlyList<Point>? FindTeleportPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop,
-        Func<Point, bool>? canLand, Func<Point, float>? landingCost, int spacing = 3)
+        Func<Point, bool>? canLand, Func<Point, float>? landingCost, int spacing = 3) =>
+        FindHopPath(from, to, maxHop, canHop, canLand, landingCost, null, spacing);
+
+    /// <summary>
+    /// The fewest leaps from <paramref name="from"/> to <paramref name="to"/>, as <see cref="FindTeleportPath(Point, Point, float, Func{int, int, bool}?, Func{Point, bool}?, int)"/>
+    /// finds teleports, but each over nothing that stops a leap (<see cref="CollisionMap.LeapFlight"/>): over water, the
+    /// void, a crate or a barrel, never through a wall. The landings in order, the goal last; null when there is none.
+    /// </summary>
+    /// <param name="from">Where he stands.</param>
+    /// <param name="to">Where he goes.</param>
+    /// <param name="maxHop">How far one leap reaches.</param>
+    /// <param name="spacing">The lattice the landings are on.</param>
+    public IReadOnlyList<Point>? FindLeapPath(Point from, Point to, float maxHop, int spacing = 1) =>
+        FindHopPath(from, to, maxHop, null, null, null, (a, b) => IsLineClear(a, b, CollisionMap.LeapFlight), spacing);
+
+    // The search of both: a hop a cast allows by its offset, to a landing allowed, and over the line between when asked.
+    private IReadOnlyList<Point>? FindHopPath(Point from, Point to, float maxHop, Func<int, int, bool>? canHop,
+        Func<Point, bool>? canLand, Func<Point, float>? landingCost, Func<Point, Point, bool>? canCross, int spacing)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(maxHop, 1);
         ArgumentOutOfRangeException.ThrowIfLessThan(spacing, 1);
@@ -632,7 +651,7 @@ public sealed partial class MapGrid
             if (closed.Count > MaxTeleportLandings)
                 return null;
             var here = cost[current];
-            if (Hop(current, goal))
+            if (Hop(current, goal) && (canCross?.Invoke(current, goal) ?? true))
                 Relax(current, goal, here);
             // The lattice points within reach (in world subtiles, aligned so neighbouring searches share them).
             var x0 = FloorTo(current.X - reach);
@@ -642,7 +661,8 @@ public sealed partial class MapGrid
                 for (var x = x0; x <= current.X + reach; x += spacing)
                 {
                     var next = new Point(x, y);
-                    if (next == current || closed.Contains(next) || !Hop(current, next) || !Landable(next))
+                    if (next == current || closed.Contains(next) || !Hop(current, next) || !Landable(next)
+                        || !(canCross?.Invoke(current, next) ?? true))
                         continue;
                     Relax(current, next, here);
                 }

@@ -161,7 +161,9 @@ public sealed class WaypointTraveler : IWaypointActivation
     {
         var player = Player();
         var act = _act.Act;
-        if (_walk.Retreating || act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
+        // (A retreat too: with no portal, the waypoint home is the quickest way there; 19 levels were walked instead,
+        // Catacombs Level 4 to the Rogue Encampment, run3669 22:10, 19 December 2026.)
+        if (act[player.Area].Waypoints.Count == 0 || act.Find(area) is null)
             return null;
         if (PresetWaypoint() is not { } waypoint)
             return null;
@@ -182,6 +184,38 @@ public sealed class WaypointTraveler : IWaypointActivation
         if (!player.Area.IsTown() && toWaypoint > 60 + 60 * Math.Max(0, walking - best.Left - 2))
             return null;
         return new WaypointChoice(best.Area, best.Left, walking);
+    }
+
+    /// <summary>
+    /// The level to walk to first on the way to <paramref name="area"/>, for its waypoint: when walking to a level with a
+    /// waypoint she has, taking it to the one of hers nearest <paramref name="area"/> and walking on from there leaves at
+    /// least two levels fewer to walk than the whole way on foot. Null when walking straight there is as quick, or her own
+    /// level has such a waypoint (<see cref="WaypointTowards"/> takes it).
+    /// </summary>
+    /// <param name="area">Where she is going.</param>
+    // (The user, 19 December 2026: "when there are no town portals, the fastest way home is not walking all the way back,
+    // but just walking to the nearest waypoint and then taking it to town. Same the other way around. Use waypoints between
+    // levels if it's faster.")
+    public AreaId? WaypointLevelTowards(AreaId area)
+    {
+        var player = Player();
+        var act = _act.Act;
+        if (player.Area.IsTown() || act.Find(area) is null || act.Find(player.Area) is null)
+            return null;
+        var walking = act.FindRoute(player.Area, area)?.Count ?? int.MaxValue;
+        var mine = player.AvailableWaypoints.Concat(_registry.Known(player)).Distinct()
+            .Where(w => act.Find(w) is not null && !_memory.FailedWaypoints.Contains(w)).ToList();
+        // From the waypoint, the fewest levels left to walk (the destination's own waypoint: none).
+        int Left(AreaId from) => mine.Where(w => w != from).Select(w => w == area ? 0 : act.FindRoute(w, area)?.Count ?? int.MaxValue).DefaultIfEmpty(int.MaxValue).Min();
+        var best = mine.Where(w => w != player.Area && act[w].Waypoints.Count > 0)
+            .Select(w => (Level: w, To: act.FindRoute(player.Area, w)?.Count ?? int.MaxValue, Left: Left(w)))
+            .Where(w => w.To != int.MaxValue && w.Left != int.MaxValue)
+            .Select(w => (w.Level, Levels: w.To + w.Left))
+            .OrderBy(w => w.Levels)
+            .FirstOrDefault();
+        if (best.Level == default || best.Levels > walking - 2 || WaypointTowards(area) is not null)
+            return null;
+        return best.Level;
     }
 
     /// <summary>

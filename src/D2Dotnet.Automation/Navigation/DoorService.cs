@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Interaction;
 using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
 using D2Dotnet.Game;
 using D2Dotnet.Maps;
 using D2Dotnet.Memory;
@@ -180,18 +181,48 @@ public sealed class DoorService
     }
 
     /// <summary>A closed door (one that can still be clicked) within 2 subtiles of the line from a to b, if any.</summary>
-    public GameObject? ClosedDoorOnLine(Point a, Point b) => ClosedDoorOnLine(_reader.ReadObjects(), a, b);
+    public GameObject? ClosedDoorOnLine(Point a, Point b) => ClosedDoorOnLine(_reader.ReadObjects(), a, b, Size);
 
-    /// <summary>Of <paramref name="objects"/>, a closed door within 2 subtiles of the line from a to b, if any.</summary>
-    public static GameObject? ClosedDoorOnLine(IEnumerable<GameObject> objects, Point a, Point b)
+    /// <summary>Of <paramref name="objects"/>, a closed door within 2 subtiles of the line from a to b, if any (of its middle).</summary>
+    // (Andariel's door is 9 subtiles wide: measured from its middle only, a Barbarian pressed against it for 11 s walking at
+    // the Afflicted behind it, "closer, still out of range", and it was never opened, run3673 22:33:05-22:33:20.)
+    public static GameObject? ClosedDoorOnLine(IEnumerable<GameObject> objects, Point a, Point b) => ClosedDoorOnLine(objects, a, b, null);
+
+    /// <summary>
+    /// Of <paramref name="objects"/>, a closed door within 2 subtiles of the line from a to b, if any, measured from every
+    /// subtile it covers by <paramref name="size"/> (null: its middle only).
+    /// </summary>
+    public static GameObject? ClosedDoorOnLine(IEnumerable<GameObject> objects, Point a, Point b, Func<ObjectId, (int X, int Y)>? size)
     {
         ArgumentNullException.ThrowIfNull(objects);
         double dx = b.X - a.X, dy = b.Y - a.Y, length = dx * dx + dy * dy;
-        return objects.Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o =>
+        return objects.Where(o => o.IsDoor && o.IsSelectable).FirstOrDefault(o => Footprint(o, size).Any(p =>
         {
-            var t = length == 0 ? 0 : Math.Clamp(((o.Position.X - a.X) * dx + (o.Position.Y - a.Y) * dy) / length, 0, 1);
-            double px = a.X + t * dx - o.Position.X, py = a.Y + t * dy - o.Position.Y;
+            var t = length == 0 ? 0 : Math.Clamp(((p.X - a.X) * dx + (p.Y - a.Y) * dy) / length, 0, 1);
+            double px = a.X + t * dx - p.X, py = a.Y + t * dy - p.Y;
             return px * px + py * py <= 4;
-        });
+        }));
+    }
+
+    /// <summary>How far <paramref name="at"/> is from the nearest subtile of <paramref name="door"/>.</summary>
+    public double DistanceTo(GameObject door, Point at)
+    {
+        ArgumentNullException.ThrowIfNull(door);
+        return Footprint(door, Size).Min(p => p.DistanceTo(at));
+    }
+
+    /// <summary>The game's objects table, for how wide each door is (null: a door is taken as one subtile).</summary>
+    public GameDatabase? Data { get; init; }
+
+    private (int X, int Y) Size(ObjectId id) =>
+        Data?.Objects.TryGet(id, out var info) == true ? (info!.SizeX, info.SizeY) : (1, 1);
+
+    // The subtiles a door covers, round its position.
+    private static IEnumerable<Point> Footprint(GameObject door, Func<ObjectId, (int X, int Y)>? size)
+    {
+        var (w, h) = size?.Invoke(door.Class) ?? (1, 1);
+        for (var y = 0; y < Math.Max(1, h); y++)
+            for (var x = 0; x < Math.Max(1, w); x++)
+                yield return new Point(door.Position.X + x - (w - 1) / 2, door.Position.Y + y - (h - 1) / 2);
     }
 }

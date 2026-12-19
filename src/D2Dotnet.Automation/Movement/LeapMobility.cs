@@ -111,42 +111,51 @@ public sealed partial class LeapMobility : IMobility
     }
 
     /// <summary>
-    /// Where a leap from <paramref name="from"/> towards <paramref name="to"/> lands: on the way she would walk there (the
-    /// walking path, not Teleport's), the farthest point of it within <paramref name="reach"/> that is walkable with a clear
-    /// line to it; <paramref name="to"/> itself when it is that point. Null when no such point is at least
-    /// <see cref="ShortestLeap"/> away.
+    /// Where a leap from <paramref name="from"/> towards <paramref name="to"/> lands: the first landing of the fewest leaps
+    /// there (<see cref="MapGrid.FindLeapPath"/>: over water, the void and objects such as crates, never through a wall).
+    /// Null when there is no such way, or its first leap is shorter than <see cref="ShortestLeap"/>.
     /// </summary>
-    // (A leap goes over the monsters, not through a wall: aimed along the straight line, a landing in the next room was cast
-    // at and she did not move, a third of the leaps, each a second lost under the Dark Shamans' lightning, Catacombs, runs
-    // 3667-3669, 19 December 2026. The user: "leap can't jump between rooms across walls"; Teleport's planner crosses them.)
-    public static Point? Landing(MapGrid grid, Point from, Point to, int reach)
+    // (Aimed along the straight line before, a landing in the next room was cast at and he did not move: 6 of 19 leaps in the
+    // Catacombs, runs 3667-3669, 19 December 2026. The user: "leap can't jump between rooms across walls", and "some things
+    // can be jumped over but not walked on. For instance a crate.")
+    public static Point? Landing(MapGrid grid, Point from, Point to, int reach) =>
+        Leaps(grid, from, to, reach) is [var first, ..] && from.DistanceTo(first) >= ShortestLeap ? first : null;
+
+    // The fewest leaps from one spot to another, the goal last; null when there is no way by leaps or no reach.
+    private static IReadOnlyList<Point>? Leaps(MapGrid grid, Point from, Point to, int reach)
     {
         ArgumentNullException.ThrowIfNull(grid);
-        var distance = from.DistanceTo(to);
-        if (distance < ShortestLeap || reach < ShortestLeap)
-            return null;
-        // (A bounded search: only the first leap's worth of the way is used, and a far target is not worth a search of the
-        // whole level beside the flow.)
-        if (grid.FindPath(from, to, null, (float)Math.Max(distance * WalkDetour, reach * WalkDetour)) is not { Count: > 0 } path)
-            return null;
-        Point? landing = null;
-        foreach (var spot in path)
-        {
-            var off = from.DistanceTo(spot);
-            if (off > reach)
-                break;
-            // (Nothing that stops her on foot or stops a missile on the line: she flies over the monsters, not walls, water
-            // or the void.)
-            if (off >= ShortestLeap && grid.IsWalkable(spot) && grid.IsLineClear(from, spot, CollisionMap.BlockPlayer | CollisionMap.MissileBarrier))
-                landing = spot;
-        }
-
-        return landing;
+        return from.DistanceTo(to) < ShortestLeap || reach < ShortestLeap ? null : grid.FindLeapPath(from, to, reach);
     }
 
-    // How much longer than the straight line the walking way may be before a leap is not tried along it: round a pillar or
-    // through a door, not round a whole wing of the level.
-    private const double WalkDetour = 2.5;
+    /// <summary>
+    /// Where to leap first on the way to <paramref name="to"/>, when the way by leaps is shorter than walking
+    /// <paramref name="walkSteps"/> steps there (a river, a ledge or a row of crates the walk goes round); null when
+    /// walking is as quick, he cannot leap now, or there is no way by leaps.
+    /// </summary>
+    /// <param name="grid">The level's grid.</param>
+    /// <param name="to">Where he is going.</param>
+    /// <param name="walkSteps">The steps of the walking way there.</param>
+    public Point? Shortcut(MapGrid grid, Point to, int walkSteps)
+    {
+        var player = _player.Player();
+        if (!CanUse(new MoveContext(player)) || walkSteps <= WalkedAnyway)
+            return null;
+        if (Leaps(grid, player.Position, to, Reach(Points(player))) is not [var first, ..] leaps || player.Position.DistanceTo(first) < ShortestLeap)
+            return null;
+        // A leap takes about as long as running its length, and a little more for its wind-up and landing.
+        var byLeaps = 0.0;
+        var at = player.Position;
+        foreach (var landing in leaps)
+            (byLeaps, at) = (byLeaps + at.DistanceTo(landing) + StepsPerLeap, landing);
+        return byLeaps < walkSteps ? first : null;
+    }
+
+    // What a leap costs besides its length, in steps run: its wind-up and landing.
+    private const int StepsPerLeap = 4;
+
+    // A walk this short is walked: no leap saves time on it.
+    private const int WalkedAnyway = 12;
 
     /// <summary>Out of town with a point in Leap and the mana for a cast (no skill works in a town).</summary>
     public bool CanUse(MoveContext context) => !context.Player.Area.IsTown() && Has(context.Player, context.Fleeing);

@@ -92,3 +92,13 @@ D2Dotnet.Automation.Combat.MercenaryBossFight.Blacklist.get -> D2Dotnet.Automati
 D2Dotnet.Automation.Combat.MercenaryBossFight.Blacklist.init -> void
 D2Dotnet.Automation.Combat.Approach.Profiles.get -> D2Dotnet.Automation.Characters.ICharacterProfileProvider?
 D2Dotnet.Automation.Combat.Approach.Profiles.init -> void
+D2Dotnet.Automation.Movement.LeapMobility.Shortcut(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point to, int walkSteps) -> D2Dotnet.Point?
+D2Dotnet.Automation.Navigation.Walker.Leap.get -> D2Dotnet.Automation.Movement.LeapMobility?
+D2Dotnet.Automation.Navigation.Walker.Leap.init -> void
+D2Dotnet.Automation.Navigation.WaypointTraveler.WaypointLevelTowards(D2Dotnet.AreaId area) -> D2Dotnet.AreaId?
+D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.get -> D2Dotnet.Automation.Navigation.WaypointTraveler?
+D2Dotnet.Automation.Navigation.RouteLeg.Waypoints.init -> void
+D2Dotnet.Automation.Navigation.DoorService.Data.get -> D2Dotnet.Data.GameDatabase?
+D2Dotnet.Automation.Navigation.DoorService.Data.init -> void
+D2Dotnet.Automation.Navigation.DoorService.DistanceTo(D2Dotnet.Game.GameObject! door, D2Dotnet.Point at) -> double
+static D2Dotnet.Automation.Navigation.DoorService.ClosedDoorOnLine(System.Collections.Generic.IEnumerable<D2Dotnet.Game.GameObject!>! objects, D2Dotnet.Point a, D2Dotnet.Point b, System.Func<D2Dotnet.ObjectId, (int X, int Y)>? size) -> D2Dotnet.Game.GameObject?

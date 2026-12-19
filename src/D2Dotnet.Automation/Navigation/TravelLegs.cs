@@ -315,6 +315,9 @@ public sealed class RouteLeg : ITravelLeg
     /// <inheritdoc/>
     public int Order => 700;
 
+    /// <summary>The waypoints, for a level walked to first for its waypoint (null: the route is always walked).</summary>
+    public WaypointTraveler? Waypoints { get; init; }
+
     private void Log(string line) => NavigationLog.Line(_logger, line);
 
     /// <summary>
@@ -342,6 +345,13 @@ public sealed class RouteLeg : ITravelLeg
     {
         ArgumentNullException.ThrowIfNull(state);
         var (area, here, fight, entry) = (state.Area, state.Here, state.Fight, state.Entry);
+        // To a level with a waypoint first, when the way by it is shorter; there the waypoint leg takes it.
+        if (Waypoints?.WaypointLevelTowards(area) is { } byWaypoint && Route(here, byWaypoint) is { } toWaypoint)
+        {
+            Log($"To {byWaypoint} for its waypoint: {toWaypoint.Count} levels on foot, then by waypoint, instead of {Route(here, area)?.Count.ToString() ?? "no way"} on foot to {area}.");
+            area = byWaypoint;
+        }
+
         var route = Route(here, area);
         if (route is null)
             return false;

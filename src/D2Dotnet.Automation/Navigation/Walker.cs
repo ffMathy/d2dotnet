@@ -162,6 +162,9 @@ public sealed partial class Walker : IWalker
     private CastBlinkMobility Hopper() =>
         _blinks.Count == 1 ? _blinks[0] : _blinks.FirstOrDefault(b => b.CanUse(new MoveContext(Player()))) ?? _blinks[0];
 
+    /// <summary>Leap, taken on the way where leaping is quicker than walking (null: always walked).</summary>
+    public LeapMobility? Leap { get; init; }
+
     /// <summary>The walk in progress (the innermost, when one is made inside another); null when she is not walking.</summary>
     public WalkSession? Current { get; private set; }
 
@@ -587,6 +590,17 @@ public sealed partial class Walker : IWalker
                     hops++;
                     hopsSince ??= Now();
                     EndToAndFro(session, hops, refusal);
+                    continue;
+                }
+
+                // A leap where the way by leaps is shorter than the walk (over a river, a ledge, a row of crates the walk goes
+                // round). (The user, 19 December 2026: "Leap could also be used like teleport to save time sometimes if the
+                // leap path is shorter than the walk path.")
+                if (Leap is { } leap && !session.KeepsToFoot && leap.Shortcut(grid, session.Target, path.Count) is { } leapTo
+                    && await leap.LeapToAsync(leapTo, cancellationToken).ConfigureAwait(false))
+                {
+                    session.Failures = 0;
+                    Log($"Leapt to {leapTo}: the way by leaps is shorter than the {path.Count} steps on foot.");
                     continue;
                 }
 

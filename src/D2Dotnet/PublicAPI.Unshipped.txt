@@ -14,3 +14,6 @@ D2Dotnet.Data.ShopPrices
 D2Dotnet.Data.ShopPrices.Price(D2Dotnet.Game.Item! item, D2Dotnet.MonsterId vendor, System.Collections.Generic.IReadOnlyDictionary<D2Dotnet.QuestId, D2Dotnet.Game.QuestStatus>! quests, int reducedPricesPercent = 0) -> int?
 D2Dotnet.Data.ShopPrices.ShopPrices(D2Dotnet.Data.GameDatabase! data) -> void
 D2Dotnet.Game.Inventory.HoldsAnother(D2Dotnet.Game.Item! item) -> bool
+const D2Dotnet.Maps.CollisionMap.LeapFlight = 6 -> ushort
+const D2Dotnet.Maps.CollisionMap.LeapFlightGenerated = 7 -> ushort
+D2Dotnet.Maps.MapGrid.FindLeapPath(D2Dotnet.Point from, D2Dotnet.Point to, float maxHop, int spacing = 1) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Point>?

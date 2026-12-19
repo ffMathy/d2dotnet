@@ -9,6 +9,9 @@ Warlock is "he", and the overlay speaks of him so.
 
 ## Where she goes
 
+- **The quickest way there**: a waypoint she has is taken whenever it saves walking, and where her own level has none,
+  she walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
+  out from town and home to it alike.
 - **The quests**, every one of the five acts, side quests included, in each difficulty in turn. At the Cairn Stones each
   dark stone is touched once a round, as they light only in the order on the Scroll of Inifuss; a round that lights none
   means the stones are shut, and she goes for the scroll. At Travincal every member of the High Council is killed, the
@@ -71,9 +74,10 @@ him potions from her belt when his life falls: he is looked after at every wait,
   into sight ahead. Each monster is weighed where it can be by the time she lands, by how fast it is: a fast one, such as
   Travincal's Zealots, keeps her landings further off than a slow one, and she does not hop on when they would be at the
   next landing as she gets there.
-- **A leap lands on the way he would walk**: a Barbarian's Leap goes over monsters, not through walls, so unlike a
-  teleport it never aims into the next room: he lands on the farthest spot within its reach of the way he would walk
-  there, with nothing between. With no way round a wall, he does not leap.
+- **Leaping where it is quicker**: a Barbarian's Leap goes over what only stops walking (water, the void, a crate, a
+  barrel), never through a wall or what blocks his sight, so unlike a teleport it never aims into the next room: his
+  landings come from a search of their own, the teleport's search with that rule on every leap. On his way he leaps
+  wherever the way by leaps is shorter than the walk.
 - **Each skill's own reach**: "in range" is as far as the skill she would cast flies, from the game's own tables (how fast
   its missile goes and for how long), never further than her build casts: a Frozen Orb's orb bursts some 14 steps out, so
   she comes that close to cast it, while a Fire Ball or a Meteor reaches across the screen. She walks closer for her best

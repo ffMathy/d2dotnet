@@ -401,15 +401,31 @@ public sealed class TravelerTests
     }
 
     [Fact]
-    public void No_waypoint_on_a_retreat_or_from_a_level_with_none()
+    public void No_waypoint_from_a_level_with_none_but_one_on_a_retreat_too()
     {
         var f = new Fixture();
         f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood]);
         f.Movement.Area = AreaId.BloodMoor;
         Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        // (With no portal, the waypoint is the quickest way: the user, 19 December 2026.)
         f.Movement.Area = AreaId.RogueEncampment;
         f.Navigation.Retreating = true;
-        Assert.Null(f.Waypoints.WaypointTowards(AreaId.BlackMarsh));
+        Assert.Equal(AreaId.DarkWood, f.Waypoints.WaypointTowards(AreaId.BlackMarsh)?.Area);
+    }
+
+    // (The user, 19 December 2026: "the fastest way home is not walking all the way back, but just walking to the nearest
+    // waypoint and then taking it to town.")
+    [Fact]
+    public void From_a_level_with_no_waypoint_the_way_goes_first_to_a_level_with_one_when_it_saves_walking()
+    {
+        var f = new Fixture();
+        f.Registry.Areas.UnionWith([AreaId.ColdPlains, AreaId.DarkWood, AreaId.RogueEncampment]);
+        // Here the Black Marsh has no waypoint; the Dark Wood's, one level back, takes her to town at once.
+        f.Movement.Area = AreaId.BlackMarsh;
+        Assert.Equal(AreaId.DarkWood, f.Waypoints.WaypointLevelTowards(AreaId.RogueEncampment));
+        // Next door to where she goes: walked.
+        f.Movement.Area = AreaId.BloodMoor;
+        Assert.Null(f.Waypoints.WaypointLevelTowards(AreaId.RogueEncampment));
     }
 
     [Fact]

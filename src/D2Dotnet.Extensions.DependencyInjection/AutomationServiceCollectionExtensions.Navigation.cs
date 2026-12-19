@@ -92,12 +92,13 @@ public static partial class AutomationServiceCollectionExtensions
             Steps = sp.Get<StepScope>(),
             Costs = her => sp.Get<HazardService>().Costs(her),
             Engagement = sp.Get<Engagement>(),
+            Leap = sp.Get<LeapMobility>(),
         });
         services.TryAddRole<IWalker, Walker>();
 
         // The closed doors on her way.
         services.TryAddSingleton(sp => new DoorService(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(),
-            sp.Get<IGameClock>(), sp.Log<DoorService>()) { Steps = sp.Get<StepScope>() });
+            sp.Get<IGameClock>(), sp.Log<DoorService>()) { Steps = sp.Get<StepScope>(), Data = sp.Get<GameDatabase>() });
 
         // The waits between areas, the waypoints she has and the cinematics skipped, under the roles that ask them.
         services.TryAddRole<IAreaTransitionWaiter, AreaTransitionWaiter>();
@@ -119,7 +120,7 @@ public static partial class AutomationServiceCollectionExtensions
             new TownPortalHomeLeg(sp.Get<IActMap>(), sp.Get<IWalkState>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<TownPortalHomeLeg>()),
             new PortalBackLeg(sp.Get<IMessageBus>()),
             new WaypointShortcutLeg(sp.Get<WaypointTraveler>()),
-            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>()),
+            new RouteLeg(sp.Get<IActMap>(), sp.Get<SeamCrosser>(), sp.Get<WarpTraveler>(), sp.Get<NavigationMemory>(), sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<RouteLeg>()) { Waypoints = sp.Get<WaypointTraveler>() },
             new RedPortalLeg(sp.Get<HeartbeatPlayer>(), sp.Get<IMessageBus>(), sp.Get<GameReader>(), sp.Get<IAreaTransitionWaiter>(), sp.Log<RedPortalLeg>()),
             new NoRoutePortalHomeLeg(sp.Get<ITownPortalTrips>(), sp.Get<IMessageBus>(), sp.Log<NoRoutePortalHomeLeg>()),
             new WaypointHomeLeg(sp.Get<WaypointTraveler>()),

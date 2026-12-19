@@ -50,8 +50,8 @@ public sealed class DoorOnLine : IFightTactic
         // grid counts doors in sight as open) without the door being on the straight line (Tal Rasha's tombs: half
         // a minute pressed against it).
         if (closedDoor is null && session.MovesWithoutAttack >= 1)
-            closedDoor = _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && o.Position.DistanceTo(player.Position) <= 5)
-                .MinBy(o => o.Position.DistanceTo(player.Position));
+            closedDoor = _reader.ReadObjects().Where(o => o.IsDoor && o.IsSelectable && _doors.DistanceTo(o, player.Position) <= 5)
+                .MinBy(o => _doors.DistanceTo(o, player.Position));
         context.ClosedDoor = closedDoor;
         return closedDoor;
     }
