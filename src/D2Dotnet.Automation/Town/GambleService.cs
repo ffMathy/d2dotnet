@@ -197,10 +197,11 @@ public sealed partial class GambleService
                     break;
                 }
 
+                // (The goods come page by page: read until they stop coming, VendorPanel.AllGoodsAsync.)
+                var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
                 var inventory = _reader.ReadInventory().Items;
                 var carried = inventory.Where(i => i.Location == ItemLocation.Inventory).ToList();
                 var equipped = inventory.Where(i => i.Location == ItemLocation.Equipped).ToList();
-                var goods = inventory.Where(i => i.Location == ItemLocation.Vendor).ToList();
                 var choice = Choose(_rules, _roles.Player.Player(), equipped, goods).GroupBy(g => KindOf(g.Class)).Select(k => (Kind: k, Draw: Draw(k.First()))).OrderByDescending(k => k.Draw).SelectMany(k => k.Kind).Concat(ForMercenary(inventory, goods))
                     .FirstOrDefault(g => InventoryRoom.FitsKeepingReserve(carried, g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1));
                 if (choice is null)

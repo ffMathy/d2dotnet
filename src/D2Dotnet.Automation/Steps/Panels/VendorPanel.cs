@@ -413,17 +413,21 @@ public sealed partial class VendorPanel
     /// The goods of every tab of the open shop. The game holds them all once the shop is open: no tab is shown for them.
     /// </summary>
     // (Measured 17 December 2026, four shops: every tab's goods were read before any tab was shown, the same after each
-    // tab; showing the four tabs one by one cost a second a shop, 21 times a run. Until the first goods are read, up to
-    // 300 ms: the shop's goods come a moment after it opens.)
+    // tab; showing the four tabs one by one cost a second a shop, 21 times a run. The shop's goods come a moment after it
+    // opens, and page by page: until the same goods are read on two frames in a row. 600 ms caps a shop that never fills.)
+    // (Taken at the first goods read, Akara's weapons came without her potions' page, and a new Barbarian went out with an
+    // empty belt, run3651 18:42:51, 19 December 2026; the same three times before, run3593, run3601.)
     public async Task<List<Item>> AllGoodsAsync(CancellationToken cancellationToken = default)
     {
-        var deadline = Now().AddMilliseconds(300);
+        var deadline = Now().AddMilliseconds(600);
+        var before = -1;
         while (true)
         {
             var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
-            if (goods.Count > 0 || Now() >= deadline)
+            if (goods.Count > 0 && goods.Count == before || Now() >= deadline)
                 return goods;
-            await _clock.DelayAsync(GameFrames.ClickTaken, "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
+            before = goods.Count;
+            await _clock.DelayAsync(GameFrames.One, "Shop.AllGoods", cancellationToken).ConfigureAwait(false);
         }
     }
 

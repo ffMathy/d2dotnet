@@ -88,7 +88,8 @@ public sealed partial class GearShopper
         try
         {
             await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
-            var goods = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Vendor).ToList();
+            // (The goods come page by page: read until they stop coming, VendorPanel.AllGoodsAsync.)
+            var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
             foreach (var slot in empty)
             {
                 var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
