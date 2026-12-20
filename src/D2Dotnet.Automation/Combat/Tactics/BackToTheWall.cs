@@ -55,6 +55,8 @@ public sealed class BackToTheWall : IFightTactic
         public int Count { get; set; }
 
         public DateTimeOffset Last { get; set; }
+
+        public bool Told { get; set; }
     }
 
     /// <summary>Moves her to a wall through <paramref name="movement"/>.</summary>
@@ -92,7 +94,16 @@ public sealed class BackToTheWall : IFightTactic
         var here = Open(grid, player.Position);
         var near = _monsters.Enemies(player.Position, Within + 4).ToList();
         if (Spot(grid, player.Position, here, near) is not { } spot)
+        {
+            // (Once a fight: why none was taken, for the open ground it found.)
+            if (moves.Count == 0 && !moves.Told)
+            {
+                moves.Told = true;
+                CombatLog.Line(_logger, $"No wall within {Within} to back to: {around.Count} about her, {here} of 24 cells round her open.");
+            }
+
             return TacticResult.Pass;
+        }
 
         moves.Count++;
         moves.Last = now;
