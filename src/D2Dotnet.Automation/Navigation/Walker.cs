@@ -322,7 +322,7 @@ public sealed partial class Walker : IWalker
             return false;
         session.PadsUsed.Add(pad.At);
         Log($"No walk from {at} to {target}: across by the teleportation pad at {pad.At}.");
-        await WalkToAsync(grid, pad.Approach, 1, fight: true, what: "to the teleportation pad", cancellationToken: cancellationToken).ConfigureAwait(false);
+        await WalkToAsync(grid, pad.Approach, 1, fight: true, what: "the teleportation pad", cancellationToken: cancellationToken).ConfigureAwait(false);
         var unit = _reader.ReadObjects().Where(o => o.Class == pad.Kind).MinBy(o => o.Position.DistanceTo(pad.At));
         var before = Player().Position;
         bool Carried() => Player().Position.DistanceTo(before) > 8;
