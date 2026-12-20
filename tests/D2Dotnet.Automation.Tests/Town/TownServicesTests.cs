@@ -455,7 +455,9 @@ public sealed class TownServicesTests
         Assert.Equal(sold, TownSeller.RunewordOfNoUse(canWear, upgrade, mercenaryUpgrade));
 
     [Theory]
-    [InlineData(17_770, false, false)]
+    // (Under 5,000 to spend, 35% of her gold: run 2649 went round five towns with 2,665 to spend, and bought nothing.)
+    [InlineData(14_000, false, false)]
+    [InlineData(17_770, false, true)]
     [InlineData(40_000, false, true)]
     [InlineData(40_000, true, false)]
     public void The_round_of_every_town_s_shops_waits_for_gold_to_spend(int gold, bool savingUp, bool goes) =>

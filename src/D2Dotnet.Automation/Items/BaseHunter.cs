@@ -175,8 +175,11 @@ public sealed partial class BaseHunter
     // How many of the goods for one slot are asked the price of: the best, then the next ones down.
     private const int AffordableTries = 3;
 
-    /// <summary>What a look over the shops may spend: 15% of all her gold, at most 25,000.</summary>
-    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 15 / 100);
+    /// <summary>What a look over the shops may spend: 35% of all her gold, at most 25,000.</summary>
+    // (The cap is from a magic Gothic Plate of 106,496 for the mercenary, who died the same hour. The share was 15%: a
+    // Barbarian of level 22 in Act 3, defence 134, carried 29,000 gold and left boots of 5,500 to 7,500 and a Breast Plate of
+    // 10,078 in the shops with 4,366 to spend, and was driven out of the Flayer Jungle again and again, run3704 05:00-05:07.)
+    public static int ShopBudget(int totalGold) => Math.Min(25_000, totalGold * 35 / 100);
 
     /// <summary>
     /// Whether the shops are looked over with this much gold (carried and stashed): from <see cref="InspectFromGold"/>, and

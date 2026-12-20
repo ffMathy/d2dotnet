@@ -555,10 +555,11 @@ public sealed class ItemsTests
     // ---- BaseHunter ----
 
     [Theory]
-    [InlineData(10_000, 1_500)]
-    [InlineData(100_000, 15_000)]
+    [InlineData(10_000, 3_500)]
+    [InlineData(29_000, 10_150)]
+    [InlineData(100_000, 25_000)]
     [InlineData(1_000_000, 25_000)]
-    public void A_look_over_the_shops_spends_15_percent_of_her_gold_at_most_25000(int gold, int budget)
+    public void A_look_over_the_shops_spends_35_percent_of_her_gold_at_most_25000(int gold, int budget)
     {
         Assert.Equal(budget, BaseHunter.ShopBudget(gold));
     }
