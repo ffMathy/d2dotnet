@@ -165,6 +165,15 @@ public sealed class Approach : IFightTactic
             // stood 19 s by Baal Subject 1 with no input, and his Fallen killed her from 69%.)
             if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
             {
+                // One who swings: once, the swing walks in itself, the target hovered, and the game finds its own way round what
+                // blocks the walk. (A Barbarian gave up Thrashers, Zakarumites, Doom Knights and Dark Lords 4 to 5 off, about
+                // 20 times in a day, "Could not get closer", run3707-3709, 20 December 2026.)
+                if (session.ApproachFailures == 2 && Profiles?.For(player).Style.Kind == CombatKind.Melee)
+                {
+                    Log($"Could not walk closer to {name}: swinging at it, the game walking in.");
+                    return TacticResult.Pass;
+                }
+
                 if (session.ApproachFailures == 2 && _movement.Can(MobilityKind.Blink, new MoveContext(_player.Player()))
                     && nearer.Take(Math.Min(_teleportHop, nearer.Count)).Where(grid.IsWalkable)
                         .LastOrDefault(q => q.DistanceTo(monster.Position) >= 6) is { } hopTo && hopTo != default
