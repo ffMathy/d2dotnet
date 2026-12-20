@@ -107,6 +107,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to her and her life
   is going (15 points in three seconds, or below 60 %), she takes a few steps to a spot behind a wall that at most one of
   them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class.
+- **Round a bend from a pack**: when the one she fights stands round a wall and the way round leads into a pack, she does
+  not walk into them: she holds where she is up to four seconds for them to come round into her line, and only then
+  looks for another.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
   seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
   counted as life she still has, so a full belt keeps her fighting where an empty one takes her out; and only while her life

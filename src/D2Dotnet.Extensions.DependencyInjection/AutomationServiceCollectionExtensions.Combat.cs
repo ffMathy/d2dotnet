@@ -249,7 +249,7 @@ public static partial class AutomationServiceCollectionExtensions
             // (Out of the lines of a pack that shoots, for every class: ten Burning Dead Archers drove an Amazon out of the
             // Sewers four times, run3736-3737, 20 December 2026.)
             new TakeCover(monsters, sp.Get<MonsterStrength>(), sp.Get<GameDatabase>(), acts, movement, clock, reporter, sp.Log<TakeCover>()) { Steps = sp.Get<StepScope>(), Vitals = sp.Get<VitalsHistory>() },
-            new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
+            new ForCombatKinds(new LineOfSight(monsters, positioning, movement, reporter, hop, sp.Log<LineOfSight>()) { Clock = sp.Get<IGameClock>(), Steps = sp.Get<StepScope>(), Ground = sp.Get<HeldGround>() }, profiles, ForCombatKinds.RangedKinds),
             new Approach(monsters, player, walking, movement, reporter, hop, sp.Log<Approach>()) { Blacklist = sp.Get<TargetBlacklist>(), Steps = sp.Get<StepScope>(), Motion = sp.Get<MonsterMotionTracker>(), Clock = clock, Positioning = positioning, Ground = sp.Get<HeldGround>(), Profiles = profiles },
             new MoveIntoReach(movement, player, reporter, sp.Log<MoveIntoReach>(), profiles) { Steps = sp.Get<StepScope>() },
             new ForCombatKinds(new Kite(monsters, hazards, sp.Get<FlinchWatch>(), movement, acts, reporter, clock, sp.Log<Kite>()) { Steps = sp.Get<StepScope>(), Teleport = sp.Get<TeleportOptions>() }, profiles, ForCombatKinds.RangedKinds),

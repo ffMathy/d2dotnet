@@ -54,6 +54,24 @@ public sealed class LineOfSight : IFightTactic
     /// <summary>The ground a fight holds: while held, no move round a wall leaves it. Null: never held.</summary>
     public HeldGround? Ground { get; init; }
 
+    /// <summary>
+    /// The clock she waits through for a crowd round the wall to come into her line, up to <see cref="WaitRound"/>; null:
+    /// the target given up at once.
+    /// </summary>
+    public IGameClock? Clock { get; init; }
+
+    /// <summary>How long she holds her ground for a crowd round the wall to come to her, before the target is given up.</summary>
+    // (Given up at once, the fight came to nothing and the walk went on into the crowd: five Scarabs round the bend of the
+    // Maggot Lair's tunnel, "no shot after 0,1 s" for each, the walk stalled on them three times and the game left, run3745
+    // 23:27:36-57, 20 December 2026. Dung Soldiers walk two yards a second: four seconds bring them round a bend.)
+    public static readonly TimeSpan WaitRound = TimeSpan.FromSeconds(4);
+
+    /// <summary>How often she looks again while she waits for them.</summary>
+    public static readonly TimeSpan LookEvery = TimeSpan.FromMilliseconds(200);
+
+    // The fight that waits, and since when: a new fight waits anew.
+    private (FightSession? Fight, DateTime Since) _waiting;
+
     private void Log(string line) => CombatLog.Line(_logger, line);
 
     /// <inheritdoc/>
@@ -101,6 +119,24 @@ public sealed class LineOfSight : IFightTactic
         var ahead = path[Math.Min(8, path.Count - 1)];
         if (_monsters.Crowding(ahead, id) is { Count: > 0 } crowd)
         {
+            // Held where she is, for them to come round into her line; given up only when they do not.
+            if (Clock is { } clock && clock.Time.GetUtcNow().UtcDateTime is var now)
+            {
+                if (!ReferenceEquals(_waiting.Fight, session))
+                {
+                    _waiting = (session, now);
+                    Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); holding here up to {WaitRound.TotalSeconds:F0} s for them to come round.");
+                }
+
+                if (now - _waiting.Since < WaitRound && now < session.Deadline)
+                {
+                    session.MovesWithoutAttack--;
+                    await Steps.MarkAsync($"letting {session.Said} come round the wall", cancellationToken).ConfigureAwait(false);
+                    await clock.DelayAsync(LookEvery, "LineOfSight.WaitRound", cancellationToken: cancellationToken).ConfigureAwait(false);
+                    return TacticResult.Handled;
+                }
+            }
+
             Log($"Round the wall to {name}: {crowd.Count + 1} monsters where the way leads ({ahead}); not walking into them.");
             return TacticResult.End("no shot");
         }
