@@ -86,7 +86,7 @@ public sealed class Kite : IFightTactic
         // A mana drainer (the willowisps: Act 4's Burning and Black Souls, whose lightning takes mana) within 12: kept
         // off at 14, up to 20 times a fight (at 8 and 11, eight times, they emptied her mana).
         // (Within 8, kept off at 12, up to 8 times a fight: at 12, 14 and 20 times she stepped back more than she cast.)
-        var drainerClose = MonsterQueries.AttackUsesMana(player) && _monsters.Enemies(player.Position, 8).Any(_monsters.DrainsMana);
+        var drainersClose = MonsterQueries.AttackUsesMana(player) ? _monsters.Enemies(player.Position, 8).Where(_monsters.DrainsMana).ToList() : [];
         var fire = _hazards.GroundFire();
         // A boss (unique, champion) at arm's length: stepped back from again and again (cast, step back, cast), as a
         // player fights a melee boss such as the Smith; the others only when they are a danger.
@@ -108,6 +108,11 @@ public sealed class Kite : IFightTactic
         // Familiars and Urdars took her from 68% to 7% in two seconds while she stood and cast).
         // (Stage 41: a blink of the movement's, not Teleport by name.)
         var canHop = _movement.Can(MobilityKind.Blink, new MoveContext(player)) && player.Area != Town;
+        // (Walking, only from drainers she outruns by a third: a walk back from one at nearly her pace gains it under a second
+        // and costs her the throw. Sereth, a Javazon without Teleport, stepped back from Wraiths (7 a second to her run of 9)
+        // seven times in 12 s without one attack, while Death Clans struck her, and was driven out of the Jail four times on
+        // her way to Andariel, run3734 21:38:48-21:39:13, 20 December 2026.)
+        var drainerClose = drainersClose.Count > 0 && (canHop || drainersClose.All(m => _monsters.Comes(m, 1) < OutrunPace));
         // A boss about (within 30): no monster is fought at arm's length. In the Chaos Sanctuary a Doom Knight beside
         // her at full life kept her flinching (one cast in 5.4 s) until Infector of Souls arrived and killed her.
         var bossAbout = _monsters.Enemies(player.Position, 30).Any(m => m.Type is MonsterType.Unique or MonsterType.SuperUnique);
@@ -173,6 +178,10 @@ public sealed class Kite : IFightTactic
     // The farthest a monster is kept from where a step back ends, before what it runs meanwhile (a mana drainer's 12, with room
     // for that run).
     private const int FarthestKeep = 20;
+
+    // The pace (subtiles a second) a drainer must be under for a walk back to keep it off: two thirds of her run (charstats.txt's
+    // RunVelocity 9, every class).
+    private const double OutrunPace = 6;
 
     // No spot to step back to: said in the log, once in two seconds at most (the step back is asked at every tick).
     private IReadOnlyList<Point>? NoWayBack(IReadOnlyList<Monster> from, MainPlayer player)
