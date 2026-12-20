@@ -160,10 +160,23 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion)
             < BeltLayout().Count(t => t == PotionType.Mana) * _reader.ReadInventory().Belt.Rows + Profile().Belt.SpareMana;
 
-    /// <summary>Antidotes carried: 2, or 4 while a boss whose blows poison is still to be killed in this act.</summary>
+    /// <summary>
+    /// Antidotes carried: 2, or 4 (and a belt column) while a boss whose blows poison is still to be killed in this act and
+    /// her poison resistance, less the difficulty's penalty, is below <see cref="AntidoteColumnBelow"/>.
+    /// </summary>
+    // (With 85 % poison resistance in Normal, the column of antidotes left Sereth one column of healing on the way to
+    // Radament: three packs of Burning Dead Archers drove her out in four minutes, the belt back with "3 AntidotePotion" and
+    // no healing, run3736 22:09-22:12, 20 December 2026. An antidote cures and adds 50 % poison resistance for 30 s, up to
+    // the cap of 75 %, Maxroll "Potions"; at the cap it only shortens what poisons her, which her resistance already does.)
     public int Antidotes() =>
-        BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
-        || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein) ? 4 : 2;
+        (BossAhead(QuestId.Act1SistersToTheSlaughter, Town == AreaId.RogueEncampment)
+         || BossAhead(QuestId.Act2RadamentsLair, Town == AreaId.LutGholein)) && PoisonResistance() < AntidoteColumnBelow ? 4 : 2;
+
+    /// <summary>Her poison resistance, less the difficulty's penalty, under which a poisoning boss ahead gets a column of antidotes.</summary>
+    public const int AntidoteColumnBelow = 50;
+
+    private int PoisonResistance() =>
+        (_player.Player().GetStat(StatId.PoisonResist) ?? 0) - GearValue.ResistPenalty(_act.KnownAct?.Difficulty ?? Difficulty.Normal);
 
     /// <summary>Thawing potions carried: 4 while Duriel is next (Act 2), else none.</summary>
     // Only once Duriel is next (the Summoner done, the way to the tombs open): carried for all of Act 2 they took a belt

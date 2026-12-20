@@ -150,3 +150,4 @@ static D2Dotnet.Automation.Items.WeaponSkills.Shootable(D2Dotnet.Data.GameDataba
 static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionForOwned(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<string!>! wanted, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.ItemId?
 static D2Dotnet.Automation.Quests.QuestRewards.IsGivenByTheJourney(D2Dotnet.QuestId quest) -> bool
 D2Dotnet.Automation.Combat.FightSession.Said.get -> string!
+const D2Dotnet.Automation.Town.ProfileRestockPlan.AntidoteColumnBelow = 50 -> int
