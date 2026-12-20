@@ -316,7 +316,8 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
             await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
             if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent)
-                Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}.");
+                Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}"
+                    + (Hits is { } hits ? $", her chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {player.GetStat(StatId.AttackRating) ?? 0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
             return;
         }
 
@@ -504,6 +505,9 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
 
     /// <summary>Weighs her skills of one family against the target's life, resistance and defence; none: the table's choice stands.</summary>
     public SkillEconomy? Economy { get; init; }
+
+    /// <summary>Her chance to hit a monster, told beside a round of blows that took nothing off it; null: not told.</summary>
+    public SkillOnTarget? Hits { get; init; }
 
     // The table's choice, and the skills she could cast at the target now.
     private SkillId? ByTable(MainPlayer player, Monster? target, out IReadOnlyList<SkillId> castable)

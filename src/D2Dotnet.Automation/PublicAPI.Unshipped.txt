@@ -118,3 +118,5 @@ D2Dotnet.Automation.Navigation.OncomingThreatInterjection.Doors.init -> void
 const D2Dotnet.Automation.Navigation.OncomingThreatInterjection.AtHer = 5 -> int
 D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.get -> bool
 D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.set -> void
+D2Dotnet.Automation.Combat.SkillTableAttack.Hits.get -> D2Dotnet.Automation.Combat.SkillOnTarget?
+D2Dotnet.Automation.Combat.SkillTableAttack.Hits.init -> void
