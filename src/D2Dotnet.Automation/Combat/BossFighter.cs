@@ -348,7 +348,7 @@ internal sealed class BossRounds
                 {
                     if (guardFights.Count == 0)
                     {
-                        Log($"{name} has guards about him: those first.");
+                        Log($"{name} has guards about: those first.");
                         guardsBegan = _clock.Time.GetUtcNow();
                         guardsAtStart = guards.Count;
                     }
