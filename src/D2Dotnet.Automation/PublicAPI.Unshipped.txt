@@ -134,3 +134,4 @@ const D2Dotnet.Automation.Combat.BackToTheWall.Crowd = 4 -> int
 const D2Dotnet.Automation.Combat.BackToTheWall.Within = 6 -> int
 static D2Dotnet.Automation.Combat.BackToTheWall.Open(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at) -> int
 static D2Dotnet.Automation.Combat.BackToTheWall.Spot(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point her, int here, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! near) -> (D2Dotnet.Point At, int Open)?
+D2Dotnet.Automation.Combat.SkillOnTarget.AttackRating(D2Dotnet.Game.MainPlayer! player, int skillPercent = 0) -> double

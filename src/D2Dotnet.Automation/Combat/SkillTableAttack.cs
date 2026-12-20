@@ -317,7 +317,7 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
             if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent)
                 Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}"
-                    + (Hits is { } hits ? $", her chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {player.GetStat(StatId.AttackRating) ?? 0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
+                    + (Hits is { } hits ? $", her chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {hits.AttackRating(player):F0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
             return;
         }
 
