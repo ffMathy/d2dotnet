@@ -221,6 +221,12 @@ public abstract partial class CastBlinkMobility : IMobility
         if (_player.Player().IsInAction)
             await _clock.UntilAsync(() => !_player.Player().IsInAction, MoveWait(quick), "TeleportTo.ActionEnds", cancellationToken).ConfigureAwait(false);
 
+        // (The mana asked again after the waits, as the leap does: one that drains it may have taken it meanwhile, and a cast
+        // with too little goes nowhere, "I need mana"; an Apparition drained a Barbarian's to 0 while his leap waited, run3691
+        // 01:43:49.)
+        if (!_mana.CanCast(_player.Player(), Skill, fleeing: true))
+            return false;
+
         // (Still in the last cast or a step when the click goes: that one's end says nothing of this cast.)
         var busy = _player.Player().Mode.ToString() != Standing;
         var modes = new List<string>();

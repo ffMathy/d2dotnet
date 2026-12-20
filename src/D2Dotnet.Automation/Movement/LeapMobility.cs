@@ -222,6 +222,10 @@ public sealed partial class LeapMobility : IMobility
         // second caps a mode the game never leaves.)
         if (_player.Player().IsInAction)
             await _clock.UntilAsync(() => !_player.Player().IsInAction, TimeSpan.FromSeconds(1), "LeapTo.ActionEnds", cancellationToken).ConfigureAwait(false);
+        // (The mana asked again after the waits: one that drains it took it all meanwhile, and the leap went out at 0 %, "I
+        // need mana", a second lost in the lightning; an Apparition, run3691 01:43:49.)
+        if (!_mana.CanCast(_player.Player(), SkillId.Leap, fleeing: true))
+            return false;
         var modeAtCast = _player.Player().Mode;
         _input.RightClick();
         // (A leap's flight is over in well under a second; slowed, longer: the second caps it. Until she moved, looked at as
