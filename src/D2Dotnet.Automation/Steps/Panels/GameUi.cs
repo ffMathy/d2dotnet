@@ -133,8 +133,11 @@ public sealed partial class GameUi
 
         await OpenPanelAsync(() => _reader.ReadMenus().Character, _keys().CharacterScreen, cancellationToken).ConfigureAwait(false);
         var before = _player().BaseStats.GetValue(stat) ?? 0;
+        var points = _player().GetStat(StatId.StatPoints) ?? 0;
+        // (Until the points left have dropped too: the game raises the stat before it takes the point, and a loop that asked
+        // again in between clicked for a point that was gone.)
         var done = await ClickUntilAsync(_layout.LeftAnchor, _layout.LeftPanel, (_layout.StatButtonX, _layout.StatButtonY[index]),
-            () => (_player().BaseStats.GetValue(stat) ?? 0) > before, cancellationToken).ConfigureAwait(false);
+            () => (_player().BaseStats.GetValue(stat) ?? 0) > before && (_player().GetStat(StatId.StatPoints) ?? 0) < points, cancellationToken).ConfigureAwait(false);
         // (No settle after it: the point is seen spent in memory, and a click the game missed right after is tried again.)
         if (done) LogStatSpent(_logger, stat, before + 1); else _failed($"Could not spend a stat point on {stat}.");
         return done;
@@ -167,10 +170,13 @@ public sealed partial class GameUi
         await _clock.DelayAsync(GameFrames.ClickTaken, "GameUi.SpendSkillPoint", cancellationToken).ConfigureAwait(false);
 
         var before = LevelOf(skill);
+        var points = _player().GetStat(StatId.SkillPoints) ?? 0;
         var others = _player().Skills.Where(k => k.Key != skill).ToDictionary(k => k.Key, k => k.Value.Level);
         var done = await ClickUntilAsync(_layout.RightAnchor, _layout.RightPanel,
-            (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before,
+            (_layout.SkillColumnX[description.Column - 1], _layout.SkillRowY[description.Row - 1]), () => LevelOf(skill) > before && (_player().GetStat(StatId.SkillPoints) ?? 0) < points,
             cancellationToken).ConfigureAwait(false);
+        // (Until the points left have dropped too: Bash went to 17 at level 22 with the point still counted, and the next
+        // click for the point that was gone was "Could not spend a skill point on Bash", run3700 04:13:37.)
         var hit = _player().Skills.Where(k => k.Key != skill && k.Value.Level > others.GetValueOrDefault(k.Key)).Select(k => k.Key).ToList();
         if (hit.Count > 0)
             throw new AutomationStoppedException($"A click meant for {skill} spent a point on {string.Join(", ", hit)}: the skill tree positions are off.");
