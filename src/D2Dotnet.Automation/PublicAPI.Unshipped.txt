@@ -173,3 +173,5 @@ D2Dotnet.Automation.Combat.LineOfSight.Clock.get -> D2Dotnet.Automation.World.IG
 D2Dotnet.Automation.Combat.LineOfSight.Clock.init -> void
 static readonly D2Dotnet.Automation.Combat.LineOfSight.WaitRound -> System.TimeSpan
 static readonly D2Dotnet.Automation.Combat.LineOfSight.LookEvery -> System.TimeSpan
+D2Dotnet.Automation.Town.MercenaryState.LastLevel.get -> int
+D2Dotnet.Automation.Town.MercenaryState.LastLevel.set -> void

@@ -77,6 +77,9 @@ public class MercenaryState
     /// paid for. Cleared once he is back.
     /// </summary>
     public bool NeededForBoss { get; set; }
+
+    /// <summary>His level when he was last seen alive (0: never seen); his resurrection costs by it.</summary>
+    public int LastLevel { get; set; }
 }
 
 /// <summary>
@@ -282,8 +285,21 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// </summary>
     public void CheckMercenaryKind()
     {
-        if (State.RightMercenaryKind is not null || _reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
+        if (State.RightMercenaryKind is not null)
+        {
+            // (Known: only his level kept, for his price should he die.)
+            if (UtcNow - _levelReadAt >= TimeSpan.FromSeconds(10))
+            {
+                _levelReadAt = UtcNow;
+                Hired();
+            }
+
             return;
+        }
+
+        if (_reader.ReadMainPlayer() is not { } player || player.Area.IsTown())
+            return;
+        Hired();
         if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(player.Position) <= 6)
             is not { } beside)
         {
@@ -440,7 +456,11 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // have enough gold for that" with 10,254 against 22,680 (run2107 and run2254, Kashya).
     public int ResurrectionCostAtMost()
     {
-        var level = _roles.Player.Player().Level;
+        // His level when last seen, one more for what he may have gained since; hers (the most he reaches) when never seen.
+        // (By hers, 17, his price was taken for 2,160 and gold farming chosen for it; Greiz brought her level-3 Rogue back for
+        // 90, run3749 23:50:36-23:51:14, 20 December 2026.)
+        var hers = _roles.Player.Player().Level;
+        var level = State.LastLevel > 0 ? Math.Min(hers, State.LastLevel + 1) : hers;
         // (The game's own numbers, from hireling.txt; the hand-typed ones only when the table is not there.)
         return (_hirelings ??= new Hirelings(_reader.Database)).ResurrectionCostAtMost(level) ?? ResurrectionCostAtMost(level);
     }
@@ -476,7 +496,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
 
-    private bool Hired() => _reader.ReadMonsters().Any(m => m.IsMercenary && m.GetStat(StatId.Life) > 0);
+    private DateTime _levelReadAt = DateTime.MinValue;
+
+    private bool Hired()
+    {
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } him)
+            return false;
+        if (him.GetStat(StatId.Level) is > 0 and var level)
+            State.LastLevel = level;
+        return true;
+    }
 
     /// <summary>
     /// Why she goes to town before a boss to bring her mercenary back: he is dead, and his resurrection is paid for and worth
