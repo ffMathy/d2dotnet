@@ -290,9 +290,20 @@ public sealed class WeaponSkills
         ArgumentNullException.ThrowIfNull(item);
         if (item.TypeCode is not { } type)
             return false;
-        return items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && !IsOnSwap(i) && IsWeapon(data, i))
-            .Select(w => AmmunitionOf(data, w)).OfType<string>().Any(a => data.IsItemType(type, a));
+        if (!items.Where(i => i.Location is ItemLocation.Equipped or ItemLocation.Inventory && !IsOnSwap(i) && IsWeapon(data, i))
+                .Select(w => AmmunitionOf(data, w)).OfType<string>().Any(a => data.IsItemType(type, a)))
+            return false;
+        // Of the spare stacks of it (not the one worn), only the fullest SpareQuivers.
+        return items.Where(i => i.Location != ItemLocation.Equipped && i.TypeCode is { } other && data.IsItemType(other, type)
+                                && data.IsItemType(type, other) && i.Id != item.Id)
+            .Count(i => (i.GetStat(StatId.Quantity) ?? 0, i.Id.Value) is var them && (item.GetStat(StatId.Quantity) ?? 0, item.Id.Value) is var it
+                        && (them.Item1 > it.Item1 || (them.Item1 == it.Item1 && them.Item2 > it.Item2))) < SpareQuivers;
     }
+
+    /// <summary>The spare stacks of her ammunition kept beside the one worn: the fullest ones; the rest are sold.</summary>
+    // (Every stack was kept: Sereth carried six quivers of bolts, twelve cells, and found no room for a Magic Cap from the
+    // stash nor for antidotes, run3744 23:18:59, 20 December 2026. Two spare quivers last a day of her shooting.)
+    public const int SpareQuivers = 2;
 
     /// <summary>
     /// The charges of <paramref name="skill"/> an item holds (a Wand of Lower Resistance's): the level they cast at and
