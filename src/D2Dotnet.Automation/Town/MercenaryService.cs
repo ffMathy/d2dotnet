@@ -250,6 +250,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                && !monsters.Any(m => !m.IsMercenary && archers.Contains(m.Class) && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(missile.Position) <= 40);
     }
 
+    /// <summary>The hireling's class of <paramref name="kind"/>: a Rogue for Act 1's, a Desert Guard for Act 2's.</summary>
+    public static MonsterId? HirelingOf(MercenaryKind kind) => kind switch
+    {
+        MercenaryKind.Act1Fire => MonsterId.Rogue2,
+        MercenaryKind.Act2Defensive or MercenaryKind.Act2Offensive => MonsterId.Guard,
+        _ => null,
+    };
+
     /// <summary>True for a kind hired in Act 1 (a Rogue), whose kind shows in his arrows, not in an aura.</summary>
     public static bool IsRogue(MercenaryKind kind) => kind == MercenaryKind.Act1Fire;
 
@@ -288,6 +296,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (UtcNow - State.MercenaryBesideSince < TimeSpan.FromSeconds(2))
             return;
         var kind = KindFor(player.Class, _roles.Act.Act.Difficulty);
+        // Another act's hireling is not of the kind, whatever his aura: by his class (monstats' hireling rows). (A Rogue puts no
+        // aura on her, so an Act 2 kind waited for one and was never judged: Sereth kept her Rogue through Act 2, and he died
+        // at every try for Radament, run3736-3740, 20 December 2026.)
+        if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
+        {
+            State.RightMercenaryKind = false;
+            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit only if he wears nothing.");
+            return;
+        }
+
         // (Stage 46: a Rogue by his arrows, once he shoots; not judged before.)
         if (IsRogue(kind))
         {

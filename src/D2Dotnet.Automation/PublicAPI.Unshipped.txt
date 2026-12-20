@@ -163,3 +163,4 @@ const D2Dotnet.Automation.Combat.TakeCover.Shooters = 3 -> int
 const D2Dotnet.Automation.Combat.TakeCover.Within = 10 -> int
 static D2Dotnet.Automation.Combat.TakeCover.Spot(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point her, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! shooters, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! near) -> (D2Dotnet.Point At, int Seen)?
 static readonly D2Dotnet.Automation.Combat.TakeCover.Holds -> System.TimeSpan
+static D2Dotnet.Automation.Town.MercenaryService.HirelingOf(D2Dotnet.Automation.Characters.MercenaryKind kind) -> D2Dotnet.MonsterId?
