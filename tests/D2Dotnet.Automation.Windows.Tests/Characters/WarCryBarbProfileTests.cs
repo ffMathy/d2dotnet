@@ -89,10 +89,11 @@ public sealed class WarCryBarbProfileTests
     }
 
     [Fact]
-    public void He_keeps_the_old_belt_and_numbers_takes_an_act_1_fire_rogue_and_leaves_physical_immunes_to_her()
+    public void He_lives_on_mana_takes_an_act_1_fire_rogue_and_leaves_physical_immunes_to_her()
     {
-        Assert.False(Barb.UsesMana);
-        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Healing, PotionType.Mana], Barb.Belt.Columns());
+        // War Cry costs mana: two columns of it, as a caster's (run3711, 20 December 2026: Bash at 3 to 11 mana).
+        Assert.True(Barb.UsesMana);
+        Assert.Equal([PotionType.Healing, PotionType.Healing, PotionType.Mana, PotionType.Mana], Barb.Belt.Columns());
         foreach (var difficulty in Enum.GetValues<Difficulty>())
             Assert.Equal(MercenaryKind.Act1Fire, Barb.Mercenary.For(difficulty));
         Assert.Equal(AreaId.RogueEncampment, Barb.Mercenary.HireIn);
@@ -100,10 +101,9 @@ public sealed class WarCryBarbProfileTests
         Assert.Equal(new ImmunityFallback(Mercenary: true), Barb.Immunity);
         Assert.Empty(Barb.MobilityManaReserve);
         Assert.Empty(Barb.OwnGroundFire);
-        // Today's answers for a Barbarian, kept: the belt, the caster flag and the gear's numbers.
+        // The generic Barbarian's numbers for the gear, kept.
         var old = Profiles.Generic(CharacterClass.Barbarian);
-        Assert.Equal((old.Belt, old.UsesMana, old.LifePerVitality, old.ManaPerEnergy),
-            (Barb.Belt, Barb.UsesMana, Barb.LifePerVitality, Barb.ManaPerEnergy));
+        Assert.Equal((old.LifePerVitality, old.ManaPerEnergy), (Barb.LifePerVitality, Barb.ManaPerEnergy));
         // The other builds keep Greiz's.
         Assert.All(new[] { Profiles.FireSorceress, Profiles.Hammerdin, Profiles.BoneNecro }, p => Assert.Equal(AreaId.LutGholein, p.Mercenary.HireIn));
     }

@@ -30,13 +30,14 @@ public sealed class TownServicesTests
     [InlineData(CharacterClass.Necromancer, "Healing Healing Mana Mana")]
     [InlineData(CharacterClass.Warlock, "Healing Healing Mana Mana")]
     // (Stage 44: the Paladin's Hammerdin lives on mana, HammerdinProfileTests; stage 48: the Druid's Wind Druid too,
-    // WindDruidProfileTests; stage 49: the Assassin's Trap Assassin too, TrapsinProfileTests.)
-    [InlineData(CharacterClass.Barbarian, "Healing Healing Healing Mana")]
-    public void The_belt_gives_a_caster_two_mana_columns_and_the_others_one(CharacterClass characterClass, string layout)
+    // WindDruidProfileTests; stage 49: the Assassin's Trap Assassin too, TrapsinProfileTests; 20 December 2026: the War Cry
+    // Barbarian too, WarCryBarbProfileTests.)
+    [InlineData(CharacterClass.Barbarian, "Healing Healing Mana Mana")]
+    public void The_belt_gives_a_caster_two_mana_columns(CharacterClass characterClass, string layout)
     {
         var (plan, _, _) = Plan(characterClass, AreaId.KurastDocks);
         Assert.Equal(layout, string.Join(" ", plan.BeltLayout()));
-        Assert.Equal(characterClass is CharacterClass.Sorceress or CharacterClass.Necromancer or CharacterClass.Warlock, plan.UsesMana(characterClass));
+        Assert.True(plan.UsesMana(characterClass));
     }
 
     [Fact]
@@ -250,10 +251,10 @@ public sealed class TownServicesTests
             Belt = new Belt { Equipped = ItemId.Belt, Items = [.. new[] { 2, 3, 6, 7, 10, 11 }.Select(x => InBelt(ItemId.MinorManaPotion, ItemTypeCode.ManaPotion, x))] },
         };
         Assert.False(plan.ManaMissing());
-        // (Stage 44: a Barbarian, as the Paladin's Hammerdin lives on mana.)
-        var (paladin, paladinGame, _) = Plan(CharacterClass.Barbarian, AreaId.KurastDocks);
-        paladinGame.Inventory = new Inventory { Gold = 5000 };
-        Assert.False(paladin.ManaMissing());
+        // (A War Cry Barbarian lives on mana too, as the Paladin's Hammerdin: short of it with gold.)
+        var (barbarian, barbarianGame, _) = Plan(CharacterClass.Barbarian, AreaId.KurastDocks);
+        barbarianGame.Inventory = new Inventory { Gold = 5000 };
+        Assert.True(barbarian.ManaMissing());
     }
 
     [Fact]
