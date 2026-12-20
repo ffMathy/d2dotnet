@@ -134,7 +134,11 @@ public sealed class WarpTraveler
             try
             {
                 using (Steps.Task($"walking to the way into {Name(step.To.Id)}"))
-                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight), cancellationToken).ConfigureAwait(false);
+                    // (Until the game has loaded the warp: from then on she walks to the warp itself. The map's spot of a tomb's
+                    // way in lies in the entrance the game does not walk into: 3.5 to 3.8 s of "Walk stalled" by its brazier
+                    // each time, the warp loaded long before, run3685 00:50:00-08, run3687 01:02:13-17, run3689 01:12:24-31.)
+                    await _bus.InvokeAsync(new Navigation.WalkTo(grid, warp, ArriveWithin: 6, fight,
+                        Until: () => _reader.ReadWarps().Any(w => w.Position.DistanceTo(warp) <= 40)), cancellationToken).ConfigureAwait(false);
             }
             catch (NavigationStuckException e) when ((beside = _reader.ReadWarps().Where(w => w.Position.DistanceTo(Player().Position) <= 15 && !_failedWarps.Contains((step.From.Id, w.Position)))
                                    .MinBy(w => w.Position.DistanceTo(Player().Position))) is not null)

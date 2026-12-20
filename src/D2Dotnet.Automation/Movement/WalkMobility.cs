@@ -7,7 +7,6 @@ using D2Dotnet.Automation.Steps.Panels;
 using D2Dotnet.Automation.Survival;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
-using D2Dotnet.Maps;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -166,24 +165,6 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
     /// <summary>How near a point <see cref="MoveToAsync(Point, CancellationToken)"/> counts as reached, in subtiles.</summary>
     internal const int ThereWithin = 3;
 
-    // How near the way's end she must be for its last steps, blocked in the game, to count as there: a warp is clicked from
-    // this near.
-    private const int NearTheEnd = 8;
-
-    // True when the game's own collision blocks walking on the path's next steps (her own cell left out): the map opened
-    // them, the game will not walk them.
-    private bool GameBlocksTheWay(IReadOnlyList<Point> path, int at)
-    {
-        var grid = _grid.GridHere();
-        for (var i = at + 1; i < Math.Min(path.Count, at + 1 + TileSubtiles); i++)
-        {
-            if (grid.LiveFlags(path[i]) is { } flags && (flags & CollisionMap.BlockWalking) != 0)
-                return true;
-        }
-
-        return false;
-    }
-
     // How near a step's goal short of the path's end counts as reached.
     private const int ShortOfTheEnd = 4;
 
@@ -282,14 +263,6 @@ public sealed partial class WalkMobility : IMobility, IStraightWalk
                     _input.PressKey(0x20);
                 return false;
             }
-
-            // The end of the way inside what the game does not walk onto (a warp's or an object's own cells, which the map
-            // opens for the way to reach it): as near as she gets, the walk is over. (Pressed against the brazier-lit entrance
-            // of a tomb for 3.8 s and again 3.6 s, the game's flags on the way 0x400, 0x400, before the warp was clicked from
-            // where she stood: run3685 00:50:00-08.)
-            if (last == path.Count - 1 && player.Position.DistanceTo(path[^1]) <= NearTheEnd
-                && GameBlocksTheWay(path, at))
-                return true;
 
             _aim.Aim(player.Position, path[Math.Min(at + TileSubtiles, last)], aimHeight: 0);
             _input.Press(_keys().ForceMove);
