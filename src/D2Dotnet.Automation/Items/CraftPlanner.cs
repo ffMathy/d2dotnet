@@ -171,6 +171,11 @@ public sealed partial class CraftPlanner
             {
                 plans[recipe.Name] = Best(recipe, asked.For);
             }
+            catch (ObjectDisposedException)
+            {
+                // The run is over: the provider gone under the work beside the flow (as ResistNeeds', run3719-3721).
+                return;
+            }
             catch (Exception e) when (e is not AutomationInterruptedException)
             {
                 _logger.LogError(e, "What a {Recipe} would add could not be worked out: none is made.", recipe.Name);

@@ -79,6 +79,12 @@ public sealed class ResistNeeds
         {
             worth = Work(player, key.Id, key.Difficulty);
         }
+        catch (ObjectDisposedException)
+        {
+            // The run is over: the work, begun beside the flow just before the bot's end, found the game's provider gone
+            // ("Cannot access a disposed object", at every exit once the goal was met, run3719-3721, 20 December 2026).
+            return;
+        }
         catch (Exception e) when (e is not AutomationInterruptedException)
         {
             _logger.LogError(e, "What this act's monsters do to her could not be worked out: her resistances count as usual.");
