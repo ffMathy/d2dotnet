@@ -176,7 +176,7 @@ public sealed partial class GearShopper
                 {
                     await _shops.On(ui).ShownAsync("TownChores.SeeToAmmunition", cancellationToken).ConfigureAwait(false);
                     changed = await _shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0;
-                    Log(_logger, changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}.");
+                    Log(_logger, changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}: {_shops.Purse()} gold on her, {(_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor && i.Class == ammunition) ? "listed" : "none in the shop")}.");
                 }
                 finally
                 {

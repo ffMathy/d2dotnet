@@ -78,7 +78,7 @@ public sealed class ShopService : INpcMenu
     /// Buys up to <paramref name="count"/> of an item from the open shop (a right click on it), while there is gold for it
     /// beyond <see cref="RepairReserve"/> (the scrolls whatever the gold); returns how many were bought.
     /// </summary>
-    public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: IsScroll(item) ? 0 : RepairReserve, cancellationToken: cancellationToken);
+    public Task<int> BuyAsync(GameUi ui, ItemId item, int count, CancellationToken cancellationToken = default) => _vendorOn(ui).BuyAsync(item, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken: cancellationToken);
 
     /// <summary>
     /// Buys a belt's worth of potions, or a tome's of scrolls, with one click where there is gold for it beyond
@@ -95,7 +95,7 @@ public sealed class ShopService : INpcMenu
         var shop = _vendorOn(ui);
         if (IsScroll(item) && shop.Purse() - RepairReserve < fills * 200)
             fills = 0;
-        return await shop.BuyFillAsync(item, fills, count, keepGold: IsScroll(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
+        return await shop.BuyFillAsync(item, fills, count, keepGold: IsEssential(item) ? 0 : RepairReserve, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>True when a vendor's goods are in memory: the shop is open.</summary>
@@ -132,4 +132,8 @@ public sealed class ShopService : INpcMenu
         && (_mercenary.MercenaryDead ?? _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary));
 
     private static bool IsScroll(ItemId item) => item is ItemId.ScrollOfTownPortal or ItemId.ScrollOfIdentify;
+
+    // What she cannot play without, bought before the gold kept for repairs: the scrolls, and her bow's arrows or bolts
+    // (Sereth's first bow, 113 gold kept for repairs and no arrows bought: she swung the bow at Fallen, run3732 20:23).
+    private static bool IsEssential(ItemId item) => IsScroll(item) || item is ItemId.Arrows or ItemId.Bolts;
 }
