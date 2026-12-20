@@ -103,9 +103,14 @@ public static partial class Profiles
         Immunity = new ImmunityFallback(Mercenary: true),
         // The Act 1 Fire Rogue (Maxroll's Barbarian guide), from Kashya, on every difficulty.
         Mercenary = new MercenaryPlan(MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, MercenaryKind.Act1Fire, AreaId.RogueEncampment),
-        // Today's belt for a Barbarian: three columns of healing, one of mana.
-        Belt = new BeltLayout(HealingColumns: 3, ManaColumns: 1, RejuvenationColumns: 0),
-        UsesMana = false,
+        // Two columns of healing, two of mana: War Cry costs mana (skills.txt: 40 and 3 a level, shift 6, so 10 and more a cast)
+        // and his pool is small. (A War Cry Barbarian of level 32 with one mana column and UsesMana false swung at Catapult
+        // Spotters with Bash at 3 to 11 mana, 10 and 11 swings for nothing, run3711 18:01 and 18:08, 20 December 2026; the
+        // guides: War Cry's spam costs much mana, met with potions, Battle Orders, an Insight mercenary and mana
+        // regeneration: diablobytes.com's War Cry Barb, icy-veins.com's War Cry Barbarian, maxroll.gg's War Cry Barbarian.
+        // The Hammerdin's case after his respec, the same.)
+        Belt = new BeltLayout(HealingColumns: 2, ManaColumns: 2, RejuvenationColumns: 0),
+        UsesMana = true,
         // His own runewords, from the guides (read 2026-12-16): Maxroll's Barbarian leveling guide (Nadir, Malice, Stealth,
         // Spirit, Lore, Black, Rhyme). Picked before what the scoring alone likes (GearEvaluator.GuidePick).
         GuideRunewords = ["Nadir", "Malice", "Stealth", "Spirit", "Lore", "Black", "Rhyme"],
