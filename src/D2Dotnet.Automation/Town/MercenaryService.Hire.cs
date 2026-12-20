@@ -114,7 +114,11 @@ public sealed partial class MercenaryService
         var hireIn = _profiles.For(_roles.Player.Player().Class).Mercenary.HireIn;
         var hirer = Hireling(hireIn) ?? MonsterId.Greiz;
         var hirerAct = hireIn.GetAct();
-        var swap = hired && State.RightMercenaryKind == false && !geared && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
+        // (Except one of another act's hirelings: his helm and armour come off first, and the new one wears them again; kept
+        // for his gear, Sereth's Act 1 Rogue followed her through Act 2 and died at every try for Radament, 20 December 2026.)
+        var otherAct = hired && HirelingOf(kind) is { } wanted
+                       && _reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is { } follows && follows.Class != wanted;
+        var swap = hired && State.RightMercenaryKind == false && (!geared || otherAct) && State.NextHireEntry < 4 && total >= 10_000 && _waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act);
         if (!hired && (State.MercenaryDead ?? geared) && !WorthBringingBack(total))
         {
             State.MercenaryDead = true;
@@ -147,6 +151,8 @@ public sealed partial class MercenaryService
         }
         if (swap)
             Log(_logger, $"The mercenary is not {kind}: {hirer}'s entry {State.NextHireEntry + 1} instead.");
+        if (swap && geared && !await StripMercenaryAsync(ui, cancellationToken).ConfigureAwait(false))
+            return mercenaryWantsGold;
 
         var home = _roles.Town;
         if (Hireling(home) is null && !_waypoints.HasBeenInAct(hirerAct, _roles.Act.Act.Act))

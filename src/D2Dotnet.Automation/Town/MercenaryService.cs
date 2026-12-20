@@ -571,6 +571,50 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public OutfitPlanner? Outfits { get; init; }
 
     /// <summary>
+    /// Everything the mercenary wears taken off into her bag (his panel and the inventory open, each piece clicked off its slot
+    /// and stowed), before he is swapped for another: the new one is geared again from it. False when a piece would not come
+    /// off or found no room.
+    /// </summary>
+    internal async Task<bool> StripMercenaryAsync(GameUi ui, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(ui);
+        if (_reader.ReadMonsters().FirstOrDefault(m => m.IsMercenary && m.GetStat(StatId.Life) > 0) is not { } mercenary)
+            return false;
+        _roles.Panels.ClosePanels();
+        _input.Press(_keys().MercenaryScreen);
+        await WaitAsync(() => _reader.IsWidgetShown("HirelingInventoryPanel"), 2, cancellationToken).ConfigureAwait(false);
+        await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
+        try
+        {
+            foreach (var piece in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())
+            {
+                var rect = MercenarySlotRects[_rules.MercenarySlotOf(piece, mercenary.Class)];
+                ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
+                if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))
+                {
+                    _roles.Proof.Failure($"Could not take {piece.Class} off the mercenary before swapping him.");
+                    return false;
+                }
+
+                await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                if (OnCursor() is not null)
+                {
+                    _roles.Proof.Failure($"No room for the mercenary's {piece.Class}: he is not swapped.");
+                    return false;
+                }
+
+                Log(_logger, $"Took {piece.Quality} {piece.Class} off the mercenary before swapping him.");
+            }
+
+            return true;
+        }
+        finally
+        {
+            await _roles.Stower.StowCursorAndClosePanelsAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// Gives the mercenary the carried items it would do better with than with its own (a polearm, a helm, armour no use
     /// to the player): the mercenary's panel and the inventory open, the item picked up and dropped on its slot; what
     /// it wore comes back to the cursor and goes where the item was (sold later).
