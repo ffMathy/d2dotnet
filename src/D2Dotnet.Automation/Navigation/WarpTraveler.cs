@@ -210,7 +210,11 @@ public sealed class WarpTraveler
             // To 5 to 7 of it, not onto it: a click within 3 of a warp took her nowhere (42 first clicks of 139 in a day,
             // every one from 3 or nearer, then 8 s waited; from 4 to 8 away every one took her in).
             // And with a straight walk to it (WarpStand): the game's own walk to what is clicked goes round no corner.
-            if ((Player().Position.DistanceTo(warp.Position) > 7 || !WarpStand.Reaches(grid, Player().Position, warp.Position))
+            // (Already 5 to 7 off with no straight line by the map: clicked from here. The walk to another spot of the band
+            // was not walked by the game, 3.8 s of "Walk stalled" by the entrance of a tomb with nothing on the way in its
+            // flags, twice; the click from a subtile on took her in both times, run3685 00:50:09, run3687 01:02:19.)
+            var dist = Player().Position.DistanceTo(warp.Position);
+            if ((dist > 7 || dist < 5 && !WarpStand.Reaches(grid, Player().Position, warp.Position))
                 && (WarpStand.PathTo(grid, Player().Position, warp.Position, 5, 7, maxLength: 300)
                     ?? grid.FindPathTo(Player().Position, p => p.DistanceTo(warp.Position) <= 3, maxLength: 300)) is { Count: > 1 } way)
             {
