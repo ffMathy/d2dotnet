@@ -41,6 +41,11 @@ public sealed partial class BaseHunter
             var bestBuy = outfits.BestBuy(offers, gold, player, items);
             phases.Ended("the best buy");
             Log(_logger, $"Outfits at {vendor}'s: {phases}.");
+            // (Which were worth wearing and why none was bought: a Barbarian of level 22 in Act 3 with a defence of 134 and 29,000
+            // gold bought nothing at Hratli's and Ormus's, 3 worth it at each, run3701 04:28, and the log said no more.)
+            if (bestBuy is null && offers.Count > 0)
+                Log(_logger, $"Outfits at {vendor}'s worth wearing, none bought with {gold:N0} gold to spend: "
+                    + string.Join(", ", offers.Select(o => $"{outfits.NameOf(o.Item)} for {(o.Price == int.MaxValue ? "no price read" : $"{o.Price:N0}")}")) + ".");
             if (bestBuy is not { } best || !RoomFor(best.Items))
                 return bought;
             foreach (var item in best.Items)
