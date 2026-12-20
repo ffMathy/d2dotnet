@@ -318,7 +318,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         if (HirelingOf(kind) is { } hireling && beside.Class != hireling)
         {
             State.RightMercenaryKind = false;
-            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit only if he wears nothing.");
+            Log(_logger, $"The mercenary is not {kind} (a {beside.Class}, not a {hireling}): swapped at the next town visit with 10,000 gold, his gear taken off first.");
             return;
         }
 
