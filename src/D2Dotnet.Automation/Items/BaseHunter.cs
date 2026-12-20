@@ -110,6 +110,13 @@ public sealed partial class BaseHunter
     public uint? LookedOverIn { get; set; }
 
     /// <summary>
+    /// Forgets that this game's shops were looked over: a new game has new goods, though offline its map, and so its seed,
+    /// stays the same. (Keyed by the seed alone, the shops were looked over once a run of the bot: four new games in ten
+    /// minutes at Khalim's Brain and none looked at, run3702 04:41-04:48.)
+    /// </summary>
+    public void ForgetGame() => (LookedOverIn, _seenIn) = (null, null);
+
+    /// <summary>
     /// No hunt before this, for the character and the difficulty she plays (each has its own gold, runes and shops; kept in
     /// <c>next-base-hunt-&lt;character&gt;[-&lt;difficulty&gt;].txt</c>: at each restart she went round all five towns again,
     /// six minutes). A file that cannot be read or written costs a round more, no more than that.

@@ -50,6 +50,8 @@ internal sealed class OldGameForgotten(IServiceProvider services) : IGameLifecyc
         services.GetRequiredService<EquipmentService>().ForgetGame();
         services.GetRequiredService<GearWearer>().ForgetGame();
         services.GetRequiredService<QuestServices>().BossLoot.ForgetGame();
+        services.GetRequiredService<BaseHunter>().ForgetGame();
+        services.GetRequiredService<RestockService>().ForgetGame();
         return default;
     }
 }

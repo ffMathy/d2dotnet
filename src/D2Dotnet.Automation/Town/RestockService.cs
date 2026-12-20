@@ -57,7 +57,11 @@ public sealed partial class RestockService
     private const int TomeSize = 20;
 
     // Which of the potions against poison and cold the potion sellers were seen without in this game (their goods stay as they are).
+    // The potions each seller had none of, in this game (its goods are new in the next: ForgetGame).
     private (uint Game, HashSet<(MonsterId Vendor, ItemId Potion)> Of) _without = (0, []);
+
+    /// <summary>Forgets which sellers had no antidotes or thawing potions: a new game restocks them, though offline its seed stays the same.</summary>
+    public void ForgetGame() => _without = (0, []);
 
     // The scrolls in the Tome of Identify (0 without one).
     private int IdentifyScrolls() =>
@@ -114,8 +118,6 @@ public sealed partial class RestockService
         // (Antidotes missing count too, with the gold for them.)
         // (Where they are sold: Ormus was gone to for antidotes at the end of every visit, 8 s, and has none, 2026-12-14, 22:59:53.)
         var seller = ShopService.PotionVendor(_roles.Town);
-        if (_without.Game != _roles.Act.Act.Seed)
-            _without = (_roles.Act.Act.Seed, []);
         var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) < _plan.Antidotes() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.AntidotePotion));
         var thawingMissing = Carried().Count(i => i.IsThawingPotion) < _plan.Thawings() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.ThawingPotion));
         // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the

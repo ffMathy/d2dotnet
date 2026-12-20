@@ -122,3 +122,5 @@ D2Dotnet.Automation.Combat.SkillTableAttack.Hits.get -> D2Dotnet.Automation.Comb
 D2Dotnet.Automation.Combat.SkillTableAttack.Hits.init -> void
 D2Dotnet.Automation.Town.LootSale.Pace.get -> D2Dotnet.Automation.Steps.Panels.PurchasePace?
 D2Dotnet.Automation.Town.LootSale.Pace.init -> void
+D2Dotnet.Automation.Items.BaseHunter.ForgetGame() -> void
+D2Dotnet.Automation.Town.RestockService.ForgetGame() -> void
