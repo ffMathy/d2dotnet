@@ -52,6 +52,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     private readonly IActivityReporter _reporter;
     private readonly ILogger _logger;
 
+    // Where each NPC was last seen on a town's map (kept with the map itself, so a new map of the town starts afresh): the
+    // first place to look for one out of sight. (Larzuk has no preset of his own, so only the town's centre was left, 75 from
+    // his smithy, and every look ended there at once: "Could not open Larzuk's dialog" four times in five minutes, run3712
+    // 18:21-18:25, 20 December 2026.)
+    private readonly ConditionalWeakTable<MapLevel, Dictionary<MonsterId, Point>> _seen = [];
+
     /// <summary>NPCs talked to through <paramref name="clicks"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
@@ -182,6 +188,8 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     .Select(p => level.ToWorld(p.Position))
                     .Append(level.ToWorld(new Point(level.Collision!.Width / 2, level.Collision.Height / 2)))
                     .ToList();
+                if (_seen.TryGetValue(level, out var seenAt) && seenAt.TryGetValue(npc, out var last))
+                    homes.Insert(0, last);
                 var home = homes[attempt % homes.Count];
                 Log($"{npc} is not in sight: walking to {home}.");
                 await Steps.MarkAsync($"walking to where {npc} stands", cancellationToken).ConfigureAwait(false);
@@ -191,6 +199,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                 continue;
             }
 
+            _seen.GetOrCreateValue(level)[npc] = who.Position;
             Log($"{npc}: attempt {attempt}, at {who.Position}, {Player().Position.DistanceTo(who.Position):F1} away, line {(_grid.GridHere().IsLineClear(Player().Position, who.Position) ? "clear" : "blocked")}.");
             // Up to the NPC on a side with nothing between (not behind a tent wall): the nearest such spot, another
             // one after a failed try.
