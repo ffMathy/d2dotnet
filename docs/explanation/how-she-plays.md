@@ -142,7 +142,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
   does not forget it. Healing potions picked up into a mana column are drunk in town, where potions are
   cheap, whenever the empty columns are too few for the kinds that lack one, so her mana potions always have their columns.
   A melee build, who takes the blows a caster keeps away from, carries a belt column's worth of healing potions in the bag
-  besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field.
+  besides, and a mercenary's share comes on top of it: the belt is topped up from them in the field, on the way when no
+  monster is near, and in the middle of a fight as soon as the belt's last healing potion is drunk.
 - **Out of mana, her weapon**: with no skill she can pay for, a caster swings her staff or dagger at the monster, held
   on it as a melee build's blows are. In Normal she fights on so, and waits for her mana only past Normal, where a swing
   of hers does too little; there she waits only with nothing near.

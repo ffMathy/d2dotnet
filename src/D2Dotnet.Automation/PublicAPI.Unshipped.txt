@@ -107,3 +107,9 @@ D2Dotnet.Automation.Combat.FightSession.KillFirstOf.get -> System.Func<int>?
 D2Dotnet.Automation.Combat.FightSession.KillFirstOf.init -> void
 D2Dotnet.Automation.Combat.MeleeSwing.LastRound.get -> string!
 const D2Dotnet.Automation.Town.ProfileRestockPlan.MeleeSpareHealing = 4 -> int
+D2Dotnet.Automation.Combat.BeltRunsDry
+D2Dotnet.Automation.Combat.BeltRunsDry.BeltRunsDry(D2Dotnet.Memory.GameReader! reader, Wolverine.IMessageBus! bus, D2Dotnet.Automation.World.IGameClock! clock) -> void
+D2Dotnet.Automation.Combat.BeltRunsDry.Order.get -> int
+D2Dotnet.Automation.Combat.BeltRunsDry.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+static D2Dotnet.Automation.Combat.BeltRunsDry.NeedsRefill(D2Dotnet.Game.Inventory! inventory) -> bool
+static readonly D2Dotnet.Automation.Combat.BeltRunsDry.Every -> System.TimeSpan
