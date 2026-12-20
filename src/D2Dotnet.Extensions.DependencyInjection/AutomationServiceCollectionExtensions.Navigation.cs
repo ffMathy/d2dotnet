@@ -78,7 +78,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Get<TeleportPlanner>(), sp.Get<TeleportMobility>(), sp.Get<WalkMobility>(),
             new InterjectionRunner([
                 new OncomingThreatInterjection(sp.Get<HeartbeatPlayer>(), sp.Get<MonsterQueries>(), sp.Get<ThreatTracker>(), sp.Get<TargetBlacklist>(),
-                    sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>() },
+                    sp.Get<IWalkState>(), sp.Get<IMessageBus>(), sp.Get<IGameClock>(), sp.Log<OncomingThreatInterjection>(), sp.Get<FightLeave>()) { Steps = sp.Get<StepScope>(), Engagement = sp.Get<Engagement>(), Doors = sp.Get<DoorService>() },
                 new BuffInterjection(sp.Get<IBuffStrategy>(), sp.Get<ISummonStrategy>(), sp.Get<HeartbeatPlayer>(), sp.Get<IGameClock>(), sp.Log<BuffInterjection>()) { Steps = sp.Get<StepScope>() },
                 new LootInterjection(sp.Late<INearbyLoot>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<LootInterjection>()) { Steps = sp.Get<StepScope>() },
                 new ShrineAndChestInterjection(sp.Late<INearbyObjects>(), sp.Get<IActivityReporter>(), sp.Get<IGameClock>(), sp.Log<ShrineAndChestInterjection>()) { Steps = sp.Get<StepScope>() },

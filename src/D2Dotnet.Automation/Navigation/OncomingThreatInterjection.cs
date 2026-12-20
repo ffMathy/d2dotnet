@@ -71,8 +71,30 @@ public sealed class OncomingThreatInterjection : IInterjection
     /// </summary>
     public Engagement? Engagement { get; init; }
 
-    /// <summary>Always: the walk runs the interjections only when fighting and not travelling by teleport.</summary>
-    public bool Wants(InterjectionContext context) => true;
+    /// <summary>
+    /// The doors: while one is being opened, only what is at her (within <see cref="AtHer"/>, or what hit her on the way) is
+    /// fought, not what waits behind it. Null: every walk step.
+    /// </summary>
+    public DoorService? Doors { get; init; }
+
+    /// <summary>How near a monster is fought while she opens a door, in subtiles.</summary>
+    public const int AtHer = 5;
+
+    /// <summary>
+    /// The walk runs the interjections only when fighting and not travelling by teleport; while a door is opened, only with a
+    /// monster at her.
+    /// </summary>
+    // (Opening a tomb's door, the fight on the way took the Unravelers and Burning Dead behind it: the map counts a doorway as
+    // open, the game's door did not, and five "Could not get closer" took 13 s before the door was opened, a Barbarian in Tal
+    // Rasha's Tomb, run3695 02:22:32 to 02:22:46.)
+    public bool Wants(InterjectionContext context)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        if (Doors is not { Opening: true })
+            return true;
+        var me = _player.Player();
+        return context.Walker.HitWhileWalking || _monsters.Enemies(me.Position, AtHer).Any();
+    }
 
     /// <inheritdoc/>
     /// <remarks>(Stage 61: asynchronous, as section 5.5 has it. Stage 62: the fights awaited.)</remarks>
