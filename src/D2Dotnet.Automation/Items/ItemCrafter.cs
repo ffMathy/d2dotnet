@@ -82,6 +82,7 @@ public sealed partial class ItemCrafter
         if (await CarriedAsync(set, cancellationToken).ConfigureAwait(false) is not { } inputs)
         {
             _roles.Proof.Failure($"Craft: not everything for {set.Plan.Words} came out of the stash.");
+            await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
             return null;
         }
 
@@ -99,6 +100,11 @@ public sealed partial class ItemCrafter
             _roles.Proof.Failure($"Crafting {set.Plan.Words} failed: {stuck.Message}");
             return null;
         }
+        finally
+        {
+            // What was parked for the parts carried again, as far as the bag has room.
+            await _bus.InvokeAsync(new ReturnParked(), cancellationToken).ConfigureAwait(false);
+        }
     }
 
     // The four items in her inventory; null when one could not be taken from the stash. (One of a stack comes out as an item of
@@ -106,6 +112,10 @@ public sealed partial class ItemCrafter
     private async Task<IReadOnlyList<Item>?> CarriedAsync(CraftSet set, CancellationToken cancellationToken)
     {
         var stashed = set.Inputs.Where(i => i.Location != ItemLocation.Inventory).ToList();
+        // Room for them first: what the bag carries parked in the stash for the while, as for gear to put on (a Double Axe had
+        // no room, and the Blood Weapon was not made, run3687 01:06:17). The craft's own parts carried stay.
+        if (stashed.Count > 0)
+            await _bus.InvokeAsync<bool>(new ParkInStash(stashed, set.Inputs.Select(i => i.Id).ToHashSet()), cancellationToken).ConfigureAwait(false);
         if (stashed.Count > 0 && !await _bus.InvokeAsync<bool>(new TakeFromStash(stashed, $"for {set.Plan.Words}"), cancellationToken).ConfigureAwait(false))
             return null;
         var carried = _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory).ToList();
