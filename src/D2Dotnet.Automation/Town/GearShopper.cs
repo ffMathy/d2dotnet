@@ -179,6 +179,11 @@ public sealed partial class GearShopper
                 try
                 {
                     await _shops.On(ui).ShownAsync("TownChores.SeeToAmmunition", cancellationToken).ConfigureAwait(false);
+                    // Room for the quiver first: her bag laid out for it. (Twelve cells free but no hole of two by three,
+                    // the shop took nothing and she left without bolts, run3751 00:04:22, 21 December 2026.)
+                    if (_data.Items.Find(ammunition) is { } info && _wearer.Mover is { } mover
+                        && InventoryPanel.FreePlace([.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)], info.InventoryWidth, info.InventoryHeight) is null)
+                        await mover.RoomInBagAsync(ui, info.InventoryWidth, info.InventoryHeight, cancellationToken).ConfigureAwait(false);
                     changed = await _shops.BuyAsync(ui, ammunition, 1, cancellationToken: cancellationToken).ConfigureAwait(false) > 0;
                     Log(_logger, changed ? $"A quiver of {what} bought from {smith}." : $"{smith} sold her no {what}: {_shops.Purse()} gold on her, {(_reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Vendor && i.Class == ammunition) ? "listed" : "none in the shop")}.");
                 }
