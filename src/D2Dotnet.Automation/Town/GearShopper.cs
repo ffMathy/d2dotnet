@@ -158,9 +158,12 @@ public sealed partial class GearShopper
     {
         ArgumentNullException.ThrowIfNull(ui);
         var changed = false;
-        if (WeaponSkills.AmmunitionToBuy(_data, _reader.ReadInventory().Items) is { } ammunition
-            && _shops.Purse() >= 500)
+        // (No purse threshold: a bow without arrows shoots nothing. Sereth bought her first bow at 20:11 with some 400 gold
+        // left and was refused arrows below 500, so she swung her bow at Fallen for nothing (run3731, 20 December 2026). A
+        // stack costs a few gold; gold out of the stash first, as for the gear.)
+        if (WeaponSkills.AmmunitionToBuy(_data, _reader.ReadInventory().Items) is { } ammunition)
         {
+            await _roles.Bus.InvokeAsync(new BringGoldWithinReach(500), cancellationToken).ConfigureAwait(false);
             var smith = ShopService.SmithIn(_roles.Town);
             var what = ammunition == ItemId.Bolts ? "bolts for her crossbow" : "arrows for her bow";
             if (!await _shops.OpenTradeAsync(smith, cancellationToken: cancellationToken).ConfigureAwait(false))
