@@ -94,6 +94,9 @@ public sealed partial class GearWearer
     /// <summary>True when something she wears is broken.</summary>
     public bool WearsBroken() => Equipped().Any(i => i.IsBroken);
 
+    /// <summary>Whether something she wears is broken and a smith can repair it: not an ethereal one, which no smith repairs.</summary>
+    public bool WearsRepairable() => Equipped().Any(i => i.IsBroken && !i.IsEthereal);
+
     /// <summary>Wears the carried items that score better than what is worn: picks the item up, clicks its slot, and puts what comes off back in the inventory.</summary>
     /// <param name="ui">The visit's panels' clicks.</param>
     /// <param name="cancellationToken">Ends the waits early.</param>

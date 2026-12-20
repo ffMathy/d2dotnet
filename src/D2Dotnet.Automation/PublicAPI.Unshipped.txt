@@ -167,3 +167,4 @@ static D2Dotnet.Automation.Town.MercenaryService.HirelingOf(D2Dotnet.Automation.
 D2Dotnet.Automation.Combat.MeleeSwing.Attacks.get -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolSpareMana = 4 -> int
 const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 100 -> int
+D2Dotnet.Automation.Items.GearWearer.WearsRepairable() -> bool

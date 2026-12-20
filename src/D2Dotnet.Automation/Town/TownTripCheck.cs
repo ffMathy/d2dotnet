@@ -264,7 +264,9 @@ public sealed partial class TownTripCheck
         if (Now() < _nextBrokenCheck || _walk.Retreating || player.Area.IsTown() || _portals.ScrollsCarried() == 0)
             return;
         _nextBrokenCheck = Now().AddSeconds(10);
-        if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken) is not { } broken
+        // (Not an ethereal one: no smith repairs it, as LowestDurability and the repair know; Sereth's ethereal Heavy Boots sent
+        // her out of the Maggot Lair to town and straight back, run3744 23:12:37, 20 December 2026.)
+        if (_reader.ReadInventory().Items.FirstOrDefault(i => i.Location == ItemLocation.Equipped && i.IsBroken && !i.IsEthereal) is not { } broken
             || !_repairs.Value.RepairsAffordable())
             return;
         // (Once per item: a smith that would not repair it, then a trip for it every two minutes, out of Baal's waves
