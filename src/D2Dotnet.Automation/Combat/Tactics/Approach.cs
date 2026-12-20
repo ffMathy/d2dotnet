@@ -170,7 +170,7 @@ public sealed class Approach : IFightTactic
                 // 20 times in a day, "Could not get closer", run3707-3709, 20 December 2026.)
                 if (session.ApproachFailures == 2 && Profiles?.For(player).Style.Kind == CombatKind.Melee)
                 {
-                    Log($"Could not walk closer to {name}: swinging at it, the game walking in.");
+                    Log($"The walk to {name} is blocked: swinging at it instead, the game walking in.");
                     return TacticResult.Pass;
                 }
 
