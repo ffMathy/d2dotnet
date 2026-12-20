@@ -124,3 +124,13 @@ D2Dotnet.Automation.Town.LootSale.Pace.get -> D2Dotnet.Automation.Steps.Panels.P
 D2Dotnet.Automation.Town.LootSale.Pace.init -> void
 D2Dotnet.Automation.Items.BaseHunter.ForgetGame() -> void
 D2Dotnet.Automation.Town.RestockService.ForgetGame() -> void
+D2Dotnet.Automation.Combat.BackToTheWall
+D2Dotnet.Automation.Combat.BackToTheWall.BackToTheWall(D2Dotnet.Automation.World.MonsterQueries! monsters, D2Dotnet.Automation.Movement.IMovement! movement, D2Dotnet.Automation.Diagnostics.IActivityReporter! reporter, D2Dotnet.Automation.World.IGameClock! clock, Microsoft.Extensions.Logging.ILogger? logger = null) -> void
+D2Dotnet.Automation.Combat.BackToTheWall.Order.get -> int
+D2Dotnet.Automation.Combat.BackToTheWall.Steps.get -> D2Dotnet.Automation.Steps.Routines.StepScope!
+D2Dotnet.Automation.Combat.BackToTheWall.Steps.init -> void
+D2Dotnet.Automation.Combat.BackToTheWall.TryAsync(D2Dotnet.Automation.Combat.FightContext! context, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.ValueTask<D2Dotnet.Automation.Combat.TacticResult>
+const D2Dotnet.Automation.Combat.BackToTheWall.Crowd = 4 -> int
+const D2Dotnet.Automation.Combat.BackToTheWall.Within = 6 -> int
+static D2Dotnet.Automation.Combat.BackToTheWall.Open(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point at) -> int
+static D2Dotnet.Automation.Combat.BackToTheWall.Spot(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point her, int here, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! near) -> (D2Dotnet.Point At, int Open)?

@@ -100,7 +100,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   clear shot back at it. One too fast to stay ahead of and still shoot is stepped away from only once it is within 7. A boss with no ranged attack is shot from a few steps ahead of it, as the guides fight Hephasto. This is a ranged build's way: one who fights in melee stays at the boss.
 - **A clear spot to shoot from**: when the way closer to a monster out of range leads into a crowd, she goes once to a
   spot in range with a clear line and room from the others (teleporting where she can), rather than giving that monster up.
-  A character who fights at arm's length (a Barbarian) walks on into the crowd: it is where his blows land.
+  A character who fights at arm's length (a Barbarian) walks on into the crowd: it is where his blows land. With four
+  or more round him in the open, he first takes a few steps to a wall, a corner or a corridor, so that fewer reach him at
+  once and those that do come from the front.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
   seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
   counted as life she still has, so a full belt keeps her fighting where an empty one takes her out; and only while her life
