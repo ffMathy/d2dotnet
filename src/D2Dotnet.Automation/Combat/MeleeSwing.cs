@@ -61,6 +61,14 @@ public sealed class MeleeSwing
     public int Swings { get; private set; }
 
     /// <summary>
+    /// The attacks the game made in the last round: each time her mode turned to an attack (Attack1, Attack2, Throw or
+    /// Kick). A slow weapon makes one or two in a round of six clicks.
+    /// </summary>
+    // (Clicks were counted as blows: "Swung at BurningDead for nothing: 6 clicks", her modes 7 1 7, two bolts of a Light
+    // Crossbow at a 50% chance, both missed a quarter of the time; 496 such lines at Fallen, run3732-3742.)
+    public int Attacks { get; private set; }
+
+    /// <summary>
     /// What the last round saw, in words: her modes in it, how far off the target was at its start and end, and its life
     /// then and now. Read when a round took nothing off it.
     /// </summary>
@@ -82,6 +90,7 @@ public sealed class MeleeSwing
         var height = _aim.AimHeightFor(target);
         var deadline = _time.GetUtcNow().AddTicks(Round.Ticks);
         Swings = 0;
+        Attacks = 0;
         // The target held as the game's hovered unit for the round: each click goes at it by its id, wherever it stands.
         using var held = SkillTableAttack.Hold(_targeter, target);
         var aim = target;
@@ -93,8 +102,13 @@ public sealed class MeleeSwing
         while (true)
         {
             if (modes.Count == 0 || modes[^1] != (int)me.Mode)
+            {
                 modes.Add((int)me.Mode);
-            LastRound = $"{Swings} clicks, {startOff:F1} off at first and {me.Position.DistanceTo(aim.Position):F1} last, her modes {string.Join(" ", modes)}, its life {target.LifePercent}% -> {aim.LifePercent}%";
+                if ((int)me.Mode is 7 or 8 or 11 or 12)
+                    Attacks++;
+            }
+
+            LastRound = $"{Swings} clicks, {Attacks} attacks, {startOff:F1} off at first and {me.Position.DistanceTo(aim.Position):F1} last, her modes {string.Join(" ", modes)}, its life {target.LifePercent}% -> {aim.LifePercent}%";
             _aim.Aim(me.Position, aim.Position, height);
             if (right)
                 _input.RightClick();

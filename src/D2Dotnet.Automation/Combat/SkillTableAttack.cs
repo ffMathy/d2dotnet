@@ -315,7 +315,10 @@ public sealed class SkillTableAttack : IAttackStrategy, IAttackByTarget, IHurtCh
             _selected = skill;
             Aims?.Aimed(skill ?? SkillId.None, target.Position, blow: true);
             await _melee.SwingAsync(player, target, skill, profile.Style.Kind == CombatKind.Melee ? profile.AuraFor(player) : null, cancellationToken).ConfigureAwait(false);
-            if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent)
+            // (Only a round whose misses were unlikely, under one in twenty by her chance to hit and the attacks the game made:
+            // two bolts at a 50% chance miss a quarter of the time, and that is no defect.)
+            if (_melee.Swings >= 5 && _reader.ReadMonsters().FirstOrDefault(m => m.Id == target.Id) is { } after && after.LifePercent >= target.LifePercent
+                && (_melee.Attacks == 0 || Hits is not { } chances || Math.Pow(1 - chances.ChanceToHit(player, target), _melee.Attacks) < 0.05))
                 Log($"Swung at {target.Class} {target.Id.Value} for nothing: {_melee.LastRound}"
                     + (Hits is { } hits ? $", her chance to hit it {hits.ChanceToHit(player, target):P0} (attack rating {hits.AttackRating(player):F0}, dexterity {player.GetStat(StatId.Dexterity) ?? 0}, its defence {hits.PowerOf(player, target)?.Defense.ToString() ?? "unknown"})" : "") + ".");
             return;
