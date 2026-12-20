@@ -175,3 +175,9 @@ static readonly D2Dotnet.Automation.Combat.LineOfSight.WaitRound -> System.TimeS
 static readonly D2Dotnet.Automation.Combat.LineOfSight.LookEvery -> System.TimeSpan
 D2Dotnet.Automation.Town.MercenaryState.LastLevel.get -> int
 D2Dotnet.Automation.Town.MercenaryState.LastLevel.set -> void
+D2Dotnet.Automation.Navigation.TeleportPads
+const D2Dotnet.Automation.Navigation.TeleportPads.OperateFunction = 27 -> int
+const D2Dotnet.Automation.Navigation.TeleportPads.MostCrossings = 12 -> int
+static D2Dotnet.Automation.Navigation.TeleportPads.Of(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Data.GameTable<D2Dotnet.ObjectId, D2Dotnet.Data.ObjectInfo!>! objects) -> System.Collections.Generic.IReadOnlyList<(D2Dotnet.ObjectId Kind, D2Dotnet.Point At)>!
+static D2Dotnet.Automation.Navigation.TeleportPads.Choose(D2Dotnet.Maps.MapGrid! grid, System.Collections.Generic.IReadOnlyList<(D2Dotnet.ObjectId Kind, D2Dotnet.Point At)>! pads, D2Dotnet.Point from, D2Dotnet.Point target, System.Collections.Generic.IReadOnlySet<D2Dotnet.Point>! used) -> (D2Dotnet.ObjectId Kind, D2Dotnet.Point At, D2Dotnet.Point Approach)?
+D2Dotnet.Automation.Navigation.WalkSession.PadsUsed.get -> System.Collections.Generic.HashSet<D2Dotnet.Point>!

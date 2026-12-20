@@ -75,6 +75,9 @@ public sealed class WalkSession
     /// <summary>The steps in a row that did not get her on (10 and she is stuck).</summary>
     public int Failures { get; set; }
 
+    /// <summary>The teleportation pads stepped on in this walk (<see cref="TeleportPads"/>), by their places.</summary>
+    public HashSet<Point> PadsUsed { get; } = [];
+
     /// <summary>
     /// The spots she teleported over a wall the map does not show from (stage 31: was WalkToCore's local, read by the
     /// HiddenWallStuckHandler): landing on the wrong side of it, the path led round and back to the same spot.

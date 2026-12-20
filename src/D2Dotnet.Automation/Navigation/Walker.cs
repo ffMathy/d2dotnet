@@ -307,6 +307,30 @@ public sealed partial class Walker : IWalker
         return next;
     }
 
+    // Across by the reachable teleportation pad nearest the target (TeleportPads): walked to, stepped on until she is
+    // carried off. False when the level has none she can reach and has not used on this walk.
+    private async Task<bool> CrossByPadAsync(MapGrid grid, WalkSession session, Point target, CancellationToken cancellationToken)
+    {
+        if (session.PadsUsed.Count >= TeleportPads.MostCrossings || !grid.Levels.Any(l => l.Presets.Any(p => p.Kind == PresetKind.Object)))
+            return false;
+        var pads = TeleportPads.Of(grid, _reader.Database.Objects);
+        if (pads.Count == 0)
+            return false;
+        var at = Player().Position;
+        if (await _clock.BesideTheFlowAsync(grid, g => TeleportPads.Choose(g, pads, at, target, session.PadsUsed), cancellationToken).ConfigureAwait(false)
+            is not { } pad)
+            return false;
+        session.PadsUsed.Add(pad.At);
+        Log($"No walk from {at} to {target}: across by the teleportation pad at {pad.At}.");
+        await WalkToAsync(grid, pad.Approach, 1, fight: true, what: "to the teleportation pad", cancellationToken: cancellationToken).ConfigureAwait(false);
+        var unit = _reader.ReadObjects().Where(o => o.Class == pad.Kind).MinBy(o => o.Position.DistanceTo(pad.At));
+        var before = Player().Position;
+        bool Carried() => Player().Position.DistanceTo(before) > 8;
+        await _bus.InvokeAsync<bool>(new Interaction.UseObject(pad.Kind, Carried, unit?.Id), cancellationToken).ConfigureAwait(false);
+        Log(Carried() ? $"Carried by the pad from {before} to {Player().Position}." : $"The teleportation pad at {pad.At} did not carry her.");
+        return Carried() || session.PadsUsed.Count < TeleportPads.MostCrossings;
+    }
+
     // The walk's rounds (.claude/rules/flow-and-interrupts.md): a mark at the head of each, where the walk's run asks
     // whether the walk ends early (its until). A round is a look round, the path, and a hop or a few steps.
     private async Task WalkRounds(MapGrid grid, WalkSession session, int arriveWithin, bool fight, Func<bool>? until,
@@ -421,6 +445,13 @@ public sealed partial class Walker : IWalker
                     }
 
                     _planner.RejectLanding(Player().Area, off);
+                }
+
+                // No walk at all, but a teleportation pad she can walk to: across by it, and the path looked for again from there.
+                if (found is null && await CrossByPadAsync(grid, session, target, cancellationToken).ConfigureAwait(false))
+                {
+                    session.Failures = 0;
+                    continue;
                 }
 
                 var path = found ?? throw new NavigationStuckException($"No path from {Player().Position} to {target}.");

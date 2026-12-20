@@ -12,6 +12,9 @@ Warlock is "he", and the overlay speaks of him so.
 - **The quickest way there**: a waypoint she has is taken whenever it saves walking, and where her own level has none,
   she walks first to the nearest level that has one when that and the waypoint leave at least two levels fewer to walk,
   out from town and home to it alike.
+- **Teleportation pads**: where no walk leads to where she is going but the level has pads (the Arcane Sanctuary's), she
+  walks to the pad nearest her goal of those she can reach, steps on it, and looks for the way again from where it
+  leaves her, a pad she used on that walk not taken again; so a character who cannot teleport reaches Horazon's Journal.
 - **The quests**, every one of the five acts, side quests included, in each difficulty in turn. At the Cairn Stones each
   dark stone is touched once a round, as they light only in the order on the Scroll of Inifuss; a round that lights none
   means the stones are shut, and she goes for the scroll. At Travincal every member of the High Council is killed, the
