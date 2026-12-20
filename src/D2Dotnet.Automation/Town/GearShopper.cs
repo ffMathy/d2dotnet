@@ -80,7 +80,9 @@ public sealed partial class GearShopper
         // 20 December 2026). For every build whose attack asks a weapon type (a bow, javelins, a claw).
         var wanted = (_rules as GearEvaluator)?.WeaponsWanted(player) ?? [];
         bool Fits(Item i) => _rules.SlotOf(i) == GearSlot.Weapon && i.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t));
-        var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c));
+        // (One in the stash counts: the outfit wears it once it can shoot, WeaponSkills.Shootable.)
+        var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c))
+                           && !_reader.ReadInventory().Items.Any(i => i.Location is ItemLocation.Stash or ItemLocation.SharedStash && Fits(i) && _rules.CanWear(player, i));
         if (empty.Count == 0 && !weaponWanted)
             return false;
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
@@ -161,7 +163,9 @@ public sealed partial class GearShopper
         // (No purse threshold: a bow without arrows shoots nothing. Sereth bought her first bow at 20:11 with some 400 gold
         // left and was refused arrows below 500, so she swung her bow at Fallen for nothing (run3731, 20 December 2026). A
         // stack costs a few gold; gold out of the stash first, as for the gear.)
-        if (WeaponSkills.AmmunitionToBuy(_data, _reader.ReadInventory().Items) is { } ammunition)
+        var items = _reader.ReadInventory().Items;
+        if ((WeaponSkills.AmmunitionToBuy(_data, items)
+             ?? WeaponSkills.AmmunitionForOwned(_data, (_rules as GearEvaluator)?.WeaponsWanted(_roles.Player.Player()) ?? [], items)) is { } ammunition)
         {
             await _roles.Bus.InvokeAsync(new BringGoldWithinReach(500), cancellationToken).ConfigureAwait(false);
             var smith = ShopService.SmithIn(_roles.Town);

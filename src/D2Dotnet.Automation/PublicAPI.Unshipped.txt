@@ -145,3 +145,6 @@ D2Dotnet.Automation.Navigation.LevelExplorer.Memory.init -> void
 D2Dotnet.Automation.Activities.LevellingRoles.Cleared.get -> D2Dotnet.Automation.Navigation.NavigationMemory?
 D2Dotnet.Automation.Activities.LevellingRoles.Cleared.init -> void
 D2Dotnet.Automation.Characters.SkillTable.Played(System.Func<D2Dotnet.SkillId, int>! points) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.SkillId>!
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionOf(D2Dotnet.Data.GameDatabase! data, string! type) -> string?
+static D2Dotnet.Automation.Items.WeaponSkills.Shootable(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<string!>! wanted, System.Collections.Generic.IEnumerable<D2Dotnet.Game.Item!>! items) -> System.Collections.Generic.IReadOnlyList<string!>!
+static D2Dotnet.Automation.Items.WeaponSkills.AmmunitionForOwned(D2Dotnet.Data.GameDatabase! data, System.Collections.Generic.IReadOnlyList<string!>! wanted, System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Item!>! items) -> D2Dotnet.ItemId?

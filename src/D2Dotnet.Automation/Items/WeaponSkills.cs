@@ -117,10 +117,17 @@ public sealed class WeaponSkills
     {
         ArgumentNullException.ThrowIfNull(data);
         ArgumentNullException.ThrowIfNull(weapon);
+        return weapon.TypeCode is { } type ? AmmunitionOf(data, type) : null;
+    }
+
+    /// <summary>The type of ammunition a weapon of item type <paramref name="type"/> shoots, or null for one that shoots none.</summary>
+    public static string? AmmunitionOf(GameDatabase data, string type)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(type);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var pending = new Stack<string>();
-        if (weapon.TypeCode is { } start)
-            pending.Push(start);
+        pending.Push(type);
         while (pending.TryPop(out var code))
         {
             if (code.Length == 0 || !seen.Add(code) || data.ItemTypes.Find(code) is not { } info)
@@ -129,6 +136,42 @@ public sealed class WeaponSkills
                 return info.Shoots;
             pending.Push(info.Equiv1);
             pending.Push(info.Equiv2);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Of the weapon types <paramref name="wanted"/>, those she can shoot with: a type that shoots no ammunition, or one
+    /// whose ammunition she owns (carried, worn, in a stash or the cube). A bow without arrows shoots nothing: Sereth wore
+    /// her first bow with 26 gold, no arrows and none she could buy, swung it at Fallen for nothing, earned nothing and
+    /// fled game after game (run3731-run3733, 20 December 2026); without arrows the javelins she had are worth more.
+    /// </summary>
+    public static IReadOnlyList<string> Shootable(GameDatabase data, IReadOnlyList<string> wanted, IEnumerable<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(wanted);
+        ArgumentNullException.ThrowIfNull(items);
+        var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube).ToList();
+        return [.. wanted.Where(t => AmmunitionOf(data, t) is not { } ammunition || owned.Any(i => i.TypeCode is { } type && data.IsItemType(type, ammunition)))];
+    }
+
+    /// <summary>
+    /// The ammunition to buy for a weapon of the types <paramref name="wanted"/> she owns but does not wear, when she owns no
+    /// ammunition for it (so the outfit does not wear it yet: <see cref="Shootable"/>); null when none is wanted.
+    /// </summary>
+    public static ItemId? AmmunitionForOwned(GameDatabase data, IReadOnlyList<string> wanted, IReadOnlyList<Item> items)
+    {
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(wanted);
+        ArgumentNullException.ThrowIfNull(items);
+        var shootable = Shootable(data, wanted, items);
+        foreach (var weapon in items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Equipped))
+        {
+            if (weapon.TypeCode is not { } type || !wanted.Any(t => data.IsItemType(type, t)) || shootable.Any(t => data.IsItemType(type, t)))
+                continue;
+            if (AmmunitionOf(data, weapon) is { } ammunition)
+                return data.IsItemType(ItemTypeCode.CrossbowQuiver, ammunition) ? ItemId.Bolts : ItemId.Arrows;
         }
 
         return null;
