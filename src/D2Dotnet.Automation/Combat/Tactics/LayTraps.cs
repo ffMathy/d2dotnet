@@ -76,7 +76,7 @@ public sealed class LayTraps : IFightTactic
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {
-            await Steps.MarkAsync($"laying {name} traps by the {session.Name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"laying {name} traps by {session.Said}", cancellationToken).ConfigureAwait(false);
             var laid = 0;
             while (laid < missing && (await _cast.AtSpotAsync(player, spot, trap, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false)))
                 laid++;
@@ -95,7 +95,7 @@ public sealed class LayTraps : IFightTactic
         }
         else
         {
-            await Steps.MarkAsync($"waiting by her {name} traps while they hit the {session.Name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"waiting by her {name} traps while they hit {session.Said}", cancellationToken).ConfigureAwait(false);
             await _clock.DelayAsync(Wait, "LayTraps", cancellationToken: cancellationToken).ConfigureAwait(false);
         }
 

@@ -272,7 +272,7 @@ public sealed partial class FightEngineTests
         Assert.False(move.Quick);
         // (Walked: the line said before the walk, and the step.)
         Assert.Contains(f.Lines.Lines, l => l.StartsWith("Zombie at 5: walking to", StringComparison.Ordinal));
-        Assert.Contains("away from the boss, fighting the Zombie", f.Reporter.Told);
+        Assert.Contains("away from the boss, fighting Zombie", f.Reporter.Told);
         Assert.Equal(1, context.Session.BossKites);
         // A plain monster that close, or forty moves done: not this rule.
         context.Session.BossKites = 40;
@@ -551,7 +551,7 @@ public sealed partial class FightEngineTests
         var to = Assert.Single(f.Fight.Walks);
         Assert.True(to.DistanceTo(beetle.Position) >= 10);
         Assert.Equal(Here, context.Session.ShockFrom);
-        Assert.Contains("keeping off the line of the DungSoldier's lightning", f.Reporter.Told);
+        Assert.Contains("keeping off the line of the Dung Soldier's lightning", f.Reporter.Told);
         // The step got her nowhere (she still stands where it started): she fights from here, no more steps this fight.
         Assert.Equal(TacticResult.Pass, (await tactic.TryAsync(context)));
         Assert.Equal(3, context.Session.ShockSteps);

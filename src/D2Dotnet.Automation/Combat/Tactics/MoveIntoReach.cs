@@ -83,7 +83,7 @@ public sealed class MoveIntoReach : IFightTactic
             return TacticResult.End("no shot");
         }
 
-        await Steps.MarkAsync($"walking into reach of the {session.Name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"walking into reach of {session.Said}", cancellationToken).ConfigureAwait(false);
         var before = player.Position;
         await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).

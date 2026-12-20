@@ -66,7 +66,7 @@ public sealed class ToTheRaiser : IFightTactic
             return TacticResult.Pass;
         session.RaiserHops++;
         var why = _monsters.MakerRank(raiser) > 0 || _monsters.IsSummoner(raiser) ? "which raises the others" : MonsterQueries.SpreadsAura(raiser) && !_monsters.LaysCurses(raiser) ? "whose aura is on her" : "which curses her";
-        await Steps.MarkAsync($"hopping to where she can shoot the {session.Name}, {why}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"hopping to where she can shoot {session.Said}, {why}", cancellationToken).ConfigureAwait(false);
         if (await _movement.MoveAsync(new MoveRequest(to) { CastTo = to, Quick = true, Only = MobilityKind.Blink }, cancellationToken).ConfigureAwait(false) != MobilityKind.Blink)
             return TacticResult.Pass;
         CombatLog.Line(_logger, $"Hopped to {to} for a shot at {session.Name} {session.Id.Value}, {why} ({(inRange ? "one of them stood between" : "it was out of reach")}, {player.Position.DistanceTo(raiser.Position):0} away): {to.DistanceTo(raiser.Position):0} from it now.");

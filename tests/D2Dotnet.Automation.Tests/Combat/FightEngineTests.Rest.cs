@@ -398,7 +398,7 @@ public sealed partial class FightEngineTests
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(1, context.Session.Repositions);
         Assert.Single(f.Fight.Walks);
-        Assert.Contains("past the one in the way to the Zombie", f.Reporter.Told);
+        Assert.Contains("past the one in the way to Zombie", f.Reporter.Told);
         context.Session.Repositions = 4;
         Assert.Equal(TacticResult.Handled, (await tactic.TryAsync(context)));
         Assert.Equal(["attack 2"], attack.Attacks);

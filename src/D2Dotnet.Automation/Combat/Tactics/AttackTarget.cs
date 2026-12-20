@@ -42,7 +42,7 @@ public sealed class AttackTarget : IFightTactic
         ArgumentNullException.ThrowIfNull(context);
         var session = context.Session;
         session.FirstCast ??= (_time.GetUtcNow().UtcDateTime - session.Started).TotalMilliseconds;
-        await Steps.MarkAsync($"attacking the {session.Name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"attacking {session.Said}", cancellationToken).ConfigureAwait(false);
         await _attack.AttackAsync(context.Player, context.Target, cancellationToken: cancellationToken).ConfigureAwait(false);
         session.Attacks++;
         session.CastsWithoutDamage++;

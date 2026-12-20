@@ -77,7 +77,7 @@ public sealed class AvoidRetaliation : IFightTactic
             session.ShockSteps++;
             session.ShockFrom = player.Position;
             Log($"{name} throws lightning when hit: stepping off to {off[^1]} first ({off[^1].DistanceTo(monster.Position):F0} from it).");
-            await Steps.MarkAsync($"keeping off the line of the {name}'s lightning", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"keeping off the line of {session.Said}'s lightning", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(off[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }

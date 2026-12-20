@@ -108,7 +108,7 @@ public sealed class Approach : IFightTactic
             // (Dolls running at 19.5 a second were walked to, and blew up beside her: Durance of Hate, 2026-12-14.)
             if (Clock is not null && Motion?.ComesCloser(monster, player.Position) == true)
             {
-                await Steps.MarkAsync($"letting the {name} come into range", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"letting {session.Said} come into range", cancellationToken).ConfigureAwait(false);
                 // (A frame of the game, and the fight looks again.)
                 await Clock.DelayAsync(GameFrames.One, "Approach.LetItCome", cancellationToken).ConfigureAwait(false);
                 return TacticResult.Handled;
@@ -129,7 +129,7 @@ public sealed class Approach : IFightTactic
             // Only as far as casting range: the first point of the path within it, at most 6 steps on.
             // (At least 4 steps: MoveTo counts 3 subtiles as there, so a nearer point would not move at all.)
             var stop = nearer.Select((p, i) => (p, i)).FirstOrDefault(x => x.p.DistanceTo(monster.Position) <= castRange - 1).i;
-            await Steps.MarkAsync($"closer to the {name}, still out of range", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"closer to {session.Said}, still out of range", cancellationToken).ConfigureAwait(false);
             var before = player.Position;
             var closer = nearer[Math.Min(nearer.Count - 1, Math.Clamp(stop == 0 ? 6 : stop, 4, 6))];
             // Never closer into a crowd either (MonsterQueries.Crowding): the target is given up for the fight to come to her.

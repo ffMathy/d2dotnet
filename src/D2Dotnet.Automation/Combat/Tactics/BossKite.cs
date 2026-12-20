@@ -101,7 +101,7 @@ public sealed class BossKite : IFightTactic
             // (not quick), else a straight run to the near one; the walking line and step said before the walk.)
             void Said(bool teleported) =>
                 Log($"{bosses[0].Class} at {player.Position.DistanceTo(bosses[0].Position):0.#}: {(teleported ? "teleported" : "walking")} to {to}, {to.DistanceTo(bosses[0].Position):0.#} from it (mana {_player.Player().GetStat(StatId.Mana)}).");
-            await Steps.MarkAsync($"away from the boss, fighting the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"away from the boss, fighting {session.Said}", cancellationToken).ConfigureAwait(false);
             var moved = await _movement.MoveAsync(new MoveRequest(escape[^1])
             {
                 CastTo = to, Fleeing = true, Quick = false,

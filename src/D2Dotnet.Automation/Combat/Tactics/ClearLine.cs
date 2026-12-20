@@ -81,7 +81,7 @@ public sealed class ClearLine : IFightTactic
             {
                 session.Repositions++;
                 Log($"{blocker.Class} is in the way of {name}: moving {way.Count - 1} steps for a clear shot.");
-                await Steps.MarkAsync($"past the one in the way to the {name}", cancellationToken).ConfigureAwait(false);
+                await Steps.MarkAsync($"past the one in the way to {session.Said}", cancellationToken).ConfigureAwait(false);
                 await _walk.MoveToAsync(way[Math.Min(8, way.Count - 1)], cancellationToken: cancellationToken).ConfigureAwait(false);
                 return TacticResult.Handled;
             }

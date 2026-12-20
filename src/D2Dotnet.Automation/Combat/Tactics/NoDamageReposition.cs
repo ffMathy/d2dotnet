@@ -86,7 +86,7 @@ public sealed class NoDamageReposition : IFightTactic
             var elsewhere = grid.FindPathTo(here, p =>
                 p.DistanceTo(here) >= 3 && p.DistanceTo(monster.Position) is var d && d >= 4 && d <= context.Reach - 2
                 && grid.IsLineClear(p, monster.Position, MissileHalfWidth) && MonsterQueries.InTheWay(p, monster, others) is null, maxLength: 12);
-            await Steps.MarkAsync($"to another spot: her casts are not hurting the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"to another spot: her casts are not hurting {session.Said}", cancellationToken).ConfigureAwait(false);
             await _walk.MoveToAsync(elsewhere is { Count: > 1 } ? elsewhere[^1] : closer[Math.Min(4, closer.Count - 2)], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }

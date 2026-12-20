@@ -159,7 +159,7 @@ public sealed class Kite : IFightTactic
             session.LastKite = Now();
             session.AttacksAtKite = session.Attacks;
             session.KiteFrom = drainerClose ? null : player.Position;
-            await Steps.MarkAsync($"stepping back from the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"stepping back from {session.Said}", cancellationToken).ConfigureAwait(false);
             // Teleport, one cast, for anything more than 4 steps off (a walk back waits until she is there: too
             // slow); it lands where the cursor points, within its reach.
             var stepWatch = System.Diagnostics.Stopwatch.StartNew();

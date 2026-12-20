@@ -80,6 +80,16 @@ public sealed class FightSession
     /// <summary>Its kind, as the log names it.</summary>
     public string Name { get; }
 
+    /// <summary>
+    /// It as a player names it on the panel: "the Blood Clan", but a unique or a boss by its name alone ("Andariel"; the panel
+    /// said "attacking the Andariel", 20 December 2026).
+    /// </summary>
+    public string Said => First is { } it && (it.Type is MonsterType.Unique or MonsterType.SuperUnique || Survival.DefaultSurvivalPolicy.ActBosses.Contains(it.Class)) ? Spaced(Name) : $"the {Spaced(Name)}";
+
+    // "BloodClan" as "Blood Clan"; a digit (BoneMage3) dropped.
+    private static string Spaced(string name) =>
+        System.Text.RegularExpressions.Regex.Replace(name.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'), "(?<=[a-z])(?=[A-Z])", " ");
+
     /// <summary>True for a boss, unique, champion or summoner: pictured at the start, every 5 seconds and the end.</summary>
     public bool Notable { get; init; }
 

@@ -81,7 +81,7 @@ public sealed class LineOfSight : IFightTactic
         session.MovesWithoutAttack++;
         if (session.MovesWithoutAttack <= 4 && _positioning.WayToClearShot(grid, monster, _monsters.Enemies(player.Position, 40).ToList(), context.Reach - 1) is { Count: > 1 } shot)
         {
-            await Steps.MarkAsync($"to a clear shot at the {name}", cancellationToken).ConfigureAwait(false);
+            await Steps.MarkAsync($"to a clear shot at {session.Said}", cancellationToken).ConfigureAwait(false);
             // Walked, else (held behind a tomb pillar: moves that never moved her, 11 s standing) teleported
             // straight to the spot with the shot.
             // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport.)
@@ -105,7 +105,7 @@ public sealed class LineOfSight : IFightTactic
             return TacticResult.End("no shot");
         }
 
-        await Steps.MarkAsync($"round the wall to the {name}", cancellationToken).ConfigureAwait(false);
+        await Steps.MarkAsync($"round the wall to {session.Said}", cancellationToken).ConfigureAwait(false);
         // (Stage 29 of the architecture's migration: IMovement.Move, the straight run first, then a quick teleport along the
         // path when it has a landing past the walk's spot.)
         var hop = path.Take(Math.Min(_teleportHop, path.Count)).Skip(4).Where(grid.IsWalkable).LastOrDefault();
