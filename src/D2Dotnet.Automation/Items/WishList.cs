@@ -337,6 +337,12 @@ public sealed partial class WishList : IWishList, IGameLifecycleHandler
                 return new Wish(WishKind.Gear, "better than what she wears");
             if (gear.IsWorthRepairing(item, now.Her, now.Worn))
                 return new Wish(WishKind.Gear, "better than what she wears, once it is repaired");
+            // Anything she can wear for a slot whose worn item is broken: a broken one gives nothing. (Magic Heavy Boots left
+            // lying twice for want of room while her ethereal Heavy Boots were broken, run3745 23:24:48 and 23:26:19, 20
+            // December 2026.)
+            if (!KeepPolicy.IsBroken(item) && gear.SlotOf(item) is var slot && now.Worn.Any(w => KeepPolicy.IsBroken(w) && gear.SlotOf(w) == slot)
+                && gear.CanWear(now.Her, item))
+                return new Wish(WishKind.Gear, "to wear instead of the broken one");
             // (A weapon and a shield better together than the staff she holds, each nothing beside it alone; a set's items too.)
             var owned = now.Items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Stash && i.Id != item.Id).Append(item).ToList();
             var pair = now.Items.Contains(item, ReferenceEqualityComparer.Instance) && item.Location is ItemLocation.Inventory or ItemLocation.Stash
