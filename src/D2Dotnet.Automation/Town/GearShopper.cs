@@ -74,7 +74,14 @@ public sealed partial class GearShopper
         var player = _roles.Player.Player();
         var empty = ShopSlots.Where(s => !Equipped().Any(e => _rules.SlotOf(e) == s)
             && !Carried().Any(c => _rules.SlotOf(c) == s && _rules.CanWear(player, c))).ToList();
-        if (empty.Count == 0)
+        // A weapon her attack is cast with, when she has none she can wear (worn or carried; one in the stash the outfit has
+        // taken already): Sereth, a new Amazon, had 4 points in Fire Arrow and only her javelins, the Short Battle Bow found
+        // too much for her Strength and Dexterity, and swung a javelin at Carvers for nothing at level 5 (run3729 19:49,
+        // 20 December 2026). For every build whose attack asks a weapon type (a bow, javelins, a claw).
+        var wanted = (_rules as GearEvaluator)?.WeaponsWanted(player) ?? [];
+        bool Fits(Item i) => _rules.SlotOf(i) == GearSlot.Weapon && i.TypeCode is { } type && wanted.Any(t => _data.IsItemType(type, t));
+        var weaponWanted = wanted.Count > 0 && !Equipped().Any(Fits) && !Carried().Any(c => Fits(c) && _rules.CanWear(player, c));
+        if (empty.Count == 0 && !weaponWanted)
             return false;
         await _roles.Bus.InvokeAsync(new BringGoldWithinReach(5000), cancellationToken).ConfigureAwait(false);
         var smith = ShopService.SmithIn(_roles.Town);
@@ -90,6 +97,24 @@ public sealed partial class GearShopper
             await _shops.On(ui).ShownAsync("TownChores.BuyMissingGear", cancellationToken).ConfigureAwait(false);
             // (The goods come page by page: read until they stop coming, VendorPanel.AllGoodsAsync.)
             var goods = await _shops.AllGoodsAsync(ui, cancellationToken).ConfigureAwait(false);
+            if (weaponWanted)
+            {
+                // (The best she can wear of the types wanted, within what a plain one costs her: the purse's share.)
+                var weapons = goods.Where(g => Fits(g) && _rules.CanWear(player, g)
+                                               && InventoryRoom.Fits(Carried(), g.Info?.InventoryWidth ?? 1, g.Info?.InventoryHeight ?? 1))
+                    .OrderByDescending(g => _rules.Score(g, player.Class) ?? 0).Take(4).ToList();
+                if (weapons.Count == 0)
+                    Log(_logger, $"{smith} sells no {string.Join(" or ", wanted)} she can wear for her attack.");
+                foreach (var one in weapons)
+                {
+                    if (!await _shops.BuyThisAsync(ui, one, Math.Max(1000, BaseHunter.ShopBudget(_shops.Purse())), cancellationToken: cancellationToken).ConfigureAwait(false))
+                        continue;
+                    Log(_logger, $"Bought a {one.Class} from {smith}: the weapon her attack is cast with.");
+                    bought = true;
+                    break;
+                }
+            }
+
             foreach (var slot in empty)
             {
                 var best = goods.Where(g => _rules.SlotOf(g) == slot && _rules.CanWear(player, g)
