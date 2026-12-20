@@ -68,6 +68,15 @@ public sealed class MoveIntoReach : IFightTactic
         var (player, target, session) = (context.Player, context.Target, context.Session);
         if (positioning.HasShot(player, target, context.Grid))
             return TacticResult.Pass;
+        // Two walks that moved her nowhere (here or in Approach): once, no third walk but the swing, which walks in itself with the
+        // target hovered, the game's own pathing round what blocks her. (Approach handed over to the swing, and this walk failed
+        // again first and gave the target up before a swing: a Siege Beast and Imps 3 to 5 off, run3710 17:43-17:49.)
+        if (session.ApproachFailures == 2)
+        {
+            session.ApproachFailures++;
+            return TacticResult.Pass;
+        }
+
         if (positioning.SpotToAttackFrom(player, target, context.Grid) is not { } spot || spot == player.Position)
         {
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: no place in reach of it to stand ({player.Position.DistanceTo(target.Position):F0} away): giving it up.");
@@ -78,7 +87,14 @@ public sealed class MoveIntoReach : IFightTactic
         var before = player.Position;
         await _movement.MoveToAsync(spot, cancellationToken: cancellationToken).ConfigureAwait(false);
         // Not a step nearer, twice: given up (as Approach does).
-        if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures >= 2)
+        if (_player.Player().Position.DistanceTo(before) < 1 && ++session.ApproachFailures == 2)
+        {
+            CombatLog.Line(_logger, $"The walk into reach of {session.Name} is blocked: swinging at it instead, the game walking in.");
+            session.ApproachFailures++;
+            return TacticResult.Pass;
+        }
+
+        if (_player.Player().Position.DistanceTo(before) < 1 && session.ApproachFailures > 2)
         {
             CombatLog.Line(_logger, $"Could not get into reach of {session.Name} ({_player.Player().Position.DistanceTo(target.Position):F0} away): giving it up.");
             return TacticResult.End("no shot");
