@@ -165,3 +165,5 @@ static D2Dotnet.Automation.Combat.TakeCover.Spot(D2Dotnet.Maps.MapGrid! grid, D2
 static readonly D2Dotnet.Automation.Combat.TakeCover.Holds -> System.TimeSpan
 static D2Dotnet.Automation.Town.MercenaryService.HirelingOf(D2Dotnet.Automation.Characters.MercenaryKind kind) -> D2Dotnet.MonsterId?
 D2Dotnet.Automation.Combat.MeleeSwing.Attacks.get -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolSpareMana = 4 -> int
+const D2Dotnet.Automation.Town.ProfileRestockPlan.SmallPoolMana = 100 -> int

@@ -37,7 +37,7 @@ Warlock is "he", and the overlay speaks of him so.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only. Broke means less than a town visit needs: what her repairs have cost so far (the most the
   smith has taken from her, kept with the character) and a full belt of the potions her difficulty's shops sell, at the
-  item table's prices. Potions are bought with any gold beyond what her repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a fifth of her gold. Her mercenary is brought back only with that much left
+  item table's prices. Potions are bought with any gold beyond what her repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a fifth of her gold. A build that lives on mana carries four mana potions beside the belt while her mana is under 100. Her mercenary is brought back only with that much left
   over (and when he is dead before a boss and she has his price, she goes to town for him before the boss, however short his last life was, unless he died again on the way since such a trip in the last ten minutes: then she fights the boss without him), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
   bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid.

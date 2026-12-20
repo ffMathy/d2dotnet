@@ -123,7 +123,21 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     private bool HasMercenary() =>
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);
 
-    int IRestockPlan.SpareMana => Profile().Belt.SpareMana;
+    int IRestockPlan.SpareMana => Profile().Belt.SpareMana + (UsesMana(_player.Player().Class) && SmallPool() ? SmallPoolSpareMana : 0);
+
+    /// <summary>
+    /// The mana potions a build that lives on mana carries in the inventory besides its belt while her mana is under
+    /// <see cref="SmallPoolMana"/>: a belt column's worth, moved into the belt as it empties.
+    /// </summary>
+    // (An Amazon at level 15 with 45 mana, her every arrow of the build paid in mana, emptied her two mana columns in one
+    // floor of the Halls of the Dead and fought on at 1% mana with plain bolts, a Hollow One given up after 31 s at 97% of
+    // its life and the floor left, run3743 23:03-23:04, 20 December 2026. A Sorceress of 200 mana and more never ran dry.)
+    public const int SmallPoolSpareMana = 4;
+
+    /// <summary>The mana under which a build that lives on mana carries <see cref="SmallPoolSpareMana"/>.</summary>
+    public const int SmallPoolMana = 100;
+
+    private bool SmallPool() => (_player.Player().GetStat(StatId.MaxMana) ?? 0) < SmallPoolMana;
 
     int IRestockPlan.MinimumSpareMana => MinimumSpareMana;
 
@@ -158,7 +172,7 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
         // five times in 18 minutes of Baal's waves.)
         && Purse() >= 500
         && _reader.ReadInventory().Belt.Items.Count(i => i.IsManaPotion) + Carried().Count(i => i.IsManaPotion)
-            < BeltLayout().Count(t => t == PotionType.Mana) * _reader.ReadInventory().Belt.Rows + Profile().Belt.SpareMana;
+            < BeltLayout().Count(t => t == PotionType.Mana) * _reader.ReadInventory().Belt.Rows + ((IRestockPlan)this).SpareMana;
 
     /// <summary>
     /// Antidotes carried: 2, or 4 (and a belt column) while a boss whose blows poison is still to be killed in this act and

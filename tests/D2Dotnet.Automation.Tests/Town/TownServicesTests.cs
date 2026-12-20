@@ -337,6 +337,10 @@ public sealed class TownServicesTests
         Assert.Equal((0, 0, 0, 6, 4, 12), (ProfileRestockPlan.SpareHealing, ProfileRestockPlan.SpareMana, ProfileRestockPlan.MinimumSpareMana,
             ProfileRestockPlan.MinKeys, ProfileRestockPlan.Rejuvenations, InventoryRoom.LootRoom));
         Assert.Equal(12_000, GoldService.CarryFloat);
+        // (A build that lives on mana with a small pool carries a column's worth beside the belt.)
+        var (small, smallGame, _) = Plan(CharacterClass.Amazon, AreaId.LutGholein);
+        smallGame.Player = smallGame.Player! with { Stats = new StatList([new Stat(StatId.MaxMana, 45)]) };
+        Assert.Equal(ProfileRestockPlan.SmallPoolSpareMana, ((IRestockPlan)small).SpareMana);
         Assert.Equal((2, 12), (D2Dotnet.Automation.Town.CubeUpgrades.Reserve, D2Dotnet.Automation.Town.CubeUpgrades.FullBelow));
     }
 
@@ -621,7 +625,7 @@ public sealed class TownServicesTests
 
     private static (ProfileRestockPlan Plan, TownGame Game, TownLegacy Legacy) Plan(CharacterClass characterClass, AreaId town)
     {
-        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Her" } };
+        var game = new TownGame { Player = new MainPlayer { Class = characterClass, Area = town, IsMainPlayer = true, Name = "Her", Stats = new StatList([new Stat(StatId.MaxMana, 300)]) } };
         var legacy = new TownLegacy { Town = town };
         return (new ProfileRestockPlan(game.Reader, FakeGame.Heart(() => game.Player!), legacy, legacy.Field, legacy), game, legacy);
     }

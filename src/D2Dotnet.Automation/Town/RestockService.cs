@@ -272,8 +272,8 @@ public sealed partial class RestockService
                 await _shops.BuyAsync(ui, cheapMana, Math.Min(InventoryRoom.FreeCellsOf(Carried()), Math.Max(0, wantedEach - Carried().Count(i => i.IsManaPotion))), cancellationToken: cancellationToken).ConfigureAwait(false);
             }
 
-            // Spares of mana beside the belt only for a build that asks for them (the built-in ones ask for none: the belt
-            // alone, filled at every visit); half the loot room at most.
+            // Spares of mana beside the belt only for a build that asks for them (the built-in ones while their mana is small:
+            // ProfileRestockPlan.SmallPoolSpareMana); half the loot room at most.
             var manaCarried = Carried().Count(i => i.IsManaPotion);
             var manaRoom = Math.Max(InventoryRoom.FreeCellsOf(Carried()) - ProfileRestockPlan.LootRoom / 2,
                 Math.Min(_plan.MinimumSpareMana - manaCarried, InventoryRoom.FreeCellsOf(Carried()) - 2));
