@@ -204,18 +204,25 @@ public sealed partial class RestockService
             // What fills the belt, column by column (a column begun with more of its kind, an empty one with the layout's
             // kind), less what she carries for it: the whole belt, and nothing over for the inventory.
             var layout = _plan.BeltLayout();
-            var needs = BeltNeeds.Of(_reader.ReadInventory().Belt, layout);
-            int Lacking(PotionType type) => Math.Max(0, needs.GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
+            // (The belt as it is now: what the claims below put in it is not bought again.)
+            int Lacking(PotionType type) => Math.Max(0, BeltNeeds.Of(_reader.ReadInventory().Belt, layout).GetValueOrDefault(type) - Carried().Count(i => InventoryRoom.FitsColumn(i, type)));
             // The belt first, then the tomes (a way back to town, identifying), then spares with what gold is left.
             // (A kind's columns with one click, when no column empty for another kind would be filled with it.)
             int Fills(PotionType type) => BeltFill.Slots(_reader.ReadInventory().Belt, layout, type);
             // An empty column for the other kind keeps the click from filling (it would take that column too): one potion of
             // the other kind first, bought alone, claims it. (Run 2786: 6 healing and 6 mana one by one, half a second each
             // by the game's pace, 10 to 19 s at Jamella; no click had ever filled.)
+            // (Every empty column of the other kind: one potion claims only the first, the next stack on it until it is full.
+            // With two mana columns empty, one mana potion left the second empty, no fill was made, and 13 potions were bought
+            // one by one at the game's 700 ms each, 10.5 s at Lysander, run3738 22:25:35-46, 20 December 2026.)
             foreach (var (kind, other, otherItem) in new[] { (PotionType.Healing, PotionType.Mana, mana), (PotionType.Mana, PotionType.Healing, healing) })
             {
-                if (Fills(kind) == 0 && Lacking(kind) >= VendorPanel.FillFrom && Lacking(other) > 0)
-                    await _shops.BuyFillAsync(ui, otherItem, 0, 1, cancellationToken).ConfigureAwait(false);
+                for (var claims = 0; claims < 4 * _reader.ReadInventory().Belt.Rows
+                                     && Fills(kind) == 0 && Lacking(kind) >= VendorPanel.FillFrom && Lacking(other) > 0; claims++)
+                {
+                    if (await _shops.BuyFillAsync(ui, otherItem, 0, 1, cancellationToken).ConfigureAwait(false) == 0)
+                        break;
+                }
             }
 
             await _shops.BuyFillAsync(ui, healing, Fills(PotionType.Healing), Lacking(PotionType.Healing), cancellationToken).ConfigureAwait(false);
