@@ -174,7 +174,11 @@ public sealed partial class RestockService
                              + $" ({string.Join(", ", goods.Take(12).Select(g => g.Class))}); room {room}, spare {spare}.");
             else
                 _without.Of.UnionWith(new[] { ItemId.AntidotePotion, ItemId.ThawingPotion }.Where(p => goods.TrueForAll(g => g.Class != p)).Select(p => (vendor, p)));
-            // The strongest kind whose potions for this visit cost at most a tenth of her gold, by the game's prices.
+            // The strongest kind whose potions for this visit cost at most a fifth of her gold, by the game's prices.
+            // (A tenth bought Minor Healing Potions, 6 a second, for a belt emptied on the way to Radament: sixteen Light ones
+            // at 75 gold asked for 12,000 gold and she had some 9,000; driven out at 47 % life with "the best she can drink
+            // heals 6 a second", run3738 22:25-22:26, 20 December 2026. A fifth still keeps Hell's Greater potions, 4,000 a
+            // visit, to a purse of 20,000.)
             // (Greater potions at every visit took 80,000 gold in a few hours. A fixed 20,000 gold before the best kind took
             // the second-best wherever a shop sells several, whatever they cost against her gold: Light potions at 75 gold
             // passed over with 15,000. Akara in Normal sells Minor ones only, misc.txt's AkaraMin.)
@@ -190,7 +194,7 @@ public sealed partial class RestockService
                 if (_roles.Field.NoPotions)
                     return kinds[0].Key;
                 var affordable = kinds.LastOrDefault(k => _reader.Database.ShopPrices.Price(k.First(), vendor, quests, reduced) is { } price
-                                                          && (long)price * bought <= purse / 10);
+                                                          && (long)price * bought <= purse / 5);
                 return (affordable ?? kinds[0]).Key;
             }
 

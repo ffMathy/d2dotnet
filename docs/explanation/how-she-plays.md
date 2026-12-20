@@ -37,7 +37,7 @@ Warlock is "he", and the overlay speaks of him so.
 - **Gold** when she is broke or saving for something named (her mercenary first of all): a gold hunt that stops for
   champions, uniques and chests only. Broke means less than a town visit needs: what her repairs have cost so far (the most the
   smith has taken from her, kept with the character) and a full belt of the potions her difficulty's shops sell, at the
-  item table's prices. Potions are bought with any gold beyond what her repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a tenth of her gold. Her mercenary is brought back only with that much left
+  item table's prices. Potions are bought with any gold beyond what her repairs cost, of the strongest kind the shop sells whose potions for the visit cost at most a fifth of her gold. Her mercenary is brought back only with that much left
   over (and when he is dead before a boss and she has his price, she goes to town for him before the boss, however short his last life was), and potions and scrolls are bought by their table price, not by a price read from the shop. What a vendor asks
   for a piece of gear is worked out as the game does it, from its tables: the item's worth, what its quality, affixes and
   bonuses add, the vendor's own rate and the quest rewards that lower it; each purchase checks it against the gold paid.
@@ -104,6 +104,9 @@ him potions from her belt when his life falls: he is looked after at every wait,
   A character who fights at arm's length (a Barbarian) walks on into the crowd: it is where his blows land. With four
   or more round him in the open, he first takes a few steps to a wall, a corner or a corridor, so that fewer reach him at
   once and those that do come from the front.
+- **Behind a wall from a pack that shoots**: when three or more archers or casters have a clear line to her and her life
+  is going (15 points in three seconds, or below 60 %), she takes a few steps to a spot behind a wall that at most one of
+  them can see, waits there up to five seconds, and shoots those that come round it one by one. This is for every class.
 - **Out of a crowd her potions cannot keep up with**: she teleports out of a pack that would empty her life within five
   seconds, its blows weighed against what her healing potions give a second, with the rejuvenation potions in her belt
   counted as life she still has, so a full belt keeps her fighting where an empty one takes her out; and only while her life

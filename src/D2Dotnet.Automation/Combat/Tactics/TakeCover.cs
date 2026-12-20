@@ -1,0 +1,190 @@
+using D2Dotnet.Automation.Diagnostics;
+using D2Dotnet.Automation.Movement;
+using D2Dotnet.Automation.Steps.Routines;
+using D2Dotnet.Automation.Survival;
+using D2Dotnet.Automation.World;
+using D2Dotnet.Data;
+using D2Dotnet.Game;
+using D2Dotnet.Maps;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace D2Dotnet.Automation.Combat;
+
+/// <summary>
+/// Several that shoot from afar with a clear line to her while her life goes: a few steps to a spot behind a wall that most
+/// of their lines do not reach, and the fight from there, at those that come round it one by one.
+/// </summary>
+/// <remarks>
+/// For every class: what a player does against a pack of archers or casters, "break their line of sight and let them come to
+/// you round the corner" (the levelling guides' advice against Act 2's Burning Dead Archers and Act 3's Fetish shamans). Who
+/// shoots is the game's: its missile or ranged attack in monstats (<see cref="MonsterStrength"/>). (On the way to Radament,
+/// ten Burning Dead Archers took Sereth, an Amazon, from 100 % to 64 % in a second in the open of the Sewers; she was driven
+/// out four times in eight minutes, run3736-3737 22:09-22:16, 20 December 2026.)
+/// </remarks>
+public sealed class TakeCover : IFightTactic
+{
+    private StepScope? _steps;
+
+    /// <summary>Its checkpoints: the one step scope of dependency injection, which tells the panel; left unset, one of its own.</summary>
+    public StepScope Steps { get => _steps ??= new StepScope(_reporter); init => _steps = value; }
+
+    /// <summary>From how many shooters with a clear line to her she takes cover.</summary>
+    public const int Shooters = 3;
+
+    /// <summary>How far she goes for cover: a few steps, in a straight walk.</summary>
+    public const int Within = 10;
+
+    /// <summary>How long she holds the cover, waiting for them to come round, before the fight goes on as before.</summary>
+    public static readonly TimeSpan Holds = TimeSpan.FromSeconds(5);
+
+    // Her life fallen by this many points within Over, or below Low: she is losing, and cover is worth the steps.
+    private const int Fallen = 15, Low = 60;
+    private static readonly TimeSpan Over = TimeSpan.FromSeconds(3);
+
+    // Not again within Between, and no spot with an enemy nearer than Clear (a melee one would be on her at once).
+    private static readonly TimeSpan Between = TimeSpan.FromSeconds(6);
+    private const int Clear = 4;
+
+    // What she waits for in cover between two looks: a few frames.
+    private static readonly TimeSpan Look = TimeSpan.FromMilliseconds(200);
+
+    private readonly MonsterQueries _monsters;
+    private readonly MonsterStrength _strength;
+    private readonly GameDatabase _data;
+    private readonly IActMap _acts;
+    private readonly IMovement _movement;
+    private readonly IGameClock _clock;
+    private readonly IActivityReporter _reporter;
+    private readonly ILogger _logger;
+    private Point _spot;
+    private DateTime _until = DateTime.MinValue, _last = DateTime.MinValue;
+
+    /// <summary>Takes cover through <paramref name="movement"/>.</summary>
+    /// <param name="monsters">The enemies about her.</param>
+    /// <param name="strength">Which of them shoot (monstats).</param>
+    /// <param name="data">The levels' monster levels.</param>
+    /// <param name="acts">The difficulty.</param>
+    /// <param name="movement">The few steps.</param>
+    /// <param name="clock">The time between covers, and the waits in one.</param>
+    /// <param name="reporter">The step on the panel.</param>
+    /// <param name="logger">The log lines.</param>
+    public TakeCover(MonsterQueries monsters, MonsterStrength strength, GameDatabase data, IActMap acts, IMovement movement, IGameClock clock,
+        IActivityReporter reporter, ILogger? logger = null)
+    {
+        ArgumentNullException.ThrowIfNull(monsters);
+        ArgumentNullException.ThrowIfNull(strength);
+        ArgumentNullException.ThrowIfNull(data);
+        ArgumentNullException.ThrowIfNull(acts);
+        ArgumentNullException.ThrowIfNull(movement);
+        ArgumentNullException.ThrowIfNull(clock);
+        ArgumentNullException.ThrowIfNull(reporter);
+        (_monsters, _strength, _data, _acts, _movement, _clock, _reporter) = (monsters, strength, data, acts, movement, clock, reporter);
+        _logger = logger ?? NullLogger.Instance;
+    }
+
+    /// <summary>Her life as she has really lost it of late (null: only her life below 60 % says she is losing).</summary>
+    public VitalsHistory? Vitals { get; init; }
+
+    /// <inheritdoc/>
+    public int Order => 1060;
+
+    /// <inheritdoc/>
+    public async ValueTask<TacticResult> TryAsync(FightContext context, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        var player = context.Player;
+        if (player.Area.IsTown())
+            return TacticResult.Pass;
+        var now = _clock.Time.GetUtcNow().UtcDateTime;
+        var grid = context.Grid;
+        if (now < _until && player.Position.DistanceTo(_spot) <= 3)
+            return await InCoverAsync(context, grid, cancellationToken).ConfigureAwait(false);
+
+        if (now - _last < Between || player.LifePercent is not { } life || !Losing(now, life))
+            return TacticResult.Pass;
+        var shooters = Shooting(player).ToList();
+        var seeing = shooters.Where(m => grid.IsLineClear(m.Position, player.Position)).ToList();
+        if (seeing.Count < Shooters)
+            return TacticResult.Pass;
+        if (Spot(grid, player.Position, shooters, _monsters.Enemies(player.Position, Within + Clear).ToList()) is not { } cover)
+        {
+            _last = now;
+            CombatLog.Line(_logger, $"No cover within {Within} from the {seeing.Count} shooting at her ({life}% life).");
+            return TacticResult.Pass;
+        }
+
+        (_spot, _until, _last) = (cover.At, now + Holds, now);
+        await Steps.MarkAsync($"behind a wall, out of the line of {seeing.Count} shooting at her", cancellationToken).ConfigureAwait(false);
+        await _movement.MoveAsync(new MoveRequest(cover.At) { Quick = true, Straight = true, OnFootFirst = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        CombatLog.Line(_logger, $"Took cover: {seeing.Count} shooting at her ({life}% life), to a spot {player.Position.DistanceTo(cover.At):F1} off "
+            + $"that {cover.Seen} of them see; holding it {Holds.TotalSeconds:F0} s.");
+        _until = _clock.Time.GetUtcNow().UtcDateTime + Holds;
+        return TacticResult.Handled;
+    }
+
+    // In cover: the target in her line is shot; another in her line and reach makes the fight its; else she waits for one to
+    // come round, out of the open (the next tactics would walk her back into their lines).
+    private async ValueTask<TacticResult> InCoverAsync(FightContext context, MapGrid grid, CancellationToken cancellationToken)
+    {
+        var player = context.Player;
+        if (grid.IsLineClear(player.Position, context.Target.Position) && player.Position.DistanceTo(context.Target.Position) <= context.Reach)
+            return TacticResult.Pass;
+        // (One close is the fight's own: a melee one round the corner is met by the tactics after this one.)
+        if (_monsters.Enemies(player.Position, Clear).Any())
+            return TacticResult.Pass;
+        if (_monsters.Enemies(player.Position, context.Reach).Any(m => m.Id != context.Target.Id && grid.IsLineClear(player.Position, m.Position)))
+            return TacticResult.End("in cover: another is in sight");
+        await Steps.MarkAsync($"in cover, letting {context.Session.Said} come round", cancellationToken).ConfigureAwait(false);
+        await _clock.DelayAsync(Look, "TakeCover.Wait", cancellationToken: cancellationToken).ConfigureAwait(false);
+        return TacticResult.Handled;
+    }
+
+    private bool Losing(DateTime now, int life) =>
+        life < Low || Vitals is { } vitals && vitals.HighestWithin(now, Over, life) - life >= Fallen;
+
+    private IEnumerable<Monster> Shooting(MainPlayer player)
+    {
+        var difficulty = _acts.KnownAct?.Difficulty ?? Difficulty.Normal;
+        var areaLevel = _data.Levels.Find(player.Area)?.MonsterLevelIn(difficulty) ?? 0;
+        return _monsters.Enemies(player.Position, MonsterStrength.ShotReach)
+            .Where(m => _strength.Of(m.Class, difficulty, areaLevel, m.Type) is { } might && might.Reach > MonsterStrength.SwingReach);
+    }
+
+    /// <summary>
+    /// The spot within <see cref="Within"/> that the fewest of <paramref name="shooters"/> have a clear line to, at most a third of
+    /// those who see her now (and at most one), reached in a straight walk, with no enemy within 4; the nearer of two alike.
+    /// Null when none.
+    /// </summary>
+    /// <param name="grid">The walls.</param>
+    /// <param name="her">Where she stands.</param>
+    /// <param name="shooters">Those that shoot from afar.</param>
+    /// <param name="near">Every enemy about.</param>
+    public static (Point At, int Seen)? Spot(MapGrid grid, Point her, IReadOnlyCollection<Monster> shooters, IReadOnlyCollection<Monster> near)
+    {
+        ArgumentNullException.ThrowIfNull(grid);
+        ArgumentNullException.ThrowIfNull(shooters);
+        ArgumentNullException.ThrowIfNull(near);
+        var seenNow = shooters.Count(m => grid.IsLineClear(m.Position, her));
+        var most = Math.Min(1, seenNow / 3);
+        (Point At, int Seen, double Score)? best = null;
+        for (var dx = -Within; dx <= Within; dx++)
+        {
+            for (var dy = -Within; dy <= Within; dy++)
+            {
+                var at = new Point(her.X + dx, her.Y + dy);
+                var off = her.DistanceTo(at);
+                if (off < 2 || off > Within || !grid.IsWalkable(at) || near.Any(m => m.Position.DistanceTo(at) < Clear))
+                    continue;
+                var seen = shooters.Count(m => grid.IsLineClear(m.Position, at));
+                if (seen > most || !grid.IsWalkClear(her, at))
+                    continue;
+                var score = seen + off / Within;
+                if (best is null || score < best.Value.Score)
+                    best = (at, seen, score);
+            }
+        }
+
+        return best is { } found ? (found.At, found.Seen) : null;
+    }
+}
