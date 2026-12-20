@@ -437,7 +437,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     public Func<int>? GoldKept { get; init; }
 
     // What he costs at most, with what is kept for her own weapon: a few thousand for a runeword's base come before his 30,000.
-    private int GoldForHim() => ResurrectionCostAtMost() + (GoldKept?.Invoke() ?? 0);
+    // (Not when a boss waits for him (State.NeededForBoss): with 6,752 gold and his 3,000, the 13,377 kept for her weapon sent
+    // a Barbarian gold farming for 16,377 before Kurast, run3698 03:07:36, 20 December 2026.)
+    private int GoldForHim() => ResurrectionCostAtMost() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
 
     // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where she earned some 3,000
     // a minute: ten minutes pay for him. At 12:23 the two minutes left her 27,000, too little for her own weapon.)
