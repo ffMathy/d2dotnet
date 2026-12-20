@@ -120,3 +120,5 @@ D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.get -> bool
 D2Dotnet.Automation.Town.MercenaryState.NeededForBoss.set -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.Hits.get -> D2Dotnet.Automation.Combat.SkillOnTarget?
 D2Dotnet.Automation.Combat.SkillTableAttack.Hits.init -> void
+D2Dotnet.Automation.Town.LootSale.Pace.get -> D2Dotnet.Automation.Steps.Panels.PurchasePace?
+D2Dotnet.Automation.Town.LootSale.Pace.init -> void

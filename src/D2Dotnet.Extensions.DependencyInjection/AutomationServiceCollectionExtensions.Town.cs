@@ -102,7 +102,7 @@ public static partial class AutomationServiceCollectionExtensions
         // The loot sold in the open shop, the repairs at the smith (and what the last failed one left), identifying at Cain or
         // with the tome.
         services.TryAddSingleton(sp => new LootSale(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<HeartbeatPlayer>(), sp.Get<SellPolicy>(), sp.Get<GearEvaluator>(),
-            sp.Get<ShopService>(), sp.Get<InventoryPanel>(), sp.Get<ICursorClearer>(), sp.Get<ProofTrail>(), sp.Get<WantedGuard>(), sp.Log<LootSale>()));
+            sp.Get<ShopService>(), sp.Get<InventoryPanel>(), sp.Get<ICursorClearer>(), sp.Get<ProofTrail>(), sp.Get<WantedGuard>(), sp.Log<LootSale>()) { Pace = sp.Get<PurchasePace>() });
         services.TryAddSingleton(sp => new RepairService(sp.Get<GameReader>(), sp.Get<IGameClock>(), sp.Get<ShopService>(), sp.Get<GoldService>(), sp.Get<TownServiceRoles>(),
             sp.Get<LootSale>(), sp.Get<FieldMode>(), sp.Get<GearEvaluator>(), sp.Get<InventoryPanel>(), sp.Get<IGameInput>(), sp.Log<RepairService>()));
         services.TryAddRole<IRepairBudget, RepairService>();

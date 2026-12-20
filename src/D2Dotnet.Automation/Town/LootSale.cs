@@ -146,6 +146,9 @@ public sealed partial class LootSale
             // at 500 ms and more were all taken.)
             if (_soldWith is { } last && BetweenSales - _clock.Time.GetElapsedTime(last) is var pause && pause > TimeSpan.Zero)
                 await _clock.DelayAsync(pause, "LootSale.BetweenSales", cancellationToken: cancellationToken).ConfigureAwait(false);
+            // (Nor sooner after a purchase's click: one pace for the shop's trade, both ways.)
+            if (Pace?.LastClick is { } bought && VendorPanel.PauseBeforeNextPurchase(_clock.Time.GetUtcNow() - bought) is var wait && wait > TimeSpan.Zero)
+                await _clock.DelayAsync(wait, "LootSale.BetweenSales", cancellationToken: cancellationToken).ConfigureAwait(false);
             var (clicks, sold, started) = (0, false, _clock.Time.GetTimestamp());
             var afterLast = _soldWith is { } with ? $", {_clock.Time.GetElapsedTime(with, started).TotalMilliseconds:0} ms after the last sale's click" : "";
             var clicked = started;
@@ -169,6 +172,11 @@ public sealed partial class LootSale
             if (sold)
             {
                 _soldWith = clicked;
+                // (A purchase waits for a sale's click as for a purchase's: the belt's fill right after a sale bought nothing, its
+                // gold going up by the sale's late payment, four times in an hour, run3699-3700, and 12 potions were then bought one
+                // by one at 700 ms each.)
+                if (Pace is { } pace)
+                    pace.LastClick = _clock.Time.GetUtcNow() - _clock.Time.GetElapsedTime(clicked);
                 Log(_logger, $"Sold {item.Quality} {item.Class} for {_reader.ReadInventory().Gold - gold} gold"
                     + Took()
                     + (clicks > 1 ? $", at click {clicks}, {_clock.Time.GetElapsedTime(started).TotalMilliseconds:0} ms after the first." : "."));
@@ -181,6 +189,9 @@ public sealed partial class LootSale
             }
         }
     }
+
+    /// <summary>The shop's pace shared with the purchases (null: sales keep only their own).</summary>
+    public PurchasePace? Pace { get; init; }
 
     // The click the last sale was taken with, and the time the shop wants between two.
     private long? _soldWith;
