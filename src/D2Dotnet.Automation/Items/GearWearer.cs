@@ -249,9 +249,22 @@ public sealed partial class GearWearer
             return false;
         }
 
+        // (Ammunition dropped on a worn stack of its kind is added to it, not worn: the worn quiver's quantity before.)
+        var wornStack = equipped.FirstOrDefault(e => e.Class == upgrade.Class && e.GetStat(StatId.Quantity) is not null);
         ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
         if (!await WaitAsync(() => Equipped().Any(e => e.Id == upgrade.Id), 2, cancellationToken).ConfigureAwait(false))
         {
+            if (wornStack is not null && Equipped().FirstOrDefault(e => e.Id == wornStack.Id) is { } grown
+                && (grown.GetStat(StatId.Quantity) ?? 0) > (wornStack.GetStat(StatId.Quantity) ?? 0))
+            {
+                // (Taken for a refusal, the rest was put back and refused until her next level: "Could not wear Bolts" at each
+                // visit, run3743 23:04:59 and run3748 23:43:57, 20 December 2026.)
+                Log(_logger, $"Added {upgrade.Class} to the worn stack: {wornStack.GetStat(StatId.Quantity)} -> {grown.GetStat(StatId.Quantity)}.");
+                if (OnCursor() is not null)
+                    await _roles.Stower.StowCursorItemAsync(ui, cancellationToken: cancellationToken).ConfigureAwait(false);
+                return true;
+            }
+
             _roles.Proof.Failure($"Could not wear {upgrade.Class}; putting it back.");
             // (In her hand still: the game refused it, as it will until she has gained a level. Picked up by a missed click, or
             // gone elsewhere, it may go on the next time.)
