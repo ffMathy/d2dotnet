@@ -61,6 +61,12 @@ public sealed class MeleeSwing
     public int Swings { get; private set; }
 
     /// <summary>
+    /// What the last round saw, in words: her modes in it, how far off the target was at its start and end, and its life
+    /// then and now. Read when a round took nothing off it.
+    /// </summary>
+    public string LastRound { get; private set; } = "";
+
+    /// <summary>
     /// Swings at <paramref name="target"/> for a round: with <paramref name="skill"/> on the right button (made so by its
     /// key) or, without one, the left button; each click walks her into reach first. Ends when it dies or leaves, or the
     /// round is over. With the left button, <paramref name="aura"/> is made the right skill first, so it is up while she
@@ -80,8 +86,15 @@ public sealed class MeleeSwing
         using var held = SkillTableAttack.Hold(_targeter, target);
         var aim = target;
         var me = player;
+        // (Diagnostics: twelve swings at an Apparition with mana for Bash took nothing off it, run3691 01:36:23-35; whether
+        // she swung at all, or stood out of reach while the game would not walk her there, was not known.)
+        var modes = new List<int>();
+        var startOff = player.Position.DistanceTo(target.Position);
         while (true)
         {
+            if (modes.Count == 0 || modes[^1] != (int)me.Mode)
+                modes.Add((int)me.Mode);
+            LastRound = $"{Swings} clicks, {startOff:F1} off at first and {me.Position.DistanceTo(aim.Position):F1} last, her modes {string.Join(" ", modes)}, its life {target.LifePercent}% -> {aim.LifePercent}%";
             _aim.Aim(me.Position, aim.Position, height);
             if (right)
                 _input.RightClick();
