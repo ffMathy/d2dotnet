@@ -118,8 +118,12 @@ public sealed partial class RestockService
         // (Antidotes missing count too, with the gold for them.)
         // (Where they are sold: Ormus was gone to for antidotes at the end of every visit, 8 s, and has none, 2026-12-14, 22:59:53.)
         var seller = ShopService.PotionVendor(_roles.Town);
-        var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) < _plan.Antidotes() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.AntidotePotion));
-        var thawingMissing = Carried().Count(i => i.IsThawingPotion) < _plan.Thawings() && _shops.Purse() >= 500 && !_without.Of.Contains((seller, ItemId.ThawingPotion));
+        // (With the room the purchase below asks for: without it Lysander was walked to for "antidotes" twice in a row and
+        // nothing bought, her bag 5 cells from full, run3744 23:18:59-23:19:03, 20 December 2026.)
+        var antidotesMissing = Carried().Count(i => i.IsAntidotePotion) is var antidotesHad && antidotesHad < _plan.Antidotes() && _shops.Purse() >= 500
+                               && !_without.Of.Contains((seller, ItemId.AntidotePotion)) && SpecialPotionsFit(_plan.Antidotes() - antidotesHad);
+        var thawingMissing = Carried().Count(i => i.IsThawingPotion) is var thawingsHad && thawingsHad < _plan.Thawings() && _shops.Purse() >= 500
+                             && !_without.Of.Contains((seller, ItemId.ThawingPotion)) && SpecialPotionsFit(_plan.Thawings() - thawingsHad);
         // (Mana potions missing count too: a belt full of healing potions picked up, the mana columns too, and the
         // spare healing ones carried skipped the shop with no mana potion at all; out of mana in a fight, again and again
         // in Act 5.)
@@ -253,12 +257,12 @@ public sealed partial class RestockService
             // More while a poisoning boss is ahead (Andariel, Radament: his blows and his skeletons' poison).
             if (goods.Any(g => g.Class == ItemId.AntidotePotion) && _shops.Purse() >= 500
                 && Carried().Count(i => i.IsAntidotePotion) is var antidotes && antidotes < _plan.Antidotes()
-                && InventoryRoom.FreeCellsOf(Carried()) >= 4 + _plan.Antidotes() - antidotes)
+                && SpecialPotionsFit(_plan.Antidotes() - antidotes))
                 await _shops.BuyAsync(ui, ItemId.AntidotePotion, _plan.Antidotes() - antidotes, cancellationToken: cancellationToken).ConfigureAwait(false);
             // Thawing potions while Duriel is ahead: his Holy Freeze and cold blows, half of it resisted for a while.
             if (goods.Any(g => g.Class == ItemId.ThawingPotion) && _shops.Purse() >= 500
                 && Carried().Count(i => i.IsThawingPotion) is var thawings && thawings < _plan.Thawings()
-                && InventoryRoom.FreeCellsOf(Carried()) >= 4 + _plan.Thawings() - thawings)
+                && SpecialPotionsFit(_plan.Thawings() - thawings))
                 await _shops.BuyAsync(ui, ItemId.ThawingPotion, _plan.Thawings() - thawings, cancellationToken: cancellationToken).ConfigureAwait(false);
             // For a rejuvenation from the cube (none is sold): 3 healing and 3 mana potions in the inventory beyond what
             // the belt takes, the cheapest sold.
@@ -293,6 +297,9 @@ public sealed partial class RestockService
         if (ShopService.ScrollVendor(_roles.Town) != vendor)
             await BuyScrollsAsync(ui, ShopService.ScrollVendor(_roles.Town), cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    // Room for so many antidotes or thawing potions, with four cells left free for loot.
+    private bool SpecialPotionsFit(int wanted) => InventoryRoom.FreeCellsOf(Carried()) >= 4 + wanted;
 
     // Each of healing and mana potions the cube's rejuvenations take (three a potion), for as many as there are gems and cells for.
     private int CubePotionsWanted()
