@@ -261,6 +261,14 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     await _clock.DelayAsync(GameFrame, "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
+                // Taken for a click not taken, but the menu may only be slow: up to a speech's time more before the next
+                // click, which would close a menu that came late. (Run3752 00:27:43-44: three clicks on Meshif, each "no
+                // dialog in 330 ms, never moved", the trail's pictures of 00:27:44 showing his menu open; she took Act 2's
+                // last quest up again for it, ten minutes. The Barbarian and the Warlock likewise, at 02:40 and 13:07.)
+                if (spoke && !moved && !speechIsEnough
+                    && await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, SpeechAfter - NotTakenAfter, "OpenDialog.Late", cancellationToken).ConfigureAwait(false))
+                    Log($"{npc}: the menu came late, {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click, from where she stood.");
+
                 if (_reader.ReadMenus().NpcInteract)
                 {
                     // (How long the game took, to check NotTakenAfter against: logged only when it was slower than that.)
@@ -279,7 +287,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
                 // (Cain in Nightmare's camp took four tries at 2,2 away with the line clear, 24 s: why each failed.)
                 Log($"{npc}: clicked, but no dialog in {(Now() - clickedAt).TotalMilliseconds:F0} ms ({(spoke ? moved ? "she walked up and stood" : "the click not taken: she never moved" : "gave up")}); "
-                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
+                    + $"after the walk her mode {walkedUp}, at the click {before.Mode} at {before.Position}{Came(flagsCame)}, panel flags up now: [{string.Join(", ", _reader.ReadPanelFlagsSet().Select(f => $"0x{f:X2}"))}], menus {_reader.ReadMenus()}, now {Player().Position.DistanceTo((_reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who).Position):F1} away, her mode {Player().Mode}.");
                 _proof.Proof($"{npc}-no-dialog");
             }
             else
