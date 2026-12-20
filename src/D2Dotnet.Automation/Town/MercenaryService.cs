@@ -71,6 +71,12 @@ public class MercenaryState
     /// short his last life was. Cleared once he is back.
     /// </summary>
     public bool NeededAgainstImmunes { get; set; }
+
+    /// <summary>
+    /// Whether, with him dead, a boss is next: he is worth bringing back however short his last life was, when his price is
+    /// paid for. Cleared once he is back.
+    /// </summary>
+    public bool NeededForBoss { get; set; }
 }
 
 /// <summary>
@@ -446,7 +452,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // her fire stand on her until she left the game, round after round, her experience a minute down from 307,000 to 120,000,
     // run2875 to run2877, 16 December 2026.)
     public bool WorthBringingBack(int gold) =>
-        State.NeededAgainstImmunes
+        State.NeededAgainstImmunes || State.NeededForBoss
         || Deaths?.LastLife(_roles.Player.Player().Name, _roles.Act.Act.Difficulty) is not { Died: { } died } life
         || died - life.Back >= WorthALife || UtcNow - died >= ForgottenAfter || gold >= ResurrectionCostAtMost() + GoldForHim();
 
@@ -459,10 +465,16 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (His death at 15:12 was left as it was, and the Infector of Souls' Venom Lords were all on the Warlock alone at 15:35:
     // cursed, 103 life a second, four rejuvenations in three seconds and out of the game; Chaos Sanctuary, 19 December 2026.
     // The guides keep the mercenary alive through Act 4: Maxroll's and Icy Veins' levelling guides.)
-    public string? BringBackBeforeBoss() =>
-        State.MercenaryDead == true && !Hired() && _shops.Purse() is var gold && gold >= ResurrectionCostAtMost() && WorthBringingBack(gold)
-            ? $"her mercenary is dead, and his resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for"
-            : null;
+    // (Not weighed by his last life before a boss: a Barbarian fought Duriel alone five times in a row, each time driven to
+    // town with Duriel at half his life, "the mercenary stays dead for now: he lived less than 10 minutes" with 8,664 gold
+    // and the 3,000 of his price, run3695-3696 02:26-02:33, 20 December 2026.)
+    public string? BringBackBeforeBoss()
+    {
+        if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost())
+            return null;
+        State.NeededForBoss = true;
+        return $"her mercenary is dead, and his resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for";
+    }
 
     private bool ListOpen() => _reader.IsWidgetShown("HireMenuPanel");
 
