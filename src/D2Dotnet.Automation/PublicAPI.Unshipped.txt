@@ -106,3 +106,4 @@ D2Dotnet.Automation.Combat.FightSession.KillFirst.get -> int
 D2Dotnet.Automation.Combat.FightSession.KillFirstOf.get -> System.Func<int>?
 D2Dotnet.Automation.Combat.FightSession.KillFirstOf.init -> void
 D2Dotnet.Automation.Combat.MeleeSwing.LastRound.get -> string!
+const D2Dotnet.Automation.Town.ProfileRestockPlan.MeleeSpareHealing = 4 -> int

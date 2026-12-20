@@ -111,7 +111,14 @@ public sealed class ProfileRestockPlan : IRestockPlan, IBeltUse
     // 06:39 while she farmed the gold to bring him back, and on Baal's waves before it he had died twice with "0 healing
     // and 0 rejuvenations in her belt" to give him.)
     private int SpareHealingNow() =>
-        Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0);
+        Profile().Belt.SpareHealing + (HasMercenary() ? MercenarySpareHealing : 0)
+        + (Profile().Style.Kind == CombatKind.Melee ? MeleeSpareHealing : 0);
+
+    /// <summary>The healing potions a melee build carries in the inventory besides its belt: a belt column's worth.</summary>
+    // (A melee build takes the blows she keeps away from: a Barbarian at level 19 left Tal Rasha's Tombs 11 times in four runs
+    // with "no healing potion left" and a full bag of room, run3690-3693 (2026-12-20), the fights not lost but the belt
+    // empty. One column more refills the belt once in the field, as the mercenary's share does.)
+    public const int MeleeSpareHealing = 4;
 
     private bool HasMercenary() =>
         _reader.ReadMonsters().Any(m => m.IsMercenary) || _reader.ReadInventory().Items.Any(i => i.Location == ItemLocation.Mercenary);

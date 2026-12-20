@@ -86,13 +86,15 @@ public sealed class TownServicesTests
         // (run2783: the belt alone fed them both, and in the Chaos Sanctuary it was empty with his life at 46%.)
         var (plan, game, _) = Plan(characterClass, AreaId.PandemoniumFortress);
         game.Inventory = new Inventory { Belt = new Belt { Equipped = ItemId.Belt } };
+        // (A melee build carries a column of its own besides: ProfileRestockPlan.MeleeSpareHealing.)
+        var own = ((IRestockPlan)plan).SpareHealing;
         game.Monsters.Add(new Monster { Id = new UnitId(9), Class = MonsterId.Act5Hireling1Hand, Position = new Point(1, 1) });
-        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing, plan.PotionsWanted().Spare);
-        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing, ((IRestockPlan)plan).SpareHealing);
+        Assert.Equal(own + ProfileRestockPlan.MercenarySpareHealing, plan.PotionsWanted().Spare);
+        Assert.Equal(own + ProfileRestockPlan.MercenarySpareHealing, ((IRestockPlan)plan).SpareHealing);
         game.Inventory = game.Inventory with { Items = [Carried(ItemId.GreaterHealingPotion, ItemTypeCode.HealingPotion, 0, 0)] };
-        Assert.Equal(ProfileRestockPlan.MercenarySpareHealing - 1, plan.PotionsWanted().Spare);
+        Assert.Equal(own + ProfileRestockPlan.MercenarySpareHealing - 1, plan.PotionsWanted().Spare);
         game.Monsters.Clear();
-        Assert.Equal(0, plan.PotionsWanted().Spare);
+        Assert.Equal(Math.Max(0, own - 1), plan.PotionsWanted().Spare);
     }
 
     /// <summary>
