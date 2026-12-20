@@ -34,6 +34,14 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
         quest is QuestId.Act1ToolsOfTheTrade or QuestId.Act5SiegeOnHarrogath or QuestId.Act5BetrayalOfHarrogath;
 
     /// <summary>
+    /// True for a quest that closes with the journey to the next act, not with a talk: Sisters to the Slaughter waits on
+    /// Warriv until he takes her east (the TravelEast quest does it). A talk with him left it waiting 30 s for every
+    /// character that killed Andariel (Brakka, Sereth: "The Act1SistersToTheSlaughter reward could not be collected",
+    /// run3735 21:57:35, 20 December 2026), and the journey closed it.
+    /// </summary>
+    public static bool IsGivenByTheJourney(QuestId quest) => quest is QuestId.Act1SistersToTheSlaughter;
+
+    /// <summary>
     /// Talks to <paramref name="giver"/> for a reward: room for it first (Qual-Kehk's three runes, Malah's scroll), and after
     /// it what was handed over looked for, picked up when it lies at her feet, and told.
     /// </summary>

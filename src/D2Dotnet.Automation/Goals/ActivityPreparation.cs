@@ -200,7 +200,7 @@ public sealed partial class ActivityPreparation : IActivityPreparation, ILifeExi
             var status = _roles.Reader.ReadQuests().GetValueOrDefault(quest.Quest);
             // (Only the givers of this town: a reward left in an earlier act waits for a trip back there.)
             // (Nor one given on an anvil: run 1059 talked to Larzuk and Anya eleven times for nothing.)
-            if (quest.RewardGivers.Count == 0 || QuestRewards.IsGivenOnAnAnvil(quest.Quest) || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
+            if (quest.RewardGivers.Count == 0 || QuestRewards.IsGivenOnAnAnvil(quest.Quest) || QuestRewards.IsGivenByTheJourney(quest.Quest) || (status & QuestStatus.RewardPending) == 0 || quest.Quest.Act() != _roles.Act.Act.Act
                 || !_rewardsAsked.Add(quest.Quest))
                 continue;
             Log($"{quest.Quest}: the reward is waiting ({status}); talking to {string.Join(", ", quest.RewardGivers)}.");

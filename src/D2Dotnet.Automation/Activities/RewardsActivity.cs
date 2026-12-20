@@ -58,7 +58,7 @@ public sealed class RewardsActivity : QuestActivity
     private List<QuestId> Pending()
     {
         var bot = Services;
-        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue())
+        return Givers.Keys.Where(q => q.Act() == _act && !_failed.Contains(q) && !(q == QuestId.Act1ToolsOfTheTrade && NothingToImbue()) && !QuestRewards.IsGivenByTheJourney(q)
                                       && (bot.QuestState(q) & QuestStatus.RewardPending) != 0
                                       // (Larzuk's sockets keep until she has the base they are for: once given they are gone, and
                                       // any item without sockets was handed over, her worn helmet first.)
