@@ -169,7 +169,7 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
         // A click that started the NPC's quest speech instead of the menu (a text box at the top, no menu: Akara after
         // the Forgotten Tower, Cain after Tristram): the next click, from where she stands, opens the menu.
         var spoke = false;
-        for (var attempt = 0; attempt < 4; attempt++)
+        for (var attempt = 0; attempt < Attempts; attempt++)
         {
             if (_reader.ReadMonsters().FirstOrDefault(m => m.Class == npc) is not { } who)
             {
@@ -261,11 +261,12 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
                     await _clock.DelayAsync(GameFrame, "OpenDialog", cancellationToken: cancellationToken).ConfigureAwait(false);
                 }
 
-                // Taken for a click not taken, but the menu may only be slow: up to a speech's time more before the next
-                // click, which would close a menu that came late. (Run3752 00:27:43-44: three clicks on Meshif, each "no
+                // Taken for a click not taken, but the menu may only be slow: up to a speech's time more before giving up. (Run3752 00:27:43-44: three clicks on Meshif, each "no
                 // dialog in 330 ms, never moved", the trail's pictures of 00:27:44 showing his menu open; she took Act 2's
                 // last quest up again for it, ten minutes. The Barbarian and the Warlock likewise, at 02:40 and 13:07.)
-                if (spoke && !moved && !speechIsEnough
+                // (Before the last click only: at every other one a click truly not taken waited 880 ms for nothing, Asheara
+                // at run3754 00:45:36.)
+                if (spoke && !moved && !speechIsEnough && attempt == Attempts - 1
                     && await _clock.UntilAsync(() => _reader.ReadMenus().NpcInteract, SpeechAfter - NotTakenAfter, "OpenDialog.Late", cancellationToken).ConfigureAwait(false))
                     Log($"{npc}: the menu came late, {(Now() - clickedAt).TotalMilliseconds:F0} ms after the click, from where she stood.");
 
@@ -304,6 +305,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
 
     // One of the game's frames (25 a second): how often the game can show what a click did.
     private static readonly TimeSpan GameFrame = TimeSpan.FromSeconds(1.0 / 25);
+
+    // How many clicks an NPC is given before the dialog is given up.
+    private const int Attempts = 4;
 
     // A click on an NPC not taken: she has neither moved nor got the menu after this. In reach the menu comes a server
     // frame after the click (single player: the client's packet read the next frame, the answer the one after), out of
