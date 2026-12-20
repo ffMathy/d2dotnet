@@ -180,6 +180,7 @@ public sealed class SkillOnTarget
     }
 
     /// <summary>How often an attack of hers hits the monster (0 to 1): her attack rating against its defence, the levels of both, and its block.</summary>
+    // (Her rating: Dexterity times 5, less 35, and her class's ToHitFactor of charstats.txt (the Arreat Summit's class bonus).)
     // (The Arreat Summit's: 100 * AR / (AR + DR) * 2 * attacker's level / (attacker's + defender's level), from 5 to 95 percent.)
     public double ChanceToHit(MainPlayer player, Monster monster, int skillPercent = 0)
     {
@@ -187,7 +188,7 @@ public sealed class SkillOnTarget
         ArgumentNullException.ThrowIfNull(monster);
         if (PowerOf(player, monster) is not { } power)
             return 1;
-        var rating = ((player.GetStat(StatId.Dexterity) ?? 0) * 5 - 35 + (player.GetStat(StatId.AttackRating) ?? 0)) * (1 + (skillPercent + (player.GetStat(StatId.AttackRatingPercent) ?? 0)) / 100.0);
+        var rating = ((player.GetStat(StatId.Dexterity) ?? 0) * 5 - 35 + _data.AttackRatingBonus.GetValueOrDefault(player.Class) + (player.GetStat(StatId.AttackRating) ?? 0)) * (1 + (skillPercent + (player.GetStat(StatId.AttackRatingPercent) ?? 0)) / 100.0);
         var hits = 2.0 * Math.Max(1, rating) / (Math.Max(1, rating) + Math.Max(0, power.Defense)) * player.Level / Math.Max(1, player.Level + power.Level);
         return Math.Clamp(hits, 0.05, 0.95) * (1 - Math.Clamp(power.Block, 0, 75) / 100.0);
     }

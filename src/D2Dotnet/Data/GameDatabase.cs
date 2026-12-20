@@ -49,6 +49,7 @@ public sealed partial class GameDatabase
     private readonly Lazy<GameTable<string, SetInfo>> _sets;
     private readonly Lazy<IReadOnlyDictionary<ItemId, PotionInfo>> _potions;
     private readonly Lazy<IReadOnlyDictionary<CharacterClass, PotionShares>> _potionShares;
+    private readonly Lazy<IReadOnlyDictionary<CharacterClass, int>> _attackRatingBonus;
 
     /// <summary>A database over the game files of <paramref name="files"/>.</summary>
     /// <param name="files">The game files.</param>
@@ -78,6 +79,7 @@ public sealed partial class GameDatabase
         _sets = new(LoadSets, Once);
         _potions = new(LoadPotions, Once);
         _potionShares = new(LoadPotionShares, Once);
+        _attackRatingBonus = new(LoadAttackRatingBonus, Once);
     }
 
     /// <summary>The game files the tables are read from.</summary>
@@ -103,6 +105,9 @@ public sealed partial class GameDatabase
 
     /// <summary>charstats.txt: each class's share of what a potion gives.</summary>
     public IReadOnlyDictionary<CharacterClass, PotionShares> PotionShares => _potionShares.Value;
+
+    /// <summary>charstats.txt's <c>ToHitFactor</c>: what each class adds to the attack rating its Dexterity gives (20 for a Barbarian).</summary>
+    public IReadOnlyDictionary<CharacterClass, int> AttackRatingBonus => _attackRatingBonus.Value;
 
     /// <summary>setitems.txt by index (an item's <see cref="Game.Item.FileIndex"/>).</summary>
     public GameTable<int, SetItemInfo> SetItems => _setItems.Value;
@@ -595,6 +600,20 @@ public sealed partial class GameDatabase
         }
 
         return shares.ToFrozenDictionary();
+    }
+
+    private IReadOnlyDictionary<CharacterClass, int> LoadAttackRatingBonus()
+    {
+        var t = GetRequiredTable("charstats");
+        int name = t.GetRequiredColumnIndex("class"), factor = t.GetRequiredColumnIndex("ToHitFactor");
+        var bonus = new Dictionary<CharacterClass, int>();
+        foreach (var r in GameRows(t))
+        {
+            if (Enum.TryParse<CharacterClass>(t.GetString(r, name), out var @class))
+                bonus[@class] = t.ParseInt32(r, factor);
+        }
+
+        return bonus.ToFrozenDictionary();
     }
 
     private GameTable<string, ItemTypeInfo> LoadItemTypes()
