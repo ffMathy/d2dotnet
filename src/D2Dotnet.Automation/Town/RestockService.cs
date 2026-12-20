@@ -184,9 +184,13 @@ public sealed partial class RestockService
             // passed over with 15,000. Akara in Normal sells Minor ones only, misc.txt's AkaraMin.)
             var purse = _shops.Purse();
             var (quests, reduced) = (_reader.ReadQuests(), _reader.ReadMainPlayer()?.GetStat(StatId.ReducePrices) ?? 0);
-            var bought = Math.Max(VendorPanel.FillFrom, room + spare);
+            // (Each kind priced by its own count: the belt's slots for it, and the spares for healing. Priced by both kinds' count
+            // together, 16, a Light Mana Potion asked for 12,000 gold and Sereth, with 6,000, bought Minor ones, run3739 22:37.)
+            var layoutNow = _plan.BeltLayout();
+            var beltSlots = _reader.ReadInventory().Belt.Rows;
             ItemId Kind(PotionType type, ItemId none)
             {
+                var bought = Math.Max(VendorPanel.FillFrom, layoutNow.Count(t => t == type) * beltSlots + (type == PotionType.Healing ? spare : 0));
                 var kinds = goods.Where(g => g.IsPotionOf(type)).GroupBy(g => g.Class).OrderBy(k => k.Key).ToList();
                 if (kinds.Count == 0)
                     return none;
