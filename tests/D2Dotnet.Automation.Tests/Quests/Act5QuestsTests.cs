@@ -338,12 +338,27 @@ public sealed class Act5QuestsTests
     public async Task The_Eve_of_Destruction_in_the_Worldstone_Chamber_goes_straight_for_Baal()
     {
         var (bot, services, log) = World(AreaId.WorldstoneChamber);
-        bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
+        bot.OnExplore = () =>
+        {
+            bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
+            bot.SetQuest(QuestId.Act5EveOfDestruction, QuestStatus.UpdateQuestLogCompleted);
+        };
 
         await new EveOfDestruction(services, new BaalWavesTactic(services)).RunAsync(Context);
 
         Assert.Equal(["ExploreLevel", "FightBoss Baal", "Proof Baal killed", "WalkTo (1100, 1000) within 6", "FightNearby 20", "PickUpNearby 30"], bot.Calls);
         Assert.Equal("Baal killed.", log.Lines[0]);
+    }
+
+    [Fact]
+    public async Task Baal_dead_and_the_quest_not_counted_in_the_Worldstone_Chamber_she_goes_home_where_it_is()
+    {
+        var (bot, services, log) = World(AreaId.WorldstoneChamber);
+        bot.OnExplore = () => bot.Put("Monsters", new List<Monster> { Unit(MonsterId.BaalCrab, new Point(1100, 1000)) });
+
+        await Assert.ThrowsAnyAsync<Exception>(() => new EveOfDestruction(services, new BaalWavesTactic(services)).RunAsync(Context));
+
+        Assert.Contains("Eve of Destruction: Baal is dead and the quest log has not moved on: home, where the game counts it.", log.Lines);
     }
 
     [Fact]

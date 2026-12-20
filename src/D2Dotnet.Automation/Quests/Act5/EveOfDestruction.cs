@@ -56,6 +56,18 @@ public sealed class EveOfDestruction : QuestActivity
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        // Baal dead and the log still blank: the game writes this quest into her log only once she has left the Worldstone
+        // Chamber (Baal killed at 18:54:44, run3713, 20 December 2026: the quest stayed "None" while she looked for him there
+        // eight times more, "Baal was not seen"; the Warlock's, 19 December, was counted on his way home after it). Home,
+        // and read again.
+        if (!IsDone(q.Context) && bot.Player().Area == AreaId.WorldstoneChamber
+            && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalCrab && m.LifePercent > 0))
+        {
+            q.Log("Eve of Destruction: Baal is dead and the quest log has not moved on: home, where the game counts it.");
+            if (await bot.Bus.InvokeAsync<bool>(new Town.TakePortalHome("home after Baal, for the quest to be counted"), cancellationToken).ConfigureAwait(false))
+                await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        }
+
         q.Log(IsDone(q.Context) ? $"{Quest}: the goal is met." : $"{Quest}: the quest log has not moved on.");
     }
 }
