@@ -587,7 +587,7 @@ public sealed partial class GearEvaluator : IItemEvaluator
         // (Asked for each of thousands of weapons weighed for the same her.)
         if (_wanted is { } known && ReferenceEquals(known.Her, player))
             return known.Types;
-        var skill = _profiles.For(player).AsPlayed(player).Skills.Attacks.Where(s => player.Skills.TryGetValue(s, out var points) && points.Level > 0).Cast<SkillId?>().FirstOrDefault();
+        var skill = _profiles.For(player).AsPlayed(player).Skills.Played(s => player.Skills.TryGetValue(s, out var points) ? points.Level : 0).Cast<SkillId?>().FirstOrDefault();
         var types = skill is { } first ? WeaponSkills.WeaponsFor(_data, first) : [];
         _wanted = new(player, types);
         return types;

@@ -70,6 +70,20 @@ public sealed record SkillTable(IReadOnlyList<SkillId> Attacks)
     /// <summary>No table: the right skill when it can be paid for, else the left skill.</summary>
     public static SkillTable None { get; } = new([]);
 
+    /// <summary>
+    /// The attacks of the table she plays with, given her points in each: those with at least 4 points, or as many as the
+    /// one she has most in, strongest first. A point on the way to another skill is no attack: Sereth, an Amazon of level 6
+    /// with Fire Arrow 4 and Poison Javelin 1, plays Fire Arrow, and the weapon wanted is its bow, not javelins (run3730,
+    /// 20 December 2026). The one answer, asked by the attack's choice and by the weapon wanted.
+    /// </summary>
+    /// <param name="points">Her points in a skill (0 for none).</param>
+    public IReadOnlyList<SkillId> Played(Func<SkillId, int> points)
+    {
+        ArgumentNullException.ThrowIfNull(points);
+        var most = Attacks.Select(points).DefaultIfEmpty(0).Max();
+        return most <= 0 ? [] : [.. Attacks.Where(s => points(s) >= Math.Min(4, most))];
+    }
+
     /// <summary>Every skill of the table.</summary>
     public IEnumerable<SkillId> All => Attacks;
 
