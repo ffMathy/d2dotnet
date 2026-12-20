@@ -168,7 +168,8 @@ him potions from her belt when his life falls: he is looked after at every wait,
 - **One judge of "better"**: the outfit planner weighs whole outfits (one hand and a shield against two hands, her charms
   counted) for her and her mercenary; what she keeps, sells, buys, gambles and crafts all asks it.
 - Runewords from the runes she has, with bases bought or hunted, the guides' picks for her build first (Stealth, Lore,
-  Spirit for a Sorceress; each class's from its levelling guides); crafts and rejuvenations made in the Horadric Cube;
+  Spirit for a Sorceress; each class's from its levelling guides). Runes a better runeword needs are kept for it, and a
+  base a shop sells far better is waited for, each for an hour at most: then what she can make now is made; crafts and rejuvenations made in the Horadric Cube;
   rings, amulets and circlets gambled once gold dwarfs her needs.
 - **The stash as a buffer**: an outfit's pieces come out of the stash all at once or not at all; when the bag lacks room,
   what she carries (charms too) is parked in the stash for the swap and carried again once what came off is stored,

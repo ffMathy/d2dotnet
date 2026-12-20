@@ -58,4 +58,13 @@ public sealed partial class RunewordPlanner
         _waitingSince.TryAdd(key, UtcNow);
         return better;
     }
+
+    // True while a wait named by key has lasted less than LongestWait; its first ask starts it. (Runes kept for a better
+    // runeword whose base never came kept Malice out of a Barbarian's hands for good: Steel waited for a Bastard Sword with
+    // two sockets through all of Act 2 and into Act 3, while he swung a Grand Scepter of 8 to 18 and missed, run3700.)
+    private bool KeepsWaiting(string key)
+    {
+        _waitingSince.TryAdd(key, UtcNow);
+        return UtcNow - _waitingSince[key] < LongestWait;
+    }
 }

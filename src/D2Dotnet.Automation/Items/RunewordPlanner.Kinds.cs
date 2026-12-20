@@ -26,7 +26,8 @@ public sealed partial class RunewordPlanner
             return Because($"a {NameOf(plan.Base)} takes both hands: waiting for a one-handed base for {plan.Runeword.Name}, a {NameOf(better.Base)} for one ({better.Gain:+0;-0} beside a shield, {plan.Gain:+0;-0} in this)");
         var left = Without(owned, plan.Runeword.Runes);
         if (left is not null && Wanted().FirstOrDefault(w => w.Gain > plan.Gain && (w.Runeword != plan.Runeword || w.ForMercenary != plan.ForMercenary)
-                && Without(owned, w.Runeword.Runes) is not null && Without(left, w.Runeword.Runes) is null) is { } waits)
+                && Without(owned, w.Runeword.Runes) is not null && Without(left, w.Runeword.Runes) is null) is { } waits
+            && KeepsWaiting($"kept|{plan.Runeword.Name}|{plan.ForMercenary}|{waits.Runeword.Name}|{waits.ForMercenary}"))
             return Because($"the runes {plan.Runeword.Name} would take ({plan.Gain:+0;-0}) are kept for {waits.Runeword.Name} in a {NameOf(waits.Base)} for {(waits.ForMercenary ? "the mercenary" : "her")} ({waits.Gain:+0;-0})");
         return false;
 
