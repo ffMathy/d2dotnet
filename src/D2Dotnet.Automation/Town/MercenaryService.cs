@@ -470,13 +470,25 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // (Not weighed by his last life before a boss: a Barbarian fought Duriel alone five times in a row, each time driven to
     // town with Duriel at half his life, "the mercenary stays dead for now: he lived less than 10 minutes" with 8,664 gold
     // and the 3,000 of his price, run3695-3696 02:26-02:33, 20 December 2026.)
+    // (Not again when he died again on the way since the last trip for him before a boss: Radament's door sent Sereth to town
+    // for him at every try, and he died in the Sewers before she was back each time, run3739-3740 22:34-22:44, 20 December
+    // 2026. Within WorthALife of that trip she fights the boss without him; after it, he is worth a trip again.)
     public string? BringBackBeforeBoss()
     {
         if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost())
             return null;
+        if (UtcNow - _lastTripForBoss < WorthALife)
+        {
+            Log(_logger, $"Her mercenary died again on the way since she went back for him {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without him.");
+            return null;
+        }
+
         State.NeededForBoss = true;
+        _lastTripForBoss = UtcNow;
         return $"her mercenary is dead, and his resurrection ({ResurrectionCostAtMost():N0} gold at most) is paid for";
     }
+
+    private DateTime _lastTripForBoss = DateTime.MinValue;
 
     private bool ListOpen() => _reader.IsWidgetShown("HireMenuPanel");
 
