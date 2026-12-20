@@ -171,6 +171,11 @@ public sealed partial class LootSale
 
             if (sold)
             {
+                // (The payment, which comes after the item is gone: 29 of 49 sales read "for 0 gold", and the belt's fill right after
+                // one read its late payment as gold spent, "Bought 0 HealingPotion ... for -4,066 gold", run3706 05:49:13. Every
+                // sale brings at least 1 gold; a purse that is full takes none.)
+                if (_reader.ReadInventory().Gold <= gold && !Full(gold))
+                    await WaitAsync(() => _reader.ReadInventory().Gold > gold, LatePayment, cancellationToken).ConfigureAwait(false);
                 _soldWith = clicked;
                 // (A purchase waits for a sale's click as for a purchase's: the belt's fill right after a sale bought nothing, its
                 // gold going up by the sale's late payment, four times in an hour, run3699-3700, and 12 potions were then bought one
@@ -197,6 +202,10 @@ public sealed partial class LootSale
     private long? _soldWith;
 
     private static readonly TimeSpan BetweenSales = TimeSpan.FromMilliseconds(550);
+
+    // A cap on the wait for a sale's payment, which ends on the gold going up: the latest seen came 1.5 s after the click
+    // (run3706 05:49:29, a purchase's).
+    private const double LatePayment = 2;
 
     // The clicks on the shop with one item in hand.
     private const int DropClicks = 4;
