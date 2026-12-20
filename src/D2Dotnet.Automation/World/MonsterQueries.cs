@@ -291,7 +291,7 @@ public sealed class MonsterQueries
     }
 
     /// <summary>
-    /// How soon it is to be killed, before the rest, whatever is nearer: 0 for most; 1 for one that curses her; above that a maker
+    /// How soon it is to be killed, before the rest, whatever is nearer: 0 for most; 1 for one that curses her or heals the others; above that a maker
     /// of monsters, the higher the more kinds come out of it (<see cref="MakerRank"/>).
     /// </summary>
     /// <param name="monster">The monster.</param>
@@ -303,7 +303,17 @@ public sealed class MonsterQueries
     // was 12 and her cold -26 among Venom Lords, 77 % to 15 % in 2 s. The guides: kill Lord De Seis, the Sanctuary's aura
     // enchanted boss, first, or draw his pack out of his aura: amazonbasin's Terror's End, GamerGuides' Chaos Sanctuary.)
     public int KillFirstRank(Monster monster) =>
-        MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || SpreadsAura(monster) ? 1 : 0;
+        MakerRank(monster) is > 0 and var rank ? rank + 1 : LaysCurses(monster) || HealsOthers(monster) || SpreadsAura(monster) ? 1 : 0;
+
+    /// <summary>True when it heals the monsters about it (<see cref="Data.MonsterInfo.HealsOthers"/>: a Zakarum priest, a Council member).</summary>
+    /// <param name="monster">The monster.</param>
+    // (A Barbarian at Travincal swung Zealots from 10% back to 46% and from 46% to 73% while the Cantors healed them, and left the
+    // game twice, run3707 05:58:33 and 06:03; the guides: kill the priests first, they heal the Zealots and each other while they see them: diablo2.diablowiki.net/Zakarum_Priest, diablo2.wiki.fextralife.com/Zakarum+Priest.)
+    public bool HealsOthers(Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        return _data.Monsters.Find(monster.Class)?.HealsOthers == true;
+    }
 
     /// <summary>True when it is aura enchanted (a boss whose aura lies on her and on his pack round him).</summary>
     /// <param name="monster">The monster.</param>

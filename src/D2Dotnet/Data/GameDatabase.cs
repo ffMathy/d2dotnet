@@ -420,6 +420,7 @@ public sealed partial class GameDatabase
         // (Its curses: a skill whose auratargetstate is a state states.txt marks a curse: an Oblivion Knight's Decrepify, a
         // Succubus witch's Amplify Damage and Weaken.)
         var cursing = CursingSkills();
+        var healing = HealingSkills();
         var records = GameRows(t, code).Select((r, i) =>
         {
             var spawned = t.GetString(r, spawn);
@@ -435,6 +436,7 @@ public sealed partial class GameDatabase
                 ExplodesOnDeath = t.GetInt32(r, explodes) != 0,
                 DrainsMana = elements.Any(c => t.GetString(r, c) == "mana"),
                 Curses = skills.Any(c => cursing.Contains(t.GetString(r, c))),
+                HealsOthers = skills.Any(c => healing.Contains(t.GetString(r, c))),
                 Poisons = elements.Any(c => t.GetString(r, c) == "pois"),
                 PoisonFrames = new PoisonFrames(PoisonIn(""), PoisonIn("(N)"), PoisonIn("(H)")),
                 Resistances = ReadResistances(t, r, ""),
@@ -458,6 +460,24 @@ public sealed partial class GameDatabase
 
     // Monster skills (skills.txt names) that make more monsters.
     // The skills that lay a curse: skills.txt's auratargetstate one of the states states.txt's curse column marks.
+    // The skills that heal another monster: skills.txt's srvdofunc 96, the game's own function for it (the Zakarum priests' and the
+    // Council's ZakarumHeal, Bestow).
+    private const int HealOtherFunction = 96;
+
+    private HashSet<string> HealingSkills()
+    {
+        var healing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (GetTable("skills") is not { } skills || skills.FindColumn("skill") is var name && name < 0 || skills.FindColumn("srvdofunc") is var func && func < 0)
+            return healing;
+        for (var row = 0; row < skills.RowCount; row++)
+        {
+            if (skills.GetInt32(row, func) == HealOtherFunction)
+                healing.Add(skills.GetString(row, name));
+        }
+
+        return healing;
+    }
+
     private HashSet<string> CursingSkills()
     {
         var cursing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);

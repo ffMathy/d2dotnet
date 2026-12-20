@@ -95,6 +95,12 @@ public sealed record MonsterInfo(MonsterId Id, string Code, string NameKey)
     public bool Curses { get; init; }
 
     /// <summary>
+    /// True when one of its skills heals the monsters about it (skills.txt's <c>srvdofunc</c> 96): the Zakarum priests and the
+    /// Council members. Killed first: while it lives, the others' wounds close again.
+    /// </summary>
+    public bool HealsOthers { get; init; }
+
+    /// <summary>
     /// True when the monster's hits poison (an <c>El1Type</c>, <c>El2Type</c> or <c>El3Type</c> of <c>pois</c>):
     /// Andariel, the spiders, the zombies.
     /// </summary>
