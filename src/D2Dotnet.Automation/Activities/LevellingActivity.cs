@@ -178,9 +178,11 @@ public sealed partial class LevellingActivity : IActivity, ILevellingProgress
                 Log(_logger, $"Driven out of {string.Join(", ", ready)} while levelling: levelling in {string.Join(", ", elsewhere)} instead.");
                 ready = elsewhere;
             }
-            var fresh = ready.Where(a => !_explored.Contains(a) && !_roles.Retreat.IsAvoided(a)).ToList();
+            // (Not one a quest cleared in this game either: the Den of Evil, emptied for its quest, was walked through again.)
+            bool Explored(AreaId a) => _explored.Contains(a) || _roles.Cleared?.ClearedLevels.Contains(a) == true;
+            var fresh = ready.Where(a => !Explored(a) && !_roles.Retreat.IsAvoided(a)).ToList();
             if (fresh.Count == 0)
-                fresh = ready.Where(a => !_explored.Contains(a)).ToList(); // only avoided ones left: better than new games
+                fresh = ready.Where(a => !Explored(a)).ToList(); // only avoided ones left: better than new games
             fresh = WorthGoingTo(fresh, ready);
             if (fresh.Count == 0)
             {

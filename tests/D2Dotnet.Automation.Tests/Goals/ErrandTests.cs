@@ -58,7 +58,8 @@ public sealed class ErrandTests
         // (Tried as she is first: the level is asked once more than five tries failed.)
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(terror);
-        Assert.True(rig.Policy.RequiredLevel(terror, Context) > 20);
+        // (A level above where she was driven out, not the guides' level for Diablo.)
+        Assert.Equal(11, rig.Policy.RequiredLevel(terror, Context));
         Assert.All(rig.Act4.Where(a => a.IsErrand), errand => Assert.Equal(1, rig.Policy.RequiredLevel(errand, Context)));
         Assert.Equal(3, rig.Act4.Count(a => a.IsErrand));
     }

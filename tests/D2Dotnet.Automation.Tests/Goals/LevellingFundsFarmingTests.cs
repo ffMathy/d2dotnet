@@ -404,7 +404,7 @@ public sealed class LevellingFundsFarmingTests
     // ---- The level wanted (EscalatingLevelPolicy) ----
 
     [Fact]
-    public void An_act_boss_waits_for_the_guide_level_the_way_on_and_other_quests_for_their_own()
+    public void An_act_boss_beaten_more_than_five_times_asks_a_level_above_where_she_was_beaten_never_the_guides()
     {
         var rig = new PolicyRig();
         var context = Context();
@@ -414,7 +414,9 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(1, rig.Policy.RequiredLevel(andariel, context));
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(andariel);
-        Assert.Equal(13, rig.Policy.RequiredLevel(andariel, context));
+        // (A level above the 8 she was beaten at, not the guides' 13: no quest has a level of its own, the user, 20 December
+        // 2026.)
+        Assert.Equal(9, rig.Policy.RequiredLevel(andariel, context));
         // The boat east after Andariel shares her quest's id, without her level.
         Assert.Equal(9, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersToTheSlaughter, waitsForGuide: false), context));
         Assert.Equal(7, rig.Policy.RequiredLevel(new QuestStep(QuestId.Act1SistersBurialGrounds, minimum: 7), context));
@@ -423,7 +425,7 @@ public sealed class LevellingFundsFarmingTests
         Assert.Equal(1, rig.Policy.RequiredLevel(guardian, context));
         for (var i = 0; i < EscalatingLevelPolicy.TriesFirst + 1; i++)
             rig.DrivenOut(guardian);
-        Assert.Equal(48, rig.Policy.RequiredLevel(guardian, context));
+        Assert.Equal(9, rig.Policy.RequiredLevel(guardian, context));
     }
 
     [Fact]
@@ -546,9 +548,9 @@ public sealed class LevellingFundsFarmingTests
         var andariel = new QuestStep(QuestId.Act1SistersToTheSlaughter);
         for (var i = 0; i < 6; i++)
             rig.DrivenOut(andariel);
-        Assert.Equal(13, rig.Policy.RequiredLevel(andariel, Context()));
+        Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
         rig.Bot.Me = Her(14);
-        Assert.Equal(13, rig.Policy.RequiredLevel(andariel, Context()));
+        Assert.Equal(9, rig.Policy.RequiredLevel(andariel, Context()));
         Assert.Contains("Act1SistersToTheSlaughter: driven out 6 times; levelling to 9 first.", rig.Logger.Lines);
     }
 

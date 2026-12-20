@@ -22,8 +22,8 @@ namespace D2Dotnet.Automation.Goals;
 // reader's.
 
 /// <summary>
-/// The level an activity needs now: its own minimum, the levelling guide's level before an act boss (raised by one for
-/// every second beating by the boss), and a level more for every third try of any other quest that ended in flight.
+/// The level an activity needs now: its own minimum (1 for every quest), past five beatings by an act boss a level more than
+/// she was first beaten at for every second one, and a level more for every third try of any other quest that ended in flight.
 /// </summary>
 public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
 {
@@ -138,10 +138,12 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         // Tried first at the level she has: only once more than TriesFirst tries failed is any level asked for it.
         if (Failed(key) <= TriesFirst)
             return activity.MinimumLevel(context);
-        // An act boss then at the level the levelling guides reach it at (LevellingGuide): below it, levelling first.
-        var guide = activity is IQuestActivity { WaitsForGuideLevel: true } ? BossLevel(activity) : 0;
-        if (guide > 0)
-            guide = Math.Max(guide, _bossTriedAt.GetValueOrDefault(key)) + BeatingLevels(key);
+        // An act boss then a level more than she was first beaten at, every second beating past TriesFirst. No level of the
+        // guides' is asked for any quest (the user, 20 December 2026: "Don't make it so that certain quests or certain
+        // levels have level requirements"): only her own failures ask for one.
+        var guide = activity is IQuestActivity { WaitsForGuideLevel: true } && BossLevel(activity) > 0 && _bossTriedAt.TryGetValue(key, out var triedAt)
+            ? triedAt + BeatingLevels(key)
+            : 0;
         return Math.Max(Math.Max(activity.MinimumLevel(context), guide), activity is Quests.QuestActivity { TriesLevelHer: true } ? 0 : HardTryLevel(key));
     }
 
@@ -290,7 +292,7 @@ public sealed partial class EscalatingLevelPolicy : IRequiredLevelPolicy
         _lastBeating[key] = Now;
         _bossTriedAt.TryAdd(key, player.Level);
         var beaten = _beatenByBoss[key] = _beatenByBoss.GetValueOrDefault(key) + 1;
-        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten > TriesFirst ? $"; levelling to {Math.Max(BossLevel(quest), _bossTriedAt[key]) + BeatingLevels(key)} first" : $"; tried again as she is, up to {TriesFirst} times")}.");
+        Log(_logger, $"{NameOf(quest)}: beaten by the boss {beaten} times{(beaten > TriesFirst ? $"; levelling to {_bossTriedAt[key] + BeatingLevels(key)} first" : $"; tried again as she is, up to {TriesFirst} times")}.");
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "{Line}")]

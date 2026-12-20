@@ -93,7 +93,7 @@ public static partial class AutomationServiceCollectionExtensions
             sp.Get<ILevellingQuests>(), sp.Get<Retreat>(), sp.Get<PortalTracker>(), sp.Get<INewGames>(), sp.Get<IPointSpender>()) 
             {
                 Bus = sp.Get<IMessageBus>(), Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Reporter = sp.Get<IActivityReporter>(), Waves = sp.Get<IWaveLevelling>(),
-                LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(),
+                LairBosses = [BossRuns.CountessForRunewordRunes], Bosses = sp.Get<IBossFight>(), Loot = sp.Get<IQuestLoot>(), Cleared = sp.Get<NavigationMemory>(),
                 EmptyTheBag = cancellationToken => sp.Get<TownTripCheck>().EmptyTheBagAsync(cancellationToken),
                 TooLow = (area, level) => sp.Get<LevellingAreaSelector>().TooLowIn(area, level),
                 MostLeaderPacks = area => sp.Get<GameDatabase>().Levels.Find(area)?.MostLeaderPacksIn(sp.Get<IActMap>().Act.Difficulty) ?? 0,

@@ -19,8 +19,19 @@ public sealed class NavigationMemory
     /// <summary>Waypoints that did not take her (not activated after all): not tried again in this game, unless activated.</summary>
     public HashSet<AreaId> FailedWaypoints { get; } = [];
 
-    /// <summary>A new game: its waypoints are tried again (on another difficulty they are others).</summary>
-    public void ForgetGame() => FailedWaypoints.Clear();
+    /// <summary>
+    /// The levels whose monsters she killed all of in this game (every room looked through, all fought): no levelling in
+    /// them until a new game brings them back. (Sereth, a new Amazon, cleared the Den of Evil for its quest and was sent
+    /// to level in it at once, 27 empty rooms walked, run3728 19:22, 20 December 2026.)
+    /// </summary>
+    public HashSet<AreaId> ClearedLevels { get; } = [];
+
+    /// <summary>A new game: its waypoints are tried again (on another difficulty they are others), its levels' monsters are back.</summary>
+    public void ForgetGame()
+    {
+        FailedWaypoints.Clear();
+        ClearedLevels.Clear();
+    }
 
     /// <summary>The seams of the act of <paramref name="seed"/> that found no way through, as the route search avoids them.</summary>
     public HashSet<(AreaId From, AreaId To)> FailedSeamsOf(uint seed) =>

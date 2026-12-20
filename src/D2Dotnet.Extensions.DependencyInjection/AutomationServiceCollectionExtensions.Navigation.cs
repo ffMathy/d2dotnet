@@ -148,7 +148,7 @@ public static partial class AutomationServiceCollectionExtensions
         {
             Steps = sp.Get<StepScope>(),
             Field = sp.Get<FieldMode>(), Engagement = sp.Get<Engagement>(), Hunt = sp.Get<GoldHunt>(), LeftAlone = sp.Get<TargetBlacklist>().GivenUp,
-            Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization,
+            Reporter = sp.Get<IActivityReporter>(), Names = sp.Get<GameDatabase>().Localization, Memory = sp.Get<NavigationMemory>(),
         });
         services.TryAddRole<ILevelExplorer, LevelExplorer>();
 

@@ -6,7 +6,7 @@ namespace D2Dotnet.Automation.Quests.Act4;
 
 /// <summary>The Fallen Angel: Izual killed in the Plains of Despair, then Tyrael (two skill points).</summary>
 public sealed class TheFallenAngel(QuestServices services)
-    : ClearAreaQuest(services, QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, minimumLevel: 1, MonsterId.Tyrael2, MonsterId.Izual)
+    : ClearAreaQuest(services, QuestId.Act4TheFallenAngel, AreaId.PlainsOfDespair, MonsterId.Tyrael2, MonsterId.Izual)
 {
     /// <inheritdoc/>
     protected override int LogLineShown => 2;

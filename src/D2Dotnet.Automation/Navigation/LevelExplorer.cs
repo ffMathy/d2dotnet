@@ -119,6 +119,9 @@ public sealed class LevelExplorer : ILevelExplorer
     /// <summary>The game's names of the areas, for the panel; null: the area's kind is shown.</summary>
     public D2Dotnet.Data.Localization? Names { get; init; }
 
+    /// <summary>Where a level cleared whole is kept for the game (<see cref="NavigationMemory.ClearedLevels"/>); null: nowhere.</summary>
+    public NavigationMemory? Memory { get; init; }
+
     /// <summary>Visits every room of the player's level (nearest first), fighting what it meets, until <paramref name="until"/> holds.</summary>
     public async Task ExploreAsync(Func<bool>? until = null, CancellationToken cancellationToken = default) =>
         // (A run of its own: the step shown before it comes back after it.)
@@ -144,7 +147,12 @@ public sealed class LevelExplorer : ILevelExplorer
             Field!.Searching = true;
         try
         {
+            var area = Player().Area;
             await ExploreRooms(until, cancellationToken).ConfigureAwait(false);
+            // Every room looked through and everything in it fought (no search for one thing, which passes monsters by):
+            // this game's monsters here are dead.
+            if (until is null && Player().Area == area)
+                Memory?.ClearedLevels.Add(area);
         }
         finally
         {

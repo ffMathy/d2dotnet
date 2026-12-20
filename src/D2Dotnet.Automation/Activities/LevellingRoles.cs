@@ -108,4 +108,7 @@ public sealed class LevellingRoles
 
     /// <summary>Her drop picked up after a lair's boss is dead; null: the walk's own pick-up only.</summary>
     public Interaction.IQuestLoot? Loot { get; init; }
+
+    /// <summary>The levels cleared whole in this game, by the quests too (<see cref="NavigationMemory.ClearedLevels"/>): not levelled in; null: none known.</summary>
+    public NavigationMemory? Cleared { get; init; }
 }

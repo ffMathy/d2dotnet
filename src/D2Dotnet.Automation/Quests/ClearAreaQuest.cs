@@ -20,30 +20,26 @@ public class ClearAreaQuest : QuestActivity
 {
     private readonly QuestId _quest;
     private readonly AreaId _area;
-    private readonly int _minimumLevel;
     private readonly MonsterId _giver;
     private readonly MonsterId? _boss;
     private readonly string? _superUnique;
 
     /// <summary>
-    /// <paramref name="area"/> cleared for <paramref name="quest"/> from <paramref name="minimumLevel"/>, or
+    /// <paramref name="area"/> cleared for <paramref name="quest"/>, at any level she has, or
     /// <paramref name="boss"/> (or the super unique named <paramref name="superUnique"/>, by superuniques.txt) killed in
     /// it; then back to <paramref name="giver"/>.
     /// </summary>
-    public ClearAreaQuest(QuestServices services, QuestId quest, AreaId area, int minimumLevel, MonsterId giver,
+    public ClearAreaQuest(QuestServices services, QuestId quest, AreaId area, MonsterId giver,
         MonsterId? boss = null, string? superUnique = null)
         : base(services)
     {
-        (_quest, _area, _minimumLevel, _giver, _boss, _superUnique) = (quest, area, minimumLevel, giver, boss, superUnique);
+        (_quest, _area, _giver, _boss, _superUnique) = (quest, area, giver, boss, superUnique);
     }
 
     /// <inheritdoc/>
     public override QuestId Quest => _quest;
 
     // (The SampleBot's IQuest.Title was the id; the quest log's name is QuestActivity's.)
-
-    /// <inheritdoc/>
-    public override int MinimumLevel(ActivityContext context) => _minimumLevel;
 
     // The giver has the reward once the goal is met (Tyrael's two skill points for Izual, Atma's for Radament).
     /// <inheritdoc/>

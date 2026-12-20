@@ -28,7 +28,7 @@ public sealed class TheGuardian : QuestActivity
     {
         ArgumentNullException.ThrowIfNull(moat);
         _moat = moat;
-        _plain = new ClearAreaQuest(services, QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, minimumLevel: 1, MonsterId.DeckardCain3,
+        _plain = new ClearAreaQuest(services, QuestId.Act3TheGuardian, AreaId.DuranceOfHateLevel3, MonsterId.DeckardCain3,
             MonsterId.Mephisto);
     }
 

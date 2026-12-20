@@ -21,10 +21,11 @@ Warlock is "he", and the overlay speaks of him so.
   kills give by the game's tables, the trip there and the new game included. Where an area's ordinary monsters give her
   nothing she passes them by for its champions, uniques and bosses. Once they can be reached, **Baal's waves** are her
   levelling, with her area skill laid where each wave comes out. Where she levels in a boss's lair, the boss is killed
-  too: in the Tower Cellar the Countess, for her runes.
-- **A quest is tried before she levels for it**: she tries each quest as she is, even an act boss below the levelling
-  guides' level, and only after more than five tries that end in flight or death does she level for it: to the guides'
-  level before an act boss, then a level more for every third flight or second beating by the boss after that. The
+  too: in the Tower Cellar the Countess, for her runes. A level she has already cleared in this game, for a quest or
+  for levelling, is not levelled in again until a new game brings its monsters back.
+- **No quest or place asks for a level**: she goes to each quest at the level she has, the Den of Evil at level 1 as an
+  act boss, and only after more than five tries that end in flight or death does she level for it: a level above the
+  one she was first beaten at, and a level more for every third flight or second beating by the boss after that. The
   tries are counted for each line of the quest's log: the game writes that line from the quest's state and the quest
   items she carries, both read from memory, so Khalim's Eye, Brain, Heart and Flail (one quest in the game) count apart,
   and a quest whose log has moved on starts counting again The count is kept across restarts, but not across a new build of

@@ -31,7 +31,7 @@ public sealed class Act1QuestsTests
         var den = new DenOfEvil(services);
 
         Assert.False(den.IsDone(Context));
-        Assert.Equal(3, den.MinimumLevel(Context));
+        Assert.Equal(1, den.MinimumLevel(Context));
         Assert.Equal([MonsterId.Akara], den.RewardGivers);
         await den.RunAsync(Context);
 
@@ -69,7 +69,7 @@ public sealed class Act1QuestsTests
         bot.OnTalk = npc => bot.SetQuest(QuestId.Act1SistersBurialGrounds, npc == MonsterId.Kashya ? QuestStatus.RewardPending : QuestStatus.None);
         var quest = new SistersBurialGrounds(services);
 
-        Assert.Equal(7, quest.MinimumLevel(Context));
+        Assert.Equal(1, quest.MinimumLevel(Context));
         await quest.RunAsync(Context);
 
         Assert.Equal(
@@ -104,7 +104,7 @@ public sealed class Act1QuestsTests
         bot.OnGoTo = () => bot.Put("Monsters", new List<Monster> { SuperUnique(countess.Index, new Point(1505, 1400)) });
         var quest = new ForgottenTower(services);
 
-        Assert.Equal(10, quest.MinimumLevel(Context));
+        Assert.Equal(1, quest.MinimumLevel(Context));
         await quest.RunAsync(Context);
 
         Assert.Equal(["TravelTo TowerCellarLevel5", "GoTo (1500, 1400) within 20", "ExploreLevel", "FightBoss TheCountess"], bot.Calls.Take(4));
@@ -129,7 +129,7 @@ public sealed class Act1QuestsTests
     {
         var (bot, services, log) = World(data: Data);
 
-        await new D2Dotnet.Automation.Quests.ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, 1, MonsterId.Larzuk, superUnique: "Nobody Here").RunAsync(Context);
+        await new D2Dotnet.Automation.Quests.ClearAreaQuest(services, QuestId.Act5SiegeOnHarrogath, AreaId.BloodyFoothills, MonsterId.Larzuk, superUnique: "Nobody Here").RunAsync(Context);
 
         Assert.Contains("Warning: no super unique named Nobody Here in superuniques.txt: any super unique counts as the boss.", log.Lines);
     }

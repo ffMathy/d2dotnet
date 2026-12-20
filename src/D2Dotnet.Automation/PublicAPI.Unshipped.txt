@@ -136,3 +136,11 @@ static D2Dotnet.Automation.Combat.BackToTheWall.Open(D2Dotnet.Maps.MapGrid! grid
 static D2Dotnet.Automation.Combat.BackToTheWall.Spot(D2Dotnet.Maps.MapGrid! grid, D2Dotnet.Point her, int here, System.Collections.Generic.IReadOnlyCollection<D2Dotnet.Game.Monster!>! near) -> (D2Dotnet.Point At, int Open)?
 D2Dotnet.Automation.Combat.SkillOnTarget.AttackRating(D2Dotnet.Game.MainPlayer! player, int skillPercent = 0) -> double
 D2Dotnet.Automation.World.MonsterQueries.HealsOthers(D2Dotnet.Game.Monster! monster) -> bool
+*REMOVED*D2Dotnet.Automation.Quests.ClearAreaQuest.ClearAreaQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, int minimumLevel, D2Dotnet.MonsterId giver, D2Dotnet.MonsterId? boss = null, string? superUnique = null) -> void
+*REMOVED*override D2Dotnet.Automation.Quests.ClearAreaQuest.MinimumLevel(D2Dotnet.Automation.Activities.ActivityContext! context) -> int
+D2Dotnet.Automation.Quests.ClearAreaQuest.ClearAreaQuest(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.QuestId quest, D2Dotnet.AreaId area, D2Dotnet.MonsterId giver, D2Dotnet.MonsterId? boss = null, string? superUnique = null) -> void
+D2Dotnet.Automation.Navigation.NavigationMemory.ClearedLevels.get -> System.Collections.Generic.HashSet<D2Dotnet.AreaId>!
+D2Dotnet.Automation.Navigation.LevelExplorer.Memory.get -> D2Dotnet.Automation.Navigation.NavigationMemory?
+D2Dotnet.Automation.Navigation.LevelExplorer.Memory.init -> void
+D2Dotnet.Automation.Activities.LevellingRoles.Cleared.get -> D2Dotnet.Automation.Navigation.NavigationMemory?
+D2Dotnet.Automation.Activities.LevellingRoles.Cleared.init -> void
