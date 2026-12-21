@@ -475,9 +475,13 @@ public sealed class TerrorsEnd : QuestActivity
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
         // The quest log moves on only once Tyrael is spoken to in the Pandemonium Fortress (StrategyWiki's and almarsguides'
         // Terror's End). Run 2794: Diablo killed at 15:45:48, the log unmoved, and she went back to hunt seals for him again.
-        if (!IsDone(q.Context))
+        // (To him also when the log reads done already: his speech is what opens the red portal to Harrogath. Sereth's log
+        // read done at the kill, she went to him only for the way east, his menu offered none and no portal stood, and she
+        // went back to the Chaos Sanctuary for a Diablo who never came, twice, out of the game after 10 minutes; run3780
+        // 13:25:37-13:35:33, 21 December 2026.)
+        if (!IsDone(q.Context) || Services.ReadPlayer()?.Area == AreaId.ChaosSanctuary)
         {
-            q.Log("Terror's End: Diablo is dead; to Tyrael for the quest.");
+            q.Log($"Terror's End: Diablo is dead; to Tyrael for {(IsDone(q.Context) ? "his speech and the portal east" : "the quest")}.");
             await bot.TravelAsync(bot.Town, cancellationToken).ConfigureAwait(false);
             await bot.TalkToAsync(MonsterId.Tyrael2, 6, cancellationToken: cancellationToken).ConfigureAwait(false);
             await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
