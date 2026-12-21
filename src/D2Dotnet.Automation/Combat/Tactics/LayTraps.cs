@@ -109,7 +109,7 @@ public sealed class LayTraps : IFightTactic
             _thrown.Add((now, spot, laid));
             // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
-                + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}.");
+                + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}; its reach {reach}, {standing} of hers within it of {session.Said} ({string.Join(", ", traps.Take(5).Select(t => $"{t.Class} {t.Position.DistanceTo(target.Position):F0}"))}).");
         }
         else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
                      && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
