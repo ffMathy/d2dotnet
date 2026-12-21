@@ -16,7 +16,7 @@ namespace D2Dotnet.Automation.Combat;
 // Teleport asked of the seam by name.
 // Stage 69 (step 10): the ILegacyFight seam retired; the picture is the ProofTrail's (Bot.Proof forwarded to it).
 
-/// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, a teleport sideways off his line.</summary>
+/// <summary>Diablo's Red Lightning Hose: when her life falls fast near him, sideways off his line: a teleport, else a few steps.</summary>
 public sealed class DiabloBeamDodge : IFightTactic
 {
     private StepScope? _steps;
@@ -71,25 +71,35 @@ public sealed class DiabloBeamDodge : IFightTactic
         // Diablo's Red Lightning Hose: a beam along the line from him to her that takes most of her life in two
         // seconds (76% to 24% in four, standing in it). When her life falls fast near him, a teleport sideways, off
         // that line (not along it, where the beam still reaches): 6 or more from the line, 14 to 24 from him.
-        if (monster.Class == MonsterId.Diablo && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
-            && player.Position.DistanceTo(monster.Position) <= 40 && _movement.Can(MobilityKind.Blink, new MoveContext(player))
+        // (On foot too, a few steps aside: without Teleport she stood in it, the red lightning taking 83 % to 34 % in 2 s, and
+        // every try at Diablo ended with him at 14 % to 39 %, Sereth (an Amazon), run3778-3779 12:22-12:59, 21 December 2026.
+        // The guides: "keep circling the boss", the hose goes where he faces; SegmentNext's and Gamer Guides' Diablo guides.)
+        var blink = _movement.Can(MobilityKind.Blink, new MoveContext(player));
+        var aSide = blink ? 22 : 10;
+        // (On foot only for one who shoots from 14 or more, as the spots aside are: a melee build fights him at his side.)
+        var farthest = blink ? 24 : Math.Min(24, context.Reach);
+        if (monster.Class == MonsterId.Diablo && (blink || context.Reach >= 14) && session.BeamDodges < 30 && Now() - session.LastBeamDodge > TimeSpan.FromSeconds(1)
+            && player.Position.DistanceTo(monster.Position) <= 40
             && _vitals.Seen.Where(l => Now() - l.At <= TimeSpan.FromMilliseconds(1000)).Select(l => l.Life)
                 .DefaultIfEmpty(0).Max() - (player.LifePercent ?? 100) >= 6
             && context.Grid is var grid
             // (Read once: asked for each spot of the search, it read all the game's missiles again for every one.)
             && _hazards.GroundFire() is var fire
             && grid.FindPathTo(player.Position, p => HazardService.FromRay(monster.Position, player.Position, p) >= 6
-                && p.DistanceTo(monster.Position) is >= 14 and <= 24 && p.DistanceTo(player.Position) <= 22
+                && p.DistanceTo(monster.Position) >= 14 && p.DistanceTo(monster.Position) <= farthest && p.DistanceTo(player.Position) <= aSide
                 && !HazardService.InFire(p, fire) && grid.IsLineClear(p, monster.Position, RangedPositioning.MissileHalfWidth), maxLength: 40) is { Count: > 1 } aside)
         {
             session.BeamDodges++;
             session.LastBeamDodge = Now();
             var lost = _vitals.HighestWithin(Now(), TimeSpan.FromSeconds(3), 0) - (player.LifePercent ?? 100);
-            Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): teleporting aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
+            Log($"Diablo's lightning: life {player.LifePercent}% (down {lost} lately): {(blink ? "teleporting" : "walking")} aside to {aside[^1]}, {HazardService.FromRay(monster.Position, player.Position, aside[^1]):F0} off his line.");
             await Steps.MarkAsync($"out of {name}'s lightning", cancellationToken).ConfigureAwait(false);
             if (session.BeamDodges == 1)
                 _proof.Proof("out of Diablo's lightning", log: true);
-            await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            if (blink)
+                await _movement.MoveAsync(new MoveRequest(aside[^1]) { Only = MobilityKind.Blink, Quick = true, Fleeing = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            else
+                await _movement.EscapeAsync(aside[^1], cancellationToken: cancellationToken).ConfigureAwait(false);
             return TacticResult.Handled;
         }
 
