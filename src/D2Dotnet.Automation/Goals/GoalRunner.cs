@@ -113,7 +113,11 @@ public sealed partial class GoalRunner
             CharacterDiedException? died = null;
             try
             {
-                return Next(goal, context);
+                var watch = System.Diagnostics.Stopwatch.StartNew();
+                var next = Next(goal, context);
+                if (watch.ElapsedMilliseconds > SlowChoice)
+                    Log(_logger, $"Slow: choosing the next activity took {watch.ElapsedMilliseconds} ms; {SlowestChecks(goal, context)}.");
+                return next;
             }
             catch (CharacterDiedException death) when (attempt < 3)
             {
@@ -138,6 +142,32 @@ public sealed partial class GoalRunner
             {
             }
         }
+    }
+
+    // Choosing the next activity stood her still for 1.2 to 3 s between activities (run3818, 21 December 2026: "No heartbeat
+    // for 2.3 s in Step \"starting\"" after the Guardian was met, and after Alkor's reward): more than 200 ms is a delay to cut.
+    private const int SlowChoice = 200;
+
+    // The candidates' checks timed one by one, the slowest three, to find what makes the choice slow (asked only when it was).
+    private static string SlowestChecks(IGoal goal, ActivityContext context)
+    {
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        var candidates = goal.Candidates(context).ToList();
+        var listing = watch.ElapsedMilliseconds;
+        var timed = new List<(string Title, long Done, long Ready)>();
+        foreach (var candidate in candidates)
+        {
+            watch.Restart();
+            var done = candidate.IsDone(context);
+            var doneMs = watch.ElapsedMilliseconds;
+            watch.Restart();
+            if (!done)
+                _ = candidate.Readiness(context);
+            timed.Add((candidate.Title, doneMs, watch.ElapsedMilliseconds));
+        }
+
+        return $"listing {candidates.Count} candidates {listing} ms, the checks {timed.Sum(t => t.Done + t.Ready)} ms, the slowest: "
+               + string.Join(", ", timed.OrderByDescending(t => t.Done + t.Ready).Take(3).Select(t => $"{t.Title} (done {t.Done} ms, ready {t.Ready} ms)"));
     }
 
     // What an interrupt while choosing counts against when no activity was tried yet.
@@ -182,7 +212,11 @@ public sealed partial class GoalRunner
             last = activity;
             if (tries > 300)
                 throw new AutomationStoppedException($"{activity.LogName} is still not done after {tries - 1} tries.");
-            Log(_logger, $"{activity.Title}: try {tries} since the bot started, at level {_preparation.ReadLevel()}{PassedOver(goal, context, activity)}.");
+            var passedWatch = System.Diagnostics.Stopwatch.StartNew();
+            var passedOver = PassedOver(goal, context, activity);
+            if (passedWatch.ElapsedMilliseconds > SlowChoice)
+                Log(_logger, $"Slow: naming the quests passed over took {passedWatch.ElapsedMilliseconds} ms.");
+            Log(_logger, $"{activity.Title}: try {tries} since the bot started, at level {_preparation.ReadLevel()}{passedOver}.");
             // ("since the bot started": the count starts again with each start, the tries that ask for levels are the level
             // policy's, kept across starts: "try 1" read as a first try at Lam Esen's Tome after six, 17 December 2026.) // (a death shows in the try below)
             _preparation.Trying(activity);
