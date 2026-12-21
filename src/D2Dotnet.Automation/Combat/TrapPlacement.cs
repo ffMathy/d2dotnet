@@ -34,6 +34,9 @@ public static class TrapPlacement
         [SkillId.DeathSentry] = MonsterId.DeathSentry,
     }.ToFrozenDictionary();
 
+    // True for a unit one of her trap skills leaves standing.
+    private static bool IsTrapUnit(MonsterId unit) => Units.Values.Contains(unit);
+
     /// <summary>True when <paramref name="skill"/> lays a trap.</summary>
     public static bool IsTrap(SkillId skill) => Units.ContainsKey(skill);
 
@@ -90,11 +93,14 @@ public static class TrapPlacement
     public static int Missing(SkillId skill, Point target, IEnumerable<Monster> monsters, int count, int reach)
     {
         ArgumentNullException.ThrowIfNull(monsters);
-        if (!Units.TryGetValue(skill, out var unit))
+        if (!Units.ContainsKey(skill))
             return 0;
         // (Well within: a step or two of the target's off the edge still leaves it in their fire.)
         var within = Math.Max(SpotRadius, reach - FromTarget);
-        var near = monsters.Count(m => m.Class == unit && m.Position.DistanceTo(target) <= within);
+        // (Of every kind: the game's cap of five is one for all her traps, so a Charged Bolt Sentry laid beside five Lightning
+        // Sentries only takes the place of one: "4 Charged Bolt Sentry traps laid by it; 5 of hers standing before", run3825
+        // 00:05:06, 22 December 2026.)
+        var near = monsters.Count(m => IsTrapUnit(m.Class) && m.Position.DistanceTo(target) <= within);
         return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - near);
     }
 
