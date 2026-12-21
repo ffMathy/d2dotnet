@@ -81,8 +81,10 @@ public static partial class Profiles
             // after it is the guide's Nightmare one.
             Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 24, OnlyOn = Difficulty.Normal },
             AfterRespec = new BuildPlan(
-                // Strength 48 at the respec (Spirit's Broad Sword, her gear of before), then as the gear asks; the rest Vitality.
-                Stats: [new StatTarget(StatId.Strength, 48)],
+                // Energy 35 as before it (her sentries' mana: 20 each, from 24 in Normal, before gear gives any; with none she had
+                // 72 mana, run3822 23:04, 21 December 2026), Strength 48 at the respec (Spirit's Broad Sword, her gear of
+                // before), then as the gear asks; the rest Vitality.
+                Stats: [new StatTarget(StatId.Energy, 35), new StatTarget(StatId.Strength, 48)],
                 RestOfTheStats: StatId.Vitality,
                 // From the respec: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic

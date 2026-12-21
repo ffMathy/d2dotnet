@@ -225,9 +225,15 @@ public sealed record BuildPlan(IReadOnlyList<StatTarget> Stats, StatId RestOfThe
     /// <param name="played">The difficulty played.</param>
     public BuildPlan ForGear(Difficulty played) => AfterRespec is { } after && !(GearUntilRespec && Respec?.OnlyOn is { } only && played < only) ? after : this;
 
-    /// <summary>The Strength <see cref="StrengthGoal"/> asks on <paramref name="difficulty"/> at <paramref name="level"/>, or null without one.</summary>
+    /// <summary>
+    /// The Strength <see cref="StrengthGoal"/> asks on <paramref name="difficulty"/> at <paramref name="level"/>: its ramp for
+    /// that difficulty, the last one on a later difficulty than any listed; null without one, or on a difficulty before them all.
+    /// </summary>
+    // (Before the first one listed, none: Hell's ramp asked 85 Strength of Kessra at 24 in Normal, after the Trap Assassin's
+    // reset moved there, and took 37 points off her life and mana; run3822 23:04, 21 December 2026.)
     public int? StrengthGoalAt(Difficulty difficulty, int level) =>
-        StrengthGoal.Count == 0 ? null : (StrengthGoal.FirstOrDefault(r => r.Difficulty == difficulty) ?? StrengthGoal[^1]).At(level);
+        (StrengthGoal.FirstOrDefault(r => r.Difficulty == difficulty)
+         ?? (StrengthGoal.Count > 0 && difficulty > StrengthGoal.Max(r => r.Difficulty) ? StrengthGoal[^1] : null))?.At(level);
 }
 
 /// <summary>The mercenary a build takes on each difficulty, and the town he is hired in.</summary>

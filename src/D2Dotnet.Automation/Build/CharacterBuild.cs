@@ -49,7 +49,7 @@ public sealed record CharacterBuild(
             [.. plan.Stats.Select(s => (s.Stat, s.UpTo))],
             plan.RestOfTheStats,
             [.. plan.Skills.Select(s => (s.Skill, s.Level))],
-            plan.StrengthGoal.Count == 0 ? null : (difficulty, level) => plan.StrengthGoalAt(difficulty, level)!.Value,
+            plan.StrengthGoal.Count == 0 ? null : (difficulty, level) => plan.StrengthGoalAt(difficulty, level) ?? 0,
             plan.GearStrengthCap)
         {
             StatsFromLevel = [.. plan.Stats.Select(s => s.FromLevel)],

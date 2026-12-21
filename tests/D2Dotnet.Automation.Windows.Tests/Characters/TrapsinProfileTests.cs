@@ -286,7 +286,7 @@ public sealed class TrapsinProfileTests
     }
 
     [GoldenFact]
-    public void Her_stats_go_to_energy_at_2_and_3_strength_at_11_22_and_26_the_rest_vitality_and_strength_again_after_the_respec()
+    public void Her_stats_go_to_energy_at_2_and_3_strength_at_11_22_and_26_the_rest_vitality_and_energy_then_strength_after_the_respec()
     {
         var bot = GoldenServices.At(GoldenMoments.All[0]);
         var before = CharacterBuild.From(Assassin.Plan!);
@@ -304,9 +304,11 @@ public sealed class TrapsinProfileTests
         Assert.Equal(StatId.Strength, bot.Points.NextStat(before, With(26, 45)));
         Assert.Equal(StatId.Vitality, bot.Points.NextStat(before, With(30, 160)));
 
+        // After it: Energy to 35 again first (her sentries' mana), then Strength, then Vitality.
         var after = CharacterBuild.From(Assassin.Plan!.AfterRespec!);
-        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30, energy: 25)));
-        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160, energy: 25)));
+        Assert.Equal(StatId.Energy, bot.Points.NextStat(after, With(24, 30, energy: 25)));
+        Assert.Equal(StatId.Strength, bot.Points.NextStat(after, With(38, 30)));
+        Assert.Equal(StatId.Vitality, bot.Points.NextStat(after, With(38, 160)));
     }
 
     // ---- Fakes ----
