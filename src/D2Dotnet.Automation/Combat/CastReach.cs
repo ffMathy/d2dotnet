@@ -47,9 +47,18 @@ public sealed class CastReach
         // her build's range. (Run3809, 16:51, 21 December 2026: Kessra, a Trap Assassin of level 4, out of mana for her Fire
         // Blast, kept stepping back from Blood Raven to 15 away, mana 2, her claws never used, and the Sisters' Burial
         // Grounds were tried five times in 15 minutes.)
+        // A trapper with a trap she can lay throws it from her build's range, whatever the attack's table (which leaves traps
+        // to LayTraps) says. (Kessra, the Trap Assassin, her reach taken for a swing's 3, walked at every Tainted and Arach
+        // into the pack by it and gave each up "no shot": 121 of 134 fights, run3822, 21 December 2026.)
+        if (style.Kind == CombatKind.Trapper && TrapPlacement.SkillFrom(_profiles.For(player).Skills.Attacks,
+                s => player.Skills.TryGetValue(s, out var p) && p.Level > 0 && Mana?.CanCast(player, s, false) != false) is not null)
+            return cap;
         return _attack()?.Choose(player, target) is { } skill ? Of(skill, cap)
             : style.SwingsWithoutSkills(Difficulty?.Invoke()) ? Math.Min(Least, cap) : cap;
     }
+
+    /// <summary>Whether she has the mana for a skill (null: a trap she has is always thrown).</summary>
+    public SkillMana? Mana { get; init; }
 
     /// <summary>The difficulty she plays (whether a build whose melee is a fallback swings there); null: only a melee build swings.</summary>
     public Func<Difficulty?>? Difficulty { get; init; }

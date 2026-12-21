@@ -105,6 +105,7 @@ public static partial class AutomationServiceCollectionExtensions
             return new CastReach(sp.Get<ICharacterProfileProvider>(), () => sp.Get<GameDatabase>().SkillTraits, () => attack.Value)
             {
                 Difficulty = () => sp.Get<IActMap>().KnownAct?.Difficulty,
+                Mana = sp.Get<SkillMana>(),
             };
         });
         services.TryAddSingleton(sp => new RangedPositioning(sp.Get<HazardService>(), sp.Get<HeartbeatPlayer>(), sp.Get<IActMap>(), sp.Get<MonsterQueries>()) { Reach = sp.Get<CastReach>() });

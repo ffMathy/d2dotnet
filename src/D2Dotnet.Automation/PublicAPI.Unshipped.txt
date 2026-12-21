@@ -229,3 +229,5 @@ D2Dotnet.Automation.Combat.SkillTableAttack.Traps.get -> D2Dotnet.Automation.Com
 D2Dotnet.Automation.Combat.SkillTableAttack.Traps.init -> void
 D2Dotnet.Automation.Combat.SkillTableAttack.Grid.get -> D2Dotnet.Automation.World.IPlayerGrid?
 D2Dotnet.Automation.Combat.SkillTableAttack.Grid.init -> void
+D2Dotnet.Automation.Combat.CastReach.Mana.get -> D2Dotnet.Automation.Combat.SkillMana?
+D2Dotnet.Automation.Combat.CastReach.Mana.init -> void
