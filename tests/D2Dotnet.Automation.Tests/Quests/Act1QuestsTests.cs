@@ -284,7 +284,7 @@ public sealed class Act1QuestsTests
 
         Assert.Equal(
         [
-            "TravelTo RogueEncampment", "WaitThroughCinematic LutGholein 3", "ChooseOption Warriv 1 settle 3", "WaitThroughCinematic LutGholein 300",
+            "TravelTo RogueEncampment", "ChooseOption Warriv 1 settle 3", "WaitThroughCinematic LutGholein 300",
             "WaitForArea LutGholein 20", "Proof in LutGholein",
         ], bot.Calls);
         Assert.Equal(["To LutGholein with Warriv."], log.Lines);
