@@ -108,7 +108,9 @@ public sealed partial class TownTripCheck
     // treasures kept, worth nothing to a vendor, the next one was left lying.)
     private bool Pays(Item item)
     {
-        if (Selling is not { } selling)
+        // (A quest's own item always pays: the quest goes no further without it. The Scroll of Inifuss was left lying for
+        // "about 0 gold" of loot, and the Search for Cain stopped the bot twice; run3805-3806, 16:31-16:37, 21 December 2026.)
+        if (Selling is not { } selling || item.IsQuestItem)
             return true;
         var items = _reader.ReadInventory().Items;
         var worth = selling.WorthSelling(items.Where(i => i.Location == ItemLocation.Inventory), _player.Player(), [.. items.Where(i => i.Location == ItemLocation.Equipped)]);
