@@ -199,7 +199,11 @@ public sealed class DefaultSurvivalPolicy : ISurvivalPolicy
             // (On the way to her own portal standing in a boss's level, a few steps or one teleport: on down to a few percent,
             // since leaving the game gives the boss all his life back.)
             var kept = PortalClose(c) ? v.Max * _options.BlowBesideOwnPortal / 100 : threat.Blow;
-            if (leftAtQuit >= kept)
+            // The blow kept for is one on the way, by the portal: weighed against what she has when it stands, not after the
+            // poison's whole length, which runs on in town where nothing strikes; the poison has only to leave her alive.
+            // (Run3814, 18:47:22, 21 December 2026: at 43 % losing 9 a second, poisoned for 40 s more at 1 a second, "the
+            // portal would be too late", and the game left, the Radament's Sewers and their killed monsters with it.)
+            if (leftWithoutPoison >= kept && leftAtQuit > 0)
                 return null;
             return Rejuvenate($"{what}, on the way to town")
                 ?? new SurvivalDecision(SurvivalAction.LeaveGame, $"On the way to town with {what}: the portal would be too late{Rejuvenations(c)}.");
