@@ -166,9 +166,13 @@ public sealed partial class BeltRefiller : IBeltRefill
             var belt = _reader.ReadInventory().Belt;
             var before = belt.Items.Count;
             ui.ClickRightPanel(_panel.CentreOf(potion), shift: true);
-            await _clock.UntilAsync(() => _reader.ReadInventory().Belt.Items.Count != before, TimeSpan.FromSeconds(1), "InventoryPanel.RefillBelt", cancellationToken)
+            // Moved once the potion is in the belt: by its own id, not the belt's count, as a potion drunk from the belt meanwhile
+            // (hers, or one given to the mercenary, by the survival watch) leaves the count as it was. (Run3812, 17:56:11 and
+            // 18:03:32, 21 December 2026: "Could not move" logged twice, each time beside such a drink, the potion in the belt.)
+            bool InBelt() => _reader.ReadInventory().Belt.Items.Any(i => i.Id == potion.Id);
+            await _clock.UntilAsync(() => InBelt() || _reader.ReadInventory().Belt.Items.Count > before, TimeSpan.FromSeconds(1), "InventoryPanel.RefillBelt", cancellationToken)
                 .ConfigureAwait(false);
-            if (_reader.ReadInventory().Belt.Items.Count == before)
+            if (!InBelt() && _reader.ReadInventory().Belt.Items.Count <= before)
             {
                 var now = _reader.ReadInventory();
                 var cursor = now.Items.FirstOrDefault(i => i.Location == ItemLocation.Cursor);
