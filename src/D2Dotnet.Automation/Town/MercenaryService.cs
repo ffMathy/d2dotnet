@@ -515,6 +515,9 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     /// <summary>Where his kind is kept between runs of the bot (a dead one's kind cannot be seen); none: this run only.</summary>
     public Persistence.IPersistentStore? Store { get; init; }
 
+    /// <summary>Moves things in her bag for room (null: only a place already free is used).</summary>
+    public ItemMover? Mover { get; init; }
+
     private Persistence.StoreKey KindKey() =>
         Persistence.StoreKey.ForCharacterDifficulty("mercenary-kind", _roles.Player.Player().Name, _roles.Act.Act.Difficulty);
 
@@ -656,6 +659,20 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
         {
             foreach (var piece in _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Mercenary).ToList())
             {
+                // Room for it made in her bag before it comes off (things in it moved where that is what it takes), or it stays on
+                // him and he is not swapped: what comes off with no room goes to the ground. (The parking counted on her bag laid
+                // out anew, the strip put the Bardiche only where it already fitted, and dropped it and a Large Charm in the
+                // Rogue Encampment, run3772 10:29:11-10:29:12, 21 December 2026.)
+                var (width, height) = ItemGrid.SizeOf(piece);
+                var room = Mover is { } mover
+                    ? await mover.RoomInBagAsync(ui, width, height, cancellationToken).ConfigureAwait(false)
+                    : Items.Packing.ItemPacking.PlaceInBag([.. _reader.ReadInventory().Items.Where(i => i.Location == ItemLocation.Inventory)], width, height);
+                if (room is null)
+                {
+                    _roles.Proof.Failure($"No room in her bag for the mercenary's {piece.Class}: he is not swapped.");
+                    return false;
+                }
+
                 var rect = MercenarySlotRects[_rules.MercenarySlotOf(piece, mercenary.Class)];
                 ui.ClickLeftPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2));
                 if (!await WaitAsync(() => OnCursor()?.Id == piece.Id, 2, cancellationToken).ConfigureAwait(false))

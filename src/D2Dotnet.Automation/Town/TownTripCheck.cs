@@ -133,6 +133,11 @@ public sealed partial class TownTripCheck
     public async Task<bool> NoRoomForAsync(Item item, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(item);
+        // In town already: no trip to town to be made for it, the visit's own room-making is where room comes from. (A
+        // Bardiche on the Rogue Encampment's ground sent her "to town to sell" from town 300 times in 76 s, and the bot
+        // stopped, run3772 10:30:24-10:31:40, 21 December 2026.)
+        if (_player.Player().Area.IsTown())
+            return false;
         if (item.Quality is not (ItemQuality.Unique or ItemQuality.Set) && !item.IsQuestItem && BossLevels.Contains(_player.Player().Area))
             return false;
         // A potion, a scroll or a small gem is never worth the half minute there and back, whatever else she could sell: town has
