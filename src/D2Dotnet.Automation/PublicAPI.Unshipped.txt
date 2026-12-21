@@ -185,3 +185,5 @@ D2Dotnet.Automation.Navigation.NavigationMemory.OnlyWayRetries.get -> System.Col
 const D2Dotnet.Automation.Navigation.NavigationMemory.OnlyWayRetryLimit = 3 -> int
 D2Dotnet.Automation.Quests.Act4.DiabloSealsTactic.DiabloSealsTactic(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Movement.IMovement! movement) -> void
 static D2Dotnet.Automation.Quests.Act4.Act4Quests.All(D2Dotnet.Automation.Quests.QuestServices! services, D2Dotnet.Automation.Items.IItemEvaluator! items, D2Dotnet.Automation.Movement.IMovement? movement) -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Automation.Quests.QuestActivity!>!
+D2Dotnet.Automation.Town.MercenaryService.Upkeep.get -> System.Func<int>?
+D2Dotnet.Automation.Town.MercenaryService.Upkeep.init -> void

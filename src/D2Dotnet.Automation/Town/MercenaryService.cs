@@ -392,6 +392,7 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
                     (State.MercenaryDead, State.MercenaryDiedAt) = (false, null);
                     Deaths?.BroughtBack(_roles.Player.Player().Name, _roles.Act.Act.Difficulty, UtcNow);
                     Log(_logger, $"Resurrected the mercenary at {reviver}, with its gear, for {paid} gold (the menu's row {row + 1}).");
+                    _lastTripForBoss = UtcNow;
                     _roles.Proof.Proof("resurrected the mercenary");
                     MercenaryBought();
                     return Revival.Back;
@@ -477,7 +478,13 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // What he costs at most, with what is kept for her own weapon: a few thousand for a runeword's base come before his 30,000.
     // (Not when a boss waits for him (State.NeededForBoss): with 6,752 gold and his 3,000, the 13,377 kept for her weapon sent
     // a Barbarian gold farming for 16,377 before Kurast, run3698 03:07:36, 20 December 2026.)
-    private int GoldForHim() => ResurrectionCostAtMost() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
+    // With the upkeep always (repairs and a belt of potions): paid for him without it, she is farmed for it at once.
+    private int GoldForHim() => ResurrectionCostAtMost() + UpkeepKept() + (State.NeededForBoss ? 0 : GoldKept?.Invoke() ?? 0);
+
+    /// <summary>The gold a town visit needs (repairs and a belt of potions), kept back from him even before a boss; null: none.</summary>
+    public Func<int>? Upkeep { get; init; }
+
+    private int UpkeepKept() => Upkeep?.Invoke() ?? 0;
 
     // (Nightmare, level 64, 2026-12-14: 30,720 gold for a life of 15, 52, 15 and then 2 minutes, where she earned some 3,000
     // a minute: ten minutes pay for him. At 12:23 the two minutes left her 27,000, too little for her own weapon.)
@@ -522,11 +529,14 @@ public sealed partial class MercenaryService : IGameLifecycleHandler, IMercenary
     // 2026. Within WorthALife of that trip she fights the boss without him; after it, he is worth a trip again.)
     public string? BringBackBeforeBoss()
     {
-        if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost())
+        // (With the upkeep kept, and not within WorthALife of his last resurrection, a trip for a boss or not: Sereth paid
+        // 5,070 for him at a town visit at 05:46:47, he died as they came out of her portal 8 from Diablo, she paid 5,070 again
+        // at 05:47:26, and was sent gold farming for repairs and potions, run3764, 21 December 2026.)
+        if (State.MercenaryDead != true || Hired() || _shops.Purse() < ResurrectionCostAtMost() + UpkeepKept())
             return null;
         if (UtcNow - _lastTripForBoss < WorthALife)
         {
-            Log(_logger, $"Her mercenary died again on the way since she went back for him {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without him.");
+            Log(_logger, $"Her mercenary died again since he was brought back {(UtcNow - _lastTripForBoss).TotalMinutes:F0} min ago: the boss without him.");
             return null;
         }
 
