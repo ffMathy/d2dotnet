@@ -150,6 +150,7 @@ public sealed class Kite : IFightTactic
             // 4 s while the pack struck her, 97 % to 42 %, Hell's Jail, run3586 22:35:37-22:35:41.)
             && (Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, true) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, true)
                 ?? (danger ? Away(grid, player, monster, near, fire, bossNear.Count > 0, cast, canHop, false) ?? Away(grid, player, monster, near, fire, bossNear.Count > 0, 0, canHop, false) : null)
+                ?? (danger && !canHop ? Roomiest(grid, player, near, fire, bossNear.Count > 0) : null)
                 ?? NoWayBack(atArm.Concat(bossNear).Concat(closing).ToList(), player)) is { } away)
         {
             if (drainerClose)
@@ -196,6 +197,38 @@ public sealed class Kite : IFightTactic
     }
 
     private DateTime _noWayBackSaid;
+
+    // No spot clear of them all within a walk: the spot within it farthest from the nearest of them, when it is
+    // clearly farther than where she stands, and the way there passes none of them. (Sereth, a Javazon on foot, on the
+    // Chaos Sanctuary's first seal against the Infector of Souls's nine Venom Lords: "no spot clear of them within reach",
+    // so no step at all, and she stood among them, 82% to 38% in 2 s, dead; her steps before had led into the platform's
+    // corner by the lava, run3759 02:25:21-02:25:32. A player on foot backs off into the open, not nowhere.)
+    private IReadOnlyList<Point>? Roomiest(MapGrid grid, MainPlayer player, IReadOnlyList<Monster> near, IReadOnlyList<Point> fire, bool boss)
+    {
+        if (near.Count == 0)
+            return null;
+        var reach = boss ? 20 : 14;
+        var me = player.Position;
+        double Room(Point p) => near.Min(m => p.DistanceTo(m.Position));
+        var now = Room(me);
+        var best = grid.ReachableFrom(me, new Rect(me.X - reach, me.Y - reach, 2 * reach + 1, 2 * reach + 1))
+            .Where(p => p.DistanceTo(me) <= reach && !HazardService.InFire(p, fire))
+            .Select(p => (At: p, Room: Room(p)))
+            .Where(c => c.Room >= now + MoreRoom)
+            .OrderByDescending(c => c.Room).ThenBy(c => c.At.DistanceTo(me))
+            .Take(8);
+        foreach (var (at, _) in best)
+        {
+            if (grid.FindPath(me, at) is { Count: > 1 } way && way.Count - 1 <= reach * 1.5
+                && way.Skip(1).All(p => near.All(m => p.DistanceTo(m.Position) > 2)))
+                return way;
+        }
+
+        return null;
+    }
+
+    // How much farther from the nearest monster a walk back must end than where she stands, to be worth its time.
+    private const double MoreRoom = 4;
 
     // Where a step back ends: a clear shot at the target, out of fire, and off every monster near by its keep (12 from a mana
     // drainer, 11 from a boss, else 8), plus what one on its way runs in `seconds` (her next cast: clear of them as it goes,

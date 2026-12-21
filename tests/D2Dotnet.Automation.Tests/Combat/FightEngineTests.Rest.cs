@@ -343,13 +343,17 @@ public sealed partial class FightEngineTests
         Assert.True(move.To.DistanceTo(Here) <= 40, $"{move.To} is beyond a hop");
         Assert.Equal(move.To, move.CastTo);
 
-        // On foot (another class, no blink): no spot within the run; she does not walk into the ring.
+        // On foot (another class, no blink): no spot within the run clear of them all; she does not walk into the ring,
+        // but off the two at arm's length to where there is more room inside it (run3759 02:25:24: no step at all, and
+        // she stood among the Infector of Souls's Venom Lords until dead).
         var walker = new Fixture(GoldenGame.Install!.Data);
         walker.Movement.Blink = false;
         var onFoot = new Kite(walker.Monsters, walker.Hazards, new FlinchWatch(walker.Clock.Time), walker.Movement, walker.Roles, walker.Reporter, walker.Clock);
         walker.World.Monsters.AddRange([target, Foe(2, new Point(100, 102)), .. Ring(10)]);
-        Assert.Equal(TacticResult.Pass, await onFoot.TryAsync(walker.Context(target)));
-        Assert.Empty(walker.Movement.Moves);
+        Assert.Equal(TacticResult.Handled, await onFoot.TryAsync(walker.Context(target)));
+        var step = Assert.Single(walker.Movement.Moves);
+        Assert.True(step.To.DistanceTo(new Point(100, 100)) < 10, $"{step.To} is in or beyond the ring");
+        Assert.True(step.To.DistanceTo(target.Position) >= 6, $"{step.To} is still beside the target");
     }
 
     [GoldenFact]
