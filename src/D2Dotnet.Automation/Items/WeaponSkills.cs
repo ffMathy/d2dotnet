@@ -153,7 +153,28 @@ public sealed class WeaponSkills
         ArgumentNullException.ThrowIfNull(wanted);
         ArgumentNullException.ThrowIfNull(items);
         var owned = items.Where(i => i.Location is ItemLocation.Inventory or ItemLocation.Equipped or ItemLocation.Stash or ItemLocation.SharedStash or ItemLocation.Cube).ToList();
-        return [.. wanted.Where(t => AmmunitionOf(data, t) is not { } ammunition || owned.Any(i => i.TypeCode is { } type && data.IsItemType(type, ammunition)))];
+        bool Owns(string ammunition) => owned.Any(i => i.TypeCode is { } type && data.IsItemType(type, ammunition));
+        var shootable = new List<string>();
+        foreach (var wantedType in wanted)
+        {
+            if (AmmunitionOf(data, wantedType) is { } ammunition)
+            {
+                if (Owns(ammunition))
+                    shootable.Add(wantedType);
+                continue;
+            }
+
+            // A type that holds weapons of their own ammunition ("miss": bows and crossbows, Exploding Arrow's): only those
+            // whose ammunition she owns. (Her Edge Light Crossbow went on for a Zephyr bow with no bolts owned, the arrows came
+            // off, and she "can't" for 3 minutes in the River of Flame, run3775 11:00:48-11:03:35, 21 December 2026.)
+            var shooters = data.ItemTypes.Where(t => t.Shoots.Length > 0 && t.Code != wantedType && data.IsItemType(t.Code, wantedType)).ToList();
+            if (shooters.Count == 0 || shooters.All(t => Owns(t.Shoots)))
+                shootable.Add(wantedType);
+            else
+                shootable.AddRange(shooters.Where(t => Owns(t.Shoots)).Select(t => t.Code));
+        }
+
+        return shootable;
     }
 
     /// <summary>
