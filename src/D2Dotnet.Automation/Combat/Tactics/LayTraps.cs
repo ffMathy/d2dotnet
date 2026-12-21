@@ -72,7 +72,7 @@ public sealed class LayTraps : IFightTactic
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
         // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
-        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadMonsters(), profile.Style.Traps);
+        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadTraps(), profile.Style.Traps);
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {

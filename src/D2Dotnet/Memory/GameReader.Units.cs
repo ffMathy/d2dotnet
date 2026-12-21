@@ -153,7 +153,28 @@ public sealed partial class GameReader
         return Kept(ref _keptSentries, ReadSentriesCore);
     }
 
-    private IReadOnlyList<Monster> ReadSentriesCore()
+    private IReadOnlyList<Monster> ReadSentriesCore() => ReadUnitsOf(SentryMonsters);
+
+    /// <summary>
+    /// The Assassin's traps standing (Wake of Fire, the sentries, Blade Sentinel), left out of <see cref="ReadMonsters"/> as
+    /// they are never fought: what her trap laying counts before laying more. Nearest to the player first. None from a
+    /// recorded source.
+    /// </summary>
+    // (Counted from ReadMonsters, which leaves them out, none ever stood: she laid two Wake of Fire traps three times a
+    // second at Mephisto and fourteen in three seconds at Izual, and ran out of mana in both fights; run3818, 21 December 2026.)
+    public IReadOnlyList<Monster> ReadTraps() => Source is not null ? [] : Kept(ref _keptTraps, () => ReadUnitsOf(TrapMonsters));
+
+    private KeptRead<IReadOnlyList<Monster>>? _keptTraps;
+
+    // The units the Assassin's trap skills raise (skills.txt's summon column of the assassintrap pets).
+    internal static readonly FrozenSet<MonsterId> TrapMonsters = new[]
+    {
+        MonsterId.WakeOfDestruction, MonsterId.ChargedBoltSentry, MonsterId.LightningSentry, MonsterId.InfernoSentry,
+        MonsterId.DeathSentry, MonsterId.BladeCreeper,
+    }.ToFrozenSet();
+
+    // The living units of the monster table of the classes given, nearest to the player first.
+    private IReadOnlyList<Monster> ReadUnitsOf(FrozenSet<MonsterId> classes)
     {
         var origin = PlayerPosition();
         var found = new List<Monster>();
@@ -162,7 +183,7 @@ public sealed partial class GameReader
             unchecked
             {
                 var monsterClass = (MonsterId)Process.ReadUInt32(unit + 0x04);
-                if (!SentryMonsters.Contains(monsterClass) || Process.ReadUInt32(unit + 0x0C) is MonsterModeDeath or MonsterModeDead)
+                if (!classes.Contains(monsterClass) || Process.ReadUInt32(unit + 0x0C) is MonsterModeDeath or MonsterModeDead)
                     continue;
                 var path = Process.ReadPointer(unit + 0x38);
                 found.Add(new Monster

@@ -71,7 +71,8 @@ public static class TrapPlacement
         if (!Units.TryGetValue(skill, out var unit))
             return 0;
         // (Traps laid elsewhere do not count: a new one past the cap takes the place of her oldest.)
-        var here = monsters.Count(m => m.Class == unit && m.GetStat(StatId.Life) > 0 && m.Position.DistanceTo(spot) <= SpotRadius);
+        // (Her traps as GameReader.ReadTraps gives them: standing, the dying already left out; no stats read, so no life to ask.)
+        var here = monsters.Count(m => m.Class == unit && m.Position.DistanceTo(spot) <= SpotRadius);
         return Math.Max(0, Math.Clamp(count, 0, MaxTraps) - here);
     }
 
