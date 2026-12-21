@@ -71,7 +71,7 @@ public sealed class QuestCatalog
             .. Act1Quests.All(services, progress, items),
             .. Act2Quests.All(services, items),
             .. Act3Quests.All(services, items, movement, mobilities),
-            .. Act4Quests.All(services, items),
+            .. Act4Quests.All(services, items, movement),
             .. Act5Quests.All(services, items),
         ], services);
 

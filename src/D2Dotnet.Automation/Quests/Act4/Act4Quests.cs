@@ -15,11 +15,16 @@ public static class Act4Quests
     /// The Fallen Angel, Hell's Forge, Terror's End, the act's rewards and waypoints, and Tyrael's way east, each through
     /// <paramref name="services"/>.
     /// </summary>
-    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items) =>
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items) => All(services, items, null);
+
+    /// <summary>
+    /// The same, the seals walked off on foot by <paramref name="movement"/>'s answer to whether she can blink.
+    /// </summary>
+    public static IReadOnlyList<QuestActivity> All(QuestServices services, IItemEvaluator items, Movement.IMovement? movement) =>
     [
         new TheFallenAngel(services),
         new HellsForge(services),
-        new TerrorsEnd(services, new DiabloSealsTactic(services)),
+        new TerrorsEnd(services, movement is null ? new DiabloSealsTactic(services) : new DiabloSealsTactic(services, movement)),
         new RewardsActivity(services, items, ActId.Act4),
         new CollectWaypointsActivity(services, ActId.Act4),
         new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),

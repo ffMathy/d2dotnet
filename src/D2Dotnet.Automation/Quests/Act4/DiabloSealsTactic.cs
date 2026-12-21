@@ -2,6 +2,7 @@ using D2Dotnet.Automation.Steps.Routines;
 using System.Runtime.CompilerServices;
 using System.Collections.Immutable;
 using D2Dotnet.Automation.Combat;
+using D2Dotnet.Automation.Movement;
 using D2Dotnet.Automation.World;
 using D2Dotnet.Game;
 
@@ -80,6 +81,19 @@ public sealed class DiabloSealsTactic : IBossTactic
         ArgumentNullException.ThrowIfNull(services);
         _services = services;
     }
+
+    /// <summary>
+    /// The seals and Diablo through <paramref name="services"/>; with no blink in <paramref name="movement"/>, she walks off
+    /// each seal she opens before its boss and his guards come out on it.
+    /// </summary>
+    public DiabloSealsTactic(QuestServices services, IMovement movement)
+        : this(services)
+    {
+        ArgumentNullException.ThrowIfNull(movement);
+        _movement = movement;
+    }
+
+    private readonly IMovement? _movement;
 
     /// <inheritdoc/>
     public int Priority => 20;
@@ -192,6 +206,7 @@ public sealed class DiabloSealsTactic : IBossTactic
                 .VisitAllPresets(shut, async (seal, ct) =>
                 {
                     Progress.Open.Add(seal);
+                    await OffTheSealAsync(seal, ct).ConfigureAwait(false);
                     await FightSealBossesAsync(ct).ConfigureAwait(false);
                     // (Not met at his seal: where he comes out.)
                     if (side.Lair is { } lair && !Progress.Dead.Contains(side.Boss) && !Progress.Alive.Contains(side.Boss)
@@ -274,6 +289,30 @@ public sealed class DiabloSealsTactic : IBossTactic
                 Mods = [.. new[] { unique.Mods.First, unique.Mods.Second, unique.Mods.Third }.Where(m => m != 0)],
             });
     }
+
+    // On foot, off the seal just opened before its boss's pack comes out on it: the nearest spot she walks to that is
+    // OffTheSeal from it. (Sereth, a Javazon on foot, stood 1.5 s at DiabloSeal1 waiting for the Infector of Souls, and his nine
+    // Venom Lords came out round her: 100% to 33% in 9 s and out of the game, four tries running, run3762-3763 03:25 and
+    // 05:20, 21 December 2026. The guides: his minions block her way back, keep it open, Ranged builds fight him from afar:
+    // theamazonbasin.com's Terror's End, maxroll.gg's Chaos Sanctuary guide.) With a blink the fight's own step back hops.
+    private async Task OffTheSealAsync(ObjectId seal, CancellationToken cancellationToken)
+    {
+        var bot = _services;
+        if (_movement is null || bot.PresetPosition(seal) is not { } at || _movement.Can(MobilityKind.Blink, new MoveContext(bot.Player())))
+            return;
+        var me = bot.Player().Position;
+        if (me.DistanceTo(at) >= OffTheSeal)
+            return;
+        var grid = bot.Grid.GridHere();
+        if (grid.FindPathTo(me, p => p.DistanceTo(at) >= OffTheSeal, maxLength: 2 * OffTheSeal) is not { Count: > 1 } way)
+            return;
+        Log($"Off {seal} before its boss comes out on it: {way.Count - 1} steps back.");
+        await bot.WalkAsync(way[^1], arriveWithin: 2, until: () => SealBossInSight() is { } boss && boss.Position.DistanceTo(bot.Player().Position) < OffTheSeal / 2,
+            what: "away from the seal", cancellationToken: cancellationToken).ConfigureAwait(false);
+    }
+
+    // How far from a seal she waits for its boss on foot: beyond a Venom Lord's reach as his pack comes out.
+    private const int OffTheSeal = 14;
 
     // Round the spots, the nearest next, for the seal bosses about them.
     private async Task HuntAsync(List<Point> spots, CancellationToken cancellationToken)
