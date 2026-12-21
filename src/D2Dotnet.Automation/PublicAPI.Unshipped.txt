@@ -199,3 +199,6 @@ D2Dotnet.Automation.Town.TownPortalRoles.ReachOf.init -> void
 D2Dotnet.Automation.Quests.QuestServices.ReadCorpses() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
 D2Dotnet.Automation.Quests.TravelEast.OnlyByPortal.get -> bool
 D2Dotnet.Automation.Quests.TravelEast.OnlyByPortal.init -> void
+D2Dotnet.Automation.World.TargetBlacklist.WasKilled(D2Dotnet.AreaId area, D2Dotnet.MonsterId kind) -> bool
+D2Dotnet.Automation.Quests.ActQuestRoles.KilledHere.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.MonsterId, bool>!
+D2Dotnet.Automation.Quests.ActQuestRoles.KilledHere.init -> void

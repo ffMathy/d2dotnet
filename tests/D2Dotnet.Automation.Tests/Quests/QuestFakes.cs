@@ -154,8 +154,11 @@ internal sealed partial class FakeQuestBot : IGameReadSource, ITraveler, IWalker
         new(Reader, Heart, this, this, this, this, this, this, this, this, this, this, this, this, this, this, Trail, Clock,
             new ActQuestRoles(Database, this, () => Profile,
                 new MonsterQueries(Reader, Database, this, new Lazy<IHurtCheck>(() => this)),
-                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder },
+                this, this, this, this, this, this, this, Inputs, this, this, this, this, this, this, this) { SocketBases = SocketBases, ImbueBases = ImbueBases, Field = Field, Bus = Bus ?? RecordingBus.Over(this), Folder = Folder, KilledHere = (area, kind) => Killed.Contains((area, kind)) },
             equipment ? new EquipmentService(Heart, this, Store) : null, logger);
+
+    /// <summary>The kinds her fights killed in an area this game.</summary>
+    public HashSet<(AreaId, MonsterId)> Killed { get; } = [];
 
     public T Read<T>(string read) => (T)(read switch
     {

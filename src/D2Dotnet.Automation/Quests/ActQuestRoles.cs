@@ -130,6 +130,9 @@ public sealed class ActQuestRoles
     /// <summary>What is done of the Chaos Sanctuary in this game.</summary>
     public ChaosSanctuaryProgress Sanctuary { get; init; } = new();
 
+    /// <summary>Whether her fights killed one of a kind in an area in this game (<see cref="World.TargetBlacklist.WasKilled"/>).</summary>
+    public Func<AreaId, MonsterId, bool> KilledHere { get; init; } = static (_, _) => false;
+
     /// <summary>What she cannot hurt left to her mercenary (null: nothing is).</summary>
     public Combat.MercenaryBossFight? ByMercenary { get; init; }
 

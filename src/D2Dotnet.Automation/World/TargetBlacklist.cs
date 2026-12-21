@@ -19,6 +19,10 @@ public sealed class TargetBlacklist
     // them, 5 to 14 s stood at each while the next one was picked): left alone there for the rest of the game.
     private readonly Dictionary<(AreaId, MonsterId), int> _unhurtGiveUps = [];
 
+    // Kinds of monster her fights killed in an area this game: a boss's corpse is gone from the unit table once she is away
+    // (Diablo killed on the way round the seals, then waited for at the star 4 minutes; run3782, 14:21, 21 December 2026).
+    private readonly HashSet<(AreaId, MonsterId)> _killed = [];
+
     /// <summary>A blacklist timed by <paramref name="clock"/>.</summary>
     public TargetBlacklist(IGameClock clock)
     {
@@ -33,7 +37,11 @@ public sealed class TargetBlacklist
     {
         _givenUp.Clear();
         _unhurtGiveUps.Clear();
+        _killed.Clear();
     }
+
+    /// <summary>True when one of <paramref name="kind"/> was killed in <paramref name="area"/> by her fights in this game.</summary>
+    public bool WasKilled(AreaId area, MonsterId kind) => _killed.Contains((area, kind));
 
     /// <summary>True for one that ran off and is not back (null: none is known of).</summary>
     public Func<UnitId, bool>? RanOff { get; init; }
@@ -64,5 +72,9 @@ public sealed class TargetBlacklist
     }
 
     /// <summary>One of the kind killed in the area: it can be hit here after all.</summary>
-    public void NoteKilled(AreaId area, MonsterId kind) => _unhurtGiveUps.Remove((area, kind));
+    public void NoteKilled(AreaId area, MonsterId kind)
+    {
+        _unhurtGiveUps.Remove((area, kind));
+        _killed.Add((area, kind));
+    }
 }

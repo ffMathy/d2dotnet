@@ -277,6 +277,24 @@ public sealed partial class Act4QuestsTests
     }
 
     [Fact]
+    public async Task Diablo_killed_earlier_in_the_game_ends_the_wait_though_his_corpse_is_gone()
+    {
+        // (run3782 14:21: killed on the way round the seals, then waited for at the star 4 minutes, his corpse no longer read.)
+        var (bot, services, log) = World();
+        SealsWorld(bot);
+        bot.OnTopUpMana = _ =>
+        {
+            if (bot.Calls.Contains("Proof the seals open"))
+                bot.Killed.Add((AreaId.ChaosSanctuary, MonsterId.Diablo));
+        };
+
+        await new TerrorsEnd(services, new DiabloSealsTactic(services)).RunAsync(Context);
+
+        Assert.DoesNotContain("FightBoss Diablo", bot.Calls);
+        Assert.Contains("Diablo lies dead: killed while she was away.", log.Lines);
+    }
+
+    [Fact]
     public async Task A_seal_boss_not_met_at_its_seal_is_hunted_there_and_Diablo_waited_for_again()
     {
         var (bot, services, log) = World();

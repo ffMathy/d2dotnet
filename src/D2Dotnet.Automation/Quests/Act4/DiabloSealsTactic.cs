@@ -145,7 +145,9 @@ public sealed class DiabloSealsTactic : IBossTactic
         // Diablo lying dead: killed while she was in town (by her mercenary, or the arrows on their way), so no fight of hers
         // saw it. (Down to 3 % at 13:43:15, she went home; back at 13:43:42 he died in 0.3 s, and she waited and hunted the
         // seals for a Diablo who never came for 14 minutes, out of the game, the kill to do again; run3780, 21 December 2026.)
-        bool DiabloDead() => bot.ReadCorpses().Any(m => m.Class == MonsterId.Diablo);
+        // (Or killed earlier in this game, his corpse no longer read: killed on the way round the seals, then waited for at the
+        // star 4 minutes; run3782, 14:21.)
+        bool DiabloDead() => bot.Acts.KilledHere(AreaId.ChaosSanctuary, MonsterId.Diablo) || bot.ReadCorpses().Any(m => m.Class == MonsterId.Diablo);
         async Task WaitForDiablo(CancellationToken cancellationToken)
         {
             // Mana up before he comes (she met him at 2%, after the teleports round the seals: one cast, then running).
