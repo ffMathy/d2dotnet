@@ -251,12 +251,15 @@ public sealed class TrapsinProfileTests
         Assert.Equal(2, At(7, SkillId.BurstOfSpeed));
         Assert.Equal(5, At(8, SkillId.FireBlast));
         Assert.Equal(5, At(11, SkillId.BurstOfSpeed));
-        // Wake of Fire a point a level from 12 (as many as her level allows), to 20 at 31; the quests' points it could not
-        // take then wait, and go to Fire Blast at 31.
+        // Wake of Fire a point a level from 12 (as many as her level allows), to 20 at 31; the quests' points it cannot take
+        // go on to Fire Blast at once (Radament's at 15, Izual's two at 21), none kept waiting: a point kept for Wake of Fire
+        // would never be used before it is full (as Kessra spent them live, Fire Blast 6 at 20 and 8 at 21, run3817-3818).
         Assert.Equal(1, At(12, SkillId.WakeOfFire));
         Assert.Equal(9, At(20, SkillId.WakeOfFire));
-        Assert.Equal(1, left[20]);
-        Assert.Equal(3, left[30]);
+        Assert.Equal(6, At(20, SkillId.FireBlast));
+        Assert.Equal(0, left[20]);
+        Assert.Equal(8, At(21, SkillId.FireBlast));
+        Assert.Equal(0, left[30]);
         Assert.Equal(20, At(31, SkillId.WakeOfFire));
         Assert.Equal(8, At(31, SkillId.FireBlast));
         Assert.Equal(0, left[31]);

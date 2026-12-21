@@ -265,7 +265,9 @@ public sealed class JavazonProfileTests
     {
         var gear = GearEvaluator.FromProfiles(Data, CharacterProfileProvider.Default);
         Assert.Contains("miss", gear.WeaponsWanted(Her(3, (SkillId.FireArrow, 3))));
-        Assert.Contains("jave", gear.WeaponsWanted(Her(6, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 1))));
+        // (A point on the way to Poison Javelin is no attack yet: Fire Arrow's bow still, SkillTable.Played, b35e6272.)
+        Assert.Contains("miss", gear.WeaponsWanted(Her(6, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 1))));
+        Assert.Contains("jave", gear.WeaponsWanted(Her(9, (SkillId.FireArrow, 4), (SkillId.PoisonJavelin, 4))));
         Assert.Contains("miss", gear.WeaponsWanted(Her(12, (SkillId.PoisonJavelin, 5), (SkillId.ExplodingArrow, 1))));
         Assert.Contains("jave", gear.WeaponsWanted(Her(38, (SkillId.LightningFury, 9))));
         // A build whose attacks name no weapon wants none.

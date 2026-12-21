@@ -19,8 +19,9 @@ public static partial class Profiles
     /// phase (the table takes the strongest she has 4 points in, or as many as the best has, of those her weapon casts), so
     /// before Exploding Arrow her javelins throw Poison Javelin and a bow shoots Fire Arrow; the weapon she wants is the one
     /// her first attack with points is cast with (GearEvaluator.WeaponsWanted: a bow for Fire Arrow at 2 to 5 and Exploding
-    /// Arrow, javelins for Poison Javelin and Lightning Fury), so a found bow replaces the javelins at 2 and javelins come
-    /// back at 6 only when found or bought; Charged Strike, a melee strike, is not cast (the profile's style is one per
+    /// Arrow, javelins for Poison Javelin and Lightning Fury, each once it is an attack she plays: 4 points, or as many as the
+    /// one she has most in), so a found bow replaces the javelins at 2 and javelins come back once Poison Javelin is played,
+    /// only when found or bought; Charged Strike, a melee strike, is not cast (the profile's style is one per
     /// phase, and hers is ranged: its points are Lightning Fury's synergy and the guide's boss skill waits for a role that
     /// strikes in melee inside a ranged build); Multiple Shot, Dodge, Avoid and Evade are in the plan as the guide's, not
     /// cast (the dodges are passive); the Dexterity "for 50% block" has no form (no block chance is read), so it is a target

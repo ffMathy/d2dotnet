@@ -267,11 +267,12 @@ public sealed class WindDruidProfileTests
         Assert.Equal(0, left[5]);
         Assert.Equal(2, At(7, SkillId.MoltenBoulder));
         Assert.Equal(9, At(11, SkillId.Firestorm));
-        // Fissure a point a level from 12 (as many as her level allows), to 15 at 26; the quests' points it could not take
-        // then wait, and go to Firestorm at 26.
+        // Fissure a point a level from 12 (as many as her level allows), to 15 at 26; the quests' points it cannot take go
+        // on to Firestorm at once (Radament's at 15, Izual's two at 21), the guide's own way, none kept waiting.
         Assert.Equal(1, At(12, SkillId.Fissure));
         Assert.Equal(9, At(20, SkillId.Fissure));
-        Assert.Equal(1, left[20]);
+        Assert.Equal(10, At(20, SkillId.Firestorm));
+        Assert.Equal(0, left[20]);
         Assert.Equal(15, At(26, SkillId.Fissure));
         Assert.Equal(12, At(26, SkillId.Firestorm));
         Assert.Equal(0, left[26]);

@@ -276,11 +276,15 @@ public sealed class WarCryBarbProfileTests
 
     // ---- The gear ----
 
+    // War Cry is cast, its damage the skill's and not the weapon's: the guides gear him as a caster, faster cast rate to 63 %
+    // or 105 % (the Sorceress's breakpoints), Heart of the Oak, Spirit, Arachnid Mesh, Magefist (maxroll.gg's, icy-veins.com's
+    // and diablobytes.com's War Cry Barbarian, read 21 December 2026). His profile uses mana since ed41cec0, which weighs his
+    // gear so.
     [GoldenFact]
-    public void His_gear_is_weighed_by_war_cry_not_as_a_caster()
+    public void His_gear_is_weighed_by_war_cry_as_a_caster()
     {
         var needs = GearEvaluator.FromProfiles(GoldenGame.Install!.Data, CharacterProfileProvider.Default).NeedsOf(CharacterClass.Barbarian);
-        Assert.False(needs.Caster);
+        Assert.True(needs.Caster);
         Assert.Contains(SkillId.WarCry, needs.Skills.Keys);
         Assert.Equal(3, needs.LifePerVitality);
     }
