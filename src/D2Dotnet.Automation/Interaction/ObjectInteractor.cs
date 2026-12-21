@@ -124,6 +124,9 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     // The sides she comes at an object from before giving up on it.
     private const int Sides = 5;
 
+    // Walks to where the level places an object not in sight, while each ends short of it.
+    private const int MostWalks = 3;
+
     private async Task<bool> UseAsync(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
         return await UseCore(objectClass, until, only, sides, clicksFromOneSide, cancellationToken).ConfigureAwait(false);
@@ -132,7 +135,7 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
     private async Task<bool> UseCore(ObjectId objectClass, Func<bool>? until, UnitId? only, int sides, int clicksFromOneSide, CancellationToken cancellationToken)
     {
         var name = NameOf(objectClass);
-        var walked = false;
+        var walks = 0;
         for (var attempt = 0; attempt < sides; attempt++)
         {
             var player = Player();
@@ -142,11 +145,13 @@ public sealed class ObjectInteractor : IObjectUse, IObjectTouch
             {
                 // Not in sight yet: walk to where the level places it, then look again.
                 // (The walk is not one of the sides: looked again from the same first side.)
-                if (!walked && attempt == 0 && PresetPosition(objectClass) is { } preset)
+                // (Walked again while still short of it: a walk the fight on the way ended early stopped 60 away from Diablo's
+                // third seal, and it was given up as "not in sight"; run3770, 08:37:39, 21 December 2026.)
+                if (attempt == 0 && walks < MostWalks && PresetPosition(objectClass) is { } preset && (walks == 0 || player.Position.DistanceTo(preset) > 10))
                 {
                     await Steps.MarkAsync($"walking to where the {name} stands", cancellationToken).ConfigureAwait(false);
                     await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), preset, ArriveWithin: 6, Fight: !_walk.Retreating, Until: () => _reader.ReadObjects().Any(o => o.Class == objectClass && Player().Position.DistanceTo(o.Position) < 15)), cancellationToken).ConfigureAwait(false);
-                    (walked, attempt) = (true, -1);
+                    (walks, attempt) = (walks + 1, -1);
                     continue;
                 }
 
