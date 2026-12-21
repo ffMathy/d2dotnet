@@ -23,3 +23,11 @@ it runs, a watch on its log also runs that ends when the same failure (an unexpe
 times within 15 minutes, or the bot starts four times within 15 minutes. When it ends, the loop is the next task, before
 any other; the watch is started again once the fix is in. What the watch looks for (handled failures, repeated tries, no progress, not only crashes) and how often the log is read
 by hand are in `failure-discovery.md`. (A Lam Esen's Tome error left 28 games unseen, 17 December 2026.)
+
+## Never swap in the middle of a boss try
+
+The user, 21 December 2026, after a swap restarted the bot in town between two Diablo fights and the new game gave Diablo his
+life back: "Don't swap while she's mid-Diablo try". A swap restarts the bot, and a restart is a new game: a boss's lost life,
+opened seals and a portal left standing for the fight are gone with it. So a swap waits, however long, until the game she is
+in has nothing of a boss fight under way (no portal standing for a boss, no seal opened, no boss found or hurt since the game
+began), and then for her town stop at the stash or a shop. A fix waiting for that is swapped at the next such stop.
