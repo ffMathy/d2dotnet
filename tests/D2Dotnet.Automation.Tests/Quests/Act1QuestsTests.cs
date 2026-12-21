@@ -320,6 +320,21 @@ public sealed class Act1QuestsTests
         Assert.Equal("Could not pick Warriv's way to LutGholein.", stuck.Message);
     }
 
+    [Fact]
+    public async Task Travel_East_by_portal_only_asks_no_menu_and_takes_the_quest_up_again_when_none_stands()
+    {
+        // (Tyrael's menu never offers Harrogath: 40 s of tries every new game, run3781.)
+        var (bot, services, log) = World(AreaId.PandemoniumFortress);
+        bot.Put("Monsters", new List<Monster> { new() { Id = new UnitId(9), Class = MonsterId.Tyrael2, Position = new Point(1010, 1000) } });
+
+        await Assert.ThrowsAsync<NavigationStuckException>(async () =>
+            await new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath) { OnlyByPortal = true }.RunAsync(Context));
+
+        Assert.DoesNotContain(bot.Calls, c => c.StartsWith("ChooseOption", StringComparison.Ordinal));
+        Assert.Contains("No portal by Tyrael2 to Harrogath in this game: Act4TerrorsEnd taken up again first.", log.Lines);
+        Assert.Contains(QuestId.Act4TerrorsEnd, services.Reopened);
+    }
+
     [GoldenFact]
     public void Travel_East_is_done_once_she_has_been_in_the_next_act()
     {

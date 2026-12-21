@@ -27,6 +27,6 @@ public static class Act4Quests
         new TerrorsEnd(services, movement is null ? new DiabloSealsTactic(services) : new DiabloSealsTactic(services, movement)),
         new RewardsActivity(services, items, ActId.Act4),
         new CollectWaypointsActivity(services, ActId.Act4),
-        new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath),
+        new TravelEast(services, QuestId.Act4TerrorsEnd, MonsterId.Tyrael2, AreaId.Harrogath) { OnlyByPortal = true },
     ];
 }

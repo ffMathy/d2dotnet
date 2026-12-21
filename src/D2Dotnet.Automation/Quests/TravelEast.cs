@@ -31,6 +31,12 @@ public sealed class TravelEast : QuestActivity
         (_after, _guide, _nextTown) = (after, guide, nextTown);
     }
 
+    /// <summary>
+    /// The guide's menu offers no way on: only a portal beside him leads there, opened in a game where <c>after</c>'s boss
+    /// was killed (Tyrael's red portal to Harrogath). With none standing, the quest is taken up again at once.
+    /// </summary>
+    public bool OnlyByPortal { get; init; }
+
     /// <inheritdoc/>
     public override string Title => $"To {_nextTown} with {_guide}";
 
@@ -83,12 +89,15 @@ public sealed class TravelEast : QuestActivity
             }
         }
         // (Nothing waited through before the guide is asked: nothing picked, no cinematic plays; that wait was 3 s each time.)
-        if (bot.ReadPlayer()?.Area != nextTown && !Services.ReadMenus().LoadingScreen && !await Services.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false))
+        // (Tyrael's menu never offers Harrogath: 40 s of menu tries every new game before Terror's End was taken up again,
+        // run3781 and run3782, 21 December 2026; 3.5 minutes of them in Brakka's first.)
+        if (bot.ReadPlayer()?.Area != nextTown && !Services.ReadMenus().LoadingScreen && (OnlyByPortal || !await Services.ChooseOptionAsync(guide, ArrivedAsync, settle: 3, option: 1, cancellationToken: cancellationToken).ConfigureAwait(false)))
         {
             // The guide would not take her: the quest before it is not over in the game's eyes, whatever its log's goal bit
             // says (Meshif after Duriel, with Tyrael and Jerhyn not talked to). Taken up again: its try ends with them.
             Services.Reopened.Add(_after);
-            q.Log($"{guide} would not take her to {nextTown}: {_after} taken up again first.");
+            q.Log(OnlyByPortal ? $"No portal by {guide} to {nextTown} in this game: {_after} taken up again first."
+                : $"{guide} would not take her to {nextTown}: {_after} taken up again first.");
             throw new NavigationStuckException($"Could not pick {guide}'s way to {nextTown}.");
         }
         await Services.WaitThroughCinematicAsync(nextTown, seconds: 300, cancellationToken: cancellationToken).ConfigureAwait(false);

@@ -197,3 +197,5 @@ D2Dotnet.Automation.Navigation.DoorService.ForgetGame() -> void
 D2Dotnet.Automation.Town.TownPortalRoles.ReachOf.get -> System.Func<D2Dotnet.Game.Monster!, int>!
 D2Dotnet.Automation.Town.TownPortalRoles.ReachOf.init -> void
 D2Dotnet.Automation.Quests.QuestServices.ReadCorpses() -> System.Collections.Generic.IReadOnlyList<D2Dotnet.Game.Monster!>!
+D2Dotnet.Automation.Quests.TravelEast.OnlyByPortal.get -> bool
+D2Dotnet.Automation.Quests.TravelEast.OnlyByPortal.init -> void
