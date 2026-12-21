@@ -344,8 +344,27 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
         var player = Player();
         if (player.Position.DistanceTo(item.Position) > 3)
         {
-            await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false, Until: breakOff is null ? null : () => breakOff() is not null), cancellationToken).ConfigureAwait(false);
+            // (Ended once she comes no nearer to it for a while: gold behind a ruined wall the map takes for open ground held her
+            // 18 s, and the walk's to-and-fro failed the leg to the Arreat Plateau beside it, three times, until the bot
+            // stopped; run3784, 14:53-14:58, 21 December 2026. An item not reached is left below, like one not picked.)
+            var wanted = QuestItems.Contains(item.Class) || item.IsQuestItem;
+            var (nearest, since) = (player.Position.DistanceTo(item.Position), Now());
+            bool NoNearer()
+            {
+                var now = Player().Position.DistanceTo(item.Position);
+                if (now < nearest - 1)
+                    (nearest, since) = (now, Now());
+                return Now() - since > NoNearerFor;
+            }
+            await _bus.InvokeAsync(new Navigation.WalkTo(_grid.GridHere(), item.Position, ArriveWithin: 2, Fight: false,
+                Until: () => !wanted && NoNearer() || breakOff?.Invoke() is not null), cancellationToken).ConfigureAwait(false);
             await Steps.MarkAsync(picking, cancellationToken).ConfigureAwait(false);
+            if (Player().Position.DistanceTo(item.Position) > 3 && Now() - since > NoNearerFor && !wanted)
+            {
+                _unreachableItems.Add(item.Id);
+                _proof.Failure($"Could not reach the {item.Class} at {item.Position}: no nearer to it for {NoNearerFor.TotalSeconds:F0} s. Left lying.");
+                return true;
+            }
         }
 
         if (QuestItems.Contains(item.Class) || item.IsQuestItem)
@@ -417,6 +436,10 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
     // Her mode while she casts, how long that may take, and how long she stands idle beside an item before its click is taken
     // for lost (the click itself has given the game 200 ms by then).
     private static readonly TimeSpan ClickLost = TimeSpan.FromMilliseconds(100);
+
+    // How long a walk to an item may bring her no nearer to it before it is left: a cap on a wait whose end the game cannot
+    // tell (a stalled walk keeps her idle; the walk's own "going round" took 2 s each time there).
+    private static readonly TimeSpan NoNearerFor = TimeSpan.FromSeconds(4);
 
     private bool Lies(Item item) => _reader.ReadInventory().Items.Any(i => i.Id == item.Id && i.Location == ItemLocation.Ground);
 
