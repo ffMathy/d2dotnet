@@ -40,6 +40,9 @@ public sealed class EveOfDestruction : QuestActivity
     public static BossContext Baal(MainPlayer player) =>
         new(m => m.IsEnemy && m.Class == MonsterId.BaalCrab, "Baal", player);
 
+    // How long the worldstone's breaking may take after Baal's death before she gives up waiting in the chamber.
+    private static readonly TimeSpan WorldstoneBreaks = TimeSpan.FromSeconds(40);
+
     /// <inheritdoc/>
     protected override Task RunQuestAsync(QuestContext q, CancellationToken cancellationToken) => RunStepsAsync(q, cancellationToken);
 
@@ -56,6 +59,20 @@ public sealed class EveOfDestruction : QuestActivity
 
         await _waves.FightAsync(Baal(bot.Player()), cancellationToken).ConfigureAwait(false);
         await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        // The worldstone breaks after Baal's death (its shake, Tyrael's debris, Baal's head), and the game counts the quest
+        // at its end, with her still in the chamber: she went home by portal in the middle of it and the log stayed at
+        // "QuestInitiated" (run3790, 15:43:37, 21 December 2026); the Barbarian's, who stayed, was counted there (run3714,
+        // 19:07:30, 20 December 2026). So she waits in the chamber for the count or for Tyrael, who comes at its end. (The
+        // cap: the sequence's length, which the game does not tell.)
+        if (!IsDone(q.Context) && bot.Player().Area == AreaId.WorldstoneChamber
+            && !bot.ReadMonsters().Any(m => m.Class == MonsterId.BaalCrab && m.LifePercent > 0))
+        {
+            q.Log("Eve of Destruction: Baal is dead; waiting in the chamber while the worldstone breaks, for the quest to be counted.");
+            await bot.Clock.UntilAsync(() => IsDone(q.Context) || bot.ReadMonsters().Any(m => m.Class == MonsterId.Tyrael3), WorldstoneBreaks,
+                "Eve.WorldstoneBreaks", cancellationToken).ConfigureAwait(false);
+            await WaitUntilCountedAsync(q.Context, cancellationToken).ConfigureAwait(false);
+        }
+
         // Baal dead and the log still blank: the game writes this quest into her log only once she has left the Worldstone
         // Chamber (Baal killed at 18:54:44, run3713, 20 December 2026: the quest stayed "None" while she looked for him there
         // eight times more, "Baal was not seen"; the Warlock's, 19 December, was counted on his way home after it). Home,
