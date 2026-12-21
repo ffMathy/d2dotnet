@@ -422,7 +422,9 @@ public sealed class DiabloSealsTactic : IBossTactic
             // (One none of her attacks hurts and immune to lightning too, which Static Field could take down to its floor
             // only: not fought, a new game gives him other modifiers. The coordinator's condition for the try of 15 December 2026.)
             var monsters = _services.Acts.Monsters;
-            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist)))
+            // (Not when it is so in every game: a new game would bring it back the same, and her mercenary is all there is.)
+            if (monsters.IsImmune(bot.Player(), boss) && NotToFight(true, monsters.Resistance(bot.Player(), boss, StatId.LightningResist))
+                && !monsters.IsImmuneEveryGame(bot.Player(), boss))
                 throw new TooDangerousException($"{Titled(name)} is immune to all she casts, lightning too: a new game for other modifiers.");
             Log($"{Titled(name)} is {bot.Player().Position.DistanceTo(boss.Position):F0} away: fighting him.");
             // (Still alive when a fight of him ends otherwise, a trip to town among it: kept so until he is seen dead.)

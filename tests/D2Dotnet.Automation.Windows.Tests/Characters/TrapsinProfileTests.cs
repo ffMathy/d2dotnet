@@ -172,18 +172,20 @@ public sealed class TrapsinProfileTests
     // ---- The respec ----
 
     [Fact]
-    public void The_respec_is_asked_from_38_in_nightmare_only()
+    // (From Lightning Sentry's level in Normal: the Grand Vizier of Chaos and his Storm Casters are immune to her fire in every
+    // game, and Diablo does not come while he lives.)
+    public void The_respec_is_asked_from_24_in_normal_only()
     {
         var respec = Assassin.Plan!.Respec!;
         Assert.Equal(QuestId.Act1DenOfEvil, respec.Reward);
-        Assert.False(respec.Holds(Her(37), Difficulty.Nightmare));
-        Assert.True(respec.Holds(Her(38), Difficulty.Nightmare));
-        Assert.False(respec.Holds(Her(40), Difficulty.Normal));
+        Assert.False(respec.Holds(Her(23), Difficulty.Normal));
+        Assert.True(respec.Holds(Her(24), Difficulty.Normal));
+        Assert.False(respec.Holds(Her(40), Difficulty.Nightmare));
         Assert.False(respec.Holds(Her(70), Difficulty.Hell));
         var plan = Assassin.Plan!;
-        Assert.Same(plan, plan.Current(Difficulty.Nightmare, _ => false));
-        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, d => d == Difficulty.Nightmare));
-        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Hell, _ => false));
+        Assert.Same(plan, plan.Current(Difficulty.Normal, _ => false));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Normal, d => d == Difficulty.Normal));
+        Assert.Same(plan.AfterRespec, plan.Current(Difficulty.Nightmare, _ => false));
     }
 
     // ---- The gear ----

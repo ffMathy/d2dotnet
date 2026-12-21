@@ -158,6 +158,28 @@ public sealed class MonsterQueries
         return monster.Class is MonsterId.TrappedSoul or MonsterId.TrappedSoul2 || !_hurt.Value.CanHurt(player, monster);
     }
 
+    /// <summary>
+    /// True when the monster is immune to her (<see cref="IsImmune"/>) by what it has in every game: its class's resistances and,
+    /// for a super unique, the modifiers superuniques.txt gives it. False when only a modifier rolled for this game makes it so,
+    /// which a new game may not roll again.
+    /// </summary>
+    // (The Grand Vizier of Chaos is fire enchanted in every game: a fire Assassin left for a new game at each try would only
+    // meet him so again; 21 December 2026.)
+    public bool IsImmuneEveryGame(MainPlayer player, Monster monster)
+    {
+        ArgumentNullException.ThrowIfNull(monster);
+        int[] fixedMods = monster.Type == MonsterType.SuperUnique && _data.Monsters.Find(monster.Class) is { } info
+                          && _data.SuperUniques.FirstOrDefault(u => u.MonsterCode == info.Code) is { } unique
+            ? [.. new[] { unique.Mods.First, unique.Mods.Second, unique.Mods.Third }.Where(m => m != 0)]
+            : [];
+        var asEveryGame = monster with
+        {
+            Mods = fixedMods,
+            Stats = new StatList([.. monster.Stats.Where(s => s.Id is not (StatId.FireResist or StatId.ColdResist or StatId.LightningResist or StatId.PoisonResist))]),
+        };
+        return IsImmune(player, asEveryGame);
+    }
+
     /// <summary>The percent it resists of the attack of hers it resists least (<see cref="IHurtShare"/>): 100 for an immune one, 0 when not known.</summary>
     public int Resisted(MainPlayer player, Monster monster) =>
         IsImmune(player, monster) ? 100 : (_hurt.Value as IHurtShare)?.Resisted(player, monster) ?? 0;
@@ -186,7 +208,7 @@ public sealed class MonsterQueries
 
     /// <summary>
     /// A monster's resistance: its class's for the difficulty (monstats.txt), with its unique modifiers (magic
-    /// resistant +40 to fire, cold and lightning; fire, cold and lightning enchanted +50 to theirs) and what its stats
+    /// resistant +40 to fire, cold and lightning; fire, cold and lightning enchanted +75 to theirs) and what its stats
     /// add. A random unique's modifiers are not known, so they are not counted.
     /// </summary>
     public int Resistance(Monster monster, StatId resistance)
@@ -211,7 +233,9 @@ public sealed class MonsterQueries
                 value += (mod, resistance) switch
                 {
                     (8, StatId.FireResist or StatId.ColdResist or StatId.LightningResist) => 40,
-                    (9, StatId.FireResist) or (17, StatId.LightningResist) or (18, StatId.ColdResist) => 50,
+                    // (+75 each, as the guides give the enchantments: gamerguides' resistances page, "Fire Enchanted ... Fire
+                    // Resist: 75%"; 50 had the Grand Vizier of Chaos's minions at 110, immune all the same.)
+                    (9, StatId.FireResist) or (17, StatId.LightningResist) or (18, StatId.ColdResist) => 75,
                     _ => 0,
                 };
             }

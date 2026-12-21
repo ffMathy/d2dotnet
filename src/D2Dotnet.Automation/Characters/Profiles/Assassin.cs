@@ -45,7 +45,7 @@ public static partial class Profiles
             // what comes), Fire Blast thrown while they burn (LayTraps).
             new CombatPhase(SkillId.WakeOfFire, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true) { Traps = 2 },
                 new SkillTable([SkillId.WakeOfFire, SkillId.FireBlast])),
-            // From the respec (Lightning Sentry, 38): five Lightning Sentries at one spot (the game's cap), Charged Bolt
+            // From the respec (Lightning Sentry, 24 in Normal): five Lightning Sentries at one spot (the game's cap), Charged Bolt
             // Sentries when there is no mana for those; she waits by them while they fight.
             new CombatPhase(SkillId.LightningSentry, new CombatStyle(CombatKind.Trapper, CastRange: 15, MissileHalfWidth: 0.75, MeleeIsFallback: true),
                 new SkillTable([SkillId.LightningSentry, SkillId.ChargedBoltSentry])),
@@ -72,13 +72,19 @@ public static partial class Profiles
                 new(SkillId.BurstOfSpeed, 5), new(SkillId.WakeOfFire, 20), new(SkillId.FireBlast, 20),
             ])
         {
-            // At 38 in Nightmare (Act 4's fire immunes): the Den of Evil's reset.
-            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 38, OnlyOn = Difficulty.Nightmare },
+            // At 24 in Normal, Lightning Sentry's level: the Den of Evil's reset. Maxroll's levelling guide keeps the fire traps
+            // "until you enter Act 4" and respecs at 38 in Nightmare; but Normal's Chaos Sanctuary already holds a pack immune to
+            // all of them in every game: the Grand Vizier of Chaos and his ten Storm Casters are fire enchanted (superuniques.txt's
+            // mods 5 and 9), +75 fire resistance on fingermage3's 60 (gamerguides' resistances page), and the Act 2 mercenary
+            // alone died among them in 2 s, try after try (Kessra, run3819-3821, 21 December 2026). Their lightning resistance
+            // is 60 in Normal, and none of the seal bosses is lightning enchanted. Normal's reset is the one used; the plan
+            // after it is the guide's Nightmare one.
+            Respec = new RespecTrigger(QuestId.Act1DenOfEvil, Stat: null, Above: 0) { AtLevel = 24, OnlyOn = Difficulty.Normal },
             AfterRespec = new BuildPlan(
                 // Strength 48 at the respec (Spirit's Broad Sword, her gear of before), then as the gear asks; the rest Vitality.
                 Stats: [new StatTarget(StatId.Strength, 48)],
                 RestOfTheStats: StatId.Vitality,
-                // At 38: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
+                // From the respec: Lightning Sentry 15 (its most at 38; Fire Blast, Shock Web and Charged Bolt Sentry on the way), Death
                 // Sentry 9 (its most), Burst of Speed 3 (Claw Mastery on the way), Cloak of Shadows and Mind Blast 1 (Psychic
                 // Hammer on the way), the rest of the 42 into Charged Bolt Sentry (9); then Lightning Sentry, Charged Bolt
                 // Sentry, Shock Web and Fire Blast maxed.

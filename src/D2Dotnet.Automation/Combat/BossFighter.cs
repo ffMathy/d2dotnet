@@ -427,10 +427,17 @@ internal sealed class BossRounds
                 {
                     if (_byMercenary?.CanFight(_player.Player()) == true && await _byMercenary.FightAsync(IsBoss, name, cancellationToken).ConfigureAwait(false))
                         continue;
-                    // (A new game, not a false the caller goes on from: the Chaos Sanctuary's seals took her back to the same
-                    // fire-enchanted Grand Vizier of Chaos, try after try in one game, his mercenary dead each time; run3819 21:48,
-                    // 21 December 2026.)
                     _proof.Proof($"{name} immune", true);
+                    // (A new game, not a false the caller goes on from, when only a modifier rolled for this game makes it
+                    // so: the Chaos Sanctuary's seals took her back to the same boss try after try in one game; run3819 21:48,
+                    // 21 December 2026. Not for one immune in every game, as the Grand Vizier of Chaos is to fire: another game
+                    // would bring him back the same.)
+                    if (_monsters.IsImmuneEveryGame(_player.Player(), found))
+                    {
+                        Log($"{name} resists every skill she has in every game (mods [{string.Join(", ", found.Mods)}]), and her mercenary did not kill it.");
+                        return false;
+                    }
+
                     throw new TooDangerousException($"{name} resists every skill she has (mods [{string.Join(", ", found.Mods)}]), her mercenary too: a new game, for other modifiers.");
                 }
 
