@@ -98,7 +98,10 @@ public sealed class FlowSafePointTests
         var watcher = new Thread(() =>
         {
             second.Wait(TimeSpan.FromSeconds(60));
-            for (var i = 0; i < 200 && seen is not { Why: "Second" }; i++)
+            // (Looked at for as long as the second wait lasts, not a count of yields: 200 yields ended before it began on a
+            // busy Linux runner, CI 21 December 2026.)
+            var looking = System.Diagnostics.Stopwatch.StartNew();
+            while (looking.Elapsed < TimeSpan.FromSeconds(5) && seen is not { Why: "Second" })
             {
                 seen = clock.WaitOn(Volatile.Read(ref bot));
                 Thread.Yield();
