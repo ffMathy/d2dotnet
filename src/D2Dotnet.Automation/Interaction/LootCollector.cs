@@ -262,8 +262,14 @@ public sealed class LootCollector : INearbyLoot, IQuestLoot, IPickupReach
             var looked = Now();
             var awayBefore = _awayForRoom;
             Item? item = null;
+            // Only what lies in her own level: one across its edge is fetched by walking into the next level, and what she
+            // was doing went on as if she were still in hers. (Run3754 00:54:51: bolts picked up across the Flayer Jungle's
+            // edge took her into the Great Marsh; "Could not activate the FlayerJungle waypoint", "Could not find the entrance
+            // to FlayerDungeonLevel1", and home by portal to walk back from town.)
+            var grid = _grid.GridHere();
             foreach (var i in inventory.Items.Where(i => i.Location == ItemLocation.Ground && !_unreachableItems.Contains(i.Id) && !inventory.HoldsAnother(i)
-                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range))
+                         && player.Position.DistanceTo(i.Position) <= (QuestItems.Contains(i.Class) ? Math.Max(range, QuestItemReach) : range)
+                         && (grid.LevelAt(i.Position) is not { } level || level.Id == player.Area))
                          .OrderBy(i => QuestItems.Contains(i.Class) || i.IsQuestItem ? 0 : 1).ThenBy(i => player.Position.DistanceTo(i.Position)).ToList())
             {
                 // Nor one with monsters standing over it, the same 10 round it: it waits until they are dead. (She gave up the
