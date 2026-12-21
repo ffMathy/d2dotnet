@@ -97,7 +97,7 @@ public sealed class QuestRewards(QuestServices services, DataFolder? folder = nu
             ? $" (with the {NameWords.Of(item.Class.ToString())})" : " (needs a plain item without sockets)",
         QuestId.Act5SiegeOnHarrogath => services.Acts.SocketBases?.ForLarzuk() is { } made
             ? $" (with the {NameWords.Of(made.Class.ToString())})" : " (kept for a runeword's base)",
-        QuestId.Act5BetrayalOfHarrogath => " (needs a rare, set or unique item)",
+        QuestId.Act5BetrayalOfHarrogath => " (needs a rare, set or unique weapon or armour, not jewelry)",
         _ => "",
     };
 
