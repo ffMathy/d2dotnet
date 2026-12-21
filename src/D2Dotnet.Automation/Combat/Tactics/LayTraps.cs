@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using D2Dotnet.Automation.Characters;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.World;
+using D2Dotnet.Game;
 using D2Dotnet.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -56,6 +57,13 @@ public sealed class LayTraps : IFightTactic
     /// <inheritdoc/>
     public int Order => 1650;
 
+    // The traps thrown lately, by when and where, counted until they stand (one call's moments of one fight; old ones drop).
+    private readonly List<(DateTime At, Point Spot, int Count)> _thrown = [];
+
+    // How long a thrown trap is counted before it stands: a cap on its landing, whose end is the unit read at the spot (the
+    // throw's flight is short; a trap that never came is thrown again after it).
+    private static readonly TimeSpan Landing = TimeSpan.FromSeconds(1);
+
     /// <summary>How long she waits by her traps between looks (they fight; the fight's checks run between).</summary>
     public static readonly TimeSpan Wait = TimeSpan.FromMilliseconds(150);
 
@@ -73,7 +81,14 @@ public sealed class LayTraps : IFightTactic
             return TacticResult.Pass;
         // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
         var traps = _reader.ReadTraps();
-        var missing = TrapPlacement.Missing(trap, spot, traps, profile.Style.Traps);
+        // Those just thrown count too until they stand: a trap is a missile that lands before its unit is there, so the
+        // read right after the cast found none and two more were thrown in the same second (run3820 21:57:54, 21 December
+        // 2026: "2 laid by it; 0 of hers standing before", twice at one Doom Knight).
+        var now = _clock.Time.GetUtcNow().UtcDateTime;
+        _thrown.RemoveAll(t => now - t.At > Landing);
+        var thrown = _thrown.Where(t => t.Spot.DistanceTo(spot) <= TrapPlacement.SpotRadius).Sum(t => t.Count);
+        var standing = traps.Count(t => t.Position.DistanceTo(spot) <= TrapPlacement.SpotRadius);
+        var missing = Math.Max(0, TrapPlacement.Missing(trap, spot, traps, profile.Style.Traps) - Math.Max(0, thrown - standing));
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {
@@ -85,6 +100,7 @@ public sealed class LayTraps : IFightTactic
             // fight.)
             if (laid == 0)
                 return TacticResult.Pass;
+            _thrown.Add((now, spot, laid));
             // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
             CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
                 + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}.");
