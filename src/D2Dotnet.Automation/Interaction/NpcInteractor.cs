@@ -58,6 +58,9 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
     // 18:21-18:25, 20 December 2026.)
     private readonly ConditionalWeakTable<MapLevel, Dictionary<MonsterId, Point>> _seen = [];
 
+    /// <summary>Closes a panel left open before an NPC is clicked (the inventory over the game takes the click).</summary>
+    public PanelCloser? Panels { get; init; }
+
     /// <summary>NPCs talked to through <paramref name="clicks"/>.</summary>
     /// <param name="player">Her, read afresh at a safe point.</param>
     /// <param name="grid">The level's grid where she stands.</param>
@@ -229,6 +232,10 @@ public sealed class NpcInteractor : INpcDialogOpener, INpcTalk
             await Steps.MarkAsync($"clicking {npc}", cancellationToken).ConfigureAwait(false);
             var walkedUp = Player().Mode;
             await _clock.PollAsync(() => Player().IsIdle, StopCap, "OpenDialog.Stop", cancellationToken).ConfigureAwait(false);
+            // (A panel open over the game takes the click: the inventory, left open by the look at the stash, kept
+            // Larzuk's dialog shut through every try, run3788 15:29:47-15:29:53, 21 December 2026.)
+            if (_reader.ReadMenus() is { IsAnyPanelOpen: true, NpcInteract: false, NpcShop: false })
+                Panels?.ClosePanels();
             var npcNow = _reader.ReadMonsters().FirstOrDefault(m => m.Id == who.Id) ?? who;
             var before = Player();
             if (await _clicks.ClickAsync(new UnitRef(UnitType.Monster, who.Id, npcNow.Position, $"Npc:{(int)npc}", null, (0, -50)), cancellationToken: cancellationToken).ConfigureAwait(false))

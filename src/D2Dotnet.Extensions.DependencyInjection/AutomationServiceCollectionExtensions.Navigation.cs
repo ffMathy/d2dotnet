@@ -158,7 +158,7 @@ public static partial class AutomationServiceCollectionExtensions
         services.TryAddRole<IObjectUse, ObjectInteractor>();
         // The town NPCs: their dialogs opened and closed.
         services.TryAddSingleton(sp => new NpcInteractor(sp.Get<HeartbeatPlayer>(), sp.Get<IPlayerGrid>(), sp.Get<IActMap>(), sp.Get<IUnitClicks>(), sp.Get<ProofTrail>(),
-            sp.Get<IMessageBus>(), sp.Get<ITraveler>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<NpcInteractor>()) { Steps = sp.Get<StepScope>() });
+            sp.Get<IMessageBus>(), sp.Get<ITraveler>(), sp.Get<GameReader>(), sp.Get<IGameInput>(), sp.Get<IGameClock>(), sp.Get<IActivityReporter>(), sp.Log<NpcInteractor>()) { Steps = sp.Get<StepScope>(), Panels = sp.Get<PanelCloser>() });
         services.TryAddRole<INpcDialogOpener, NpcInteractor>();
         services.TryAddRole<INpcTalk, NpcInteractor>();
         // The pick-up, and what it picks up.
