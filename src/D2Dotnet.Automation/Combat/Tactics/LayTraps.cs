@@ -72,7 +72,8 @@ public sealed class LayTraps : IFightTactic
             || TrapPlacement.Spot(player.Position, target.Position, context.Grid) is not { } spot)
             return TacticResult.Pass;
         // (Stage 49: as many as her style lays at a spot, the trap Assassin's two Wake of Fire traps.)
-        var missing = TrapPlacement.Missing(trap, spot, _reader.ReadTraps(), profile.Style.Traps);
+        var traps = _reader.ReadTraps();
+        var missing = TrapPlacement.Missing(trap, spot, traps, profile.Style.Traps);
         var name = SkillWords.Of(trap);
         if (missing > 0)
         {
@@ -84,7 +85,9 @@ public sealed class LayTraps : IFightTactic
             // fight.)
             if (laid == 0)
                 return TacticResult.Pass;
-            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it.");
+            // (With hers standing before and how far from the spot: whether they ran out or the spot moved on.)
+            CombatLog.Line(_logger, $"{session.Name} {session.Id.Value}: {laid} {name} trap{(laid == 1 ? "" : "s")} laid by it; "
+                + $"{traps.Count} of hers standing before{(traps.Count > 0 ? $", at {string.Join(", ", traps.Take(5).Select(t => t.Position.DistanceTo(spot).ToString("F0", System.Globalization.CultureInfo.InvariantCulture)))} from the spot" : "")}.");
         }
         else if (TrapPlacement.HasAttackBesides(profile.Skills.Attacks, s => player.Skills.TryGetValue(s, out var p) && p.Level > 0
                      && _mana.CanCast(player, s, false) && _cast.CanSelect(player, s)))
