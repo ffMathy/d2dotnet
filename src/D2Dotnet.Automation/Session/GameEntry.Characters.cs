@@ -87,7 +87,7 @@ public sealed partial class GameEntry
         // (A new character has Normal only: kept as hers, not the difficulty another character played last.)
         Chose(Difficulty.Normal);
         var made = _reader.ReadMainPlayer();
-        Log(_logger, $"Made \"{made?.Name}\", a {made?.Class}, and in her first game.");
+        Log(_logger, $"Made \"{made?.Name}\", {(made?.Class is CharacterClass.Amazon or CharacterClass.Assassin ? "an" : "a")} {made?.Class}, and in {(made is { } m && Pronouns.IsMale(m.Class) ? "his" : "her")} first game.");
         return made?.Name == name;
     }
 
