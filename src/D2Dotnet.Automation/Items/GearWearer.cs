@@ -27,7 +27,6 @@ public sealed partial class GearWearer
 {
     // The two ring slots on the inventory panel (playerinventory*layouthd, a right panel); the other worn slots are
     // QuestWeapons.SlotRects.
-    private static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
 
     private readonly GameReader _reader;
     private readonly GameDatabase _data;
@@ -227,7 +226,7 @@ public sealed partial class GearWearer
             upgrade = still;
         }
 
-        var rect = slot == GearSlot.Ring ? RingRects[RingIndex(replaced, equipped)] : QuestWeapons.SlotRects[slot];
+        var rect = slot == GearSlot.Ring ? QuestWeapons.RingRects[RingIndex(replaced, equipped)] : QuestWeapons.SlotRects[slot];
         // (What comes off goes where the upgrade lay, or with less room there than it takes elsewhere: the bag laid out for it
         // first. A Spirit was made and not worn for want of room.)
         if (Mover is { } mover)

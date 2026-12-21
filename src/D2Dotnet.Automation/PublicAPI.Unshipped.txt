@@ -202,3 +202,5 @@ D2Dotnet.Automation.Quests.TravelEast.OnlyByPortal.init -> void
 D2Dotnet.Automation.World.TargetBlacklist.WasKilled(D2Dotnet.AreaId area, D2Dotnet.MonsterId kind) -> bool
 D2Dotnet.Automation.Quests.ActQuestRoles.KilledHere.get -> System.Func<D2Dotnet.AreaId, D2Dotnet.MonsterId, bool>!
 D2Dotnet.Automation.Quests.ActQuestRoles.KilledHere.init -> void
+static readonly D2Dotnet.Automation.Items.QuestWeapons.RingRects -> System.Collections.Immutable.ImmutableArray<(int X, int Y, int Width, int Height)>
+static D2Dotnet.Automation.Items.QuestWeapons.WornRect(D2Dotnet.Game.Item! worn, D2Dotnet.Automation.Items.GearSlot slot) -> (int X, int Y, int Width, int Height)

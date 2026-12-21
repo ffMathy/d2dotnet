@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Collections.Frozen;
 using D2Dotnet.Automation.Diagnostics;
 using D2Dotnet.Automation.Interaction;
@@ -59,6 +60,16 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
         [GearSlot.Weapon] = (108, 232, 196, 392), [GearSlot.Shield] = (860, 232, 196, 392), [GearSlot.Belt] = (483, 769, 196, 98),
         [GearSlot.Feet] = (859, 672, 196, 196), [GearSlot.Gloves] = (107, 672, 196, 196),
     }.ToFrozenDictionary();
+
+    /// <summary>The two ring slots on the inventory panel, the left one first (a ring worn at inventory x 7 is the right one).</summary>
+    public static readonly ImmutableArray<(int X, int Y, int Width, int Height)> RingRects = [(344, 770, 98, 98), (718, 770, 98, 98)];
+
+    /// <summary>Where the worn <paramref name="worn"/> sits on the inventory panel, rings included.</summary>
+    public static (int X, int Y, int Width, int Height) WornRect(Item worn, GearSlot slot)
+    {
+        ArgumentNullException.ThrowIfNull(worn);
+        return slot == GearSlot.Ring ? RingRects[worn.Position.X == 7 ? 1 : 0] : SlotRects[slot];
+    }
 
     // The imbue panel (imbueitemspanelhd.json, a left panel): the item dropped at the middle of its region from
     // (411, 570), 335 by 444; the accept button (the cube's Transmute image) at (520, 1084).
@@ -155,7 +166,8 @@ public sealed partial class QuestWeapons : IWeaponSwap, IRewardAnvil
 
             _panels.ClosePanels();
             await _inventory.OpenAsync(cancellationToken: cancellationToken).ConfigureAwait(false);
-            var rect = SlotRects[slot];
+            // (A ring too: Anya's personalizing chose a worn rare ring, and SlotRects had no ring; run3786 15:25:01.)
+            var rect = WornRect(worn, slot);
             await ClickItemAsync(() => _ui.ClickRightPanel((rect.X + rect.Width / 2, rect.Y + rect.Height / 2)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
             await ClickItemAsync(() => _ui.ClickRightPanel(_inventory.CentreOfCells(place, width, height)), "RewardsQuest.Anvil", cancellationToken).ConfigureAwait(false);
             _panels.ClosePanels();
